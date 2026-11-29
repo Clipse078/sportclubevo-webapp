@@ -1,0 +1,80 @@
+/* Tenant login — warm branding panel backdrop (scoped to left column only) */
+
+.sce-login-branding-panel {
+  background: linear-gradient(180deg, #f7f3ed 0%, #f0e9df 50%, #ebe3d6 100%);
+}
+
+.sce-login-branding-panel__canopy {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.sce-login-branding-panel__tactics-art {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 0;
+  line-height: 0;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+.sce-login-branding-panel__tactics-img {
+  display: block;
+  width: min(130%, 38rem);
+  height: auto;
+  max-width: none;
+  transform: translate(-12%, 10px);
+}
+
+.sce-login-branding-panel__canopy-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: min(90%, 20rem);
+  aspect-ratio: 2172 / 724;
+  transform: translateY(10px);
+  background-color: transparent;
+  background-image: url("/backgrounds/SCE_website_hero_background_transparent.png");
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: 100% auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 100%);
+}
+
+@media (min-width: 1024px) {
+  .sce-login-branding-panel__tactics-img {
+    width: min(155%, 46rem);
+    transform: translate(clamp(-2.25rem, -6%, -0.75rem), clamp(0.25rem, calc(6vh - 1.5rem), 2.75rem));
+  }
+
+  .sce-login-branding-panel__canopy-art {
+    width: min(92%, 28rem);
+    transform: translateY(22px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 100%);
+  }
+}
+
+@media (min-width: 1280px) {
+  .sce-login-branding-panel__tactics-img {
+    width: min(168%, 52rem);
+    transform: translate(clamp(-2.5rem, -5%, -1rem), clamp(0.25rem, calc(8.5vh - 3rem), 3.25rem));
+  }
+
+  .sce-login-branding-panel__canopy-art {
+    width: min(98%, 36rem);
+    transform: translateY(32px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 100%);
+  }
+}
+
+.sce-login-signin-panel {
+  background-color: #ffffff;
+}

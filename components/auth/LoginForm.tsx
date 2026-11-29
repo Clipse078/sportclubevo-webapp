@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getSession, signIn } from "next-auth/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { resolvePostLoginNavigationTargetFromWindow } from "@/lib/auth/post-login-navigation";
+import { TenantLoginBrandingDecor } from "@/components/auth/TenantLoginBrandingDecor";
 import { cn } from "@/lib/cn";
 
 /** Re-enable login if hard navigation never completes (slow/failed dashboard load). */
@@ -103,59 +104,39 @@ export default function LoginForm() {
 
   return (
     <main className="sce-login relative flex min-h-screen w-full bg-white">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <div
-          className="absolute -top-32 left-[18%] rounded-full"
-          style={{
-            width: 480,
-            height: 480,
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--sce-primary) 6%, transparent) 0%, transparent 70%)",
-          }}
-        />
-        <div
-          className="absolute bottom-[-8%] right-[-4%] rounded-full"
-          style={{
-            width: 360,
-            height: 360,
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--sce-primary) 4%, transparent) 0%, transparent 72%)",
-          }}
-        />
-      </div>
-
       <div className="relative z-10 flex w-full flex-col lg:min-h-screen lg:flex-row">
         <div
           className={cn(
-            "hidden lg:flex lg:w-[46%] xl:w-[44%] flex-col",
+            "sce-login-branding-panel relative hidden overflow-hidden lg:flex lg:w-[46%] xl:w-[44%] flex-col",
             "border-r border-[var(--border)] px-12 py-14 xl:px-16 xl:py-16",
           )}
         >
-          <ScePlatformWordmark height={44} className="max-w-[300px]" />
+          <TenantLoginBrandingDecor />
 
-          <div className="flex flex-1 flex-col justify-center py-16">
-            <div className="max-w-[26rem]">
-              <h1 className="sce-login-headline text-[2.125rem] font-bold tracking-[-0.03em] text-[var(--foreground)] xl:text-[2.375rem]">
-                Dein Verein.
-                <br />
-                Gemeinsam organisiert.
-              </h1>
-              <p className="mt-6 max-w-[22rem] text-[0.9375rem] leading-[1.65] text-[var(--text-2)]">
-                Plane den Vereinsalltag, koordiniere Aufgaben und behalte Entscheidungen, Ressourcen
-                und Finanzen im Blick.
-              </p>
+          <div className="relative z-[1] flex min-h-full w-full flex-col">
+            <ScePlatformWordmark height={44} className="max-w-[300px]" />
+
+            <div className="flex flex-1 flex-col justify-center py-16">
+              <div className="max-w-[26rem]">
+                <h1 className="sce-login-headline text-[2.125rem] font-bold tracking-[-0.03em] text-[var(--foreground)] xl:text-[2.375rem]">
+                  Dein Verein.
+                  <br />
+                  Gemeinsam organisiert.
+                </h1>
+                <p className="mt-6 max-w-[22rem] text-[0.9375rem] leading-[1.65] text-[var(--text-2)]">
+                  Plane den Vereinsalltag, koordiniere Aufgaben und behalte Entscheidungen, Ressourcen
+                  und Finanzen im Blick.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <p className="text-[0.6875rem] tracking-wide text-[var(--muted)]">
-            © 2026 SportClubEvo
-          </p>
+            <p className="text-[0.6875rem] tracking-wide text-[var(--muted)]">
+              © 2026 SportClubEvo
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-14 sm:px-10 lg:py-16">
+        <div className="sce-login-signin-panel flex flex-1 flex-col items-center justify-center bg-white px-6 py-14 sm:px-10 lg:min-h-screen lg:py-16">
           <div className="mb-12 flex flex-col items-center lg:hidden">
             <ScePlatformWordmark height={40} className="max-w-[260px]" />
           </div>
