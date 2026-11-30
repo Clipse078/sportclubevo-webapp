@@ -87,6 +87,7 @@ type Props = {
   activityCreateTrigger?: ReactNode;
   activityCreateQuickAccessTrigger?: ReactNode;
   hidePageHeader?: boolean;
+  spieldetailsTeamId?: string | null;
 };
 
 type DomainTab = {
@@ -180,6 +181,7 @@ export default function SpieleManagementWorkspace({
   activityCreateTrigger = null,
   activityCreateQuickAccessTrigger: _activityCreateQuickAccessTrigger = null,
   hidePageHeader = false,
+  spieldetailsTeamId = null,
 }: Props) {
   void _activityCreateQuickAccessTrigger;
   const statusMask = statusMaskProp ?? normalizeSpieleStatusMask(undefined, actionFilter);
@@ -594,6 +596,7 @@ export default function SpieleManagementWorkspace({
                         tenantLogoUrl={tenantLogoUrl}
                         tenantClubName={tenantClubName}
                         canManage={canManage}
+                        spieldetailsTeamId={spieldetailsTeamId}
                       />
                     ))}
                   </div>

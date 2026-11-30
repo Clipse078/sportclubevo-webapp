@@ -60,6 +60,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={results}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -76,6 +78,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[createResult({ side: "HOME" })]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -98,6 +102,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[awayResult]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -122,6 +128,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[homeWin]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -148,6 +156,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[awayWin]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -177,6 +187,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[awayWin]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -202,6 +214,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         ]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -217,6 +231,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[createResult({ resultPerspective: "WON" })]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -238,6 +254,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         ]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -261,6 +279,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         ]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -284,6 +304,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         ]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -299,6 +321,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[createResult()]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -315,6 +339,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[createResult()]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -329,6 +355,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[createResult()]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -343,6 +371,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -366,6 +396,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         ]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 
@@ -412,6 +444,8 @@ describe("TEAM-COCKPIT-PREMIUM-01G — TeamResultsView", () => {
         results={[latestResult, createResult({ eventId: "older" })]}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId={null}
+        cockpitTeamId={TEAM_ID}
       />,
     );
 

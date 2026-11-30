@@ -10,12 +10,16 @@ type Props = {
   results: TeamCockpitResult[];
   seasonName: string | null;
   formatConfig: TenantFormatConfig;
+  spieldetailsTeamId: string | null;
+  cockpitTeamId: string;
 };
 
 export default function TeamResultsView({
   results,
   seasonName,
   formatConfig,
+  spieldetailsTeamId,
+  cockpitTeamId,
 }: Props) {
   return (
     <div className="space-y-5" data-testid="team-results-view">
@@ -43,7 +47,12 @@ export default function TeamResultsView({
         <ol {...sceActivityCardListOlProps()} data-testid="team-results-list">
           {results.map((result) => (
             <li key={result.eventId} className={SCE_ACTIVITY_CARD_LIST_ITEM_CLASS}>
-              <TeamResultRow result={result} formatConfig={formatConfig} />
+              <TeamResultRow
+                result={result}
+                formatConfig={formatConfig}
+                spieldetailsTeamId={spieldetailsTeamId}
+                cockpitTeamId={cockpitTeamId}
+              />
             </li>
           ))}
         </ol>

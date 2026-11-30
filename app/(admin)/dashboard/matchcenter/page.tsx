@@ -48,6 +48,7 @@ import {
   logAdminServerTiming,
 } from "@/lib/planning-hub/admin-server-timing";
 import SpieleManagementWorkspace from "@/components/admin/matchcenter/SpieleManagementWorkspace";
+import { getSpieldetailsDesignatedTeamIdForTenant } from "@/lib/integrations/sfv/tenant-config-service";
 import SpieleManagementHeaderMenu from "@/components/admin/matchcenter/SpieleManagementHeaderMenu";
 import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import { buildSpieleManagementWochenplanerHref } from "@/lib/matchcenter/wochenplaner-deep-links";
@@ -182,6 +183,7 @@ export default async function MatchcenterPage({
     tenantTeams,
     tenantClubCrestUrl,
     inlinePreparationFacilities,
+    spieldetailsTeamId,
   ] = await Promise.all([
       listMatchcenterMatchesPage(matchcenterDatabase, {
         tenantId,
@@ -207,6 +209,7 @@ export default async function MatchcenterPage({
       getTeamsListDataCached(tenantId),
       getTenantClubCrestUrlCached(tenantId),
       inlinePreparationFacilitiesPromise ?? Promise.resolve(null),
+      getSpieldetailsDesignatedTeamIdForTenant(tenantId),
     ]);
 
   const upcomingMatches = spielplanPage.items;
@@ -323,6 +326,7 @@ export default async function MatchcenterPage({
           statusMask={statusMask}
           activityCreateTrigger={activityCreateTrigger}
           activityCreateQuickAccessTrigger={activityCreateQuickAccessTrigger}
+          spieldetailsTeamId={spieldetailsTeamId}
         />
       </PlanningActivitiesPageFrame>
     </ToastProvider>

@@ -5,6 +5,7 @@ import {
   TEAM_COCKPIT_RESULTS_DETAIL_LIMIT,
 } from "@/lib/teams/team-cockpit-sporting-data";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
+import { getSpieldetailsDesignatedTeamIdForTenant } from "@/lib/integrations/sfv/tenant-config-service";
 
 type Props = {
   params: Promise<{ teamId: string }>;
@@ -17,7 +18,10 @@ export default async function TeamResultatePage({ params }: Props) {
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
 
-  const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantId);
+  const [tenantClubCrestUrl, spieldetailsTeamId] = await Promise.all([
+    getTenantClubCrestUrlCached(tenantId),
+    getSpieldetailsDesignatedTeamIdForTenant(tenantId),
+  ]);
 
   const sportingData =
     team.currentTeamSeasonId && activeSeason
@@ -52,6 +56,8 @@ export default async function TeamResultatePage({ params }: Props) {
         locale: tenant?.locale,
         timezone: tenant?.timezone,
       }}
+      spieldetailsTeamId={spieldetailsTeamId}
+      cockpitTeamId={team.id}
     />
   );
 }

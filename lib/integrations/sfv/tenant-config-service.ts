@@ -31,8 +31,10 @@
  *   See: app/api/admin/integrations/sfv/diagnostics/route.ts (steps 3–5).
  */
 
+import { prisma } from "@/lib/db/prisma";
 import {
   findSfvConfigByTenantId,
+  findSpieldetailsDesignatedTeamIdForTenant,
   getEnabledSfvConfigByTenantId,
   upsertSfvConfigByTenantId,
 } from "./tenant-config-repository";
@@ -41,6 +43,7 @@ import {
   type TenantSfvConfigInput,
   SfvTenantConfigNotFoundError,
   SfvTenantConfigDisabledError,
+  SfvTenantConfigValidationError,
 } from "./tenant-config-types";
 import { validateTenantSfvConfigInput } from "./tenant-config-validation";
 
@@ -150,5 +153,26 @@ export async function upsertSfvConfigForTenant(
   input: TenantSfvConfigInput,
 ): Promise<TenantSfvConfig> {
   validateTenantSfvConfigInput(input);
+  if (input.spieldetailsTeamId !== undefined && input.spieldetailsTeamId !== null) {
+    const team = await prisma.team.findFirst({
+      where: { id: input.spieldetailsTeamId, tenantId },
+      select: { id: true },
+    });
+    if (!team) {
+      throw new SfvTenantConfigValidationError(
+        "spieldetailsTeamId",
+        "must reference a team that belongs to this tenant",
+      );
+    }
+  }
   return upsertSfvConfigByTenantId(tenantId, input);
+}
+
+/**
+ * Canonical lookup for Spieldetails designation used by Resultate surfaces.
+ */
+export async function getSpieldetailsDesignatedTeamIdForTenant(
+  tenantId: string,
+): Promise<string | null> {
+  return findSpieldetailsDesignatedTeamIdForTenant(tenantId);
 }

@@ -38,6 +38,8 @@ export default function SceTeamResultsPreviewPage() {
         results={results}
         seasonName="2026/2027"
         formatConfig={FORMAT_CONFIG}
+        spieldetailsTeamId="team-1"
+        cockpitTeamId="team-1"
       />
     </div>
     </ScePreviewPitchCanvas>
