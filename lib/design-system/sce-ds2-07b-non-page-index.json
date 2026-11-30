@@ -1711,6 +1711,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/matchcenter/[matchId]/sfv-spieldetails/route.ts",
+    "urlPattern": "/api/matchcenter/[matchId]/sfv-spieldetails",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/matchcenter/bulk-wochenplan-visibility/route.ts",
     "urlPattern": "/api/matchcenter/bulk-wochenplan-visibility",
     "audience": "API"
