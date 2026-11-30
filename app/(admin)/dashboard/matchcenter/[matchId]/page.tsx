@@ -9,6 +9,8 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import MatchcenterDetail from "@/components/admin/matchcenter/MatchcenterDetail";
+import ResultateReturnLink from "@/components/admin/matchcenter/ResultateReturnLink";
+import { resolveSpieldetailsBackHref } from "@/lib/matchcenter/sfv-spieldetails-href";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import { buildPlanningActivitiesBreadcrumbs } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import { hasPermission } from "@/lib/permissions/has-permission";
@@ -35,10 +37,17 @@ type MatchcenterDetailPageProps = {
   params: Promise<{
     matchId: string;
   }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
 
 export default async function MatchcenterDetailPage({
   params,
+  searchParams,
 }: MatchcenterDetailPageProps) {
   // ADMIN-DELETE-02A: a delegated user may hold matches.delete without
   // events.view/events.manage — they must still be able to reach this page
@@ -59,6 +68,13 @@ export default async function MatchcenterDetailPage({
   const tenantId = tenantContext.id;
 
   const { matchId } = await params;
+  const resolvedSearchParams = await searchParams;
+  const resultateBackHref = resolveSpieldetailsBackHref({
+    from: firstParam(resolvedSearchParams.from),
+    month: firstParam(resolvedSearchParams.month),
+    teamId: firstParam(resolvedSearchParams.teamId),
+  });
+  const fromResultate = Boolean(firstParam(resolvedSearchParams.from)?.trim());
 
   /*
    * Prisma's generated delegate is adapted locally to the deliberately narrow,
@@ -228,6 +244,11 @@ export default async function MatchcenterDetailPage({
         breadcrumbs={buildPlanningActivitiesBreadcrumbs(matchTitle, [
           { label: "Spiele", href: "/dashboard/matchcenter" },
         ])}
+        headerActions={
+          fromResultate ? (
+            <ResultateReturnLink href={resultateBackHref} testId="matchcenter-record-resultate-back" />
+          ) : undefined
+        }
       >
       <MatchcenterDetail
         match={match}

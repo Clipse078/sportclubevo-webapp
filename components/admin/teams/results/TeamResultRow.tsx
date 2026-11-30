@@ -4,8 +4,8 @@ import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/SceProgrammeActivityCardShell";
 import type { TeamCockpitResult } from "@/lib/teams/team-cockpit-sporting-data";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
-import SpieldetailsOpenLink from "@/components/admin/matchcenter/SpieldetailsOpenLink";
-import { isTeamCockpitSfvSpieldetailsCandidate } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import ResultateDetailsAction from "@/components/admin/matchcenter/ResultateDetailsAction";
+import { resolveTeamResultateDetailsNavigation } from "@/lib/matchcenter/resultate-details-navigation";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
@@ -22,14 +22,12 @@ export default function TeamResultRow({
   spieldetailsTeamId,
   cockpitTeamId,
 }: Props) {
-  const showSpieldetails = isTeamCockpitSfvSpieldetailsCandidate({
-    status: result.status,
-    lifecycle: result.lifecycle,
-    provider: result.sfvProvider,
-    externalMatchId: result.externalMatchId,
-    designatedTeamId: spieldetailsTeamId,
+  const resultateNavigation = resolveTeamResultateDetailsNavigation(
+    result,
+    spieldetailsTeamId,
     cockpitTeamId,
-  });
+    { kind: "team-resultate", teamId: cockpitTeamId },
+  );
 
   return (
     <SceProgrammeActivityCardShell
@@ -50,10 +48,9 @@ export default function TeamResultRow({
           testId={`team-result-sce-match-${result.eventId}`}
         />
       </div>
-      {showSpieldetails ? (
-        <SpieldetailsOpenLink
-          matchId={result.eventId}
-          returnTo={{ kind: "team-resultate", teamId: cockpitTeamId }}
+      {resultateNavigation ? (
+        <ResultateDetailsAction
+          navigation={resultateNavigation}
           testId={`team-result-spieldetails-link-${result.eventId}`}
         />
       ) : null}

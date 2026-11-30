@@ -213,6 +213,48 @@ async function main() {
     data: { tenantId: tenant.id, userId: user.id, roleId: role.id },
   });
 
+  const secondTeam = await prisma.team.create({
+    data: {
+      tenantId: tenant.id,
+      name: "2. Mannschaft",
+      slug: `spieldetails-second-${RUN}`,
+      category: "AKTIVE",
+      isActive: true,
+    },
+  });
+
+  const secondEvent = await prisma.event.create({
+    data: {
+      tenantId: tenant.id,
+      seasonId: season.id,
+      teamId: secondTeam.id,
+      type: EventType.MATCH,
+      source: EventSource.SFV,
+      status: EventStatus.COMPLETED,
+      title: "Zweite Mannschaft Resultat",
+      startAt: matchStart,
+      endAt: new Date(matchStart.getTime() + 2 * 60 * 60 * 1000),
+      homeAway: "HOME",
+      opponentName: "FC Reserve Gegner",
+    },
+  });
+
+  await prisma.matchExternalMapping.create({
+    data: {
+      tenantId: tenant.id,
+      eventId: secondEvent.id,
+      provider: PROVIDER,
+      externalMatchId: EXTERNAL_MATCH_ID + 1,
+      externalSeasonId: EXTERNAL_SEASON_ID,
+      providerHomeTeamId: 88103,
+      providerAwayTeamId: 88104,
+      scoreHome: 1,
+      scoreAway: 1,
+      providerMatchStateName: "Played",
+      lastSyncedAt: new Date(),
+    },
+  });
+
   const juniorTeam = await prisma.team.create({
     data: {
       tenantId: tenant.id,
@@ -259,6 +301,8 @@ async function main() {
     tenantId: tenant.id,
     teamId: designatedTeam.id,
     eventId: event.id,
+    secondTeamId: secondTeam.id,
+    secondTeamEventId: secondEvent.id,
     juniorTeamId: juniorTeam.id,
     juniorEventId: juniorEvent.id,
     email: EMAIL,

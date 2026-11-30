@@ -71,7 +71,11 @@ export type SfvSpieldetailsPayload = {
    */
   officialReportText: null;
   officialReportUrl: null;
-  loadState: "complete" | "partial" | "empty";
+  /**
+   * `empty` — SFV responded successfully but returned no rows in any feed.
+   * `unavailable` — every upstream feed failed (token, config, timeout, etc.); UI may offer retry.
+   */
+  loadState: "complete" | "partial" | "empty" | "unavailable";
   sectionErrors: Array<{ section: SfvSpieldetailsSectionKey; code: string; message: string }>;
 };
 
@@ -205,7 +209,19 @@ export function buildSfvSpieldetailsPayload(input: {
     cards.length > 0 ||
     substitutions.length > 0 ||
     timeline.length > 0;
-  const loadState = sectionErrors.length > 0 ? (hasData ? "partial" : "empty") : hasData ? "complete" : "empty";
+  const allUpstreamFailed =
+    input.playersError !== null && input.benchError !== null && input.eventsError !== null;
+
+  let loadState: SfvSpieldetailsPayload["loadState"];
+  if (allUpstreamFailed && !hasData) {
+    loadState = "unavailable";
+  } else if (sectionErrors.length > 0) {
+    loadState = "partial";
+  } else if (hasData) {
+    loadState = "complete";
+  } else {
+    loadState = "empty";
+  }
 
   const rosterHome = groupSpieldetailsRosterForSide({
     starters,

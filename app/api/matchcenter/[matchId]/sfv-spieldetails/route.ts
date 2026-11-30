@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import {
-  loadSfvSpieldetailsForMatch,
+  loadSfvSpieldetailsForMatchWithDiagnostics,
   mapSfvSpieldetailsAccessErrorToHttpStatus,
   SfvSpieldetailsAccessError,
 } from "@/lib/matchcenter/sfv-spieldetails-service";
@@ -45,16 +45,40 @@ export async function GET(_request: Request, { params }: Params) {
 
   const started = Date.now();
   try {
-    const payload = await loadSfvSpieldetailsForMatch(tenantId, matchId);
-    const elapsedMs = Date.now() - started;
+    const { payload, diagnostics } = await loadSfvSpieldetailsForMatchWithDiagnostics(
+      tenantId,
+      matchId,
+    );
+    const requestElapsedMs = Date.now() - started;
+    const failingPhases = diagnostics.sections
+      .filter((section) => section.errorCode)
+      .map((section) => ({
+        section: section.section,
+        errorCode: section.errorCode,
+        elapsedMs: section.elapsedMs,
+      }));
     console.info("[sfv-spieldetails]", {
       matchId,
       tenantId,
-      elapsedMs,
+      requestElapsedMs,
+      accessMs: diagnostics.accessMs,
+      sfvParallelMs: diagnostics.sfvParallelMs,
       loadState: payload.loadState,
+      primaryFailureCode: diagnostics.primaryFailureCode,
+      failingPhases,
       sectionStatus: payload.sectionStatus,
     });
-  return NextResponse.json({ payload, meta: { elapsedMs } }, { status: 200 });
+    return NextResponse.json(
+      {
+        payload,
+        meta: {
+          elapsedMs: requestElapsedMs,
+          requestElapsedMs,
+          diagnostics,
+        },
+      },
+      { status: 200 },
+    );
   } catch (error) {
     if (error instanceof SfvSpieldetailsAccessError) {
       return NextResponse.json(

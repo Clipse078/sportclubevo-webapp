@@ -5,6 +5,10 @@ import { cn } from "@/lib/cn";
 import { useSfvSpieldetails } from "./use-sfv-spieldetails";
 import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
+import {
+  primaryFailureCodeFromSectionErrors,
+  userFacingSfvFailureSummary,
+} from "@/lib/matchcenter/sfv-spieldetails-fetch-diagnostics";
 import SpieldetailsSummaryHeader from "./spieldetails/SpieldetailsSummaryHeader";
 import SpieldetailsVerlaufPanel from "./spieldetails/SpieldetailsVerlaufPanel";
 import SpieldetailsAufstellungPanel from "./spieldetails/SpieldetailsAufstellungPanel";
@@ -17,6 +21,7 @@ type Props = {
   matchBrief: SfvSpieldetailsMatchBrief;
   ownSide?: "HOME" | "AWAY" | null;
   autoLoad?: boolean;
+  showSummaryHeader?: boolean;
   className?: string;
   testId?: string;
   fetchTimeoutMs?: number;
@@ -48,6 +53,7 @@ export default function SfvSpieldetailsSurface({
   matchBrief,
   ownSide = null,
   autoLoad = false,
+  showSummaryHeader = true,
   className,
   testId = "sfv-spieldetails-surface",
   fetchTimeoutMs,
@@ -55,10 +61,14 @@ export default function SfvSpieldetailsSurface({
   const panelId = useId();
   const tabListId = useId();
   const [activeTab, setActiveTab] = useState<SpieldetailsPanelTab>("verlauf");
-  const { loadState, payload, errorMessage, errorKind, load } = useSfvSpieldetails(matchId, enabled, {
-    autoLoad,
-    fetchTimeoutMs,
-  });
+  const { loadState, payload, errorMessage, errorKind, diagnostics, load } = useSfvSpieldetails(
+    matchId,
+    enabled,
+    {
+      autoLoad,
+      fetchTimeoutMs,
+    },
+  );
 
   useEffect(() => {
     if (payload) {
@@ -79,19 +89,27 @@ export default function SfvSpieldetailsSurface({
   const everySectionFailed =
     payload &&
     loadState === "loaded" &&
-    payload.loadState === "empty" &&
-    Object.values(payload.sectionStatus).every((status) => status === "unavailable");
+    (payload.loadState === "unavailable" ||
+      (payload.loadState === "empty" &&
+        Object.values(payload.sectionStatus).every((status) => status === "unavailable")));
+
+  const resolvedPrimaryFailure =
+    diagnostics?.primaryFailureCode ??
+    (payload ? primaryFailureCodeFromSectionErrors(payload) : null) ??
+    "unknown";
 
   return (
     <div
       className={cn("min-w-0 max-w-full space-y-3 overflow-x-hidden", className)}
       data-testid={testId}
     >
-      <SpieldetailsSummaryHeader
-        brief={matchBrief}
-        goals={payload?.goals ?? []}
-        testId={`${testId}-header`}
-      />
+      {showSummaryHeader ? (
+        <SpieldetailsSummaryHeader
+          brief={matchBrief}
+          goals={payload?.goals ?? []}
+          testId={`${testId}-header`}
+        />
+      ) : null}
 
       {loadState === "loading" || loadState === "idle" ? (
         <p className="text-sm text-[var(--muted)]" data-testid={`${testId}-loading`}>
@@ -121,10 +139,22 @@ export default function SfvSpieldetailsSurface({
           ) : null}
 
           {everySectionFailed ? (
-            <div className="space-y-2" data-testid={`${testId}-all-unavailable`}>
-              <p className="text-sm text-[var(--muted)]">
-                SFV-Spieldetails sind für dieses Spiel derzeit nicht abrufbar.
+            <div
+              className="space-y-2"
+              data-testid={`${testId}-all-unavailable`}
+              data-sfv-primary-failure={resolvedPrimaryFailure}
+            >
+              <p className="text-sm text-[var(--foreground)]">
+                {payload
+                  ? userFacingSfvFailureSummary(payload, diagnostics)
+                  : "SFV-Spieldetails sind für dieses Spiel derzeit nicht abrufbar."}
               </p>
+              {diagnostics?.primaryFailureCode ? (
+                <p className="text-xs text-[var(--muted)]" data-testid={`${testId}-sfv-phase`}>
+                  SFV-Phase: {diagnostics.primaryFailureCode}
+                  {diagnostics.operatorHint ? ` — ${diagnostics.operatorHint}` : null}
+                </p>
+              ) : null}
               <button
                 type="button"
                 className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"

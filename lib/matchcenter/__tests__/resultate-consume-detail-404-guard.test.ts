@@ -25,8 +25,8 @@ describe("Resultate activity/event 404 guard", () => {
       "utf8",
     );
     expect(matchcenterRow).toContain("linkToDetail={false}");
-    expect(matchcenterRow).toContain("SpieldetailsOpenLink");
+    expect(matchcenterRow).toContain("ResultateDetailsAction");
     expect(teamRow).toContain("linkToDetail={false}");
-    expect(teamRow).toContain("SpieldetailsOpenLink");
+    expect(teamRow).toContain("ResultateDetailsAction");
   });
 });

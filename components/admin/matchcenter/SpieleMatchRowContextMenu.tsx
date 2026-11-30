@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 type Props = {
   matchId: string;
   detailHref: string;
+  resultDetailsHref?: string;
   wochenplanerHref: string;
   canManage: boolean;
   showResultAction?: boolean;
@@ -56,6 +57,7 @@ function MenuItem({
 export default function SpieleMatchRowContextMenu({
   matchId,
   detailHref,
+  resultDetailsHref = detailHref,
   wochenplanerHref,
   canManage,
   showResultAction = false,
@@ -132,7 +134,7 @@ export default function SpieleMatchRowContextMenu({
             icon={<Pencil className="h-4 w-4" />}
             iconClassName="text-[var(--text-2)]"
             label="Resultat anzeigen"
-            href={detailHref}
+            href={resultDetailsHref}
             onSelect={() => setOpen(false)}
           />
         ) : null}

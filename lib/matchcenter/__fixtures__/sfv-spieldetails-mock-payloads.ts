@@ -219,3 +219,18 @@ export function buildSfvSpieldetailsEmptyMockPayload(): SfvSpieldetailsPayload {
     eventsError: null,
   });
 }
+
+/** All upstream feeds rejected — drives retryable unavailable UI (not `empty`). */
+export function buildSfvSpieldetailsUnavailableMockPayload(
+  code = "SFV_UNAUTHORIZED",
+): SfvSpieldetailsPayload {
+  const message = "SFV rejected the request.";
+  return buildSfvSpieldetailsPayload({
+    players: null,
+    bench: null,
+    events: null,
+    playersError: { code, message },
+    benchError: { code, message },
+    eventsError: { code, message },
+  });
+}

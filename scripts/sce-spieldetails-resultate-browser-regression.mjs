@@ -24,7 +24,7 @@ const BROWSER_ARGS = ["--disable-dev-shm-usage", "--no-sandbox"];
 
 function loadSpieldetailsMockPayloads() {
   const stdout = execSync(
-    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload, buildSfvSpieldetailsEmptyMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload(), empty: buildSfvSpieldetailsEmptyMockPayload() }));"`,
+    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload, buildSfvSpieldetailsEmptyMockPayload, buildSfvSpieldetailsUnavailableMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload(), empty: buildSfvSpieldetailsEmptyMockPayload(), unavailable: buildSfvSpieldetailsUnavailableMockPayload() }));"`,
     { encoding: "utf8", cwd: process.cwd(), maxBuffer: 10 * 1024 * 1024 },
   );
   const line = stdout
@@ -135,10 +135,46 @@ async function assertResultRowHasNoConsumeDetailLink(page, fixture) {
   }
 }
 
+async function followLocalResultateLinkOnMatchcenter(page, eventId) {
+  const row = page.getByTestId(`matchcenter-result-row-${eventId}`);
+  await row.scrollIntoViewIfNeeded({ timeout: 60_000 });
+  await row.waitFor({ state: "visible", timeout: 60_000 });
+  const mode = await row.locator("[data-sfv-resultate-details-mode]").getAttribute("data-sfv-resultate-details-mode");
+  if (mode !== "local-record") {
+    throw new Error(`Expected local-record on matchcenter row ${eventId}, got ${mode ?? "null"}`);
+  }
+  await row.getByTestId(`matchcenter-result-spieldetails-link-${eventId}`).click({ timeout: 30_000 });
+  await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+(\?|$)/, { timeout: 30_000 });
+  if (page.url().includes("/spieldetails")) {
+    throw new Error("Local-record navigation must not open /spieldetails");
+  }
+  await page.getByTestId("matchcenter-record-resultate-back").waitFor({ state: "visible", timeout: 15_000 });
+  await page.getByTestId("matchcenter-record-resultate-back").click();
+  await page.waitForURL(/tab=RESULTATE/, { timeout: 30_000 });
+}
+
+async function followLocalResultateLinkOnTeam(page, eventId) {
+  const shell = page.getByTestId(`team-result-shell-${eventId}`);
+  await shell.scrollIntoViewIfNeeded({ timeout: 60_000 });
+  const mode = await shell.locator("[data-sfv-resultate-details-mode]").getAttribute("data-sfv-resultate-details-mode");
+  if (mode !== "local-record") {
+    throw new Error(`Expected local-record on team row ${eventId}, got ${mode ?? "null"}`);
+  }
+  await shell.getByTestId(`team-result-spieldetails-link-${eventId}`).click({ timeout: 30_000 });
+  await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+(\?|$)/, { timeout: 30_000 });
+  await page.getByTestId("matchcenter-record-resultate-back").click();
+}
+
 async function openSpieldetailsPageFromLink(page, linkTestId, expectText, screenshotPath) {
   const link = page.getByTestId(linkTestId);
-  await link.waitFor({ state: "visible", timeout: 30_000 });
   await link.scrollIntoViewIfNeeded();
+  const mode = await link
+    .locator("xpath=ancestor::*[@data-sfv-resultate-details-mode][1]")
+    .getAttribute("data-sfv-resultate-details-mode");
+  if (mode !== "sfv-spieldetails") {
+    throw new Error(`Expected sfv-spieldetails mode for ${linkTestId}, got ${mode ?? "null"}`);
+  }
+  await link.waitFor({ state: "visible", timeout: 30_000 });
   await link.click({ timeout: 30_000 });
   await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+\/spieldetails/, { timeout: 30_000 });
   await page.waitForSelector(`[data-testid="${SPIELDETAILS_PAGE_PANEL}"]`, { timeout: 30_000 });
@@ -272,15 +308,18 @@ async function main() {
     await login(page, fixture.email, fixture.password);
 
     const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
-    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.goto(matchcenterUrl, { waitUntil: "networkidle", timeout: 180_000 });
     await assertAuthenticatedWhiteEditionShell(page, { label: "matchcenter-resultate" });
     await captureFullViewportShellEvidence(
       page,
       `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-shell.png`,
     );
 
-    await page.getByTestId("matchcenter-tab-resultate").waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByTestId("matchcenter-resultate-list").waitFor({ state: "visible", timeout: 30_000 });
+    await page
+      .locator('[data-testid="spiele-management-workspace"], [data-testid="matchcenter-resultate-list"]')
+      .first()
+      .waitFor({ state: "visible", timeout: 120_000 });
+    await page.getByTestId("matchcenter-resultate-list").waitFor({ state: "visible", timeout: 60_000 });
 
     const disclosureSection = page.locator('[data-sce-activity-card-layout="horizontal-full-width"]').first();
     await disclosureSection.waitFor({ state: "visible", timeout: 30_000 });
@@ -295,6 +334,9 @@ async function main() {
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-link.png`,
       fullPage: true,
     });
+
+    await followLocalResultateLinkOnMatchcenter(page, fixture.secondTeamEventId);
+    await followLocalResultateLinkOnMatchcenter(page, fixture.juniorEventId);
 
     await openSpieldetailsPageFromLink(
       page,
@@ -370,6 +412,18 @@ async function main() {
       fullPage: true,
     });
 
+    if (mockPayloads.unavailable?.loadState !== "unavailable") {
+      throw new Error("Fixture must expose loadState=unavailable for total upstream failure");
+    }
+    await mockSpieldetailsApi(page, mockPayloads.unavailable);
+    await page.goto(`${BASE_URL}${fixture.spieldetailsPagePath}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.waitForSelector('[data-sfv-primary-failure="SFV_UNAUTHORIZED"]', { timeout: 15_000 });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-sfv-unauthorized-phase.png`,
+      fullPage: true,
+    });
+
     await mockSpieldetailsApi(page, mockPayloads.full);
     await page.route("**/api/matchcenter/**/sfv-spieldetails", async (route) => {
       await new Promise((r) => setTimeout(r, 2_500));
@@ -401,10 +455,7 @@ async function main() {
       waitUntil: "domcontentloaded",
       timeout: 120_000,
     });
-    const juniorLink = page.locator(`[data-testid="team-result-spieldetails-link-${fixture.juniorEventId}"]`);
-    if ((await juniorLink.count()) > 0) {
-      throw new Error("Junior squad result row must not show Spieldetails link");
-    }
+    await followLocalResultateLinkOnTeam(page, fixture.juniorEventId);
 
     await exerciseMobileSpieldetailsPage(page, fixture, mockPayloads.full);
 

@@ -7,8 +7,8 @@ import { buildMatchWochenplanerHref } from "@/lib/matchcenter/wochenplaner-deep-
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/SceProgrammeActivityCardShell";
 import SpieleMatchRowContextMenu from "./SpieleMatchRowContextMenu";
-import SpieldetailsOpenLink from "./SpieldetailsOpenLink";
-import { isSfvSpieldetailsUiCandidate } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import ResultateDetailsAction from "./ResultateDetailsAction";
+import { resolveMatchcenterResultateDetailsNavigation } from "@/lib/matchcenter/resultate-details-navigation";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
@@ -48,7 +48,11 @@ export default function SpieleManagementResultRow({
     teamId: match.teamId,
     timezone,
   });
-  const showSpieldetails = isSfvSpieldetailsUiCandidate(match, spieldetailsTeamId);
+  const resultateNavigation = resolveMatchcenterResultateDetailsNavigation(
+    match,
+    spieldetailsTeamId,
+    { kind: "matchcenter-resultate", month: resultateMonthParam },
+  );
 
   return (
     <SceProgrammeActivityCardShell
@@ -75,16 +79,16 @@ export default function SpieleManagementResultRow({
           <SpieleMatchRowContextMenu
             matchId={match.id}
             detailHref={detailHref}
+            resultDetailsHref={resultateNavigation?.href ?? detailHref}
             wochenplanerHref={wochenplanerHref}
             canManage={canManage}
-            showResultAction
+            showResultAction={Boolean(resultateNavigation)}
           />
         </div>
       </div>
-      {showSpieldetails ? (
-        <SpieldetailsOpenLink
-          matchId={match.id}
-          returnTo={{ kind: "matchcenter-resultate", month: resultateMonthParam }}
+      {resultateNavigation ? (
+        <ResultateDetailsAction
+          navigation={resultateNavigation}
           testId={`matchcenter-result-spieldetails-link-${match.id}`}
         />
       ) : null}

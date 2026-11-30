@@ -12,6 +12,11 @@ import {
   buildSfvSpieldetailsPayload,
   type SfvSpieldetailsPayload,
 } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import {
+  operatorHintForSfvCode,
+  primaryFailureCodeFromSectionErrors,
+  type SfvSpieldetailsFetchDiagnostics,
+} from "@/lib/matchcenter/sfv-spieldetails-fetch-diagnostics";
 
 export type SfvSpieldetailsAccessDeniedReason =
   | "NOT_FOUND"
@@ -150,22 +155,49 @@ export async function resolveEligibleMatch(
   };
 }
 
+const SFV_SPIELDETAILS_SECTION_DEADLINE_MS = 12_000;
+
 async function loadSection<T>(
   loader: () => Promise<T[]>,
-): Promise<{ data: T[] | null; error: { code: string; message: string } | null }> {
+): Promise<{
+  data: T[] | null;
+  error: { code: string; message: string } | null;
+  elapsedMs: number;
+}> {
+  const started = Date.now();
   try {
-    const data = await loader();
-    return { data, error: null };
+    const data = await Promise.race([
+      loader(),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => {
+          reject(new SfvError("SFV_TIMEOUT", "SFV request timed out."));
+        }, SFV_SPIELDETAILS_SECTION_DEADLINE_MS);
+      }),
+    ]);
+    return { data, error: null, elapsedMs: Date.now() - started };
   } catch (error) {
     const safe = error instanceof SfvError ? toSafePublicError(error) : toSafePublicError(error);
-    return { data: null, error: { code: safe.code, message: safe.message } };
+    return { data: null, error: { code: safe.code, message: safe.message }, elapsedMs: Date.now() - started };
   }
 }
+
+export type LoadSfvSpieldetailsResult = {
+  payload: SfvSpieldetailsPayload;
+  diagnostics: SfvSpieldetailsFetchDiagnostics;
+};
 
 export async function loadSfvSpieldetailsForMatch(
   tenantId: string,
   matchId: string,
 ): Promise<SfvSpieldetailsPayload> {
+  const { payload } = await loadSfvSpieldetailsForMatchWithDiagnostics(tenantId, matchId);
+  return payload;
+}
+
+export async function loadSfvSpieldetailsForMatchWithDiagnostics(
+  tenantId: string,
+  matchId: string,
+): Promise<LoadSfvSpieldetailsResult> {
   const started = Date.now();
   const ctx = await resolveEligibleMatch(tenantId, matchId);
   const accessMs = Date.now() - started;
@@ -178,11 +210,7 @@ export async function loadSfvSpieldetailsForMatch(
   ]);
   const sfvParallelMs = Date.now() - sfvFetchStarted;
 
-  if (process.env.NODE_ENV !== "production") {
-    console.info("[sfv-spieldetails-timing]", { matchId, accessMs, sfvParallelMs });
-  }
-
-  return buildSfvSpieldetailsPayload({
+  const payload = buildSfvSpieldetailsPayload({
     players: players.data,
     bench: bench.data,
     events: events.data,
@@ -190,6 +218,30 @@ export async function loadSfvSpieldetailsForMatch(
     benchError: bench.error,
     eventsError: events.error,
   });
+
+  const primaryFailureCode = primaryFailureCodeFromSectionErrors(payload);
+  const diagnostics = {
+    accessMs,
+    sfvParallelMs,
+    sections: [
+      { section: "players" as const, elapsedMs: players.elapsedMs, errorCode: players.error?.code ?? null },
+      { section: "bench" as const, elapsedMs: bench.elapsedMs, errorCode: bench.error?.code ?? null },
+      { section: "events" as const, elapsedMs: events.elapsedMs, errorCode: events.error?.code ?? null },
+    ],
+    primaryFailureCode,
+    operatorHint: operatorHintForSfvCode(primaryFailureCode),
+  };
+
+  console.info("[sfv-spieldetails-timing]", {
+    matchId,
+    tenantId,
+    accessMs,
+    sfvParallelMs,
+    primaryFailureCode,
+    sectionCodes: diagnostics.sections.map((s) => s.errorCode),
+  });
+
+  return { payload, diagnostics };
 }
 
 export function mapSfvSpieldetailsAccessErrorToHttpStatus(

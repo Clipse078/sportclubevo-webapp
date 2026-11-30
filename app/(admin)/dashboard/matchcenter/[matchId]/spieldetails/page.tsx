@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
@@ -8,7 +7,11 @@ import { loadSfvSpieldetailsPage } from "@/lib/matchcenter/load-sfv-spieldetails
 import { resolveSpieldetailsBackHref } from "@/lib/matchcenter/sfv-spieldetails-href";
 import SpieldetailsAccessDenied from "@/components/admin/matchcenter/SpieldetailsAccessDenied";
 import SfvSpieldetailsSurface from "@/components/admin/matchcenter/SfvSpieldetailsSurface";
+import SpieldetailsSummaryHeader from "@/components/admin/matchcenter/spieldetails/SpieldetailsSummaryHeader";
+import ResultateReturnLink from "@/components/admin/matchcenter/ResultateReturnLink";
 import { PageShell } from "@/components/ui/page/PageShell";
+import { DetailPagePattern } from "@/components/ui/patterns";
+import { buildPlanningActivitiesBreadcrumbs } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 
 type PageProps = {
   params: Promise<{ matchId: string }>;
@@ -69,26 +72,32 @@ export default async function SfvSpieldetailsPage({ params, searchParams }: Page
   }
 
   const title = `${loaded.matchBrief.homeName} – ${loaded.matchBrief.awayName}`;
+  const metaLine =
+    [loaded.matchBrief.competitionLabel, loaded.matchBrief.dateLabel, loaded.matchBrief.venueLabel]
+      .filter((part): part is string => Boolean(part?.trim()))
+      .join(" · ") || "SFV Spieldetails";
 
   return (
     <PageShell fullWidth>
-      <div className="mx-auto max-w-3xl space-y-4 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">SFV Spieldetails</p>
-            <h1 className="truncate text-xl font-semibold text-[var(--foreground)]">{title}</h1>
-          </div>
-          <Link
-            href={backHref}
-            className="shrink-0 text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"
-            data-testid="sfv-spieldetails-page-back"
-          >
-            Zurück zu Resultate
-          </Link>
-        </div>
-
+      <DetailPagePattern
+        eyebrow="Planung"
+        title={title}
+        description={metaLine}
+        breadcrumbs={buildPlanningActivitiesBreadcrumbs("Spieldetails", [
+          { label: "Spiele", href: "/dashboard/matchcenter?tab=RESULTATE" },
+        ])}
+        headerActions={<ResultateReturnLink href={backHref} testId="sfv-spieldetails-page-back" />}
+        summary={
+          <SpieldetailsSummaryHeader
+            brief={loaded.matchBrief}
+            goals={[]}
+            testId="sfv-spieldetails-page-header"
+            className="w-full"
+          />
+        }
+      >
         <div
-          className="min-w-0 max-w-full rounded-xl border border-[var(--border)]/70 bg-[var(--surface-1)] px-3 py-3 sm:px-4"
+          className="min-w-0 max-w-full space-y-4"
           data-testid="sfv-spieldetails-page-panel"
         >
           <SfvSpieldetailsSurface
@@ -97,10 +106,11 @@ export default async function SfvSpieldetailsPage({ params, searchParams }: Page
             matchBrief={loaded.matchBrief}
             ownSide={loaded.ownSide}
             autoLoad
+            showSummaryHeader={false}
             testId="sfv-spieldetails-page"
           />
         </div>
-      </div>
+      </DetailPagePattern>
     </PageShell>
   );
 }

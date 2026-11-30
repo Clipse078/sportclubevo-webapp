@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import type { SfvSpieldetailsFetchDiagnostics } from "@/lib/matchcenter/sfv-spieldetails-fetch-diagnostics";
 
 export type SfvSpieldetailsLoadState = "idle" | "loading" | "loaded" | "error";
 
 export type SfvSpieldetailsErrorKind = "http" | "network" | "timeout";
 
-const DEFAULT_FETCH_TIMEOUT_MS = 28_000;
+/** Safety net only — server sections are bounded separately. */
+const DEFAULT_FETCH_TIMEOUT_MS = 40_000;
 
 function parseTimeoutMs(): number {
   const raw = process.env.NEXT_PUBLIC_SCE_SPIELDETAILS_FETCH_TIMEOUT_MS?.trim();
@@ -26,6 +28,7 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
   const [payload, setPayload] = useState<SfvSpieldetailsPayload | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<SfvSpieldetailsErrorKind | null>(null);
+  const [diagnostics, setDiagnostics] = useState<SfvSpieldetailsFetchDiagnostics | null>(null);
   const loadedForRef = useRef<string | null>(null);
   const inFlightRef = useRef<AbortController | null>(null);
   const autoLoad = options?.autoLoad ?? false;
@@ -39,6 +42,7 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
     setLoadState("loading");
     setErrorMessage(null);
     setErrorKind(null);
+    setDiagnostics(null);
 
     const timeoutId = window.setTimeout(() => {
       controller.abort();
@@ -61,13 +65,12 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
         return;
       }
       setPayload(body?.payload ?? null);
+      setDiagnostics(body?.meta?.diagnostics ?? null);
       setLoadState("loaded");
       loadedForRef.current = matchId;
     } catch (error) {
       if (controller.signal.aborted) {
-        setErrorMessage(
-          "SFV-Spieldetails dauern länger als erwartet. Du kannst es erneut versuchen.",
-        );
+        setErrorMessage("Die Anfrage wurde abgebrochen. Bitte erneut versuchen.");
         setErrorKind("timeout");
       } else {
         setErrorMessage("Spieldetails konnten nicht geladen werden.");
@@ -90,6 +93,7 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
       setPayload(null);
       setErrorMessage(null);
       setErrorKind(null);
+      setDiagnostics(null);
       loadedForRef.current = null;
     }
   }, [enabled]);
@@ -106,5 +110,5 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
     void load();
   }, [enabled, load, loadState, matchId]);
 
-  return { loadState, payload, errorMessage, errorKind, load, ensureLoaded };
+  return { loadState, payload, errorMessage, errorKind, diagnostics, load, ensureLoaded };
 }

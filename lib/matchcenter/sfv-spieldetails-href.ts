@@ -17,6 +17,14 @@ export function buildSfvSpieldetailsPageHref(
   return `${base}?from=${FROM_TEAM}&teamId=${encodeURIComponent(returnTo.teamId)}`;
 }
 
+export function resolveResultateListBackHref(searchParams: {
+  from?: string | null;
+  month?: string | null;
+  teamId?: string | null;
+}): string | null {
+  return resolveSpieldetailsBackHref(searchParams);
+}
+
 export function resolveSpieldetailsBackHref(searchParams: {
   from?: string | null;
   month?: string | null;
