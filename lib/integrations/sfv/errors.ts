@@ -49,13 +49,24 @@ export const SFV_ERROR_HTTP_STATUS: Record<SfvErrorCode, number> = {
  * The `message` field is safe for logging (never contains secrets).
  * The `code` field classifies the failure semantically.
  */
+export type SfvUpstreamContext = {
+  /** Upstream HTTP status from SFV (never includes response body). */
+  upstreamHttpStatus?: number;
+  /** Match-day subresource when applicable (`players` | `bench` | `events`). */
+  upstreamSubresource?: string;
+  /** Safe correlation / request id from upstream headers when present. */
+  upstreamCorrelationId?: string;
+};
+
 export class SfvError extends Error {
   public readonly code: SfvErrorCode;
+  public readonly upstream?: SfvUpstreamContext;
 
-  constructor(code: SfvErrorCode, message: string) {
+  constructor(code: SfvErrorCode, message: string, upstream?: SfvUpstreamContext) {
     super(message);
     this.name = "SfvError";
     this.code = code;
+    this.upstream = upstream;
   }
 }
 
@@ -73,8 +84,9 @@ export class SfvAuthError extends SfvError {
   constructor(
     code: Extract<SfvErrorCode, "SFV_UNAUTHORIZED" | "SFV_FORBIDDEN">,
     message: string,
+    upstream?: SfvUpstreamContext,
   ) {
-    super(code, message);
+    super(code, message, upstream);
     this.name = "SfvAuthError";
   }
 }
@@ -90,8 +102,9 @@ export class SfvNetworkError extends SfvError {
       | "SFV_INVALID_RESPONSE"
     >,
     message: string,
+    upstream?: SfvUpstreamContext,
   ) {
-    super(code, message);
+    super(code, message, upstream);
     this.name = "SfvNetworkError";
   }
 }

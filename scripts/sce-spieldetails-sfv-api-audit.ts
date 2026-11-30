@@ -22,15 +22,39 @@ const SPEC_BASELINE = "SFV Club API Interface — stg-club-api-services.football
 
 const matchId = Number.parseInt(process.env.SCE_SPIELDETAILS_AUDIT_MATCH_ID?.trim() ?? "4405435", 10);
 
-function outcome(error: unknown): { outcome: string; code: string | null } {
+function outcome(error: unknown): {
+  outcome: string;
+  code: string | null;
+  upstreamHttpStatus: number | null;
+  upstreamSubresource: string | null;
+  upstreamCorrelationId: string | null;
+} {
   if (error instanceof SfvError) {
-    return { outcome: "error", code: error.code };
+    return {
+      outcome: "error",
+      code: error.code,
+      upstreamHttpStatus: error.upstream?.upstreamHttpStatus ?? null,
+      upstreamSubresource: error.upstream?.upstreamSubresource ?? null,
+      upstreamCorrelationId: error.upstream?.upstreamCorrelationId ?? null,
+    };
   }
   if (error instanceof Error) {
     const safe = toSafePublicError(error);
-    return { outcome: "error", code: safe.code };
+    return {
+      outcome: "error",
+      code: safe.code,
+      upstreamHttpStatus: null,
+      upstreamSubresource: null,
+      upstreamCorrelationId: null,
+    };
   }
-  return { outcome: "error", code: "UNKNOWN" };
+  return {
+    outcome: "error",
+    code: "UNKNOWN",
+    upstreamHttpStatus: null,
+    upstreamSubresource: null,
+    upstreamCorrelationId: null,
+  };
 }
 
 function countBySide<T extends { isHomeTeam: boolean }>(rows: T[]): { home: number; away: number } {
@@ -87,11 +111,17 @@ async function probe<T>(label: string, loader: () => Promise<T>): Promise<{
       },
     };
   } catch (error) {
+    const failed = outcome(error);
     return {
       endpoint: label,
       elapsedMs: Date.now() - started,
-      outcome: outcome(error).outcome,
-      code: outcome(error).code,
+      outcome: failed.outcome,
+      code: failed.code,
+      detail: {
+        upstreamHttpStatus: failed.upstreamHttpStatus,
+        upstreamSubresource: failed.upstreamSubresource,
+        upstreamCorrelationId: failed.upstreamCorrelationId,
+      },
     };
   }
 }

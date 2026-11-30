@@ -157,11 +157,19 @@ export async function resolveEligibleMatch(
 
 const SFV_SPIELDETAILS_SECTION_DEADLINE_MS = 12_000;
 
+type SpieldetailsSectionLoadError = {
+  code: string;
+  message: string;
+  upstreamHttpStatus: number | null;
+  upstreamSubresource: string | null;
+  upstreamCorrelationId: string | null;
+};
+
 async function loadSection<T>(
   loader: () => Promise<T[]>,
 ): Promise<{
   data: T[] | null;
-  error: { code: string; message: string } | null;
+  error: SpieldetailsSectionLoadError | null;
   elapsedMs: number;
 }> {
   const started = Date.now();
@@ -176,9 +184,34 @@ async function loadSection<T>(
     ]);
     return { data, error: null, elapsedMs: Date.now() - started };
   } catch (error) {
-    const safe = error instanceof SfvError ? toSafePublicError(error) : toSafePublicError(error);
-    return { data: null, error: { code: safe.code, message: safe.message }, elapsedMs: Date.now() - started };
+    const safe = toSafePublicError(error);
+    const upstream = error instanceof SfvError ? error.upstream : undefined;
+    return {
+      data: null,
+      error: {
+        code: safe.code,
+        message: safe.message,
+        upstreamHttpStatus: upstream?.upstreamHttpStatus ?? null,
+        upstreamSubresource: upstream?.upstreamSubresource ?? null,
+        upstreamCorrelationId: upstream?.upstreamCorrelationId ?? null,
+      },
+      elapsedMs: Date.now() - started,
+    };
   }
+}
+
+function sectionDiagnostic(
+  section: "players" | "bench" | "events",
+  loaded: { elapsedMs: number; error: SpieldetailsSectionLoadError | null },
+): SfvSpieldetailsFetchDiagnostics["sections"][number] {
+  return {
+    section,
+    elapsedMs: loaded.elapsedMs,
+    errorCode: loaded.error?.code ?? null,
+    upstreamHttpStatus: loaded.error?.upstreamHttpStatus ?? null,
+    upstreamSubresource: loaded.error?.upstreamSubresource ?? null,
+    upstreamCorrelationId: loaded.error?.upstreamCorrelationId ?? null,
+  };
 }
 
 export type LoadSfvSpieldetailsResult = {
@@ -198,9 +231,9 @@ export async function loadSfvSpieldetailsForMatchWithDiagnostics(
   tenantId: string,
   matchId: string,
 ): Promise<LoadSfvSpieldetailsResult> {
-  const started = Date.now();
+  const serviceStarted = Date.now();
   const ctx = await resolveEligibleMatch(tenantId, matchId);
-  const accessMs = Date.now() - started;
+  const accessMs = Date.now() - serviceStarted;
 
   const sfvFetchStarted = Date.now();
   const [players, bench, events] = await Promise.all([
@@ -220,13 +253,16 @@ export async function loadSfvSpieldetailsForMatchWithDiagnostics(
   });
 
   const primaryFailureCode = primaryFailureCodeFromSectionErrors(payload);
+  const serviceElapsedMs = Date.now() - serviceStarted;
+  const handlerOverheadMs = Math.max(0, serviceElapsedMs - accessMs - sfvParallelMs);
   const diagnostics = {
     accessMs,
     sfvParallelMs,
+    handlerOverheadMs,
     sections: [
-      { section: "players" as const, elapsedMs: players.elapsedMs, errorCode: players.error?.code ?? null },
-      { section: "bench" as const, elapsedMs: bench.elapsedMs, errorCode: bench.error?.code ?? null },
-      { section: "events" as const, elapsedMs: events.elapsedMs, errorCode: events.error?.code ?? null },
+      sectionDiagnostic("players", players),
+      sectionDiagnostic("bench", bench),
+      sectionDiagnostic("events", events),
     ],
     primaryFailureCode,
     operatorHint: operatorHintForSfvCode(primaryFailureCode),
@@ -235,10 +271,20 @@ export async function loadSfvSpieldetailsForMatchWithDiagnostics(
   console.info("[sfv-spieldetails-timing]", {
     matchId,
     tenantId,
+    serviceElapsedMs,
     accessMs,
     sfvParallelMs,
+    handlerOverheadMs,
     primaryFailureCode,
     sectionCodes: diagnostics.sections.map((s) => s.errorCode),
+    upstreamHttpStatusBySection: Object.fromEntries(
+      diagnostics.sections.map((section) => [section.section, section.upstreamHttpStatus]),
+    ),
+    upstreamCorrelationBySection: Object.fromEntries(
+      diagnostics.sections
+        .filter((section) => section.upstreamCorrelationId)
+        .map((section) => [section.section, section.upstreamCorrelationId]),
+    ),
   });
 
   return { payload, diagnostics };

@@ -260,6 +260,28 @@ export function buildSfvSpieldetailsPartialMockPayload(): SfvSpieldetailsPayload
         playUntilMinute: 1,
         totalPlayTime: 0,
       } as never,
+      {
+        isHomeTeam: true,
+        teamId: 88001,
+        teamName: "FC Haute-Ajoie",
+        clubNumber: 88001,
+        clubName: "HA",
+        personId: 4,
+        playerId: 4,
+        passportNumber: 4,
+        jerseyNumber: 22,
+        name: "Einwechsel",
+        secondName: null,
+        firstname: "Fixture",
+        birthDate: null,
+        positionId: 1,
+        positionName: "Sturm",
+        assignmentRoleId: 1,
+        assignmentRoleName: null,
+        playFromMinute: 60,
+        playUntilMinute: 90,
+        totalPlayTime: 30,
+      },
     ],
     bench: [
       {
@@ -282,7 +304,10 @@ export function buildSfvSpieldetailsPartialMockPayload(): SfvSpieldetailsPayload
     events: null,
     playersError: null,
     benchError: null,
-    eventsError: { code: "SFV_UNAVAILABLE", message: "Spieltelegramm nicht verfügbar" },
+    eventsError: {
+      code: "SFV_FORBIDDEN",
+      message: "SFV match events request rejected: 403 Forbidden.",
+    },
   });
 }
 

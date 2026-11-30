@@ -57,15 +57,29 @@ export async function GET(_request: Request, { params }: Params) {
         errorCode: section.errorCode,
         elapsedMs: section.elapsedMs,
       }));
+    const routeOverheadMs = Math.max(
+      0,
+      requestElapsedMs - diagnostics.accessMs - diagnostics.sfvParallelMs - diagnostics.handlerOverheadMs,
+    );
     console.info("[sfv-spieldetails]", {
       matchId,
       tenantId,
       requestElapsedMs,
       accessMs: diagnostics.accessMs,
       sfvParallelMs: diagnostics.sfvParallelMs,
+      handlerOverheadMs: diagnostics.handlerOverheadMs,
+      routeOverheadMs,
       loadState: payload.loadState,
       primaryFailureCode: diagnostics.primaryFailureCode,
-      failingPhases,
+      failingPhases: failingPhases.map((phase) => {
+        const section = diagnostics.sections.find((entry) => entry.section === phase.section);
+        return {
+          ...phase,
+          upstreamHttpStatus: section?.upstreamHttpStatus ?? null,
+          upstreamSubresource: section?.upstreamSubresource ?? null,
+          upstreamCorrelationId: section?.upstreamCorrelationId ?? null,
+        };
+      }),
       sectionStatus: payload.sectionStatus,
     });
     return NextResponse.json(

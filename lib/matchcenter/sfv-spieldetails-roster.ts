@@ -47,17 +47,13 @@ export function isConfirmedStarterPlayer(player: SfvMatchDayPlayer): boolean {
 /** Classify a Player row from GET …/players — SFV minutes drive Startelf vs Ersatz. */
 export function classifyPlayerRosterBucket(player: SfvMatchDayPlayer): SfvSpieldetailsRosterBucket {
   if (isConfirmedStarterPlayer(player)) return "starters";
-  if (
-    isLeadershipOrCaptainRole(player.assignmentRoleName, player.positionName) &&
-    player.playFromMinute === 0 &&
-    player.totalPlayTime > 0
-  ) {
-    return "starters";
-  }
   if (player.totalPlayTime > 0 && player.playFromMinute > 0) return "substitutes";
-  if (player.totalPlayTime > 0 && player.playFromMinute === 0) return "starters";
   if (player.totalPlayTime === 0) return "no_participation";
   return "lineup";
+}
+
+function normalizeRosterPersonKey(displayName: string): string {
+  return displayName.trim().toLowerCase();
 }
 
 export function bucketTitle(bucket: SfvSpieldetailsRosterBucket): string {
@@ -94,6 +90,7 @@ export function groupSpieldetailsRosterForSide(input: {
   const sideBench = input.bench.filter((row) => row.side === input.side);
 
   const buckets = new Map<SfvSpieldetailsRosterBucket, SfvSpieldetailsPersonRow[]>();
+  const playerFeedKeys = new Set<string>();
   const push = (bucket: SfvSpieldetailsRosterBucket, row: SfvSpieldetailsPersonRow) => {
     const list = buckets.get(bucket) ?? [];
     list.push(row);
@@ -118,7 +115,11 @@ export function groupSpieldetailsRosterForSide(input: {
           side: input.side,
         } satisfies SfvSpieldetailsPersonRow);
 
-      push(classifyPlayerRosterBucket(player), row);
+      const bucket = classifyPlayerRosterBucket(player);
+      push(bucket, row);
+      if (bucket === "starters" || bucket === "substitutes") {
+        playerFeedKeys.add(normalizeRosterPersonKey(row.displayName));
+      }
     }
   } else {
     for (const row of sideStarters) {
@@ -138,7 +139,14 @@ export function groupSpieldetailsRosterForSide(input: {
           roleLabel: benchRow.roleCategoryName ?? benchRow.eventTypeName ?? null,
           side: input.side,
         } satisfies SfvSpieldetailsPersonRow);
-      push(classifyBenchRoleBucket(benchRow.roleCategoryName, benchRow.eventTypeName), mapped);
+      const benchBucket = classifyBenchRoleBucket(benchRow.roleCategoryName, benchRow.eventTypeName);
+      if (
+        benchBucket === "substitutes" &&
+        playerFeedKeys.has(normalizeRosterPersonKey(mapped.displayName))
+      ) {
+        continue;
+      }
+      push(benchBucket, mapped);
     }
   } else {
     for (const row of sideBench) {

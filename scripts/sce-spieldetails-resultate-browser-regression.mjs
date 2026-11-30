@@ -324,7 +324,7 @@ async function main() {
     await login(page, fixture.email, fixture.password);
 
     const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
-    await page.goto(matchcenterUrl, { waitUntil: "networkidle", timeout: 180_000 });
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 180_000 });
     await assertAuthenticatedWhiteEditionShell(page, { label: "matchcenter-resultate" });
     await captureFullViewportShellEvidence(
       page,

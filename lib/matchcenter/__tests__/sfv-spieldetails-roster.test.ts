@@ -6,6 +6,7 @@ import {
 import {
   classifyBenchRoleBucket,
   classifyPlayerRosterBucket,
+  groupSpieldetailsRosterForSide,
   isConfirmedStarterPlayer,
 } from "../sfv-spieldetails-roster";
 
@@ -38,6 +39,54 @@ describe("sfv-spieldetails-roster", () => {
     expect(payload.sectionStatus.timeline).toBe("unavailable");
     const awayStarters = payload.rosterAway.find((group) => group.bucket === "starters");
     expect(awayStarters?.rows.some((row) => row.roleLabel === "Captain")).toBe(true);
+    const homeSubstitutes = payload.rosterHome.find((group) => group.bucket === "substitutes");
+    expect(homeSubstitutes?.rows.some((row) => row.jerseyNumber === 22)).toBe(true);
+    const awayNoPlay = payload.rosterAway.find((group) => group.bucket === "no_participation");
+    expect(awayNoPlay?.rows.length).toBeGreaterThan(0);
+    expect(payload.rosterAway.find((group) => group.bucket === "trainers")?.rows.length).toBe(1);
+  });
+
+  it("keeps uncertain roles in Aufstellung and verified subs in Ersatz", () => {
+    const groups = groupSpieldetailsRosterForSide({
+      starters: [],
+      bench: [],
+      rawPlayers: [
+        {
+          isHomeTeam: true,
+          playFromMinute: null,
+          totalPlayTime: null,
+          jerseyNumber: 8,
+          name: "Unklar",
+          firstname: null,
+          secondName: null,
+          assignmentRoleName: null,
+          positionName: null,
+        } as never,
+        {
+          isHomeTeam: true,
+          playFromMinute: 46,
+          totalPlayTime: 44,
+          jerseyNumber: 12,
+          name: "Ersatz Verifiziert",
+          firstname: null,
+          secondName: null,
+          assignmentRoleName: null,
+          positionName: null,
+        } as never,
+      ],
+      rawBench: [
+        {
+          isHomeTeam: true,
+          personName: "Ersatz Verifiziert",
+          roleCategoryName: "Ersatzspieler",
+          eventTypeName: null,
+        } as never,
+      ],
+      side: "HOME",
+    });
+    expect(groups.find((g) => g.bucket === "substitutes")?.rows).toHaveLength(1);
+    expect(groups.find((g) => g.bucket === "lineup")?.rows).toHaveLength(1);
+    expect(groups.filter((g) => g.bucket === "substitutes")).toHaveLength(1);
   });
 
   it("does not bucket captain bench labels as Ersatz", () => {

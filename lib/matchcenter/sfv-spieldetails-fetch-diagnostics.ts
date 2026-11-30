@@ -4,11 +4,16 @@ export type SfvSpieldetailsSectionDiagnostic = {
   section: "players" | "bench" | "events";
   elapsedMs: number;
   errorCode: string | null;
+  upstreamHttpStatus: number | null;
+  upstreamSubresource: string | null;
+  upstreamCorrelationId: string | null;
 };
 
 export type SfvSpieldetailsFetchDiagnostics = {
   accessMs: number;
   sfvParallelMs: number;
+  /** Wall time inside the route handler minus DB access and SFV parallel fetches. */
+  handlerOverheadMs: number;
   sections: SfvSpieldetailsSectionDiagnostic[];
   primaryFailureCode: string | null;
   operatorHint: string | null;

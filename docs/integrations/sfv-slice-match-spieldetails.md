@@ -16,10 +16,17 @@ Substitutions are derived from events where `substitutePlayerId` / `substitutePl
 
 Goals and cards are derived from the same `events` feed using `eventTypeName` / `eventSubTypeName` **heuristics** (documented in `lib/matchcenter/sfv-spieldetails-events.ts`). Classifier strings are aligned with OpenAPI MatchEvent fields but **not** validated against a live SFV response in Cloud Agent runs.
 
+## Upstream errors and logging
+
+Match-day `GET` calls use the same path pattern and headers as ClubCorner OpenAPI (`X-User-Token`, `User-Agent`, `Accept: application/json`). HTTP **403** maps to **`SFV_FORBIDDEN`** (not `SFV_UNAVAILABLE`). Server logs `[sfv-spieldetails]` / `[sfv-spieldetails-timing]` with `accessMs`, `sfvParallelMs`, `handlerOverheadMs`, `routeOverheadMs`, per-section `upstreamHttpStatus` / `upstreamSubresource`, and safe correlation headers (`x-request-id`, `cf-ray`, …) when present — never credentials, tokens, or response bodies.
+
+When `/events` alone returns 403 while `/players` and `/bench` succeed, load state stays **partial**: Aufstellung is shown; goals, cards, substitutions, and timeline stay **unavailable** (not inferred).
+
 ## Unverified (not implemented)
 
 - Official **Spielbericht** text or deep link — no field in the published `MatchDetail` / match sub-resource schemas.
 - Live verification against SFV staging failed with `SFV_UNAUTHORIZED` in the Cloud Agent environment (2025-11-30); mapping follows OpenAPI only.
+- Preview for match **4405435** (2026-11): players/bench succeeded; `/events` returned **403** — see `/opt/cursor/artifacts/sfv-events-403-support-request.md` for support draft.
 
 ## SCE surfaces
 
