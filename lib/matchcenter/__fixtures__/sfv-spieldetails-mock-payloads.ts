@@ -183,3 +183,15 @@ export function buildSfvSpieldetailsPartialMockPayload(): SfvSpieldetailsPayload
     eventsError: { code: "SFV_UNAVAILABLE", message: "Spieltelegramm nicht verfügbar" },
   });
 }
+
+/** Successful SFV slices with zero rows — drives empty (not unavailable) section UI. */
+export function buildSfvSpieldetailsEmptyMockPayload(): SfvSpieldetailsPayload {
+  return buildSfvSpieldetailsPayload({
+    players: [],
+    bench: [],
+    events: [],
+    playersError: null,
+    benchError: null,
+    eventsError: null,
+  });
+}

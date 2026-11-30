@@ -24,7 +24,7 @@ const BROWSER_ARGS = ["--disable-dev-shm-usage", "--no-sandbox"];
 
 function loadSpieldetailsMockPayloads() {
   const stdout = execSync(
-    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload() }));"`,
+    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload, buildSfvSpieldetailsEmptyMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload(), empty: buildSfvSpieldetailsEmptyMockPayload() }));"`,
     { encoding: "utf8", cwd: process.cwd(), maxBuffer: 10 * 1024 * 1024 },
   );
   const line = stdout
@@ -272,16 +272,35 @@ async function main() {
       "Gast Torschütze",
     );
 
+    const matchcenterPartialToggle = page.getByTestId(
+      `matchcenter-result-spieldetails-${fixture.eventId}-toggle`,
+    );
+
     await mockSpieldetailsApi(page, mockPayloads.partial);
-    await page.reload({ waitUntil: "domcontentloaded" });
-    const partialToggle = page.getByTestId(`matchcenter-result-spieldetails-${fixture.eventId}-toggle`);
-    await partialToggle.click();
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await matchcenterPartialToggle.waitFor({ state: "visible", timeout: 30_000 });
+    await matchcenterPartialToggle.click();
     await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
     await page.waitForSelector("text=Bank-Daten sind bei SFV derzeit nicht verfügbar.", {
       timeout: 15_000,
     });
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-partial.png`,
+      fullPage: true,
+    });
+
+    await mockSpieldetailsApi(page, mockPayloads.empty);
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await matchcenterPartialToggle.click();
+    await page.waitForSelector(
+      `[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-empty"]`,
+      { timeout: 15_000 },
+    );
+    await page.waitForSelector("text=Für dieses Spiel liegen bei SFV keine Spieldetails vor.", {
+      timeout: 15_000,
+    });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-empty.png`,
       fullPage: true,
     });
 
@@ -312,6 +331,7 @@ async function main() {
         "spieldetails-matchcenter-resultate-full-collapsed.png",
         "spieldetails-matchcenter-resultate-full-expanded.png",
         "spieldetails-matchcenter-resultate-partial.png",
+        "spieldetails-matchcenter-resultate-empty.png",
         "spieldetails-team-resultate-full-collapsed.png",
         "spieldetails-team-resultate-full-expanded.png",
       ],

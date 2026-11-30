@@ -21,8 +21,8 @@ Goals and cards are derived from the same `events` feed using `eventTypeName` / 
 
 ## SCE surfaces
 
-- Matchcenter **Resultate** (`SpieleManagementResultRow`) — disclosure shows **both sides** for Tore/Karten/Wechsel/Spielverlauf; Startelf/Bank unfiltered.
-- Team **Resultate** (`TeamResultRow`) — Startelf/Bank filtered to the cockpit team’s side; match events (Tore/Karten/Wechsel/Spielverlauf) still show **both sides**.
+- Matchcenter **Resultate** (`SpieleManagementResultRow`) — Startelf/Bank filtered to the row’s **own side** (`ownSide`); Tore/Karten/Wechsel/Spielverlauf show **both sides**.
+- Team **Resultate** (`TeamResultRow`) — same rule: Startelf/Bank on the cockpit team’s side only; match events (Tore/Karten/Wechsel/Spielverlauf) show **both sides**.
 
 Sections report `sectionStatus`: **unavailable** (SFV fetch error), **empty** (successful fetch, zero rows), **available**.
 
