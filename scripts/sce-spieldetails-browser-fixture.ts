@@ -12,14 +12,20 @@ import { assertSafeTestDatabase } from "@/lib/test/safe-test-database";
 import { MATCHCENTER_DEFAULT_TIMEZONE } from "@/lib/matchcenter/month-range";
 import { monthParamFromDate } from "@/lib/matchcenter/spielplan-schedule-scope";
 
-const RUN = `spieldetails-br-${Date.now()}`;
-const EMAIL = `spieldetails-browser-${RUN}@fixture.local`;
+const DETERMINISTIC = process.env.SCE_SPIELDETAILS_BROWSER_DETERMINISTIC !== "0";
+const RUN = DETERMINISTIC ? "deterministic-e2e" : `spieldetails-br-${Date.now()}`;
+const FIXED_TENANT_KEY = "spieldetails-browser-e2e-deterministic";
+const EMAIL = DETERMINISTIC
+  ? "spieldetails-browser-e2e@fixture.local"
+  : `spieldetails-browser-${RUN}@fixture.local`;
 const PASSWORD = process.env.SCE_SPIELDETAILS_BROWSER_PASSWORD?.trim() || "SpieldetailsBrowserE2eFixture";
+/** Stable external match id for deterministic SFV mapping (browser probes). */
+const DESIGNATED_EXTERNAL_MATCH_ID = 88199001;
 const PROVIDER = "SFV";
 const EXTERNAL_SEASON_ID = 2027;
 const PROVIDER_HOME_TEAM_ID = 88101;
 const PROVIDER_AWAY_TEAM_ID = 88102;
-const EXTERNAL_MATCH_ID = 88199001;
+const EXTERNAL_MATCH_ID = DESIGNATED_EXTERNAL_MATCH_ID;
 
 const PERMISSION_DEFS: Array<{ key: string; module: PermissionModule }> = [
   { key: PERMISSIONS.EVENTS_VIEW, module: PermissionModule.EVENTS },
@@ -68,75 +74,111 @@ async function main() {
     });
   }
 
-  const tenant = await prisma.tenant.create({
-    data: {
-      key: `key-${RUN}`,
-      name: "Spieldetails Browser Club",
-      timezone: "Europe/Zurich",
-      locale: "de-CH",
-    },
-  });
+  let tenant = DETERMINISTIC
+    ? await prisma.tenant.findUnique({ where: { key: FIXED_TENANT_KEY } })
+    : null;
+  if (DETERMINISTIC && tenant) {
+    await prisma.event.deleteMany({ where: { tenantId: tenant.id } });
+  }
 
-  const designatedTeam = await prisma.team.create({
-    data: {
+  if (!tenant) {
+    tenant = await prisma.tenant.create({
+      data: {
+        key: DETERMINISTIC ? FIXED_TENANT_KEY : `key-${RUN}`,
+        name: "Spieldetails Browser Club",
+        timezone: "Europe/Zurich",
+        locale: "de-CH",
+      },
+    });
+  }
+
+  let designatedTeam = DETERMINISTIC
+    ? await prisma.team.findFirst({
+        where: { tenantId: tenant.id, slug: "spieldetails-home-deterministic-e2e" },
+      })
+    : null;
+  let awayTeam = DETERMINISTIC
+    ? await prisma.team.findFirst({
+        where: { tenantId: tenant.id, slug: "spieldetails-away-deterministic-e2e" },
+      })
+    : null;
+
+  if (!designatedTeam) {
+    designatedTeam = await prisma.team.create({
+      data: {
+        tenantId: tenant.id,
+        name: "1. Mannschaft",
+        slug: DETERMINISTIC ? "spieldetails-home-deterministic-e2e" : `spieldetails-home-${RUN}`,
+        category: "AKTIVE",
+        isActive: true,
+      },
+    });
+  }
+
+  if (!awayTeam) {
+    awayTeam = await prisma.team.create({
+      data: {
+        tenantId: tenant.id,
+        name: "FC Gastverein Mit Ausgesprochen Langem Vereinsnamen",
+        slug: DETERMINISTIC ? "spieldetails-away-deterministic-e2e" : `spieldetails-away-${RUN}`,
+        category: "AKTIVE",
+        isActive: true,
+      },
+    });
+  }
+
+  const teamSeason =
+    (await prisma.teamSeason.findFirst({
+      where: { teamId: designatedTeam.id, seasonId: season.id },
+    })) ??
+    (await prisma.teamSeason.create({
+      data: {
+        teamId: designatedTeam.id,
+        seasonId: season.id,
+        displayName: designatedTeam.name,
+        status: "ACTIVE",
+      },
+    }));
+
+  const teamMappingUnique = (externalTeamId: number, teamId: string) => ({
+    where: {
+      tenantId_provider_externalTeamId_externalSeasonId: {
+        tenantId: tenant.id,
+        provider: PROVIDER,
+        externalTeamId,
+        externalSeasonId: EXTERNAL_SEASON_ID,
+      },
+    },
+    create: {
       tenantId: tenant.id,
-      name: "1. Mannschaft",
-      slug: `spieldetails-home-${RUN}`,
-      category: "AKTIVE",
-      isActive: true,
-    },
-  });
-
-  const awayTeam = await prisma.team.create({
-    data: {
-      tenantId: tenant.id,
-      name: "FC Gastverein Mit Ausgesprochen Langem Vereinsnamen",
-      slug: `spieldetails-away-${RUN}`,
-      category: "AKTIVE",
-      isActive: true,
-    },
-  });
-
-  const teamSeason = await prisma.teamSeason.create({
-    data: {
-      teamId: designatedTeam.id,
-      seasonId: season.id,
-      displayName: designatedTeam.name,
-      status: "ACTIVE",
-    },
-  });
-
-  await prisma.teamExternalMapping.create({
-    data: {
-      tenantId: tenant.id,
-      teamId: designatedTeam.id,
+      teamId,
       provider: PROVIDER,
-      externalTeamId: PROVIDER_HOME_TEAM_ID,
+      externalTeamId,
       externalSeasonId: EXTERNAL_SEASON_ID,
       providerIsActive: true,
       lastSyncedAt: new Date(),
     },
+    update: { teamId, providerIsActive: true, lastSyncedAt: new Date() },
   });
 
-  await prisma.teamExternalMapping.create({
-    data: {
-      tenantId: tenant.id,
-      teamId: awayTeam.id,
-      provider: PROVIDER,
-      externalTeamId: PROVIDER_AWAY_TEAM_ID,
-      externalSeasonId: EXTERNAL_SEASON_ID,
-      providerIsActive: true,
-      lastSyncedAt: new Date(),
-    },
-  });
+  await prisma.teamExternalMapping.upsert(
+    teamMappingUnique(PROVIDER_HOME_TEAM_ID, designatedTeam.id),
+  );
+  await prisma.teamExternalMapping.upsert(teamMappingUnique(PROVIDER_AWAY_TEAM_ID, awayTeam.id));
 
-  await prisma.tenantSfvConfig.create({
-    data: {
+  await prisma.tenantSfvConfig.upsert({
+    where: { tenantId: tenant.id },
+    create: {
       tenantId: tenant.id,
       clubId: 483,
       defaultSeasonId: EXTERNAL_SEASON_ID,
       enabled: true,
       spieldetailsTeamId: designatedTeam.id,
+    },
+    update: {
+      enabled: true,
+      spieldetailsTeamId: designatedTeam.id,
+      defaultSeasonId: EXTERNAL_SEASON_ID,
     },
   });
 
@@ -180,59 +222,107 @@ async function main() {
   });
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  const user = await prisma.user.create({
-    data: {
-      email: EMAIL,
-      firstName: "Spieldetails",
-      lastName: "Browser",
-      passwordHash,
-      isActive: true,
-    },
-  });
+  let user = await prisma.user.findUnique({ where: { email: EMAIL } });
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
+        email: EMAIL,
+        firstName: "Spieldetails",
+        lastName: "Browser",
+        passwordHash,
+        isActive: true,
+      },
+    });
+  } else {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, isActive: true },
+    });
+  }
 
-  await prisma.tenantMembership.create({
-    data: { tenantId: tenant.id, userId: user.id, isActive: true },
-  });
+  if (DETERMINISTIC) {
+    await prisma.tenantMembership.updateMany({
+      where: { userId: user.id, tenantId: { not: tenant.id } },
+      data: { isActive: false },
+    });
+  }
 
-  const role = await prisma.role.create({
-    data: {
+  await prisma.tenantMembership.upsert({
+    where: { tenantId_userId: { tenantId: tenant.id, userId: user.id } },
+    create: {
       tenantId: tenant.id,
-      scope: "TENANT",
-      key: `role_${RUN}`,
-      name: "Spieldetails browser",
+      userId: user.id,
+      isActive: true,
+      joinedAt: new Date("2000-01-01T00:00:00.000Z"),
+    },
+    update: {
+      isActive: true,
+      joinedAt: new Date("2000-01-01T00:00:00.000Z"),
     },
   });
+
+  let role = await prisma.role.findFirst({
+    where: { tenantId: tenant.id, key: `role_${RUN}` },
+  });
+  if (!role) {
+    role = await prisma.role.create({
+      data: {
+        tenantId: tenant.id,
+        scope: "TENANT",
+        key: `role_${RUN}`,
+        name: "Spieldetails browser",
+      },
+    });
+  }
 
   for (const key of [PERMISSIONS.EVENTS_VIEW, PERMISSIONS.TEAMS_VIEW]) {
     const perm = await prisma.permission.findUnique({ where: { key } });
     if (!perm) throw new Error(`missing ${key}`);
-    await prisma.rolePermission.create({
-      data: { roleId: role.id, permissionId: perm.id },
+    await prisma.rolePermission.upsert({
+      where: { roleId_permissionId: { roleId: role.id, permissionId: perm.id } },
+      create: { roleId: role.id, permissionId: perm.id },
+      update: {},
     });
   }
 
-  await prisma.userRole.create({
-    data: { tenantId: tenant.id, userId: user.id, roleId: role.id },
+  const existingUserRole = await prisma.userRole.findFirst({
+    where: { tenantId: tenant.id, userId: user.id, roleId: role.id },
   });
+  if (!existingUserRole) {
+    await prisma.userRole.create({
+      data: { tenantId: tenant.id, userId: user.id, roleId: role.id },
+    });
+  }
 
-  const secondTeam = await prisma.team.create({
-    data: {
-      tenantId: tenant.id,
-      name: "2. Mannschaft",
-      slug: `spieldetails-second-${RUN}`,
-      category: "AKTIVE",
-      isActive: true,
-    },
-  });
+  let secondTeam = DETERMINISTIC
+    ? await prisma.team.findFirst({
+        where: { tenantId: tenant.id, slug: "spieldetails-second-deterministic-e2e" },
+      })
+    : null;
+  if (!secondTeam) {
+    secondTeam = await prisma.team.create({
+      data: {
+        tenantId: tenant.id,
+        name: "2. Mannschaft",
+        slug: DETERMINISTIC ? "spieldetails-second-deterministic-e2e" : `spieldetails-second-${RUN}`,
+        category: "AKTIVE",
+        isActive: true,
+      },
+    });
+  }
 
-  const secondTeamSeason = await prisma.teamSeason.create({
-    data: {
-      teamId: secondTeam.id,
-      seasonId: season.id,
-      displayName: secondTeam.name,
-      status: "ACTIVE",
-    },
-  });
+  const secondTeamSeason =
+    (await prisma.teamSeason.findFirst({
+      where: { teamId: secondTeam.id, seasonId: season.id },
+    })) ??
+    (await prisma.teamSeason.create({
+      data: {
+        teamId: secondTeam.id,
+        seasonId: season.id,
+        displayName: secondTeam.name,
+        status: "ACTIVE",
+      },
+    }));
 
   const secondEvent = await prisma.event.create({
     data: {
@@ -267,24 +357,35 @@ async function main() {
     },
   });
 
-  const juniorTeam = await prisma.team.create({
-    data: {
-      tenantId: tenant.id,
-      name: "Junioren F1",
-      slug: `spieldetails-junior-${RUN}`,
-      category: "JUNIOREN",
-      isActive: true,
-    },
-  });
+  let juniorTeam = DETERMINISTIC
+    ? await prisma.team.findFirst({
+        where: { tenantId: tenant.id, slug: "spieldetails-junior-deterministic-e2e" },
+      })
+    : null;
+  if (!juniorTeam) {
+    juniorTeam = await prisma.team.create({
+      data: {
+        tenantId: tenant.id,
+        name: "Junioren F1",
+        slug: DETERMINISTIC ? "spieldetails-junior-deterministic-e2e" : `spieldetails-junior-${RUN}`,
+        category: "JUNIOREN",
+        isActive: true,
+      },
+    });
+  }
 
-  const juniorTeamSeason = await prisma.teamSeason.create({
-    data: {
-      teamId: juniorTeam.id,
-      seasonId: season.id,
-      displayName: juniorTeam.name,
-      status: "ACTIVE",
-    },
-  });
+  const juniorTeamSeason =
+    (await prisma.teamSeason.findFirst({
+      where: { teamId: juniorTeam.id, seasonId: season.id },
+    })) ??
+    (await prisma.teamSeason.create({
+      data: {
+        teamId: juniorTeam.id,
+        seasonId: season.id,
+        displayName: juniorTeam.name,
+        status: "ACTIVE",
+      },
+    }));
 
   const juniorEvent = await prisma.event.create({
     data: {
