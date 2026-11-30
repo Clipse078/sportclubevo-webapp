@@ -37,6 +37,12 @@ Configured under **Admin → Integrationen → SFV / ClubCorner** (`TENANTS_MANA
 | SFV `MatchExternalMapping` + active team mapping | Yes |
 | SFV enabled | Yes |
 
+## Visual / browser verification
+
+- **Acceptance routes:** `/dashboard/matchcenter?tab=RESULTATE` and `/dashboard/teams/[teamId]/resultate` with `SCE_WHITE_EDITION=1` (DS 2.0 white shell).
+- **Not acceptance:** `/sce-preview/matchcenter-resultate-row` and `/sce-preview/team-results` wrap rows in `ScePreviewPitchCanvas` (tactical pitch background). Prior PR evidence used these preview fixtures; that produced a blue/isolated-card appearance unrelated to production layout.
+- **Script:** `npm run spieldetails:resultate-browser-regression` (disposable Postgres + credentials login; mocks only the Spieldetails API).
+
 ## Substitution direction (OpenAPI mapping)
 
 `events` rows map `personName` → **off** (`playerOff`), `substitutePlayerName` → **on** (`playerOn`). Bench rows use `personName` only (players on the bench; not coaching staff unless `roleCategoryName` indicates otherwise).
