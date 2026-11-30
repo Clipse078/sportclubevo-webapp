@@ -115,6 +115,67 @@ async function mockSpieldetailsApi(page, payload) {
   });
 }
 
+async function assertNoHorizontalOverflow(page, testId) {
+  const hasOverflow = await page.getByTestId(testId).evaluate((node) => {
+    return node.scrollWidth > node.clientWidth + 1;
+  });
+  if (hasOverflow) {
+    throw new Error(`Horizontal overflow detected on [data-testid="${testId}"]`);
+  }
+}
+
+async function exerciseMobileDisclosure(page, fixture, mockPayload) {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await mockSpieldetailsApi(page, mockPayload);
+
+  const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
+  await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+
+  const mcToggle = page.getByTestId(`matchcenter-result-spieldetails-${fixture.eventId}-toggle`);
+  await mcToggle.waitFor({ state: "visible", timeout: 30_000 });
+  await mcToggle.click();
+  const mcPanel = `matchcenter-result-spieldetails-${fixture.eventId}-panel`;
+  await page.waitForSelector(`[data-testid="${mcPanel}"]`, { timeout: 15_000 });
+  await assertNoHorizontalOverflow(page, mcPanel);
+  await page
+    .getByRole("tablist", { name: "Spieldetails Abschnitte" })
+    .getByRole("tab", { name: "Aufstellung" })
+    .click();
+  await assertNoHorizontalOverflow(page, mcPanel);
+  await page.screenshot({
+    path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-mobile-360.png`,
+    fullPage: true,
+  });
+
+  const teamResultateUrl = `${BASE_URL}/dashboard/teams/${fixture.teamId}/resultate`;
+  await page.goto(teamResultateUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  const teamToggle = page.getByTestId(`team-result-spieldetails-${fixture.eventId}-toggle`);
+  await teamToggle.click();
+  const teamPanel = `team-result-spieldetails-${fixture.eventId}-panel`;
+  await page.waitForSelector(`[data-testid="${teamPanel}"]`, { timeout: 15_000 });
+  await assertNoHorizontalOverflow(page, teamPanel);
+  await page.screenshot({
+    path: `${ARTIFACT_DIR}/spieldetails-team-resultate-mobile-360.png`,
+    fullPage: true,
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+/** Collapse and expand so a new API mock triggers a fresh client load. */
+async function reopenSpieldetailsDisclosure(page, toggleTestId) {
+  const toggle = page.getByTestId(toggleTestId);
+  await toggle.waitFor({ state: "visible", timeout: 30_000 });
+  const panelTestId = toggleTestId.replace(/-toggle$/, "-panel");
+  const panel = page.getByTestId(panelTestId);
+  if (await panel.isVisible().catch(() => false)) {
+    await toggle.click();
+    await panel.waitFor({ state: "hidden", timeout: 15_000 });
+  }
+  await toggle.click();
+  await panel.waitFor({ state: "visible", timeout: 15_000 });
+}
+
 async function exerciseDisclosure(page, toggleTestId, prefix, expectText) {
   const toggle = page.getByTestId(toggleTestId);
   await toggle.waitFor({ state: "visible", timeout: 30_000 });
@@ -272,14 +333,12 @@ async function main() {
       "Gast Torschütze",
     );
 
-    const matchcenterPartialToggle = page.getByTestId(
-      `matchcenter-result-spieldetails-${fixture.eventId}-toggle`,
-    );
+    const matchcenterToggleTestId = `matchcenter-result-spieldetails-${fixture.eventId}-toggle`;
 
     await mockSpieldetailsApi(page, mockPayloads.partial);
     await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await matchcenterPartialToggle.waitFor({ state: "visible", timeout: 30_000 });
-    await matchcenterPartialToggle.click();
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await reopenSpieldetailsDisclosure(page, matchcenterToggleTestId);
     await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
     const partialMainTabs = page.getByRole("tablist", { name: "Spieldetails Abschnitte" });
     await partialMainTabs.getByRole("tab", { name: "Verlauf" }).click();
@@ -295,7 +354,8 @@ async function main() {
 
     await mockSpieldetailsApi(page, mockPayloads.empty);
     await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await matchcenterPartialToggle.click();
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await reopenSpieldetailsDisclosure(page, matchcenterToggleTestId);
     await page.waitForSelector(`[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-verlauf"]`, {
       timeout: 15_000,
     });
@@ -310,7 +370,8 @@ async function main() {
       await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "SFV down" }) });
     });
     await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await matchcenterPartialToggle.click();
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await reopenSpieldetailsDisclosure(page, matchcenterToggleTestId);
     await page.waitForSelector(`[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-error"]`, {
       timeout: 15_000,
     });
@@ -322,6 +383,8 @@ async function main() {
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-failed.png`,
       fullPage: true,
     });
+
+    await exerciseMobileDisclosure(page, fixture, mockPayloads.full);
 
     const report = {
       status: "PASS",
@@ -344,7 +407,7 @@ async function main() {
         "lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts",
       ],
       authenticatedScottySession: "disposable credentials login",
-      viewport: "1440x900",
+      viewports: ["1440x900", "360x800"],
       artifacts: [
         "spieldetails-matchcenter-resultate-shell.png",
         "spieldetails-matchcenter-resultate-full-collapsed.png",
@@ -354,6 +417,8 @@ async function main() {
         "spieldetails-team-resultate-full-collapsed.png",
         "spieldetails-team-resultate-full-expanded.png",
         "spieldetails-matchcenter-resultate-failed.png",
+        "spieldetails-matchcenter-resultate-mobile-360.png",
+        "spieldetails-team-resultate-mobile-360.png",
       ],
     };
     writeFileSync(`${ARTIFACT_DIR}/sce-spieldetails-resultate-browser-regression.json`, JSON.stringify(report, null, 2));
