@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { resolveTeamSeasonIdForTeamAndSeason } from "@/lib/planning/resolve-team-season-id";
 import {
   fetchMatchDayBench,
   fetchMatchDayEvents,
@@ -118,14 +119,18 @@ async function resolveEligibleMatch(
     );
   }
 
+  const resolvedTeamSeasonId =
+    event.teamSeasonId?.trim() ||
+    (await resolveTeamSeasonIdForTeamAndSeason(tenantId, event.teamId, event.seasonId));
+
   const teamMapping = await prisma.teamExternalMapping.findFirst({
     where: {
       tenantId,
       teamId: event.teamId,
       provider: SFV_PROVIDER,
       providerIsActive: true,
-      OR: event.teamSeasonId
-        ? [{ teamSeasonId: event.teamSeasonId }, { teamSeasonId: null }]
+      OR: resolvedTeamSeasonId
+        ? [{ teamSeasonId: resolvedTeamSeasonId }, { teamSeasonId: null }]
         : [{ teamSeasonId: null }],
     },
     select: { id: true },

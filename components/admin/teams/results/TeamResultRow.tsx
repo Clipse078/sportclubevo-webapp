@@ -6,6 +6,7 @@ import type { TeamCockpitResult } from "@/lib/teams/team-cockpit-sporting-data";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import SfvSpieldetailsDisclosure from "@/components/admin/matchcenter/SfvSpieldetailsDisclosure";
 import { isTeamCockpitSfvSpieldetailsCandidate } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import { buildSpieldetailsMatchBriefFromTeamResult } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
@@ -22,6 +23,7 @@ export default function TeamResultRow({
   spieldetailsTeamId,
   cockpitTeamId,
 }: Props) {
+  const matchBrief = buildSpieldetailsMatchBriefFromTeamResult(result, formatConfig);
   const showSpieldetails = isTeamCockpitSfvSpieldetailsCandidate({
     status: result.status,
     lifecycle: result.lifecycle,
@@ -53,6 +55,7 @@ export default function TeamResultRow({
       <SfvSpieldetailsDisclosure
         matchId={result.eventId}
         enabled={showSpieldetails}
+        matchBrief={matchBrief}
         ownSide={result.side}
         testId={`team-result-spieldetails-${result.eventId}`}
       />

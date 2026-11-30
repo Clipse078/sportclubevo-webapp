@@ -29,6 +29,15 @@ describe("sfv-spieldetails-events", () => {
     expect([...keys].sort((a, b) => a - b)).toEqual(keys);
   });
 
+  it("derives running score on goals and labels verified substitutions Rein/Raus", () => {
+    const full = buildSfvSpieldetailsFullMockPayload();
+    const firstGoal = full.timeline.find((row) => row.kind === "goal");
+    expect(firstGoal?.scoreAfterLabel).toBe("1:0");
+    const sub = full.timeline.find((row) => row.kind === "substitution");
+    expect(sub?.primaryText).toContain("(Rein)");
+    expect(sub?.primaryText).toContain("(Raus)");
+  });
+
   it("maps goals for both sides in the full mock payload", () => {
     const full = buildSfvSpieldetailsFullMockPayload();
     const sides = new Set(full.goals.map((goal) => goal.side));

@@ -4,6 +4,10 @@ import type {
   SfvMatchDayPlayer,
 } from "@/lib/integrations/sfv/match-spieldetails-types";
 import {
+  groupSpieldetailsRosterForSide,
+  type SfvSpieldetailsRosterGroup,
+} from "./sfv-spieldetails-roster";
+import {
   buildSfvSpieldetailsTimeline,
   formatMatchEventMinute,
   isSubstitutionMatchEvent,
@@ -50,6 +54,8 @@ export type SfvSpieldetailsSubstitutionRow = {
   side: "HOME" | "AWAY";
 };
 
+export type { SfvSpieldetailsRosterGroup } from "./sfv-spieldetails-roster";
+
 export type SfvSpieldetailsPayload = {
   starters: SfvSpieldetailsPersonRow[];
   bench: SfvSpieldetailsPersonRow[];
@@ -57,6 +63,8 @@ export type SfvSpieldetailsPayload = {
   cards: SfvSpieldetailsCardRow[];
   substitutions: SfvSpieldetailsSubstitutionRow[];
   timeline: SfvSpieldetailsTimelineRow[];
+  rosterHome: SfvSpieldetailsRosterGroup[];
+  rosterAway: SfvSpieldetailsRosterGroup[];
   sectionStatus: Record<SfvSpieldetailsSectionKey, SfvSpieldetailsSectionStatus>;
   /**
    * Official Spielbericht — not present in OpenAPI MatchDetail; left null until verified.
@@ -199,6 +207,21 @@ export function buildSfvSpieldetailsPayload(input: {
     timeline.length > 0;
   const loadState = sectionErrors.length > 0 ? (hasData ? "partial" : "empty") : hasData ? "complete" : "empty";
 
+  const rosterHome = groupSpieldetailsRosterForSide({
+    starters,
+    bench: benchRows,
+    rawPlayers: input.players,
+    rawBench: input.bench,
+    side: "HOME",
+  });
+  const rosterAway = groupSpieldetailsRosterForSide({
+    starters,
+    bench: benchRows,
+    rawPlayers: input.players,
+    rawBench: input.bench,
+    side: "AWAY",
+  });
+
   return {
     starters,
     bench: benchRows,
@@ -206,6 +229,8 @@ export function buildSfvSpieldetailsPayload(input: {
     cards,
     substitutions,
     timeline,
+    rosterHome,
+    rosterAway,
     sectionStatus,
     officialReportText: null,
     officialReportUrl: null,

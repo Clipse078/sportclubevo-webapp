@@ -1,0 +1,139 @@
+import type { SfvMatchDayBenchPlayer, SfvMatchDayPlayer } from "@/lib/integrations/sfv/match-spieldetails-types";
+import type { SfvSpieldetailsPersonRow } from "./sfv-spieldetails-presentation";
+
+export type SfvSpieldetailsRosterBucket =
+  | "starters"
+  | "substitutes"
+  | "trainers"
+  | "no_participation"
+  | "lineup";
+
+export type SfvSpieldetailsRosterGroup = {
+  bucket: SfvSpieldetailsRosterBucket;
+  title: string;
+  rows: SfvSpieldetailsPersonRow[];
+};
+
+function normalizedRoleHints(...parts: Array<string | null | undefined>): string {
+  return parts
+    .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+    .join(" ")
+    .trim()
+    .toLowerCase();
+}
+
+export function classifyBenchRoleBucket(
+  roleCategoryName: string | null,
+  eventTypeName: string | null,
+): SfvSpieldetailsRosterBucket {
+  const label = normalizedRoleHints(roleCategoryName, eventTypeName);
+  if (label.length === 0) return "lineup";
+  if (/trainer|coach|betreuer|offiziell|offizielle/.test(label)) return "trainers";
+  if (/kein einsatz|nicht im kader|ohne einsatz/.test(label)) return "no_participation";
+  if (/ersatz|bank|reserve|substitut/.test(label)) return "substitutes";
+  return "lineup";
+}
+
+/** Confirmed starters played from kickoff with recorded minutes. */
+export function isConfirmedStarterPlayer(player: SfvMatchDayPlayer): boolean {
+  return player.playFromMinute === 0 && player.totalPlayTime > 0;
+}
+
+export function bucketTitle(bucket: SfvSpieldetailsRosterBucket): string {
+  switch (bucket) {
+    case "starters":
+      return "Startelf";
+    case "substitutes":
+      return "Ersatz";
+    case "trainers":
+      return "Trainerteam";
+    case "no_participation":
+      return "Kein Einsatz";
+    default:
+      return "Aufstellung";
+  }
+}
+
+const BUCKET_ORDER: SfvSpieldetailsRosterBucket[] = [
+  "starters",
+  "substitutes",
+  "lineup",
+  "no_participation",
+  "trainers",
+];
+
+export function groupSpieldetailsRosterForSide(input: {
+  starters: SfvSpieldetailsPersonRow[];
+  bench: SfvSpieldetailsPersonRow[];
+  rawPlayers: SfvMatchDayPlayer[] | null;
+  rawBench: SfvMatchDayBenchPlayer[] | null;
+  side: "HOME" | "AWAY";
+}): SfvSpieldetailsRosterGroup[] {
+  const sideStarters = input.starters.filter((row) => row.side === input.side);
+  const sideBench = input.bench.filter((row) => row.side === input.side);
+
+  const buckets = new Map<SfvSpieldetailsRosterBucket, SfvSpieldetailsPersonRow[]>();
+  const push = (bucket: SfvSpieldetailsRosterBucket, row: SfvSpieldetailsPersonRow) => {
+    const list = buckets.get(bucket) ?? [];
+    list.push(row);
+    buckets.set(bucket, list);
+  };
+
+  if (input.rawPlayers) {
+    for (const player of input.rawPlayers.filter((row) =>
+      row.isHomeTeam ? input.side === "HOME" : input.side === "AWAY",
+    )) {
+      const display = sideStarters.find(
+        (row) => row.jerseyNumber === player.jerseyNumber && row.displayName,
+      );
+      const row =
+        display ??
+        ({
+          jerseyNumber: player.jerseyNumber > 0 ? player.jerseyNumber : null,
+          displayName:
+            [player.firstname, player.name, player.secondName].filter(Boolean).join(" ").trim() ||
+            "Unbekannt",
+          roleLabel: player.assignmentRoleName ?? player.positionName ?? null,
+          side: input.side,
+        } satisfies SfvSpieldetailsPersonRow);
+
+      if (isConfirmedStarterPlayer(player)) {
+        push("starters", row);
+      } else if (player.totalPlayTime > 0) {
+        push("substitutes", row);
+      } else {
+        push("lineup", row);
+      }
+    }
+  } else {
+    for (const row of sideStarters) {
+      push("starters", row);
+    }
+  }
+
+  if (input.rawBench) {
+    for (const benchRow of input.rawBench) {
+      if (benchRow.isHomeTeam ? input.side !== "HOME" : input.side !== "AWAY") continue;
+      const name = benchRow.personName?.trim() || "";
+      const mapped =
+        sideBench.find((row) => row.displayName === name) ??
+        ({
+          jerseyNumber: null,
+          displayName: name || "Unbekannt",
+          roleLabel: benchRow.roleCategoryName ?? benchRow.eventTypeName ?? null,
+          side: input.side,
+        } satisfies SfvSpieldetailsPersonRow);
+      push(classifyBenchRoleBucket(benchRow.roleCategoryName, benchRow.eventTypeName), mapped);
+    }
+  } else {
+    for (const row of sideBench) {
+      push(classifyBenchRoleBucket(row.roleLabel, null), row);
+    }
+  }
+
+  return BUCKET_ORDER.filter((bucket) => (buckets.get(bucket)?.length ?? 0) > 0).map((bucket) => ({
+    bucket,
+    title: bucketTitle(bucket),
+    rows: buckets.get(bucket) ?? [],
+  }));
+}

@@ -281,7 +281,7 @@ async function main() {
     await matchcenterPartialToggle.waitFor({ state: "visible", timeout: 30_000 });
     await matchcenterPartialToggle.click();
     await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
-    await page.waitForSelector("text=Bank-Daten sind bei SFV derzeit nicht verfügbar.", {
+    await page.waitForSelector("text=Spielverlauf ist bei SFV derzeit nicht verfügbar.", {
       timeout: 15_000,
     });
     await page.screenshot({
@@ -292,13 +292,10 @@ async function main() {
     await mockSpieldetailsApi(page, mockPayloads.empty);
     await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
     await matchcenterPartialToggle.click();
-    await page.waitForSelector(
-      `[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-empty"]`,
-      { timeout: 15_000 },
-    );
-    await page.waitForSelector("text=Für dieses Spiel liegen bei SFV keine Spieldetails vor.", {
+    await page.waitForSelector(`[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-verlauf"]`, {
       timeout: 15_000,
     });
+    await page.waitForSelector("text=Keine Spielereignisse erfasst.", { timeout: 15_000 });
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-empty.png`,
       fullPage: true,

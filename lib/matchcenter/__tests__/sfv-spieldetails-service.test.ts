@@ -21,6 +21,12 @@ vi.mock("@/lib/integrations/sfv/client", () => ({
   fetchMatchDayEvents: (...args: unknown[]) => mockFetchEvents(...args),
 }));
 
+const mockResolveTeamSeason = vi.fn();
+
+vi.mock("@/lib/planning/resolve-team-season-id", () => ({
+  resolveTeamSeasonIdForTeamAndSeason: (...args: unknown[]) => mockResolveTeamSeason(...args),
+}));
+
 import {
   loadSfvSpieldetailsForMatch,
   SfvSpieldetailsAccessError,
@@ -46,6 +52,7 @@ function completedEventFor(teamId: string) {
 describe("loadSfvSpieldetailsForMatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockResolveTeamSeason.mockResolvedValue("ts-1");
     mockFindSfvConfig.mockResolvedValue({
       enabled: true,
       spieldetailsTeamId: DESIGNATED,
@@ -104,6 +111,25 @@ describe("loadSfvSpieldetailsForMatch", () => {
     await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
       reason: "SPIELDETAILS_TEAM_NOT_CONFIGURED",
     });
+  });
+
+  it("resolves teamSeasonId from teamId and seasonId when Event.teamSeasonId is null", async () => {
+    mockFindFirstEvent.mockResolvedValue({
+      ...completedEventFor(DESIGNATED),
+      teamSeasonId: null,
+    });
+    mockResolveTeamSeason.mockResolvedValue("ts-resolved");
+
+    await loadSfvSpieldetailsForMatch(TENANT, MATCH);
+
+    expect(mockResolveTeamSeason).toHaveBeenCalledWith(TENANT, DESIGNATED, "season-1");
+    expect(mockFindTeamMapping).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: [{ teamSeasonId: "ts-resolved" }, { teamSeasonId: null }],
+        }),
+      }),
+    );
   });
 
   it("denies when the match team lacks an active SFV team mapping", async () => {

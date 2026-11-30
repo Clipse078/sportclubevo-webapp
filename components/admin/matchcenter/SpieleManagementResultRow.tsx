@@ -9,6 +9,7 @@ import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/Sc
 import SpieleMatchRowContextMenu from "./SpieleMatchRowContextMenu";
 import SfvSpieldetailsDisclosure from "./SfvSpieldetailsDisclosure";
 import { isSfvSpieldetailsUiCandidate } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import { buildSpieldetailsMatchBriefFromMatchcenterRow } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
@@ -47,6 +48,10 @@ export default function SpieleManagementResultRow({
     timezone,
   });
   const showSpieldetails = isSfvSpieldetailsUiCandidate(match, spieldetailsTeamId);
+  const spieldetailsBrief = buildSpieldetailsMatchBriefFromMatchcenterRow(match, scePresentation, {
+    locale,
+    timezone,
+  });
   const ownSide =
     match.homeAway?.trim().toUpperCase() === "AWAY"
       ? "AWAY"
@@ -88,6 +93,7 @@ export default function SpieleManagementResultRow({
       <SfvSpieldetailsDisclosure
         matchId={match.id}
         enabled={showSpieldetails}
+        matchBrief={spieldetailsBrief}
         ownSide={ownSide}
         testId={`matchcenter-result-spieldetails-${match.id}`}
       />
