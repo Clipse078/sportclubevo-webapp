@@ -1,10 +1,18 @@
 "use client";
 
-import { useId, useState, useCallback } from "react";
+import { useId, useState, useCallback, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useSfvSpieldetails } from "./use-sfv-spieldetails";
-import type { SfvSpieldetailsPersonRow } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import type {
+  SfvSpieldetailsCardRow,
+  SfvSpieldetailsGoalRow,
+  SfvSpieldetailsPayload,
+  SfvSpieldetailsPersonRow,
+  SfvSpieldetailsSectionKey,
+  SfvSpieldetailsSubstitutionRow,
+  SfvSpieldetailsTimelineRow,
+} from "@/lib/matchcenter/sfv-spieldetails-presentation";
 
 type Props = {
   matchId: string;
@@ -14,24 +22,79 @@ type Props = {
   testId?: string;
 };
 
+function sidePrefix(side: "HOME" | "AWAY"): string {
+  return side === "HOME" ? "Heim" : "Gast";
+}
+
+function sectionUnavailableCopy(section: SfvSpieldetailsSectionKey): string {
+  switch (section) {
+    case "starters":
+      return "Startelf-Daten sind bei SFV derzeit nicht verfügbar.";
+    case "bench":
+      return "Bank-Daten sind bei SFV derzeit nicht verfügbar.";
+    case "goals":
+      return "Tordaten sind bei SFV derzeit nicht verfügbar.";
+    case "cards":
+      return "Kartendaten sind bei SFV derzeit nicht verfügbar.";
+    case "substitutions":
+      return "Wechseldaten sind bei SFV derzeit nicht verfügbar.";
+    case "timeline":
+      return "Spielereignisse sind bei SFV derzeit nicht verfügbar.";
+    default:
+      return "Daten sind bei SFV derzeit nicht verfügbar.";
+  }
+}
+
+function SpieldetailsSection({
+  title,
+  sectionKey,
+  payload,
+  testId,
+  children,
+}: {
+  title: string;
+  sectionKey: SfvSpieldetailsSectionKey;
+  payload: SfvSpieldetailsPayload;
+  testId: string;
+  children: ReactNode;
+}) {
+  const status = payload.sectionStatus[sectionKey];
+  return (
+    <section className="space-y-1.5" data-testid={`${testId}-section-${sectionKey}`}>
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{title}</h4>
+      {status === "unavailable" ? (
+        <p className="text-sm text-[var(--muted)]">{sectionUnavailableCopy(sectionKey)}</p>
+      ) : (
+        children
+      )}
+    </section>
+  );
+}
+
 function PersonList({
   title,
+  sectionKey,
   rows,
   ownSide,
   emptyLabel,
+  payload,
+  testId,
 }: {
   title: string;
+  sectionKey: "starters" | "bench";
   rows: SfvSpieldetailsPersonRow[];
   ownSide: "HOME" | "AWAY" | null;
   emptyLabel: string;
+  payload: SfvSpieldetailsPayload;
+  testId: string;
 }) {
+  const status = payload.sectionStatus[sectionKey];
   const filtered =
     ownSide != null ? rows.filter((row) => row.side === ownSide) : rows;
 
   return (
-    <section className="space-y-1.5" data-testid={`sfv-spieldetails-section-${title.toLowerCase()}`}>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{title}</h4>
-      {filtered.length === 0 ? (
+    <SpieldetailsSection title={title} sectionKey={sectionKey} payload={payload} testId={testId}>
+      {status === "unavailable" ? null : filtered.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">{emptyLabel}</p>
       ) : (
         <ul className="space-y-1">
@@ -53,7 +116,132 @@ function PersonList({
           ))}
         </ul>
       )}
-    </section>
+    </SpieldetailsSection>
+  );
+}
+
+function GoalList({
+  goals,
+  payload,
+  testId,
+}: {
+  goals: SfvSpieldetailsGoalRow[];
+  payload: SfvSpieldetailsPayload;
+  testId: string;
+}) {
+  return (
+    <SpieldetailsSection title="Tore" sectionKey="goals" payload={payload} testId={testId}>
+      {payload.sectionStatus.goals !== "unavailable" && goals.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Keine Tore erfasst.</p>
+      ) : null}
+      {goals.length > 0 ? (
+        <ul className="space-y-1">
+          {goals.map((row, index) => (
+            <li key={`goal-${index}`} className="text-sm text-[var(--foreground)]">
+              <span className="tabular-nums text-[var(--muted)]">{row.minuteLabel}</span>{" "}
+              <span className="text-[var(--muted)]">{sidePrefix(row.side)}</span>{" "}
+              {row.scorer}
+              {row.jerseyNumber != null ? (
+                <span className="text-[var(--muted)]"> ({row.jerseyNumber})</span>
+              ) : null}
+              {row.detailLabel ? <span className="text-[var(--muted)]"> · {row.detailLabel}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </SpieldetailsSection>
+  );
+}
+
+function CardList({
+  cards,
+  payload,
+  testId,
+}: {
+  cards: SfvSpieldetailsCardRow[];
+  payload: SfvSpieldetailsPayload;
+  testId: string;
+}) {
+  return (
+    <SpieldetailsSection title="Karten" sectionKey="cards" payload={payload} testId={testId}>
+      {payload.sectionStatus.cards !== "unavailable" && cards.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Keine Karten erfasst.</p>
+      ) : null}
+      {cards.length > 0 ? (
+        <ul className="space-y-1">
+          {cards.map((row, index) => (
+            <li key={`card-${index}`} className="text-sm text-[var(--foreground)]">
+              <span className="tabular-nums text-[var(--muted)]">{row.minuteLabel}</span>{" "}
+              <span className="text-[var(--muted)]">{sidePrefix(row.side)}</span>{" "}
+              {row.player}
+              <span className="text-[var(--muted)]"> · {row.cardLabel}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </SpieldetailsSection>
+  );
+}
+
+function SubstitutionList({
+  substitutions,
+  payload,
+  testId,
+}: {
+  substitutions: SfvSpieldetailsSubstitutionRow[];
+  payload: SfvSpieldetailsPayload;
+  testId: string;
+}) {
+  return (
+    <SpieldetailsSection title="Wechsel" sectionKey="substitutions" payload={payload} testId={testId}>
+      {payload.sectionStatus.substitutions !== "unavailable" && substitutions.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Keine Wechsel erfasst.</p>
+      ) : null}
+      {substitutions.length > 0 ? (
+        <ul className="space-y-1">
+          {substitutions.map((row, index) => (
+            <li key={`sub-${index}`} className="text-sm text-[var(--foreground)]">
+              <span className="tabular-nums text-[var(--muted)]">{row.minuteLabel}</span>{" "}
+              <span className="text-[var(--muted)]">{sidePrefix(row.side)}</span> {row.playerOff}
+              <span className="text-[var(--muted)]"> → </span>
+              {row.playerOn}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </SpieldetailsSection>
+  );
+}
+
+function TimelineList({
+  timeline,
+  payload,
+  testId,
+}: {
+  timeline: SfvSpieldetailsTimelineRow[];
+  payload: SfvSpieldetailsPayload;
+  testId: string;
+}) {
+  return (
+    <SpieldetailsSection title="Spielverlauf" sectionKey="timeline" payload={payload} testId={testId}>
+      {payload.sectionStatus.timeline !== "unavailable" && timeline.length === 0 ? (
+        <p className="text-sm text-[var(--muted)]">Keine Spielereignisse erfasst.</p>
+      ) : null}
+      {timeline.length > 0 ? (
+        <ul className="space-y-1.5">
+          {timeline.map((row, index) => (
+            <li key={`tl-${index}`} className="text-sm text-[var(--foreground)]">
+              <span className="tabular-nums text-[var(--muted)]">{row.minuteLabel}</span>{" "}
+              <span className="text-[var(--muted)]">{sidePrefix(row.side)}</span>{" "}
+              {row.primaryText}
+              {row.secondaryText ? (
+                <span className="text-[var(--muted)]"> · {row.secondaryText}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </SpieldetailsSection>
   );
 }
 
@@ -82,6 +270,11 @@ export default function SfvSpieldetailsDisclosure({
   }, [ensureLoaded]);
 
   if (!enabled) return null;
+
+  const hasAnyRenderable =
+    payload &&
+    (payload.loadState !== "empty" ||
+      Object.values(payload.sectionStatus).some((status) => status === "unavailable"));
 
   return (
     <div
@@ -143,46 +336,38 @@ export default function SfvSpieldetailsDisclosure({
                   Einige SFV-Daten sind nicht verfügbar. Angezeigt wird, was vorliegt.
                 </p>
               ) : null}
-              {payload.loadState === "empty" ? (
+              {payload.loadState === "empty" && !hasAnyRenderable ? (
                 <p className="text-sm text-[var(--muted)]" data-testid={`${testId}-empty`}>
-                  Für dieses Spiel liegen bei SFV keine Aufstellungs- oder Wechseldaten vor.
+                  Für dieses Spiel liegen bei SFV keine Spieldetails vor.
                 </p>
               ) : (
                 <>
                   <PersonList
                     title="Startelf"
+                    sectionKey="starters"
                     rows={payload.starters}
                     ownSide={ownSide}
                     emptyLabel="Keine Startelf-Daten."
+                    payload={payload}
+                    testId={testId}
                   />
                   <PersonList
                     title="Bank"
+                    sectionKey="bench"
                     rows={payload.bench}
                     ownSide={ownSide}
                     emptyLabel="Keine Bank-Daten."
+                    payload={payload}
+                    testId={testId}
                   />
-                  {payload.substitutions.length > 0 ? (
-                    <section className="space-y-1.5">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                        Wechsel
-                      </h4>
-                      <ul className="space-y-1">
-                        {(ownSide != null
-                          ? payload.substitutions.filter((row) => row.side === ownSide)
-                          : payload.substitutions
-                        ).map((row, index) => (
-                          <li key={`sub-${index}`} className="text-sm text-[var(--foreground)]">
-                            <span className="tabular-nums text-[var(--muted)]">{row.minuteLabel}</span>{" "}
-                            {row.playerOff}
-                            <span className="text-[var(--muted)]"> → </span>
-                            {row.playerOn}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ) : (
-                    <p className="text-sm text-[var(--muted)]">Keine Wechsel erfasst.</p>
-                  )}
+                  <GoalList goals={payload.goals} payload={payload} testId={testId} />
+                  <CardList cards={payload.cards} payload={payload} testId={testId} />
+                  <SubstitutionList
+                    substitutions={payload.substitutions}
+                    payload={payload}
+                    testId={testId}
+                  />
+                  <TimelineList timeline={payload.timeline} payload={payload} testId={testId} />
                 </>
               )}
             </div>

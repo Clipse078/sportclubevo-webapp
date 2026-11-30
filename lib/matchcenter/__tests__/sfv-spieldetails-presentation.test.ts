@@ -50,5 +50,6 @@ describe("sfv-spieldetails-presentation", () => {
     });
     expect(payload.loadState).toBe("partial");
     expect(payload.sectionErrors).toHaveLength(1);
+    expect(payload.sectionStatus.bench).toBe("unavailable");
   });
 });

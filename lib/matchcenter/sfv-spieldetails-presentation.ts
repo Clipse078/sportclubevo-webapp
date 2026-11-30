@@ -3,6 +3,36 @@ import type {
   SfvMatchDayEvent,
   SfvMatchDayPlayer,
 } from "@/lib/integrations/sfv/match-spieldetails-types";
+import {
+  buildSfvSpieldetailsTimeline,
+  formatMatchEventMinute,
+  isSubstitutionMatchEvent,
+  mapSfvSpieldetailsCards,
+  mapSfvSpieldetailsGoals,
+  type SfvSpieldetailsCardRow,
+  type SfvSpieldetailsGoalRow,
+  type SfvSpieldetailsTimelineRow,
+} from "./sfv-spieldetails-events";
+
+export type {
+  SfvSpieldetailsCardRow,
+  SfvSpieldetailsGoalRow,
+  SfvSpieldetailsTimelineRow,
+} from "./sfv-spieldetails-events";
+export {
+  classifyMatchDayEvent,
+  isSubstitutionMatchEvent,
+} from "./sfv-spieldetails-events";
+
+export type SfvSpieldetailsSectionKey =
+  | "starters"
+  | "bench"
+  | "goals"
+  | "cards"
+  | "substitutions"
+  | "timeline";
+
+export type SfvSpieldetailsSectionStatus = "available" | "unavailable" | "empty";
 
 export type SfvSpieldetailsPersonRow = {
   jerseyNumber: number | null;
@@ -23,14 +53,18 @@ export type SfvSpieldetailsSubstitutionRow = {
 export type SfvSpieldetailsPayload = {
   starters: SfvSpieldetailsPersonRow[];
   bench: SfvSpieldetailsPersonRow[];
+  goals: SfvSpieldetailsGoalRow[];
+  cards: SfvSpieldetailsCardRow[];
   substitutions: SfvSpieldetailsSubstitutionRow[];
+  timeline: SfvSpieldetailsTimelineRow[];
+  sectionStatus: Record<SfvSpieldetailsSectionKey, SfvSpieldetailsSectionStatus>;
   /**
    * Official Spielbericht — not present in OpenAPI MatchDetail; left null until verified.
    */
   officialReportText: null;
   officialReportUrl: null;
   loadState: "complete" | "partial" | "empty";
-  sectionErrors: Array<{ section: "starters" | "bench" | "substitutions"; code: string; message: string }>;
+  sectionErrors: Array<{ section: SfvSpieldetailsSectionKey; code: string; message: string }>;
 };
 
 function formatPlayerName(input: {
@@ -49,21 +83,6 @@ function formatPlayerName(input: {
   ) as string[];
   const displayName = parts.join(" ").trim() || "Unbekannt";
   return { jerseyNumber: jersey, displayName };
-}
-
-function formatSubstitutionMinute(event: SfvMatchDayEvent): string {
-  const base = event.minute > 0 ? `${event.minute}'` : "0'";
-  if (event.additionalMinute > 0) {
-    return `${base}+${event.additionalMinute}`;
-  }
-  return base;
-}
-
-export function isSubstitutionMatchEvent(event: SfvMatchDayEvent): boolean {
-  return (
-    (event.substitutePlayerId != null && event.substitutePlayerId > 0) ||
-    (event.substitutePlayerName != null && event.substitutePlayerName.trim().length > 0)
-  );
 }
 
 export function mapSfvSpieldetailsPlayers(players: SfvMatchDayPlayer[]): SfvSpieldetailsPersonRow[] {
@@ -99,7 +118,7 @@ export function mapSfvSpieldetailsBench(bench: SfvMatchDayBenchPlayer[]): SfvSpi
 
 export function mapSfvSpieldetailsSubstitutions(events: SfvMatchDayEvent[]): SfvSpieldetailsSubstitutionRow[] {
   return events.filter(isSubstitutionMatchEvent).map((event) => ({
-    minuteLabel: formatSubstitutionMinute(event),
+    minuteLabel: formatMatchEventMinute(event),
     playerOff: event.personName?.trim() || "Unbekannt",
     playerOn: event.substitutePlayerName?.trim() || "Unbekannt",
     jerseyOff: event.jerseyNumber > 0 ? event.jerseyNumber : null,
@@ -119,7 +138,11 @@ export function buildSfvSpieldetailsPayload(input: {
 }): SfvSpieldetailsPayload {
   const starters = input.players ? mapSfvSpieldetailsPlayers(input.players) : [];
   const benchRows = input.bench ? mapSfvSpieldetailsBench(input.bench) : [];
-  const substitutions = input.events ? mapSfvSpieldetailsSubstitutions(input.events) : [];
+  const eventsAvailable = input.events !== null;
+  const goals = eventsAvailable ? mapSfvSpieldetailsGoals(input.events ?? []) : [];
+  const cards = eventsAvailable ? mapSfvSpieldetailsCards(input.events ?? []) : [];
+  const substitutions = eventsAvailable ? mapSfvSpieldetailsSubstitutions(input.events ?? []) : [];
+  const timeline = eventsAvailable ? buildSfvSpieldetailsTimeline(input.events ?? []) : [];
 
   const sectionErrors: SfvSpieldetailsPayload["sectionErrors"] = [];
   if (input.playersError) {
@@ -129,16 +152,61 @@ export function buildSfvSpieldetailsPayload(input: {
     sectionErrors.push({ section: "bench", ...input.benchError });
   }
   if (input.eventsError) {
-    sectionErrors.push({ section: "substitutions", ...input.eventsError });
+    for (const section of ["goals", "cards", "substitutions", "timeline"] as const) {
+      sectionErrors.push({ section, ...input.eventsError });
+    }
   }
 
-  const hasData = starters.length > 0 || benchRows.length > 0 || substitutions.length > 0;
+  const sectionStatus: SfvSpieldetailsPayload["sectionStatus"] = {
+    starters: input.playersError
+      ? "unavailable"
+      : starters.length > 0
+        ? "available"
+        : input.players
+          ? "empty"
+          : "unavailable",
+    bench: input.benchError
+      ? "unavailable"
+      : benchRows.length > 0
+        ? "available"
+        : input.bench
+          ? "empty"
+          : "unavailable",
+    goals: input.eventsError ? "unavailable" : goals.length > 0 ? "available" : eventsAvailable ? "empty" : "unavailable",
+    cards: input.eventsError ? "unavailable" : cards.length > 0 ? "available" : eventsAvailable ? "empty" : "unavailable",
+    substitutions: input.eventsError
+      ? "unavailable"
+      : substitutions.length > 0
+        ? "available"
+        : eventsAvailable
+          ? "empty"
+          : "unavailable",
+    timeline: input.eventsError
+      ? "unavailable"
+      : timeline.length > 0
+        ? "available"
+        : eventsAvailable
+          ? "empty"
+          : "unavailable",
+  };
+
+  const hasData =
+    starters.length > 0 ||
+    benchRows.length > 0 ||
+    goals.length > 0 ||
+    cards.length > 0 ||
+    substitutions.length > 0 ||
+    timeline.length > 0;
   const loadState = sectionErrors.length > 0 ? (hasData ? "partial" : "empty") : hasData ? "complete" : "empty";
 
   return {
     starters,
     bench: benchRows,
+    goals,
+    cards,
     substitutions,
+    timeline,
+    sectionStatus,
     officialReportText: null,
     officialReportUrl: null,
     loadState,

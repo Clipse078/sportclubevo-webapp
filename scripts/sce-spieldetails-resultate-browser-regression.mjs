@@ -22,40 +22,18 @@ const USE_EXTERNAL_SERVER = process.env.SCE_SPIELDETAILS_BROWSER_EXTERNAL_SERVER
 const ARTIFACT_DIR = "/opt/cursor/artifacts";
 const BROWSER_ARGS = ["--disable-dev-shm-usage", "--no-sandbox"];
 
-const MOCK_PAYLOAD = {
-  payload: {
-    starters: [
-      {
-        jerseyNumber: 9,
-        displayName: "Fixture Stürmer",
-        roleLabel: "Angreifer",
-        side: "HOME",
-      },
-    ],
-    bench: [
-      {
-        jerseyNumber: 22,
-        displayName: "Fixture Bank",
-        roleLabel: "Ersatzspieler",
-        side: "HOME",
-      },
-    ],
-    substitutions: [
-      {
-        minuteLabel: "70'",
-        playerOff: "Fixture Aus",
-        playerOn: "Fixture Ein",
-        jerseyOff: 11,
-        jerseyOn: 22,
-        side: "HOME",
-      },
-    ],
-    officialReportText: null,
-    officialReportUrl: null,
-    loadState: "complete",
-    sectionErrors: [],
-  },
-};
+function loadSpieldetailsMockPayloads() {
+  const stdout = execSync(
+    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload() }));"`,
+    { encoding: "utf8", cwd: process.cwd(), maxBuffer: 10 * 1024 * 1024 },
+  );
+  const line = stdout
+    .trim()
+    .split("\n")
+    .filter((l) => l.startsWith("{"))
+    .pop();
+  return JSON.parse(line);
+}
 
 function parseFixtureStdout(stdout) {
   const line = stdout
@@ -126,17 +104,18 @@ async function waitForServer(timeoutMs = 180_000) {
   throw new Error(`Server not ready at ${BASE_URL}`);
 }
 
-async function mockSpieldetailsApi(page) {
+async function mockSpieldetailsApi(page, payload) {
+  await page.unroute("**/api/matchcenter/**/sfv-spieldetails").catch(() => {});
   await page.route("**/api/matchcenter/**/sfv-spieldetails", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(MOCK_PAYLOAD),
+      body: JSON.stringify({ payload }),
     });
   });
 }
 
-async function exerciseDisclosure(page, toggleTestId, prefix) {
+async function exerciseDisclosure(page, toggleTestId, prefix, expectText) {
   const toggle = page.getByTestId(toggleTestId);
   await toggle.waitFor({ state: "visible", timeout: 30_000 });
 
@@ -152,7 +131,7 @@ async function exerciseDisclosure(page, toggleTestId, prefix) {
   await page.waitForSelector(`[data-testid="${toggleTestId.replace("-toggle", "-panel")}"]`, {
     timeout: 15_000,
   });
-  await page.waitForSelector("text=Fixture Stürmer", { timeout: 15_000 });
+  await page.waitForSelector(`text=${expectText}`, { timeout: 15_000 });
   await page.screenshot({
     path: `${ARTIFACT_DIR}/${prefix}-expanded.png`,
     fullPage: true,
@@ -162,7 +141,7 @@ async function exerciseDisclosure(page, toggleTestId, prefix) {
   await page.waitForTimeout(300);
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await page.waitForSelector("text=Fixture Bank", { timeout: 15_000 });
+  await page.waitForSelector(`text=${expectText}`, { timeout: 15_000 });
   await page.screenshot({
     path: `${ARTIFACT_DIR}/${prefix}-keyboard-expanded.png`,
     fullPage: true,
@@ -219,6 +198,7 @@ async function main() {
     },
   });
   const fixture = parseFixtureStdout(fixtureStdout);
+  const mockPayloads = loadSpieldetailsMockPayloads();
 
   const serverEnv = {
     ...process.env,
@@ -248,7 +228,7 @@ async function main() {
 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await mockSpieldetailsApi(page);
+    await mockSpieldetailsApi(page, mockPayloads.full);
     await login(page, fixture.email, fixture.password);
 
     const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
@@ -273,7 +253,8 @@ async function main() {
     await exerciseDisclosure(
       page,
       `matchcenter-result-spieldetails-${fixture.eventId}-toggle`,
-      "spieldetails-matchcenter-resultate",
+      "spieldetails-matchcenter-resultate-full",
+      "Heim Torschütze",
     );
 
     const teamResultateUrl = `${BASE_URL}/dashboard/teams/${fixture.teamId}/resultate`;
@@ -287,8 +268,22 @@ async function main() {
     await exerciseDisclosure(
       page,
       `team-result-spieldetails-${fixture.eventId}-toggle`,
-      "spieldetails-team-resultate",
+      "spieldetails-team-resultate-full",
+      "Gast Torschütze",
     );
+
+    await mockSpieldetailsApi(page, mockPayloads.partial);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const partialToggle = page.getByTestId(`matchcenter-result-spieldetails-${fixture.eventId}-toggle`);
+    await partialToggle.click();
+    await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
+    await page.waitForSelector("text=Bank-Daten sind bei SFV derzeit nicht verfügbar.", {
+      timeout: 15_000,
+    });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-partial.png`,
+      fullPage: true,
+    });
 
     const report = {
       status: "PASS",
@@ -303,19 +298,22 @@ async function main() {
       verificationMode: "authenticated_dashboard_shell",
       previewFixtureRegressionNote:
         "Legacy /sce-preview routes use ScePreviewPitchCanvas (tactical background); not used for acceptance.",
-      apiMocked: "GET /api/matchcenter/[matchId]/sfv-spieldetails only",
-      fixtures: ["scripts/sce-spieldetails-browser-fixture.ts (disposable Postgres)"],
+      apiMocked: "GET /api/matchcenter/[matchId]/sfv-spieldetails only (full + partial approved mocks)",
+      fixtureDataVerification:
+        "Goals/cards classified via eventTypeName heuristics — mock only, not live SFV",
+      fixtures: [
+        "scripts/sce-spieldetails-browser-fixture.ts (disposable Postgres)",
+        "lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts",
+      ],
       authenticatedScottySession: "disposable credentials login",
       viewport: "1440x900",
       artifacts: [
         "spieldetails-matchcenter-resultate-shell.png",
-        "spieldetails-matchcenter-resultate-collapsed.png",
-        "spieldetails-matchcenter-resultate-expanded.png",
-        "spieldetails-matchcenter-resultate-keyboard-expanded.png",
-        "spieldetails-team-resultate-shell.png",
-        "spieldetails-team-resultate-collapsed.png",
-        "spieldetails-team-resultate-expanded.png",
-        "spieldetails-team-resultate-keyboard-expanded.png",
+        "spieldetails-matchcenter-resultate-full-collapsed.png",
+        "spieldetails-matchcenter-resultate-full-expanded.png",
+        "spieldetails-matchcenter-resultate-partial.png",
+        "spieldetails-team-resultate-full-collapsed.png",
+        "spieldetails-team-resultate-full-expanded.png",
       ],
     };
     writeFileSync(`${ARTIFACT_DIR}/sce-spieldetails-resultate-browser-regression.json`, JSON.stringify(report, null, 2));

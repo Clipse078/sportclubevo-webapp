@@ -27,7 +27,18 @@ describe("SfvSpieldetailsDisclosure", () => {
               },
             ],
             bench: [],
+            goals: [{ minuteLabel: "12'", scorer: "Max Muster", jerseyNumber: 9, side: "HOME", detailLabel: null }],
+            cards: [],
             substitutions: [],
+            timeline: [],
+            sectionStatus: {
+              starters: "available",
+              bench: "empty",
+              goals: "available",
+              cards: "empty",
+              substitutions: "empty",
+              timeline: "empty",
+            },
             officialReportText: null,
             officialReportUrl: null,
             loadState: "complete",
@@ -44,6 +55,7 @@ describe("SfvSpieldetailsDisclosure", () => {
     await waitFor(() => {
       expect(screen.getByText("Startelf")).toBeInTheDocument();
       expect(screen.getByText("Max Muster")).toBeInTheDocument();
+      expect(screen.getByText("Tore")).toBeInTheDocument();
     });
 
     expect(fetch).toHaveBeenCalledWith("/api/matchcenter/m-1/sfv-spieldetails");
@@ -63,7 +75,18 @@ describe("SfvSpieldetailsDisclosure", () => {
           payload: {
             starters: [],
             bench: [],
+            goals: [],
+            cards: [],
             substitutions: [],
+            timeline: [],
+            sectionStatus: {
+              starters: "empty",
+              bench: "empty",
+              goals: "empty",
+              cards: "empty",
+              substitutions: "empty",
+              timeline: "empty",
+            },
             officialReportText: null,
             officialReportUrl: null,
             loadState: "empty",

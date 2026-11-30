@@ -8,9 +8,11 @@ Baseline: STAGE `b6ed01916eedbb88d64d24e95be2d38926391421` (reference).
 |----------|---------|------------|
 | `GET /api/match/{matchId}/players` | Startelf / Spieler | `jerseyNumber`, `firstname`, `name`, `assignmentRoleName`, `positionName`, `isHomeTeam` |
 | `GET /api/match/{matchId}/bench` | Bank | `personName`, `roleCategoryName`, `isHomeTeam` |
-| `GET /api/match/{matchId}/events` | Spieltelegramm | `minute`, `additionalMinute`, `personName`, `substitutePlayerName`, `substitutePlayerJerseyNumber`, `jerseyNumber` |
+| `GET /api/match/{matchId}/events` | Spieltelegramm | `minute`, `additionalMinute`, `personName`, `substitutePlayerName`, `substitutePlayerJerseyNumber`, `jerseyNumber`, `eventTypeName`, `eventSubTypeName` |
 
 Substitutions are derived from events where `substitutePlayerId` / `substitutePlayerName` are set.
+
+Goals and cards are derived from the same `events` feed using `eventTypeName` / `eventSubTypeName` **heuristics** (documented in `lib/matchcenter/sfv-spieldetails-events.ts`). Classifier strings are aligned with OpenAPI MatchEvent fields but **not** validated against a live SFV response in Cloud Agent runs.
 
 ## Unverified (not implemented)
 
@@ -19,8 +21,10 @@ Substitutions are derived from events where `substitutePlayerId` / `substitutePl
 
 ## SCE surfaces
 
-- Matchcenter **Resultate** (`SpieleManagementResultRow`)
-- Team **Resultate** (`TeamResultRow`)
+- Matchcenter **Resultate** (`SpieleManagementResultRow`) — disclosure shows **both sides** for Tore/Karten/Wechsel/Spielverlauf; Startelf/Bank unfiltered.
+- Team **Resultate** (`TeamResultRow`) — Startelf/Bank filtered to the cockpit team’s side; match events (Tore/Karten/Wechsel/Spielverlauf) still show **both sides**.
+
+Sections report `sectionStatus`: **unavailable** (SFV fetch error), **empty** (successful fetch, zero rows), **available**.
 
 API: `GET /api/matchcenter/[matchId]/sfv-spieldetails` — tenant-scoped, requires `EVENTS_VIEW` or `EVENTS_MANAGE`, read-only.
 
