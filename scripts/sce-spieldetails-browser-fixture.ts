@@ -213,14 +213,60 @@ async function main() {
     data: { tenantId: tenant.id, userId: user.id, roleId: role.id },
   });
 
+  const juniorTeam = await prisma.team.create({
+    data: {
+      tenantId: tenant.id,
+      name: "Junioren F1",
+      slug: `spieldetails-junior-${RUN}`,
+      category: "JUNIOREN",
+      isActive: true,
+    },
+  });
+
+  const juniorEvent = await prisma.event.create({
+    data: {
+      tenantId: tenant.id,
+      seasonId: season.id,
+      teamId: juniorTeam.id,
+      type: EventType.MATCH,
+      source: EventSource.SFV,
+      status: EventStatus.COMPLETED,
+      title: "Junioren Auswärtsspiel",
+      startAt: matchStart,
+      endAt: new Date(matchStart.getTime() + 2 * 60 * 60 * 1000),
+      homeAway: "AWAY",
+      opponentName: "FC Junior Gegner",
+    },
+  });
+
+  await prisma.matchExternalMapping.create({
+    data: {
+      tenantId: tenant.id,
+      eventId: juniorEvent.id,
+      provider: PROVIDER,
+      externalMatchId: EXTERNAL_MATCH_ID + 2,
+      externalSeasonId: EXTERNAL_SEASON_ID,
+      providerHomeTeamId: PROVIDER_AWAY_TEAM_ID,
+      providerAwayTeamId: 88103,
+      scoreHome: 0,
+      scoreAway: 3,
+      providerMatchStateName: "Played",
+      lastSyncedAt: new Date(),
+    },
+  });
+
   const fixture = {
     tenantId: tenant.id,
     teamId: designatedTeam.id,
     eventId: event.id,
+    juniorTeamId: juniorTeam.id,
+    juniorEventId: juniorEvent.id,
     email: EMAIL,
     password: PASSWORD,
     resultateMonthParam,
     matchStartAt: matchStart.toISOString(),
+    spieldetailsPagePath: `/dashboard/matchcenter/${event.id}/spieldetails?from=matchcenter-resultate&month=${resultateMonthParam}`,
+    activityEventPath: `/dashboard/activity/event/${event.id}`,
   };
 
   process.stdout.write(`${JSON.stringify(fixture)}\n`);

@@ -38,7 +38,7 @@ type EligibleMatchContext = {
   externalMatchId: number;
 };
 
-async function resolveEligibleMatch(
+export async function resolveEligibleMatch(
   tenantId: string,
   matchId: string,
 ): Promise<EligibleMatchContext> {
@@ -166,13 +166,21 @@ export async function loadSfvSpieldetailsForMatch(
   tenantId: string,
   matchId: string,
 ): Promise<SfvSpieldetailsPayload> {
+  const started = Date.now();
   const ctx = await resolveEligibleMatch(tenantId, matchId);
+  const accessMs = Date.now() - started;
 
+  const sfvFetchStarted = Date.now();
   const [players, bench, events] = await Promise.all([
     loadSection(() => fetchMatchDayPlayers(ctx.externalMatchId)),
     loadSection(() => fetchMatchDayBench(ctx.externalMatchId)),
     loadSection(() => fetchMatchDayEvents(ctx.externalMatchId)),
   ]);
+  const sfvParallelMs = Date.now() - sfvFetchStarted;
+
+  if (process.env.NODE_ENV !== "production") {
+    console.info("[sfv-spieldetails-timing]", { matchId, accessMs, sfvParallelMs });
+  }
 
   return buildSfvSpieldetailsPayload({
     players: players.data,

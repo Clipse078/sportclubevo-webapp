@@ -597,6 +597,7 @@ export default function SpieleManagementWorkspace({
                         tenantClubName={tenantClubName}
                         canManage={canManage}
                         spieldetailsTeamId={spieldetailsTeamId}
+                        resultateMonthParam={resultateMonthParam}
                       />
                     ))}
                   </div>

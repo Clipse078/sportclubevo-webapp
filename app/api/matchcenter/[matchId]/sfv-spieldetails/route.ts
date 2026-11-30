@@ -31,9 +31,30 @@ export async function GET(_request: Request, { params }: Params) {
 
   const { matchId } = await params;
 
+  const artificialDelayMs = Number.parseInt(
+    process.env.SCE_SPIELDETAILS_FETCH_DELAY_MS?.trim() ?? "0",
+    10,
+  );
+  if (
+    process.env.APP_ENV === "test" &&
+    Number.isFinite(artificialDelayMs) &&
+    artificialDelayMs > 0
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, artificialDelayMs));
+  }
+
+  const started = Date.now();
   try {
     const payload = await loadSfvSpieldetailsForMatch(tenantId, matchId);
-    return NextResponse.json({ payload }, { status: 200 });
+    const elapsedMs = Date.now() - started;
+    console.info("[sfv-spieldetails]", {
+      matchId,
+      tenantId,
+      elapsedMs,
+      loadState: payload.loadState,
+      sectionStatus: payload.sectionStatus,
+    });
+  return NextResponse.json({ payload, meta: { elapsedMs } }, { status: 200 });
   } catch (error) {
     if (error instanceof SfvSpieldetailsAccessError) {
       return NextResponse.json(

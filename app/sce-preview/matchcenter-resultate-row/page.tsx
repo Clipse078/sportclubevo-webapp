@@ -26,6 +26,7 @@ export default function SceMatchcenterResultateRowPreviewPage() {
           tenantClubName="FC Allschwil"
           canManage={false}
           spieldetailsTeamId="team-1"
+          resultateMonthParam="2026-11"
         />
       </div>
     </ScePreviewPitchCanvas>

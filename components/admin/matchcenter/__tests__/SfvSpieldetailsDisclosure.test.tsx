@@ -92,7 +92,10 @@ describe("SfvSpieldetailsDisclosure", () => {
       expect(screen.getByTestId("sfv-test-header-score")).toHaveTextContent("2:1");
     });
 
-    expect(fetch).toHaveBeenCalledWith("/api/matchcenter/m-1/sfv-spieldetails");
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/matchcenter/m-1/sfv-spieldetails",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it("does not render when disabled", () => {
