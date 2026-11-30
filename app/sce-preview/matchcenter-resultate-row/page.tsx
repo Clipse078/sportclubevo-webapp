@@ -25,6 +25,7 @@ export default function SceMatchcenterResultateRowPreviewPage() {
           timezone="Europe/Zurich"
           tenantClubName="FC Allschwil"
           canManage={false}
+          spieldetailsTeamId="team-1"
         />
       </div>
     </ScePreviewPitchCanvas>

@@ -48,11 +48,17 @@ import type { SfvDetailSyncResult } from "@/lib/integrations/sfv/sync/detail-typ
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+type SpieldetailsTeamOption = {
+  id: string;
+  label: string;
+};
+
 type FormValues = {
   clubId: string;
   defaultSeasonId: string;
   organisationId: string;
   enabled: boolean;
+  spieldetailsTeamId: string;
 };
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
@@ -83,19 +89,21 @@ type DetailSyncState =
 
 type SfvTenantConfigPanelProps = {
   initialConfig: TenantSfvConfig | null;
+  teamOptions: SpieldetailsTeamOption[];
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function configToForm(config: TenantSfvConfig | null): FormValues {
   if (!config) {
-    return { clubId: "", defaultSeasonId: "", organisationId: "", enabled: true };
+    return { clubId: "", defaultSeasonId: "", organisationId: "", enabled: true, spieldetailsTeamId: "" };
   }
   return {
     clubId: String(config.clubId),
     defaultSeasonId: String(config.defaultSeasonId),
     organisationId: config.organisationId != null ? String(config.organisationId) : "",
     enabled: config.enabled,
+    spieldetailsTeamId: config.spieldetailsTeamId ?? "",
   };
 }
 
@@ -485,7 +493,10 @@ function DetailSyncResult({ data }: { data: SfvDetailSyncResult }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function SfvTenantConfigPanel({ initialConfig }: SfvTenantConfigPanelProps) {
+export default function SfvTenantConfigPanel({
+  initialConfig,
+  teamOptions,
+}: SfvTenantConfigPanelProps) {
   const { toast } = useToast();
 
   const [config, setConfig] = useState<TenantSfvConfig | null>(initialConfig);
@@ -524,6 +535,7 @@ export default function SfvTenantConfigPanel({ initialConfig }: SfvTenantConfigP
         defaultSeasonId: parsePositiveInt(form.defaultSeasonId)!,
         organisationId: form.organisationId.trim() ? parsePositiveInt(form.organisationId) : null,
         enabled: form.enabled,
+        spieldetailsTeamId: form.spieldetailsTeamId.trim() ? form.spieldetailsTeamId : null,
       };
 
       const res = await fetch("/api/admin/integrations/sfv/config", {
@@ -855,6 +867,40 @@ export default function SfvTenantConfigPanel({ initialConfig }: SfvTenantConfigP
                 {errors.organisationId}
               </p>
             )}
+          </div>
+
+          <div>
+            <label htmlFor="sfv-spieldetails-team-id" className={labelClass}>
+              Mannschaft für Spieldetails (Resultate)
+            </label>
+            <select
+              id="sfv-spieldetails-team-id"
+              value={form.spieldetailsTeamId}
+              onChange={(e) => handleChange("spieldetailsTeamId", e.target.value)}
+              disabled={saving}
+              className={inputClass}
+              data-testid="select-spieldetails-team"
+            >
+              <option value="">Deaktiviert</option>
+              {teamOptions.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Nur abgeschlossene SFV-Spiele dieser Mannschaft zeigen Spieldetails in Matchcenter und Team-Resultate.
+            </p>
+            {errors.spieldetailsTeamId ? (
+              <p
+                id="sfv-spieldetails-team-error"
+                role="alert"
+                className="mt-1 text-[11px] font-medium text-[var(--sce-danger)]"
+                data-testid="error-spieldetails-team"
+              >
+                {errors.spieldetailsTeamId}
+              </p>
+            ) : null}
           </div>
 
           {/* Enabled toggle */}

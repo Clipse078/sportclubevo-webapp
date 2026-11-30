@@ -134,6 +134,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     enabled: raw.enabled as boolean,
   };
 
+  if (Object.prototype.hasOwnProperty.call(raw, "spieldetailsTeamId")) {
+    const rawDesignation = raw.spieldetailsTeamId;
+    if (rawDesignation === null) {
+      input.spieldetailsTeamId = null;
+    } else if (typeof rawDesignation === "string") {
+      const trimmed = rawDesignation.trim();
+      input.spieldetailsTeamId = trimmed.length > 0 ? trimmed : null;
+    } else {
+      return NextResponse.json(
+        { error: "spieldetailsTeamId must be a string or null.", field: "spieldetailsTeamId" },
+        { status: 400 },
+      );
+    }
+  }
+
   // ── 5. Create or update configuration via service layer ───────────────────
   try {
     const config = await upsertSfvConfigForTenant(tenantId, input);

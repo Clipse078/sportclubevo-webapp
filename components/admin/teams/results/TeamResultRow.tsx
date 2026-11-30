@@ -12,14 +12,23 @@ const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 type Props = {
   result: TeamCockpitResult;
   formatConfig: TenantFormatConfig;
+  spieldetailsTeamId: string | null;
+  cockpitTeamId: string;
 };
 
-export default function TeamResultRow({ result, formatConfig }: Props) {
+export default function TeamResultRow({
+  result,
+  formatConfig,
+  spieldetailsTeamId,
+  cockpitTeamId,
+}: Props) {
   const showSpieldetails = isTeamCockpitSfvSpieldetailsCandidate({
     status: result.status,
     lifecycle: result.lifecycle,
     provider: result.sfvProvider,
     externalMatchId: result.externalMatchId,
+    designatedTeamId: spieldetailsTeamId,
+    cockpitTeamId,
   });
 
   return (

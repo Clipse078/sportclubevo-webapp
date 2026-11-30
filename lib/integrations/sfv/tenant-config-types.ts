@@ -76,6 +76,10 @@ export type TenantSfvConfig = {
    * admin-triggered syncs never read or write this field.
    */
   syncLockedAt: Date | null;
+  /**
+   * Canonical Team.id for SFV Spieldetails on Resultate surfaces. Null = feature off until configured.
+   */
+  spieldetailsTeamId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -97,6 +101,11 @@ export type TenantSfvConfigInput = {
   organisationId?: number | null;
   /** Whether the integration is enabled. */
   enabled: boolean;
+  /**
+   * When omitted on update, the persisted designation is preserved.
+   * Explicit null clears the designation.
+   */
+  spieldetailsTeamId?: string | null;
 };
 
 // ── Error types ───────────────────────────────────────────────────────────────

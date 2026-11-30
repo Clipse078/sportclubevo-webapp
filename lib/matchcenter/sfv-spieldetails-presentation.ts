@@ -3,10 +3,6 @@ import type {
   SfvMatchDayEvent,
   SfvMatchDayPlayer,
 } from "@/lib/integrations/sfv/match-spieldetails-types";
-import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
-import { getMatchcenterLifecycleStage, isMatchCompleted } from "@/lib/matchcenter/match-lifecycle";
-/** Client-safe provider key — do not import season-bridge here (pulls Prisma into client bundles). */
-const SFV_PROVIDER = "SFV";
 
 export type SfvSpieldetailsPersonRow = {
   jerseyNumber: number | null;
@@ -150,30 +146,7 @@ export function buildSfvSpieldetailsPayload(input: {
   };
 }
 
-/**
- * Client-side candidate check — server route re-validates tenant, mapping, and first-team SFV link.
- */
-export function isSfvSpieldetailsUiCandidate(
-  match: Pick<MatchcenterMatchSummary, "status" | "source" | "teamId" | "synchronization" | "startAt">,
-): boolean {
-  if (!match.teamId) return false;
-  if (!isMatchCompleted(match) && getMatchcenterLifecycleStage(match) !== "COMPLETED") {
-    return false;
-  }
-  const provider = match.source.provider?.trim().toUpperCase() ?? "";
-  const externalMatchId = match.source.externalMatchId;
-  return provider === SFV_PROVIDER && externalMatchId != null && externalMatchId > 0;
-}
-
-export function isTeamCockpitSfvSpieldetailsCandidate(input: {
-  status: string;
-  lifecycle: string;
-  provider: string | null;
-  externalMatchId: number | null;
-}): boolean {
-  if (input.lifecycle !== "COMPLETED" && input.status.trim().toUpperCase() !== "COMPLETED") {
-    return false;
-  }
-  const provider = input.provider?.trim().toUpperCase() ?? "";
-  return provider === SFV_PROVIDER && input.externalMatchId != null && input.externalMatchId > 0;
-}
+export {
+  isSfvSpieldetailsUiCandidate,
+  isTeamCockpitSfvSpieldetailsCandidate,
+} from "./sfv-spieldetails-eligibility";

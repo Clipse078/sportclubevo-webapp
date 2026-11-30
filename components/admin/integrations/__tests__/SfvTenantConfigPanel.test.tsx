@@ -67,11 +67,14 @@ function makeConfig(overrides: Partial<TenantSfvConfig> = {}): TenantSfvConfig {
     lastCompetitionSyncAt: null,
     lastClubMasterImportAt: null,
     syncLockedAt: null,
+    spieldetailsTeamId: null,
     createdAt: new Date("2026-07-01T00:00:00.000Z"),
     updatedAt: new Date("2026-07-01T00:00:00.000Z"),
     ...overrides,
   };
 }
+
+const DEFAULT_TEAM_OPTIONS = [{ id: "team-1", label: "1. Mannschaft" }];
 
 function makeDiagnostics(
   health: SfvAdminDiagnostics["health"] = "healthy",
@@ -228,7 +231,7 @@ afterEach(() => {
 
 describe("Initial loading", () => {
   it("INIT-1. renders with no initial config — empty form fields", () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     const clubIdInput = screen.getByTestId("input-club-id") as HTMLInputElement;
     const seasonIdInput = screen.getByTestId("input-season-id") as HTMLInputElement;
@@ -240,21 +243,21 @@ describe("Initial loading", () => {
   });
 
   it("INIT-2. renders with no initial config — enabled toggle is ON by default", () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     const toggle = screen.getByTestId("toggle-enabled");
     expect(toggle).toHaveAttribute("aria-checked", "true");
   });
 
   it("INIT-3. renders with no initial config — shows 'Nicht konfiguriert' status", () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     const status = screen.getByTestId("connection-status");
     expect(status.textContent).toContain("Nicht konfiguriert");
   });
 
   it("INIT-4. renders with no initial config — diagnostics button is disabled", () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     const btn = screen.getByTestId("btn-run-diagnostics");
     expect(btn).toBeDisabled();
@@ -268,7 +271,7 @@ describe("Initial loading", () => {
 describe("Configuration displayed", () => {
   it("CFG-1. populates form fields from initial config", () => {
     const config = makeConfig({ clubId: 483, defaultSeasonId: 2027 });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const clubIdInput = screen.getByTestId("input-club-id") as HTMLInputElement;
     const seasonIdInput = screen.getByTestId("input-season-id") as HTMLInputElement;
@@ -279,7 +282,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-2. populates organisationId when present", () => {
     const config = makeConfig({ organisationId: 100 });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const orgIdInput = screen.getByTestId("input-org-id") as HTMLInputElement;
     expect(orgIdInput.value).toBe("100");
@@ -287,7 +290,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-3. leaves organisationId empty when null in config", () => {
     const config = makeConfig({ organisationId: null });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const orgIdInput = screen.getByTestId("input-org-id") as HTMLInputElement;
     expect(orgIdInput.value).toBe("");
@@ -295,7 +298,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-4. reflects enabled=true on toggle", () => {
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const toggle = screen.getByTestId("toggle-enabled");
     expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -303,7 +306,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-5. reflects enabled=false on toggle", () => {
     const config = makeConfig({ enabled: false });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const toggle = screen.getByTestId("toggle-enabled");
     expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -311,7 +314,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-6. shows 'Konfiguriert' status for enabled config", () => {
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const status = screen.getByTestId("connection-status");
     expect(status.textContent).toContain("Konfiguriert");
@@ -319,7 +322,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-7. shows 'Deaktiviert' status for disabled config", () => {
     const config = makeConfig({ enabled: false });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const status = screen.getByTestId("connection-status");
     expect(status.textContent).toContain("Deaktiviert");
@@ -327,7 +330,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-8. diagnostics button is enabled for configured and enabled tenant", () => {
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const btn = screen.getByTestId("btn-run-diagnostics");
     expect(btn).not.toBeDisabled();
@@ -335,7 +338,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-9. diagnostics button is disabled for disabled config", () => {
     const config = makeConfig({ enabled: false });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     const btn = screen.getByTestId("btn-run-diagnostics");
     expect(btn).toBeDisabled();
@@ -343,7 +346,7 @@ describe("Configuration displayed", () => {
 
   it("CFG-10. connection status card shows club ID from config", () => {
     const config = makeConfig({ clubId: 999 });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     expect(screen.getByText("999")).toBeTruthy();
   });
@@ -355,7 +358,7 @@ describe("Configuration displayed", () => {
       lastMatchDetailSyncAt: null,
     });
 
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     expect(screen.getByTestId("last-team-sync").textContent).toContain(
       "Noch nie synchronisiert",
@@ -379,7 +382,7 @@ describe("Configuration displayed", () => {
       lastMatchDetailSyncAt: detailTimestamp,
     });
 
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     expect(screen.getByTestId("last-team-sync").textContent).toContain(
       teamTimestamp.toLocaleString("de-CH"),
@@ -399,7 +402,7 @@ describe("Configuration displayed", () => {
 
 describe("Form validation", () => {
   it("VAL-1. shows error when clubId is empty on submit", async () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     const seasonIdInput = screen.getByTestId("input-season-id");
     fireEvent.change(seasonIdInput, { target: { value: "2027" } });
@@ -412,7 +415,7 @@ describe("Form validation", () => {
   });
 
   it("VAL-2. shows error when defaultSeasonId is empty on submit", async () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     const clubIdInput = screen.getByTestId("input-club-id");
     fireEvent.change(clubIdInput, { target: { value: "483" } });
@@ -425,7 +428,7 @@ describe("Form validation", () => {
   });
 
   it("VAL-3. shows error when clubId is 0", async () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "0" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -437,7 +440,7 @@ describe("Form validation", () => {
   });
 
   it("VAL-4. shows error when clubId is negative", async () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "-1" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -449,7 +452,7 @@ describe("Form validation", () => {
   });
 
   it("VAL-5. shows error when organisationId is invalid (0)", async () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -463,7 +466,7 @@ describe("Form validation", () => {
 
   it("VAL-6. does NOT show org ID error when organisationId is empty", async () => {
     globalThis.fetch = mockFetchSuccess({ config: makeConfig() });
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -479,7 +482,7 @@ describe("Form validation", () => {
     const mockFetch = vi.fn();
     globalThis.fetch = mockFetch;
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
     // Leave clubId empty to trigger validation error
     fireEvent.submit(screen.getByTestId("sfv-config-form"));
 
@@ -491,7 +494,7 @@ describe("Form validation", () => {
   });
 
   it("VAL-8. clears field error when user edits the field", async () => {
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     // Trigger validation error on clubId
     fireEvent.submit(screen.getByTestId("sfv-config-form"));
@@ -518,7 +521,7 @@ describe("Save success", () => {
     const mockFetch = mockFetchSuccess({ config: makeConfig() });
     globalThis.fetch = mockFetch;
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -541,7 +544,7 @@ describe("Save success", () => {
   it("SAVE-2. shows toast.success after successful save", async () => {
     globalThis.fetch = mockFetchSuccess({ config: makeConfig() });
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -555,7 +558,7 @@ describe("Save success", () => {
   it("SAVE-3. updates connection status to 'Konfiguriert' after successful save", async () => {
     globalThis.fetch = mockFetchSuccess({ config: makeConfig({ enabled: true }) });
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -571,7 +574,7 @@ describe("Save success", () => {
     const mockFetch = mockFetchSuccess({ config: makeConfig({ organisationId: 42 }) });
     globalThis.fetch = mockFetch;
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -590,7 +593,7 @@ describe("Save success", () => {
     const mockFetch = mockFetchSuccess({ config: makeConfig() });
     globalThis.fetch = mockFetch;
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -614,7 +617,7 @@ describe("Save failure", () => {
   it("FAIL-1. shows toast.danger when API returns error", async () => {
     globalThis.fetch = mockFetchError(400, { error: "Invalid clubId", field: "clubId" });
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -628,7 +631,7 @@ describe("Save failure", () => {
   it("FAIL-2. shows field error when API returns field validation error", async () => {
     globalThis.fetch = mockFetchError(400, { error: "Invalid clubId", field: "clubId" });
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -642,7 +645,7 @@ describe("Save failure", () => {
   it("FAIL-3. shows toast.danger on network error during save", async () => {
     globalThis.fetch = mockFetchNetworkError();
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -656,7 +659,7 @@ describe("Save failure", () => {
   it("FAIL-4. does not show toast.success on save failure", async () => {
     globalThis.fetch = mockFetchError(500, { error: "Internal server error" });
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -681,7 +684,7 @@ describe("Disabled save during saving", () => {
       new Promise((resolve) => { resolveFetch = resolve; }),
     );
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -708,7 +711,7 @@ describe("Disabled save during saving", () => {
       new Promise((resolve) => { resolveFetch = resolve; }),
     );
 
-    render(<SfvTenantConfigPanel initialConfig={null} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={null} />);
 
     fireEvent.change(screen.getByTestId("input-club-id"), { target: { value: "483" } });
     fireEvent.change(screen.getByTestId("input-season-id"), { target: { value: "2027" } });
@@ -738,7 +741,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetch;
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -758,7 +761,7 @@ describe("Diagnostics", () => {
     );
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -779,7 +782,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDiagnostics("healthy") });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -792,7 +795,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDiagnostics("healthy") });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -806,7 +809,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDegradedDiagnostics() });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -820,7 +823,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchError(502, { diagnostics: makeUnhealthyDiagnostics() });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -834,7 +837,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDegradedDiagnostics() });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -848,7 +851,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDegradedDiagnostics() });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -861,7 +864,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDiagnostics("healthy") });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -874,7 +877,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchError(404, { error: "No SFV configuration found for this tenant" });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -888,7 +891,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchError(409, { error: "SFV integration is disabled" });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -902,7 +905,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchNetworkError();
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -918,7 +921,7 @@ describe("Diagnostics", () => {
     );
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -939,7 +942,7 @@ describe("Diagnostics", () => {
     globalThis.fetch = mockFetchSuccess({ diagnostics: makeDiagnostics("healthy") });
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     fireEvent.click(screen.getByTestId("btn-run-diagnostics"));
 
@@ -974,7 +977,7 @@ describe("Last-sync timestamp refresh", () => {
       },
     });
 
-    render(<SfvTenantConfigPanel initialConfig={makeConfig()} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={makeConfig()} />);
 
     fireEvent.click(screen.getByTestId("btn-team-sync"));
 
@@ -1012,7 +1015,7 @@ describe("Last-sync timestamp refresh", () => {
       },
     });
 
-    render(<SfvTenantConfigPanel initialConfig={makeConfig()} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={makeConfig()} />);
 
     fireEvent.click(screen.getByTestId("btn-schedule-sync"));
 
@@ -1040,7 +1043,7 @@ describe("Last-sync timestamp refresh", () => {
       },
     });
 
-    render(<SfvTenantConfigPanel initialConfig={makeConfig()} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={makeConfig()} />);
 
     fireEvent.click(screen.getByTestId("btn-detail-sync"));
 
@@ -1193,7 +1196,7 @@ describe("Last-sync timestamp refresh", () => {
 describe("CLUB-DIRECTORY-05-C1 club master import — manual trigger removed", () => {
   it("CMI-1. does not render a manual club master import trigger button", () => {
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     expect(screen.queryByTestId("btn-club-master-import")).toBeNull();
     expect(screen.queryByText("Vereinsverzeichnis synchronisieren")).toBeNull();
@@ -1205,7 +1208,7 @@ describe("CLUB-DIRECTORY-05-C1 club master import — manual trigger removed", (
     globalThis.fetch = mockFetch;
 
     const config = makeConfig({ enabled: true });
-    render(<SfvTenantConfigPanel initialConfig={config} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={config} />);
 
     // Exercise every remaining manual action this panel does expose, to
     // prove none of them incidentally call the master-import endpoint.
@@ -1223,7 +1226,7 @@ describe("CLUB-DIRECTORY-05-C1 club master import — manual trigger removed", (
   });
 
   it("CMI-3. shows 'Noch nie synchronisiert' when no import has completed yet", () => {
-    render(<SfvTenantConfigPanel initialConfig={makeConfig({ lastClubMasterImportAt: null })} />);
+    render(<SfvTenantConfigPanel teamOptions={DEFAULT_TEAM_OPTIONS} initialConfig={makeConfig({ lastClubMasterImportAt: null })} />);
 
     expect(screen.getByTestId("last-club-master-import").textContent).toContain(
       "Noch nie synchronisiert",
