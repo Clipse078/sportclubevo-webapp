@@ -51,12 +51,20 @@ export function primaryFailureCodeFromSectionErrors(
   return codes[0] ?? null;
 }
 
+export function isRetryableSpieldetailsFailureCode(code: string | null | undefined): boolean {
+  if (!code) return false;
+  return code === "SFV_TIMEOUT" || code === "SFV_UNAVAILABLE" || code === "SFV_RATE_LIMITED";
+}
+
 export function userFacingSfvFailureSummary(
   payload: SfvSpieldetailsPayload,
   diagnostics: SfvSpieldetailsFetchDiagnostics | null,
 ): string {
   const code = diagnostics?.primaryFailureCode ?? primaryFailureCodeFromSectionErrors(payload);
-  if (code === "SFV_UNAUTHORIZED" || code === "CONFIGURATION_MISSING" || code === "CONFIGURATION_INVALID") {
+  if (code === "CONFIGURATION_MISSING" || code === "CONFIGURATION_INVALID") {
+    return "SFV ist in dieser Umgebung noch nicht eingerichtet. Ein Administrator muss die SFV-Anbindung auf dem Server konfigurieren.";
+  }
+  if (code === "SFV_UNAUTHORIZED") {
     return "SFV-Anbindung ist in dieser Umgebung nicht autorisiert. Spieldaten von SFV können nicht geladen werden.";
   }
   if (code === "SFV_FORBIDDEN") {

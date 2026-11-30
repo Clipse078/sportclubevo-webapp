@@ -45,6 +45,7 @@ export default async function TeamResultatePage({ params }: Props) {
             nextMatches: 0,
             results: TEAM_COCKPIT_RESULTS_DETAIL_LIMIT,
           },
+          includeStandings: false,
         })
       : null;
 

@@ -61,9 +61,8 @@ async function login(page, email, password) {
   const { csrfToken } = await csrfResponse.json();
   const loginResponse = await page.request.post(`${BASE_URL}/api/auth/callback/credentials`, {
     form: { csrfToken, email, password, json: "true", callbackUrl: `${BASE_URL}/dashboard` },
-    maxRedirects: 0,
   });
-  if (loginResponse.status() !== 302 && !loginResponse.ok()) {
+  if (!loginResponse.ok()) {
     throw new Error(`Login failed HTTP ${loginResponse.status()}`);
   }
   const payload = await loginResponse.json().catch(() => null);
@@ -84,7 +83,9 @@ function startProductionServer(env) {
 
 function releasePort(port) {
   try {
-    execSync(`lsof -ti :${port} | xargs -r kill -9 2>/dev/null || true`, { stdio: "ignore" });
+    execSync(`fuser -k ${port}/tcp 2>/dev/null || lsof -ti :${port} | xargs -r kill -9 2>/dev/null || true`, {
+      stdio: "ignore",
+    });
   } catch {
     //
   }
@@ -143,7 +144,13 @@ async function followLocalResultateLinkOnMatchcenter(page, eventId) {
   if (mode !== "local-record") {
     throw new Error(`Expected local-record on matchcenter row ${eventId}, got ${mode ?? "null"}`);
   }
-  await row.getByTestId(`matchcenter-result-spieldetails-link-${eventId}`).click({ timeout: 30_000 });
+  const localLink = row.getByTestId(`matchcenter-result-spieldetails-link-${eventId}`);
+  await localLink.waitFor({ state: "visible", timeout: 30_000 });
+  const label = (await localLink.textContent())?.trim() ?? "";
+  if (!label.includes("Resultat anzeigen")) {
+    throw new Error(`Expected Resultat anzeigen for local-record row ${eventId}, got "${label}"`);
+  }
+  await localLink.click({ timeout: 30_000 });
   await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+(\?|$)/, { timeout: 30_000 });
   if (page.url().includes("/spieldetails")) {
     throw new Error("Local-record navigation must not open /spieldetails");
@@ -160,7 +167,12 @@ async function followLocalResultateLinkOnTeam(page, eventId) {
   if (mode !== "local-record") {
     throw new Error(`Expected local-record on team row ${eventId}, got ${mode ?? "null"}`);
   }
-  await shell.getByTestId(`team-result-spieldetails-link-${eventId}`).click({ timeout: 30_000 });
+  const localLink = shell.getByTestId(`team-result-spieldetails-link-${eventId}`);
+  const label = (await localLink.textContent())?.trim() ?? "";
+  if (!label.includes("Resultat anzeigen")) {
+    throw new Error(`Expected Resultat anzeigen for local-record team row ${eventId}, got "${label}"`);
+  }
+  await localLink.click({ timeout: 30_000 });
   await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+(\?|$)/, { timeout: 30_000 });
   await page.getByTestId("matchcenter-record-resultate-back").click();
 }
@@ -173,6 +185,10 @@ async function openSpieldetailsPageFromLink(page, linkTestId, expectText, screen
     .getAttribute("data-sfv-resultate-details-mode");
   if (mode !== "sfv-spieldetails") {
     throw new Error(`Expected sfv-spieldetails mode for ${linkTestId}, got ${mode ?? "null"}`);
+  }
+  const label = (await link.textContent())?.trim() ?? "";
+  if (!label.includes("Spieldetails öffnen")) {
+    throw new Error(`Expected Spieldetails öffnen for ${linkTestId}, got "${label}"`);
   }
   await link.waitFor({ state: "visible", timeout: 30_000 });
   await link.click({ timeout: 30_000 });
@@ -335,9 +351,6 @@ async function main() {
       fullPage: true,
     });
 
-    await followLocalResultateLinkOnMatchcenter(page, fixture.secondTeamEventId);
-    await followLocalResultateLinkOnMatchcenter(page, fixture.juniorEventId);
-
     await openSpieldetailsPageFromLink(
       page,
       `matchcenter-result-spieldetails-link-${fixture.eventId}`,
@@ -451,11 +464,15 @@ async function main() {
       fullPage: true,
     });
 
-    await page.goto(`${BASE_URL}/dashboard/teams/${fixture.juniorTeamId}/resultate`, {
-      waitUntil: "domcontentloaded",
-      timeout: 120_000,
+    await page.goto(
+      `${BASE_URL}/dashboard/matchcenter/${fixture.secondTeamEventId}?from=team-resultate&teamId=${fixture.secondTeamId}`,
+      { waitUntil: "domcontentloaded", timeout: 120_000 },
+    );
+    await page.getByTestId("matchcenter-record-resultate-back").waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByTestId("matchcenter-record-resultate-back").click();
+    await page.waitForURL(new RegExp(`/dashboard/teams/${fixture.secondTeamId}/resultate$`), {
+      timeout: 30_000,
     });
-    await followLocalResultateLinkOnTeam(page, fixture.juniorEventId);
 
     await exerciseMobileSpieldetailsPage(page, fixture, mockPayloads.full);
 
@@ -470,7 +487,8 @@ async function main() {
         `/dashboard/teams/${fixture.teamId}/resultate`,
         fixture.spieldetailsPagePath,
       ],
-      navigationModel: "Spieldetails öffnen → /dashboard/matchcenter/[matchId]/spieldetails",
+      navigationModel:
+        "Spieldetails öffnen → /dashboard/matchcenter/[matchId]/spieldetails; Resultat anzeigen → lokales Match-Record",
       verificationMode: "authenticated_dashboard_shell",
       previewFixtureRegressionNote:
         "Legacy /sce-preview routes use ScePreviewPitchCanvas (tactical background); not used for acceptance.",

@@ -6,6 +6,7 @@ import { useSfvSpieldetails } from "./use-sfv-spieldetails";
 import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
 import {
+  isRetryableSpieldetailsFailureCode,
   primaryFailureCodeFromSectionErrors,
   userFacingSfvFailureSummary,
 } from "@/lib/matchcenter/sfv-spieldetails-fetch-diagnostics";
@@ -149,19 +150,15 @@ export default function SfvSpieldetailsSurface({
                   ? userFacingSfvFailureSummary(payload, diagnostics)
                   : "SFV-Spieldetails sind für dieses Spiel derzeit nicht abrufbar."}
               </p>
-              {diagnostics?.primaryFailureCode ? (
-                <p className="text-xs text-[var(--muted)]" data-testid={`${testId}-sfv-phase`}>
-                  SFV-Phase: {diagnostics.primaryFailureCode}
-                  {diagnostics.operatorHint ? ` — ${diagnostics.operatorHint}` : null}
-                </p>
+              {isRetryableSpieldetailsFailureCode(resolvedPrimaryFailure) ? (
+                <button
+                  type="button"
+                  className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"
+                  onClick={() => void load()}
+                >
+                  Erneut versuchen
+                </button>
               ) : null}
-              <button
-                type="button"
-                className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"
-                onClick={() => void load()}
-              >
-                Erneut versuchen
-              </button>
             </div>
           ) : (
             <>

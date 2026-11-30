@@ -83,6 +83,7 @@ export default function SpieleManagementResultRow({
             wochenplanerHref={wochenplanerHref}
             canManage={canManage}
             showResultAction={Boolean(resultateNavigation)}
+            resultActionLabel={resultateNavigation?.label}
           />
         </div>
       </div>

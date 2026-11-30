@@ -72,17 +72,12 @@ export default async function SfvSpieldetailsPage({ params, searchParams }: Page
   }
 
   const title = `${loaded.matchBrief.homeName} – ${loaded.matchBrief.awayName}`;
-  const metaLine =
-    [loaded.matchBrief.competitionLabel, loaded.matchBrief.dateLabel, loaded.matchBrief.venueLabel]
-      .filter((part): part is string => Boolean(part?.trim()))
-      .join(" · ") || "SFV Spieldetails";
 
   return (
     <PageShell fullWidth>
       <DetailPagePattern
         eyebrow="Planung"
         title={title}
-        description={metaLine}
         breadcrumbs={buildPlanningActivitiesBreadcrumbs("Spieldetails", [
           { label: "Spiele", href: "/dashboard/matchcenter?tab=RESULTATE" },
         ])}

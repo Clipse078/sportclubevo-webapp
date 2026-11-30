@@ -23,6 +23,7 @@ describe("resultate-details-navigation", () => {
       { kind: "matchcenter-resultate", month: "2026-11" },
     );
     expect(nav?.mode).toBe("sfv-spieldetails");
+    expect(nav?.label).toBe("Spieldetails öffnen");
     expect(nav?.href).toContain("/spieldetails?");
   });
 
@@ -33,6 +34,7 @@ describe("resultate-details-navigation", () => {
       { kind: "matchcenter-resultate", month: "2026-11" },
     );
     expect(nav?.mode).toBe("local-record");
+    expect(nav?.label).toBe("Resultat anzeigen");
     expect(nav?.href).toContain("/dashboard/matchcenter/junior-1");
     expect(nav?.href).toContain("from=matchcenter-resultate");
   });
@@ -51,5 +53,6 @@ describe("resultate-details-navigation", () => {
       { kind: "team-resultate", teamId: "team-junior" },
     );
     expect(nav?.mode).toBe("local-record");
+    expect(nav?.label).toBe("Resultat anzeigen");
   });
 });

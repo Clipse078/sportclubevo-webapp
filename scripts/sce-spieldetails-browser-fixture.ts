@@ -223,11 +223,21 @@ async function main() {
     },
   });
 
+  const secondTeamSeason = await prisma.teamSeason.create({
+    data: {
+      teamId: secondTeam.id,
+      seasonId: season.id,
+      displayName: secondTeam.name,
+      status: "ACTIVE",
+    },
+  });
+
   const secondEvent = await prisma.event.create({
     data: {
       tenantId: tenant.id,
       seasonId: season.id,
       teamId: secondTeam.id,
+      teamSeasonId: secondTeamSeason.id,
       type: EventType.MATCH,
       source: EventSource.SFV,
       status: EventStatus.COMPLETED,
@@ -265,11 +275,21 @@ async function main() {
     },
   });
 
+  const juniorTeamSeason = await prisma.teamSeason.create({
+    data: {
+      teamId: juniorTeam.id,
+      seasonId: season.id,
+      displayName: juniorTeam.name,
+      status: "ACTIVE",
+    },
+  });
+
   const juniorEvent = await prisma.event.create({
     data: {
       tenantId: tenant.id,
       seasonId: season.id,
       teamId: juniorTeam.id,
+      teamSeasonId: juniorTeamSeason.id,
       type: EventType.MATCH,
       source: EventSource.SFV,
       status: EventStatus.COMPLETED,

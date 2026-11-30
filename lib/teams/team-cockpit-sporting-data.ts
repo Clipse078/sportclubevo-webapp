@@ -134,6 +134,8 @@ export type GetTeamCockpitSportingDataInput = {
     nextMatches?: number;
     results?: number;
   };
+  /** When false, skips SFV standings and club-enrichment calls (e.g. Team → Resultate). Default true. */
+  includeStandings?: boolean;
   database?: TeamMatchQueryDatabase;
   identityDatabase?: TeamCockpitIdentityDatabase;
 };
@@ -291,10 +293,12 @@ export async function getTeamCockpitSportingData(
     mapCockpitResult(item, mappingInput),
   );
 
+  const includeStandings = input.includeStandings !== false;
+
   let standings: TeamCockpitStandings | null = null;
   let standingsCompetition = null;
 
-  if (input.sfvMapping) {
+  if (includeStandings && input.sfvMapping) {
     let standingsTable = null;
     try {
       standingsTable = await resolveStandingsForMapping({

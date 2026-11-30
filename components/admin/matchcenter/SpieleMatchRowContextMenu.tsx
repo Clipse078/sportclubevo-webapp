@@ -14,6 +14,7 @@ type Props = {
   wochenplanerHref: string;
   canManage: boolean;
   showResultAction?: boolean;
+  resultActionLabel?: string;
 };
 
 function MenuItem({
@@ -61,6 +62,7 @@ export default function SpieleMatchRowContextMenu({
   wochenplanerHref,
   canManage,
   showResultAction = false,
+  resultActionLabel = "Resultat anzeigen",
 }: Props) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -133,7 +135,7 @@ export default function SpieleMatchRowContextMenu({
           <MenuItem
             icon={<Pencil className="h-4 w-4" />}
             iconClassName="text-[var(--text-2)]"
-            label="Resultat anzeigen"
+            label={resultActionLabel}
             href={resultDetailsHref}
             onSelect={() => setOpen(false)}
           />

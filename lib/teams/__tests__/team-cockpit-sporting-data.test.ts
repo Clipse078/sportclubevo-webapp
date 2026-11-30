@@ -689,6 +689,30 @@ describe("TEAM-COCKPIT-PREMIUM-01C — getTeamCockpitSportingData", () => {
     expect(data.standings?.rows[0]?.penaltyPoints).toBeNull();
   });
 
+  it("skips standings provider when includeStandings is false", async () => {
+    mockFetchStandings.mockClear();
+    const data = await getTeamCockpitSportingData({
+      tenantId: TENANT_ID,
+      teamId: TEAM_ID,
+      teamSeasonId: TEAM_SEASON_ID,
+      seasonKey: "2026-2027",
+      teamDisplayName: "FC Test",
+      sfvMapping: {
+        externalTeamId: 123,
+        externalSeasonId: 2027,
+        providerLeagueId: 10,
+        providerLeagueName: "2. Liga interregional",
+      },
+      includeStandings: false,
+      database: {} as TeamMatchQueryDatabase,
+      now: NOW,
+    });
+
+    expect(mockFetchStandings).not.toHaveBeenCalled();
+    expect(data.standings).toBeNull();
+    expect(data.results.length).toBeGreaterThanOrEqual(0);
+  });
+
   it("batch-enriches standings by stable provider team ID with canonical crests", async () => {
     mockFetchStandings.mockResolvedValue({
       competition: {

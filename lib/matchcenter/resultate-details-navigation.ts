@@ -15,8 +15,11 @@ export type ResultateDetailsNavigationMode = "sfv-spieldetails" | "local-record"
 export type ResultateDetailsNavigation = {
   mode: ResultateDetailsNavigationMode;
   href: string;
-  label: "Spieldetails öffnen";
+  label: "Spieldetails öffnen" | "Resultat anzeigen";
 };
+
+const SPIELDETAILS_LABEL = "Spieldetails öffnen" as const;
+const LOCAL_RECORD_LABEL = "Resultat anzeigen" as const;
 
 function buildLocalMatchRecordHref(matchId: string, returnTo: SpieldetailsReturnContext): string {
   const base = `/dashboard/matchcenter/${encodeURIComponent(matchId)}`;
@@ -42,14 +45,14 @@ export function resolveMatchcenterResultateDetailsNavigation(
     return {
       mode: "sfv-spieldetails",
       href: buildSfvSpieldetailsPageHref(match.id, returnTo),
-      label: "Spieldetails öffnen",
+      label: SPIELDETAILS_LABEL,
     };
   }
 
   return {
     mode: "local-record",
     href: buildLocalMatchRecordHref(match.id, returnTo),
-    label: "Spieldetails öffnen",
+    label: LOCAL_RECORD_LABEL,
   };
 }
 
@@ -79,13 +82,13 @@ export function resolveTeamResultateDetailsNavigation(
     return {
       mode: "sfv-spieldetails",
       href: buildSfvSpieldetailsPageHref(result.eventId, returnTo),
-      label: "Spieldetails öffnen",
+      label: SPIELDETAILS_LABEL,
     };
   }
 
   return {
     mode: "local-record",
     href: buildLocalMatchRecordHref(result.eventId, returnTo),
-    label: "Spieldetails öffnen",
+    label: LOCAL_RECORD_LABEL,
   };
 }
