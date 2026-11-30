@@ -2828,6 +2828,7 @@ model Team {
   eventImportRuns          EventImportRun[]
   orgUnit                  OrgUnit?                @relation(fields: [orgUnitId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   externalMappings         TeamExternalMapping[]
+  sfvSpieldetailsDesignations TenantSfvConfig[]     @relation("SfvSpieldetailsDesignatedTeam")
   homeMatchMappings        MatchExternalMapping[]  @relation("MatchHomeTeam")
   awayMatchMappings        MatchExternalMapping[]  @relation("MatchAwayTeam")
   // TOURNAMENTCENTER-01B: canonical multi-team tournament participation —
@@ -8111,12 +8112,16 @@ model TenantSfvConfig {
   /// tenant-config-repository.ts. Never read/written by manual admin-triggered
   /// syncs, which remain unaffected by this lock.
   syncLockedAt           DateTime?
+  /// Mandant-definiertes Team für SFV-Spieldetails in Resultate (kanonische Team.id). Null = deaktiviert.
+  spieldetailsTeamId     String?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  tenant          Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  spieldetailsTeam Team?  @relation("SfvSpieldetailsDesignatedTeam", fields: [spieldetailsTeamId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([enabled])
+  @@index([spieldetailsTeamId])
 }
 
 // SCE-SUPERADMIN-BILLING-01B — Platform billing linkage (Stripe customer id only).

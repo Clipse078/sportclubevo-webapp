@@ -23,6 +23,7 @@ import { FormPagePattern } from "@/components/ui/patterns";
 import SfvTenantConfigPanel from "@/components/admin/integrations/SfvTenantConfigPanel";
 import SfvConfigDeleteButton from "@/components/admin/integrations/SfvConfigDeleteButton";
 import { getSfvConfigForTenant } from "@/lib/integrations/sfv/tenant-config-service";
+import { getTeamsListDataCached } from "@/lib/server/request-cache";
 import type { TenantSfvConfig } from "@/lib/integrations/sfv/tenant-config-types";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +34,18 @@ export default async function SfvIntegrationPage() {
   const tenantId = session.user?.activeTenantId;
   if (!tenantId) notFound();
 
-  let initialConfig: TenantSfvConfig | null = null;
-  try {
-    initialConfig = await getSfvConfigForTenant(tenantId);
-  } catch {
-    // Non-fatal: client form starts with empty values.
-  }
+  const [initialConfigResult, tenantTeams] = await Promise.all([
+    getSfvConfigForTenant(tenantId).catch(() => null),
+    getTeamsListDataCached(tenantId),
+  ]);
+  const initialConfig = initialConfigResult;
+
+  const teamOptions = tenantTeams
+    .filter((team) => team.isActive)
+    .map((team) => ({
+      id: team.id,
+      label: team.shortName?.trim() || team.name,
+    }));
 
   return (
     <ToastProvider>
@@ -53,7 +60,7 @@ export default async function SfvIntegrationPage() {
             { label: "SFV / ClubCorner" },
           ]}
         >
-        <SfvTenantConfigPanel initialConfig={initialConfig} />
+        <SfvTenantConfigPanel initialConfig={initialConfig} teamOptions={teamOptions} />
 
         {initialConfig ? (
           <div className="rounded-lg border border-red-200 bg-red-50/50 p-5">

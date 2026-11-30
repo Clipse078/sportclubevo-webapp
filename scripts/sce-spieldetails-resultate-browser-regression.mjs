@@ -1,0 +1,352 @@
+/**
+ * SFV Spieldetails — authenticated Matchcenter + Team Resultate (real dashboard routes).
+ *
+ * Requires local disposable TEST_DATABASE_URL, AUTH_SECRET (or NEXTAUTH_SECRET), and production build.
+ *
+ * Run:
+ *   SCE_SPIELDETAILS_BROWSER_REGRESSION=1 npm run spieldetails:resultate-browser-regression
+ */
+import { execSync, spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { chromium } from "playwright";
+import {
+  assertAuthenticatedWhiteEditionShell,
+  captureFullViewportShellEvidence,
+} from "./sce-white-edition-rendered-shell-assert.mjs";
+
+const PORT = Number.parseInt(process.env.SCE_SPIELDETAILS_BROWSER_PORT ?? "3120", 10);
+const BASE_URL =
+  process.env.SCE_SPIELDETAILS_BROWSER_BASE_URL?.trim() || `http://127.0.0.1:${PORT}`;
+const TEST_DB = process.env.TEST_DATABASE_URL?.trim();
+const USE_EXTERNAL_SERVER = process.env.SCE_SPIELDETAILS_BROWSER_EXTERNAL_SERVER === "1";
+const ARTIFACT_DIR = "/opt/cursor/artifacts";
+const BROWSER_ARGS = ["--disable-dev-shm-usage", "--no-sandbox"];
+
+function loadSpieldetailsMockPayloads() {
+  const stdout = execSync(
+    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload, buildSfvSpieldetailsEmptyMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload(), empty: buildSfvSpieldetailsEmptyMockPayload() }));"`,
+    { encoding: "utf8", cwd: process.cwd(), maxBuffer: 10 * 1024 * 1024 },
+  );
+  const line = stdout
+    .trim()
+    .split("\n")
+    .filter((l) => l.startsWith("{"))
+    .pop();
+  return JSON.parse(line);
+}
+
+function parseFixtureStdout(stdout) {
+  const line = stdout
+    .trim()
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("{"))
+    .pop();
+  if (!line) throw new Error("Fixture did not print JSON on stdout");
+  return JSON.parse(line);
+}
+
+function assertLocalTestDb(url) {
+  if (!url) throw new Error("TEST_DATABASE_URL required (local disposable only)");
+  const parsed = new URL(url);
+  const host = parsed.hostname.toLowerCase();
+  if (host !== "localhost" && host !== "127.0.0.1") {
+    throw new Error("Refusing browser regression on non-local TEST_DATABASE_URL");
+  }
+}
+
+async function login(page, email, password) {
+  const csrfResponse = await page.request.get(`${BASE_URL}/api/auth/csrf`);
+  if (!csrfResponse.ok()) throw new Error(`CSRF load failed HTTP ${csrfResponse.status()}`);
+  const { csrfToken } = await csrfResponse.json();
+  const loginResponse = await page.request.post(`${BASE_URL}/api/auth/callback/credentials`, {
+    form: { csrfToken, email, password, json: "true", callbackUrl: `${BASE_URL}/dashboard` },
+    maxRedirects: 0,
+  });
+  if (loginResponse.status() !== 302 && !loginResponse.ok()) {
+    throw new Error(`Login failed HTTP ${loginResponse.status()}`);
+  }
+  const payload = await loginResponse.json().catch(() => null);
+  if (payload?.error) throw new Error(`Login rejected: ${payload.error}`);
+  await page.goto(`${BASE_URL}/dashboard`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  if (page.url().includes("/login")) {
+    throw new Error("Session cookie not established after credentials login");
+  }
+}
+
+function startProductionServer(env) {
+  return spawn("npm", ["run", "start", "--", "-H", "127.0.0.1", "-p", String(PORT)], {
+    cwd: process.cwd(),
+    env: { ...process.env, ...env, PORT: String(PORT) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+function releasePort(port) {
+  try {
+    execSync(`lsof -ti :${port} | xargs -r kill -9 2>/dev/null || true`, { stdio: "ignore" });
+  } catch {
+    //
+  }
+}
+
+async function waitForServer(timeoutMs = 180_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${BASE_URL}/login`, { redirect: "manual" });
+      if (res.status < 500) return;
+    } catch {
+      //
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Server not ready at ${BASE_URL}`);
+}
+
+async function mockSpieldetailsApi(page, payload) {
+  await page.unroute("**/api/matchcenter/**/sfv-spieldetails").catch(() => {});
+  await page.route("**/api/matchcenter/**/sfv-spieldetails", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ payload }),
+    });
+  });
+}
+
+async function exerciseDisclosure(page, toggleTestId, prefix, expectText) {
+  const toggle = page.getByTestId(toggleTestId);
+  await toggle.waitFor({ state: "visible", timeout: 30_000 });
+
+  const rowLocator = page.locator(`[data-testid="matchcenter-result-row-"], [data-sce-activity-card-layout="horizontal-full-width"]`).first();
+  await rowLocator.waitFor({ state: "visible", timeout: 15_000 });
+
+  await page.screenshot({
+    path: `${ARTIFACT_DIR}/${prefix}-collapsed.png`,
+    fullPage: true,
+  });
+
+  await toggle.click();
+  await page.waitForSelector(`[data-testid="${toggleTestId.replace("-toggle", "-panel")}"]`, {
+    timeout: 15_000,
+  });
+  await page.waitForSelector(`text=${expectText}`, { timeout: 15_000 });
+  await page.screenshot({
+    path: `${ARTIFACT_DIR}/${prefix}-expanded.png`,
+    fullPage: true,
+  });
+
+  await toggle.click();
+  await page.waitForTimeout(300);
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(`text=${expectText}`, { timeout: 15_000 });
+  await page.screenshot({
+    path: `${ARTIFACT_DIR}/${prefix}-keyboard-expanded.png`,
+    fullPage: true,
+  });
+}
+
+async function main() {
+  const sha = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+
+  if (!process.env.SCE_SPIELDETAILS_BROWSER_REGRESSION?.trim()) {
+    console.log(
+      JSON.stringify({
+        status: "SKIP",
+        reason: "Set SCE_SPIELDETAILS_BROWSER_REGRESSION=1 to run authenticated route verification",
+        testedSha: sha,
+      }),
+    );
+    return;
+  }
+
+  assertLocalTestDb(TEST_DB);
+  if (!process.env.AUTH_SECRET?.trim() && !process.env.NEXTAUTH_SECRET?.trim()) {
+    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET required for credentials login");
+  }
+
+  releasePort(PORT);
+
+  const migrateEnv = {
+    ...process.env,
+    DATABASE_URL: TEST_DB,
+    DIRECT_URL: TEST_DB,
+    SCE_DATA_ENVIRONMENT: "LOCAL",
+    SCE_OPERATION_AUTHORIZATION: "sce-spieldetails-resultate-browser-regression",
+    NEXTAUTH_URL: BASE_URL,
+    AUTH_URL: BASE_URL,
+  };
+
+  if (process.env.SCE_SPIELDETAILS_BROWSER_SKIP_BUILD !== "1") {
+    execSync("npm run build", {
+      stdio: "inherit",
+      env: { ...migrateEnv, SCE_WHITE_EDITION: "1" },
+    });
+  }
+  if (process.env.SCE_SPIELDETAILS_BROWSER_SKIP_MIGRATE !== "1") {
+    execSync("npx prisma migrate deploy", { stdio: "inherit", env: migrateEnv });
+  }
+
+  const fixtureStdout = execSync("npx tsx scripts/sce-spieldetails-browser-fixture.ts", {
+    encoding: "utf8",
+    maxBuffer: 10 * 1024 * 1024,
+    env: {
+      ...migrateEnv,
+      TEST_DATABASE_URL: TEST_DB,
+    },
+  });
+  const fixture = parseFixtureStdout(fixtureStdout);
+  const mockPayloads = loadSpieldetailsMockPayloads();
+
+  const serverEnv = {
+    ...process.env,
+    DATABASE_URL: TEST_DB,
+    DIRECT_URL: TEST_DB,
+    TEST_DATABASE_URL: TEST_DB,
+    SCE_WHITE_EDITION: "1",
+    NODE_ENV: "production",
+    APP_ENV: "test",
+    AUTH_SECRET: process.env.AUTH_SECRET,
+    NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+    SCE_DATA_ENVIRONMENT: "LOCAL",
+    NEXTAUTH_URL: BASE_URL,
+    AUTH_URL: BASE_URL,
+  };
+
+  let serverChild = null;
+  const serverLog = [];
+  if (!USE_EXTERNAL_SERVER) {
+    serverChild = startProductionServer(serverEnv);
+    serverChild.stdout?.on("data", (c) => serverLog.push(String(c)));
+    serverChild.stderr?.on("data", (c) => serverLog.push(String(c)));
+    await waitForServer();
+  }
+
+  const browser = await chromium.launch({ headless: true, args: BROWSER_ARGS });
+
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await mockSpieldetailsApi(page, mockPayloads.full);
+    await login(page, fixture.email, fixture.password);
+
+    const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await assertAuthenticatedWhiteEditionShell(page, { label: "matchcenter-resultate" });
+    await captureFullViewportShellEvidence(
+      page,
+      `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-shell.png`,
+    );
+
+    await page.getByTestId("matchcenter-tab-resultate").waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByTestId("matchcenter-resultate-list").waitFor({ state: "visible", timeout: 30_000 });
+
+    const disclosureSection = page.locator('[data-sce-activity-card-layout="horizontal-full-width"]').first();
+    await disclosureSection.waitFor({ state: "visible", timeout: 30_000 });
+
+    const pitchCanvas = page.locator('[data-testid="sce-preview-matchcenter-result-row"]');
+    if ((await pitchCanvas.count()) > 0) {
+      throw new Error("Unexpected sce-preview pitch canvas on authenticated matchcenter route");
+    }
+
+    await exerciseDisclosure(
+      page,
+      `matchcenter-result-spieldetails-${fixture.eventId}-toggle`,
+      "spieldetails-matchcenter-resultate-full",
+      "Heim Torschütze",
+    );
+
+    const teamResultateUrl = `${BASE_URL}/dashboard/teams/${fixture.teamId}/resultate`;
+    await page.goto(teamResultateUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await assertAuthenticatedWhiteEditionShell(page, { label: "team-resultate" });
+    await captureFullViewportShellEvidence(
+      page,
+      `${ARTIFACT_DIR}/spieldetails-team-resultate-shell.png`,
+    );
+
+    await exerciseDisclosure(
+      page,
+      `team-result-spieldetails-${fixture.eventId}-toggle`,
+      "spieldetails-team-resultate-full",
+      "Gast Torschütze",
+    );
+
+    const matchcenterPartialToggle = page.getByTestId(
+      `matchcenter-result-spieldetails-${fixture.eventId}-toggle`,
+    );
+
+    await mockSpieldetailsApi(page, mockPayloads.partial);
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await matchcenterPartialToggle.waitFor({ state: "visible", timeout: 30_000 });
+    await matchcenterPartialToggle.click();
+    await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
+    await page.waitForSelector("text=Bank-Daten sind bei SFV derzeit nicht verfügbar.", {
+      timeout: 15_000,
+    });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-partial.png`,
+      fullPage: true,
+    });
+
+    await mockSpieldetailsApi(page, mockPayloads.empty);
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await matchcenterPartialToggle.click();
+    await page.waitForSelector(
+      `[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-empty"]`,
+      { timeout: 15_000 },
+    );
+    await page.waitForSelector("text=Für dieses Spiel liegen bei SFV keine Spieldetails vor.", {
+      timeout: 15_000,
+    });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-empty.png`,
+      fullPage: true,
+    });
+
+    const report = {
+      status: "PASS",
+      testedSha: sha,
+      comparisonBaselineSha: "b6ed01916eedbb88d64d24e95be2d38926391421",
+      baseUrl: BASE_URL,
+      sceWhiteEdition: "1",
+      routes: [
+        `/dashboard/matchcenter?tab=RESULTATE&month=${fixture.resultateMonthParam}`,
+        `/dashboard/teams/${fixture.teamId}/resultate`,
+      ],
+      verificationMode: "authenticated_dashboard_shell",
+      previewFixtureRegressionNote:
+        "Legacy /sce-preview routes use ScePreviewPitchCanvas (tactical background); not used for acceptance.",
+      apiMocked: "GET /api/matchcenter/[matchId]/sfv-spieldetails only (full + partial approved mocks)",
+      fixtureDataVerification:
+        "Goals/cards classified via eventTypeName heuristics — mock only, not live SFV",
+      fixtures: [
+        "scripts/sce-spieldetails-browser-fixture.ts (disposable Postgres)",
+        "lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts",
+      ],
+      authenticatedScottySession: "disposable credentials login",
+      viewport: "1440x900",
+      artifacts: [
+        "spieldetails-matchcenter-resultate-shell.png",
+        "spieldetails-matchcenter-resultate-full-collapsed.png",
+        "spieldetails-matchcenter-resultate-full-expanded.png",
+        "spieldetails-matchcenter-resultate-partial.png",
+        "spieldetails-matchcenter-resultate-empty.png",
+        "spieldetails-team-resultate-full-collapsed.png",
+        "spieldetails-team-resultate-full-expanded.png",
+      ],
+    };
+    writeFileSync(`${ARTIFACT_DIR}/sce-spieldetails-resultate-browser-regression.json`, JSON.stringify(report, null, 2));
+    console.log(JSON.stringify(report));
+  } finally {
+    await browser.close();
+    if (serverChild && !serverChild.killed) {
+      serverChild.kill("SIGTERM");
+    }
+  }
+}
+
+main().catch((error) => {
+  console.error("[sce-spieldetails-resultate-browser-regression] FAILED:", error);
+  process.exit(1);
+});

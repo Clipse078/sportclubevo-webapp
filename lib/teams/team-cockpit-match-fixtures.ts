@@ -151,6 +151,8 @@ export function createTeamCockpitMatchFixture(
     side: item.side,
     status: item.status,
     lifecycle: item.lifecycle,
+    externalMatchId: item.provider.externalMatchId,
+    sfvProvider: item.provider.provider,
     opponentName: item.opponent.displayName,
     home: {
       displayName: item.home.displayName,
