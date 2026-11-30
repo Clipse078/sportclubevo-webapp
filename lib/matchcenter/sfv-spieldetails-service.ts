@@ -1,0 +1,188 @@
+import { prisma } from "@/lib/db/prisma";
+import {
+  fetchMatchDayBench,
+  fetchMatchDayEvents,
+  fetchMatchDayPlayers,
+} from "@/lib/integrations/sfv/client";
+import { SFV_PROVIDER } from "@/lib/integrations/sfv/season-bridge";
+import { SfvError, toSafePublicError } from "@/lib/integrations/sfv/errors";
+import { getMatchcenterLifecycleStage } from "@/lib/matchcenter/match-lifecycle";
+import {
+  buildSfvSpieldetailsPayload,
+  type SfvSpieldetailsPayload,
+} from "@/lib/matchcenter/sfv-spieldetails-presentation";
+
+export type SfvSpieldetailsAccessDeniedReason =
+  | "NOT_FOUND"
+  | "NOT_COMPLETED"
+  | "NO_SFV_MAPPING"
+  | "NOT_FIRST_TEAM_MAPPED"
+  | "SFV_DISABLED";
+
+export class SfvSpieldetailsAccessError extends Error {
+  constructor(
+    public readonly reason: SfvSpieldetailsAccessDeniedReason,
+    message: string,
+  ) {
+    super(message);
+    this.name = "SfvSpieldetailsAccessError";
+  }
+}
+
+type EligibleMatchContext = {
+  tenantId: string;
+  eventId: string;
+  externalMatchId: number;
+};
+
+async function resolveEligibleMatch(
+  tenantId: string,
+  matchId: string,
+): Promise<EligibleMatchContext> {
+  const event = await prisma.event.findFirst({
+    where: {
+      id: matchId,
+      tenantId,
+      type: "MATCH",
+    },
+    select: {
+      id: true,
+      tenantId: true,
+      status: true,
+      startAt: true,
+      teamId: true,
+      teamSeasonId: true,
+      seasonId: true,
+      matchExternalMapping: {
+        select: {
+          provider: true,
+          externalMatchId: true,
+        },
+      },
+    },
+  });
+
+  if (!event) {
+    throw new SfvSpieldetailsAccessError("NOT_FOUND", "Spiel nicht gefunden.");
+  }
+
+  const lifecycle = getMatchcenterLifecycleStage({
+    status: event.status,
+    startAt: event.startAt,
+    synchronization: { providerMatchStateName: null },
+  });
+  if (lifecycle !== "COMPLETED") {
+    throw new SfvSpieldetailsAccessError(
+      "NOT_COMPLETED",
+      "Spieldetails sind nur für abgeschlossene Spiele verfügbar.",
+    );
+  }
+
+  const mapping = event.matchExternalMapping;
+  if (
+    !mapping ||
+    mapping.provider !== SFV_PROVIDER ||
+    !Number.isInteger(mapping.externalMatchId) ||
+    mapping.externalMatchId <= 0
+  ) {
+    throw new SfvSpieldetailsAccessError(
+      "NO_SFV_MAPPING",
+      "Keine SFV-Spielzuordnung für dieses Spiel.",
+    );
+  }
+
+  if (!event.teamId) {
+    throw new SfvSpieldetailsAccessError(
+      "NOT_FIRST_TEAM_MAPPED",
+      "Spieldetails erfordern ein zugeordnetes Vereinsteam mit SFV-Mapping.",
+    );
+  }
+
+  const teamMapping = await prisma.teamExternalMapping.findFirst({
+    where: {
+      tenantId,
+      teamId: event.teamId,
+      provider: SFV_PROVIDER,
+      providerIsActive: true,
+      OR: event.teamSeasonId
+        ? [{ teamSeasonId: event.teamSeasonId }, { teamSeasonId: null }]
+        : [{ teamSeasonId: null }],
+    },
+    select: { id: true },
+  });
+
+  if (!teamMapping) {
+    throw new SfvSpieldetailsAccessError(
+      "NOT_FIRST_TEAM_MAPPED",
+      "Spieldetails sind nur für SFV-verknüpfte Vereinsmannschaften verfügbar.",
+    );
+  }
+
+  const sfvConfig = await prisma.tenantSfvConfig.findUnique({
+    where: { tenantId },
+    select: { enabled: true },
+  });
+  if (!sfvConfig?.enabled) {
+    throw new SfvSpieldetailsAccessError(
+      "SFV_DISABLED",
+      "SFV-Integration ist für diesen Mandanten nicht aktiv.",
+    );
+  }
+
+  return {
+    tenantId: event.tenantId,
+    eventId: event.id,
+    externalMatchId: mapping.externalMatchId,
+  };
+}
+
+async function loadSection<T>(
+  loader: () => Promise<T[]>,
+): Promise<{ data: T[] | null; error: { code: string; message: string } | null }> {
+  try {
+    const data = await loader();
+    return { data, error: null };
+  } catch (error) {
+    const safe = error instanceof SfvError ? toSafePublicError(error) : toSafePublicError(error);
+    return { data: null, error: { code: safe.code, message: safe.message } };
+  }
+}
+
+export async function loadSfvSpieldetailsForMatch(
+  tenantId: string,
+  matchId: string,
+): Promise<SfvSpieldetailsPayload> {
+  const ctx = await resolveEligibleMatch(tenantId, matchId);
+
+  const [players, bench, events] = await Promise.all([
+    loadSection(() => fetchMatchDayPlayers(ctx.externalMatchId)),
+    loadSection(() => fetchMatchDayBench(ctx.externalMatchId)),
+    loadSection(() => fetchMatchDayEvents(ctx.externalMatchId)),
+  ]);
+
+  return buildSfvSpieldetailsPayload({
+    players: players.data,
+    bench: bench.data,
+    events: events.data,
+    playersError: players.error,
+    benchError: bench.error,
+    eventsError: events.error,
+  });
+}
+
+export function mapSfvSpieldetailsAccessErrorToHttpStatus(
+  reason: SfvSpieldetailsAccessDeniedReason,
+): number {
+  switch (reason) {
+    case "NOT_FOUND":
+      return 404;
+    case "NOT_COMPLETED":
+    case "NO_SFV_MAPPING":
+    case "NOT_FIRST_TEAM_MAPPED":
+      return 403;
+    case "SFV_DISABLED":
+      return 503;
+    default:
+      return 403;
+  }
+}

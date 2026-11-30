@@ -29,6 +29,11 @@ import {
   isRetryableSfvError,
   type SfvErrorCode,
 } from "./errors";
+import type {
+  SfvMatchDayBenchPlayer,
+  SfvMatchDayEvent,
+  SfvMatchDayPlayer,
+} from "./match-spieldetails-types";
 
 // ── Token cache ───────────────────────────────────────────────────────────────
 
@@ -1550,6 +1555,119 @@ export async function fetchMatchDetail(matchId: number): Promise<MatchDetail> {
   const config = getSfvConfig();
   const cached = await acquireToken();
   return executeMatchDetailRequest(config, cached.token, matchId);
+}
+
+// ── Match day lineup / events (Spieldetails read model) ───────────────────────
+
+type MatchDaySubresource = "players" | "events" | "bench";
+
+async function executeMatchDayJsonArrayRequest<T>(
+  config: SfvConfig,
+  token: string,
+  matchId: number,
+  subresource: MatchDaySubresource,
+): Promise<T[]> {
+  const baseUrl = new URL(config.tokenUrl).origin;
+  const url = `${baseUrl}/api/match/${encodeURIComponent(String(matchId))}/${subresource}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "X-User-Token": token,
+        "User-Agent": SFV_USER_AGENT,
+        Accept: "application/json",
+      },
+      signal: controller.signal,
+    });
+
+    if (response.status === 401) {
+      evictCachedToken();
+      throw new SfvAuthError(
+        "SFV_UNAUTHORIZED",
+        `SFV match ${subresource} request rejected: 401 Unauthorized.`,
+      );
+    }
+
+    if (response.status === 404) {
+      throw new SfvNetworkError(
+        "SFV_NOT_FOUND",
+        `SFV match ${subresource}: match not found (404) for matchId ${matchId}.`,
+      );
+    }
+
+    if (!response.ok) {
+      throw new SfvNetworkError(
+        "SFV_UNAVAILABLE",
+        `SFV match ${subresource} endpoint returned HTTP ${response.status}.`,
+      );
+    }
+
+    const rawText = await response.text();
+    if (!rawText.trim()) {
+      return [];
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      throw new SfvNetworkError(
+        "SFV_INVALID_RESPONSE",
+        `SFV match ${subresource} response is not valid JSON for matchId ${matchId}.`,
+      );
+    }
+
+    if (!Array.isArray(parsed)) {
+      throw new SfvNetworkError(
+        "SFV_INVALID_RESPONSE",
+        `SFV match ${subresource} response is not a JSON array for matchId ${matchId}.`,
+      );
+    }
+
+    return parsed as T[];
+  } catch (error) {
+    if (error instanceof SfvError) throw error;
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new SfvNetworkError(
+        "SFV_TIMEOUT",
+        `SFV match ${subresource} request timed out (matchId ${matchId}).`,
+      );
+    }
+    throw new SfvNetworkError(
+      "SFV_UNAVAILABLE",
+      `SFV match ${subresource} request failed: network error (matchId ${matchId}).`,
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function fetchMatchDaySubresource<T>(
+  matchId: number,
+  subresource: MatchDaySubresource,
+): Promise<T[]> {
+  const config = getSfvConfig();
+  const cached = await acquireToken();
+  return executeMatchDayJsonArrayRequest<T>(config, cached.token, matchId, subresource);
+}
+
+/** GET /api/match/{matchId}/players — verified OpenAPI v26.6.15.2 */
+export async function fetchMatchDayPlayers(matchId: number): Promise<SfvMatchDayPlayer[]> {
+  return fetchMatchDaySubresource<SfvMatchDayPlayer>(matchId, "players");
+}
+
+/** GET /api/match/{matchId}/bench — verified OpenAPI v26.6.15.2 */
+export async function fetchMatchDayBench(matchId: number): Promise<SfvMatchDayBenchPlayer[]> {
+  return fetchMatchDaySubresource<SfvMatchDayBenchPlayer>(matchId, "bench");
+}
+
+/** GET /api/match/{matchId}/events — verified OpenAPI v26.6.15.2 */
+export async function fetchMatchDayEvents(matchId: number): Promise<SfvMatchDayEvent[]> {
+  return fetchMatchDaySubresource<SfvMatchDayEvent>(matchId, "events");
 }
 
 // ── SFV connection test (Slice 1) ─────────────────────────────────────────────

@@ -60,6 +60,9 @@ export type TeamCockpitMatch = {
   side: "HOME" | "AWAY";
   status: string;
   lifecycle: SportingMatchLifecycle;
+  /** SFV provider match id when mapped — used for Spieldetails disclosure. */
+  externalMatchId: number | null;
+  sfvProvider: string | null;
   opponentName: string;
   home: TeamCockpitMatchSide;
   away: TeamCockpitMatchSide;
@@ -195,6 +198,8 @@ function mapCockpitMatch(
     side: item.side,
     status: item.status,
     lifecycle: item.lifecycle,
+    externalMatchId: item.provider.externalMatchId,
+    sfvProvider: item.provider.provider,
     opponentName: item.opponent.displayName,
     home: mapCockpitMatchSide(
       item.home,

@@ -7,6 +7,8 @@ import { buildMatchWochenplanerHref } from "@/lib/matchcenter/wochenplaner-deep-
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/SceProgrammeActivityCardShell";
 import SpieleMatchRowContextMenu from "./SpieleMatchRowContextMenu";
+import SfvSpieldetailsDisclosure from "./SfvSpieldetailsDisclosure";
+import { isSfvSpieldetailsUiCandidate } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
@@ -42,6 +44,13 @@ export default function SpieleManagementResultRow({
     teamId: match.teamId,
     timezone,
   });
+  const showSpieldetails = isSfvSpieldetailsUiCandidate(match);
+  const ownSide =
+    match.homeAway?.trim().toUpperCase() === "AWAY"
+      ? "AWAY"
+      : match.homeAway?.trim().toUpperCase() === "HOME"
+        ? "HOME"
+        : null;
 
   return (
     <SceProgrammeActivityCardShell
@@ -74,6 +83,12 @@ export default function SpieleManagementResultRow({
           />
         </div>
       </div>
+      <SfvSpieldetailsDisclosure
+        matchId={match.id}
+        enabled={showSpieldetails}
+        ownSide={ownSide}
+        testId={`matchcenter-result-spieldetails-${match.id}`}
+      />
     </SceProgrammeActivityCardShell>
   );
 }
