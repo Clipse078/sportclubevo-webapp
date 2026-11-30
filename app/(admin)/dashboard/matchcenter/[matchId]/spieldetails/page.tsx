@@ -99,7 +99,7 @@ export default async function SfvSpieldetailsPage({ params, searchParams }: Page
             matchId={matchId}
             enabled
             matchBrief={loaded.matchBrief}
-            ownSide={loaded.ownSide}
+            ownSide={null}
             autoLoad
             showSummaryHeader={false}
             testId="sfv-spieldetails-page"

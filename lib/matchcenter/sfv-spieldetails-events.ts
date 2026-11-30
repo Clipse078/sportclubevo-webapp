@@ -30,11 +30,12 @@ export type SfvSpieldetailsTimelineRow = {
 };
 
 export function formatMatchEventMinute(event: SfvMatchDayEvent): string {
-  const base = event.minute > 0 ? `${event.minute}'` : "0'";
-  if (event.additionalMinute > 0) {
-    return `${base}+${event.additionalMinute}`;
+  const minute = Math.max(0, event.minute ?? 0);
+  const additional = Math.max(0, event.additionalMinute ?? 0);
+  if (additional > 0) {
+    return `${minute}+${additional}′`;
   }
-  return base;
+  return minute > 0 ? `${minute}′` : "0′";
 }
 
 export function matchEventSortKey(event: SfvMatchDayEvent): number {

@@ -34,7 +34,7 @@ describe("sfv-spieldetails-presentation", () => {
         isHomeTeam: true,
       } as never,
     ]);
-    expect(rows[0]?.minuteLabel).toBe("90'+2");
+    expect(rows[0]?.minuteLabel).toBe("90+2′");
     expect(rows[0]?.playerOff).toBe("A");
     expect(rows[0]?.playerOn).toBe("B");
   });

@@ -32,8 +32,8 @@ function RosterGroupBlock({
             </span>
             <span className="min-w-0 flex-1 break-words">
               {row.displayName}
-              {row.roleLabel ? (
-                <span className="text-[var(--muted)]"> · {row.roleLabel}</span>
+              {row.roleLabel && row.roleLabel.trim() !== "-" ? (
+                <span className="text-[var(--muted)]"> · {row.roleLabel.trim()}</span>
               ) : null}
             </span>
           </li>

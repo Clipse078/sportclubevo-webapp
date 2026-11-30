@@ -2,7 +2,9 @@
 
 Baseline: STAGE `b6ed01916eedbb88d64d24e95be2d38926391421` (reference).
 
-## Verified Club API contract (OpenAPI v26.6.15.2)
+## Verified Club API contract (OpenAPI v26.6.15.2 — live doc v26.10.20.4)
+
+Field audit: `scripts/sce-spieldetails-sfv-api-audit.ts` → artifact `sfv-spieldetails-api-evidence.md`.
 
 | Endpoint | Purpose | Key fields |
 |----------|---------|------------|
@@ -21,8 +23,8 @@ Goals and cards are derived from the same `events` feed using `eventTypeName` / 
 
 ## SCE surfaces
 
-- Matchcenter **Resultate** (`SpieleManagementResultRow`) — Startelf/Bank filtered to the row’s **own side** (`ownSide`); Tore/Karten/Wechsel/Spielverlauf show **both sides**.
-- Team **Resultate** (`TeamResultRow`) — same rule: Startelf/Bank on the cockpit team’s side only; match events (Tore/Karten/Wechsel/Spielverlauf) show **both sides**.
+- **Dedicated Spieldetails page** (`/dashboard/matchcenter/[id]/spieldetails`) — **both teams** in Aufstellung (desktop side-by-side, mobile switcher); Verlauf for both teams when `/events` is available.
+- Matchcenter **Resultate** inline disclosure — optional `ownSide` may scope Aufstellung to club side; events remain both teams when loaded.
 
 Sections report `sectionStatus`: **unavailable** (SFV fetch error), **empty** (successful fetch, zero rows), **available**.
 

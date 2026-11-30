@@ -395,7 +395,12 @@ async function main() {
       timeout: 15_000,
     });
     await partialMainTabs.getByRole("tab", { name: "Aufstellung" }).click();
-    await page.waitForSelector("text=Nur Startelf", { timeout: 15_000 });
+    await page.waitForSelector('[data-testid="sfv-spieldetails-page-aufstellung-home-desktop"]', {
+      timeout: 15_000,
+    });
+    await page.waitForSelector('[data-testid="sfv-spieldetails-page-aufstellung-away-desktop"]', {
+      timeout: 15_000,
+    });
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-partial.png`,
       fullPage: true,

@@ -22,6 +22,10 @@ function normalizedRoleHints(...parts: Array<string | null | undefined>): string
     .toLowerCase();
 }
 
+export function isLeadershipOrCaptainRole(...parts: Array<string | null | undefined>): boolean {
+  return /kapitän|captain|führung|spielerfuehrung|spielerführung/.test(normalizedRoleHints(...parts));
+}
+
 export function classifyBenchRoleBucket(
   roleCategoryName: string | null,
   eventTypeName: string | null,
@@ -30,6 +34,7 @@ export function classifyBenchRoleBucket(
   if (label.length === 0) return "lineup";
   if (/trainer|coach|betreuer|offiziell|offizielle/.test(label)) return "trainers";
   if (/kein einsatz|nicht im kader|ohne einsatz/.test(label)) return "no_participation";
+  if (isLeadershipOrCaptainRole(roleCategoryName, eventTypeName)) return "lineup";
   if (/ersatz|bank|reserve|substitut/.test(label)) return "substitutes";
   return "lineup";
 }
@@ -37,6 +42,22 @@ export function classifyBenchRoleBucket(
 /** Confirmed starters played from kickoff with recorded minutes. */
 export function isConfirmedStarterPlayer(player: SfvMatchDayPlayer): boolean {
   return player.playFromMinute === 0 && player.totalPlayTime > 0;
+}
+
+/** Classify a Player row from GET …/players — SFV minutes drive Startelf vs Ersatz. */
+export function classifyPlayerRosterBucket(player: SfvMatchDayPlayer): SfvSpieldetailsRosterBucket {
+  if (isConfirmedStarterPlayer(player)) return "starters";
+  if (
+    isLeadershipOrCaptainRole(player.assignmentRoleName, player.positionName) &&
+    player.playFromMinute === 0 &&
+    player.totalPlayTime > 0
+  ) {
+    return "starters";
+  }
+  if (player.totalPlayTime > 0 && player.playFromMinute > 0) return "substitutes";
+  if (player.totalPlayTime > 0 && player.playFromMinute === 0) return "starters";
+  if (player.totalPlayTime === 0) return "no_participation";
+  return "lineup";
 }
 
 export function bucketTitle(bucket: SfvSpieldetailsRosterBucket): string {
@@ -97,13 +118,7 @@ export function groupSpieldetailsRosterForSide(input: {
           side: input.side,
         } satisfies SfvSpieldetailsPersonRow);
 
-      if (isConfirmedStarterPlayer(player)) {
-        push("starters", row);
-      } else if (player.totalPlayTime > 0) {
-        push("substitutes", row);
-      } else {
-        push("lineup", row);
-      }
+      push(classifyPlayerRosterBucket(player), row);
     }
   } else {
     for (const row of sideStarters) {

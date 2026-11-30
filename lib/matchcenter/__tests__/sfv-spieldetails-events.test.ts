@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyMatchDayEvent,
+  formatMatchEventMinute,
   isGoalFeedCompleteForFinalScore,
   withVerifiedRunningScores,
 } from "../sfv-spieldetails-events";
@@ -11,6 +12,16 @@ import {
 } from "../__fixtures__/sfv-spieldetails-mock-payloads";
 
 describe("sfv-spieldetails-events", () => {
+  it("formats stoppage time with football minute prime", () => {
+    expect(
+      formatMatchEventMinute({
+        minute: 45,
+        additionalMinute: 2,
+        seconds: 0,
+      } as never),
+    ).toBe("45+2′");
+  });
+
   it("classifies goals and cards from eventTypeName (OpenAPI — mock only)", () => {
     expect(
       classifyMatchDayEvent({
@@ -28,8 +39,8 @@ describe("sfv-spieldetails-events", () => {
 
   it("orders timeline chronologically", () => {
     const full = buildSfvSpieldetailsFullMockPayload();
-    expect(full.timeline[0]?.minuteLabel).toBe("12'");
-    expect(full.timeline[full.timeline.length - 1]?.minuteLabel).toBe("88'");
+    expect(full.timeline[0]?.minuteLabel).toBe("12′");
+    expect(full.timeline[full.timeline.length - 1]?.minuteLabel).toBe("88′");
     const keys = full.timeline.map((row) => row.sortKey);
     expect([...keys].sort((a, b) => a - b)).toEqual(keys);
   });
@@ -80,11 +91,13 @@ describe("sfv-spieldetails-events", () => {
     expect(sides.has("AWAY")).toBe(true);
   });
 
-  it("partial payload marks event sections unavailable", () => {
+  it("partial payload keeps lineups while events are unavailable", () => {
     const partial = buildSfvSpieldetailsPartialMockPayload();
-    expect(partial.sectionStatus.bench).toBe("unavailable");
-    expect(partial.sectionStatus.goals).toBe("unavailable");
+    expect(partial.sectionStatus.bench).toBe("available");
+    expect(partial.sectionStatus.timeline).toBe("unavailable");
     expect(partial.sectionStatus.starters).toBe("available");
+    expect(partial.rosterHome.length).toBeGreaterThan(0);
+    expect(partial.rosterAway.length).toBeGreaterThan(0);
     expect(partial.loadState).toBe("partial");
   });
 });
