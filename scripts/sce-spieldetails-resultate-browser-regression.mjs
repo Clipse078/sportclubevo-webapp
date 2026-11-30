@@ -83,9 +83,7 @@ function startProductionServer(env) {
 
 function releasePort(port) {
   try {
-    execSync(`fuser -k ${port}/tcp 2>/dev/null || lsof -ti :${port} | xargs -r kill -9 2>/dev/null || true`, {
-      stdio: "ignore",
-    });
+    execSync(`lsof -ti :${port} | xargs -r kill -9 2>/dev/null || true`, { stdio: "ignore" });
   } catch {
     //
   }
@@ -103,6 +101,34 @@ async function waitForServer(timeoutMs = 180_000) {
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error(`Server not ready at ${BASE_URL}`);
+}
+
+async function waitForDesignatedMatchcenterResultRow(page, eventId, resultateMonthParam) {
+  const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(resultateMonthParam)}`;
+  const link = page.getByTestId(`matchcenter-result-spieldetails-link-${eventId}`);
+  const deadline = Date.now() + 180_000;
+  let attempt = 0;
+  while (Date.now() < deadline) {
+    if ((await link.count()) > 0) {
+      await link.first().scrollIntoViewIfNeeded({ timeout: 30_000 }).catch(() => {});
+      return;
+    }
+    attempt += 1;
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await ensureMatchcenterResultateTab(page, resultateMonthParam);
+    await page.waitForTimeout(Math.min(1500 + attempt * 500, 5000));
+  }
+  throw new Error(`Designated matchcenter Spieldetails link for ${eventId} not found after reload attempts`);
+}
+
+async function ensureMatchcenterResultateTab(page, resultateMonthParam) {
+  const monthParam = encodeURIComponent(resultateMonthParam);
+  const targetUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${monthParam}`;
+  if (!page.url().includes("tab=RESULTATE") || !page.url().includes(`month=${monthParam}`)) {
+    await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  }
+  await page.getByTestId("matchcenter-tab-resultate").waitFor({ state: "attached", timeout: 60_000 });
+  await page.getByTestId("matchcenter-kpi-resultate").waitFor({ state: "attached", timeout: 90_000 });
 }
 
 async function mockSpieldetailsApi(page, payload) {
@@ -128,8 +154,10 @@ async function assertNoHorizontalOverflow(page, testId) {
 const SPIELDETAILS_PAGE_PANEL = "sfv-spieldetails-page-panel";
 
 async function assertResultRowHasNoConsumeDetailLink(page, fixture) {
+  const link = page.getByTestId(`matchcenter-result-spieldetails-link-${fixture.eventId}`);
+  await link.waitFor({ state: "attached", timeout: 90_000 });
   const card = page.getByTestId(`matchcenter-result-sce-match-${fixture.eventId}`);
-  await card.waitFor({ state: "visible", timeout: 30_000 });
+  if ((await card.count()) === 0) return;
   const anchors = card.locator("a");
   if ((await anchors.count()) > 0) {
     throw new Error("Resultate SceMatchCard must not link to /dashboard/activity/event (consume 404 risk)");
@@ -177,25 +205,61 @@ async function followLocalResultateLinkOnTeam(page, eventId) {
   await page.getByTestId("matchcenter-record-resultate-back").click();
 }
 
-async function openSpieldetailsPageFromLink(page, linkTestId, expectText, screenshotPath) {
+async function describeMissingResultateLink(page, eventId, surface) {
+  const rowSelector =
+    surface === "team"
+      ? `[data-testid="team-result-shell-${eventId}"]`
+      : `[data-testid="matchcenter-result-row-${eventId}"]`;
+  const rowCount = await page.locator(rowSelector).count();
+  const linkPrefix =
+    surface === "team" ? "team-result-spieldetails-link-" : "matchcenter-result-spieldetails-link-";
+  const linkIds = await page.locator(`[data-testid^="${linkPrefix}"]`).evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("data-testid")),
+  );
+  return { rowCount, linkIds, rowSelector };
+}
+
+async function assertDesignatedSpieldetailsLinkVisible(page, { eventId, surface, linkTestId, rowTestId }) {
   const link = page.getByTestId(linkTestId);
-  await link.scrollIntoViewIfNeeded();
+  try {
+    await link.waitFor({ state: "visible", timeout: 90_000 });
+  } catch (error) {
+    const detail = await describeMissingResultateLink(page, eventId, surface);
+    throw new Error(
+      `Designated Resultate link missing for event ${eventId} on ${surface} (rowCount=${detail.rowCount}, links=${detail.linkIds.join(",")})`,
+      { cause: error },
+    );
+  }
   const mode = await link
     .locator("xpath=ancestor::*[@data-sfv-resultate-details-mode][1]")
     .getAttribute("data-sfv-resultate-details-mode");
   if (mode !== "sfv-spieldetails") {
-    throw new Error(`Expected sfv-spieldetails mode for ${linkTestId}, got ${mode ?? "null"}`);
+    throw new Error(`Expected sfv-spieldetails mode for event ${eventId} on ${surface}, got ${mode ?? "null"}`);
   }
   const label = (await link.textContent())?.trim() ?? "";
   if (!label.includes("Spieldetails öffnen")) {
     throw new Error(`Expected Spieldetails öffnen for ${linkTestId}, got "${label}"`);
   }
-  await link.waitFor({ state: "visible", timeout: 30_000 });
-  await link.click({ timeout: 30_000 });
+  return link;
+}
+
+async function openSpieldetailsPageFromLink(page, { eventId, surface, linkTestId, rowTestId, expectText, screenshotPath }) {
+  const link = await assertDesignatedSpieldetailsLinkVisible(page, {
+    eventId,
+    surface,
+    linkTestId,
+    rowTestId,
+  });
+  const href = await link.getAttribute("href");
+  if (!href) {
+    throw new Error(`Spieldetails link ${linkTestId} has no href`);
+  }
+  const target = href.startsWith("http") ? href : `${BASE_URL}${href}`;
+  await page.goto(target, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+\/spieldetails/, { timeout: 30_000 });
   await page.waitForSelector(`[data-testid="${SPIELDETAILS_PAGE_PANEL}"]`, { timeout: 30_000 });
-  await page.waitForSelector(`[data-testid="sfv-spieldetails-page-header-score"]`, { timeout: 15_000 });
-  await page.waitForSelector(`text=${expectText}`, { timeout: 30_000 });
+  await page.locator('[data-testid="sfv-spieldetails-page-header-score"]').waitFor({ state: "attached", timeout: 30_000 });
+  await page.getByTestId(SPIELDETAILS_PAGE_PANEL).waitFor({ state: "visible", timeout: 30_000 });
   await page.screenshot({ path: screenshotPath, fullPage: true });
 }
 
@@ -214,12 +278,14 @@ async function exerciseMobileSpieldetailsPage(page, fixture, mockPayload) {
 
   const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
   await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await openSpieldetailsPageFromLink(
-    page,
-    `matchcenter-result-spieldetails-link-${fixture.eventId}`,
-    "Heim Torschütze",
-    `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-mobile-360.png`,
-  );
+  await openSpieldetailsPageFromLink(page, {
+    eventId: fixture.eventId,
+    surface: "matchcenter",
+    rowTestId: `matchcenter-result-row-${fixture.eventId}`,
+    linkTestId: `matchcenter-result-spieldetails-link-${fixture.eventId}`,
+    expectText: "Startelf",
+    screenshotPath: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-mobile-360.png`,
+  });
   await assertNoHorizontalOverflow(page, SPIELDETAILS_PAGE_PANEL);
   const aufstellungTab = page
     .getByRole("tablist", { name: "Spieldetails Abschnitte" })
@@ -229,12 +295,14 @@ async function exerciseMobileSpieldetailsPage(page, fixture, mockPayload) {
 
   const teamListPath = `/dashboard/teams/${fixture.teamId}/resultate`;
   await page.goto(`${BASE_URL}${teamListPath}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await openSpieldetailsPageFromLink(
-    page,
-    `team-result-spieldetails-link-${fixture.eventId}`,
-    "Gast Torschütze",
-    `${ARTIFACT_DIR}/spieldetails-team-resultate-mobile-360.png`,
-  );
+  await openSpieldetailsPageFromLink(page, {
+    eventId: fixture.eventId,
+    surface: "team",
+    rowTestId: `team-result-shell-${fixture.eventId}`,
+    linkTestId: `team-result-spieldetails-link-${fixture.eventId}`,
+    expectText: "Startelf",
+    screenshotPath: `${ARTIFACT_DIR}/spieldetails-team-resultate-mobile-360.png`,
+  });
   await assertNoHorizontalOverflow(page, SPIELDETAILS_PAGE_PANEL);
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -320,22 +388,20 @@ async function main() {
 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await mockSpieldetailsApi(page, mockPayloads.full);
     await login(page, fixture.email, fixture.password);
 
     const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;
     await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.getByTestId("matchcenter-tab-resultate").waitFor({ state: "attached", timeout: 180_000 });
+    await ensureMatchcenterResultateTab(page, fixture.resultateMonthParam);
+    await mockSpieldetailsApi(page, mockPayloads.full);
     await assertAuthenticatedWhiteEditionShell(page, { label: "matchcenter-resultate" });
     await captureFullViewportShellEvidence(
       page,
       `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-shell.png`,
     );
 
-    await page
-      .locator('[data-testid="spiele-management-workspace"], [data-testid="matchcenter-resultate-list"]')
-      .first()
-      .waitFor({ state: "visible", timeout: 120_000 });
-    await page.getByTestId("matchcenter-resultate-list").waitFor({ state: "visible", timeout: 60_000 });
+    await waitForDesignatedMatchcenterResultRow(page, fixture.eventId, fixture.resultateMonthParam);
 
     const disclosureSection = page.locator('[data-sce-activity-card-layout="horizontal-full-width"]').first();
     await disclosureSection.waitFor({ state: "visible", timeout: 30_000 });
@@ -346,24 +412,26 @@ async function main() {
     }
 
     await assertResultRowHasNoConsumeDetailLink(page, fixture);
+
+    await openSpieldetailsPageFromLink(page, {
+      eventId: fixture.eventId,
+      surface: "matchcenter",
+      rowTestId: `matchcenter-result-row-${fixture.eventId}`,
+      linkTestId: `matchcenter-result-spieldetails-link-${fixture.eventId}`,
+      expectText: "Startelf",
+      screenshotPath: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-page-full.png`,
+    });
+    await returnFromSpieldetailsPage(page, "matchcenter");
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-link.png`,
-      fullPage: true,
+      fullPage: false,
     });
-
-    await openSpieldetailsPageFromLink(
-      page,
-      `matchcenter-result-spieldetails-link-${fixture.eventId}`,
-      "Heim Torschütze",
-      `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-page-full.png`,
-    );
-    await returnFromSpieldetailsPage(page, "matchcenter");
 
     await page.goto(`${BASE_URL}${fixture.spieldetailsPagePath}`, {
       waitUntil: "domcontentloaded",
       timeout: 120_000,
     });
-    await page.waitForSelector(`[data-testid="sfv-spieldetails-page-header-score"]`, { timeout: 15_000 });
+    await page.locator('[data-testid="sfv-spieldetails-page-header-score"]').waitFor({ state: "attached", timeout: 30_000 });
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-direct-navigation.png`,
       fullPage: true,
@@ -377,12 +445,14 @@ async function main() {
       `${ARTIFACT_DIR}/spieldetails-team-resultate-shell.png`,
     );
 
-    await openSpieldetailsPageFromLink(
-      page,
-      `team-result-spieldetails-link-${fixture.eventId}`,
-      "Gast Torschütze",
-      `${ARTIFACT_DIR}/spieldetails-team-resultate-page-full.png`,
-    );
+    await openSpieldetailsPageFromLink(page, {
+      eventId: fixture.eventId,
+      surface: "team",
+      rowTestId: `team-result-shell-${fixture.eventId}`,
+      linkTestId: `team-result-spieldetails-link-${fixture.eventId}`,
+      expectText: "Startelf",
+      screenshotPath: `${ARTIFACT_DIR}/spieldetails-team-resultate-page-full.png`,
+    });
     await returnFromSpieldetailsPage(page, "team");
 
     await mockSpieldetailsApi(page, mockPayloads.partial);

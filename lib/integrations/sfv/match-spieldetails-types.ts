@@ -29,6 +29,7 @@ export type SfvMatchDayPlayer = {
   positionName: string | null;
   assignmentRoleId: number;
   assignmentRoleName: string | null;
+  /** Minute index from SFV Player schema — treated as substitution-on only when verified with role context in SCE roster UI. */
   playFromMinute: number;
   playUntilMinute: number;
   totalPlayTime: number;

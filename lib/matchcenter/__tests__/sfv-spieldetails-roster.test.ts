@@ -8,6 +8,7 @@ import {
   classifyPlayerRosterBucket,
   groupSpieldetailsRosterForSide,
   isConfirmedStarterPlayer,
+  isVerifiedSubstitutePlayer,
 } from "../sfv-spieldetails-roster";
 
 describe("sfv-spieldetails-roster", () => {
@@ -37,13 +38,41 @@ describe("sfv-spieldetails-roster", () => {
     expect(payload.rosterHome.length).toBeGreaterThan(0);
     expect(payload.rosterAway.length).toBeGreaterThan(0);
     expect(payload.sectionStatus.timeline).toBe("unavailable");
-    const awayStarters = payload.rosterAway.find((group) => group.bucket === "starters");
-    expect(awayStarters?.rows.some((row) => row.roleLabel === "Captain")).toBe(true);
+    const awayLineup = payload.rosterAway.find((group) => group.bucket === "lineup");
+    expect(awayLineup?.rows.some((row) => row.roleLabel === "Captain")).toBe(true);
+    expect(awayLineup?.rows.some((row) => row.displayName.includes("Ohne Rolle"))).toBe(true);
     const homeSubstitutes = payload.rosterHome.find((group) => group.bucket === "substitutes");
     expect(homeSubstitutes?.rows.some((row) => row.jerseyNumber === 22)).toBe(true);
     const awayNoPlay = payload.rosterAway.find((group) => group.bucket === "no_participation");
     expect(awayNoPlay?.rows.length).toBeGreaterThan(0);
     expect(payload.rosterAway.find((group) => group.bucket === "trainers")?.rows.length).toBe(1);
+  });
+
+  it("does not treat captain or unlabeled positive playFromMinute as verified substitutes", () => {
+    expect(
+      isVerifiedSubstitutePlayer({
+        playFromMinute: 46,
+        totalPlayTime: 44,
+        assignmentRoleName: "Captain",
+        positionName: null,
+      } as never),
+    ).toBe(false);
+    expect(
+      isVerifiedSubstitutePlayer({
+        playFromMinute: 55,
+        totalPlayTime: 35,
+        assignmentRoleName: null,
+        positionName: null,
+      } as never),
+    ).toBe(false);
+    expect(
+      classifyPlayerRosterBucket({
+        playFromMinute: 46,
+        totalPlayTime: 44,
+        assignmentRoleName: "Captain",
+        positionName: null,
+      } as never),
+    ).toBe("lineup");
   });
 
   it("keeps uncertain roles in Aufstellung and verified subs in Ersatz", () => {
@@ -71,7 +100,7 @@ describe("sfv-spieldetails-roster", () => {
           firstname: null,
           secondName: null,
           assignmentRoleName: null,
-          positionName: null,
+          positionName: "Mittelfeld",
         } as never,
       ],
       rawBench: [

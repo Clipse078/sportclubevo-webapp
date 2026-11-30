@@ -44,10 +44,26 @@ export function isConfirmedStarterPlayer(player: SfvMatchDayPlayer): boolean {
   return player.playFromMinute === 0 && player.totalPlayTime > 0;
 }
 
+function hasPlayerRoleContext(player: SfvMatchDayPlayer): boolean {
+  return Boolean(player.assignmentRoleName?.trim() || player.positionName?.trim());
+}
+
+/**
+ * Substitutes on GET …/players — SFV exposes `playFromMinute` / `totalPlayTime`, but SCE has
+ * not verified that a positive `playFromMinute` always means bench substitute (e.g. Captain rows
+ * can carry non-zero values). Only bucket as Ersatz when minutes and role context are consistent.
+ */
+export function isVerifiedSubstitutePlayer(player: SfvMatchDayPlayer): boolean {
+  if (!(player.totalPlayTime > 0 && player.playFromMinute > 0)) return false;
+  if (isLeadershipOrCaptainRole(player.assignmentRoleName, player.positionName)) return false;
+  if (!hasPlayerRoleContext(player)) return false;
+  return true;
+}
+
 /** Classify a Player row from GET …/players — SFV minutes drive Startelf vs Ersatz. */
 export function classifyPlayerRosterBucket(player: SfvMatchDayPlayer): SfvSpieldetailsRosterBucket {
   if (isConfirmedStarterPlayer(player)) return "starters";
-  if (player.totalPlayTime > 0 && player.playFromMinute > 0) return "substitutes";
+  if (isVerifiedSubstitutePlayer(player)) return "substitutes";
   if (player.totalPlayTime === 0) return "no_participation";
   return "lineup";
 }

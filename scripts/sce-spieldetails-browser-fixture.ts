@@ -9,6 +9,8 @@ import { EventSource, EventStatus, EventType, PermissionModule } from "@prisma/c
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { assertSafeTestDatabase } from "@/lib/test/safe-test-database";
+import { MATCHCENTER_DEFAULT_TIMEZONE } from "@/lib/matchcenter/month-range";
+import { monthParamFromDate } from "@/lib/matchcenter/spielplan-schedule-scope";
 
 const RUN = `spieldetails-br-${Date.now()}`;
 const EMAIL = `spieldetails-browser-${RUN}@fixture.local`;
@@ -44,12 +46,18 @@ async function main() {
   assertSafeTestDatabase();
   await ensurePermissions();
 
-  const season =
-    (await prisma.season.findFirst({
-      where: { isActive: true },
-      orderBy: { startDate: "desc" },
-    })) ??
-    (await prisma.season.create({
+  const matchStart = new Date("2026-11-15T13:00:00.000Z");
+  let season = await prisma.season.findFirst({
+    where: {
+      isActive: true,
+      startDate: { lte: matchStart },
+      endDate: { gte: matchStart },
+    },
+    orderBy: { startDate: "desc" },
+  });
+  if (!season) {
+    await prisma.season.updateMany({ data: { isActive: false } });
+    season = await prisma.season.create({
       data: {
         key: `season-${RUN}`,
         name: "2026/2027 (browser)",
@@ -57,7 +65,8 @@ async function main() {
         endDate: new Date("2027-06-30T00:00:00.000Z"),
         isActive: true,
       },
-    }));
+    });
+  }
 
   const tenant = await prisma.tenant.create({
     data: {
@@ -131,14 +140,7 @@ async function main() {
     },
   });
 
-  const matchStart = new Date();
-  matchStart.setUTCDate(15);
-  matchStart.setUTCHours(14, 0, 0, 0);
-  if (matchStart.getTime() > Date.now()) {
-    matchStart.setUTCMonth(matchStart.getUTCMonth() - 1);
-  }
-
-  const resultateMonthParam = `${matchStart.getUTCFullYear()}-${String(matchStart.getUTCMonth() + 1).padStart(2, "0")}`;
+  const resultateMonthParam = monthParamFromDate(matchStart, MATCHCENTER_DEFAULT_TIMEZONE);
 
   const event = await prisma.event.create({
     data: {
@@ -321,6 +323,7 @@ async function main() {
     tenantId: tenant.id,
     teamId: designatedTeam.id,
     eventId: event.id,
+    designatedEventId: event.id,
     secondTeamId: secondTeam.id,
     secondTeamEventId: secondEvent.id,
     juniorTeamId: juniorTeam.id,
