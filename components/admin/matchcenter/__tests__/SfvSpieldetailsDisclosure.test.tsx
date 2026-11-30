@@ -3,6 +3,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import SfvSpieldetailsDisclosure from "../SfvSpieldetailsDisclosure";
 
 describe("SfvSpieldetailsDisclosure", () => {
@@ -51,5 +52,34 @@ describe("SfvSpieldetailsDisclosure", () => {
   it("does not render when disabled", () => {
     const { container } = render(<SfvSpieldetailsDisclosure matchId="m-1" enabled={false} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("expands on keyboard activation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          payload: {
+            starters: [],
+            bench: [],
+            substitutions: [],
+            officialReportText: null,
+            officialReportUrl: null,
+            loadState: "empty",
+            sectionErrors: [],
+          },
+        }),
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<SfvSpieldetailsDisclosure matchId="m-1" enabled testId="sfv-kb" />);
+    const toggle = screen.getByTestId("sfv-kb-toggle");
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(screen.getByTestId("sfv-kb-panel")).toBeInTheDocument();
+    });
   });
 });

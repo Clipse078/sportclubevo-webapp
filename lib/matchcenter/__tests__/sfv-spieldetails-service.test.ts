@@ -90,4 +90,43 @@ describe("loadSfvSpieldetailsForMatch", () => {
     expect(payload.starters).toHaveLength(1);
     expect(mockFetchPlayers).toHaveBeenCalledWith(55);
   });
+
+  it("admits any SFV-mapped squad team — not only tenant-designated first team", async () => {
+    mockFindFirstEvent.mockResolvedValue({
+      id: MATCH,
+      tenantId: TENANT,
+      status: "COMPLETED",
+      startAt: new Date("2020-01-01"),
+      teamId: "team-junioren-b2",
+      teamSeasonId: "ts-junior",
+      seasonId: "season-1",
+      matchExternalMapping: { provider: "SFV", externalMatchId: 77 },
+    });
+    mockFindTeamMapping.mockResolvedValue({ id: "map-junior" });
+
+    await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).resolves.toBeDefined();
+    expect(mockFindTeamMapping).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ teamId: "team-junioren-b2" }),
+      }),
+    );
+  });
+
+  it("denies when the match team lacks an active SFV team mapping", async () => {
+    mockFindFirstEvent.mockResolvedValue({
+      id: MATCH,
+      tenantId: TENANT,
+      status: "COMPLETED",
+      startAt: new Date("2020-01-01"),
+      teamId: "team-unmapped",
+      teamSeasonId: "ts-1",
+      seasonId: "season-1",
+      matchExternalMapping: { provider: "SFV", externalMatchId: 55 },
+    });
+    mockFindTeamMapping.mockResolvedValue(null);
+
+    await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
+      reason: "NOT_FIRST_TEAM_MAPPED",
+    });
+  });
 });

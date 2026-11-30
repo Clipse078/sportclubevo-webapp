@@ -5,7 +5,8 @@ import type {
 } from "@/lib/integrations/sfv/match-spieldetails-types";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
 import { getMatchcenterLifecycleStage, isMatchCompleted } from "@/lib/matchcenter/match-lifecycle";
-import { SFV_PROVIDER } from "@/lib/integrations/sfv/season-bridge";
+/** Client-safe provider key — do not import season-bridge here (pulls Prisma into client bundles). */
+const SFV_PROVIDER = "SFV";
 
 export type SfvSpieldetailsPersonRow = {
   jerseyNumber: number | null;

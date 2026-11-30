@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildSfvSpieldetailsPayload,
   isSfvSpieldetailsUiCandidate,
+  isTeamCockpitSfvSpieldetailsCandidate,
   isSubstitutionMatchEvent,
   mapSfvSpieldetailsSubstitutions,
 } from "../sfv-spieldetails-presentation";
@@ -52,6 +53,17 @@ describe("sfv-spieldetails-presentation", () => {
     });
     expect(payload.loadState).toBe("partial");
     expect(payload.sectionErrors).toHaveLength(1);
+  });
+
+  it("isTeamCockpitSfvSpieldetailsCandidate treats any completed SFV fixture as eligible", () => {
+    expect(
+      isTeamCockpitSfvSpieldetailsCandidate({
+        status: "COMPLETED",
+        lifecycle: "COMPLETED",
+        provider: "SFV",
+        externalMatchId: 999,
+      }),
+    ).toBe(true);
   });
 
   it("isSfvSpieldetailsUiCandidate requires completed SFV mapping", () => {
