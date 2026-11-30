@@ -6,6 +6,9 @@ import type { SfvMatchDayEvent } from "@/lib/integrations/sfv/match-spieldetails
  * Approved mock shapes for UI / browser tests — field names follow OpenAPI v26.6.15.2.
  * Goal/card classification uses eventTypeName heuristics only (not live-SFV verified).
  */
+/** Authoritative final score the full browser fixture uses (`scoreHome` / `scoreAway` = 2:1). */
+export const SFV_SPIELDETAILS_FULL_MOCK_FINAL_SCORE = { home: 2, away: 1 } as const;
+
 export const SFV_SPIELDETAILS_MOCK_EVENTS_FULL: SfvMatchDayEvent[] = [
   {
     eventId: 1,
@@ -71,6 +74,27 @@ export const SFV_SPIELDETAILS_MOCK_EVENTS_FULL: SfvMatchDayEvent[] = [
     substitutePlayerJerseyNumber: 0,
   },
   {
+    eventId: 5,
+    exactEventTime: "",
+    isHomeTeam: true,
+    teamId: 1,
+    teamName: "Home",
+    eventTypeId: 5,
+    eventTypeName: "Tor",
+    eventSubTypeId: 0,
+    eventSubTypeName: null,
+    minute: 88,
+    seconds: 0,
+    additionalMinute: 0,
+    isPlayer: true,
+    personId: 5,
+    personName: "Heim Torschütze Zwei",
+    jerseyNumber: 7,
+    substitutePlayerId: 0,
+    substitutePlayerName: null,
+    substitutePlayerJerseyNumber: 0,
+  },
+  {
     eventId: 4,
     exactEventTime: "",
     isHomeTeam: true,
@@ -106,7 +130,7 @@ export function buildSfvSpieldetailsFullMockPayload(): SfvSpieldetailsPayload {
         playerId: 1,
         passportNumber: 1,
         jerseyNumber: 9,
-        name: "Stürmer",
+        name: "Spieler Mit Sehr Langem Nachnamen Für Mobile",
         secondName: null,
         firstname: "Heim",
         birthDate: null,

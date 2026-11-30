@@ -116,6 +116,24 @@ export function mapSfvSpieldetailsCards(events: SfvMatchDayEvent[]): SfvSpieldet
     });
 }
 
+export function countGoalsInFeed(goals: SfvSpieldetailsGoalRow[]): { home: number; away: number } {
+  return {
+    home: goals.filter((goal) => goal.side === "HOME").length,
+    away: goals.filter((goal) => goal.side === "AWAY").length,
+  };
+}
+
+/** Running scores only when the classified goal feed matches the authoritative final result. */
+export function isGoalFeedCompleteForFinalScore(
+  goals: SfvSpieldetailsGoalRow[],
+  finalHome: number | null,
+  finalAway: number | null,
+): boolean {
+  if (finalHome == null || finalAway == null) return false;
+  const counted = countGoalsInFeed(goals);
+  return counted.home === finalHome && counted.away === finalAway;
+}
+
 function attachRunningScoresToGoalTimeline(
   rows: SfvSpieldetailsTimelineRow[],
 ): SfvSpieldetailsTimelineRow[] {
@@ -129,6 +147,18 @@ function attachRunningScoresToGoalTimeline(
     else awayGoals += 1;
     return { ...row, scoreAfterLabel: `${homeGoals}:${awayGoals}` };
   });
+}
+
+export function withVerifiedRunningScores(
+  timeline: SfvSpieldetailsTimelineRow[],
+  goals: SfvSpieldetailsGoalRow[],
+  finalHome: number | null,
+  finalAway: number | null,
+): SfvSpieldetailsTimelineRow[] {
+  if (!isGoalFeedCompleteForFinalScore(goals, finalHome, finalAway)) {
+    return timeline.map((row) => ({ ...row, scoreAfterLabel: null }));
+  }
+  return attachRunningScoresToGoalTimeline(timeline);
 }
 
 export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpieldetailsTimelineRow[] {
@@ -192,5 +222,5 @@ export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpi
   });
 
   const sorted = rows.sort((a, b) => a.sortKey - b.sortKey || a.primaryText.localeCompare(b.primaryText));
-  return attachRunningScoresToGoalTimeline(sorted);
+  return sorted.map((row) => ({ ...row, scoreAfterLabel: null }));
 }

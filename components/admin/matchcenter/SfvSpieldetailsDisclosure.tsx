@@ -119,7 +119,7 @@ export default function SfvSpieldetailsDisclosure({
           id={panelId}
           role="region"
           aria-label="SFV Spieldetails"
-          className="mt-2 space-y-4 rounded-xl border border-[var(--border)]/70 bg-[var(--surface-1)] px-3 py-3 sm:px-4"
+          className="mt-2 min-w-0 max-w-full space-y-3 overflow-x-hidden rounded-xl border border-[var(--border)]/70 bg-[var(--surface-1)] px-3 py-3 sm:px-4"
           data-testid={`${testId}-panel`}
         >
           <SpieldetailsSummaryHeader
@@ -217,6 +217,7 @@ export default function SfvSpieldetailsDisclosure({
                   >
                     <SpieldetailsVerlaufPanel
                       payload={payload}
+                      brief={matchBrief}
                       onRetry={() => void load()}
                       testId={`${testId}-verlauf`}
                     />

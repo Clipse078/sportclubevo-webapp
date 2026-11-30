@@ -81,7 +81,7 @@ async function main() {
   const awayTeam = await prisma.team.create({
     data: {
       tenantId: tenant.id,
-      name: "Gast FC",
+      name: "FC Gastverein Mit Ausgesprochen Langem Vereinsnamen",
       slug: `spieldetails-away-${RUN}`,
       category: "AKTIVE",
       isActive: true,
