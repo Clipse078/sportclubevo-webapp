@@ -19,6 +19,7 @@ type Props = {
   tenantLogoUrl?: string | null;
   tenantClubName?: string | null;
   canManage: boolean;
+  spieldetailsTeamId: string | null;
 };
 
 export default function SpieleManagementResultRow({
@@ -28,6 +29,7 @@ export default function SpieleManagementResultRow({
   tenantLogoUrl = null,
   tenantClubName = null,
   canManage,
+  spieldetailsTeamId,
 }: Props) {
   const detailHref = `/dashboard/matchcenter/${match.id}`;
   const assessment = assessMatchOperationalState(match);
@@ -44,7 +46,7 @@ export default function SpieleManagementResultRow({
     teamId: match.teamId,
     timezone,
   });
-  const showSpieldetails = isSfvSpieldetailsUiCandidate(match);
+  const showSpieldetails = isSfvSpieldetailsUiCandidate(match, spieldetailsTeamId);
   const ownSide =
     match.homeAway?.trim().toUpperCase() === "AWAY"
       ? "AWAY"

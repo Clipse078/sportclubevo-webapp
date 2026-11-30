@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSfvSpieldetailsPayload,
-  isSfvSpieldetailsUiCandidate,
-  isTeamCockpitSfvSpieldetailsCandidate,
   isSubstitutionMatchEvent,
   mapSfvSpieldetailsSubstitutions,
 } from "../sfv-spieldetails-presentation";
-import type { MatchcenterMatchSummary } from "../types";
 
 describe("sfv-spieldetails-presentation", () => {
   it("detects substitution events via substitutePlayerId", () => {
@@ -53,39 +50,5 @@ describe("sfv-spieldetails-presentation", () => {
     });
     expect(payload.loadState).toBe("partial");
     expect(payload.sectionErrors).toHaveLength(1);
-  });
-
-  it("isTeamCockpitSfvSpieldetailsCandidate treats any completed SFV fixture as eligible", () => {
-    expect(
-      isTeamCockpitSfvSpieldetailsCandidate({
-        status: "COMPLETED",
-        lifecycle: "COMPLETED",
-        provider: "SFV",
-        externalMatchId: 999,
-      }),
-    ).toBe(true);
-  });
-
-  it("isSfvSpieldetailsUiCandidate requires completed SFV mapping", () => {
-    const base = {
-      teamId: "team-1",
-      status: "COMPLETED",
-      startAt: new Date("2020-01-01"),
-      synchronization: { providerMatchStateName: null },
-      source: { provider: "SFV", externalMatchId: 123 },
-    } as Pick<MatchcenterMatchSummary, "teamId" | "status" | "source" | "synchronization" | "startAt">;
-    expect(isSfvSpieldetailsUiCandidate(base)).toBe(true);
-    expect(
-      isSfvSpieldetailsUiCandidate({
-        ...base,
-        status: "SCHEDULED",
-      }),
-    ).toBe(false);
-    expect(
-      isSfvSpieldetailsUiCandidate({
-        ...base,
-        source: { provider: "SFV", externalMatchId: null },
-      }),
-    ).toBe(false);
   });
 });

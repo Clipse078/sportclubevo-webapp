@@ -16,7 +16,9 @@ export type SfvSpieldetailsAccessDeniedReason =
   | "NOT_FOUND"
   | "NOT_COMPLETED"
   | "NO_SFV_MAPPING"
-  | "NOT_FIRST_TEAM_MAPPED"
+  | "SPIELDETAILS_TEAM_NOT_CONFIGURED"
+  | "NOT_DESIGNATED_SPIELDETAILS_TEAM"
+  | "NO_SFV_TEAM_MAPPING"
   | "SFV_DISABLED";
 
 export class SfvSpieldetailsAccessError extends Error {
@@ -91,10 +93,28 @@ async function resolveEligibleMatch(
     );
   }
 
-  if (!event.teamId) {
+  const sfvConfig = await prisma.tenantSfvConfig.findUnique({
+    where: { tenantId },
+    select: { enabled: true, spieldetailsTeamId: true },
+  });
+  if (!sfvConfig?.enabled) {
     throw new SfvSpieldetailsAccessError(
-      "NOT_FIRST_TEAM_MAPPED",
-      "Spieldetails erfordern ein zugeordnetes Vereinsteam mit SFV-Mapping.",
+      "SFV_DISABLED",
+      "SFV-Integration ist für diesen Mandanten nicht aktiv.",
+    );
+  }
+
+  if (!sfvConfig.spieldetailsTeamId) {
+    throw new SfvSpieldetailsAccessError(
+      "SPIELDETAILS_TEAM_NOT_CONFIGURED",
+      "Spieldetails sind für diesen Mandanten nicht freigeschaltet.",
+    );
+  }
+
+  if (!event.teamId || event.teamId !== sfvConfig.spieldetailsTeamId) {
+    throw new SfvSpieldetailsAccessError(
+      "NOT_DESIGNATED_SPIELDETAILS_TEAM",
+      "Spieldetails sind nur für die konfigurierte Mannschaft verfügbar.",
     );
   }
 
@@ -113,19 +133,8 @@ async function resolveEligibleMatch(
 
   if (!teamMapping) {
     throw new SfvSpieldetailsAccessError(
-      "NOT_FIRST_TEAM_MAPPED",
-      "Spieldetails sind nur für SFV-verknüpfte Vereinsmannschaften verfügbar.",
-    );
-  }
-
-  const sfvConfig = await prisma.tenantSfvConfig.findUnique({
-    where: { tenantId },
-    select: { enabled: true },
-  });
-  if (!sfvConfig?.enabled) {
-    throw new SfvSpieldetailsAccessError(
-      "SFV_DISABLED",
-      "SFV-Integration ist für diesen Mandanten nicht aktiv.",
+      "NO_SFV_TEAM_MAPPING",
+      "Spieldetails erfordern ein zugeordnetes Vereinsteam mit SFV-Mapping.",
     );
   }
 
@@ -178,7 +187,9 @@ export function mapSfvSpieldetailsAccessErrorToHttpStatus(
       return 404;
     case "NOT_COMPLETED":
     case "NO_SFV_MAPPING":
-    case "NOT_FIRST_TEAM_MAPPED":
+    case "SPIELDETAILS_TEAM_NOT_CONFIGURED":
+    case "NOT_DESIGNATED_SPIELDETAILS_TEAM":
+    case "NO_SFV_TEAM_MAPPING":
       return 403;
     case "SFV_DISABLED":
       return 503;

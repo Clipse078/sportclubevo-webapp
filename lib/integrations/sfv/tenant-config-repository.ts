@@ -34,6 +34,7 @@ const sfvConfigSelect = {
   lastCompetitionSyncAt: true,
   lastClubMasterImportAt: true,
   syncLockedAt: true,
+  spieldetailsTeamId: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -90,14 +91,37 @@ export async function upsertSfvConfigByTenantId(
     defaultSeasonId: input.defaultSeasonId,
     organisationId: input.organisationId ?? null,
     enabled: input.enabled,
+    ...(input.spieldetailsTeamId !== undefined
+      ? { spieldetailsTeamId: input.spieldetailsTeamId }
+      : {}),
   };
 
   return prisma.tenantSfvConfig.upsert({
     where: { tenantId },
-    create: { tenantId, ...fields },
+    create: {
+      tenantId,
+      clubId: input.clubId,
+      defaultSeasonId: input.defaultSeasonId,
+      organisationId: input.organisationId ?? null,
+      enabled: input.enabled,
+      spieldetailsTeamId: input.spieldetailsTeamId ?? null,
+    },
     update: fields,
     select: sfvConfigSelect,
   });
+}
+
+/**
+ * Returns the tenant-configured Spieldetails team id, or null when unset or no config row.
+ */
+export async function findSpieldetailsDesignatedTeamIdForTenant(
+  tenantId: string,
+): Promise<string | null> {
+  const row = await prisma.tenantSfvConfig.findUnique({
+    where: { tenantId },
+    select: { spieldetailsTeamId: true },
+  });
+  return row?.spieldetailsTeamId ?? null;
 }
 
 /**

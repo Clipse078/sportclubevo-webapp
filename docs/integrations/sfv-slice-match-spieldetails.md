@@ -24,19 +24,18 @@ Substitutions are derived from events where `substitutePlayerId` / `substitutePl
 
 API: `GET /api/matchcenter/[matchId]/sfv-spieldetails` — tenant-scoped, requires `EVENTS_VIEW` or `EVENTS_MANAGE`, read-only.
 
-## First-team scope (audit 2025-11-30)
+## Designated team (`TenantSfvConfig.spieldetailsTeamId`)
 
-Product copy refers to **first team**, but the codebase has **no** tenant-level `firstTeamId` (not on `TenantSfvConfig`, not on `Team`). Eligibility today is:
+Configured under **Admin → Integrationen → SFV / ClubCorner** (`TENANTS_MANAGE`). Stores canonical **`Team.id`**. Null = Spieldetails off.
 
 | Check | Enforced? |
 |-------|-----------|
-| Lifecycle `COMPLETED` | Yes (server + UI) |
-| `MatchExternalMapping` provider SFV + `externalMatchId` | Yes |
-| Active `TeamExternalMapping` for the match's `event.teamId` | Yes |
-| Mandant SFV enabled | Yes |
-| Match team is the tenant's designated 1. Mannschaft | **No** — any SFV-linked squad with mapping passes |
-
-`NOT_FIRST_TEAM_MAPPED` means **missing SFV team link for the match's assigned team**, not "not first team". If a tenant maps Junioren or Frauen to SFV, completed fixtures for those squads **will** show Spieldetails under current gates. Restricting to 1. Mannschaft needs an explicit designation field or rule in a follow-up.
+| `spieldetailsTeamId` set | Yes — null hides UI and denies API (`SPIELDETAILS_TEAM_NOT_CONFIGURED`) |
+| `event.teamId === spieldetailsTeamId` | Yes (`NOT_DESIGNATED_SPIELDETAILS_TEAM`) |
+| Team Resultate: route `teamId === spieldetailsTeamId` | Yes (UI) |
+| Lifecycle `COMPLETED` | Yes |
+| SFV `MatchExternalMapping` + active team mapping | Yes |
+| SFV enabled | Yes |
 
 ## Substitution direction (OpenAPI mapping)
 

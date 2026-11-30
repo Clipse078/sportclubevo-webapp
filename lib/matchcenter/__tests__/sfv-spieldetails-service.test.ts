@@ -28,11 +28,28 @@ import {
 
 const TENANT = "tenant-a";
 const MATCH = "match-1";
+const DESIGNATED = "team-1";
+
+function completedEventFor(teamId: string) {
+  return {
+    id: MATCH,
+    tenantId: TENANT,
+    status: "COMPLETED",
+    startAt: new Date("2020-01-01"),
+    teamId,
+    teamSeasonId: "ts-1",
+    seasonId: "season-1",
+    matchExternalMapping: { provider: "SFV", externalMatchId: 55 },
+  };
+}
 
 describe("loadSfvSpieldetailsForMatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockFindSfvConfig.mockResolvedValue({ enabled: true });
+    mockFindSfvConfig.mockResolvedValue({
+      enabled: true,
+      spieldetailsTeamId: DESIGNATED,
+    });
     mockFindTeamMapping.mockResolvedValue({ id: "map-1" });
     mockFetchPlayers.mockResolvedValue([]);
     mockFetchBench.mockResolvedValue([]);
@@ -41,13 +58,7 @@ describe("loadSfvSpieldetailsForMatch", () => {
 
   it("denies unmapped matches", async () => {
     mockFindFirstEvent.mockResolvedValue({
-      id: MATCH,
-      tenantId: TENANT,
-      status: "COMPLETED",
-      startAt: new Date("2020-01-01"),
-      teamId: "team-1",
-      teamSeasonId: "ts-1",
-      seasonId: "season-1",
+      ...completedEventFor(DESIGNATED),
       matchExternalMapping: null,
     });
     await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toBeInstanceOf(
@@ -57,32 +68,18 @@ describe("loadSfvSpieldetailsForMatch", () => {
 
   it("denies upcoming matches", async () => {
     mockFindFirstEvent.mockResolvedValue({
-      id: MATCH,
-      tenantId: TENANT,
+      ...completedEventFor(DESIGNATED),
       status: "SCHEDULED",
       startAt: new Date("2099-01-01"),
-      teamId: "team-1",
-      teamSeasonId: "ts-1",
-      seasonId: "season-1",
-      matchExternalMapping: { provider: "SFV", externalMatchId: 55 },
     });
     await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
       reason: "NOT_COMPLETED",
     });
   });
 
-  it("loads provider data when eligible", async () => {
-    mockFindFirstEvent.mockResolvedValue({
-      id: MATCH,
-      tenantId: TENANT,
-      status: "COMPLETED",
-      startAt: new Date("2020-01-01"),
-      teamId: "team-1",
-      teamSeasonId: "ts-1",
-      seasonId: "season-1",
-      matchExternalMapping: { provider: "SFV", externalMatchId: 55 },
-    });
-  mockFetchPlayers.mockResolvedValue([
+  it("loads provider data for the designated team", async () => {
+    mockFindFirstEvent.mockResolvedValue(completedEventFor(DESIGNATED));
+    mockFetchPlayers.mockResolvedValue([
       { jerseyNumber: 10, firstname: "Alex", isHomeTeam: true } as never,
     ]);
 
@@ -91,42 +88,30 @@ describe("loadSfvSpieldetailsForMatch", () => {
     expect(mockFetchPlayers).toHaveBeenCalledWith(55);
   });
 
-  it("admits any SFV-mapped squad team — not only tenant-designated first team", async () => {
-    mockFindFirstEvent.mockResolvedValue({
-      id: MATCH,
-      tenantId: TENANT,
-      status: "COMPLETED",
-      startAt: new Date("2020-01-01"),
-      teamId: "team-junioren-b2",
-      teamSeasonId: "ts-junior",
-      seasonId: "season-1",
-      matchExternalMapping: { provider: "SFV", externalMatchId: 77 },
-    });
-    mockFindTeamMapping.mockResolvedValue({ id: "map-junior" });
+  it("denies another SFV-mapped squad", async () => {
+    mockFindFirstEvent.mockResolvedValue(completedEventFor("team-junioren-b2"));
 
-    await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).resolves.toBeDefined();
-    expect(mockFindTeamMapping).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ teamId: "team-junioren-b2" }),
-      }),
-    );
+    await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
+      reason: "NOT_DESIGNATED_SPIELDETAILS_TEAM",
+    });
+    expect(mockFindTeamMapping).not.toHaveBeenCalled();
+  });
+
+  it("denies when designation is unset", async () => {
+    mockFindSfvConfig.mockResolvedValue({ enabled: true, spieldetailsTeamId: null });
+    mockFindFirstEvent.mockResolvedValue(completedEventFor(DESIGNATED));
+
+    await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
+      reason: "SPIELDETAILS_TEAM_NOT_CONFIGURED",
+    });
   });
 
   it("denies when the match team lacks an active SFV team mapping", async () => {
-    mockFindFirstEvent.mockResolvedValue({
-      id: MATCH,
-      tenantId: TENANT,
-      status: "COMPLETED",
-      startAt: new Date("2020-01-01"),
-      teamId: "team-unmapped",
-      teamSeasonId: "ts-1",
-      seasonId: "season-1",
-      matchExternalMapping: { provider: "SFV", externalMatchId: 55 },
-    });
+    mockFindFirstEvent.mockResolvedValue(completedEventFor(DESIGNATED));
     mockFindTeamMapping.mockResolvedValue(null);
 
     await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
-      reason: "NOT_FIRST_TEAM_MAPPED",
+      reason: "NO_SFV_TEAM_MAPPING",
     });
   });
 });
