@@ -130,7 +130,7 @@ async function resolveEligibleMatch(
   }
 
   return {
-    tenantId: event.tenantId,
+    tenantId,
     eventId: event.id,
     externalMatchId: mapping.externalMatchId,
   };
