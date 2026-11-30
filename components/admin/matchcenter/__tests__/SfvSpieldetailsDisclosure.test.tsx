@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SfvSpieldetailsDisclosure from "../SfvSpieldetailsDisclosure";
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
@@ -100,6 +100,118 @@ describe("SfvSpieldetailsDisclosure", () => {
       <SfvSpieldetailsDisclosure matchId="m-1" enabled={false} matchBrief={BRIEF} />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("switches Verlauf and Aufstellung tabs via keyboard", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          payload: {
+            starters: [{ jerseyNumber: 1, displayName: "Lineup Keep", roleLabel: null, side: "HOME" }],
+            bench: [],
+            goals: [],
+            cards: [],
+            substitutions: [],
+            timeline: [],
+            rosterHome: [
+              {
+                bucket: "starters",
+                title: "Startelf",
+                rows: [{ jerseyNumber: 1, displayName: "Lineup Keep", roleLabel: null, side: "HOME" }],
+              },
+            ],
+            rosterAway: [],
+            sectionStatus: {
+              starters: "available",
+              bench: "empty",
+              goals: "unavailable",
+              cards: "unavailable",
+              substitutions: "unavailable",
+              timeline: "unavailable",
+            },
+            officialReportText: null,
+            officialReportUrl: null,
+            loadState: "partial",
+            sectionErrors: [{ section: "timeline", code: "SFV_UNAVAILABLE", message: "down" }],
+          },
+        }),
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<SfvSpieldetailsDisclosure matchId="m-partial" enabled matchBrief={BRIEF} testId="sfv-tabs" />);
+    await user.click(screen.getByTestId("sfv-tabs-toggle"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("sfv-tabs-verlauf")).toBeInTheDocument();
+    });
+
+    const mainTabs = screen.getByRole("tablist", { name: "Spieldetails Abschnitte" });
+    await user.click(within(mainTabs).getByRole("tab", { name: "Aufstellung" }));
+    const aufstellung = screen.getByTestId("sfv-tabs-aufstellung");
+    expect(aufstellung).toBeVisible();
+    expect(aufstellung).toHaveTextContent("Lineup Keep");
+
+    await user.click(within(mainTabs).getByRole("tab", { name: "Verlauf" }));
+    const verlaufTab = within(mainTabs).getByRole("tab", { name: "Verlauf" });
+    fireEvent.keyDown(verlaufTab, { key: "ArrowRight" });
+    expect(within(mainTabs).getByRole("tab", { name: "Aufstellung" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("retries after a failed load", async () => {
+  const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ error: "SFV nicht erreichbar" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          payload: {
+            starters: [],
+            bench: [],
+            goals: [],
+            cards: [],
+            substitutions: [],
+            timeline: [],
+            rosterHome: [],
+            rosterAway: [],
+            sectionStatus: {
+              starters: "empty",
+              bench: "empty",
+              goals: "empty",
+              cards: "empty",
+              substitutions: "empty",
+              timeline: "empty",
+            },
+            officialReportText: null,
+            officialReportUrl: null,
+            loadState: "empty",
+            sectionErrors: [],
+          },
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SfvSpieldetailsDisclosure matchId="m-err" enabled matchBrief={BRIEF} testId="sfv-retry" />);
+    fireEvent.click(screen.getByTestId("sfv-retry-toggle"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("sfv-retry-error")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("sfv-retry-verlauf")).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("expands on keyboard activation", async () => {

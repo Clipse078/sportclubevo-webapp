@@ -12,7 +12,7 @@ import { prisma } from "@/lib/db/prisma";
 const TENANT_KEY = process.env.SCE_TENANT_KEY?.trim() || "fc-allschwil";
 const SAMPLE_MATCH_ID = process.env.SCE_SPIELDETAILS_PROBE_MATCH_ID?.trim();
 
-async function classifyError(error: unknown): string {
+function classifyError(error: unknown): string {
   if (error instanceof SfvError) return error.code;
   return "UNKNOWN";
 }
@@ -71,14 +71,14 @@ async function main(): Promise<void> {
     const players = await fetchMatchDayPlayers(externalMatchId);
     result.players = { status: "ok", rowCount: players.length };
   } catch (error) {
-    result.players = { status: "error", code: await classifyError(error) };
+    result.players = { status: "error", code: classifyError(error) };
   }
 
   try {
     const events = await fetchMatchDayEvents(externalMatchId);
     result.events = { status: "ok", rowCount: events.length };
   } catch (error) {
-    result.events = { status: "error", code: await classifyError(error) };
+    result.events = { status: "error", code: classifyError(error) };
   }
 
   console.log(JSON.stringify(result, null, 2));

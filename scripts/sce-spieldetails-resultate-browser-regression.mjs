@@ -281,9 +281,13 @@ async function main() {
     await matchcenterPartialToggle.waitFor({ state: "visible", timeout: 30_000 });
     await matchcenterPartialToggle.click();
     await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
+    const partialMainTabs = page.getByRole("tablist", { name: "Spieldetails Abschnitte" });
+    await partialMainTabs.getByRole("tab", { name: "Verlauf" }).click();
     await page.waitForSelector("text=Spielverlauf ist bei SFV derzeit nicht verfügbar.", {
       timeout: 15_000,
     });
+    await partialMainTabs.getByRole("tab", { name: "Aufstellung" }).click();
+    await page.waitForSelector("text=Nur Startelf", { timeout: 15_000 });
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-partial.png`,
       fullPage: true,
@@ -298,6 +302,24 @@ async function main() {
     await page.waitForSelector("text=Keine Spielereignisse erfasst.", { timeout: 15_000 });
     await page.screenshot({
       path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-empty.png`,
+      fullPage: true,
+    });
+
+    await page.unroute("**/api/matchcenter/**/sfv-spieldetails").catch(() => {});
+    await page.route("**/api/matchcenter/**/sfv-spieldetails", async (route) => {
+      await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "SFV down" }) });
+    });
+    await page.goto(matchcenterUrl, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await matchcenterPartialToggle.click();
+    await page.waitForSelector(`[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-error"]`, {
+      timeout: 15_000,
+    });
+    await page.getByRole("button", { name: "Erneut versuchen" }).click();
+    await page.waitForSelector(`[data-testid="matchcenter-result-spieldetails-${fixture.eventId}-error"]`, {
+      timeout: 15_000,
+    });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-matchcenter-resultate-failed.png`,
       fullPage: true,
     });
 
@@ -331,6 +353,7 @@ async function main() {
         "spieldetails-matchcenter-resultate-empty.png",
         "spieldetails-team-resultate-full-collapsed.png",
         "spieldetails-team-resultate-full-expanded.png",
+        "spieldetails-matchcenter-resultate-failed.png",
       ],
     };
     writeFileSync(`${ARTIFACT_DIR}/sce-spieldetails-resultate-browser-regression.json`, JSON.stringify(report, null, 2));
