@@ -1,4 +1,7 @@
-import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import type {
+  SfvSpieldetailsPayload,
+  SfvSpieldetailsSectionKey,
+} from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import { buildSfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import type { SfvMatchDayEvent } from "@/lib/integrations/sfv/match-spieldetails-types";
 
@@ -8,6 +11,17 @@ import type { SfvMatchDayEvent } from "@/lib/integrations/sfv/match-spieldetails
  */
 /** Authoritative final score the full browser fixture uses (`scoreHome` / `scoreAway` = 2:1). */
 export const SFV_SPIELDETAILS_FULL_MOCK_FINAL_SCORE = { home: 2, away: 1 } as const;
+
+const SPIELDETAILS_EVENT_SECTION_KEYS = [
+  "goals",
+  "cards",
+  "substitutions",
+  "timeline",
+] as const satisfies readonly SfvSpieldetailsSectionKey[];
+
+const SPIELDETAILS_EVENT_SECTION_KEY_SET = new Set<SfvSpieldetailsSectionKey>(
+  SPIELDETAILS_EVENT_SECTION_KEYS,
+);
 
 export const SFV_SPIELDETAILS_MOCK_EVENTS_FULL: SfvMatchDayEvent[] = [
   {
@@ -340,7 +354,6 @@ export function buildSfvSpieldetailsPartialEventsTimeoutMockPayload(): SfvSpield
     code: "SFV_TIMEOUT",
     message: "SFV match events request timed out.",
   };
-  const eventSections = ["goals", "cards", "substitutions", "timeline"] as const;
   return {
     ...partial,
     goals: [],
@@ -348,8 +361,8 @@ export function buildSfvSpieldetailsPartialEventsTimeoutMockPayload(): SfvSpield
     substitutions: [],
     timeline: [],
     sectionErrors: [
-      ...partial.sectionErrors.filter((entry) => !eventSections.includes(entry.section)),
-      ...eventSections.map((section) => ({ section, ...timeoutError })),
+      ...partial.sectionErrors.filter((entry) => !SPIELDETAILS_EVENT_SECTION_KEY_SET.has(entry.section)),
+      ...SPIELDETAILS_EVENT_SECTION_KEYS.map((section) => ({ section, ...timeoutError })),
     ],
     sectionStatus: {
       ...partial.sectionStatus,
