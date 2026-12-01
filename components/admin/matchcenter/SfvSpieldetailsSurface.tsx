@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useSfvSpieldetails } from "./use-sfv-spieldetails";
 import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
@@ -62,20 +62,36 @@ export default function SfvSpieldetailsSurface({
   const panelId = useId();
   const tabListId = useId();
   const [activeTab, setActiveTab] = useState<SpieldetailsPanelTab>("verlauf");
-  const { loadState, payload, errorMessage, errorKind, diagnostics, load } = useSfvSpieldetails(
-    matchId,
-    enabled,
-    {
-      autoLoad,
-      fetchTimeoutMs,
-    },
-  );
+  const initialTabForMatchRef = useRef<string | null>(null);
+  const {
+    loadState,
+    payload,
+    errorMessage,
+    errorKind,
+    diagnostics,
+    eventsRetryState,
+    eventsRetryError,
+    lastEventsRetryTimingMs,
+    load,
+    retryEvents,
+  } = useSfvSpieldetails(matchId, enabled, {
+    autoLoad,
+    fetchTimeoutMs,
+  });
 
   useEffect(() => {
-    if (payload) {
-      setActiveTab(defaultSpieldetailsTab(payload));
+    if (!payload) return;
+    if (initialTabForMatchRef.current === matchId) return;
+    setActiveTab(defaultSpieldetailsTab(payload));
+    initialTabForMatchRef.current = matchId;
+  }, [matchId, payload]);
+
+  useEffect(() => {
+    if (initialTabForMatchRef.current !== matchId) {
+      initialTabForMatchRef.current = null;
+      setActiveTab("verlauf");
     }
-  }, [payload]);
+  }, [matchId]);
 
   const tabIds = useMemo(
     () => ({
@@ -99,6 +115,8 @@ export default function SfvSpieldetailsSurface({
     (payload ? primaryFailureCodeFromSectionErrors(payload) : null) ??
     "unknown";
 
+  const showInitialLoading = (loadState === "loading" || loadState === "idle") && !payload;
+
   return (
     <div
       className={cn("min-w-0 max-w-full space-y-3 overflow-x-hidden", className)}
@@ -112,7 +130,7 @@ export default function SfvSpieldetailsSurface({
         />
       ) : null}
 
-      {loadState === "loading" || loadState === "idle" ? (
+      {showInitialLoading ? (
         <p className="text-sm text-[var(--muted)]" data-testid={`${testId}-loading`}>
           Spieldetails werden geladen…
         </p>
@@ -124,7 +142,7 @@ export default function SfvSpieldetailsSurface({
           <button
             type="button"
             className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-            onClick={() => void load()}
+            onClick={() => void load("all")}
           >
             Erneut versuchen
           </button>
@@ -154,7 +172,7 @@ export default function SfvSpieldetailsSurface({
                 <button
                   type="button"
                   className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"
-                  onClick={() => void load()}
+                  onClick={() => void load("all")}
                 >
                   Erneut versuchen
                 </button>
@@ -210,7 +228,10 @@ export default function SfvSpieldetailsSurface({
                 <SpieldetailsVerlaufPanel
                   payload={payload}
                   brief={matchBrief}
-                  onRetry={() => void load()}
+                  eventsRetryState={eventsRetryState}
+                  eventsRetryError={eventsRetryError}
+                  lastEventsRetryTimingMs={lastEventsRetryTimingMs}
+                  onRetry={() => void retryEvents()}
                   testId={`${testId}-verlauf`}
                 />
               </div>

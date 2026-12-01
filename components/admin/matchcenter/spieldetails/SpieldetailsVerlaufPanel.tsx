@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { withVerifiedRunningScores } from "@/lib/matchcenter/sfv-spieldetails-events";
 import type {
@@ -8,6 +8,11 @@ import type {
   SfvSpieldetailsTimelineRow,
 } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
+import {
+  eventsSectionFailureCode,
+  isEventsSectionRetryable,
+} from "@/lib/matchcenter/sfv-spieldetails-payload-merge";
+import type { SfvSpieldetailsEventsRetryState } from "../use-sfv-spieldetails";
 
 function teamAttributionLabel(
   side: SfvSpieldetailsTimelineRow["side"],
@@ -16,17 +21,48 @@ function teamAttributionLabel(
   return side === "HOME" ? brief.homeName : brief.awayName;
 }
 
+function eventsUnavailableMessage(code: string | null): string {
+  if (code === "SFV_FORBIDDEN") {
+    return "Spielverlauf ist für dieses Spiel bei SFV nicht freigegeben (403). Die Aufstellung bleibt verfügbar.";
+  }
+  if (code === "SFV_UNAUTHORIZED") {
+    return "SFV hat die Spielereignisse nicht autorisiert.";
+  }
+  return "Spielverlauf ist bei SFV derzeit nicht verfügbar.";
+}
+
 type Props = {
   payload: SfvSpieldetailsPayload;
   brief: SfvSpieldetailsMatchBrief;
+  eventsRetryState: SfvSpieldetailsEventsRetryState;
+  eventsRetryError: string | null;
+  lastEventsRetryTimingMs: number | null;
   onRetry: () => void;
   testId?: string;
 };
 
-export default function SpieldetailsVerlaufPanel({ payload, brief, onRetry, testId }: Props) {
+export default function SpieldetailsVerlaufPanel({
+  payload,
+  brief,
+  eventsRetryState,
+  eventsRetryError,
+  lastEventsRetryTimingMs,
+  onRetry,
+  testId,
+}: Props) {
+  const retryStartedAtRef = useRef<number | null>(null);
   const unavailable = payload.sectionStatus.timeline === "unavailable";
+  const eventsFailureCode = eventsSectionFailureCode(payload);
+  const retryable = isEventsSectionRetryable(payload);
   const empty =
     !unavailable && payload.timeline.length === 0 && payload.sectionStatus.goals === "empty";
+
+  if (eventsRetryState === "loading" && retryStartedAtRef.current == null) {
+    retryStartedAtRef.current = performance.now();
+  }
+  if (eventsRetryState !== "loading") {
+    retryStartedAtRef.current = null;
+  }
 
   const timeline = useMemo(
     () =>
@@ -41,15 +77,36 @@ export default function SpieldetailsVerlaufPanel({ payload, brief, onRetry, test
 
   if (unavailable) {
     return (
-      <div className="space-y-2" data-testid={testId}>
-        <p className="text-sm text-[var(--muted)]">Spielverlauf ist bei SFV derzeit nicht verfügbar.</p>
-        <button
-          type="button"
-          className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-          onClick={onRetry}
-        >
-          Erneut versuchen
-        </button>
+      <div
+        className="space-y-2"
+        data-testid={testId}
+        data-sfv-events-failure={eventsFailureCode ?? "unknown"}
+        data-sfv-events-retry-state={eventsRetryState}
+        data-sfv-events-retry-timing-ms={lastEventsRetryTimingMs ?? ""}
+      >
+        <p className="text-sm text-[var(--muted)]">{eventsUnavailableMessage(eventsFailureCode)}</p>
+        {eventsRetryState === "loading" ? (
+          <p className="text-sm text-[var(--foreground)]" data-testid={testId ? `${testId}-retry-loading` : undefined}>
+            Spielverlauf wird erneut geladen…
+          </p>
+        ) : null}
+        {eventsRetryError ? (
+          <p className="text-sm text-[var(--sce-danger)]" role="alert">
+            {eventsRetryError}
+          </p>
+        ) : null}
+        {retryable ? (
+          <button
+            type="button"
+            className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] disabled:opacity-50"
+            disabled={eventsRetryState === "loading"}
+            onClick={onRetry}
+          >
+            Erneut versuchen
+          </button>
+        ) : (
+          <p className="text-xs text-[var(--muted)]">Ein erneuter Abruf ist für diesen Fehler nicht vorgesehen.</p>
+        )}
       </div>
     );
   }

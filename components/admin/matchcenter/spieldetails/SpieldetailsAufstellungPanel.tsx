@@ -8,6 +8,27 @@ import type {
   SfvSpieldetailsRosterGroup,
 } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
+import {
+  groupStarterRowsByMatchPosition,
+  pitchViewSupported,
+} from "@/lib/matchcenter/sfv-spieldetails-roster-positions";
+import SpieldetailsPitchLineup from "./SpieldetailsPitchLineup";
+
+function PersonRow({ row }: { row: SfvSpieldetailsPersonRow }) {
+  return (
+    <li className="flex min-w-0 gap-2 text-sm text-[var(--foreground)]">
+      <span className="w-7 shrink-0 tabular-nums text-[var(--muted)]">
+        {row.jerseyNumber != null ? row.jerseyNumber : "–"}
+      </span>
+      <span className="min-w-0 flex-1 break-words">
+        {row.displayName}
+        {row.roleLabel && row.roleLabel.trim() !== "-" ? (
+          <span className="text-[var(--muted)]"> · {row.roleLabel.trim()}</span>
+        ) : null}
+      </span>
+    </li>
+  );
+}
 
 function RosterGroupBlock({
   group,
@@ -16,29 +37,42 @@ function RosterGroupBlock({
   group: SfvSpieldetailsRosterGroup;
   testId?: string;
 }) {
+  const positionGroups =
+    group.bucket === "starters" ? groupStarterRowsByMatchPosition(group.rows) : null;
+
   return (
     <section className="space-y-1.5" data-testid={testId ? `${testId}-${group.bucket}` : undefined}>
       <h5 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
         {group.title}
       </h5>
-      <ul className="space-y-1">
-        {group.rows.map((row: SfvSpieldetailsPersonRow, index: number) => (
-          <li
-            key={`${group.bucket}-${index}-${row.displayName}`}
-            className="flex min-w-0 gap-2 text-sm text-[var(--foreground)]"
-          >
-            <span className="w-7 shrink-0 tabular-nums text-[var(--muted)]">
-              {row.jerseyNumber != null ? row.jerseyNumber : "–"}
-            </span>
-            <span className="min-w-0 flex-1 break-words">
-              {row.displayName}
-              {row.roleLabel && row.roleLabel.trim() !== "-" ? (
-                <span className="text-[var(--muted)]"> · {row.roleLabel.trim()}</span>
-              ) : null}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {positionGroups ? (
+        <div className="space-y-2">
+          {pitchViewSupported(positionGroups) ? (
+            <SpieldetailsPitchLineup
+              groups={positionGroups}
+              testId={testId ? `${testId}-pitch` : undefined}
+            />
+          ) : null}
+          {positionGroups.map((positionGroup) => (
+            <div key={positionGroup.line} className="space-y-1">
+              <h6 className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                {positionGroup.title}
+              </h6>
+              <ul className="space-y-1">
+                {positionGroup.rows.map((row, index) => (
+                  <PersonRow key={`${positionGroup.line}-${index}`} row={row} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ul className="space-y-1">
+          {group.rows.map((row: SfvSpieldetailsPersonRow, index: number) => (
+            <PersonRow key={`${group.bucket}-${index}-${row.displayName}`} row={row} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

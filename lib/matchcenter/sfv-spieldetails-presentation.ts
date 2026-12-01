@@ -147,10 +147,19 @@ export function buildSfvSpieldetailsPayload(input: {
   playersError: { code: string; message: string } | null;
   benchError: { code: string; message: string } | null;
   eventsError: { code: string; message: string } | null;
+  skippedSections?: {
+    players?: boolean;
+    bench?: boolean;
+    events?: boolean;
+  };
 }): SfvSpieldetailsPayload {
+  const skip = input.skippedSections ?? {};
   const starters = input.players ? mapSfvSpieldetailsPlayers(input.players) : [];
   const benchRows = input.bench ? mapSfvSpieldetailsBench(input.bench) : [];
-  const eventsAvailable = input.events !== null;
+  const playersFetched = !skip.players && (input.players !== null || input.playersError !== null);
+  const benchFetched = !skip.bench && (input.bench !== null || input.benchError !== null);
+  const eventsFetched = !skip.events && (input.events !== null || input.eventsError !== null);
+  const eventsAvailable = eventsFetched && input.events !== null;
   const goals = eventsAvailable ? mapSfvSpieldetailsGoals(input.events ?? []) : [];
   const cards = eventsAvailable ? mapSfvSpieldetailsCards(input.events ?? []) : [];
   const substitutions = eventsAvailable ? mapSfvSpieldetailsSubstitutions(input.events ?? []) : [];
@@ -170,36 +179,60 @@ export function buildSfvSpieldetailsPayload(input: {
   }
 
   const sectionStatus: SfvSpieldetailsPayload["sectionStatus"] = {
-    starters: input.playersError
+    starters: !playersFetched
       ? "unavailable"
-      : starters.length > 0
-        ? "available"
-        : input.players
-          ? "empty"
-          : "unavailable",
-    bench: input.benchError
+      : input.playersError
+        ? "unavailable"
+        : starters.length > 0
+          ? "available"
+          : input.players
+            ? "empty"
+            : "unavailable",
+    bench: !benchFetched
       ? "unavailable"
-      : benchRows.length > 0
-        ? "available"
-        : input.bench
-          ? "empty"
-          : "unavailable",
-    goals: input.eventsError ? "unavailable" : goals.length > 0 ? "available" : eventsAvailable ? "empty" : "unavailable",
-    cards: input.eventsError ? "unavailable" : cards.length > 0 ? "available" : eventsAvailable ? "empty" : "unavailable",
-    substitutions: input.eventsError
+      : input.benchError
+        ? "unavailable"
+        : benchRows.length > 0
+          ? "available"
+          : input.bench
+            ? "empty"
+            : "unavailable",
+    goals: !eventsFetched
       ? "unavailable"
-      : substitutions.length > 0
-        ? "available"
-        : eventsAvailable
-          ? "empty"
-          : "unavailable",
-    timeline: input.eventsError
+      : input.eventsError
+        ? "unavailable"
+        : goals.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
+    cards: !eventsFetched
       ? "unavailable"
-      : timeline.length > 0
-        ? "available"
-        : eventsAvailable
-          ? "empty"
-          : "unavailable",
+      : input.eventsError
+        ? "unavailable"
+        : cards.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
+    substitutions: !eventsFetched
+      ? "unavailable"
+      : input.eventsError
+        ? "unavailable"
+        : substitutions.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
+    timeline: !eventsFetched
+      ? "unavailable"
+      : input.eventsError
+        ? "unavailable"
+        : timeline.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
   };
 
   const hasData =
@@ -210,7 +243,12 @@ export function buildSfvSpieldetailsPayload(input: {
     substitutions.length > 0 ||
     timeline.length > 0;
   const allUpstreamFailed =
-    input.playersError !== null && input.benchError !== null && input.eventsError !== null;
+    playersFetched &&
+    benchFetched &&
+    eventsFetched &&
+    input.playersError !== null &&
+    input.benchError !== null &&
+    input.eventsError !== null;
 
   let loadState: SfvSpieldetailsPayload["loadState"];
   if (allUpstreamFailed && !hasData) {

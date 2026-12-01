@@ -12,13 +12,28 @@ import {
   loadSfvSpieldetailsForMatchWithDiagnostics,
   mapSfvSpieldetailsAccessErrorToHttpStatus,
   SfvSpieldetailsAccessError,
+  type SpieldetailsUpstreamSection,
 } from "@/lib/matchcenter/sfv-spieldetails-service";
 
 type Params = { params: Promise<{ matchId: string }> };
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: Params) {
+function parseSectionsParam(request: Request): SpieldetailsUpstreamSection[] | undefined {
+  const raw = new URL(request.url).searchParams.get("sections")?.trim();
+  if (!raw) return undefined;
+  const parts = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const allowed = new Set<SpieldetailsUpstreamSection>(["players", "bench", "events"]);
+  const sections = parts.filter((part): part is SpieldetailsUpstreamSection =>
+    allowed.has(part as SpieldetailsUpstreamSection),
+  );
+  return sections.length > 0 ? sections : undefined;
+}
+
+export async function GET(request: Request, { params }: Params) {
   const auth = await requireApiAnyPermission([PERMISSIONS.EVENTS_VIEW, PERMISSIONS.EVENTS_MANAGE]);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -45,9 +60,11 @@ export async function GET(_request: Request, { params }: Params) {
 
   const started = Date.now();
   try {
+    const sections = parseSectionsParam(request);
     const { payload, diagnostics } = await loadSfvSpieldetailsForMatchWithDiagnostics(
       tenantId,
       matchId,
+      sections ? { sections } : undefined,
     );
     const requestElapsedMs = Date.now() - started;
     const failingPhases = diagnostics.sections

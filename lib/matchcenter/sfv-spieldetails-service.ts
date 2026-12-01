@@ -227,20 +227,36 @@ export async function loadSfvSpieldetailsForMatch(
   return payload;
 }
 
+export type SpieldetailsUpstreamSection = "players" | "bench" | "events";
+
+const ALL_UPSTREAM_SECTIONS: SpieldetailsUpstreamSection[] = ["players", "bench", "events"];
+
 export async function loadSfvSpieldetailsForMatchWithDiagnostics(
   tenantId: string,
   matchId: string,
+  options?: { sections?: SpieldetailsUpstreamSection[] },
 ): Promise<LoadSfvSpieldetailsResult> {
   const serviceStarted = Date.now();
   const ctx = await resolveEligibleMatch(tenantId, matchId);
   const accessMs = Date.now() - serviceStarted;
 
+  const requested = options?.sections?.length
+    ? ALL_UPSTREAM_SECTIONS.filter((section) => options.sections!.includes(section))
+    : ALL_UPSTREAM_SECTIONS;
+
   const sfvFetchStarted = Date.now();
-  const [players, bench, events] = await Promise.all([
-    loadSection(() => fetchMatchDayPlayers(ctx.externalMatchId)),
-    loadSection(() => fetchMatchDayBench(ctx.externalMatchId)),
-    loadSection(() => fetchMatchDayEvents(ctx.externalMatchId)),
-  ]);
+  const players =
+    requested.includes("players")
+      ? await loadSection(() => fetchMatchDayPlayers(ctx.externalMatchId))
+      : { data: null as Awaited<ReturnType<typeof fetchMatchDayPlayers>> | null, error: null, elapsedMs: 0 };
+  const bench =
+    requested.includes("bench")
+      ? await loadSection(() => fetchMatchDayBench(ctx.externalMatchId))
+      : { data: null, error: null, elapsedMs: 0 };
+  const events =
+    requested.includes("events")
+      ? await loadSection(() => fetchMatchDayEvents(ctx.externalMatchId))
+      : { data: null, error: null, elapsedMs: 0 };
   const sfvParallelMs = Date.now() - sfvFetchStarted;
 
   const payload = buildSfvSpieldetailsPayload({
@@ -250,6 +266,11 @@ export async function loadSfvSpieldetailsForMatchWithDiagnostics(
     playersError: players.error,
     benchError: bench.error,
     eventsError: events.error,
+    skippedSections: {
+      players: !requested.includes("players"),
+      bench: !requested.includes("bench"),
+      events: !requested.includes("events"),
+    },
   });
 
   const primaryFailureCode = primaryFailureCodeFromSectionErrors(payload);
@@ -260,9 +281,9 @@ export async function loadSfvSpieldetailsForMatchWithDiagnostics(
     sfvParallelMs,
     handlerOverheadMs,
     sections: [
-      sectionDiagnostic("players", players),
-      sectionDiagnostic("bench", bench),
-      sectionDiagnostic("events", events),
+      ...(requested.includes("players") ? [sectionDiagnostic("players", players)] : []),
+      ...(requested.includes("bench") ? [sectionDiagnostic("bench", bench)] : []),
+      ...(requested.includes("events") ? [sectionDiagnostic("events", events)] : []),
     ],
     primaryFailureCode,
     operatorHint: operatorHintForSfvCode(primaryFailureCode),

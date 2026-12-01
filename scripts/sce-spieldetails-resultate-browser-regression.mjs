@@ -33,7 +33,7 @@ let lastApiStatus = null;
 
 function loadSpieldetailsMockPayloads() {
   const stdout = execSync(
-    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload, buildSfvSpieldetailsEmptyMockPayload, buildSfvSpieldetailsUnavailableMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload(), empty: buildSfvSpieldetailsEmptyMockPayload(), unavailable: buildSfvSpieldetailsUnavailableMockPayload() }));"`,
+    `npx tsx -e "import { buildSfvSpieldetailsFullMockPayload, buildSfvSpieldetailsPartialMockPayload, buildSfvSpieldetailsPartialEventsTimeoutMockPayload, buildSfvSpieldetailsEmptyMockPayload, buildSfvSpieldetailsUnavailableMockPayload } from './lib/matchcenter/__fixtures__/sfv-spieldetails-mock-payloads.ts'; console.log(JSON.stringify({ full: buildSfvSpieldetailsFullMockPayload(), partial: buildSfvSpieldetailsPartialMockPayload(), partialEventsTimeout: buildSfvSpieldetailsPartialEventsTimeoutMockPayload(), empty: buildSfvSpieldetailsEmptyMockPayload(), unavailable: buildSfvSpieldetailsUnavailableMockPayload() }));"`,
     { encoding: "utf8", cwd: process.cwd(), maxBuffer: 10 * 1024 * 1024 },
   );
   const line = stdout
@@ -164,13 +164,25 @@ async function ensureMatchcenterResultateTab(page, resultateMonthParam) {
   await page.getByTestId("matchcenter-kpi-resultate").waitFor({ state: "attached", timeout: 90_000 });
 }
 
-async function mockSpieldetailsApi(page, payload) {
-  await page.unroute("**/api/matchcenter/**/sfv-spieldetails").catch(() => {});
-  await page.route("**/api/matchcenter/**/sfv-spieldetails", async (route) => {
+async function mockSpieldetailsApi(page, payload, options = {}) {
+  await page.unroute("**/api/matchcenter/**/sfv-spieldetails**").catch(() => {});
+  await page.route("**/api/matchcenter/**/sfv-spieldetails**", async (route) => {
+    const url = route.request().url();
+    const eventsOnly = url.includes("sections=events");
+  const delayMs = eventsOnly ? (options.eventsRetryDelayMs ?? 0) : (options.fullLoadDelayMs ?? 0);
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    let responsePayload = payload;
+    if (eventsOnly && typeof options.eventsRetryPayload === "function") {
+      responsePayload = options.eventsRetryPayload();
+    } else if (eventsOnly && options.eventsRetryPayload) {
+      responsePayload = options.eventsRetryPayload;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ payload }),
+      body: JSON.stringify({ payload: responsePayload }),
     });
   });
 }
@@ -580,6 +592,40 @@ async function main() {
     });
     await returnFromSpieldetailsPage(page, "team");
 
+    let verlaufRetryTimingMs = null;
+    await mockSpieldetailsApi(page, mockPayloads.partialEventsTimeout);
+    await page.goto(`${BASE_URL}${fixture.spieldetailsPagePath}`, {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    const retryTabs = page.getByRole("tablist", { name: "Spieldetails Abschnitte" });
+    await retryTabs.getByRole("tab", { name: "Verlauf" }).click();
+    await page.waitForSelector('[data-sfv-events-failure="SFV_TIMEOUT"]', { timeout: 15_000 });
+    await mockSpieldetailsApi(page, mockPayloads.partialEventsTimeout, {
+      eventsRetryDelayMs: 400,
+      eventsRetryPayload: () => mockPayloads.full,
+    });
+    const retryClickAt = Date.now();
+    await page.getByRole("button", { name: "Erneut versuchen" }).click();
+    await page.waitForSelector('[data-testid="sfv-spieldetails-page-verlauf-retry-loading"]', {
+      timeout: 5_000,
+    });
+    await page.waitForSelector("text=Heim Torschütze", { timeout: 15_000 });
+    verlaufRetryTimingMs = Date.now() - retryClickAt;
+    const verlaufSelected = await retryTabs.getByRole("tab", { name: "Verlauf" }).getAttribute("aria-selected");
+    if (verlaufSelected !== "true") {
+      throw new Error("Verlauf tab was not preserved after events retry");
+    }
+    await retryTabs.getByRole("tab", { name: "Aufstellung" }).click();
+    await page.waitForSelector('[data-testid="sfv-spieldetails-page-aufstellung-home-desktop"]', {
+      timeout: 15_000,
+    });
+    await page.screenshot({
+      path: `${ARTIFACT_DIR}/spieldetails-verlauf-retry-preserved-lineup.png`,
+      fullPage: true,
+    });
+
     if (!CORE_REGRESSION) {
     await mockSpieldetailsApi(page, mockPayloads.partial);
     await page.goto(`${BASE_URL}${fixture.spieldetailsPagePath}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
@@ -587,7 +633,7 @@ async function main() {
     await page.waitForSelector("text=Einige SFV-Daten sind nicht verfügbar", { timeout: 15_000 });
     const partialMainTabs = page.getByRole("tablist", { name: "Spieldetails Abschnitte" });
     await partialMainTabs.getByRole("tab", { name: "Verlauf" }).click();
-    await page.waitForSelector("text=Spielverlauf ist bei SFV derzeit nicht verfügbar.", {
+    await page.waitForSelector('[data-sfv-events-failure="SFV_FORBIDDEN"]', {
       timeout: 15_000,
     });
     await partialMainTabs.getByRole("tab", { name: "Aufstellung" }).click();
@@ -691,6 +737,7 @@ async function main() {
         matchcenter: matchcenterLinkNav,
         team: teamLinkNav,
         directUrl: directNav,
+        verlaufRetryTimingMs,
       },
       comparisonBaselineSha: "b6ed01916eedbb88d64d24e95be2d38926391421",
       baseUrl: BASE_URL,

@@ -333,6 +333,35 @@ export function buildSfvSpieldetailsPartialMockPayload(): SfvSpieldetailsPayload
   });
 }
 
+/** Partial load: lineups OK, events timed out — drives Verlauf retry UI. */
+export function buildSfvSpieldetailsPartialEventsTimeoutMockPayload(): SfvSpieldetailsPayload {
+  const partial = buildSfvSpieldetailsPartialMockPayload();
+  const timeoutError = {
+    code: "SFV_TIMEOUT",
+    message: "SFV match events request timed out.",
+  };
+  const eventSections = ["goals", "cards", "substitutions", "timeline"] as const;
+  return {
+    ...partial,
+    goals: [],
+    cards: [],
+    substitutions: [],
+    timeline: [],
+    sectionErrors: [
+      ...partial.sectionErrors.filter((entry) => !eventSections.includes(entry.section)),
+      ...eventSections.map((section) => ({ section, ...timeoutError })),
+    ],
+    sectionStatus: {
+      ...partial.sectionStatus,
+      goals: "unavailable",
+      cards: "unavailable",
+      substitutions: "unavailable",
+      timeline: "unavailable",
+    },
+    loadState: "partial",
+  };
+}
+
 /** Successful SFV slices with zero rows — drives empty (not unavailable) section UI. */
 export function buildSfvSpieldetailsEmptyMockPayload(): SfvSpieldetailsPayload {
   return buildSfvSpieldetailsPayload({
