@@ -6,6 +6,10 @@ import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/page";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
+import {
+  SponsorContractsSection,
+  type SponsorContractRow,
+} from "@/components/admin/sponsoring/SponsorContractsSection";
 
 type CategoryOption = { id: string; name: string };
 
@@ -32,10 +36,16 @@ type OrganisationDetail = {
 type Props = {
   organisation: OrganisationDetail;
   categories: CategoryOption[];
+  contracts: SponsorContractRow[];
   canManage: boolean;
 };
 
-export function SponsorOrganisationWorkspace({ organisation, categories, canManage }: Props) {
+export function SponsorOrganisationWorkspace({
+  organisation,
+  categories,
+  contracts,
+  canManage,
+}: Props) {
   const router = useRouter();
   const [orgForm, setOrgForm] = useState({
     name: organisation.name,
@@ -258,6 +268,12 @@ export function SponsorOrganisationWorkspace({ organisation, categories, canMana
           </div>
         ) : null}
       </SectionCard>
+
+      <SponsorContractsSection
+        sponsorOrganisationId={organisation.id}
+        contracts={contracts}
+        canManage={canManage}
+      />
 
       <SceActionLink href="/dashboard/sponsoring" variant="secondary">
         Zurück zur Übersicht
