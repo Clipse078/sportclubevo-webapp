@@ -2,41 +2,57 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const requirePermission = vi.hoisted(() => vi.fn());
+const mocks = vi.hoisted(() => ({
+  requireSponsorRouteAccess: vi.fn(),
+  listSponsorOrganisationsForTenant: vi.fn(),
+}));
 
-vi.mock("@/lib/permissions/require-any-permission", () => ({
-  requireAnyPermission: requirePermission,
+vi.mock("@/lib/sponsoring/sponsor-route-access", () => ({
+  requireSponsorRouteAccess: mocks.requireSponsorRouteAccess,
+}));
+vi.mock("@/lib/sponsoring/sponsor-organisation-service", () => ({
+  listSponsorOrganisationsForTenant: mocks.listSponsorOrganisationsForTenant,
 }));
 
 import SponsoringPage from "../page";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  requirePermission.mockResolvedValue(undefined);
+  mocks.requireSponsorRouteAccess.mockResolvedValue({
+    userId: "user-1",
+    tenant: { id: "tenant-1", key: "fc-allschwil", name: "FC Allschwil" },
+    authorization: { canViewSponsorData: true, canSelectSponsorAudience: true, canManageSponsorData: true },
+  });
 });
 
-describe("Sponsoring future module landing page", () => {
-  it("shows the planned commercial lifecycle without functional controls", async () => {
+describe("Sponsoring organisations list page", () => {
+  it("renders empty state when no organisations exist", async () => {
+    mocks.listSponsorOrganisationsForTenant.mockResolvedValue([]);
     render(await SponsoringPage());
 
-    expect(requirePermission).toHaveBeenCalledWith([
-      PERMISSIONS.USERS_MANAGE,
-      PERMISSIONS.USERS_MANAGE_MEMBERSHIPS,
-    ]);
     expect(screen.getByRole("heading", { level: 1, name: "Sponsoring" })).toBeInTheDocument();
-    expect(screen.getByText(/Demo-Ansicht · Noch nicht funktional/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Sponsoren" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Verträge & Dokumente" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Kampagnen" })).toBeInTheDocument();
-    expect(screen.getByText("SponsorAsset")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByText("Noch keine Sponsoren")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ersten Sponsor anlegen" })).toHaveAttribute(
+      "href",
+      "/dashboard/sponsoring/new",
+    );
   });
 
-  it("checks authorization before rendering the future shell", async () => {
-    requirePermission.mockRejectedValue(new Error("Forbidden"));
-    await expect(SponsoringPage()).rejects.toThrow("Forbidden");
+  it("lists organisations with detail links", async () => {
+    mocks.listSponsorOrganisationsForTenant.mockResolvedValue([
+      {
+        id: "org-1",
+        name: "Müller AG",
+        status: "ACTIVE",
+        categoryId: null,
+        category: null,
+        _count: { contacts: 2 },
+        updatedAt: new Date(),
+      },
+    ]);
+    render(await SponsoringPage());
+
+    const link = screen.getByRole("link", { name: /Müller AG/i });
+    expect(link).toHaveAttribute("href", "/dashboard/sponsoring/org-1");
   });
 });
