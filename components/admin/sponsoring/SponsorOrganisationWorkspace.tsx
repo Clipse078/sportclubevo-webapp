@@ -1,0 +1,413 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { SceActionLink } from "@/components/sce/actions/SceActionLink";
+import { Button } from "@/components/ui/Button";
+import { SectionCard } from "@/components/ui/page";
+import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
+
+type CategoryOption = { id: string; name: string };
+
+type ContactRow = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  isActive: boolean;
+  isPrimary: boolean;
+};
+
+type OrganisationDetail = {
+  id: string;
+  name: string;
+  status: "ACTIVE" | "INACTIVE";
+  notes: string | null;
+  categoryId: string | null;
+  category: { id: string; name: string } | null;
+  contacts: ContactRow[];
+};
+
+type Props = {
+  organisation: OrganisationDetail;
+  categories: CategoryOption[];
+  canManage: boolean;
+};
+
+export function SponsorOrganisationWorkspace({ organisation, categories, canManage }: Props) {
+  const router = useRouter();
+  const [orgForm, setOrgForm] = useState({
+    name: organisation.name,
+    status: organisation.status,
+    categoryId: organisation.categoryId ?? "",
+    notes: organisation.notes ?? "",
+  });
+  const [orgError, setOrgError] = useState<string | null>(null);
+  const [orgSaving, setOrgSaving] = useState(false);
+
+  const [contactForm, setContactForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    isPrimary: false,
+  });
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [contactSaving, setContactSaving] = useState(false);
+
+  const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const [editContactForm, setEditContactForm] = useState<ContactRow | null>(null);
+
+  async function saveOrganisation() {
+    if (!canManage) return;
+    setOrgSaving(true);
+    setOrgError(null);
+    try {
+      const res = await fetch(`/api/sponsoring/organisations/${organisation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: orgForm.name,
+          status: orgForm.status,
+          categoryId: orgForm.categoryId ? orgForm.categoryId : null,
+          notes: orgForm.notes.trim() ? orgForm.notes : null,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setOrgError(data.error ?? "Speichern fehlgeschlagen.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setOrgSaving(false);
+    }
+  }
+
+  async function createContact() {
+    if (!canManage) return;
+    setContactSaving(true);
+    setContactError(null);
+    try {
+      const res = await fetch(`/api/sponsoring/organisations/${organisation.id}/contacts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: contactForm.firstName,
+          lastName: contactForm.lastName,
+          email: contactForm.email || null,
+          phone: contactForm.phone || null,
+          isPrimary: contactForm.isPrimary,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setContactError(data.error ?? "Kontakt konnte nicht erstellt werden.");
+        return;
+      }
+      setContactForm({ firstName: "", lastName: "", email: "", phone: "", isPrimary: false });
+      router.refresh();
+    } finally {
+      setContactSaving(false);
+    }
+  }
+
+  async function saveContactEdit() {
+    if (!canManage || !editingContactId || !editContactForm) return;
+    setContactSaving(true);
+    setContactError(null);
+    try {
+      const res = await fetch(
+        `/api/sponsoring/organisations/${organisation.id}/contacts/${editingContactId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            firstName: editContactForm.firstName,
+            lastName: editContactForm.lastName,
+            email: editContactForm.email,
+            phone: editContactForm.phone,
+            isPrimary: editContactForm.isPrimary,
+            isActive: editContactForm.isActive,
+          }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setContactError(data.error ?? "Kontakt konnte nicht gespeichert werden.");
+        return;
+      }
+      setEditingContactId(null);
+      setEditContactForm(null);
+      router.refresh();
+    } finally {
+      setContactSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <SectionCard title="Organisation" description="Stammdaten des Sponsors im aktiven Vereinskontext.">
+        <OrganisationFields
+          fields={orgForm}
+          categories={categories}
+          canManage={canManage}
+          onChange={setOrgForm}
+        />
+        {orgError ? <p className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
+        {canManage ? (
+          <div className="mt-4">
+            <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
+              {orgSaving ? "Speichern…" : "Speichern"}
+            </Button>
+          </div>
+        ) : null}
+      </SectionCard>
+
+      <SectionCard title="Kontakte" description="Kontaktpersonen für diese Sponsor-Organisation.">
+        {organisation.contacts.length === 0 ? (
+          <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
+        ) : (
+          <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+            {organisation.contacts.map((contact) => (
+              <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-[var(--foreground)]">
+                    {contact.firstName} {contact.lastName}
+                    {contact.isPrimary ? (
+                      <span className="ml-2">
+                        <AdminStatusPill tone="primary" label="Hauptkontakt" />
+                      </span>
+                    ) : null}
+                    {!contact.isActive ? (
+                      <span className="ml-2">
+                        <AdminStatusPill tone="muted" label="Inaktiv" />
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-xs text-[var(--text-2)]">
+                    {[contact.email, contact.phone].filter(Boolean).join(" · ") || "Keine Kontaktdaten"}
+                  </p>
+                </div>
+                {canManage ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setEditingContactId(contact.id);
+                      setEditContactForm({ ...contact });
+                    }}
+                  >
+                    Bearbeiten
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {canManage && editingContactId && editContactForm ? (
+          <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+            <h3 className="text-sm font-semibold text-[var(--foreground)]">Kontakt bearbeiten</h3>
+            <ContactFields value={editContactForm} onChange={setEditContactForm} />
+            <div className="mt-3 flex gap-2">
+              <Button type="button" size="sm" onClick={saveContactEdit} disabled={contactSaving}>
+                Speichern
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setEditingContactId(null);
+                  setEditContactForm(null);
+                }}
+              >
+                Abbrechen
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {canManage ? (
+          <div className="mt-6 rounded-xl border border-dashed border-[var(--border)] p-4">
+            <h3 className="text-sm font-semibold text-[var(--foreground)]">Neuer Kontakt</h3>
+            <ContactFields
+              value={{
+                ...contactForm,
+                isActive: true,
+                id: "",
+              }}
+              onChange={(next) =>
+                setContactForm({
+                  firstName: next.firstName,
+                  lastName: next.lastName,
+                  email: next.email ?? "",
+                  phone: next.phone ?? "",
+                  isPrimary: next.isPrimary,
+                })
+              }
+              showPrimaryToggle
+            />
+            {contactError ? <p className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
+            <Button type="button" className="mt-3" onClick={createContact} disabled={contactSaving}>
+              {contactSaving ? "Erstellen…" : "Kontakt hinzufügen"}
+            </Button>
+          </div>
+        ) : null}
+      </SectionCard>
+
+      <SceActionLink href="/dashboard/sponsoring" variant="secondary">
+        Zurück zur Übersicht
+      </SceActionLink>
+    </div>
+  );
+}
+
+function ContactFields({
+  value,
+  onChange,
+  showPrimaryToggle,
+}: {
+  value: ContactRow;
+  onChange: (value: ContactRow) => void;
+  showPrimaryToggle?: boolean;
+}) {
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Vorname
+        <input
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={value.firstName}
+          onChange={(e) => onChange({ ...value, firstName: e.target.value })}
+        />
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Nachname
+        <input
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={value.lastName}
+          onChange={(e) => onChange({ ...value, lastName: e.target.value })}
+        />
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        E-Mail
+        <input
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={value.email ?? ""}
+          onChange={(e) => onChange({ ...value, email: e.target.value || null })}
+        />
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Telefon
+        <input
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={value.phone ?? ""}
+          onChange={(e) => onChange({ ...value, phone: e.target.value || null })}
+        />
+      </label>
+      {showPrimaryToggle ? (
+        <label className="flex items-center gap-2 text-sm text-[var(--foreground)] sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={value.isPrimary}
+            onChange={(e) => onChange({ ...value, isPrimary: e.target.checked })}
+          />
+          Als Hauptkontakt markieren
+        </label>
+      ) : (
+        <>
+          <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
+            <input
+              type="checkbox"
+              checked={value.isPrimary}
+              onChange={(e) => onChange({ ...value, isPrimary: e.target.checked })}
+            />
+            Hauptkontakt
+          </label>
+          <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
+            <input
+              type="checkbox"
+              checked={value.isActive}
+              onChange={(e) => onChange({ ...value, isActive: e.target.checked })}
+            />
+            Aktiv
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
+
+function OrganisationFields({
+  fields,
+  categories,
+  canManage,
+  onChange,
+}: {
+  fields: {
+    name: string;
+    status: "ACTIVE" | "INACTIVE";
+    categoryId: string;
+    notes: string;
+  };
+  categories: CategoryOption[];
+  canManage: boolean;
+  onChange: (next: typeof fields) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+        Name
+        <input
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={fields.name}
+          disabled={!canManage}
+          onChange={(e) => onChange({ ...fields, name: e.target.value })}
+        />
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Status
+        <select
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={fields.status}
+          disabled={!canManage}
+          onChange={(e) =>
+            onChange({ ...fields, status: e.target.value as "ACTIVE" | "INACTIVE" })
+          }
+        >
+          <option value="ACTIVE">Aktiv</option>
+          <option value="INACTIVE">Inaktiv</option>
+        </select>
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Kategorie
+        <select
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={fields.categoryId}
+          disabled={!canManage}
+          onChange={(e) => onChange({ ...fields, categoryId: e.target.value })}
+        >
+          <option value="">Keine Kategorie</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+        Notizen
+        <textarea
+          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={fields.notes}
+          disabled={!canManage}
+          onChange={(e) => onChange({ ...fields, notes: e.target.value })}
+        />
+      </label>
+    </div>
+  );
+}

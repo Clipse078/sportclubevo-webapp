@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  getSponsorOrganisationDetail,
+  SponsorOrganisationValidationError,
+  updateSponsorOrganisation,
+} from "@/lib/sponsoring/sponsor-organisation-service";
+import {
+  requireSponsorApiManage,
+  requireSponsorApiView,
+} from "@/lib/sponsoring/sponsor-api-access";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function GET(_req: NextRequest, { params }: RouteContext) {
+  const access = await requireSponsorApiView();
+  if (!access.ok) {
+    return access.response;
+  }
+
+  const { id } = await params;
+  const organisation = await getSponsorOrganisationDetail(access.ctx.tenantId, id);
+  if (!organisation) {
+    return NextResponse.json({ error: "Sponsor nicht gefunden." }, { status: 404 });
+  }
+
+  return NextResponse.json({ organisation });
+}
+
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
+  const access = await requireSponsorApiManage();
+  if (!access.ok) {
+    return access.response;
+  }
+
+  const { id } = await params;
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const payload: {
+      tenantId: string;
+      organisationId: string;
+      name?: string;
+      status?: "ACTIVE" | "INACTIVE";
+      categoryId?: string | null;
+      notes?: string | null;
+    } = {
+      tenantId: access.ctx.tenantId,
+      organisationId: id,
+    };
+
+    if (body.name !== undefined) payload.name = String(body.name);
+    if (body.status === "ACTIVE" || body.status === "INACTIVE") {
+      payload.status = body.status;
+    }
+    if ("categoryId" in body) {
+      payload.categoryId =
+        body.categoryId === null || body.categoryId === undefined
+          ? null
+          : String(body.categoryId);
+    }
+    if ("notes" in body) {
+      payload.notes =
+        body.notes === null || body.notes === undefined ? null : String(body.notes);
+    }
+
+    const updated = await updateSponsorOrganisation(payload);
+    if (!updated) {
+      return NextResponse.json({ error: "Sponsor nicht gefunden." }, { status: 404 });
+    }
+
+    return NextResponse.json({ id: updated.id });
+  } catch (error) {
+    if (error instanceof SponsorOrganisationValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    throw error;
+  }
+}

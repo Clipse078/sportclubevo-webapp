@@ -14,6 +14,7 @@ import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-c
 export type SponsorAudienceAuthorization = {
   canViewSponsorData: boolean;
   canSelectSponsorAudience: boolean;
+  canManageSponsorData: boolean;
 };
 
 export async function resolveSponsorAudienceAuthorization(input: {
@@ -39,9 +40,13 @@ export async function resolveSponsorAudienceAuthorization(input: {
     has(PERMISSIONS.SPONSORING_VIEW) ||
     has(PERMISSIONS.SPONSORING_MANAGE);
 
+  const canManageSponsorData =
+    isSuperAdmin || isClubAdmin || has(PERMISSIONS.SPONSORING_MANAGE);
+
   return {
     canViewSponsorData,
     canSelectSponsorAudience: canViewSponsorData,
+    canManageSponsorData,
   };
 }
 

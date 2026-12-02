@@ -1,0 +1,66 @@
+import { notFound } from "next/navigation";
+import { PageShell } from "@/components/ui/page";
+import { ListPagePattern } from "@/components/ui/patterns";
+import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
+import {
+  getSponsorOrganisationDetail,
+  listActiveSponsorCategories,
+} from "@/lib/sponsoring/sponsor-organisation-service";
+import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
+
+export const dynamic = "force-dynamic";
+
+type PageProps = { params: Promise<{ id: string }> };
+
+export default async function SponsorOrganisationPage(props: PageProps) {
+  const access = await requireSponsorRouteAccess();
+  const { id } = await props.params;
+
+  const [organisation, categories] = await Promise.all([
+    getSponsorOrganisationDetail(access.tenant.id, id),
+    access.authorization.canManageSponsorData
+      ? listActiveSponsorCategories(access.tenant.id)
+      : Promise.resolve([]),
+  ]);
+
+  if (!organisation) {
+    notFound();
+  }
+
+  return (
+    <PageShell fullWidth>
+      <ListPagePattern
+        eyebrow="Sponsoring"
+        title={organisation.name}
+        description="Sponsor-Organisation mit Kontakten und Stammdaten."
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Sponsoring", href: "/dashboard/sponsoring" },
+          { label: organisation.name },
+        ]}
+      >
+        <SponsorOrganisationWorkspace
+          organisation={{
+            id: organisation.id,
+            name: organisation.name,
+            status: organisation.status,
+            notes: organisation.notes,
+            categoryId: organisation.categoryId,
+            category: organisation.category,
+            contacts: organisation.contacts.map((contact) => ({
+              id: contact.id,
+              firstName: contact.firstName,
+              lastName: contact.lastName,
+              email: contact.email,
+              phone: contact.phone,
+              isActive: contact.isActive,
+              isPrimary: contact.isPrimary,
+            })),
+          }}
+          categories={categories}
+          canManage={access.authorization.canManageSponsorData}
+        />
+      </ListPagePattern>
+    </PageShell>
+  );
+}
