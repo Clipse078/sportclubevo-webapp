@@ -20,6 +20,8 @@ type MentionContext = {
 
 type Props = {
   tenantSlug: string;
+  mentionTargetType?: import("@prisma/client").CommunicationTargetType;
+  mentionTargetId?: string;
   disabled?: boolean;
   submitLabel?: string;
   placeholder?: string;
@@ -47,6 +49,8 @@ function detectMentionContext(text: string, cursor: number): MentionContext | nu
 
 export function InternalCommentComposer({
   tenantSlug,
+  mentionTargetType,
+  mentionTargetId,
   disabled = false,
   submitLabel = "Kommentieren",
   placeholder = "Kommentar hinzufügen…",
@@ -80,8 +84,13 @@ export function InternalCommentComposer({
     async (query: string) => {
       setCandidatesLoading(true);
       try {
+        const params = new URLSearchParams({ q: query });
+        if (mentionTargetType && mentionTargetId) {
+          params.set("targetType", mentionTargetType);
+          params.set("targetId", mentionTargetId);
+        }
         const res = await fetch(
-          `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/mention-candidates?q=${encodeURIComponent(query)}`,
+          `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/mention-candidates?${params.toString()}`,
           { cache: "no-store" },
         );
         const payload = await res.json();
@@ -92,7 +101,7 @@ export function InternalCommentComposer({
         setCandidatesLoading(false);
       }
     },
-    [tenantSlug],
+    [mentionTargetId, mentionTargetType, tenantSlug],
   );
 
   useEffect(() => {

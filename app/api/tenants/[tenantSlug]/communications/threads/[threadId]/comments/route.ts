@@ -7,9 +7,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { requireApiTenantContextForSlug } from "@/lib/tenants/active-tenant";
+import { getCommunicationThreadByIdForTenant } from "@/lib/communication/thread-service";
+import { requireInternalCommentAccessForThread } from "@/lib/communication/internal-comment-api-access";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import { createInternalComment, listInternalComments } from "@/lib/communication/comment-service";
 import { enrichInternalComments } from "@/lib/communication/comment-enrichment";
@@ -41,10 +41,17 @@ export async function GET(_request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const access = await requireApiAnyPermission(
-    [PERMISSIONS.REGISTRATIONS_VIEW, PERMISSIONS.REGISTRATIONS_EDIT],
-    tenantResult.tenantId,
-  );
+  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId);
+  if (!thread) {
+    return NextResponse.json({ error: "Kommunikations-Thread nicht gefunden." }, { status: 404 });
+  }
+
+  const access = await requireInternalCommentAccessForThread({
+    tenantId: tenantResult.tenantId,
+    tenantKey: tenantResult.tenant.key,
+    targetType: thread.targetType,
+    mode: "view",
+  });
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
@@ -66,7 +73,17 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const access = await requireApiAnyPermission([PERMISSIONS.REGISTRATIONS_EDIT], tenantResult.tenantId);
+  const thread = await getCommunicationThreadByIdForTenant(tenantResult.tenantId, threadId);
+  if (!thread) {
+    return NextResponse.json({ error: "Kommunikations-Thread nicht gefunden." }, { status: 404 });
+  }
+
+  const access = await requireInternalCommentAccessForThread({
+    tenantId: tenantResult.tenantId,
+    tenantKey: tenantResult.tenant.key,
+    targetType: thread.targetType,
+    mode: "write",
+  });
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }

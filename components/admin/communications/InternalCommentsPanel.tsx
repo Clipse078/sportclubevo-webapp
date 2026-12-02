@@ -312,6 +312,8 @@ export function InternalCommentsPanel({
                     <div key={comment.id} className="border-b border-[var(--border)] py-4">
                       <InternalCommentComposer
                         tenantSlug={tenantSlug}
+                        mentionTargetType={targetType}
+                        mentionTargetId={targetId}
                         initialBody={comment.body ?? ""}
                         initialMentionedUserIds={comment.mentions.map((mention) => mention.mentionedUserId)}
                         submitLabel="Speichern"
@@ -350,6 +352,8 @@ export function InternalCommentsPanel({
             <div className="mt-4 border-t border-[var(--border)] pt-4">
               <InternalCommentComposer
                 tenantSlug={tenantSlug}
+                mentionTargetType={targetType}
+                mentionTargetId={targetId}
                 disabled={!threadId}
                 onSubmit={async (payload) => {
                   await mutateComment("POST", payload);
