@@ -1267,6 +1267,18 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "action": "DS2-07: align header/tabs tokens"
   },
   {
+    "route": "/dashboard/matchcenter/[matchId]/spieldetails",
+    "source": "app/(admin)/dashboard/matchcenter/[matchId]/spieldetails/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/dashboard/matchcenter/new",
     "source": "app/(admin)/dashboard/matchcenter/new/page.tsx",
     "pageArchitecture": "canonical",
@@ -1641,6 +1653,30 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/dashboard/seasons/planner",
     "source": "app/(admin)/dashboard/seasons/planner/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
+    "route": "/dashboard/sponsoring/[id]",
+    "source": "app/(admin)/dashboard/sponsoring/[id]/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
+    "route": "/dashboard/sponsoring/new",
+    "source": "app/(admin)/dashboard/sponsoring/new/page.tsx",
     "pageArchitecture": "canonical",
     "headerFinanceAligned": true,
     "tabsFinanceAligned": false,
