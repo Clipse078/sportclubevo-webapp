@@ -21,8 +21,16 @@ vi.mock("@/lib/integrations/sfv/client", () => ({
   fetchMatchDayEvents: (...args: unknown[]) => mockFetchEvents(...args),
 }));
 
+const mockResolveTeamSeason = vi.fn();
+
+vi.mock("@/lib/planning/resolve-team-season-id", () => ({
+  resolveTeamSeasonIdForTeamAndSeason: (...args: unknown[]) => mockResolveTeamSeason(...args),
+}));
+
+import { SfvError } from "@/lib/integrations/sfv/errors";
 import {
   loadSfvSpieldetailsForMatch,
+  loadSfvSpieldetailsForMatchWithDiagnostics,
   SfvSpieldetailsAccessError,
 } from "../sfv-spieldetails-service";
 
@@ -46,6 +54,7 @@ function completedEventFor(teamId: string) {
 describe("loadSfvSpieldetailsForMatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockResolveTeamSeason.mockResolvedValue("ts-1");
     mockFindSfvConfig.mockResolvedValue({
       enabled: true,
       spieldetailsTeamId: DESIGNATED,
@@ -106,6 +115,25 @@ describe("loadSfvSpieldetailsForMatch", () => {
     });
   });
 
+  it("resolves teamSeasonId from teamId and seasonId when Event.teamSeasonId is null", async () => {
+    mockFindFirstEvent.mockResolvedValue({
+      ...completedEventFor(DESIGNATED),
+      teamSeasonId: null,
+    });
+    mockResolveTeamSeason.mockResolvedValue("ts-resolved");
+
+    await loadSfvSpieldetailsForMatch(TENANT, MATCH);
+
+    expect(mockResolveTeamSeason).toHaveBeenCalledWith(TENANT, DESIGNATED, "season-1");
+    expect(mockFindTeamMapping).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: [{ teamSeasonId: "ts-resolved" }, { teamSeasonId: null }],
+        }),
+      }),
+    );
+  });
+
   it("denies when the match team lacks an active SFV team mapping", async () => {
     mockFindFirstEvent.mockResolvedValue(completedEventFor(DESIGNATED));
     mockFindTeamMapping.mockResolvedValue(null);
@@ -113,5 +141,18 @@ describe("loadSfvSpieldetailsForMatch", () => {
     await expect(loadSfvSpieldetailsForMatch(TENANT, MATCH)).rejects.toMatchObject({
       reason: "NO_SFV_TEAM_MAPPING",
     });
+  });
+
+  it("returns unavailable loadState when every SFV slice fails fast", async () => {
+    mockFindFirstEvent.mockResolvedValue(completedEventFor(DESIGNATED));
+    const tokenError = new SfvError("SFV_UNAUTHORIZED", "SFV token rejected.");
+    mockFetchPlayers.mockRejectedValue(tokenError);
+    mockFetchBench.mockRejectedValue(tokenError);
+    mockFetchEvents.mockRejectedValue(tokenError);
+
+    const { payload, diagnostics } = await loadSfvSpieldetailsForMatchWithDiagnostics(TENANT, MATCH);
+    expect(payload.loadState).toBe("unavailable");
+    expect(diagnostics.primaryFailureCode).toBe("SFV_UNAUTHORIZED");
+    expect(diagnostics.sections.every((s) => s.errorCode === "SFV_UNAUTHORIZED")).toBe(true);
   });
 });

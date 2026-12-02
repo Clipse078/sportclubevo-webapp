@@ -4,6 +4,10 @@ import type {
   SfvMatchDayPlayer,
 } from "@/lib/integrations/sfv/match-spieldetails-types";
 import {
+  groupSpieldetailsRosterForSide,
+  type SfvSpieldetailsRosterGroup,
+} from "./sfv-spieldetails-roster";
+import {
   buildSfvSpieldetailsTimeline,
   formatMatchEventMinute,
   isSubstitutionMatchEvent,
@@ -50,6 +54,8 @@ export type SfvSpieldetailsSubstitutionRow = {
   side: "HOME" | "AWAY";
 };
 
+export type { SfvSpieldetailsRosterGroup } from "./sfv-spieldetails-roster";
+
 export type SfvSpieldetailsPayload = {
   starters: SfvSpieldetailsPersonRow[];
   bench: SfvSpieldetailsPersonRow[];
@@ -57,13 +63,19 @@ export type SfvSpieldetailsPayload = {
   cards: SfvSpieldetailsCardRow[];
   substitutions: SfvSpieldetailsSubstitutionRow[];
   timeline: SfvSpieldetailsTimelineRow[];
+  rosterHome: SfvSpieldetailsRosterGroup[];
+  rosterAway: SfvSpieldetailsRosterGroup[];
   sectionStatus: Record<SfvSpieldetailsSectionKey, SfvSpieldetailsSectionStatus>;
   /**
    * Official Spielbericht — not present in OpenAPI MatchDetail; left null until verified.
    */
   officialReportText: null;
   officialReportUrl: null;
-  loadState: "complete" | "partial" | "empty";
+  /**
+   * `empty` — SFV responded successfully but returned no rows in any feed.
+   * `unavailable` — every upstream feed failed (token, config, timeout, etc.); UI may offer retry.
+   */
+  loadState: "complete" | "partial" | "empty" | "unavailable";
   sectionErrors: Array<{ section: SfvSpieldetailsSectionKey; code: string; message: string }>;
 };
 
@@ -135,10 +147,19 @@ export function buildSfvSpieldetailsPayload(input: {
   playersError: { code: string; message: string } | null;
   benchError: { code: string; message: string } | null;
   eventsError: { code: string; message: string } | null;
+  skippedSections?: {
+    players?: boolean;
+    bench?: boolean;
+    events?: boolean;
+  };
 }): SfvSpieldetailsPayload {
+  const skip = input.skippedSections ?? {};
   const starters = input.players ? mapSfvSpieldetailsPlayers(input.players) : [];
   const benchRows = input.bench ? mapSfvSpieldetailsBench(input.bench) : [];
-  const eventsAvailable = input.events !== null;
+  const playersFetched = !skip.players && (input.players !== null || input.playersError !== null);
+  const benchFetched = !skip.bench && (input.bench !== null || input.benchError !== null);
+  const eventsFetched = !skip.events && (input.events !== null || input.eventsError !== null);
+  const eventsAvailable = eventsFetched && input.events !== null;
   const goals = eventsAvailable ? mapSfvSpieldetailsGoals(input.events ?? []) : [];
   const cards = eventsAvailable ? mapSfvSpieldetailsCards(input.events ?? []) : [];
   const substitutions = eventsAvailable ? mapSfvSpieldetailsSubstitutions(input.events ?? []) : [];
@@ -158,36 +179,60 @@ export function buildSfvSpieldetailsPayload(input: {
   }
 
   const sectionStatus: SfvSpieldetailsPayload["sectionStatus"] = {
-    starters: input.playersError
+    starters: !playersFetched
       ? "unavailable"
-      : starters.length > 0
-        ? "available"
-        : input.players
-          ? "empty"
-          : "unavailable",
-    bench: input.benchError
+      : input.playersError
+        ? "unavailable"
+        : starters.length > 0
+          ? "available"
+          : input.players
+            ? "empty"
+            : "unavailable",
+    bench: !benchFetched
       ? "unavailable"
-      : benchRows.length > 0
-        ? "available"
-        : input.bench
-          ? "empty"
-          : "unavailable",
-    goals: input.eventsError ? "unavailable" : goals.length > 0 ? "available" : eventsAvailable ? "empty" : "unavailable",
-    cards: input.eventsError ? "unavailable" : cards.length > 0 ? "available" : eventsAvailable ? "empty" : "unavailable",
-    substitutions: input.eventsError
+      : input.benchError
+        ? "unavailable"
+        : benchRows.length > 0
+          ? "available"
+          : input.bench
+            ? "empty"
+            : "unavailable",
+    goals: !eventsFetched
       ? "unavailable"
-      : substitutions.length > 0
-        ? "available"
-        : eventsAvailable
-          ? "empty"
-          : "unavailable",
-    timeline: input.eventsError
+      : input.eventsError
+        ? "unavailable"
+        : goals.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
+    cards: !eventsFetched
       ? "unavailable"
-      : timeline.length > 0
-        ? "available"
-        : eventsAvailable
-          ? "empty"
-          : "unavailable",
+      : input.eventsError
+        ? "unavailable"
+        : cards.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
+    substitutions: !eventsFetched
+      ? "unavailable"
+      : input.eventsError
+        ? "unavailable"
+        : substitutions.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
+    timeline: !eventsFetched
+      ? "unavailable"
+      : input.eventsError
+        ? "unavailable"
+        : timeline.length > 0
+          ? "available"
+          : eventsAvailable
+            ? "empty"
+            : "unavailable",
   };
 
   const hasData =
@@ -197,7 +242,39 @@ export function buildSfvSpieldetailsPayload(input: {
     cards.length > 0 ||
     substitutions.length > 0 ||
     timeline.length > 0;
-  const loadState = sectionErrors.length > 0 ? (hasData ? "partial" : "empty") : hasData ? "complete" : "empty";
+  const allUpstreamFailed =
+    playersFetched &&
+    benchFetched &&
+    eventsFetched &&
+    input.playersError !== null &&
+    input.benchError !== null &&
+    input.eventsError !== null;
+
+  let loadState: SfvSpieldetailsPayload["loadState"];
+  if (allUpstreamFailed && !hasData) {
+    loadState = "unavailable";
+  } else if (sectionErrors.length > 0) {
+    loadState = "partial";
+  } else if (hasData) {
+    loadState = "complete";
+  } else {
+    loadState = "empty";
+  }
+
+  const rosterHome = groupSpieldetailsRosterForSide({
+    starters,
+    bench: benchRows,
+    rawPlayers: input.players,
+    rawBench: input.bench,
+    side: "HOME",
+  });
+  const rosterAway = groupSpieldetailsRosterForSide({
+    starters,
+    bench: benchRows,
+    rawPlayers: input.players,
+    rawBench: input.bench,
+    side: "AWAY",
+  });
 
   return {
     starters,
@@ -206,6 +283,8 @@ export function buildSfvSpieldetailsPayload(input: {
     cards,
     substitutions,
     timeline,
+    rosterHome,
+    rosterAway,
     sectionStatus,
     officialReportText: null,
     officialReportUrl: null,

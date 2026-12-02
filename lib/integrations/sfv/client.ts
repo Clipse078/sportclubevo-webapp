@@ -1561,6 +1561,23 @@ export async function fetchMatchDetail(matchId: number): Promise<MatchDetail> {
 
 type MatchDaySubresource = "players" | "events" | "bench";
 
+const SAFE_CORRELATION_HEADER_NAMES = [
+  "x-request-id",
+  "x-correlation-id",
+  "cf-ray",
+  "x-amzn-trace-id",
+] as const;
+
+function pickSafeCorrelationHeader(headers: Headers): string | undefined {
+  for (const name of SAFE_CORRELATION_HEADER_NAMES) {
+    const value = headers.get(name)?.trim();
+    if (value && value.length <= 128) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
 async function executeMatchDayJsonArrayRequest<T>(
   config: SfvConfig,
   token: string,
@@ -1584,11 +1601,30 @@ async function executeMatchDayJsonArrayRequest<T>(
       signal: controller.signal,
     });
 
+    const correlationId = pickSafeCorrelationHeader(response.headers);
+
     if (response.status === 401) {
       evictCachedToken();
       throw new SfvAuthError(
         "SFV_UNAUTHORIZED",
         `SFV match ${subresource} request rejected: 401 Unauthorized.`,
+        {
+          upstreamHttpStatus: 401,
+          upstreamSubresource: subresource,
+          upstreamCorrelationId: correlationId,
+        },
+      );
+    }
+
+    if (response.status === 403) {
+      throw new SfvAuthError(
+        "SFV_FORBIDDEN",
+        `SFV match ${subresource} request rejected: 403 Forbidden.`,
+        {
+          upstreamHttpStatus: 403,
+          upstreamSubresource: subresource,
+          upstreamCorrelationId: correlationId,
+        },
       );
     }
 
@@ -1603,6 +1639,11 @@ async function executeMatchDayJsonArrayRequest<T>(
       throw new SfvNetworkError(
         "SFV_UNAVAILABLE",
         `SFV match ${subresource} endpoint returned HTTP ${response.status}.`,
+        {
+          upstreamHttpStatus: response.status,
+          upstreamSubresource: subresource,
+          upstreamCorrelationId: correlationId,
+        },
       );
     }
 

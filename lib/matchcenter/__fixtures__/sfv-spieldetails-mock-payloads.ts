@@ -1,4 +1,7 @@
-import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import type {
+  SfvSpieldetailsPayload,
+  SfvSpieldetailsSectionKey,
+} from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import { buildSfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
 import type { SfvMatchDayEvent } from "@/lib/integrations/sfv/match-spieldetails-types";
 
@@ -6,6 +9,20 @@ import type { SfvMatchDayEvent } from "@/lib/integrations/sfv/match-spieldetails
  * Approved mock shapes for UI / browser tests — field names follow OpenAPI v26.6.15.2.
  * Goal/card classification uses eventTypeName heuristics only (not live-SFV verified).
  */
+/** Authoritative final score the full browser fixture uses (`scoreHome` / `scoreAway` = 2:1). */
+export const SFV_SPIELDETAILS_FULL_MOCK_FINAL_SCORE = { home: 2, away: 1 } as const;
+
+const SPIELDETAILS_EVENT_SECTION_KEYS = [
+  "goals",
+  "cards",
+  "substitutions",
+  "timeline",
+] as const satisfies readonly SfvSpieldetailsSectionKey[];
+
+const SPIELDETAILS_EVENT_SECTION_KEY_SET = new Set<SfvSpieldetailsSectionKey>(
+  SPIELDETAILS_EVENT_SECTION_KEYS,
+);
+
 export const SFV_SPIELDETAILS_MOCK_EVENTS_FULL: SfvMatchDayEvent[] = [
   {
     eventId: 1,
@@ -71,6 +88,27 @@ export const SFV_SPIELDETAILS_MOCK_EVENTS_FULL: SfvMatchDayEvent[] = [
     substitutePlayerJerseyNumber: 0,
   },
   {
+    eventId: 5,
+    exactEventTime: "",
+    isHomeTeam: true,
+    teamId: 1,
+    teamName: "Home",
+    eventTypeId: 5,
+    eventTypeName: "Tor",
+    eventSubTypeId: 0,
+    eventSubTypeName: null,
+    minute: 88,
+    seconds: 0,
+    additionalMinute: 0,
+    isPlayer: true,
+    personId: 5,
+    personName: "Heim Torschütze Zwei",
+    jerseyNumber: 7,
+    substitutePlayerId: 0,
+    substitutePlayerName: null,
+    substitutePlayerJerseyNumber: 0,
+  },
+  {
     eventId: 4,
     exactEventTime: "",
     isHomeTeam: true,
@@ -106,7 +144,7 @@ export function buildSfvSpieldetailsFullMockPayload(): SfvSpieldetailsPayload {
         playerId: 1,
         passportNumber: 1,
         jerseyNumber: 9,
-        name: "Stürmer",
+        name: "Spieler Mit Sehr Langem Nachnamen Für Mobile",
         secondName: null,
         firstname: "Heim",
         birthDate: null,
@@ -166,22 +204,175 @@ export function buildSfvSpieldetailsFullMockPayload(): SfvSpieldetailsPayload {
   });
 }
 
+/** Lineups for both sides; Spielverlauf feed blocked (Haute-Ajoie-style partial preview). */
 export function buildSfvSpieldetailsPartialMockPayload(): SfvSpieldetailsPayload {
   return buildSfvSpieldetailsPayload({
     players: [
       {
         isHomeTeam: true,
+        teamId: 88001,
+        teamName: "FC Haute-Ajoie",
+        clubNumber: 88001,
+        clubName: "HA",
+        personId: 1,
+        playerId: 1,
+        passportNumber: 1,
+        jerseyNumber: 10,
+        name: "Gast Heim",
+        secondName: null,
+        firstname: null,
+        birthDate: null,
+        positionId: 1,
+        positionName: "Mittelfeld",
+        assignmentRoleId: 1,
+        assignmentRoleName: null,
+        playFromMinute: 0,
+        playUntilMinute: 90,
+        totalPlayTime: 90,
+      },
+      {
+        isHomeTeam: false,
+        teamId: 88101,
+        teamName: "FC Allschwil",
+        clubNumber: 483,
+        clubName: "FCA",
+        personId: 2,
+        playerId: 2,
+        passportNumber: 2,
+        jerseyNumber: 34,
+        name: "Heitz",
+        secondName: null,
+        firstname: "Lino",
+        birthDate: null,
+        positionId: 1,
+        positionName: null,
+        assignmentRoleId: 2,
+        assignmentRoleName: "Captain",
+        playFromMinute: 46,
+        playUntilMinute: 90,
+        totalPlayTime: 44,
+      },
+      {
+        isHomeTeam: false,
+        teamId: 88101,
+        teamName: "FC Allschwil",
+        clubNumber: 483,
+        clubName: "FCA",
+        personId: 6,
+        playerId: 6,
+        passportNumber: 6,
+        jerseyNumber: 15,
+        name: "Ohne Rolle",
+        secondName: null,
+        firstname: "Fixture",
+        birthDate: null,
+        positionId: 1,
+        positionName: null,
+        assignmentRoleId: 1,
+        assignmentRoleName: null,
+        playFromMinute: 55,
+        playUntilMinute: 90,
+        totalPlayTime: 35,
+      },
+      {
+        isHomeTeam: false,
+        teamId: 88101,
+        teamName: "FC Allschwil",
+        clubNumber: 483,
+        clubName: "FCA",
+        personId: 3,
+        playerId: 3,
+        passportNumber: 3,
         jerseyNumber: 1,
-        firstname: "Nur",
-        name: "Startelf",
+        name: "Hildebrand",
+        secondName: null,
+        firstname: "Lorentz",
+        birthDate: null,
+        positionId: 1,
+        positionName: null,
+        assignmentRoleId: 1,
+        assignmentRoleName: null,
+        playFromMinute: 0,
+        playUntilMinute: 1,
+        totalPlayTime: 0,
       } as never,
+      {
+        isHomeTeam: true,
+        teamId: 88001,
+        teamName: "FC Haute-Ajoie",
+        clubNumber: 88001,
+        clubName: "HA",
+        personId: 4,
+        playerId: 4,
+        passportNumber: 4,
+        jerseyNumber: 22,
+        name: "Einwechsel",
+        secondName: null,
+        firstname: "Fixture",
+        birthDate: null,
+        positionId: 1,
+        positionName: "Sturm",
+        assignmentRoleId: 1,
+        assignmentRoleName: null,
+        playFromMinute: 60,
+        playUntilMinute: 90,
+        totalPlayTime: 30,
+      },
     ],
-    bench: null,
+    bench: [
+      {
+        isHomeTeam: false,
+        teamId: 88101,
+        teamName: "FC Allschwil",
+        clubNumber: 483,
+        eventTypeId: 1,
+        eventTypeName: "Personal",
+        eventSubTypeId: 0,
+        eventSubTypeName: null,
+        roleId: 1,
+        roleCategoryId: 1,
+        roleCategoryName: "Cheftrainer",
+        personId: 90,
+        personName: "Trainer Fixture",
+        birthDate: null,
+      },
+    ],
     events: null,
     playersError: null,
-    benchError: { code: "SFV_UNAVAILABLE", message: "Bench nicht verfügbar" },
-    eventsError: { code: "SFV_UNAVAILABLE", message: "Spieltelegramm nicht verfügbar" },
+    benchError: null,
+    eventsError: {
+      code: "SFV_FORBIDDEN",
+      message: "SFV match events request rejected: 403 Forbidden.",
+    },
   });
+}
+
+/** Partial load: lineups OK, events timed out — drives Verlauf retry UI. */
+export function buildSfvSpieldetailsPartialEventsTimeoutMockPayload(): SfvSpieldetailsPayload {
+  const partial = buildSfvSpieldetailsPartialMockPayload();
+  const timeoutError = {
+    code: "SFV_TIMEOUT",
+    message: "SFV match events request timed out.",
+  };
+  return {
+    ...partial,
+    goals: [],
+    cards: [],
+    substitutions: [],
+    timeline: [],
+    sectionErrors: [
+      ...partial.sectionErrors.filter((entry) => !SPIELDETAILS_EVENT_SECTION_KEY_SET.has(entry.section)),
+      ...SPIELDETAILS_EVENT_SECTION_KEYS.map((section) => ({ section, ...timeoutError })),
+    ],
+    sectionStatus: {
+      ...partial.sectionStatus,
+      goals: "unavailable",
+      cards: "unavailable",
+      substitutions: "unavailable",
+      timeline: "unavailable",
+    },
+    loadState: "partial",
+  };
 }
 
 /** Successful SFV slices with zero rows — drives empty (not unavailable) section UI. */
@@ -193,5 +384,20 @@ export function buildSfvSpieldetailsEmptyMockPayload(): SfvSpieldetailsPayload {
     playersError: null,
     benchError: null,
     eventsError: null,
+  });
+}
+
+/** All upstream feeds rejected — drives retryable unavailable UI (not `empty`). */
+export function buildSfvSpieldetailsUnavailableMockPayload(
+  code = "SFV_UNAUTHORIZED",
+): SfvSpieldetailsPayload {
+  const message = "SFV rejected the request.";
+  return buildSfvSpieldetailsPayload({
+    players: null,
+    bench: null,
+    events: null,
+    playersError: { code, message },
+    benchError: { code, message },
+    eventsError: { code, message },
   });
 }

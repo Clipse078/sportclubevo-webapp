@@ -24,18 +24,24 @@ export async function assertAuthenticatedWhiteEditionShell(page, opts = {}) {
     );
   }
 
-  const canvas = await shell.evaluate((el) => {
-    const style = getComputedStyle(el);
-    const bgImage = style.backgroundImage ?? "";
-    const bgColor = style.backgroundColor ?? "";
-  const main = el.querySelector(".sce-app-main-with-mobile-nav");
-    const mainBg = main ? getComputedStyle(main).backgroundColor : null;
-    return {
-      backgroundImage: bgImage,
-      backgroundColor: bgColor,
-      mainBackgroundColor: mainBg,
-    };
-  });
+  let canvas = null;
+  const pollDeadline = Date.now() + 30_000;
+  while (Date.now() < pollDeadline) {
+    canvas = await shell.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const bgImage = style.backgroundImage ?? "";
+      const bgColor = style.backgroundColor ?? "";
+      const main = el.querySelector(".sce-app-main-with-mobile-nav");
+      const mainBg = main ? getComputedStyle(main).backgroundColor : null;
+      return {
+        backgroundImage: bgImage,
+        backgroundColor: bgColor,
+        mainBackgroundColor: mainBg,
+      };
+    });
+    if (WHITE_RGB.has(canvas.backgroundColor)) break;
+    await page.waitForTimeout(250);
+  }
 
   if (canvas.backgroundImage && canvas.backgroundImage !== "none") {
     throw new Error(

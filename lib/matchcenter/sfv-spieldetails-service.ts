@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { resolveTeamSeasonIdForTeamAndSeason } from "@/lib/planning/resolve-team-season-id";
 import {
   fetchMatchDayBench,
   fetchMatchDayEvents,
@@ -11,6 +12,11 @@ import {
   buildSfvSpieldetailsPayload,
   type SfvSpieldetailsPayload,
 } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import {
+  operatorHintForSfvCode,
+  primaryFailureCodeFromSectionErrors,
+  type SfvSpieldetailsFetchDiagnostics,
+} from "@/lib/matchcenter/sfv-spieldetails-fetch-diagnostics";
 
 export type SfvSpieldetailsAccessDeniedReason =
   | "NOT_FOUND"
@@ -37,7 +43,7 @@ type EligibleMatchContext = {
   externalMatchId: number;
 };
 
-async function resolveEligibleMatch(
+export async function resolveEligibleMatch(
   tenantId: string,
   matchId: string,
 ): Promise<EligibleMatchContext> {
@@ -118,14 +124,18 @@ async function resolveEligibleMatch(
     );
   }
 
+  const resolvedTeamSeasonId =
+    event.teamSeasonId?.trim() ||
+    (await resolveTeamSeasonIdForTeamAndSeason(tenantId, event.teamId, event.seasonId));
+
   const teamMapping = await prisma.teamExternalMapping.findFirst({
     where: {
       tenantId,
       teamId: event.teamId,
       provider: SFV_PROVIDER,
       providerIsActive: true,
-      OR: event.teamSeasonId
-        ? [{ teamSeasonId: event.teamSeasonId }, { teamSeasonId: null }]
+      OR: resolvedTeamSeasonId
+        ? [{ teamSeasonId: resolvedTeamSeasonId }, { teamSeasonId: null }]
         : [{ teamSeasonId: null }],
     },
     select: { id: true },
@@ -145,38 +155,160 @@ async function resolveEligibleMatch(
   };
 }
 
+const SFV_SPIELDETAILS_SECTION_DEADLINE_MS = 12_000;
+
+type SpieldetailsSectionLoadError = {
+  code: string;
+  message: string;
+  upstreamHttpStatus: number | null;
+  upstreamSubresource: string | null;
+  upstreamCorrelationId: string | null;
+};
+
 async function loadSection<T>(
   loader: () => Promise<T[]>,
-): Promise<{ data: T[] | null; error: { code: string; message: string } | null }> {
+): Promise<{
+  data: T[] | null;
+  error: SpieldetailsSectionLoadError | null;
+  elapsedMs: number;
+}> {
+  const started = Date.now();
   try {
-    const data = await loader();
-    return { data, error: null };
+    const data = await Promise.race([
+      loader(),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => {
+          reject(new SfvError("SFV_TIMEOUT", "SFV request timed out."));
+        }, SFV_SPIELDETAILS_SECTION_DEADLINE_MS);
+      }),
+    ]);
+    return { data, error: null, elapsedMs: Date.now() - started };
   } catch (error) {
-    const safe = error instanceof SfvError ? toSafePublicError(error) : toSafePublicError(error);
-    return { data: null, error: { code: safe.code, message: safe.message } };
+    const safe = toSafePublicError(error);
+    const upstream = error instanceof SfvError ? error.upstream : undefined;
+    return {
+      data: null,
+      error: {
+        code: safe.code,
+        message: safe.message,
+        upstreamHttpStatus: upstream?.upstreamHttpStatus ?? null,
+        upstreamSubresource: upstream?.upstreamSubresource ?? null,
+        upstreamCorrelationId: upstream?.upstreamCorrelationId ?? null,
+      },
+      elapsedMs: Date.now() - started,
+    };
   }
 }
+
+function sectionDiagnostic(
+  section: "players" | "bench" | "events",
+  loaded: { elapsedMs: number; error: SpieldetailsSectionLoadError | null },
+): SfvSpieldetailsFetchDiagnostics["sections"][number] {
+  return {
+    section,
+    elapsedMs: loaded.elapsedMs,
+    errorCode: loaded.error?.code ?? null,
+    upstreamHttpStatus: loaded.error?.upstreamHttpStatus ?? null,
+    upstreamSubresource: loaded.error?.upstreamSubresource ?? null,
+    upstreamCorrelationId: loaded.error?.upstreamCorrelationId ?? null,
+  };
+}
+
+export type LoadSfvSpieldetailsResult = {
+  payload: SfvSpieldetailsPayload;
+  diagnostics: SfvSpieldetailsFetchDiagnostics;
+};
 
 export async function loadSfvSpieldetailsForMatch(
   tenantId: string,
   matchId: string,
 ): Promise<SfvSpieldetailsPayload> {
+  const { payload } = await loadSfvSpieldetailsForMatchWithDiagnostics(tenantId, matchId);
+  return payload;
+}
+
+export type SpieldetailsUpstreamSection = "players" | "bench" | "events";
+
+const ALL_UPSTREAM_SECTIONS: SpieldetailsUpstreamSection[] = ["players", "bench", "events"];
+
+export async function loadSfvSpieldetailsForMatchWithDiagnostics(
+  tenantId: string,
+  matchId: string,
+  options?: { sections?: SpieldetailsUpstreamSection[] },
+): Promise<LoadSfvSpieldetailsResult> {
+  const serviceStarted = Date.now();
   const ctx = await resolveEligibleMatch(tenantId, matchId);
+  const accessMs = Date.now() - serviceStarted;
 
-  const [players, bench, events] = await Promise.all([
-    loadSection(() => fetchMatchDayPlayers(ctx.externalMatchId)),
-    loadSection(() => fetchMatchDayBench(ctx.externalMatchId)),
-    loadSection(() => fetchMatchDayEvents(ctx.externalMatchId)),
-  ]);
+  const requested = options?.sections?.length
+    ? ALL_UPSTREAM_SECTIONS.filter((section) => options.sections!.includes(section))
+    : ALL_UPSTREAM_SECTIONS;
 
-  return buildSfvSpieldetailsPayload({
+  const sfvFetchStarted = Date.now();
+  const players =
+    requested.includes("players")
+      ? await loadSection(() => fetchMatchDayPlayers(ctx.externalMatchId))
+      : { data: null as Awaited<ReturnType<typeof fetchMatchDayPlayers>> | null, error: null, elapsedMs: 0 };
+  const bench =
+    requested.includes("bench")
+      ? await loadSection(() => fetchMatchDayBench(ctx.externalMatchId))
+      : { data: null, error: null, elapsedMs: 0 };
+  const events =
+    requested.includes("events")
+      ? await loadSection(() => fetchMatchDayEvents(ctx.externalMatchId))
+      : { data: null, error: null, elapsedMs: 0 };
+  const sfvParallelMs = Date.now() - sfvFetchStarted;
+
+  const payload = buildSfvSpieldetailsPayload({
     players: players.data,
     bench: bench.data,
     events: events.data,
     playersError: players.error,
     benchError: bench.error,
     eventsError: events.error,
+    skippedSections: {
+      players: !requested.includes("players"),
+      bench: !requested.includes("bench"),
+      events: !requested.includes("events"),
+    },
   });
+
+  const primaryFailureCode = primaryFailureCodeFromSectionErrors(payload);
+  const serviceElapsedMs = Date.now() - serviceStarted;
+  const handlerOverheadMs = Math.max(0, serviceElapsedMs - accessMs - sfvParallelMs);
+  const diagnostics = {
+    accessMs,
+    sfvParallelMs,
+    handlerOverheadMs,
+    sections: [
+      ...(requested.includes("players") ? [sectionDiagnostic("players", players)] : []),
+      ...(requested.includes("bench") ? [sectionDiagnostic("bench", bench)] : []),
+      ...(requested.includes("events") ? [sectionDiagnostic("events", events)] : []),
+    ],
+    primaryFailureCode,
+    operatorHint: operatorHintForSfvCode(primaryFailureCode),
+  };
+
+  console.info("[sfv-spieldetails-timing]", {
+    matchId,
+    tenantId,
+    serviceElapsedMs,
+    accessMs,
+    sfvParallelMs,
+    handlerOverheadMs,
+    primaryFailureCode,
+    sectionCodes: diagnostics.sections.map((s) => s.errorCode),
+    upstreamHttpStatusBySection: Object.fromEntries(
+      diagnostics.sections.map((section) => [section.section, section.upstreamHttpStatus]),
+    ),
+    upstreamCorrelationBySection: Object.fromEntries(
+      diagnostics.sections
+        .filter((section) => section.upstreamCorrelationId)
+        .map((section) => [section.section, section.upstreamCorrelationId]),
+    ),
+  });
+
+  return { payload, diagnostics };
 }
 
 export function mapSfvSpieldetailsAccessErrorToHttpStatus(

@@ -7,8 +7,8 @@ import { buildMatchWochenplanerHref } from "@/lib/matchcenter/wochenplaner-deep-
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/SceProgrammeActivityCardShell";
 import SpieleMatchRowContextMenu from "./SpieleMatchRowContextMenu";
-import SfvSpieldetailsDisclosure from "./SfvSpieldetailsDisclosure";
-import { isSfvSpieldetailsUiCandidate } from "@/lib/matchcenter/sfv-spieldetails-presentation";
+import ResultateDetailsAction from "./ResultateDetailsAction";
+import { resolveMatchcenterResultateDetailsNavigation } from "@/lib/matchcenter/resultate-details-navigation";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
@@ -20,6 +20,7 @@ type Props = {
   tenantClubName?: string | null;
   canManage: boolean;
   spieldetailsTeamId: string | null;
+  resultateMonthParam: string;
 };
 
 export default function SpieleManagementResultRow({
@@ -30,6 +31,7 @@ export default function SpieleManagementResultRow({
   tenantClubName = null,
   canManage,
   spieldetailsTeamId,
+  resultateMonthParam,
 }: Props) {
   const detailHref = `/dashboard/matchcenter/${match.id}`;
   const assessment = assessMatchOperationalState(match);
@@ -46,13 +48,11 @@ export default function SpieleManagementResultRow({
     teamId: match.teamId,
     timezone,
   });
-  const showSpieldetails = isSfvSpieldetailsUiCandidate(match, spieldetailsTeamId);
-  const ownSide =
-    match.homeAway?.trim().toUpperCase() === "AWAY"
-      ? "AWAY"
-      : match.homeAway?.trim().toUpperCase() === "HOME"
-        ? "HOME"
-        : null;
+  const resultateNavigation = resolveMatchcenterResultateDetailsNavigation(
+    match,
+    spieldetailsTeamId,
+    { kind: "matchcenter-resultate", month: resultateMonthParam },
+  );
 
   return (
     <SceProgrammeActivityCardShell
@@ -67,7 +67,7 @@ export default function SpieleManagementResultRow({
             model={scePresentation}
             density="STANDARD"
             fmtCfg={fmtCfg}
-            linkToDetail
+            linkToDetail={false}
             surface="list-row"
             listRowPresentation="programme-fixture"
             scopeTeamId={match.teamId}
@@ -79,18 +79,20 @@ export default function SpieleManagementResultRow({
           <SpieleMatchRowContextMenu
             matchId={match.id}
             detailHref={detailHref}
+            resultDetailsHref={resultateNavigation?.href ?? detailHref}
             wochenplanerHref={wochenplanerHref}
             canManage={canManage}
-            showResultAction
+            showResultAction={Boolean(resultateNavigation)}
+            resultActionLabel={resultateNavigation?.label}
           />
         </div>
       </div>
-      <SfvSpieldetailsDisclosure
-        matchId={match.id}
-        enabled={showSpieldetails}
-        ownSide={ownSide}
-        testId={`matchcenter-result-spieldetails-${match.id}`}
-      />
+      {resultateNavigation ? (
+        <ResultateDetailsAction
+          navigation={resultateNavigation}
+          testId={`matchcenter-result-spieldetails-link-${match.id}`}
+        />
+      ) : null}
     </SceProgrammeActivityCardShell>
   );
 }

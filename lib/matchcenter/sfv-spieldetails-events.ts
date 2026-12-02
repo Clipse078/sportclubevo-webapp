@@ -25,14 +25,17 @@ export type SfvSpieldetailsTimelineRow = {
   kind: SfvSpieldetailsMatchEventKind;
   primaryText: string;
   secondaryText: string | null;
+  /** Running score after a goal when derivable from a complete goal sequence in the feed. */
+  scoreAfterLabel: string | null;
 };
 
 export function formatMatchEventMinute(event: SfvMatchDayEvent): string {
-  const base = event.minute > 0 ? `${event.minute}'` : "0'";
-  if (event.additionalMinute > 0) {
-    return `${base}+${event.additionalMinute}`;
+  const minute = Math.max(0, event.minute ?? 0);
+  const additional = Math.max(0, event.additionalMinute ?? 0);
+  if (additional > 0) {
+    return `${minute}+${additional}′`;
   }
-  return base;
+  return minute > 0 ? `${minute}′` : "0′";
 }
 
 export function matchEventSortKey(event: SfvMatchDayEvent): number {
@@ -114,6 +117,51 @@ export function mapSfvSpieldetailsCards(events: SfvMatchDayEvent[]): SfvSpieldet
     });
 }
 
+export function countGoalsInFeed(goals: SfvSpieldetailsGoalRow[]): { home: number; away: number } {
+  return {
+    home: goals.filter((goal) => goal.side === "HOME").length,
+    away: goals.filter((goal) => goal.side === "AWAY").length,
+  };
+}
+
+/** Running scores only when the classified goal feed matches the authoritative final result. */
+export function isGoalFeedCompleteForFinalScore(
+  goals: SfvSpieldetailsGoalRow[],
+  finalHome: number | null,
+  finalAway: number | null,
+): boolean {
+  if (finalHome == null || finalAway == null) return false;
+  const counted = countGoalsInFeed(goals);
+  return counted.home === finalHome && counted.away === finalAway;
+}
+
+function attachRunningScoresToGoalTimeline(
+  rows: SfvSpieldetailsTimelineRow[],
+): SfvSpieldetailsTimelineRow[] {
+  let homeGoals = 0;
+  let awayGoals = 0;
+  return rows.map((row) => {
+    if (row.kind !== "goal") {
+      return { ...row, scoreAfterLabel: null };
+    }
+    if (row.side === "HOME") homeGoals += 1;
+    else awayGoals += 1;
+    return { ...row, scoreAfterLabel: `${homeGoals}:${awayGoals}` };
+  });
+}
+
+export function withVerifiedRunningScores(
+  timeline: SfvSpieldetailsTimelineRow[],
+  goals: SfvSpieldetailsGoalRow[],
+  finalHome: number | null,
+  finalAway: number | null,
+): SfvSpieldetailsTimelineRow[] {
+  if (!isGoalFeedCompleteForFinalScore(goals, finalHome, finalAway)) {
+    return timeline.map((row) => ({ ...row, scoreAfterLabel: null }));
+  }
+  return attachRunningScoresToGoalTimeline(timeline);
+}
+
 export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpieldetailsTimelineRow[] {
   const rows: SfvSpieldetailsTimelineRow[] = events.map((event) => {
     const kind = classifyMatchDayEvent(event);
@@ -121,13 +169,16 @@ export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpi
     const side: "HOME" | "AWAY" = event.isHomeTeam ? "HOME" : "AWAY";
 
     if (kind === "substitution") {
+      const playerOff = event.personName?.trim() || "Unbekannt";
+      const playerOn = event.substitutePlayerName?.trim() || "Unbekannt";
       return {
         sortKey: matchEventSortKey(event),
         minuteLabel,
         side,
         kind,
-        primaryText: `${event.personName?.trim() || "Unbekannt"} → ${event.substitutePlayerName?.trim() || "Unbekannt"}`,
+        primaryText: `${playerOn} (Rein) · ${playerOff} (Raus)`,
         secondaryText: "Wechsel",
+        scoreAfterLabel: null,
       };
     }
 
@@ -139,6 +190,7 @@ export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpi
         kind,
         primaryText: event.personName?.trim() || "Unbekannt",
         secondaryText: event.eventSubTypeName?.trim() || event.eventTypeName?.trim() || "Tor",
+        scoreAfterLabel: null,
       };
     }
 
@@ -152,6 +204,7 @@ export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpi
         kind,
         primaryText: event.personName?.trim() || "Unbekannt",
         secondaryText: cardLabel,
+        scoreAfterLabel: null,
       };
     }
 
@@ -165,8 +218,10 @@ export function buildSfvSpieldetailsTimeline(events: SfvMatchDayEvent[]): SfvSpi
       kind: "other",
       primaryText: event.personName?.trim() || label,
       secondaryText: event.personName?.trim() ? label : null,
+      scoreAfterLabel: null,
     };
   });
 
-  return rows.sort((a, b) => a.sortKey - b.sortKey || a.primaryText.localeCompare(b.primaryText));
+  const sorted = rows.sort((a, b) => a.sortKey - b.sortKey || a.primaryText.localeCompare(b.primaryText));
+  return sorted.map((row) => ({ ...row, scoreAfterLabel: null }));
 }
