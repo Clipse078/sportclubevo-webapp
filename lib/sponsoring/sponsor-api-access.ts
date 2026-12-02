@@ -1,3 +1,4 @@
+import type { Session } from "next-auth";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
@@ -6,7 +7,7 @@ import {
   type SponsorAudienceAuthorization,
 } from "@/lib/sponsoring/sponsor-authorization";
 
-type SponsorApiSession = NonNullable<Awaited<ReturnType<typeof auth>>>;
+type SponsorApiSession = Session;
 
 export type SponsorApiViewContext = {
   session: SponsorApiSession;

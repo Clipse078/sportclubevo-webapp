@@ -177,7 +177,7 @@ export function SponsorOrganisationWorkspace({ organisation, categories, canMana
                     {contact.firstName} {contact.lastName}
                     {contact.isPrimary ? (
                       <span className="ml-2">
-                        <AdminStatusPill tone="primary" label="Hauptkontakt" />
+                        <AdminStatusPill tone="default" label="Hauptkontakt" />
                       </span>
                     ) : null}
                     {!contact.isActive ? (
