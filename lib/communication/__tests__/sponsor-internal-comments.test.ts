@@ -3,8 +3,6 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NotificationType } from "@prisma/client";
-
 const mocks = vi.hoisted(() => ({
   registrationFindFirst: vi.fn(),
   sponsorOrganisationFindFirst: vi.fn(),
@@ -221,7 +219,7 @@ describe("sponsor internal comments", () => {
 
   it("defaults INTERNAL_COMMENT_MENTION preferences are in-app only", async () => {
     const { getDefaultNotificationPreferences } = await import("@/lib/notifications/defaults");
-    expect(getDefaultNotificationPreferences()[NotificationType.INTERNAL_COMMENT_MENTION]).toEqual({
+    expect(getDefaultNotificationPreferences().INTERNAL_COMMENT_MENTION).toEqual({
       inAppEnabled: true,
       emailEnabled: false,
       pushEnabled: false,
