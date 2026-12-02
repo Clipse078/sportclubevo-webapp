@@ -13,8 +13,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { CommunicationTargetType } from "@prisma/client";
 import { auth } from "@/auth";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { requireApiTenantContextForSlug } from "@/lib/tenants/active-tenant";
 import { CommunicationServiceError } from "@/lib/communication/errors";
 import {
@@ -22,6 +20,7 @@ import {
   getOrCreateCommunicationThreadForTarget,
 } from "@/lib/communication/thread-service";
 import { toPublicCommunicationThread } from "@/lib/communication/public-thread";
+import { requireInternalCommentAccessForTarget } from "@/lib/communication/internal-comment-api-access";
 
 type Context = { params: Promise<{ tenantSlug: string }> };
 
@@ -55,20 +54,22 @@ export async function GET(request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const access = await requireApiAnyPermission(
-    [PERMISSIONS.REGISTRATIONS_VIEW, PERMISSIONS.REGISTRATIONS_EDIT],
-    tenantResult.tenantId,
-  );
-  if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
-  }
-
   const { searchParams } = new URL(request.url);
   const targetType = parseTargetType(searchParams.get("targetType"));
   const targetId = searchParams.get("targetId");
 
   if (!targetType || !targetId) {
     return NextResponse.json({ error: "targetType und targetId sind erforderlich." }, { status: 400 });
+  }
+
+  const access = await requireInternalCommentAccessForTarget({
+    tenantId: tenantResult.tenantId,
+    tenantKey: tenantResult.tenant.key,
+    targetType,
+    mode: "view",
+  });
+  if (!access.ok) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   try {
@@ -91,11 +92,6 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ error: tenantResult.error }, { status: tenantResult.status });
   }
 
-  const access = await requireApiAnyPermission([PERMISSIONS.REGISTRATIONS_EDIT], tenantResult.tenantId);
-  if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
-  }
-
   const session = await auth();
   const actorUserId = session?.user?.effectiveUserId ?? session?.user?.id ?? null;
 
@@ -107,6 +103,16 @@ export async function POST(request: NextRequest, context: Context) {
 
     if (!body.targetType || !body.targetId) {
       return NextResponse.json({ error: "targetType und targetId sind erforderlich." }, { status: 400 });
+    }
+
+    const access = await requireInternalCommentAccessForTarget({
+      tenantId: tenantResult.tenantId,
+      tenantKey: tenantResult.tenant.key,
+      targetType: body.targetType,
+      mode: "write",
+    });
+    if (!access.ok) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
     const thread = await getOrCreateCommunicationThreadForTarget(

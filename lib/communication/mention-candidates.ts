@@ -13,6 +13,8 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireTenant } from "@/lib/tenants/require-tenant";
 import { filterCoordinatorsBySearch } from "@/lib/registrations/coordinator-search";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
+import type { CommunicationTargetType } from "@prisma/client";
+import { listSponsorInternalCommentMentionCandidates } from "@/lib/communication/sponsor-internal-comment-mentions";
 
 const MENTION_PERMISSION_KEYS = [
   PERMISSIONS.REGISTRATIONS_VIEW,
@@ -57,8 +59,13 @@ function toMentionCandidateDisplay(user: {
 export async function listMentionCandidatesForTenant(
   tenantSlug: string,
   query = "",
+  options?: { targetType?: CommunicationTargetType; targetId?: string },
 ): Promise<AssignableUser[]> {
   const tenant = await requireTenant(tenantSlug);
+
+  if (options?.targetType === "SPONSOR_ORGANISATION") {
+    return listSponsorInternalCommentMentionCandidates(tenant.id, tenant.key, query);
+  }
 
   const memberships = await prisma.tenantMembership.findMany({
     where: {
