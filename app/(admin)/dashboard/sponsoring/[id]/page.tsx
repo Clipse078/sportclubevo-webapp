@@ -6,6 +6,7 @@ import {
   getSponsorOrganisationDetail,
   listActiveSponsorCategories,
 } from "@/lib/sponsoring/sponsor-organisation-service";
+import { listSponsorContractsForOrganisation } from "@/lib/sponsoring/sponsor-contract-service";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
 
 export const dynamic = "force-dynamic";
@@ -16,14 +17,15 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   const access = await requireSponsorRouteAccess();
   const { id } = await props.params;
 
-  const [organisation, categories] = await Promise.all([
+  const [organisation, categories, contracts] = await Promise.all([
     getSponsorOrganisationDetail(access.tenant.id, id),
     access.authorization.canManageSponsorData
       ? listActiveSponsorCategories(access.tenant.id)
       : Promise.resolve([]),
+    listSponsorContractsForOrganisation(access.tenant.id, id),
   ]);
 
-  if (!organisation) {
+  if (!organisation || contracts === null) {
     notFound();
   }
 
@@ -40,6 +42,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         ]}
       >
         <SponsorOrganisationWorkspace
+          contracts={contracts}
           organisation={{
             id: organisation.id,
             name: organisation.name,
