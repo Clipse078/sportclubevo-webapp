@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import { getSession, signIn } from "next-auth/react";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 const POST_LOGIN_STALL_MS = 20_000;
 
 const CANONICAL_LOGO_SRC = "/images/branding/sportclubevo_logo.png";
-const LOGO_ASPECT = 864 / 174;
+const LOGO_ASPECT = 1499 / 284;
 
 function ScePlatformWordmark({
   height = 40,

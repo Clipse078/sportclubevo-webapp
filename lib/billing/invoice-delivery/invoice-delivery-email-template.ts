@@ -86,7 +86,7 @@ export function buildInvoiceDeliveryEmailContent(
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td align="left" valign="middle" style="padding:0;">
-                    <img src="${sceLogoSrc}" width="168" height="37" alt="SportClubEvo" style="display:block;border:0;outline:none;text-decoration:none;max-width:168px;height:auto;" />
+                    <img src="${sceLogoSrc}" width="168" height="32" alt="SportClubEvo" style="display:block;border:0;outline:none;text-decoration:none;max-width:168px;height:auto;" />
                   </td>
                   <td align="right" valign="middle" style="padding:0 0 0 16px;">
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="right">

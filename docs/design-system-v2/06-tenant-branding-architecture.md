@@ -75,3 +75,7 @@ Unchanged across tenants:
 Dependencies: `SCE-DS2-01` white foundation tokens stable.
 
 See [07-migration-roadmap.md](./07-migration-roadmap.md).
+
+## Platform artwork refresh (December 2026)
+
+The canonical light and dark SportClubEvo wordmarks use the supplied 1499 × 284 copper artwork at their existing public paths. The browser uses the transparent 512 × 512 copper symbol from app/icon.png. Blue and white alternatives live in the public branding asset directory. Invoice PDF copies use the matching light and dark assets and remain byte-identical to the canonical files. Tenant and partner branding use their own asset paths.

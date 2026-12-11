@@ -72,7 +72,7 @@ function buildSceFooterBlock(input: BuildFinancePublicationDistributionEmailInpu
         <table cellpadding="0" cellspacing="0">
           <tr>
             <td style="padding:0 10px 6px 0;vertical-align:middle;">
-              <img src="${sceLogoSrc}" alt="SportClubEvo" width="96" height="21" style="display:block;max-width:96px;height:auto;border:0;outline:none;opacity:0.85;" />
+              <img src="${sceLogoSrc}" alt="SportClubEvo" width="96" height="18" style="display:block;max-width:96px;height:auto;border:0;outline:none;opacity:0.85;" />
             </td>
           </tr>
           <tr>
