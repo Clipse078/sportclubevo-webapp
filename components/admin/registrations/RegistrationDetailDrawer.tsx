@@ -1,5 +1,6 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
+import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { useState, useEffect, type ComponentType } from "react";
@@ -386,6 +387,7 @@ export default function RegistrationDetailDrawer({
   const initials = getInitials(registration.firstName, registration.lastName);
   const typeConfig = TYPE_CONFIG[registration.type] ?? TYPE_CONFIG.OTHER;
   const { Icon: TypeIcon } = typeConfig;
+  const cohort = getFussballschuleCohortLabel(registration.payloadJson);
   const contactName = getContactName(registration.payloadJson);
   const detailHref = `/tenant/${tenantSlug}/cockpit/registrations/${registration.id}`;
 
@@ -457,7 +459,7 @@ export default function RegistrationDetailDrawer({
                   )}
                 >
                   <TypeIcon className="h-3.5 w-3.5" aria-hidden />
-                  <span>{typeConfig.label}</span>
+                  <span>{cohort ? "Fussballschule · " + cohort : typeConfig.label}</span>
                 </span>
                 <span
                   className={cn(

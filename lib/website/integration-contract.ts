@@ -175,6 +175,7 @@ export type WebsiteRegistrationType =
   | "COACH"
   | "VOLUNTEER"
   | "REFEREE"
+  | "FUSSBALLSCHULE"
   | "CAMP"
   | "EVENT"
   | "SPONSOR"
@@ -183,6 +184,7 @@ export type WebsiteRegistrationType =
 export type WebsiteRegistrationPayload = {
   /** Registration type — determines workflow routing and display in inbox. */
   type: WebsiteRegistrationType;
+  cohortKey?: string;
 
   /**
    * Source identifier.
@@ -273,7 +275,7 @@ export type WebsiteRegistrationPayload = {
   _hp?: string;
 
   /**
-   * Idempotency key — optional UUID or similar.
+   * Idempotency key — required UUID v4 for Fussballschule, optional for other types.
    * If supplied, the API will attempt to deduplicate by this key.
    * Use a stable key per form session (e.g. UUID generated on mount).
    */

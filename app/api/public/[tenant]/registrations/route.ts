@@ -29,6 +29,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server";
+import { FUSSBALLSCHULE_COHORT } from "@/lib/registrations/fussballschule";
 import { revalidatePath } from "next/cache";
 import {
   resolveTenantFromParams,
@@ -131,9 +132,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     // ── 5. Idempotency check ─────────────────────────────────────────────
-    const rawBody = body as Record<string, unknown>;
+    const rawBody = body as Record<string, unknown> | null;
+    const isFussballschule = rawBody?.type === "FUSSBALLSCHULE";
+    if (isFussballschule && tenant.key !== FUSSBALLSCHULE_COHORT.tenantKey) {
+      return NextResponse.json({ ok: false, error: "Fussballschule nicht verfügbar." }, { status: 404 });
+    }
     const idempotencyKey =
-      typeof rawBody.idempotencyKey === "string" && rawBody.idempotencyKey.trim()
+      !isFussballschule && typeof rawBody?.idempotencyKey === "string" && rawBody.idempotencyKey.trim()
         ? `${tenant.id}:${rawBody.idempotencyKey.trim()}`
         : null;
 
