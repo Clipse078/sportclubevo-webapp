@@ -21,10 +21,10 @@ export const SPORTCLUBEVO_WORDMARK_ON_LIGHT_SURFACE_SRC =
 export const SPORTCLUBEVO_WORDMARK_ON_DARK_SURFACE_SRC =
   "/images/branding/sportclubevo_logo_alt.png" as const;
 
-/** Native width ÷ height for layout hints (unchanged artwork proportions). */
-export const SPORTCLUBEVO_WORDMARK_ON_LIGHT_SURFACE_ASPECT = 937 / 204;
+/** Native width ÷ height for layout hints. */
+export const SPORTCLUBEVO_WORDMARK_ON_LIGHT_SURFACE_ASPECT = 1499 / 284;
 
-export const SPORTCLUBEVO_WORDMARK_ON_DARK_SURFACE_ASPECT = 864 / 174;
+export const SPORTCLUBEVO_WORDMARK_ON_DARK_SURFACE_ASPECT = 1499 / 284;
 
 export type SportClubEvoPlatformWordmarkSurface = "light" | "dark";
 

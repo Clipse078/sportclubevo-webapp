@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -125,7 +126,7 @@ describe("SportClubEvo invoice PDF branding (BILLING-PDF-04 / 04B)", () => {
   });
 
   it("loads header logo independently of process.cwd()", async () => {
-    process.chdir("/tmp");
+    process.chdir(tmpdir());
     const bytes = await loadSportClubEvoHeaderLogoAssetBytes();
     expect(sha256Hex(bytes)).toBe(SPORTCLUBEVO_HEADER_LOGO_ASSET_SHA256);
   });
@@ -142,7 +143,7 @@ describe("SportClubEvo invoice PDF branding (BILLING-PDF-04 / 04B)", () => {
   });
 
   it("loads footer logo independently of process.cwd()", async () => {
-    process.chdir("/tmp");
+    process.chdir(tmpdir());
     const bytes = await loadSportClubEvoFooterLogoAssetBytes();
     expect(sha256Hex(bytes)).toBe(SPORTCLUBEVO_FOOTER_LOGO_ASSET_SHA256);
   });
@@ -180,7 +181,7 @@ describe("SportClubEvo invoice PDF branding (BILLING-PDF-04 / 04B)", () => {
   });
 
   it("embeds lower SportClubEvo branding when process.cwd() is outside the repo", async () => {
-    process.chdir("/tmp");
+    process.chdir(tmpdir());
     const pdfBytes = await generateReferenceInvoicePdfBytes();
     expect(countPdfImageXObjects(pdfBytes)).toBeGreaterThanOrEqual(4);
     expect(sha256Hex(await loadSportClubEvoHeaderLogoAssetBytes())).toBe(

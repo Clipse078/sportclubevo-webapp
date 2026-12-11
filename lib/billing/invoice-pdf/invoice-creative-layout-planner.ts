@@ -113,7 +113,7 @@ const ACKNOWLEDGEMENT_TEXT_FONT_PT = 10.5;
 export const THANKYOU_TEXT_BASELINE_OFFSET_FROM_BAR_TOP_MM = 2;
 
 function sceFooterLogoWidthMm(): number {
-  return FOOTER_SCE_LOGO_HEIGHT_MM * (937 / 204);
+  return FOOTER_SCE_LOGO_HEIGHT_MM * (1499 / 284);
 }
 
 export class InvoiceCreativeLayoutOverflowError extends Error {

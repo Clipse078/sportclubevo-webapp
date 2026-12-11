@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { SPORTCLUBEVO_FOOTER_LOGO_ASSET_SHA256 } from "@/lib/billing/invoice-pdf/constants";
@@ -18,7 +19,7 @@ describe("invoice delivery email inline logos", () => {
   });
 
   it("loads SportClubEvo and Tulip logos independently of process.cwd()", () => {
-    process.chdir("/tmp");
+    process.chdir(tmpdir());
     const attachments = getInvoiceDeliveryEmailInlineLogoAttachments();
     expect(attachments).toHaveLength(2);
     expect(attachments[0].contentDisposition).toBe("inline");
@@ -30,7 +31,7 @@ describe("invoice delivery email inline logos", () => {
   });
 
   it("builds PDF + inline logo attachments from a non-repo cwd", () => {
-    process.chdir("/tmp");
+    process.chdir(tmpdir());
     const attachments = buildInvoiceDeliveryEmailAttachments({
       filename: "SportClubEvo-Rechnung-test.pdf",
       content: Buffer.from("%PDF"),
