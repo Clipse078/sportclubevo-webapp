@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   getEffectivePermissions: vi.fn(),
   getActiveTenant: vi.fn(),
   getEmailSenderSettings: vi.fn(),
+  requireSponsorRouteAccess: vi.fn(),
+  listSponsorOrganisationsForTenant: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -29,6 +31,12 @@ vi.mock("@/lib/tenants/active-tenant", () => ({
 }));
 vi.mock("@/lib/communication/email-sender-service", () => ({
   getTenantEmailSenderSettings: mocks.getEmailSenderSettings,
+}));
+vi.mock("@/lib/sponsoring/sponsor-route-access", () => ({
+  requireSponsorRouteAccess: mocks.requireSponsorRouteAccess,
+}));
+vi.mock("@/lib/sponsoring/sponsor-organisation-service", () => ({
+  listSponsorOrganisationsForTenant: mocks.listSponsorOrganisationsForTenant,
 }));
 
 import CommunicationPage from "@/app/(admin)/dashboard/communication/page";
@@ -65,41 +73,56 @@ beforeEach(() => {
     activeFrom: "FC Allschwil <info@fcallschwil.ch>",
     platformFallbackActive: false,
   });
+  mocks.requireSponsorRouteAccess.mockResolvedValue({
+    userId: CLUB_ADMIN_SESSION.user.id,
+    tenant: { id: TENANT_ID, key: "fc-allschwil", name: "FC Allschwil" },
+    authorization: {
+      canViewSponsorData: true,
+      canSelectSponsorAudience: true,
+      canManageSponsorData: true,
+    },
+  });
+  mocks.listSponsorOrganisationsForTenant.mockResolvedValue([]);
 });
 
 describe("COMM-03B-UX-03 runtime route authorization", () => {
-  it.each([
-    ["Kommunikation", CommunicationPage],
-    ["Sponsoring", SponsoringPage],
-  ])(
-    "allows an FC Allschwil-style tenant Club Admin to remain on the %s landing page",
-    async (_label, page) => {
-      mocks.getEffectivePermissions.mockResolvedValue({
-        platform: [],
-        tenant: [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS],
-      });
+  it("allows an FC Allschwil-style tenant Club Admin to remain on the Kommunikation landing page", async () => {
+    mocks.getEffectivePermissions.mockResolvedValue({
+      platform: [],
+      tenant: [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS],
+    });
 
-      await expect(page()).resolves.toBeTruthy();
+    await expect(CommunicationPage()).resolves.toBeTruthy();
 
-      expect(mocks.redirect).not.toHaveBeenCalled();
-      expect(mocks.getEffectivePermissions).toHaveBeenCalledWith({
-        userId: CLUB_ADMIN_SESSION.user.id,
-        tenantId: TENANT_ID,
-      });
-    },
-  );
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.getEffectivePermissions).toHaveBeenCalledWith({
+      userId: CLUB_ADMIN_SESSION.user.id,
+      tenantId: TENANT_ID,
+    });
+  });
 
-  it.each([
-    ["Kommunikation", CommunicationPage],
-    ["Sponsoring", SponsoringPage],
-  ])("still redirects an unauthorized user away from the %s landing page", async (_label, page) => {
+  it("allows an FC Allschwil-style tenant Club Admin to remain on the Sponsoring landing page", async () => {
+    await expect(SponsoringPage()).resolves.toBeTruthy();
+    expect(mocks.requireSponsorRouteAccess).toHaveBeenCalled();
+    expect(mocks.listSponsorOrganisationsForTenant).toHaveBeenCalledWith(TENANT_ID);
+  });
+
+  it("still redirects an unauthorized user away from the Kommunikation landing page", async () => {
     mocks.getEffectivePermissions.mockResolvedValue({
       platform: [],
       tenant: [PERMISSIONS.USERS_VIEW],
     });
 
-    await expect(page()).rejects.toThrow("REDIRECT:/dashboard");
+    await expect(CommunicationPage()).rejects.toThrow("REDIRECT:/dashboard");
     expect(mocks.redirect).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("still redirects an unauthorized user away from the Sponsoring landing page", async () => {
+    mocks.requireSponsorRouteAccess.mockImplementation(async () => {
+      throw new Error("REDIRECT:/dashboard");
+    });
+
+    await expect(SponsoringPage()).rejects.toThrow("REDIRECT:/dashboard");
   });
 
   it("allows the tenant Club Admin to manage the active tenant's sender identity", async () => {

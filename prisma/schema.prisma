@@ -270,6 +270,7 @@ enum CommunicationTargetType {
   DOCUMENT
   MEETING
   INITIATIVE
+  SPONSOR_ORGANISATION
 }
 
 enum CommunicationMessageDirection {
@@ -455,6 +456,13 @@ enum CommunicationCenterContextKind {
 enum SponsorOrganisationStatus {
   ACTIVE
   INACTIVE
+}
+
+enum SponsorContractStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  TERMINATED
 }
 
 enum PlatformCommunicationPollMode {
@@ -703,6 +711,7 @@ enum NotificationType {
   MELDUNG_RESOLVED
   MELDUNG_MENTION
   TENANT_DOCUMENTATION_MENTION
+  INTERNAL_COMMENT_MENTION
 }
 
 enum NotificationEntityType {
@@ -1479,6 +1488,7 @@ model Tenant {
   communicationExternalContacts           CommunicationExternalContact[]
   sponsorCategories                       SponsorCategory[]
   sponsorOrganisations                    SponsorOrganisation[]
+  sponsorContracts                        SponsorContract[]
   sponsorContacts                         SponsorContact[]
   platformCommunicationReactions  PlatformCommunicationReaction[]
   platformCommunicationMentions   PlatformCommunicationMention[]
@@ -4607,6 +4617,7 @@ model SponsorCategory {
 }
 
 model SponsorOrganisation {
+  logoUrl    String?
   id         String                    @id @default(cuid())
   tenantId   String
   name       String
@@ -4616,13 +4627,35 @@ model SponsorOrganisation {
   createdAt  DateTime                  @default(now())
   updatedAt  DateTime                  @updatedAt
 
-  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  category SponsorCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  contacts SponsorContact[]
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  category  SponsorCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  contacts  SponsorContact[]
+  contracts SponsorContract[]
 
   @@index([tenantId, status])
   @@index([tenantId, categoryId])
   @@unique([tenantId, name])
+}
+
+/// Sponsor-owned commercial contract (no billing linkage in SCE sponsoring slice).
+model SponsorContract {
+  id                    String                @id @default(cuid())
+  tenantId              String
+  sponsorOrganisationId String
+  status                SponsorContractStatus @default(DRAFT)
+  startDate             DateTime              @db.Date
+  endDate               DateTime?             @db.Date
+  cancellationNoticeDays Int?
+  internalNotes         String?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  tenant              Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  sponsorOrganisation SponsorOrganisation @relation(fields: [sponsorOrganisationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([tenantId, sponsorOrganisationId])
+  @@index([tenantId, status])
+  @@index([sponsorOrganisationId, status])
 }
 
 /// Sponsor-owned contact. May optionally link to a tenant Person (internal) or remain external-only.

@@ -66,6 +66,23 @@ export function buildTaskMentionDedupKey(input: {
   return `TASK_MENTION:${input.commentId}:${input.recipientUserId}`;
 }
 
+export function buildInternalCommentMentionDedupKey(input: {
+  commentId: string;
+  recipientUserId: string;
+}): string {
+  return `INTERNAL_COMMENT_MENTION:${input.commentId}:${input.recipientUserId}`;
+}
+
+export function internalCommentTargetHref(
+  targetType: import("@prisma/client").CommunicationTargetType,
+  targetId: string,
+): string {
+  if (targetType === "SPONSOR_ORGANISATION") {
+    return `/dashboard/sponsoring/${encodeURIComponent(targetId)}`;
+  }
+  return "/dashboard";
+}
+
 export function buildMeldungMentionDedupKey(input: {
   messageId: string;
   recipientUserId: string;
@@ -193,7 +210,10 @@ export function notificationTypeCategory(
     type === "CLUB_COMMUNICATION_PUBLISHED" ||
     type === "CLUB_ANNOUNCEMENT_PUBLISHED" ||
     type === "CLUB_ALERT_PUBLISHED" ||
-    type === "CLUB_CAMPAIGN_PUBLISHED"
+    type === "CLUB_CAMPAIGN_PUBLISHED" ||
+    type === "INTERNAL_COMMENT_MENTION" ||
+    type === "MELDUNG_MENTION" ||
+    type === "TENANT_DOCUMENTATION_MENTION"
   ) {
     return "COMMUNICATION";
   }

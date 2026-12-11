@@ -39,6 +39,7 @@
  *                          The SDK reads it automatically from process.env.
  */
 
+import { randomUUID } from "node:crypto";
 import { put, del } from "@vercel/blob";
 import { fileTypeFromBuffer } from "file-type";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
@@ -49,6 +50,7 @@ import {
 } from "@/lib/assets/validation";
 import {
   getAnlageplanBgKey,
+  getSponsorLogoKey,
   getExternalClubLogoKey,
   getExternalTeamLogoKey,
   getTenantLogoKey,
@@ -224,6 +226,17 @@ export async function uploadExternalClubLogo(
     buffer,
     declaredMime,
   );
+}
+
+export async function uploadSponsorLogo(
+  tenantKey: string,
+  organisationId: string,
+  buffer: Uint8Array,
+  mime: AllowedLogoUploadMimeType,
+): Promise<UploadLogoResult> {
+  const ext = mimeToLogoExtension(mime);
+  if (!ext) return { ok: false, status: 400, error: "Ungültiger Bildtyp." };
+  return uploadLogoObject(getSponsorLogoKey(tenantKey, organisationId, randomUUID(), ext), buffer, mime);
 }
 
 /**

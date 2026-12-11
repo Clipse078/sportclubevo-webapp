@@ -1,0 +1,83 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+
+type CategoryOption = { id: string; name: string };
+
+export function SponsorOrganisationCreateForm({ categories }: { categories: CategoryOption[] }) {
+  const router = useRouter();
+  const [form, setForm] = useState({
+    name: "",
+    categoryId: "",
+    notes: "",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit() {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/sponsoring/organisations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          categoryId: form.categoryId || null,
+          notes: form.notes.trim() ? form.notes : null,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+      if (!res.ok || !data.id) {
+        setError(data.error ?? "Sponsor konnte nicht erstellt werden.");
+        return;
+      }
+      router.push(`/dashboard/sponsoring/${data.id}`);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="max-w-xl space-y-4">
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Name
+        <input
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={form.name}
+          onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+        />
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Kategorie
+        <select
+          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={form.categoryId}
+          onChange={(e) => setForm((prev) => ({ ...prev, categoryId: e.target.value }))}
+        >
+          <option value="">Keine Kategorie</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block text-xs font-medium text-[var(--text-2)]">
+        Notizen
+        <textarea
+          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          value={form.notes}
+          onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
+        />
+      </label>
+      {error ? <p className="text-sm text-[var(--sce-danger)]">{error}</p> : null}
+      <Button type="button" onClick={handleSubmit} disabled={saving}>
+        {saving ? "Erstellen…" : "Sponsor anlegen"}
+      </Button>
+    </div>
+  );
+}

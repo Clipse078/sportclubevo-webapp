@@ -176,6 +176,7 @@ export const SCE_GOVERNANCE_DEEP_LINK_CREATE_ROUTES = [
   "app/(admin)/dashboard/matchcenter/new/page.tsx",
   "app/(admin)/dashboard/org-units/new/page.tsx",
   "app/(admin)/dashboard/persons/new/page.tsx",
+  "app/(admin)/dashboard/sponsoring/new/page.tsx",
   "app/(admin)/dashboard/target-groups/new/page.tsx",
   "app/(admin)/dashboard/teams/new/page.tsx",
   "app/(admin)/dashboard/tournamentcenter/new/page.tsx",

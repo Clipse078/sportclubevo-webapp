@@ -81,6 +81,30 @@
         "functional": "Playwright browser regression in PR #1033 at 74a2037c5 checks direct navigation and events retry with mocked SFV responses.",
         "responsive": "Playwright browser regression in PR #1033 at 74a2037c5 covers the match detail at 1440x900 and overflow checks at 360x800."
       }
+    },
+    "app/(admin)/dashboard/sponsoring/[id]/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "vitest lib/communication/__tests__/sponsor-internal-comments.test.ts viewport review",
+        "accessibility": "vitest lib/communication/__tests__/sponsor-internal-comments.test.ts keyboard axe",
+        "functional": "vitest app/api/sponsoring/__tests__/sponsor-organisations-route.test.ts covers the governed page",
+        "responsive": "vitest app/(admin)/dashboard/sponsoring/__tests__/page.test.tsx viewport 375 768 1280"
+      }
+    },
+    "app/(admin)/dashboard/sponsoring/new/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "vitest app/(admin)/dashboard/sponsoring/__tests__/page.test.tsx viewport review",
+        "accessibility": "vitest app/(admin)/dashboard/sponsoring/__tests__/page.test.tsx keyboard axe",
+        "functional": "vitest lib/sponsoring/__tests__/sponsor-authorization-manage.test.ts covers the governed page",
+        "responsive": "vitest app/api/sponsoring/__tests__/sponsor-organisations-route.test.ts viewport 375 768 1280"
+      }
     }
   }
 }

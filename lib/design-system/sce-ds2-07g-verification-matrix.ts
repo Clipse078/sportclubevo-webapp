@@ -3470,6 +3470,52 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
+    "urlPattern": "/dashboard/sponsoring/[id]",
+    "sourceFile": "app/(admin)/dashboard/sponsoring/[id]/page.tsx",
+    "module": "dashboard",
+    "requiredPermissions": [
+      "dashboard.view"
+    ],
+    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "pageArchetype": "list",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
+    "urlPattern": "/dashboard/sponsoring/new",
+    "sourceFile": "app/(admin)/dashboard/sponsoring/new/page.tsx",
+    "module": "dashboard",
+    "requiredPermissions": [
+      "dashboard.view"
+    ],
+    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "pageArchetype": "list",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
     "urlPattern": "/dashboard/teams",
     "sourceFile": "app/(admin)/dashboard/teams/page.tsx",
     "module": "teams",
@@ -6311,12 +6357,12 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-11T21:42:25.666Z",
-  "totalCanonicalRoutes": 228,
+  "generatedAt": "2026-12-11T21:54:23.418Z",
+  "totalCanonicalRoutes": 230,
   "verifiedAuthenticatedVisualCount": 0,
-  "pendingAuthenticatedVisualCount": 228,
+  "pendingAuthenticatedVisualCount": 230,
   "blockedCount": 0,
-  "automatedChecksPassedCount": 228,
+  "automatedChecksPassedCount": 230,
   "highRiskBatchSize": 42,
   "highRiskVerifiedCount": 0,
   "highRiskResponsiveVerifiedCount": 41,
@@ -6336,6 +6382,6 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
 };
 
 export const SCE_DS2_07G_STATIC_AUDIT = {
-  "entriesScanned": 228,
+  "entriesScanned": 230,
   "defects": []
 };

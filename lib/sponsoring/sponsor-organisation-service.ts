@@ -1,0 +1,304 @@
+import { prisma } from "@/lib/db/prisma";
+import type { SponsorOrganisationStatus } from "@prisma/client";
+
+export async function listSponsorOrganisationsForTenant(tenantId: string) {
+  return prisma.sponsorOrganisation.findMany({
+    where: { tenantId },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      categoryId: true,
+      category: { select: { id: true, name: true } },
+      _count: { select: { contacts: { where: { isActive: true } } } },
+      updatedAt: true,
+    },
+    orderBy: [{ status: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function getSponsorOrganisationDetail(tenantId: string, organisationId: string) {
+  return prisma.sponsorOrganisation.findFirst({
+    where: { id: organisationId, tenantId },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      notes: true,
+      logoUrl: true,
+      categoryId: true,
+      category: { select: { id: true, name: true } },
+      createdAt: true,
+      updatedAt: true,
+      contacts: {
+        orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }, { firstName: "asc" }],
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          isActive: true,
+          isPrimary: true,
+          personId: true,
+          updatedAt: true,
+          communicationPreferences: {
+            select: {
+              id: true,
+              channel: true,
+              explicitState: true,
+              category: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function listActiveSponsorCategories(tenantId: string) {
+  return prisma.sponsorCategory.findMany({
+    where: { tenantId, isActive: true },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+async function assertTenantCategory(tenantId: string, categoryId: string | null | undefined) {
+  if (!categoryId) return;
+  const category = await prisma.sponsorCategory.findFirst({
+    where: { id: categoryId, tenantId, isActive: true },
+    select: { id: true },
+  });
+  if (!category) {
+    throw new SponsorOrganisationValidationError("Kategorie nicht gefunden.");
+  }
+}
+
+export class SponsorOrganisationValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SponsorOrganisationValidationError";
+  }
+}
+
+export async function createSponsorOrganisation(input: {
+  tenantId: string;
+  name: string;
+  status?: SponsorOrganisationStatus;
+  categoryId?: string | null;
+  notes?: string | null;
+}) {
+  const name = input.name.trim();
+  if (!name) {
+    throw new SponsorOrganisationValidationError("Name ist erforderlich.");
+  }
+  await assertTenantCategory(input.tenantId, input.categoryId);
+  return prisma.sponsorOrganisation.create({
+    data: {
+      tenantId: input.tenantId,
+      name,
+      status: input.status ?? "ACTIVE",
+      categoryId: input.categoryId ?? null,
+      notes: input.notes?.trim() || null,
+    },
+    select: { id: true },
+  });
+}
+
+export async function updateSponsorOrganisation(input: {
+  tenantId: string;
+  organisationId: string;
+  name?: string;
+  status?: SponsorOrganisationStatus;
+  categoryId?: string | null;
+  notes?: string | null;
+}) {
+  const existing = await prisma.sponsorOrganisation.findFirst({
+    where: { id: input.organisationId, tenantId: input.tenantId },
+    select: { id: true },
+  });
+  if (!existing) {
+    return null;
+  }
+
+  if (input.categoryId !== undefined) {
+    await assertTenantCategory(input.tenantId, input.categoryId);
+  }
+
+  const data: {
+    name?: string;
+    status?: SponsorOrganisationStatus;
+    categoryId?: string | null;
+    notes?: string | null;
+  } = {};
+
+  if (input.name !== undefined) {
+    const name = input.name.trim();
+    if (!name) {
+      throw new SponsorOrganisationValidationError("Name ist erforderlich.");
+    }
+    data.name = name;
+  }
+  if (input.status !== undefined) data.status = input.status;
+  if (input.categoryId !== undefined) data.categoryId = input.categoryId;
+  if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
+
+  return prisma.sponsorOrganisation.update({
+    where: { id: input.organisationId },
+    data,
+    select: { id: true },
+  });
+}
+
+export async function resolveTenantSponsorOrganisation(tenantId: string, organisationId: string) {
+  return prisma.sponsorOrganisation.findFirst({
+    where: { id: organisationId, tenantId },
+    select: { id: true, name: true },
+  });
+}
+
+export async function resolveTenantSponsorContact(
+  tenantId: string,
+  contactId: string,
+  expectedOrganisationId?: string,
+) {
+  const contact = await prisma.sponsorContact.findFirst({
+    where: {
+      id: contactId,
+      tenantId,
+      ...(expectedOrganisationId ? { sponsorOrganisationId: expectedOrganisationId } : {}),
+    },
+    select: {
+      id: true,
+      sponsorOrganisationId: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      isActive: true,
+      isPrimary: true,
+      personId: true,
+    },
+  });
+  return contact;
+}
+
+export async function createSponsorContact(input: {
+  tenantId: string;
+  sponsorOrganisationId: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  phone?: string | null;
+  isPrimary?: boolean;
+  isActive?: boolean;
+  personId?: string | null;
+}) {
+  const org = await resolveTenantSponsorOrganisation(input.tenantId, input.sponsorOrganisationId);
+  if (!org) {
+    return null;
+  }
+
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  if (!firstName || !lastName) {
+    throw new SponsorOrganisationValidationError("Vor- und Nachname sind erforderlich.");
+  }
+
+  const contact = await prisma.sponsorContact.create({
+    data: {
+      tenantId: input.tenantId,
+      sponsorOrganisationId: input.sponsorOrganisationId,
+      firstName,
+      lastName,
+      email: input.email?.trim() || null,
+      phone: input.phone?.trim() || null,
+      isPrimary: input.isPrimary ?? false,
+      isActive: input.isActive ?? true,
+      personId: input.personId ?? null,
+    },
+    select: { id: true },
+  });
+
+  if (input.isPrimary) {
+    await prisma.sponsorContact.updateMany({
+      where: {
+        tenantId: input.tenantId,
+        sponsorOrganisationId: input.sponsorOrganisationId,
+        id: { not: contact.id },
+      },
+      data: { isPrimary: false },
+    });
+  }
+
+  return contact;
+}
+
+export async function updateSponsorContact(input: {
+  tenantId: string;
+  sponsorOrganisationId: string;
+  contactId: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string | null;
+  phone?: string | null;
+  isPrimary?: boolean;
+  isActive?: boolean;
+}) {
+  const existing = await resolveTenantSponsorContact(
+    input.tenantId,
+    input.contactId,
+    input.sponsorOrganisationId,
+  );
+  if (!existing) {
+    return null;
+  }
+
+  const data: {
+    firstName?: string;
+    lastName?: string;
+    email?: string | null;
+    phone?: string | null;
+    isPrimary?: boolean;
+    isActive?: boolean;
+  } = {};
+
+  if (input.firstName !== undefined) {
+    const firstName = input.firstName.trim();
+    if (!firstName) {
+      throw new SponsorOrganisationValidationError("Vorname ist erforderlich.");
+    }
+    data.firstName = firstName;
+  }
+  if (input.lastName !== undefined) {
+    const lastName = input.lastName.trim();
+    if (!lastName) {
+      throw new SponsorOrganisationValidationError("Nachname ist erforderlich.");
+    }
+    data.lastName = lastName;
+  }
+  if (input.email !== undefined) data.email = input.email?.trim() || null;
+  if (input.phone !== undefined) data.phone = input.phone?.trim() || null;
+  if (input.isActive !== undefined) data.isActive = input.isActive;
+  if (input.isPrimary !== undefined) data.isPrimary = input.isPrimary;
+
+  const updated = await prisma.sponsorContact.update({
+    where: { id: input.contactId },
+    data,
+    select: { id: true },
+  });
+
+  if (input.isPrimary === true) {
+    await prisma.sponsorContact.updateMany({
+      where: {
+        tenantId: input.tenantId,
+        sponsorOrganisationId: input.sponsorOrganisationId,
+        id: { not: input.contactId },
+      },
+      data: { isPrimary: false },
+    });
+  }
+
+  return updated;
+}

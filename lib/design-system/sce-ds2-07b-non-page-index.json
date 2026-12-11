@@ -2779,6 +2779,48 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/contacts/[contactId]/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/contacts/[contactId]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/contacts/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/contacts",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/contracts/[contractId]/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/contracts/[contractId]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/contracts/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/contracts",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/logo/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/logo",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/route.ts",
+    "urlPattern": "/api/sponsoring/organisations",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/target-groups/[id]/duplicate/route.ts",
     "urlPattern": "/api/target-groups/[id]/duplicate",
     "audience": "API"

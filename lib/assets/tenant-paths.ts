@@ -56,6 +56,10 @@ export function getExternalClubLogoKey(
   return `clubs/${tenantKey}/${externalClubId}.${ext}`;
 }
 
+export function getSponsorLogoKey(tenantKey: string, organisationId: string, uploadId: string, ext: string): string {
+  return `sponsor-logos/${tenantKey}/${organisationId}/${uploadId}.${ext}`;
+}
+
 export function getExternalTeamLogoKey(
   tenantKey: string,
   externalTeamId: string,

@@ -29,6 +29,7 @@ const SUPPORTED_TARGET_TYPES: CommunicationTargetType[] = [
   "MATCH",
   "TOURNAMENT",
   "CLUB_EVENT",
+  "SPONSOR_ORGANISATION",
 ];
 
 export function isSupportedCommunicationTargetType(
@@ -158,6 +159,26 @@ export async function resolveCommunicationTargetForTenant(
       targetType: input.targetType,
       targetId: event.id,
       label: event.title,
+    };
+  }
+
+  if (input.targetType === "SPONSOR_ORGANISATION") {
+    const organisation = await prisma.sponsorOrganisation.findFirst({
+      where: { id: targetId, tenantId },
+      select: { id: true, name: true },
+    });
+
+    if (!organisation) {
+      throw new CommunicationServiceError(
+        "TARGET_NOT_FOUND",
+        "Sponsor-Organisation nicht gefunden oder gehört zu einem anderen Mandanten.",
+      );
+    }
+
+    return {
+      targetType: input.targetType,
+      targetId: organisation.id,
+      label: organisation.name,
     };
   }
 

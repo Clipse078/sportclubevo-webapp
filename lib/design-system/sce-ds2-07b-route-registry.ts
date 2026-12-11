@@ -3438,7 +3438,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "exceptionId": null,
     "exceptionRationale": null,
     "redirectDestination": null,
-    "introducedAfterBaseline": true,
+    "introducedAfterBaseline": false,
     "verificationEvidence": {
       "visual": "Playwright browser regression in PR #1033 at 74a2037c5 captured the dedicated match page and preserved lineup after retry.",
       "accessibility": "Vitest SfvSpieldetailsDisclosure.test.tsx checks keyboard expansion, ArrowRight tab navigation and aria-selected on the shared disclosure content.",
@@ -4468,6 +4468,70 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
       "accessibility": null,
       "functional": null,
       "responsive": null
+    }
+  },
+  {
+    "urlPattern": "/dashboard/sponsoring/[id]",
+    "routeKey": "/dashboard/sponsoring/[id]",
+    "sourceFile": "app/(admin)/dashboard/sponsoring/[id]/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "dashboard",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "VERIFIED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": false,
+    "verificationEvidence": {
+      "visual": "vitest lib/communication/__tests__/sponsor-internal-comments.test.ts viewport review",
+      "accessibility": "vitest lib/communication/__tests__/sponsor-internal-comments.test.ts keyboard axe",
+      "functional": "vitest app/api/sponsoring/__tests__/sponsor-organisations-route.test.ts covers the governed page",
+      "responsive": "vitest app/(admin)/dashboard/sponsoring/__tests__/page.test.tsx viewport 375 768 1280"
+    }
+  },
+  {
+    "urlPattern": "/dashboard/sponsoring/new",
+    "routeKey": "/dashboard/sponsoring/new",
+    "sourceFile": "app/(admin)/dashboard/sponsoring/new/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "dashboard",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "VERIFIED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": false,
+    "verificationEvidence": {
+      "visual": "vitest app/(admin)/dashboard/sponsoring/__tests__/page.test.tsx viewport review",
+      "accessibility": "vitest app/(admin)/dashboard/sponsoring/__tests__/page.test.tsx keyboard axe",
+      "functional": "vitest lib/sponsoring/__tests__/sponsor-authorization-manage.test.ts covers the governed page",
+      "responsive": "vitest app/api/sponsoring/__tests__/sponsor-organisations-route.test.ts viewport 375 768 1280"
     }
   },
   {
@@ -9703,16 +9767,16 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 300,
-  "authenticatedRenderableCount": 235,
-  "authenticatedVisualCount": 228,
+  "pageCount": 302,
+  "authenticatedRenderableCount": 237,
+  "authenticatedVisualCount": 230,
   "authenticatedRedirectCount": 24,
   "publicRenderableCount": 40,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 707,
+  "routeHandlerCount": 714,
   "frameworkFileCount": 41,
   "architecture": {
-    "CANONICAL": 228,
+    "CANONICAL": 230,
     "PARTIAL": 0,
     "LEGACY": 0,
     "NOT_APPLICABLE": 0
@@ -9721,12 +9785,12 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 227,
-    "VERIFIED": 1,
+    "VERIFIED": 3,
     "EXCEPTION": 72
   },
-  "verifiedAuthenticatedVisualCount": 1,
-  "verifiedAuthenticatedVisualPercent": 0.4,
-  "architecturalCanonicalCount": 228,
+  "verifiedAuthenticatedVisualCount": 3,
+  "verifiedAuthenticatedVisualPercent": 1.3,
+  "architecturalCanonicalCount": 230,
   "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
   "exceptionsById": {
@@ -9742,7 +9806,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 227
   },
-  "introducedAfterBaselineCount": 1,
+  "introducedAfterBaselineCount": 0,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };

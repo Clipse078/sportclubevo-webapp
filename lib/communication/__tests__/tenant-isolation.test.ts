@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   logAction: vi.fn(),
   userFindMany: vi.fn(),
+  tenantFindUnique: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -60,6 +61,9 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     user: {
       findMany: mocks.userFindMany,
+    },
+    tenant: {
+      findUnique: mocks.tenantFindUnique,
     },
     $transaction: mocks.transaction,
   },
@@ -163,6 +167,7 @@ function makeMessage(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.tenantFindUnique.mockResolvedValue({ id: TENANT_A, key: "fc-a" });
   mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
     callback({
       commentMention: { deleteMany: mocks.commentMentionDeleteMany, createMany: mocks.commentMentionCreateMany },

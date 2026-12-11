@@ -39,6 +39,7 @@ const DEFAULTS: Record<NotificationType, NotificationChannelDefaults> = {
   MELDUNG_RESOLVED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   MELDUNG_MENTION: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   TENANT_DOCUMENTATION_MENTION: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
+  INTERNAL_COMMENT_MENTION: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
 };
 
 export function getDefaultNotificationPreferences(): Record<
