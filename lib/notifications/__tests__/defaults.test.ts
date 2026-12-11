@@ -25,5 +25,10 @@ describe("notification defaults", () => {
       pushEnabled: false,
     });
     expect(defaults.TEAM_ALERT_PUBLISHED.pushEnabled).toBe(true);
+    expect(defaults.INTERNAL_COMMENT_MENTION).toEqual({
+      inAppEnabled: true,
+      emailEnabled: false,
+      pushEnabled: false,
+    });
   });
 });

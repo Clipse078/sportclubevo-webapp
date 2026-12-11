@@ -14,6 +14,7 @@ import {
 } from "@/lib/communication/thread-service";
 import { recordCommunicationAuditEvent } from "@/lib/communication/audit-integration";
 import { notifyCommentMentions } from "@/lib/communication/mention-notifications";
+import { assertSponsorEligibleMentionUserIds } from "@/lib/communication/sponsor-internal-comment-mentions";
 import { MAX_INTERNAL_COMMENT_BODY_LENGTH } from "@/lib/communication/constants";
 import type { CommunicationTargetType } from "@prisma/client";
 
@@ -53,6 +54,22 @@ function normalizeBody(body: string): string {
     );
   }
   return normalized;
+}
+
+async function validateMentionedUsersForThread(
+  tenant: { id: string; key: string },
+  thread: { targetType: CommunicationTargetType; targetId: string },
+  mentionedUserIds: string[],
+): Promise<string[]> {
+  const tenantValidated = await validateMentionedUsersForTenant(tenant.id, mentionedUserIds);
+  if (thread.targetType === "SPONSOR_ORGANISATION") {
+    return assertSponsorEligibleMentionUserIds({
+      tenantId: tenant.id,
+      tenantKey: tenant.key,
+      mentionedUserIds: tenantValidated,
+    });
+  }
+  return tenantValidated;
 }
 
 async function validateMentionedUsersForTenant(
@@ -199,7 +216,19 @@ export async function createInternalComment(
     );
   }
 
-  const validatedMentionIds = await validateMentionedUsersForTenant(tenantId, mentionedUserIds);
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { id: true, key: true },
+  });
+  if (!tenant) {
+    throw new CommunicationServiceError("TENANT_FORBIDDEN", "Mandant nicht gefunden.");
+  }
+
+  const validatedMentionIds = await validateMentionedUsersForThread(
+    tenant,
+    thread,
+    mentionedUserIds,
+  );
 
   const comment = await prisma.internalComment.create({
     data: {
@@ -228,15 +257,19 @@ export async function createInternalComment(
   );
 
   if (validatedMentionIds.length > 0) {
-    await notifyCommentMentions(
-      validatedMentionIds.map((mentionedUserId) => ({
+    await notifyCommentMentions([
+      {
         tenantId,
+        tenantKey: tenant.key,
         threadId,
         commentId: comment.id,
-        mentionedUserId,
+        commentExcerpt: normalizedBody,
+        targetType: thread.targetType,
+        targetId: thread.targetId,
         authorUserId: normalizedAuthorUserId,
-      })),
-    );
+        mentionedUserIds: validatedMentionIds,
+      },
+    ]);
   }
 
   return comment;
@@ -271,7 +304,19 @@ export async function updateInternalComment(
     );
   }
 
-  const validatedMentionIds = await validateMentionedUsersForTenant(tenantId, mentionedUserIds);
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { id: true, key: true },
+  });
+  if (!tenant) {
+    throw new CommunicationServiceError("TENANT_FORBIDDEN", "Mandant nicht gefunden.");
+  }
+
+  const validatedMentionIds = await validateMentionedUsersForThread(
+    tenant,
+    thread,
+    mentionedUserIds,
+  );
 
   const comment = await prisma.$transaction(async (tx) => {
     await tx.commentMention.deleteMany({
@@ -304,15 +349,19 @@ export async function updateInternalComment(
   );
 
   if (validatedMentionIds.length > 0) {
-    await notifyCommentMentions(
-      validatedMentionIds.map((mentionedUserId) => ({
+    await notifyCommentMentions([
+      {
         tenantId,
+        tenantKey: tenant.key,
         threadId,
         commentId: comment.id,
-        mentionedUserId,
+        commentExcerpt: normalizedBody,
+        targetType: thread.targetType,
+        targetId: thread.targetId,
         authorUserId: normalizedActorUserId,
-      })),
-    );
+        mentionedUserIds: validatedMentionIds,
+      },
+    ]);
   }
 
   return comment;

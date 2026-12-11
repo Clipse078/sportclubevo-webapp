@@ -269,6 +269,7 @@ enum CommunicationTargetType {
   DOCUMENT
   MEETING
   INITIATIVE
+  SPONSOR_ORGANISATION
 }
 
 enum CommunicationMessageDirection {
@@ -709,6 +710,7 @@ enum NotificationType {
   MELDUNG_RESOLVED
   MELDUNG_MENTION
   TENANT_DOCUMENTATION_MENTION
+  INTERNAL_COMMENT_MENTION
 }
 
 enum NotificationEntityType {

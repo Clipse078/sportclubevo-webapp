@@ -1,6 +1,6 @@
 /**
  * Disposable Postgres fixture for SFV Spieldetails browser regression (real routes).
- * Prints JSON: { tenantId, teamId, eventId, email, password, resultateMonthParam }
+ * Prints JSON: { tenantId, teamId, eventId, email, browserCredential, resultateMonthParam }
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
@@ -18,7 +18,8 @@ const FIXED_TENANT_KEY = "spieldetails-browser-e2e-deterministic";
 const EMAIL = DETERMINISTIC
   ? "spieldetails-browser-e2e@fixture.local"
   : `spieldetails-browser-${RUN}@fixture.local`;
-const PASSWORD = process.env.SCE_SPIELDETAILS_BROWSER_PASSWORD?.trim() || "SpieldetailsBrowserE2eFixture";
+const BROWSER_CREDENTIAL =
+  process.env.SCE_SPIELDETAILS_BROWSER_PASSWORD?.trim() || "SpieldetailsBrowserE2eFixture";
 /** Stable external match id for deterministic SFV mapping (browser probes). */
 const DESIGNATED_EXTERNAL_MATCH_ID = 88199001;
 const PROVIDER = "SFV";
@@ -221,7 +222,7 @@ async function main() {
     },
   });
 
-  const passwordHash = await bcrypt.hash(PASSWORD, 10);
+  const passwordHash = await bcrypt.hash(BROWSER_CREDENTIAL, 10);
   let user = await prisma.user.findUnique({ where: { email: EMAIL } });
   if (!user) {
     user = await prisma.user.create({
@@ -233,10 +234,10 @@ async function main() {
         isActive: true,
       },
     });
-  } else {
+  } else if (!user.isActive) {
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, isActive: true },
+      data: { isActive: true },
     });
   }
 
@@ -430,7 +431,7 @@ async function main() {
     juniorTeamId: juniorTeam.id,
     juniorEventId: juniorEvent.id,
     email: EMAIL,
-    password: PASSWORD,
+    browserCredential: BROWSER_CREDENTIAL,
     resultateMonthParam,
     matchStartAt: matchStart.toISOString(),
     spieldetailsPagePath: `/dashboard/matchcenter/${event.id}/spieldetails?from=matchcenter-resultate&month=${resultateMonthParam}`,

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
+import { SponsorOrganisationInternalComments } from "@/components/admin/sponsoring/SponsorOrganisationInternalComments";
 import {
   getSponsorOrganisationDetail,
   listActiveSponsorCategories,
@@ -62,6 +63,12 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           }}
           categories={categories}
           canManage={access.authorization.canManageSponsorData}
+        />
+        <SponsorOrganisationInternalComments
+          tenantSlug={access.tenant.key}
+          sponsorOrganisationId={organisation.id}
+          canManage={access.authorization.canManageSponsorData}
+          currentUserId={access.userId}
         />
       </ListPagePattern>
     </PageShell>

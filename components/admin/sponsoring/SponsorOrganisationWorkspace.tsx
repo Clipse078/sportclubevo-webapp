@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import {
@@ -326,29 +327,41 @@ function ContactFields({
         />
       </label>
       {showPrimaryToggle ? (
-        <label className="flex items-center gap-2 text-sm text-[var(--foreground)] sm:col-span-2">
-          <input
-            type="checkbox"
+        <label
+          className="flex items-center gap-2 text-sm text-[var(--foreground)] sm:col-span-2"
+          htmlFor={`sponsor-contact-primary-${value.id}`}
+        >
+          <SwitchThumb
+            id={`sponsor-contact-primary-${value.id}`}
             checked={value.isPrimary}
-            onChange={(e) => onChange({ ...value, isPrimary: e.target.checked })}
+            onChange={(checked) => onChange({ ...value, isPrimary: checked })}
+            aria-label="Als Hauptkontakt markieren"
           />
           Als Hauptkontakt markieren
         </label>
       ) : (
         <>
-          <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
-            <input
-              type="checkbox"
+          <label
+            className="flex items-center gap-2 text-sm text-[var(--foreground)]"
+            htmlFor={`sponsor-contact-primary-${value.id}`}
+          >
+            <SwitchThumb
+              id={`sponsor-contact-primary-${value.id}`}
               checked={value.isPrimary}
-              onChange={(e) => onChange({ ...value, isPrimary: e.target.checked })}
+              onChange={(checked) => onChange({ ...value, isPrimary: checked })}
+              aria-label="Hauptkontakt"
             />
             Hauptkontakt
           </label>
-          <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">
-            <input
-              type="checkbox"
+          <label
+            className="flex items-center gap-2 text-sm text-[var(--foreground)]"
+            htmlFor={`sponsor-contact-active-${value.id}`}
+          >
+            <SwitchThumb
+              id={`sponsor-contact-active-${value.id}`}
               checked={value.isActive}
-              onChange={(e) => onChange({ ...value, isActive: e.target.checked })}
+              onChange={(checked) => onChange({ ...value, isActive: checked })}
+              aria-label="Aktiv"
             />
             Aktiv
           </label>

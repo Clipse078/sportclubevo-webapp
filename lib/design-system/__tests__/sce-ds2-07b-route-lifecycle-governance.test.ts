@@ -75,8 +75,8 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     expect(result.summary.blockingCount).toBe(0);
     expect(result.summary.unassignedCount).toBe(0);
     expect(result.summary.introducedAfterBaselineCount).toBe(0);
-    expect(result.summary.verifiedAuthenticatedVisualCount).toBe(0);
-    expect(result.summary.verifiedAuthenticatedVisualPercent).toBe(0);
+    expect(result.summary.verifiedAuthenticatedVisualCount).toBe(3);
+    expect(result.summary.verifiedAuthenticatedVisualPercent).toBe(1.3);
     expect(result.summary.architecturalCanonicalCount).toBeGreaterThan(0);
     expect(result.summary.architecturalCanonicalPercent).not.toBe(
       result.summary.verifiedAuthenticatedVisualPercent,
@@ -116,9 +116,14 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
         expect(entry?.exceptionRationale).toBeTruthy();
       } else if (row.pageArchitecture === "canonical") {
         expect(entry?.architecture).toBe("CANONICAL");
-        expect(entry?.migrationStatus).toBe("IMPLEMENTED");
         expect(entry?.migrationPackage).toBe("DS2-07G");
-        expect(entry?.visualVerificationStatus).toBe("PENDING");
+        if (isVerifiedAuthenticatedVisual(entry)) {
+          expect(entry?.migrationStatus).toBe("VERIFIED");
+          expect(entry?.visualVerificationStatus).toBe("VERIFIED");
+        } else {
+          expect(entry?.migrationStatus).toBe("IMPLEMENTED");
+          expect(entry?.visualVerificationStatus).toBe("PENDING");
+        }
       } else if (row.pageArchitecture === "partial") {
         expect(entry?.architecture).toBe("PARTIAL");
         expect(entry?.migrationStatus).toBe("NOT_STARTED");
@@ -161,7 +166,8 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
         SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07D"] +
         SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07E"] +
         SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07F"] +
-        SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"],
+        SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"] +
+        SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount,
     ).toBe(SCE_DS2_07B_SUMMARY.authenticatedVisualCount);
 
     const report = readFileSync(
@@ -170,10 +176,12 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     );
     expect(report).toContain(SCE_DS2_07B_PACKAGE_KEY);
     expect(report).toContain(
-      `Verified authenticated visual pages: **${SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount} / ${SCE_DS2_07B_SUMMARY.authenticatedVisualCount} (0%)**`,
+      `Verified authenticated visual pages: **${SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount} / ${SCE_DS2_07B_SUMMARY.authenticatedVisualCount} (${SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualPercent}%)**`,
     );
     expect(report).toContain("Authenticated browser coverage for this package: **none**.");
-    expect(report).toContain("| VERIFIED | 0 |");
+    expect(report).toContain(
+      `| VERIFIED | ${SCE_DS2_07B_SUMMARY.migrationStatus.VERIFIED} |`,
+    );
   });
 
   it("keeps generated artifacts stable and does not adopt new pages into the baseline", () => {

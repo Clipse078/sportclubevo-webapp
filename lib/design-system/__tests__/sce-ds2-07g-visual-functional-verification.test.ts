@@ -22,9 +22,9 @@ const ROOT = process.cwd();
 describe("SCE-DS2-07G visual and functional verification", () => {
   it("covers every DS2-07G canonical route in the verification matrix", () => {
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(227);
-    expect(SCE_DS2_07G_VERIFICATION_MATRIX).toHaveLength(227);
-    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.totalCanonicalRoutes).toBe(227);
-    expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(227);
+    expect(SCE_DS2_07G_VERIFICATION_MATRIX).toHaveLength(230);
+    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.totalCanonicalRoutes).toBe(230);
+    expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(230);
   });
 
   it("uses the batch-9 evidence contract in the matrix summary", () => {
@@ -84,7 +84,7 @@ describe("SCE-DS2-07G visual and functional verification", () => {
     const highRiskRows = SCE_DS2_07G_VERIFICATION_MATRIX.filter((row) =>
       highRiskSourceFiles.has(row.sourceFile),
     );
-    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.highRiskBatchSize).toBe(41);
+    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.highRiskBatchSize).toBe(42);
     expect(highRiskRows.length).toBeGreaterThanOrEqual(41);
     expect(SCE_DS2_07G_VERIFICATION_SUMMARY.verifiedAuthenticatedVisualCount).toBe(0);
     expect(SCE_DS2_07G_VERIFICATION_SUMMARY.highRiskVerifiedCount).toBe(0);
@@ -92,7 +92,7 @@ describe("SCE-DS2-07G visual and functional verification", () => {
   });
 
   it("runs static canonical audit without blocking defects", () => {
-    expect(SCE_DS2_07G_STATIC_AUDIT.entriesScanned).toBe(227);
+    expect(SCE_DS2_07G_STATIC_AUDIT.entriesScanned).toBe(230);
     expect(SCE_DS2_07G_STATIC_AUDIT.defects).toEqual([]);
   });
 

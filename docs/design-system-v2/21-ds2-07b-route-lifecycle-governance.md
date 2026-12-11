@@ -15,13 +15,13 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 299 |
-| Authenticated renderable pages | 234 |
-| Authenticated visual pages (completion denominator) | 227 |
+| Page entries | 302 |
+| Authenticated renderable pages | 237 |
+| Authenticated visual pages (completion denominator) | 230 |
 | Authenticated redirect aliases | 24 |
 | Public renderable pages | 40 |
 | Public redirect aliases | 1 |
-| Route handlers | 707 |
+| Route handlers | 711 |
 | Special Next.js framework files | 41 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 227 |
+| CANONICAL | 230 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **227 / 227 (100%)**.
+Architectural canonical adoption: **230 / 230 (100%)**.
 
 ## Verification
 
@@ -46,10 +46,10 @@ Architectural canonical adoption: **227 / 227 (100%)**.
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
 | IMPLEMENTED | 227 |
-| VERIFIED | 0 |
+| VERIFIED | 3 |
 | EXCEPTION | 72 |
 
-Verified authenticated visual pages: **0 / 227 (0%)**.
+Verified authenticated visual pages: **3 / 230 (1.3%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 

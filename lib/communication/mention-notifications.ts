@@ -1,24 +1,26 @@
 /**
  * lib/communication/mention-notifications.ts
  *
- * COMM-01B: Hook for future in-app / email mention notifications.
- * Delivery is intentionally deferred — no notification infrastructure wired yet.
+ * COMM-01B+: In-app mention notifications after internal comment persistence.
  */
 
-export type CommentMentionNotificationInput = {
+import type { CommunicationTargetType } from "@prisma/client";
+import { emitInternalCommentMentionNotifications } from "@/lib/communication/internal-comment-mention-producer";
+
+export type CommentMentionNotificationBatch = {
   tenantId: string;
+  tenantKey: string;
   threadId: string;
   commentId: string;
-  mentionedUserId: string;
+  commentExcerpt: string;
+  targetType: CommunicationTargetType;
+  targetId: string;
   authorUserId: string;
+  mentionedUserIds: string[];
 };
 
-/**
- * Called after a comment with mentions is successfully persisted.
- * Currently a no-op — integrate with notification service in a future slice.
- */
-export async function notifyCommentMentions(
-  inputs: CommentMentionNotificationInput[],
-): Promise<void> {
-  void inputs;
+export async function notifyCommentMentions(batches: CommentMentionNotificationBatch[]): Promise<void> {
+  for (const batch of batches) {
+    await emitInternalCommentMentionNotifications(batch);
+  }
 }

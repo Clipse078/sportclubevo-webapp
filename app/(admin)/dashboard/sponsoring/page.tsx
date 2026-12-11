@@ -26,7 +26,11 @@ export default async function SponsoringPage() {
         ]}
         headerActions={
           canManage ? (
-            <SceActionLink href="/dashboard/sponsoring/new" variant="primary">
+            <SceActionLink
+              href="/dashboard/sponsoring/new"
+              variant="primary"
+              data-sce-create-flow="page"
+            >
               Neuer Sponsor
             </SceActionLink>
           ) : undefined
@@ -39,7 +43,11 @@ export default async function SponsoringPage() {
             description="Erfasse die erste Sponsor-Organisation, um Kontakte und Stammdaten zentral zu verwalten."
             action={
               canManage ? (
-                <SceActionLink href="/dashboard/sponsoring/new" variant="primary">
+                <SceActionLink
+                  href="/dashboard/sponsoring/new"
+                  variant="primary"
+                  data-sce-create-flow="page"
+                >
                   Ersten Sponsor anlegen
                 </SceActionLink>
               ) : undefined
