@@ -25,6 +25,7 @@ export async function getSponsorOrganisationDetail(tenantId: string, organisatio
       name: true,
       status: true,
       notes: true,
+      logoUrl: true,
       categoryId: true,
       category: { select: { id: true, name: true } },
       createdAt: true,

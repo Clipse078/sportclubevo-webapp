@@ -12,4 +12,12 @@ Regenerated the route registry to include the two sponsor contract endpoints. Co
 
 ## Release handoff
 
-This integration branch is local. The original PRs and branch heads are unchanged. Before release, obtain an integrated Preview on its own revision, verify the intended STAGE migration plan and complete manual UAT for organisation/contact creation, contract save and reload, and internal comments and mentions. No shared migration, merge or deployment was performed.
+The initial integration was verified locally. The original PRs and branch heads are unchanged. Before release, verify the integrated Preview on its own revision, verify the intended STAGE migration plan and complete manual UAT for organisation/contact creation, contract save and reload, and internal comments and mentions. No shared migration, merge or deployment was performed.
+
+## Sponsor logos
+
+Managers can drop one PNG, JPEG or WebP file up to 2 MB on the organisation detail page or choose it via the file picker. Sponsor viewers can see the saved logo. The upload checks active tenant ownership and sponsoring manage access before writing to the existing public logo storage. A failed concurrent replacement discards the losing upload and leaves the saved logo intact.
+
+The additional migration 20261211210000 adds a nullable logoUrl to existing sponsor organisations. It passed against disposable PostgreSQL with an existing sponsor row. The upload and drag-and-drop suites passed seven tests. The route registry includes the new endpoint. A shared STAGE migration and live Blob validation are pending before manual upload UAT.
+
+The combined logo revision passed 68 focused tests, strict TypeScript for affected files, Prisma validation and generation, route inventory and design-system governance.

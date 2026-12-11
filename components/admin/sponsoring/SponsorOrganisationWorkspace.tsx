@@ -6,6 +6,7 @@ import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
+import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import {
   SponsorContractsSection,
@@ -29,6 +30,7 @@ type OrganisationDetail = {
   name: string;
   status: "ACTIVE" | "INACTIVE";
   notes: string | null;
+  logoUrl: string | null;
   categoryId: string | null;
   category: { id: string; name: string } | null;
   contacts: ContactRow[];
@@ -160,6 +162,7 @@ export function SponsorOrganisationWorkspace({
   return (
     <div className="space-y-6">
       <SectionCard title="Organisation" description="Stammdaten des Sponsors im aktiven Vereinskontext.">
+        <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
         <OrganisationFields
           fields={orgForm}
           categories={categories}

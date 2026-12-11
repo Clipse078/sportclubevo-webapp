@@ -49,6 +49,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             name: organisation.name,
             status: organisation.status,
             notes: organisation.notes,
+            logoUrl: organisation.logoUrl,
             categoryId: organisation.categoryId,
             category: organisation.category,
             contacts: organisation.contacts.map((contact) => ({

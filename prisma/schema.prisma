@@ -4614,6 +4614,7 @@ model SponsorCategory {
 }
 
 model SponsorOrganisation {
+  logoUrl    String?
   id         String                    @id @default(cuid())
   tenantId   String
   name       String
