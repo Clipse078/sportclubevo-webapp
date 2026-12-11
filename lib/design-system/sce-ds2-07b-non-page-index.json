@@ -2791,6 +2791,18 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/contracts/[contractId]/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/contracts/[contractId]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/organisations/[id]/contracts/route.ts",
+    "urlPattern": "/api/sponsoring/organisations/[id]/contracts",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/sponsoring/organisations/[id]/route.ts",
     "urlPattern": "/api/sponsoring/organisations/[id]",
     "audience": "API"
