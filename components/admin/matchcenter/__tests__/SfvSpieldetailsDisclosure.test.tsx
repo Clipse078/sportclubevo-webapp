@@ -30,7 +30,7 @@ describe("SfvSpieldetailsDisclosure", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        ok: true,
+        status: 200,
         json: async () => ({
           payload: {
             starters: [
@@ -109,7 +109,7 @@ describe("SfvSpieldetailsDisclosure", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        ok: true,
+        status: 200,
         json: async () => ({
           payload: {
             starters: [{ jerseyNumber: 1, displayName: "Lineup Keep", roleLabel: null, side: "HOME" }],
@@ -170,11 +170,11 @@ describe("SfvSpieldetailsDisclosure", () => {
   const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
-        ok: false,
+        status: 503,
         json: async () => ({ error: "SFV nicht erreichbar" }),
       })
       .mockResolvedValueOnce({
-        ok: true,
+        status: 200,
         json: async () => ({
           payload: {
             starters: [],
@@ -221,7 +221,7 @@ describe("SfvSpieldetailsDisclosure", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        ok: true,
+        status: 200,
         json: async () => ({
           payload: {
             starters: [],

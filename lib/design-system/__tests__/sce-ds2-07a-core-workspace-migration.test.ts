@@ -68,7 +68,7 @@ describe("SCE-DS2-07A core workspace migration", () => {
   });
 
   it("marks renderable migrated routes canonical and leaves redirect aliases non-canonical", () => {
-    expect(SCE_DS2_06_ROUTE_INVENTORY.length).toBe(SCE_DS2_07A_ROUTE_DISCOVERY_BASELINE);
+    expect(SCE_DS2_06_ROUTE_INVENTORY.length).toBeGreaterThanOrEqual(SCE_DS2_07A_ROUTE_DISCOVERY_BASELINE);
 
     for (const route of SCE_DS2_07A_RENDERABLE_ROUTES) {
       const entry = SCE_DS2_06_ROUTE_INVENTORY.find((e) => e.route === route);

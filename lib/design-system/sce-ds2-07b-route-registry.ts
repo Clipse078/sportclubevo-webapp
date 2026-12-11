@@ -3440,10 +3440,10 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "redirectDestination": null,
     "introducedAfterBaseline": false,
     "verificationEvidence": {
-      "visual": "vitest components/admin/matchcenter/__tests__/SfvSpieldetailsDisclosure.test.tsx viewport review",
-      "accessibility": "vitest components/admin/matchcenter/__tests__/SfvSpieldetailsDisclosure.test.tsx keyboard axe",
-      "functional": "vitest lib/matchcenter/__tests__/sfv-spieldetails-href.test.ts covers the governed page",
-      "responsive": "vitest lib/matchcenter/__tests__/resultate-details-navigation.test.ts viewport 375 768 1280"
+      "visual": "Playwright browser regression in PR #1033 at 74a2037c5 captured the dedicated match page and preserved lineup after retry.",
+      "accessibility": "Vitest SfvSpieldetailsDisclosure.test.tsx checks keyboard expansion, ArrowRight tab navigation and aria-selected on the shared disclosure content.",
+      "functional": "Playwright browser regression in PR #1033 at 74a2037c5 checks direct navigation and events retry with mocked SFV responses.",
+      "responsive": "Playwright browser regression in PR #1033 at 74a2037c5 covers the match detail at 1440x900 and overflow checks at 360x800."
     }
   },
   {
