@@ -8,6 +8,7 @@
  */
 
 import { useMemo, useState, useCallback, useRef } from "react";
+import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import {
   ChevronDown,
   Volleyball,
@@ -61,6 +62,7 @@ const TYPE_FILTER_OPTIONS: InboxTypeOption[] = [
   { value: "TRAINERANMELDUNG", label: "Trainer", Icon: GraduationCap },
   { value: "SPONSORANFRAGE", label: "Sponsor", Icon: Handshake },
   { value: "KONTAKTANFRAGE", label: "Kontakt", Icon: MessageSquare },
+  { value: "FUSSBALLSCHULE", label: "Fussballschule", Icon: GraduationCap },
   { value: "OTHER", label: "Andere", Icon: ClipboardList },
 ];
 
@@ -375,6 +377,7 @@ export default function RegistrationInbox({
           `${r.firstName} ${r.lastName}`,
           r.email,
           r.type,
+          getFussballschuleCohortLabel(r.payloadJson) ?? "",
           STATUS_LABELS[r.status],
           r.phone ?? "",
           metadata.birthYear ? String(metadata.birthYear) : "",
@@ -825,6 +828,9 @@ export default function RegistrationInbox({
               <tbody className="divide-y divide-[var(--border)]">
                 {filtered.map((registration) => {
                   const gender = extractGenderFromPayload(registration.payloadJson);
+                  const typeLabel = TYPE_LABELS[registration.type] ?? registration.type;
+                  const cohort = getFussballschuleCohortLabel(registration.payloadJson);
+                  const registrationLabel = cohort ? typeLabel + " · " + cohort : typeLabel;
                   const { birthYear } = getRegistrationApplicantMetadata(registration);
                   const classification = classifyRegistration(birthYear, gender, registration.type);
                   const isSelected = selectedRegistration?.id === registration.id;
@@ -857,8 +863,8 @@ export default function RegistrationInbox({
                         ) : null}
                       </td>
                       <td className="hidden px-3 py-2.5 lg:table-cell lg:px-4 lg:py-3">
-                        <p className="truncate text-xs text-[var(--text-2)]" title={TYPE_LABELS[registration.type] ?? registration.type}>
-                          {TYPE_LABELS[registration.type] ?? registration.type}
+                        <p className="truncate text-xs text-[var(--text-2)]" title={registrationLabel}>
+                          {registrationLabel}
                         </p>
                       </td>
                       <td className="hidden px-3 py-2.5 md:table-cell lg:px-4 lg:py-3">

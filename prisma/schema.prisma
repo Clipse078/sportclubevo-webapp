@@ -163,6 +163,7 @@ enum RegistrationType {
   FREIWILLIGENMELDUNG
   SCHIEDSRICHTERANMELDUNG
   CAMP_ANMELDUNG
+  FUSSBALLSCHULE
   VERANSTALTUNGSANMELDUNG
 }
 
@@ -1785,6 +1786,7 @@ model Registration {
   message     String?
   payloadJson Json?
   source      String?
+  intakeKey   String?
 
   assignedToUserId String?
   targetGroupId    String?
@@ -1825,6 +1827,7 @@ model Registration {
   waitingListEntries WaitingListEntry[]
 
   @@index([tenantId, status])
+  @@unique([tenantId, intakeKey])
   @@index([tenantId, type])
   @@index([tenantId, createdAt])
   @@index([assignedToUserId])

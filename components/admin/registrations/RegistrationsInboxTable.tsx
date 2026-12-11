@@ -34,6 +34,7 @@ const TYPE_LABELS: Record<string, string> = {
   MITGLIEDSCHAFT: "Mitgliedschaft",
   FREIWILLIGENMELDUNG: "Freiwilligenmeldung",
   SCHIEDSRICHTERANMELDUNG: "Schiedsrichteranmeldung",
+  FUSSBALLSCHULE: "Fussballschule",
   CAMP_ANMELDUNG: "Camp-Anmeldung",
   VERANSTALTUNGSANMELDUNG: "Veranstaltungsanmeldung",
 };

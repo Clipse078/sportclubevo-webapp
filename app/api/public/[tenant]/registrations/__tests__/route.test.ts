@@ -43,6 +43,17 @@ beforeEach(() => {
 });
 
 describe("POST /api/public/[tenant]/registrations", () => {
+  it("rejects Fussballschule intake for a different tenant", async () => {
+    const req = new NextRequest("http://localhost/api/public/fca/registrations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.23" },
+      body: JSON.stringify({ type: "FUSSBALLSCHULE" }),
+    });
+    const res = await POST(req, { params: Promise.resolve({ tenant: "fca" }) });
+    expect(res.status).toBe(404);
+    expect(mockCreatePublicRegistration).not.toHaveBeenCalled();
+  });
+
   it("silently accepts honeypot submissions without creating records", async () => {
     const req = new NextRequest("http://localhost/api/public/fca/registrations", {
       method: "POST",

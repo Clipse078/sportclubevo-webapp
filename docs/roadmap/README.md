@@ -9,6 +9,7 @@
 
 | File | Description |
 |---|---|
+| [FC Allschwil Fussballschule](./FCA-FUSSBALLSCHULE.md) | Pilot specification, intake contract and development log |
 | [00-product-blueprint.md](./00-product-blueprint.md) | Product vision, mission, target users, MVP definition, locked decisions, non-negotiable rules, quality gates |
 | [01-roadmap.md](./01-roadmap.md) | Current release focus, agreed 9-phase execution sequence, epic summaries, post-v1 summary |
 | [02-go-live-checklist.md](./02-go-live-checklist.md) | Go-live readiness checklist — Infrastructure, Database, Security, Tenant Isolation, Auth, Public API, Website, InfoBoard, Planner, Documentation, Testing, Deployment, Smoke Testing, Rollback, Customer Validation |

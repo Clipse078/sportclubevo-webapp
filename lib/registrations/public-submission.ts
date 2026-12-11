@@ -14,10 +14,11 @@
  * it does NOT import anything that requires an authenticated session.
  */
 
-import { RegistrationType } from "@prisma/client";
+import { Prisma, RegistrationType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { logAction } from "@/lib/audit/log-action";
 import type { WebsiteRegistrationPayload } from "@/lib/website/integration-contract";
+import { FUSSBALLSCHULE_COHORT } from "@/lib/registrations/fussballschule";
 import { WEBSITE_SOURCE } from "@/lib/registrations/constants";
 
 // Re-export for convenience so callers only need one import point
@@ -55,6 +56,8 @@ export function mapPublicTypeToPrisma(
       return RegistrationType.FREIWILLIGENMELDUNG;
     case "REFEREE":
       return RegistrationType.SCHIEDSRICHTERANMELDUNG;
+    case "FUSSBALLSCHULE":
+      return RegistrationType.FUSSBALLSCHULE;
     case "CAMP":
       return RegistrationType.CAMP_ANMELDUNG;
     case "EVENT":
@@ -82,6 +85,7 @@ const VALID_TYPES = new Set([
   "VOLUNTEER",
   "REFEREE",
   "CAMP",
+  "FUSSBALLSCHULE",
   "EVENT",
   "SPONSOR",
   "GENERAL",
@@ -123,10 +127,35 @@ export function validatePublicPayload(
     if (!person.lastName || typeof person.lastName !== "string" || !person.lastName.trim()) {
       errors.push({ field: "person.lastName", message: "Nachname ist erforderlich." });
     }
-    if (!person.email || typeof person.email !== "string") {
-      errors.push({ field: "person.email", message: "E-Mail-Adresse ist erforderlich." });
-    } else if (!EMAIL_RE.test(person.email.trim())) {
-      errors.push({ field: "person.email", message: "E-Mail-Adresse ist ungültig." });
+    if (p.type !== "FUSSBALLSCHULE") {
+      if (!person.email || typeof person.email !== "string") {
+        errors.push({ field: "person.email", message: "E-Mail-Adresse ist erforderlich." });
+      } else if (!EMAIL_RE.test(person.email.trim())) {
+        errors.push({ field: "person.email", message: "E-Mail-Adresse ist ungültig." });
+      }
+    }
+  }
+
+  if (p.type === "FUSSBALLSCHULE") {
+    const guardian = p.parentOrGuardian as Record<string, unknown> | undefined;
+    for (const field of ["firstName", "lastName", "phone"] as const) {
+      if (typeof guardian?.[field] !== "string" || !guardian[field].trim()) {
+        errors.push({ field: `parentOrGuardian.${field}`, message: "Pflichtfeld." });
+      }
+    }
+    if (typeof guardian?.email !== "string" || !EMAIL_RE.test(guardian.email.trim())) {
+      errors.push({ field: "parentOrGuardian.email", message: "Gültige E-Mail-Adresse erforderlich." });
+    }
+    const birthDate = person?.birthDate;
+    const parsed = typeof birthDate === "string" ? new Date(birthDate) : null;
+    if (!parsed || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== birthDate) {
+      errors.push({ field: "person.birthDate", message: "Gültiges Geburtsdatum erforderlich." });
+    }
+    if (p.cohortKey !== FUSSBALLSCHULE_COHORT.key) {
+      errors.push({ field: "cohortKey", message: "Unbekannte Fussballschule-Gruppe." });
+    }
+    if (typeof p.idempotencyKey !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(p.idempotencyKey)) {
+      errors.push({ field: "idempotencyKey", message: "Gültiger Anmeldeschlüssel erforderlich." });
     }
   }
 
@@ -240,7 +269,16 @@ export async function createPublicRegistration(
   const person = payload.person;
   const firstName = (person.firstName ?? "").trim();
   const lastName = (person.lastName ?? "").trim();
-  const email = (person.email ?? "").trim().toLowerCase();
+  const isFussballschule = payload.type === "FUSSBALLSCHULE";
+  const guardian = isFussballschule ? payload.parentOrGuardian : undefined;
+  const email = (guardian?.email ?? person.email ?? "").trim().toLowerCase();
+  const submissionKey = isFussballschule ? payload.idempotencyKey?.toLowerCase() : undefined;
+  if (isFussballschule && (tenantKey !== FUSSBALLSCHULE_COHORT.tenantKey || !submissionKey)) {
+    throw new Error("Invalid Fussballschule intake context");
+  }
+  const intakeKey = isFussballschule
+    ? `fussballschule:${FUSSBALLSCHULE_COHORT.key}:${submissionKey}`
+    : null;
 
   // Duplicate detection (soft — annotates but does not block)
   const duplicate = await checkDuplicate(tenantId, email, firstName, lastName);
@@ -252,7 +290,7 @@ export async function createPublicRegistration(
     const parsed = new Date(person.birthDate);
     if (!isNaN(parsed.getTime())) {
       birthDate = parsed;
-      birthYear = parsed.getFullYear();
+      birthYear = isFussballschule ? parsed.getUTCFullYear() : parsed.getFullYear();
     }
   }
 
@@ -269,6 +307,7 @@ export async function createPublicRegistration(
   if (payload.address) storedPayload.address = payload.address;
   if (payload.football) storedPayload.football = payload.football;
   if (payload.event) storedPayload.event = payload.event;
+  if (isFussballschule) storedPayload.cohortKey = FUSSBALLSCHULE_COHORT.key;
   if (payload.sponsor) storedPayload.sponsor = payload.sponsor;
   if (payload.message) storedPayload.message = payload.message;
   if (payload.rawData) storedPayload.rawData = payload.rawData;
@@ -314,7 +353,8 @@ export async function createPublicRegistration(
       firstName,
       lastName,
       email,
-      phone: person.phone?.trim() || null,
+      phone: (guardian?.phone ?? person.phone)?.trim() || null,
+      ...(intakeKey ? { intakeKey } : {}),
       birthDate,
       birthYear,
       message: message ?? null,
@@ -323,7 +363,21 @@ export async function createPublicRegistration(
       submittedAt: payload.submittedAt ? new Date(payload.submittedAt) : new Date(),
     },
     select: { id: true, status: true },
+  }).catch(async (error: unknown) => {
+    if (!intakeKey || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+      throw error;
+    }
+    const existing = await prisma.registration.findUnique({
+      where: { tenantId_intakeKey: { tenantId, intakeKey } },
+      select: { id: true, status: true },
+    });
+    if (!existing) throw error;
+    return { ...existing, replayed: true as const };
   });
+
+  if ("replayed" in registration) {
+    return { registrationId: registration.id, status: "NEW", isPossibleDuplicate: false };
+  }
 
   // Audit log — best-effort, never throws
   void logAction({
