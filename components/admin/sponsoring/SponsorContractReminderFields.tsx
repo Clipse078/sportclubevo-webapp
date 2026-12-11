@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import {
   SceInlineMultiPersonPicker,
   type SceInlineMultiPersonChip,
@@ -33,8 +34,7 @@ export function SponsorContractReminderFields({
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {options.map((month) => (
           <label key={month} className="flex items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
+            <SceCheckbox
               checked={monthsBefore.includes(month)}
               onChange={(event) => onChange(event.target.checked
                 ? [...monthsBefore, month]
@@ -76,7 +76,7 @@ export function SponsorContractReminderFields({
         selectedIds={personIds}
         onSelectedIdsChange={(ids) => onChange(monthsBefore, ids)}
         onSelectionKnown={(entries) => setKnown((previous) => [...previous, ...entries])}
-        knownById={new Map([
+        knownById={new Map<string, SceInlineMultiPersonChip>([
           ...personIds.map((id) => [id, { id, label: "Person nicht verfügbar" }] as const),
           ...known.map((entry) => [entry.id, entry] as const),
         ])}
