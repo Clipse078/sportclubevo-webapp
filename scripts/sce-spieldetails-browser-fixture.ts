@@ -50,6 +50,10 @@ async function ensurePermissions() {
 
 async function main() {
   assertSafeTestDatabase();
+  let user = await prisma.user.findUnique({ where: { email: EMAIL } });
+  if (user && (!user.isActive || !(await bcrypt.compare(PASSWORD, user.passwordHash)))) {
+    throw new Error("The fixture account is inactive or has different credentials. Use a fresh disposable test database.");
+  }
   await ensurePermissions();
 
   const matchStart = new Date("2026-11-15T13:00:00.000Z");
@@ -221,9 +225,8 @@ async function main() {
     },
   });
 
-  const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  let user = await prisma.user.findUnique({ where: { email: EMAIL } });
   if (!user) {
+    const passwordHash = await bcrypt.hash(PASSWORD, 10);
     user = await prisma.user.create({
       data: {
         email: EMAIL,
@@ -232,11 +235,6 @@ async function main() {
         passwordHash,
         isActive: true,
       },
-    });
-  } else {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash, isActive: true },
     });
   }
 

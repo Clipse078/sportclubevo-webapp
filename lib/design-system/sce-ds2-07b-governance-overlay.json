@@ -69,6 +69,18 @@
       "visualVerificationStatus": "NOT_APPLICABLE",
       "accessibilityVerificationStatus": "NOT_APPLICABLE",
       "functionalVerificationStatus": "NOT_APPLICABLE"
+    },
+    "app/(admin)/dashboard/matchcenter/[matchId]/spieldetails/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "Playwright browser regression in PR #1033 at 74a2037c5 captured the dedicated match page and preserved lineup after retry.",
+        "accessibility": "Vitest SfvSpieldetailsDisclosure.test.tsx checks keyboard expansion, ArrowRight tab navigation and aria-selected on the shared disclosure content.",
+        "functional": "Playwright browser regression in PR #1033 at 74a2037c5 checks direct navigation and events retry with mocked SFV responses.",
+        "responsive": "Playwright browser regression in PR #1033 at 74a2037c5 covers the match detail at 1440x900 and overflow checks at 360x800."
+      }
     }
   }
 }
