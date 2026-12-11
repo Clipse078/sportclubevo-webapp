@@ -59,3 +59,6 @@ Configured under **Admin → Integrationen → SFV / ClubCorner** (`TENANTS_MANA
 ## Substitution direction (OpenAPI mapping)
 
 `events` rows map `personName` → **off** (`playerOff`), `substitutePlayerName` → **on** (`playerOn`). Bench rows use `personName` only (players on the bench; not coaching staff unless `roleCategoryName` indicates otherwise).
+## STAGE governance follow-up
+
+The dedicated Spieldetails route was already on STAGE through PR #1033. Its registry evidence references that PR's mocked-SFV Playwright run at 74a2037c5, including the dedicated route, events retry, desktop screenshots and 360 px overflow checks. The shared disclosure keyboard tests use actual HTTP status codes. The deterministic local fixture reuses a compatible active account and requires a fresh disposable database for a mismatched account. Manual visual sign-off and live SFV checks remain separate.

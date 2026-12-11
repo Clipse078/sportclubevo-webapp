@@ -528,7 +528,7 @@ async function main() {
     await activeContext.tracing.start({ screenshots: true, snapshots: true, sources: true });
     const page = await activeContext.newPage();
     activePage = page;
-    await login(page, fixture.email, fixture.browserCredential ?? fixture.password);
+    await login(page, fixture.email, fixture.password);
     await assertActiveFixtureTenant(page, fixture);
 
     const matchcenterUrl = `${BASE_URL}/dashboard/matchcenter?tab=RESULTATE&month=${encodeURIComponent(fixture.resultateMonthParam)}`;

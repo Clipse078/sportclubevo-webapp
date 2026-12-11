@@ -1,6 +1,6 @@
 /**
  * Disposable Postgres fixture for SFV Spieldetails browser regression (real routes).
- * Prints JSON: { tenantId, teamId, eventId, email, browserCredential, resultateMonthParam }
+ * Prints JSON: { tenantId, teamId, eventId, email, password, resultateMonthParam }
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
@@ -18,8 +18,7 @@ const FIXED_TENANT_KEY = "spieldetails-browser-e2e-deterministic";
 const EMAIL = DETERMINISTIC
   ? "spieldetails-browser-e2e@fixture.local"
   : `spieldetails-browser-${RUN}@fixture.local`;
-const BROWSER_CREDENTIAL =
-  process.env.SCE_SPIELDETAILS_BROWSER_PASSWORD?.trim() || "SpieldetailsBrowserE2eFixture";
+const PASSWORD = process.env.SCE_SPIELDETAILS_BROWSER_PASSWORD?.trim() || "SpieldetailsBrowserE2eFixture";
 /** Stable external match id for deterministic SFV mapping (browser probes). */
 const DESIGNATED_EXTERNAL_MATCH_ID = 88199001;
 const PROVIDER = "SFV";
@@ -51,6 +50,10 @@ async function ensurePermissions() {
 
 async function main() {
   assertSafeTestDatabase();
+  let user = await prisma.user.findUnique({ where: { email: EMAIL } });
+  if (user && (!user.isActive || !(await bcrypt.compare(PASSWORD, user.passwordHash)))) {
+    throw new Error("The fixture account is inactive or has different credentials. Use a fresh disposable test database.");
+  }
   await ensurePermissions();
 
   const matchStart = new Date("2026-11-15T13:00:00.000Z");
@@ -222,9 +225,8 @@ async function main() {
     },
   });
 
-  const passwordHash = await bcrypt.hash(BROWSER_CREDENTIAL, 10);
-  let user = await prisma.user.findUnique({ where: { email: EMAIL } });
   if (!user) {
+    const passwordHash = await bcrypt.hash(PASSWORD, 10);
     user = await prisma.user.create({
       data: {
         email: EMAIL,
@@ -233,11 +235,6 @@ async function main() {
         passwordHash,
         isActive: true,
       },
-    });
-  } else if (!user.isActive) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { isActive: true },
     });
   }
 
@@ -431,7 +428,7 @@ async function main() {
     juniorTeamId: juniorTeam.id,
     juniorEventId: juniorEvent.id,
     email: EMAIL,
-    browserCredential: BROWSER_CREDENTIAL,
+    password: PASSWORD,
     resultateMonthParam,
     matchStartAt: matchStart.toISOString(),
     spieldetailsPagePath: `/dashboard/matchcenter/${event.id}/spieldetails?from=matchcenter-resultate&month=${resultateMonthParam}`,
