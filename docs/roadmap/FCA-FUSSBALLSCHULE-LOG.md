@@ -16,3 +16,7 @@
 - Broader registration test run: 183 passed, 4 failed and 3 unhandled mock rejections. The four page failures and all three waiting-list rejections reproduced on the verified STAGE archive.
 - The Vercel Preview uses the shared STAGE database. Manual intake UAT requires the pending migration via the guarded STAGE procedure in docs/deployment/stage-preview-migration-runbook.md. Shared schema and data were not changed by this check.
 - Focused strict TypeScript passed with the generated client and project declarations after consolidating a duplicate API contract property. The separate TypeScript 5.9 API contract check and all 28 focused tests passed. Whole-repository TypeScript did not finish locally.
+
+## Summer pilot revision
+
+Shifted the eight-session pilot to July–September 2027. Keeping the 10:00 Saturday start gives a 10:00–11:30 slot. The intake accepts summer-2027-saturday, and previously saved spring entries keep their existing inbox label. There is no database migration for this change. The website retains its disabled public launch flag.

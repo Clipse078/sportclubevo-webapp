@@ -18,7 +18,7 @@ vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.logAction }));
 
 const payload = {
   type: "FUSSBALLSCHULE",
-  cohortKey: "spring-2027-saturday",
+  cohortKey: "summer-2027-saturday",
   idempotencyKey: "d82c459a-b8fd-4b93-9499-aed298ae93ec",
   person: { firstName: "Test", lastName: "Player", birthDate: "2018-04-20" },
   parentOrGuardian: {
@@ -60,11 +60,19 @@ describe("Fussballschule intake", () => {
     expect(data).toMatchObject({
       tenantId: "tenant-1", type: "FUSSBALLSCHULE", email: "parent@example.test", phone: "+41 61 000 00 00",
     });
-    expect(getFussballschuleCohortLabel(data.payloadJson)).toBe("Frühling 2027 · Samstag");
+    expect(getFussballschuleCohortLabel(data.payloadJson)).toBe("Sommer 2027 · Samstag");
     expect(mocks.findUnique).toHaveBeenCalledWith(expect.objectContaining({
       where: { tenantId_intakeKey: { tenantId: "tenant-1", intakeKey: data.intakeKey } },
     }));
     expect(mocks.logAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves the label on existing spring entries while closing new spring applications", async () => {
+    const spring = { ...payload, cohortKey: "spring-2027-saturday" };
+    expect(getFussballschuleCohortLabel(spring)).toBe("Frühling 2027 · Samstag");
+    expect(validatePublicPayload(spring).valid).toBe(false);
+    await expect(createPublicRegistration("tenant-1", "fc-allschwil", spring)).rejects.toThrow();
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("rejects a different tenant before making a database call", async () => {
