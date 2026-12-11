@@ -5,6 +5,7 @@ import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { NotificationPreferenceDto } from "@/lib/notifications/preference-service";
 
 const TYPE_LABELS: Record<string, string> = {
+  SPONSOR_CONTRACT_EXPIRY: "Sponsoringvertrag läuft aus",
   TASK_ASSIGNED: "Neue Aufgabe",
   SUBTASK_ASSIGNED: "Neue Unteraufgabe",
   TASK_DUE_SOON: "Aufgabe bald fällig",

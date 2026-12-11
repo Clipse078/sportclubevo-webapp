@@ -45,10 +45,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   const { id: organisationId, contractId } = await params;
 
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const body: unknown = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Ungültige Vertragsdaten." }, { status: 400 });
+  }
+  const payload = body as Record<string, unknown>;
   if (
-    body.sponsorOrganisationId !== undefined &&
-    String(body.sponsorOrganisationId) !== organisationId
+    payload.sponsorOrganisationId !== undefined &&
+    String(payload.sponsorOrganisationId) !== organisationId
   ) {
     return NextResponse.json(
       { error: "Vertrag gehört nicht zu dieser Sponsor-Organisation." },
@@ -61,25 +65,27 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       tenantId: access.ctx.tenantId,
       sponsorOrganisationId: organisationId,
       contractId,
-      ...(body.status !== undefined ? { status: String(body.status) } : {}),
-      ...(body.startDate !== undefined ? { startDate: String(body.startDate) } : {}),
-      ...("endDate" in body
+      tenantKey: access.ctx.tenantKey,
+      reminders: payload.reminders,
+      ...(payload.status !== undefined ? { status: String(payload.status) } : {}),
+      ...(payload.startDate !== undefined ? { startDate: String(payload.startDate) } : {}),
+      ...("endDate" in payload
         ? {
             endDate:
-              body.endDate === null || body.endDate === undefined
+              payload.endDate === null || payload.endDate === undefined
                 ? null
-                : String(body.endDate),
+                : String(payload.endDate),
           }
         : {}),
-      ...("cancellationNoticeDays" in body
-        ? { cancellationNoticeDays: body.cancellationNoticeDays }
+      ...("cancellationNoticeDays" in payload
+        ? { cancellationNoticeDays: payload.cancellationNoticeDays }
         : {}),
-      ...("internalNotes" in body
+      ...("internalNotes" in payload
         ? {
             internalNotes:
-              body.internalNotes === null || body.internalNotes === undefined
+              payload.internalNotes === null || payload.internalNotes === undefined
                 ? null
-                : String(body.internalNotes),
+                : String(payload.internalNotes),
           }
         : {}),
     });

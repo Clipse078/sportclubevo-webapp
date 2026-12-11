@@ -1279,6 +1279,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/cron/sponsor-contract-reminders/route.ts",
+    "urlPattern": "/api/cron/sponsor-contract-reminders",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/cron/task-notifications/route.ts",
     "urlPattern": "/api/cron/task-notifications",
     "audience": "API"
@@ -2817,6 +2823,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/sponsoring/organisations/route.ts",
     "urlPattern": "/api/sponsoring/organisations",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sponsoring/reminder-recipients/route.ts",
+    "urlPattern": "/api/sponsoring/reminder-recipients",
     "audience": "API"
   },
   {

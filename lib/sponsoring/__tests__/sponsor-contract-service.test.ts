@@ -6,10 +6,19 @@ const mocks = vi.hoisted(() => ({
   sponsorContractFindFirst: vi.fn(),
   sponsorContractCreate: vi.fn(),
   sponsorContractUpdate: vi.fn(),
+  recipients: vi.fn(),
+}));
+
+vi.mock("@/lib/sponsoring/sponsor-reminder-recipients", () => ({
+  findSponsorReminderRecipients: mocks.recipients,
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $transaction: async (run: (tx: unknown) => unknown) => run({
+      $queryRaw: vi.fn(),
+      sponsorContract: { findFirst: mocks.sponsorContractFindFirst, update: mocks.sponsorContractUpdate },
+    }),
     sponsorOrganisation: { findFirst: mocks.sponsorOrganisationFindFirst },
     sponsorContract: {
       findMany: mocks.sponsorContractFindMany,
@@ -101,5 +110,42 @@ describe("sponsor contract service validation", () => {
       status: "ACTIVE",
     });
     expect(updated).toBeNull();
+  });
+  it("normalizes offsets and multiple recipients before saving", async () => {
+    mocks.sponsorContractFindFirst.mockResolvedValueOnce({
+      status: "ACTIVE",
+      startDate: new Date("2026-01-01"),
+      endDate: new Date("2029-12-31"),
+      reminderMonthsBefore: [], reminderPersonIds: [],
+    });
+    mocks.recipients.mockResolvedValueOnce([{ id: "person-a" }, { id: "person-b" }]);
+    mocks.sponsorContractUpdate.mockResolvedValueOnce({ id: "contract-1" });
+    await updateSponsorContract({
+      tenantId: TENANT,
+      tenantKey: "club",
+      sponsorOrganisationId: ORG,
+      contractId: "contract-1",
+      reminders: { monthsBefore: [9, 3, 9], personIds: ["person-b", "person-a"] },
+    });
+    expect(mocks.sponsorContractUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        reminderMonthsBefore: [3, 9],
+        reminderPersonIds: ["person-a", "person-b"],
+        remindersEligibleFrom: expect.any(Date),
+      }),
+    }));
+  });
+
+  it("rejects a selection including a recipient outside the eligible tenant audience", async () => {
+    mocks.sponsorContractFindFirst.mockResolvedValueOnce({
+      status: "ACTIVE", startDate: new Date("2026-01-01"), endDate: new Date("2029-12-31"),
+      reminderMonthsBefore: [], reminderPersonIds: [],
+    });
+    mocks.recipients.mockResolvedValueOnce([{ id: "person-a" }]);
+    await expect(updateSponsorContract({
+      tenantId: TENANT, tenantKey: "club", sponsorOrganisationId: ORG, contractId: "contract-1",
+      reminders: { monthsBefore: [3], personIds: ["person-a", "other-tenant"] },
+    })).rejects.toBeInstanceOf(SponsorContractValidationError);
+    expect(mocks.sponsorContractUpdate).not.toHaveBeenCalled();
   });
 });

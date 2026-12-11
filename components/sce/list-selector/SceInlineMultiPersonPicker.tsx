@@ -20,6 +20,7 @@ type Props = {
   disabled?: boolean;
   placeholder?: string;
   testIdPrefix?: string;
+  searchEndpoint?: string;
 };
 
 function getPersonLabel(p: PersonPickerResult): string {
@@ -53,6 +54,7 @@ export function SceInlineMultiPersonPicker({
   disabled = false,
   placeholder = "Person im Verein suchen…",
   testIdPrefix = "sce-inline-multi-person-picker",
+  searchEndpoint = "/api/people/search",
 }: Props) {
   const instanceId = useId();
   const listboxId = `sce-inline-multi-listbox-${instanceId}`;
@@ -83,7 +85,7 @@ export function SceInlineMultiPersonPicker({
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
-        const url = `/api/people/search?q=${encodeURIComponent(query.trim())}&mode=any`;
+        const url = `${searchEndpoint}?q=${encodeURIComponent(query.trim())}&mode=any`;
         const res = await fetch(url, { cache: "no-store" });
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.error ?? "Personensuche fehlgeschlagen.");
@@ -104,7 +106,7 @@ export function SceInlineMultiPersonPicker({
     }, 300);
 
     return () => clearTimeout(debounceRef.current);
-  }, [query]);
+  }, [query, searchEndpoint]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {

@@ -211,6 +211,7 @@ export function notificationTypeCategory(
     type === "CLUB_ANNOUNCEMENT_PUBLISHED" ||
     type === "CLUB_ALERT_PUBLISHED" ||
     type === "CLUB_CAMPAIGN_PUBLISHED" ||
+    type === "SPONSOR_CONTRACT_EXPIRY" ||
     type === "INTERNAL_COMMENT_MENTION" ||
     type === "MELDUNG_MENTION" ||
     type === "TENANT_DOCUMENTATION_MENTION"

@@ -10,6 +10,10 @@ import {
   NOTIFICATION_EMAIL_PROCESSING_LEASE_MS,
   NOTIFICATION_LOG_PREFIX,
 } from "./constants";
+import {
+  isSponsorReminderEmailCurrent,
+  SPONSOR_CONTRACT_EXPIRY,
+} from "@/lib/sponsoring/sponsor-reminder-email-eligibility";
 import { buildNotificationAbsoluteHref } from "./internal-href";
 import {
   getNotificationEmailProvider,
@@ -81,12 +85,14 @@ export async function processPendingEmailNotificationDeliveries(
 
     try {
       const recipientEmail = delivery.notification.recipient.email?.trim();
-      if (!recipientEmail) {
+      const obsolete = delivery.notification.type === SPONSOR_CONTRACT_EXPIRY
+        && !await isSponsorReminderEmailCurrent(delivery.notification);
+      if (!recipientEmail || obsolete) {
         await prisma.notificationDelivery.update({
           where: { id: delivery.id },
           data: {
             status: NotificationDeliveryStatus.SKIPPED,
-            failureCode: "MISSING_RECIPIENT_EMAIL",
+            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : "MISSING_RECIPIENT_EMAIL",
           },
         });
         summary.skipped += 1;
