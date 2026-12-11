@@ -273,7 +273,7 @@ export async function createPublicRegistration(
   const guardian = isFussballschule ? payload.parentOrGuardian : undefined;
   const email = (guardian?.email ?? person.email ?? "").trim().toLowerCase();
   const submissionKey = isFussballschule ? payload.idempotencyKey?.toLowerCase() : undefined;
-  if (isFussballschule && (tenantKey !== FUSSBALLSCHULE_COHORT.tenantKey || !submissionKey)) {
+  if (isFussballschule && (tenantKey !== FUSSBALLSCHULE_COHORT.tenantKey || payload.cohortKey !== FUSSBALLSCHULE_COHORT.key || !submissionKey)) {
     throw new Error("Invalid Fussballschule intake context");
   }
   const intakeKey = isFussballschule
