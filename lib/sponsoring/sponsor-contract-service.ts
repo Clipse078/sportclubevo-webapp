@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
-import type { SponsorContractStatus } from "@prisma/client";
+import type { Prisma, SponsorContractStatus } from "@prisma/client";
 import { resolveTenantSponsorOrganisation } from "@/lib/sponsoring/sponsor-organisation-service";
+
+import { sponsorReminderCalendarDate } from "./sponsor-contract-reminder-schedule";
+import { findSponsorReminderRecipients } from "./sponsor-reminder-recipients";
 
 export class SponsorContractValidationError extends Error {
   constructor(message: string) {
@@ -22,7 +25,7 @@ function parseDateOnly(value: string, field: string): Date {
     throw new SponsorContractValidationError(`${field}: Datum im Format YYYY-MM-DD erwartet.`);
   }
   const date = new Date(`${trimmed}T12:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime()) || formatDateOnly(date) !== trimmed) {
     throw new SponsorContractValidationError(`${field}: Ungültiges Datum.`);
   }
   return date;
@@ -50,7 +53,7 @@ function parseCancellationNoticeDays(value: unknown): number | null {
 }
 
 function assertContractDateRange(startDate: Date, endDate: Date | null) {
-  if (endDate && endDate.getTime() < startDate.getTime()) {
+  if (endDate && formatDateOnly(endDate) < formatDateOnly(startDate)) {
     throw new SponsorContractValidationError("Enddatum darf nicht vor dem Startdatum liegen.");
   }
 }
@@ -81,12 +84,23 @@ export async function listSponsorContractsForOrganisation(
       endDate: true,
       cancellationNoticeDays: true,
       internalNotes: true,
+      reminderMonthsBefore: true,
+      reminderPersonIds: true,
       createdAt: true,
       updatedAt: true,
     },
   });
 
+  const personIds = [...new Set(contracts.flatMap((contract) => contract.reminderPersonIds ?? []))];
+  const people = personIds.length ? await prisma.person.findMany({
+    where: { tenantId, id: { in: personIds } },
+    select: { id: true, firstName: true, lastName: true, displayName: true },
+  }) : [];
+
   return contracts.map((contract) => ({
+    reminderRecipients: people
+      .filter((person) => contract.reminderPersonIds.includes(person.id))
+      .map((person) => ({ id: person.id, label: person.displayName || `${person.firstName} ${person.lastName}` })),
     ...contract,
     startDate: formatDateOnly(contract.startDate),
     endDate: contract.endDate ? formatDateOnly(contract.endDate) : null,
@@ -97,8 +111,9 @@ export async function resolveTenantSponsorContract(
   tenantId: string,
   contractId: string,
   expectedOrganisationId?: string,
+  db: Prisma.TransactionClient = prisma,
 ) {
-  return prisma.sponsorContract.findFirst({
+  return db.sponsorContract.findFirst({
     where: {
       id: contractId,
       tenantId,
@@ -112,6 +127,8 @@ export async function resolveTenantSponsorContract(
       endDate: true,
       cancellationNoticeDays: true,
       internalNotes: true,
+      reminderMonthsBefore: true,
+      reminderPersonIds: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -159,6 +176,7 @@ export async function createSponsorContract(input: {
 
 export async function updateSponsorContract(input: {
   tenantId: string;
+  tenantKey?: string;
   sponsorOrganisationId: string;
   contractId: string;
   status?: string;
@@ -166,50 +184,91 @@ export async function updateSponsorContract(input: {
   endDate?: string | null;
   cancellationNoticeDays?: unknown;
   internalNotes?: string | null;
+  reminders?: unknown;
 }) {
-  const existing = await resolveTenantSponsorContract(
-    input.tenantId,
-    input.contractId,
-    input.sponsorOrganisationId,
-  );
-  if (!existing) {
-    return null;
-  }
+  return prisma.$transaction(async (tx) => {
+    // Serialize updates with dispatch so a due reminder cannot use superseded settings.
+    await tx.$queryRaw`SELECT id FROM "SponsorContract"
+      WHERE id = ${input.contractId} AND "tenantId" = ${input.tenantId}
+      AND "sponsorOrganisationId" = ${input.sponsorOrganisationId} FOR UPDATE`;
+    const existing = await resolveTenantSponsorContract(
+      input.tenantId, input.contractId, input.sponsorOrganisationId, tx,
+    );
+    if (!existing) return null;
 
-  const startDate =
-    input.startDate !== undefined
-      ? parseDateOnly(input.startDate, "startDate")
-      : existing.startDate;
-  let endDate = existing.endDate;
-  if (input.endDate !== undefined) {
-    endDate =
-      input.endDate === null || input.endDate === ""
-        ? null
-        : parseDateOnly(input.endDate, "endDate");
-  }
-  assertContractDateRange(startDate, endDate);
+    const startDate = input.startDate === undefined
+      ? existing.startDate
+      : parseDateOnly(input.startDate, "Startdatum");
+    const endDate = input.endDate === undefined
+      ? existing.endDate
+      : input.endDate ? parseDateOnly(input.endDate, "Enddatum") : null;
+    assertContractDateRange(startDate, endDate);
 
-  const data: {
-    status?: SponsorContractStatus;
-    startDate?: Date;
-    endDate?: Date | null;
-    cancellationNoticeDays?: number | null;
-    internalNotes?: string | null;
-  } = { startDate, endDate };
+    const status = input.status === undefined ? existing.status : assertContractStatus(input.status);
+    const data: Prisma.SponsorContractUpdateInput = { startDate, endDate, status };
+    if (input.cancellationNoticeDays !== undefined) {
+      data.cancellationNoticeDays = parseCancellationNoticeDays(input.cancellationNoticeDays);
+    }
+    if (input.internalNotes !== undefined) {
+      data.internalNotes = input.internalNotes?.trim() || null;
+    }
 
-  if (input.status !== undefined) {
-    data.status = assertContractStatus(input.status);
-  }
-  if (input.cancellationNoticeDays !== undefined) {
-    data.cancellationNoticeDays = parseCancellationNoticeDays(input.cancellationNoticeDays);
-  }
-  if (input.internalNotes !== undefined) {
-    data.internalNotes = input.internalNotes?.trim() || null;
-  }
+    let settingsChanged = false;
+    if (input.reminders !== undefined) {
+      const { monthsBefore, personIds } = parseReminderSettings(input.reminders);
+      settingsChanged = JSON.stringify(monthsBefore) !== JSON.stringify(existing.reminderMonthsBefore)
+        || JSON.stringify(personIds) !== JSON.stringify(existing.reminderPersonIds);
+      if (settingsChanged && monthsBefore.length) {
+        if (!endDate || !input.tenantKey) {
+          throw new SponsorContractValidationError("Für Erinnerungen ist ein Enddatum erforderlich.");
+        }
+        const recipients = await findSponsorReminderRecipients(tx, {
+          tenantId: input.tenantId, tenantKey: input.tenantKey,
+        }, { personIds });
+        if (recipients.length !== personIds.length) {
+          throw new SponsorContractValidationError("Eine ausgewählte Person kann keine Sponsoring-Erinnerungen erhalten.");
+        }
+      }
+      data.reminderMonthsBefore = monthsBefore;
+      data.reminderPersonIds = personIds;
+    }
 
-  return prisma.sponsorContract.update({
-    where: { id: input.contractId },
-    data,
-    select: { id: true },
+    if (!endDate) {
+      data.reminderMonthsBefore = [];
+      data.reminderPersonIds = [];
+      data.remindersEligibleFrom = null;
+    } else if (
+      settingsChanged || status !== existing.status ||
+      formatDateOnly(endDate) !== (existing.endDate && formatDateOnly(existing.endDate))
+    ) {
+      data.remindersEligibleFrom = new Date(sponsorReminderCalendarDate(new Date()));
+    }
+
+    return tx.sponsorContract.update({
+      where: { id: input.contractId },
+      data,
+      select: { id: true },
+    });
   });
+}
+
+function parseReminderSettings(value: unknown): { monthsBefore: number[]; personIds: string[] } {
+  if (!value || typeof value !== "object" || !("monthsBefore" in value) || !("personIds" in value)) {
+    throw new SponsorContractValidationError("Ungültige Erinnerungseinstellungen.");
+  }
+  const { monthsBefore, personIds } = value;
+  if (!Array.isArray(monthsBefore) || monthsBefore.length > 120 ||
+    monthsBefore.some((month) => !Number.isSafeInteger(month) || month < 1 || month > 120) ||
+    !Array.isArray(personIds) || personIds.length > 25 ||
+    personIds.some((id) => typeof id !== "string" || !id.trim() || id.length > 100)) {
+    throw new SponsorContractValidationError("Erlaubt sind ganze Monate von 1 bis 120 und bis zu 25 Personen.");
+  }
+  if (monthsBefore.length && !personIds.length) {
+    throw new SponsorContractValidationError("Wähle mindestens eine Person für die Erinnerungen.");
+  }
+
+  return {
+    monthsBefore: [...new Set<number>(monthsBefore)].sort((a, b) => a - b),
+    personIds: monthsBefore.length ? [...new Set<string>(personIds)].sort() : [],
+  };
 }

@@ -678,6 +678,7 @@ enum NotificationCategory {
 }
 
 enum NotificationType {
+  SPONSOR_CONTRACT_EXPIRY
   TASK_ASSIGNED
   SUBTASK_ASSIGNED
   TASK_DUE_SOON
@@ -4643,6 +4644,9 @@ model SponsorContract {
   startDate             DateTime              @db.Date
   endDate               DateTime?             @db.Date
   cancellationNoticeDays Int?
+  reminderMonthsBefore Int[]                 @default([])
+  reminderPersonIds    String[]              @default([])
+  remindersEligibleFrom DateTime?             @db.Date
   internalNotes         String?
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/page";
+import { SponsorContractReminderFields } from "./SponsorContractReminderFields";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import {
   presentSponsorContractStatus,
@@ -17,6 +18,9 @@ export type SponsorContractRow = {
   endDate: string | null;
   cancellationNoticeDays: number | null;
   internalNotes: string | null;
+  reminderMonthsBefore?: number[];
+  reminderPersonIds?: string[];
+  reminderRecipients?: { id: string; label: string }[];
 };
 
 type Props = {
@@ -103,6 +107,10 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
             endDate: editForm.endDate,
             cancellationNoticeDays: editForm.cancellationNoticeDays,
             internalNotes: editForm.internalNotes,
+            reminders: {
+              monthsBefore: editForm.endDate ? editForm.reminderMonthsBefore ?? [] : [],
+              personIds: editForm.endDate ? editForm.reminderPersonIds ?? [] : [],
+            },
           }),
         },
       );
@@ -126,7 +134,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
       ) : (
         <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
           {contracts.map((contract) => (
-            <li key={contract.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={contract.id} id={`sponsor-contract-${contract.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <p className="text-sm font-semibold text-[var(--foreground)]">
                   {contract.startDate}
@@ -150,6 +158,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
                   variant="secondary"
                   size="sm"
                   onClick={() => {
+                    setError(null);
                     setEditingId(contract.id);
                     setEditForm({ ...contract });
                   }}
@@ -166,6 +175,21 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
         <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
           <h3 className="text-sm font-semibold text-[var(--foreground)]">Vertrag bearbeiten</h3>
           <ContractFields value={editForm} onChange={setEditForm} />
+          {editForm.endDate ? (
+            <SponsorContractReminderFields
+              key={editingId}
+              monthsBefore={editForm.reminderMonthsBefore ?? []}
+              personIds={editForm.reminderPersonIds ?? []}
+              recipients={editForm.reminderRecipients ?? []}
+              disabled={saving}
+              onChange={(reminderMonthsBefore, reminderPersonIds) =>
+                setEditForm({ ...editForm, reminderMonthsBefore, reminderPersonIds })
+              }
+            />
+          ) : (
+            <p className="mt-3 text-xs text-[var(--text-2)]">Für Vertragserinnerungen ein Enddatum angeben.</p>
+          )}
+          {error ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{error}</p> : null}
           <div className="mt-3 flex gap-2">
             <Button type="button" size="sm" onClick={saveEdit} disabled={saving}>
               Speichern
@@ -210,7 +234,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
               })
             }
           />
-          {error ? <p className="mt-2 text-sm text-[var(--sce-danger)]">{error}</p> : null}
+          {error && !editingId ? <p className="mt-2 text-sm text-[var(--sce-danger)]">{error}</p> : null}
           <Button type="button" className="mt-3" onClick={createContract} disabled={saving}>
             {saving ? "Erstellen…" : "Vertrag anlegen"}
           </Button>
