@@ -3414,6 +3414,39 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/matchcenter/[matchId]/spieldetails",
+    "routeKey": "/dashboard/matchcenter/[matchId]/spieldetails",
+    "sourceFile": "app/(admin)/dashboard/matchcenter/[matchId]/spieldetails/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/matchcenter/[matchId]/layout.tsx",
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "matches",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "VERIFIED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": "Playwright browser regression in PR #1033 at 74a2037c5 captured the dedicated match page and preserved lineup after retry.",
+      "accessibility": "Vitest SfvSpieldetailsDisclosure.test.tsx checks keyboard expansion, ArrowRight tab navigation and aria-selected on the shared disclosure content.",
+      "functional": "Playwright browser regression in PR #1033 at 74a2037c5 checks direct navigation and events retry with mocked SFV responses.",
+      "responsive": "Playwright browser regression in PR #1033 at 74a2037c5 covers the match detail at 1440x900 and overflow checks at 360x800."
+    }
+  },
+  {
     "urlPattern": "/dashboard/matchcenter/new",
     "routeKey": "/dashboard/matchcenter/new",
     "sourceFile": "app/(admin)/dashboard/matchcenter/new/page.tsx",
@@ -9670,16 +9703,16 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 299,
-  "authenticatedRenderableCount": 234,
-  "authenticatedVisualCount": 227,
+  "pageCount": 300,
+  "authenticatedRenderableCount": 235,
+  "authenticatedVisualCount": 228,
   "authenticatedRedirectCount": 24,
   "publicRenderableCount": 40,
   "publicRedirectCount": 1,
   "routeHandlerCount": 707,
   "frameworkFileCount": 41,
   "architecture": {
-    "CANONICAL": 227,
+    "CANONICAL": 228,
     "PARTIAL": 0,
     "LEGACY": 0,
     "NOT_APPLICABLE": 0
@@ -9688,12 +9721,12 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 227,
-    "VERIFIED": 0,
+    "VERIFIED": 1,
     "EXCEPTION": 72
   },
-  "verifiedAuthenticatedVisualCount": 0,
-  "verifiedAuthenticatedVisualPercent": 0,
-  "architecturalCanonicalCount": 227,
+  "verifiedAuthenticatedVisualCount": 1,
+  "verifiedAuthenticatedVisualPercent": 0.4,
+  "architecturalCanonicalCount": 228,
   "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
   "exceptionsById": {
@@ -9709,7 +9742,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 227
   },
-  "introducedAfterBaselineCount": 0,
+  "introducedAfterBaselineCount": 1,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };
