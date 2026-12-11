@@ -15,9 +15,9 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 299 |
-| Authenticated renderable pages | 234 |
-| Authenticated visual pages (completion denominator) | 227 |
+| Page entries | 300 |
+| Authenticated renderable pages | 235 |
+| Authenticated visual pages (completion denominator) | 228 |
 | Authenticated redirect aliases | 24 |
 | Public renderable pages | 40 |
 | Public redirect aliases | 1 |
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 227 |
+| CANONICAL | 228 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **227 / 227 (100%)**.
+Architectural canonical adoption: **228 / 228 (100%)**.
 
 ## Verification
 
@@ -46,10 +46,10 @@ Architectural canonical adoption: **227 / 227 (100%)**.
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
 | IMPLEMENTED | 227 |
-| VERIFIED | 0 |
+| VERIFIED | 1 |
 | EXCEPTION | 72 |
 
-Verified authenticated visual pages: **0 / 227 (0%)**.
+Verified authenticated visual pages: **1 / 228 (0.4%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -358,9 +358,9 @@ None.
 
 ## Changes since the baseline
 
-New routes introduced since the previous baseline: **0**.
+New routes introduced since the previous baseline: **1**.
 
-None.
+- `app/(admin)/dashboard/matchcenter/[matchId]/spieldetails/page.tsx` (`/dashboard/matchcenter/[matchId]/spieldetails`)
 
 ## CI
 
