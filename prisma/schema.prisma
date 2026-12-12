@@ -12902,6 +12902,7 @@ model FinanceFinancialShare {
 
 /// Club receivables. Separate from SCE platform subscription billing.
 model ClubInvoiceProfile {
+  tariffs Json @default("[]")
   tenantId String @id
   issuer Json
   updatedBy String

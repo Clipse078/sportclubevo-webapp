@@ -12,6 +12,14 @@ import {
   Settings2,
   Users,
 } from "lucide-react";
+import {
+  quote,
+  catalog,
+  extrasSchema,
+  type Tariff,
+  type Extra,
+} from "@/lib/finance/invoicing/pricing";
+import { Tariffs, Extras } from "./TariffEditor";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
@@ -37,6 +45,7 @@ import styles from "./invoices.module.css";
 type Props = {
   tenantId: string;
   name: string;
+  tariffs?: Tariff[];
   initial: Issuer | null;
   people: Contact[];
   rows: Row[];
@@ -100,6 +109,7 @@ export function InvoiceWorkspace({
   tenantId,
   name,
   initial,
+  tariffs = [],
   people,
   rows,
   day,
@@ -145,6 +155,53 @@ export function InvoiceWorkspace({
       matches(r.batch, r.title, r.number, r.name, r.reference, r.email),
   );
   const chosen = visible.filter((r) => picked.includes(r.id));
+  const [saved, setSaved] = useState(tariffs);
+  const [rules, setRules] = useState(tariffs);
+  const [automatic, setAutomatic] = useState(false);
+  const [extras, setExtras] = useState<Extra[]>([]);
+  const dirty = JSON.stringify(saved) !== JSON.stringify(rules);
+  const normalized = extrasSchema.safeParse(extras);
+  const pricing = {
+    automatic,
+    extras: normalized.success ? normalized.data : extras,
+  };
+  const quotes = selected.map((p) =>
+    quote(p, terms, pricing, saved, automatic && !!p.family),
+  );
+  const total = quotes.reduce((sum, q) => sum + q.amountMinor, 0);
+  const runTerms = automatic
+    ? { ...terms, amountMinor: quotes[0]?.amountMinor ?? 0 }
+    : terms;
+  async function saveRates() {
+    const parsed = catalog.safeParse(rules);
+    fail("");
+    notice("");
+    if (!parsed.success) {
+      window.scrollTo(0, 0);
+      return fail(
+        "Eindeutige Tarifnamen, Altersgrenzen und Beiträge prüfen. Rabatt muss kleiner als der Beitrag sein.",
+      );
+    }
+    progress("Tarife speichern …");
+    try {
+      const res = await runInvoiceCommand(tenantId, {
+        kind: "tariffs",
+        rules: parsed.data,
+        previous: saved,
+      });
+      if (res.error) fail(res.error);
+      else {
+        setRules(parsed.data);
+        setSaved(parsed.data);
+        notice("Vereinstarife gespeichert.");
+      }
+    } catch {
+      fail("Speichern nicht bestätigt. Seite neu laden.");
+    } finally {
+      progress("");
+      window.scrollTo(0, 0);
+    }
+  }
   const invalid = selected.filter((p) => !debtorSchema.safeParse(p).success);
   const open = rows.filter((r) => r.status === "OPEN");
   const overdue = open.filter((r) => r.dueOn < day);
@@ -172,7 +229,15 @@ export function InvoiceWorkspace({
     }
     if (!selected.length || invalid.length)
       return fail("Empfänger auswählen und markierte Adressen prüfen.");
-    if (!termsSchema.safeParse(terms).success || terms.dueOn < day)
+    if (automatic && dirty) return fail("Bitte Tarife zuerst speichern.");
+    if (!normalized.success)
+      return fail(
+        "Zusatzpositionen prüfen: Name, Menge und Einzelpreis sind erforderlich.",
+      );
+    const problem = quotes.findIndex((q) => q.error);
+    if (problem !== -1)
+      return fail(selected[problem].name + " · " + quotes[problem].error);
+    if (!termsSchema.safeParse(runTerms).success || terms.dueOn < day)
       return fail(
         "Lauf, Leistung, Zeitraum, positiven CHF-Betrag und Fälligkeit prüfen.",
       );
@@ -215,7 +280,15 @@ export function InvoiceWorkspace({
           const res = await runInvoiceCommand(tenantId, {
             kind: "issue",
             issuer,
-            terms,
+            terms: runTerms,
+            pricing: {
+              ...pricing,
+              review: selected.slice(i, i + 10).map((p, j) => ({
+                key: p.key,
+                family: automatic && !!p.family,
+                lines: quotes[i + j].lines,
+              })),
+            },
             debtors: selected.slice(i, i + 10),
           });
           if (res.error)
@@ -377,6 +450,20 @@ export function InvoiceWorkspace({
           <>
             <div className={styles.card}>
               <h2>1 · Rechnungsdetails</h2>
+              <div className={styles.actions}>
+                <button
+                  aria-pressed={!automatic}
+                  onClick={() => setAutomatic(false)}
+                >
+                  Einheitlicher Betrag
+                </button>
+                <button
+                  aria-pressed={automatic}
+                  onClick={() => setAutomatic(true)}
+                >
+                  Mitgliedertarife
+                </button>
+              </div>
               <div className={styles.grid}>
                 <label>
                   Rechnungslauf
@@ -408,21 +495,23 @@ export function InvoiceWorkspace({
                     }
                   />
                 </label>
-                <label>
-                  Bruttobetrag pro Rechnung (CHF)
-                  <input
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    value={amount}
-                    onChange={(e) => {
-                      setAmount(e.target.value);
-                      setTerms({
-                        ...terms,
-                        amountMinor: rappen(e.target.value),
-                      });
-                    }}
-                  />
-                </label>
+                {!automatic && (
+                  <label>
+                    Bruttobetrag pro Rechnung (CHF)
+                    <input
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      value={amount}
+                      onChange={(e) => {
+                        setAmount(e.target.value);
+                        setTerms({
+                          ...terms,
+                          amountMinor: rappen(e.target.value),
+                        });
+                      }}
+                    />
+                  </label>
+                )}
                 <label>
                   MWST
                   <select
@@ -454,6 +543,16 @@ export function InvoiceWorkspace({
                   />
                 </label>
               </div>
+              {automatic && (
+                <Tariffs
+                  rules={rules}
+                  setRules={setRules}
+                  people={people}
+                  dirty={dirty}
+                  save={saveRates}
+                />
+              )}
+              <Extras items={extras} change={setExtras} />
               <small>
                 Pro Lauf und Empfänger wird nur eine Rechnung erstellt. Für eine
                 neue Forderung einen neuen Lauf wählen.
@@ -530,8 +629,7 @@ export function InvoiceWorkspace({
               </div>
               <div className={styles.bar}>
                 <h2>
-                  {selected.length} ausgewählt ·{" "}
-                  {money(terms.amountMinor * selected.length)}
+                  {selected.length} ausgewählt · {money(total)}
                 </h2>
                 <button
                   onClick={() => {
@@ -542,13 +640,19 @@ export function InvoiceWorkspace({
                   Auswahl löschen
                 </button>
               </div>
+              {automatic && selected.length > 0 && (
+                <small>
+                  Person auswählen, um die Rechnungsadresse oder den
+                  Familienrabatt zu prüfen.
+                </small>
+              )}
               {invalid.length > 0 && (
                 <p className={styles.error}>
                   {invalid.length} unvollständig · Rechnungsadressen ergänzen
                 </p>
               )}
               <div className={styles.scroll}>
-                {selected.map((p) => (
+                {selected.map((p, i) => (
                   <button
                     key={p.key}
                     className={styles.contact}
@@ -560,13 +664,33 @@ export function InvoiceWorkspace({
                       size={28}
                     />
                     {p.name || "Kontakt"} ·{" "}
-                    {invalid.includes(p) ? "Prüfen" : p.email || "Nur PDF"}
+                    {invalid.includes(p)
+                      ? "Adresse prüfen"
+                      : quotes[i].error || money(quotes[i].amountMinor)}{" "}
+                    {automatic && p.family ? " · Familienrabatt" : ""}
                   </button>
                 ))}
               </div>
               {updating && (
                 <div className={styles.note}>
                   <h2>Rechnungsadresse für diesen Lauf</h2>
+                  {automatic && updating.key.startsWith("member:") && (
+                    <label className={styles.person}>
+                      <SceCheckbox
+                        checked={!!updating.family}
+                        onChange={(e) =>
+                          setSelected(
+                            selected.map((p) =>
+                              p.key === edit
+                                ? { ...p, family: e.target.checked }
+                                : p,
+                            ),
+                          )
+                        }
+                      />
+                      Familienrabatt für {updating.name} bestätigt
+                    </label>
+                  )}
                   <Address value={updating} change={updateContact} />
                   <label>
                     E-Mail (leer für PDF)
@@ -588,29 +712,52 @@ export function InvoiceWorkspace({
         {screen === "review" && (
           <div className={styles.card}>
             <h2>
-              {terms.batch} · {selected.length} Rechnungen ·{" "}
-              {money(terms.amountMinor * selected.length)}
+              {terms.batch} · {selected.length} Rechnungen · {money(total)}
             </h2>
             <p>
               {issuer.name} · {issuer.iban}
             </p>
             <p>
-              {terms.title} · {terms.service} · {money(terms.amountMinor)} pro
-              Person · fällig am {dateLabel(terms.dueOn)}
+              {terms.title} · {terms.service} · fällig am{" "}
+              {dateLabel(terms.dueOn)}
             </p>
             <p>
               {terms.rate === "none"
                 ? "Ohne MWST-Ausweis"
-                : "Enthaltene MWST pro Rechnung: " + money(includedTax(terms))}
+                : "Enthaltene MWST gesamt: " +
+                  money(
+                    quotes.reduce(
+                      (sum, q) =>
+                        sum +
+                        includedTax({ ...terms, amountMinor: q.amountMinor }),
+                      0,
+                    ),
+                  )}
             </p>
-            <div className={styles.scroll}>
-              {selected.map((p) => (
-                <div key={p.key} className={styles.person}>
+            <div className={selected.length > 6 ? styles.scroll : undefined}>
+              {selected.map((p, i) => (
+                <div key={p.key} className={styles.review}>
                   <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
                   <div>
-                    {p.name} · {p.street} {p.houseNumber}, {p.postalCode}{" "}
-                    {p.city} {p.countryCode}
+                    <strong>{p.name}</strong>
+                    <small>
+                      {p.street} {p.houseNumber}, {p.postalCode} {p.city}{" "}
+                      {p.countryCode}
+                    </small>
                     <small>{p.email || "Nur PDF"}</small>
+                    {quotes[i].lines.map((item, n) => (
+                      <small className={styles.charge} key={n}>
+                        <span>
+                          {item.name}{" "}
+                          {item.quantity > 1 ? "× " + item.quantity : ""}
+                        </span>
+                        <span>{money(item.quantity * item.amountMinor)}</span>
+                      </small>
+                    ))}
+                    <strong className={styles.charge}>
+                      <span>Total</span>
+                      <span>{money(quotes[i].amountMinor)}</span>
+                    </strong>
                   </div>
                 </div>
               ))}

@@ -47,9 +47,20 @@ export const termsSchema = z.object({
 });
 export type Issuer = z.infer<typeof issuerSchema>;
 export type Debtor = z.infer<typeof debtorSchema>;
-export type Contact = Debtor & { imageUrl?: string | null };
+export type Contact = Debtor & {
+  categories?: string[];
+  age?: number | null;
+  teams?: { id: string; name: string }[];
+  family?: boolean;
+  imageUrl?: string | null;
+};
 export type Terms = z.infer<typeof termsSchema>;
-export type Snapshot = { issuer: Issuer; debtor: Debtor; terms: Terms };
+export type Snapshot = {
+  lines?: import("./pricing").Line[];
+  issuer: Issuer;
+  debtor: Debtor;
+  terms: Terms;
+};
 export type Row = {
   id: string;
   target: string;

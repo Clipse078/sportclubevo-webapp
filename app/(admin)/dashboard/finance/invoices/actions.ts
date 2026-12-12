@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  catalog,
+  type Tariff,
+  type Reviewed,
+} from "@/lib/finance/invoicing/pricing";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
@@ -17,7 +22,14 @@ import {
 
 type Command =
   | { kind: "profile"; issuer: Issuer }
-  | { kind: "issue"; issuer: Issuer; terms: Terms; debtors: Debtor[] }
+  | { kind: "tariffs"; rules: Tariff[]; previous: Tariff[] }
+  | {
+      kind: "issue";
+      pricing: Reviewed;
+      issuer: Issuer;
+      terms: Terms;
+      debtors: Debtor[];
+    }
   | { kind: "operate"; id: string; action: Operation };
 
 export async function runInvoiceCommand(tenantId: string, command: Command) {
@@ -25,6 +37,21 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
   if (ctx.tenantId !== tenantId)
     return { error: "Verein gewechselt. Seite neu laden." };
   try {
+    if (command.kind === "tariffs") {
+      const tariffs = catalog.parse(command.rules);
+      const updated = await prisma.clubInvoiceProfile.updateMany({
+        where: {
+          tenantId,
+          tariffs: { equals: catalog.parse(command.previous) },
+        },
+        data: { tariffs, updatedBy: ctx.userId },
+      });
+      if (!updated.count)
+        throw new InvoiceError(
+          "Vereinsdaten fehlen oder Tarife wurden geändert. Bitte neu laden.",
+        );
+      return { count: updated.count };
+    }
     if (command.kind === "profile") {
       const issuer = issuerSchema.parse(command.issuer);
       const values = { issuer, updatedBy: ctx.userId };
@@ -35,7 +62,7 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
       });
       return { count: 1 };
     }
-    if (command.kind === "issue")
+    if (command.kind === "issue" && command.pricing)
       return { count: (await issue(prisma, ctx, command)).length };
     if (command.kind !== "operate") throw new InvoiceError("Aktion unbekannt.");
     const action = z

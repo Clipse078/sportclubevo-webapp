@@ -1,3 +1,4 @@
+import { catalog } from "@/lib/finance/invoicing/pricing";
 import Link from "next/link";
 import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
@@ -24,6 +25,7 @@ export default async function ClubInvoicesPage() {
         key={ctx.tenantId}
         tenantId={ctx.tenantId}
         name={tenant.name}
+        tariffs={catalog.parse(profile?.tariffs ?? [])}
         initial={profile ? issuerSchema.parse(profile.issuer) : null}
         people={people}
         rows={rows}

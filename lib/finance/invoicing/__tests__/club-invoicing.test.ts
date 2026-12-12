@@ -1,3 +1,4 @@
+import { ageOn, quote, catalog } from "../pricing";
 import { expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
@@ -100,6 +101,12 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
       "utf8",
     ),
   );
+  await pg.exec(
+    readFileSync(
+      "prisma/migrations/20261213003000_club_tariffs/migration.sql",
+      "utf8",
+    ),
+  );
   const port = 40000 + Math.floor(Math.random() * 10000);
   const server = new PGLiteSocketServer({ db: pg, port, host: "127.0.0.1" });
   await server.start();
@@ -131,6 +138,12 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
       INSERT INTO "SponsorOrganisation" VALUES ('s','club','Test AG','ACTIVE'),('x','other','Other AG','ACTIVE');
       INSERT INTO "SponsorContact" VALUES ('c','club','s',true,true,'accounts@example.invalid');
     `);
+    await pg.exec(`
+      CREATE TYPE "PersonMembershipType" AS ENUM ('ACTIVE_MEMBER','PASSIVE_MEMBER','HONORARY_MEMBER','OTHER');
+      ALTER TABLE "PersonMembership" ADD "id" text DEFAULT gen_random_uuid()::text;
+      ALTER TABLE "PersonMembership" ADD "membershipType" "PersonMembershipType" DEFAULT 'ACTIVE_MEMBER';
+      ALTER TABLE "Person" ADD "dateOfBirth" timestamp DEFAULT '2014-09-01';
+    `);
     expect(await contacts(db, ctx)).toEqual([]);
     const authorized = {
       ...ctx,
@@ -144,6 +157,26 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
     expect(recipients).toMatchObject([
       { key: "member:m" },
       { key: "sponsor:s", email: "accounts@example.invalid" },
+    ]);
+    await pg.exec(`
+      CREATE TYPE "PlayerSquadStatus" AS ENUM ('ACTIVE');
+      CREATE TYPE "TeamSeasonStatus" AS ENUM ('ACTIVE');
+      CREATE TABLE "Team" (id text primary key,"tenantId" text,name text);
+      CREATE TABLE "Season" (id text primary key,"isActive" boolean);
+      CREATE TABLE "TeamSeason" (id text primary key,"teamId" text,"seasonId" text,status "TeamSeasonStatus");
+      CREATE TABLE "PlayerSquadMember" (id text primary key,"personId" text,"teamSeasonId" text,status "PlayerSquadStatus");
+      INSERT INTO "Team" VALUES ('t','club','U16'),('u','other','Test');
+      INSERT INTO "Season" VALUES ('now',true);
+      INSERT INTO "TeamSeason" VALUES ('ts','t','now','ACTIVE'),('us','u','now','ACTIVE');
+      INSERT INTO "PlayerSquadMember" VALUES ('one','m','ts','ACTIVE'),('two','m','us','ACTIVE');
+    `);
+    expect(recipients[0].teams).toEqual([]);
+    const teamCtx = {
+      ...authorized,
+      permissionKeys: new Set([...authorized.permissionKeys, "teams.view"]),
+    };
+    expect((await contacts(db, teamCtx))[0].teams).toEqual([
+      { id: "t", name: "U16" },
     ]);
     const other = { ...ctx, tenantId: "other" };
     const send = vi.fn(async () => ({
@@ -217,6 +250,42 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
       ],
     });
     expect(batch).toHaveLength(2);
+    const tariffs = catalog.parse([
+      {
+        name: "Junioren",
+        category: "ACTIVE_MEMBER",
+        team: "",
+        min: 0,
+        max: 99,
+        amountMinor: 18000,
+        discount: 3000,
+      },
+    ]);
+    await db.clubInvoiceProfile.update({
+      where: { tenantId: "club" },
+      data: { tariffs },
+    });
+    const options = {
+      automatic: true,
+      extras: [{ name: "Shirt", amountMinor: 2000, quantity: 2 }],
+    };
+    const member = recipients[0];
+    const reviewed = quote(member, terms, options, tariffs, true);
+    expect(reviewed.amountMinor).toBe(19000);
+    const enhanced = {
+      terms: { ...terms, batch: "Junioren" },
+      issuer,
+      debtors: [member],
+      pricing: {
+        ...options,
+        review: [{ key: member.key, family: true, lines: reviewed.lines }],
+      },
+    };
+    expect(await issue(db, authorized, enhanced)).toHaveLength(1);
+    expect(await issue(db, authorized, enhanced)).toHaveLength(0);
+    expect((await ledger(db, ctx))[0].amountMinor).toBe(19000);
+    reviewed.lines[0].amountMinor = 1;
+    await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Preis/);
     const [third] = await issue(db, ctx, {
       ...run,
       terms: { ...terms, batch: "second" },
@@ -235,3 +304,47 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
     await pg.close();
   }
 }, 30000);
+
+it("prices on the birthday, rejects missing ages, ambiguous and unmatched teams", () => {
+  const birth = new Date("2010-10-01");
+  expect(ageOn(birth, "2026-09-30")).toBe(15);
+  expect(ageOn(birth, "2026-10-01")).toBe(16);
+  const rule = {
+    name: "U16",
+    amountMinor: 10000,
+    discount: 2000,
+    min: 0,
+    max: 15,
+    team: "t",
+    category: "" as const,
+  };
+  const person = {
+    ...debtor,
+    key: "member:a",
+    age: 15,
+    teams: [{ id: "t", name: "Junioren" }],
+  };
+  const config = { automatic: true, extras: [] };
+  expect(quote(person, terms, config, [rule], true).amountMinor).toBe(8000);
+  expect(
+    quote({ ...person, age: null }, terms, config, [rule], false).error,
+  ).toMatch(/Geburt/);
+  expect(quote(person, terms, config, [rule, rule], false).error).toMatch(
+    /Mehrere/,
+  );
+  expect(
+    quote({ ...person, teams: [] }, terms, config, [rule], false).error,
+  ).toMatch(/Kein/);
+  expect(
+    quote(
+      person,
+      terms,
+      {
+        automatic: false,
+        extras: [{ name: "T", quantity: 3, amountMinor: 101 }],
+      },
+      [],
+      false,
+    ).amountMinor,
+  ).toBe(18303);
+});

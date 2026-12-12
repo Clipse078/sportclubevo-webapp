@@ -2,6 +2,12 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Club invoicing phase 2 · 13 December 2026
+
+From `7cfaca9ac`, added [membership tariffs and itemised CHF invoices](../finance/CLUB-INVOICING.md). Fixed family reductions require explicit eligibility confirmation per person. Recalculate each invoice from current data before issuing and reject changed prices. No shared migration, live invoice or delivery.
+
+Local verification included five focused tests with disposable PostgreSQL, scoped TypeScript, design governance, ESLint and Prisma schema validation. Checked 320, 390, 768 and 1024 px with mocked server actions. Four synthetic members totalled CHF 850 with two shirts each and one CHF 30 discount. Reviewed the CHF 190 itemised QR sample. Short review lists now show all recipients. Visual estimate 9.5/10 for the review example. Next check authenticated tariff editing and concurrent changes before rollout. Follow with reminder scheduling and delivery recovery.
+
 ## Club invoicing · 13 December 2026
 
 Starting at `aa1f209ab`, replaced the demo with a tenant receivables workspace. [Research, product decisions, workflow and rollout checks](../finance/CLUB-INVOICING.md). Includes member batches, sponsors, manual payers, stored CHF QR PDFs, confirmed individual dispatch, reminders and manual settlement. The shared payment section now uses numeric amounts with the currency printed separately.

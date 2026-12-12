@@ -1,3 +1,4 @@
+import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
@@ -45,6 +46,13 @@ export async function contacts(
     keys
       ?.filter((k) => k.startsWith(prefix))
       .map((k) => k.slice(prefix.length));
+  const validMembership = {
+    tenantId,
+    status: "ACTIVE" as const,
+    startsAt: { lte: now },
+    OR: [{ endsAt: null }, { endsAt: { gte: now } }],
+  };
+  const showTeams = permissionKeys.has(PERMISSIONS.TEAMS_VIEW);
   const members = ids("member:");
   const sponsors = ids("sponsor:");
   const [people, clubs] = await Promise.all([
@@ -54,17 +62,15 @@ export async function contacts(
             tenantId,
             isActive: true,
             ...(members ? { id: { in: members } } : {}),
-            personMemberships: {
-              some: {
-                tenantId,
-                status: "ACTIVE",
-                startsAt: { lte: now },
-                OR: [{ endsAt: null }, { endsAt: { gte: now } }],
-              },
-            },
+            personMemberships: { some: validMembership },
           },
           select: {
             id: true,
+            dateOfBirth: true,
+            personMemberships: {
+              where: validMembership,
+              select: { membershipType: true },
+            },
             firstName: true,
             lastName: true,
             email: true,
@@ -99,12 +105,40 @@ export async function contacts(
         })
       : [],
   ]);
+  const teamsByPerson = new Map<string, { id: string; name: string }[]>();
+  if (showTeams && people.length) {
+    const squads = await db.playerSquadMember.findMany({
+      where: {
+        personId: { in: people.map((p) => p.id) },
+        status: "ACTIVE",
+        teamSeason: {
+          status: "ACTIVE",
+          team: { tenantId },
+          season: { isActive: true },
+        },
+      },
+      select: {
+        personId: true,
+        teamSeason: { select: { team: { select: { id: true, name: true } } } },
+      },
+    });
+    for (const squad of squads) {
+      const list = teamsByPerson.get(squad.personId) ?? [];
+      list.push(squad.teamSeason.team);
+      teamsByPerson.set(squad.personId, list);
+    }
+  }
   return [
     ...people.map((p) => ({
       key: "member:" + p.id,
       name: [p.firstName, p.lastName].join(" "),
       email: p.email ?? "",
       imageUrl: p.imageUrl,
+      categories: [
+        ...new Set(p.personMemberships.map((m) => m.membershipType)),
+      ],
+      age: ageOn(p.dateOfBirth, today()),
+      teams: teamsByPerson.get(p.id) ?? [],
       street: p.street ?? "",
       houseNumber: p.houseNumber ?? "",
       postalCode: p.postalCode ?? "",
@@ -176,7 +210,12 @@ export async function ledger(
 export async function issue(
   db: PrismaClient,
   ctx: FinanceAuthContext,
-  input: { terms: unknown; debtors: unknown; issuer: unknown },
+  input: {
+    pricing?: unknown;
+    terms: unknown;
+    debtors: unknown;
+    issuer: unknown;
+  },
 ) {
   authorize(ctx);
   const { tenantId, userId: actorId } = ctx;
@@ -186,14 +225,16 @@ export async function issue(
   const issuer = issuerSchema.parse(input.issuer);
   assert(terms.dueOn >= issuedOn, "Fälligkeit liegt in der Vergangenheit.");
   assert(terms.rate === "none" || issuer.vatId, "MWST-Nummer fehlt.");
-  const allowed = new Set(
+  const pricing =
+    input.pricing === undefined ? null : pricingSchema.parse(input.pricing);
+  const allowed = new Map(
     (
       await contacts(
         db,
         ctx,
         debtors.map((d) => d.key),
       )
-    ).map((c) => c.key),
+    ).map((c) => [c.key, c] as const),
   );
   const batch = terms.batch.toLowerCase().replace(/\s+/g, " ");
   const year = issuedOn.slice(0, 4);
@@ -209,6 +250,13 @@ export async function issue(
           JSON.stringify(issuerSchema.parse(profile.issuer)) ===
             JSON.stringify(issuer),
         "Bitte Vereinsdaten speichern oder neu laden.",
+      );
+      const rules = catalog.parse(profile.tariffs);
+      assert(
+        !pricing?.automatic ||
+          ctx.permissionKeys.has(PERMISSIONS.TEAMS_VIEW) ||
+          !rules.some((t) => t.team),
+        "Teamrechte für diese Tarife fehlen.",
       );
       const last = await tx.clubInvoice.findFirst({
         where: { tenantId, number: { startsWith: year + "-" } },
@@ -230,14 +278,46 @@ export async function issue(
           where: { tenantId_batch_target: { tenantId, batch, target } },
           select: { number: true, snapshot: true },
         });
-        const snapshot = { issuer, debtor, terms };
+        const review = pricing?.review.find((r) => r.key === debtor.key);
+        const result =
+          pricing && review
+            ? quote(
+                allowed.get(debtor.key) ?? debtor,
+                terms,
+                pricing,
+                rules,
+                review.family,
+              )
+            : null;
+        if (pricing)
+          assert(
+            result &&
+              !result.error &&
+              JSON.stringify(result.lines) === JSON.stringify(review?.lines),
+            "Preis geändert. Lauf neu prüfen: " + debtor.name,
+          );
+        const calculated = result
+          ? { ...terms, amountMinor: result.amountMinor }
+          : terms;
+        const snapshot = {
+          issuer,
+          debtor,
+          terms: calculated,
+          ...(result ? { lines: result.lines } : {}),
+        };
         if (previous) {
           const prior = previous.snapshot as Snapshot;
           assert(
             JSON.stringify(debtorSchema.parse(prior.debtor)) ===
               JSON.stringify(debtor) &&
               JSON.stringify(termsSchema.parse(prior.terms)) ===
-                JSON.stringify(terms) &&
+                JSON.stringify(calculated) &&
+              JSON.stringify(
+                prior.lines?.map((l) => [l.name, l.amountMinor, l.quantity]),
+              ) ===
+                JSON.stringify(
+                  result?.lines.map((l) => [l.name, l.amountMinor, l.quantity]),
+                ) &&
               JSON.stringify(issuerSchema.parse(prior.issuer)) ===
                 JSON.stringify(issuer),
             "Dieser Lauf enthält bereits eine andere Rechnung für " +
@@ -269,7 +349,7 @@ export async function issue(
             target,
             snapshot,
             reference: output.reference,
-            amountMinor: terms.amountMinor,
+            amountMinor: calculated.amountMinor,
             issuedOn,
             dueOn: terms.dueOn,
             pdf: Buffer.from(output.pdf),

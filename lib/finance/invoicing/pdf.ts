@@ -120,8 +120,15 @@ export async function renderClubInvoice(
     thickness: 1,
     color: accent,
   });
-  line("Total", 42, 484, 15, 240, true);
-  line(money(terms.amountMinor), 399, 484, 17, 154, true);
+  const offset = (snapshot.lines?.length ?? 0) * 18;
+  snapshot.lines?.forEach((item, i) => {
+    const y = 498 - i * 18;
+    line(item.name, 42, y, 10, 245);
+    line(item.quantity + " x " + money(item.amountMinor), 295, y, 9, 100);
+    line(money(item.amountMinor * item.quantity), 410, y, 10, 140, true);
+  });
+  line("Total", 42, 484 - offset, 15, 240, true);
+  line(money(terms.amountMinor), 399, 484 - offset, 17, 154, true);
   if (terms.rate !== "none")
     line(
       "Inkl. " +
@@ -129,18 +136,18 @@ export async function renderClubInvoice(
         " % MWST   " +
         money(includedTax(terms)),
       42,
-      460,
+      460 - offset,
       10,
       400,
     );
   line(
     "Bitte verwenden Sie den QR-Zahlteil und die angegebene Referenz.",
     42,
-    400,
-    11,
+    345,
+    10,
     510,
   );
-  line("Vielen Dank für Ihre Unterstützung.", 42, 380, 11, 510);
+  line("Vielen Dank für Ihre Unterstützung.", 42, 329, 10, 510);
   line("Vor der Einzahlung abzutrennen", 42, 309, 8, 260);
   const spcPayload = serializeCanonicalSwissQrPayloadFromBillData(bill);
   await drawSwissPaymentSlipOnPage(pdf, page, 0, {
