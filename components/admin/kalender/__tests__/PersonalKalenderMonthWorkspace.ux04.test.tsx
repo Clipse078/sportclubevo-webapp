@@ -136,7 +136,8 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
     const tenant = buildClubIdentity({ displayName: "Away", logoUrl: "/away.png" });
     const home = buildClubIdentity({ displayName: "Home", logoUrl: "/home.png" });
     const match = normalized({
-      id: "event:match", semanticType: "MATCH", typeLabel: "Spiel",
+      id: "event:match", semanticType: "MATCH", typeLabel: "Spiel", title: "Home",
+      endAt: new Date("2026-09-23T16:30:00Z"),
       canonicalPresentation: {
         kind: "MATCH", activityId: "match", resourceKey: "event:match", typeLabel: "Spiel",
         fixture: { home, away: tenant, homeLeftAwayRightInvariant: true },
@@ -152,9 +153,13 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
       ] }}
       timeLabelById={{}} navigation={navigation} filterLinks={filterLinks}
     />);
-    expect(screen.getByText("Away")).toBeInTheDocument();
+    expect(screen.getAllByText("Away")).toHaveLength(2);
     const logos = (id: string) => Array.from(screen.getByTestId("programme-calendar-entry-" + id)
       .querySelectorAll("img"), (img) => img.getAttribute("src"));
+    const matchLink = screen.getByTestId("programme-calendar-entry-event:match");
+    expect(matchLink).toHaveTextContent("17:00");
+    expect(matchLink).not.toHaveTextContent("18:30");
+    expect(matchLink).toHaveAccessibleName(/17:00.*18:30.*Home.*Away/);
     expect(logos("event:match")).toEqual(["/home.png", "/away.png"]);
     expect(logos("task:1")).toEqual([]);
     expect(logos("training:1")).toEqual(["/away.png"]);

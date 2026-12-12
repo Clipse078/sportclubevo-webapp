@@ -10,6 +10,7 @@ import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity"
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
 import type { ProgrammeCalendarMicroEntry } from "@/lib/programme-engine/programme-calendar-presentation";
 import { getCalendarItemPresentation } from "@/lib/personal-agenda/calendar-item-presentation";
+import { splitSportingActivityTimeRangeLabel } from "@/lib/sporting-activity-presentation/time-range";
 import { cn } from "@/lib/cn";
 
 const icons = {
@@ -50,7 +51,11 @@ export function CalendarRow({ row: { item, entry }, tenant, full = false, onOpen
     : item.semanticType === "TRAINING" && item.team?.name
       ? item.team.name
       : entry.identityLabel;
-  const extra = full && item.title !== label && item.title !== entry.typeLabel ? item.title : null;
+  const repeatedTitle = [label, entry.typeLabel, ...clubs.map((club) => club.displayName)]
+    .some((text) => text.trim().toLowerCase() === item.title.trim().toLowerCase());
+  const extra = full && !repeatedTitle ? item.title : null;
+  const compactTime = splitSportingActivityTimeRangeLabel(entry.timeLabel).startLabel;
+  const fixture = !full && clubs.length === 2;
   const description = [entry.typeLabel, entry.timeLabel, label, extra, entry.locationLabel].filter(Boolean).join(" · ");
   const marks = clubs.length ? clubs : [null];
   const content = (
@@ -64,15 +69,24 @@ export function CalendarRow({ row: { item, entry }, tenant, full = false, onOpen
         ))}
       </span>
       <span className={cn("min-w-0", !full && "contents")}>
-        <span className={cn("block font-semibold", full ? "text-sm [overflow-wrap:anywhere]" : "order-last col-start-2 col-end-4 truncate text-xs @[9rem]:order-none @[9rem]:flex-1")}>{label}</span>
-        <span className={cn("block text-[var(--text-2)] tabular-nums", full ? "text-sm [overflow-wrap:anywhere]" : "truncate text-[0.6875rem] @[9rem]:max-w-12")}>
-          {[entry.timeLabel, full && entry.typeLabel, extra, full && entry.locationLabel].filter(Boolean).join(" · ")}
+        {fixture ? (
+          <span className="order-last col-start-2 col-end-4 grid min-w-0 text-xs font-semibold leading-4">
+            {clubs.map((club, i) => (
+              <span key={i} className="truncate">{club.shortName || club.displayName}</span>
+            ))}
+          </span>
+        ) : (
+          <span className={cn("block font-semibold", full ? "text-sm [overflow-wrap:anywhere]" : "order-last col-start-2 col-end-4 truncate text-xs @[9rem]:order-none @[9rem]:flex-1")}>{label}</span>
+        )}
+        <span className={cn("block text-[var(--text-2)] tabular-nums", full ? "text-sm [overflow-wrap:anywhere]" : "truncate text-xs @[9rem]:shrink-0")}>
+          {full ? [entry.timeLabel, entry.typeLabel, extra, entry.locationLabel].filter(Boolean).join(" · ") : compactTime}
         </span>
       </span>
     </>
   );
   const className = cn("relative z-[1] min-w-0 items-center rounded-md",
-    full ? "flex gap-3 px-2 py-3" : "grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-1 px-0.5 py-1 @[9rem]:flex",
+    full ? "flex gap-3 px-2 py-3" : "grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-1 px-0.5 py-1",
+    !full && !fixture && "@[9rem]:flex",
     entry.cancelled && "line-through opacity-60",
     item.deepLink && "hover:bg-[var(--sce-sand)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
   );

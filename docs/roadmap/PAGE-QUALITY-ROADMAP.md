@@ -65,6 +65,12 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 - Chromium at 320, 390, 768 and 1280 px with local FC Allschwil artwork and sample training sessions checked event access, keyboard movement, Escape and grid stability. Routing and detail links were simulated. 14 focused tests passed including crest order, task neutrality and broken artwork. Focused TypeScript, lint and design governance passed. The broader run was interrupted.
 - Pending signed-in read-only review of real matches, tournaments, long names, club switching and activity detail return. No deployment or owner acceptance.
 
+### Mixed events and calendar export research · 12 December 2026
+
+- Based on b22ed21a3. Mixed fixture review at 320, 390, 768 and 1280 px exposed clipped time ranges and a repeated opponent. Compact cells show kick-off, both teams in fixture order and larger time labels. Full times remain in the accessible name and agenda. Mobile removes duplicated club titles.
+- Subjective local rating 8.5 to 9/10. Long tablet labels can still truncate. Synthetic sample only, including an away match with missing host artwork. Activity detail navigation was simulated. 114 tests in 17 files, focused TypeScript, lint and design governance passed. Live acceptance remains open.
+- [Calendar export proposal](proposals/CALENDAR-EXPORT.md) separates one-off event copies from subscriptions and provider access. Research only. Next proposed slice is a match and training export from the shared activity detail surface.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

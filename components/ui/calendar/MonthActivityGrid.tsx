@@ -50,7 +50,7 @@ function NavControl({
   children: React.ReactNode;
 }) {
   const className =
-    "inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
+    "inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
   if (href) {
     return (
@@ -334,7 +334,7 @@ export default function MonthActivityGrid({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             {clubLabel}
             {showLegend && cellVariant === "programme" && (
-              <CalendarMonthLegend compact entries={legendEntries} data-testid="month-activity-grid-legend" />
+              <CalendarMonthLegend className="text-xs" entries={legendEntries} data-testid="month-activity-grid-legend" />
             )}
           </div>
         )}
@@ -374,7 +374,7 @@ export default function MonthActivityGrid({
               navigation.todayHref ? (
                 <Link
                   href={navigation.todayHref}
-                  className="rounded-md px-2 py-1 text-[0.6875rem] font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  className="rounded-md px-2 py-1 text-sm font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                   data-testid="month-activity-grid-today"
                 >
                   {todayLabel}
@@ -383,7 +383,7 @@ export default function MonthActivityGrid({
                 <button
                   type="button"
                   onClick={navigation.onToday}
-                  className="rounded-md px-2 py-1 text-[0.6875rem] font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  className="rounded-md px-2 py-1 text-sm font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                   data-testid="month-activity-grid-today"
                 >
                   {todayLabel}

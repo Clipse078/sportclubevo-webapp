@@ -1,0 +1,43 @@
+# Calendar export for SCE
+
+Research and product proposal · 12 December 2026 · Pending decision. No export feature has shipped.
+
+## Recommendation
+
+Put **Zum Kalender hinzufügen** in the detail actions for each scheduled training occurrence, match, tournament, club event and meeting. Use one accessible menu with a calendar-plus icon and text. On phones, use the existing actions sheet. Do not crowd month cells with another control. Keep attendance and cancellations in SCE.
+
+| Choice | Behaviour | Reason |
+| --- | --- | --- |
+| Outlook, Apple Kalender & weitere (.ics) | Download one event. Explain how to open or import it. | Works without a calendar account connection. Explicitly identify the file format. |
+| Google Kalender | Open a prefilled event after the user's click, then let them save. | Easier on mobile than importing a file. Only offer this when approved fields may be sent through a URL. |
+| Kalender abonnieren | Later, on the calendar page, separate from individual events. | For a parent or coach following a season rather than copying one date. |
+
+Show **Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.** After a download say **Kalenderdatei heruntergeladen** only if confirmed, otherwise **Download gestartet**. A provider window opening does not confirm a save. Do not change attendance or send invitations. A second import can create a duplicate. Offer the same authenticated event link in notifications without embedding private data or automatically attaching files.
+
+## Evidence and trade-offs
+
+- [Microsoft's single-event guidance](https://support.microsoft.com/en-us/outlook/create-an-add-to-calendar-link-in-an-email-message) describes a file or file link that creates an appointment without collecting attendance. [Outlook import and subscription](https://support.microsoft.com/en-au/outlook/import-or-subscribe-to-a-calendar-in-outlook-com-or-outlook-on-the-web) distinguishes static copies from calendar refreshes and warns of delays beyond a day. A late pitch change still needs an SCE alert.
+- [Outlook compose links](https://learn.microsoft.com/en-us/answers/questions/4589334/add-to-calendar-link-does-not-work) have account and URL variations in Microsoft Q&A. I found no equivalent stable reference contract for Outlook.com and work accounts. Consider a tested optional browser shortcut later, always alongside the file. Test classic Windows, new Outlook, Outlook on the web, personal and managed accounts separately.
+- [Google's documented prefilled event](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events) creates an independent copy. [Google file import](https://support.google.com/calendar/answer/37118?hl=en) is a desktop workflow. [Calendar by URL](https://support.google.com/calendar/answer/37100?hl=en) is documented for public calendars. Do not expose club data publicly to make this work.
+- [Apple Calendar on Mac](https://support.apple.com/guide/calendar/icl1023/mac) imports calendar files. [iPhone](https://support.apple.com/en-euro/guide/iphone/ipha0d932e96/27/ios/27) documents Mail import and subscription. Test Safari and installed web apps separately before promising tap-to-save. [Proton Calendar](https://proton.me/support/how-to-import-calendar-to-proton-calendar) supports file import.
+- [Teamup](https://calendar.teamup.com/kb/invite-people-events/) puts single-event choices in an event menu. [Spond](https://help.spond.com/app/en/articles/115581-calendar-settings) gives members controls for groups and attendance status. Adopt those distinctions without requiring a calendar connection for occasional users.
+
+## Build the smallest complete workflow
+
+1. Reuse the detail action area in `components/sporting-activity/detail` on the sheet and page. Start with a match and one training occurrence. Extend the same action to tournaments, club events and meetings using their own read permissions. Treat dated tasks as an optional separate feature. Never turn a deadline into a busy meeting by default.
+2. Resolve an occurrence from its trusted source on demand. Check active tenant, current user, visibility, publication and resource access again at download time. Do not trust browser-supplied titles, times or club IDs. The personal calendar joins programme entries, meetings and deadlines in `lib/personal-agenda/load-personal-calendar-month-bundle.ts`. Reuse the source readers behind those entries. Avoid using truncated display labels as the export payload.
+3. Produce one allowlisted description for all destinations. Include the club and team, fixture in home-away order, scheduled local time, permitted venue and pitch and a stable SCE link requiring authentication. Include a distinct meeting time only if visible and confirmed. Leave out player names, contact data, attendance lists, private notes, access codes, private video links, tracking parameters and remote crest images. A generic title and authenticated link can suffice for restricted events. Disable export where policy prohibits external copies.
+4. Serve a private, non-cacheable UTF-8 calendar attachment with one VEVENT and a safe filename. Use a stable opaque UID per tenant/source/occurrence, DTSTAMP, DTSTART and authoritative DTEND or duration. Derive UTC instants from the event timezone. Use date-only values and an exclusive end date for all-day events. Preserve identity when rescheduling. Never invent an end, venue or midnight start. Indicate missing end times and verify provider defaults. Escape text and fold UTF-8 lines correctly. Follow [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html). Omit invitation methods, attendees, organisers and forced alarms.
+5. Generate the Google link on demand from the same approved data. Avoid including sensitive information in query parameters, which can appear in browser history and logs. [OWASP guidance](https://owasp.org/www-community/vulnerabilities/Information_exposure_through_query_strings_in_url). Disable automatic prefetch of external links. Keep the file available if a provider blocks the action.
+6. Label cancelled, unscheduled and postponed events clearly. Suppress new exports until a valid replacement time exists. Explain how to remove a previous copy. Scheduling messages with organiser and attendee semantics are a separate protocol under [RFC 5546](https://www.rfc-editor.org/rfc/rfc5546.html).
+
+## Next phases
+
+- Pilot read-only subscriptions only for approved schedules. Start with one team per club or selected personal events. Exclude restricted meetings and youth details by default. A secret feed URL acts like a key. Scope it per user and tenant, support rotation and immediate revocation at the source, redact it in logs, and recheck access on refresh. Test provider caching, cancelled and moved occurrences, membership removal and repeated imports. Revocation cannot erase prior downloads. Never promise instant refresh.
+- Direct updates are a separate opt-in project. [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/user-post-events?view=graph-rest-1.0) requires calendar write access. [Google event insertion](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert) also needs authorization. Only proceed if measured demand justifies token storage, consent, provider identifiers, retries, disconnection, duplicate prevention and rules for user edits. Prefer SCE-to-calendar updates only.
+
+## Acceptance before release
+
+- Automated checks cover each event type, denied access across clubs and roles, unpublished and cancelled events, mixed-case accents and multiline text, invisible private fields, repeated downloads, all-day and overnight events, both Zurich daylight-saving transitions and a changed single training occurrence. Parse generated files with an independent reader. Compare file and Google fields.
+- Owner checks in dedicated test calendars cover Outlook web and desktop, Google on desktop and Android, Apple on macOS and iPhone, and a secondary ICS client. Verify the saved time and date, venue, team and authenticated return link. Capture the action menu and saved event with sample data only. Recheck the SCE attendance state. Test importing twice, later changes and cancellations. Record provider, environment, revision and outcome separately.
+- No external account writes, shared data changes or live invitations were performed for this proposal.
