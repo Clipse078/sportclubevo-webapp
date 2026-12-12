@@ -44,10 +44,10 @@ export function SendEventInvitations({ resourceKey }: { resourceKey: string }) {
   }
 
   return (
-    <div className="my-3 space-y-2 text-sm" aria-busy={busy}>
+    <div className={meeting && !preview ? "flex flex-wrap items-center justify-between gap-2 text-sm" : "my-3 space-y-2 text-sm"} aria-busy={busy}>
       {meeting && !preview && !message && (
         <p className="text-sm text-[var(--text-2)]">
-          Das Hinzufügen von Teilnehmenden versendet keine E-Mail. Prüfe zuerst die Empfänger und bestätige dann den Versand.
+          E-Mails werden erst nach deiner Bestätigung versendet.
         </p>
       )}
       {!preview ? (
@@ -69,7 +69,7 @@ export function SendEventInvitations({ resourceKey }: { resourceKey: string }) {
           </div>
         </div>
       )}
-      <p role="status">{message}</p>
+      <p role="status" className="empty:hidden">{message}</p>
     </div>
   );
 }

@@ -67,7 +67,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   try {
     const participant = await prisma.meetingParticipant.create({
       data: { meetingId: id, name, role: body?.role?.trim() || null, status, userId, personId },
-      select: { id: true, name: true, status: true },
+      select: { id: true, name: true, role: true, status: true, userId: true, personId: true },
     });
     void logAuditEvent({ actorUserId: actor.userId, module: "meetings", entityId: id, action: "PARTICIPANT_CREATE", after: { participantId: participant.id, name: participant.name } });
     return NextResponse.json({ participant }, { status: 201 });

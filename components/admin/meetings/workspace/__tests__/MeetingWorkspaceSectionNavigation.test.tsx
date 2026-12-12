@@ -257,6 +257,27 @@ describe("Meeting workspace section navigation (runtime)", () => {
     );
   });
 
+  it("labels each attendance control and limits sends to eligible meetings", () => {
+    const props = { meetingId: "m-1", canManage: true, items: previewParticipants, onItemsChange: vi.fn() };
+    const view = render(<MeetingParticipantsSection {...props} />);
+    expect(screen.getByRole("combobox", { name: "Anwesenheit von Alice Example" })).toHaveValue("INVITED");
+    expect(screen.queryByText("Einladungen senden")).toBeNull();
+    view.rerender(<MeetingParticipantsSection {...props} allowInvitations />);
+    expect(screen.getByText("Einladungen senden")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("meeting-participants-add-toggle"));
+    expect(screen.queryByText("Einladungen senden")).toBeNull();
+    expect(screen.getByLabelText("Rolle (optional)")).toBeInTheDocument();
+  });
+
+  it("uses German attendance labels for read-only users", () => {
+    render(<MeetingParticipantsSection meetingId="m-1" canManage={false} allowInvitations
+      items={[previewParticipants[0]!, { ...previewParticipants[1]!, status: "EXCUSED" }]} onItemsChange={vi.fn()} />);
+    expect(within(screen.getByRole("list")).getByText("Eingeladen")).toBeInTheDocument();
+    expect(within(screen.getByRole("list")).getByText("Entschuldigt")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText("Einladungen senden")).toBeNull();
+  });
+
   it("hides participant create controls when canManage is false", () => {
     render(<SectionNavigationHarness canManageParticipants={false} />);
     fireEvent.click(screen.getByTestId("meeting-workspace-section-toggle-teilnehmer"));

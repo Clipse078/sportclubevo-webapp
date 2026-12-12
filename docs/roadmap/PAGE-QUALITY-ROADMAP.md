@@ -21,6 +21,12 @@ Based on b85d0eae9. Month rows adapt to their own content. Compact fixtures pres
 
 Local sample rating 9 to 9.5/10 for the grid and day agenda. Checked 320, 390, 640, 768, 1024 and 1280 px in Chromium with synthetic records. Checked long names, no horizontal overflow, stable row height on opening, Escape with focus return and arrow navigation. Detail navigation mocked. 28 tests in six suites, scoped TypeScript, changed-file lint and design governance passed. Next review meeting participant status, permissions and return from detail with signed-in data. External calendar acceptance and client inbox verification remain open.
 
+### Sitzungen · Participant list and attendance · 12 December 2026
+
+Local work based on 4b218d27e. The roster now shows German status labels, totals and named controls. The create response supplies the saved row and removes the second request. Meeting task lists combine the latest server snapshot with locally created tasks without a synchronization effect.
+
+Isolated Chromium roster review with synthetic people and mocked requests at 320, 390 and 920 px, manager and read-only. Visual estimate 7.5 to 9.5/10 for the roster. A failed create retained the role and selection, retry added one row and the status update succeeded without an email request. 54 tests in 10 suites passed, along with scoped TypeScript, changed-file lint and design governance. No deployment, live writes or owner acceptance. Next inspect the full agenda → decision → task → minutes workflow including reopening the meeting and linked tasks.
+
 ## Released to STAGE
 
 [Personal account](PERSONAL-ACCOUNT.md) · [STAGE page](https://fcallschwil.sportclubevo.com/dashboard/account) · [commit d4eae0cfc](https://github.com/Clipse078/sportclubevo-webapp/commit/d4eae0cfc7990f956023edb6b2acc0d8378a77cc) · [Vercel deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/DhUpgEyoCA1mzLZxCPEngYY6Xq4c)

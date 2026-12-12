@@ -1,3 +1,5 @@
+import type { MeetingSubEntities } from "./meeting-sub-entities-types";
+
 /**
  * Client-side meeting sub-entity API helpers (Meetings 2.0 workspace).
  * Thin wrappers around existing REST routes — no duplicate persistence.
@@ -59,7 +61,7 @@ export const meetingWorkspaceApi = {
   },
   participants: {
     create: (meetingId: string, body: Record<string, unknown>) =>
-      postJson<{ participant: { id: string } }>(`/api/meetings/${meetingId}/participants`, "POST", body),
+      postJson<{ participant: MeetingSubEntities["participants"][number] }>(`/api/meetings/${meetingId}/participants`, "POST", body),
     update: (meetingId: string, participantId: string, body: Record<string, unknown>) =>
       postJson(`/api/meetings/${meetingId}/participants/${participantId}`, "PATCH", body),
     remove: (meetingId: string, participantId: string) =>

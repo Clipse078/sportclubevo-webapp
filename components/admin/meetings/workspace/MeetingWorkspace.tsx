@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import { MeetingWorkspaceDirtyStateSync } from "@/components/admin/meetings/workspace/MeetingWorkspaceDirtyShell";
 import MeetingWorkspaceHeader from "@/components/admin/meetings/workspace/MeetingWorkspaceHeader";
@@ -92,32 +92,30 @@ export default function MeetingWorkspace({
   initialSubEntities,
   fmtCfg,
   relatedTasksPanel,
-  initialPendenzenOpenCount = 0,
-  initialPendenzenOverdueCount = 0,
   canDelete = false,
   timerScope = null,
   meetingTaskCreate = null,
-  initialAgendaLinkedTaskCounts = {},
   initialAgendaLinkedTasks = [],
   meetingActionOrigins = {},
   clubName = "",
   clubLogoUrl = null,
 }: MeetingWorkspaceProps) {
-  const [agendaLinkedTasks, setAgendaLinkedTasks] = useState<AgendaLinkedTaskSummary[]>(() =>
-    hydrateAgendaLinkedTaskSummaries(initialAgendaLinkedTasks),
+  const [createdTasks, setCreatedTasks] = useState<AgendaLinkedTaskSummary[]>([]);
+  const agendaLinkedTasks = useMemo(
+    () => reconcileAgendaLinkedTasksWithServer(
+      createdTasks, hydrateAgendaLinkedTaskSummaries(initialAgendaLinkedTasks),
+    ),
+    [createdTasks, initialAgendaLinkedTasks],
   );
-  useEffect(() => {
-    const serverRows = hydrateAgendaLinkedTaskSummaries(initialAgendaLinkedTasks);
-    setAgendaLinkedTasks((prev) => reconcileAgendaLinkedTasksWithServer(prev, serverRows));
-  }, [initialAgendaLinkedTasks]);
 
   const agendaLinkedTaskCountMap = useMemo(
     () => countAgendaLinkedTasksByAgendaId(agendaLinkedTasks),
     [agendaLinkedTasks],
   );
 
+  const [pendenzenRefresh, setPendenzenRefresh] = useState(0);
   const handleTraktandumAufgabeCreated = useCallback((summary: AgendaLinkedTaskSummary) => {
-    setAgendaLinkedTasks((prev) => mergeAgendaLinkedTaskSummaries(prev, [summary]));
+    setCreatedTasks((prev) => mergeAgendaLinkedTaskSummaries(prev, [summary]));
     setPendenzenRefresh((n) => n + 1);
   }, []);
   const [agendaItems, setAgendaItems] = useState(initialSubEntities.agendaItems);
@@ -130,9 +128,6 @@ export default function MeetingWorkspace({
   const [actions, setActions] = useState(initialSubEntities.actions);
   const [isDirty, setIsDirty] = useState(false);
   const [pendenzenTaskRows, setPendenzenTaskRows] = useState<PendenzListItem[]>([]);
-  const [pendenzenOpenCount, setPendenzenOpenCount] = useState(initialPendenzenOpenCount);
-  const [pendenzenOverdueCount, setPendenzenOverdueCount] = useState(initialPendenzenOverdueCount);
-  const [pendenzenRefresh, setPendenzenRefresh] = useState(0);
 
   const applyPendenzenSnapshot = useCallback(
     (data: {
@@ -151,8 +146,6 @@ export default function MeetingWorkspace({
         meetingDate: string;
       }>;
     }) => {
-      setPendenzenOpenCount(data.openCount);
-      setPendenzenOverdueCount(data.overdueCount);
       setPendenzenTaskRows(
         data.items
           .filter((i) => i.sourceKind === "AUFGABE")
@@ -185,6 +178,7 @@ export default function MeetingWorkspace({
     reviewStage: meeting.reviewStage,
     protocolApprovalRequired: meeting.protocolApprovalRequired,
   });
+  const [openedAt] = useState(() => Date.now());
   const effectiveCanManage = canManage && documentationEditable;
 
   const navigateToSection = useCallback((sectionId: string) => {
@@ -318,6 +312,7 @@ export default function MeetingWorkspace({
             <MeetingParticipantsSection
               meetingId={meeting.id}
               canManage={effectiveCanManage}
+              allowInvitations={meeting.status === "PLANNED" && new Date(meeting.meetingDate).getTime() > openedAt}
               items={participants}
               onItemsChange={setParticipants}
               onDirtyChange={setIsDirty}

@@ -4,6 +4,10 @@
 **Branch:** `cursor/sce-cd-02-meetings-workspace-52b1`  
 **Target:** STAGE
 
+## Participant workflow · 12 December 2026
+
+Open the add form above the list. Keep selections on failure and append the participant returned by the server on success. Show status totals and localized attendance text in both access modes. Only managers can change attendance. The invitation action requires a planned meeting in the future at workspace opening and at least one invited participant. The send endpoint rechecks eligibility. Adding a participant never sends mail. The invited status is distinct from a delivery receipt.
+
 ## Delivered
 
 - Full-page **Meeting Workspace** on `/vereinsleitung/meetings/[slug]` for DB-backed meetings

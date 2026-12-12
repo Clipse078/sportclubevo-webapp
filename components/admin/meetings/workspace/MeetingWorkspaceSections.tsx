@@ -1,5 +1,6 @@
 "use client";
 
+import { MEETING_PARTICIPANT_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
 import { SendEventInvitations } from "@/components/admin/participation/SendEventInvitations";
 
 
@@ -586,7 +587,9 @@ export function MeetingParticipantsSection({
   items,
   onItemsChange,
   onDirtyChange,
-}: SectionProps<Participant>) {
+  allowInvitations = false,
+}: SectionProps<Participant> & { allowInvitations?: boolean }) {
+  const attendance = Object.entries(MEETING_PARTICIPANT_STATUS_LABEL);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [selectedPerson, setSelectedPerson] = useState<PersonPickerResult | null>(null);
@@ -604,21 +607,8 @@ export function MeetingParticipantsSection({
           role: role.trim() || null,
           status: "INVITED",
         });
-        const res = await fetch(`/api/meetings/${meetingId}/participants`);
-        const data = await res.json();
-        if (res.ok) onItemsChange(data.participants);
-        else
-          onItemsChange([
-            ...items,
-            {
-              id: participant.id,
-              name: personDisplayLabel(selectedPerson),
-              role: role.trim() || null,
-              status: "INVITED",
-              userId: null,
-              personId: selectedPerson.id,
-            },
-          ]);
+        onItemsChange([...items, participant]);
+        setShowAddForm(false);
         setSelectedPerson(null);
         setRole("");
         onDirtyChange?.(false);
@@ -629,6 +619,7 @@ export function MeetingParticipantsSection({
   }
 
   function updateStatus(participant: Participant, status: Participant["status"]) {
+    setError(null);
     startTransition(async () => {
       try {
         await meetingWorkspaceApi.participants.update(meetingId, participant.id, { status });
@@ -647,6 +638,8 @@ export function MeetingParticipantsSection({
           <button
             type="button"
             className={workspaceGhostButtonClass}
+            disabled={pending}
+            aria-expanded={showAddForm}
             onClick={() => setShowAddForm((v) => !v)}
             data-testid="meeting-participants-add-toggle"
           >
@@ -657,53 +650,26 @@ export function MeetingParticipantsSection({
       }
     >
       <ErrorBanner message={error} />
-      {canManage && items.some(p => p.status === "INVITED") && (
+      {canManage && allowInvitations && !showAddForm && items.some(p => p.status === "INVITED") && (
         <SendEventInvitations key={items.map(p => p.id + p.status).join()} resourceKey={`meeting:${meetingId}`} />
-      )}
-      {items.length === 0 ? (
-        <p className="text-sm text-[var(--text-2)]">Noch keine Teilnehmer erfasst.</p>
-      ) : (
-        <ul className="space-y-2">
-          {items.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-              <div>
-                <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
-                {p.role ? <p className="text-xs text-[var(--text-2)]">{p.role}</p> : null}
-              </div>
-              {canManage ? (
-                <select
-                  className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-xs"
-                  value={p.status}
-                  disabled={pending}
-                  onChange={(e) => updateStatus(p, e.target.value as Participant["status"])}
-                >
-                  <option value="INVITED">Eingeladen</option>
-                  <option value="PRESENT">Anwesend</option>
-                  <option value="ABSENT">Abwesend</option>
-                  <option value="EXCUSED">Entschuldigt</option>
-                </select>
-              ) : (
-                <span className="text-xs font-semibold text-[var(--text-2)]">{p.status}</span>
-              )}
-            </li>
-          ))}
-        </ul>
       )}
       {canManage && showAddForm ? (
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/50 p-3">
-          <div className="min-w-[220px] flex-1">
+          <div className="min-w-0 basis-full">
             <MeetingWorkspacePeopleField
               label="Teilnehmer/in"
+              disabled={pending}
               selected={selectedPerson}
               onSelect={setSelectedPerson}
               onClear={() => setSelectedPerson(null)}
             />
           </div>
-          <input className={workspaceInputClass} value={role} onChange={(e) => setRole(e.target.value)} placeholder="Rolle (optional)" />
+          <input aria-label="Rolle (optional)" disabled={pending} className={workspaceInputClass} value={role} onChange={(e) => setRole(e.target.value)} placeholder="Rolle (optional)" />
           <button
-            type="button"
+            type="button" disabled={pending}
             className={workspaceGhostButtonClass}
             onClick={() => {
+              setError(null);
               setShowAddForm(false);
               setSelectedPerson(null);
               setRole("");
@@ -711,11 +677,46 @@ export function MeetingParticipantsSection({
           >
             Abbrechen
           </button>
-          <button type="button" className={workspacePrimaryButtonClass} disabled={pending || !selectedPerson} onClick={addParticipant}>
+          <button type="button" className="min-h-11 rounded-lg bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={pending || !selectedPerson} onClick={addParticipant}>
             Speichern
           </button>
         </div>
       ) : null}
+      {items.length === 0 ? (
+        <p className="text-sm text-[var(--text-2)]">Noch keine Teilnehmer erfasst.</p>
+      ) : (
+        <div className="@container overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <p className="grid grid-cols-2 gap-x-2 gap-y-2 bg-[var(--sce-sand)] @[32rem]:grid-cols-4 px-4 py-3 text-xs text-[var(--text-2)]" aria-live="polite">
+            {attendance.map(([status, label]) => {
+              const count = items.filter(p => p.status === status).length;
+              return count ? <span key={status}><strong className="text-[var(--foreground)]">{count}</strong> {label}</span> : null;
+            })}
+          </p>
+          <ul className="divide-y divide-[var(--border)]">
+            {items.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 @max-[18rem]:flex-col @max-[18rem]:items-stretch @max-[18rem]:gap-1">
+                <div className="min-w-0 flex-auto [overflow-wrap:anywhere]">
+                  <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
+                  {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
+                </div>
+                {canManage ? (
+                  <select
+                    aria-label={`Anwesenheit von ${p.name}`}
+                    className="min-h-11 max-w-full shrink-0 @max-[18rem]:w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                    value={p.status}
+                    disabled={pending}
+                    onChange={(e) => updateStatus(p, e.target.value as Participant["status"])}
+                  >
+                    {attendance.map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+                  </select>
+                ) : (
+                  <span className="shrink-0 text-sm text-[var(--text-2)]">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </MeetingSectionBody>
   );
 }
