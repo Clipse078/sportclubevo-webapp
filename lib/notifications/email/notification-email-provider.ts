@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { sendMail, MailConfigurationError } from "@/lib/email/mailer";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
 import {
@@ -35,7 +36,7 @@ export interface NotificationEmailProvider {
 export class ResendNotificationEmailProvider implements NotificationEmailProvider {
   async send(input: NotificationEmailSendInput): Promise<NotificationEmailSendResult> {
     const sender = await resolveTenantEmailSender(input.tenantId);
-    const html = renderNotificationEmailHtml(input);
+    const html = renderNotificationEmailHtml({ ...input, brand: await loadEmailBrand(input.tenantId, input.tenantName) });
     const text = renderNotificationEmailText(input);
 
     try {

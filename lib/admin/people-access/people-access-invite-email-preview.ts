@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 /**
  * Personalized standard (non-VL-preset) invitation email preview for Person hinzufügen.
  */
@@ -38,6 +39,7 @@ export async function buildPeopleAccessInviteEmailPreview(
 
   const appBaseUrl = input.appBaseUrl?.replace(/\/$/, "");
   const { subject, html, text } = buildInvitationEmail({
+    tenantCrest: (await loadEmailBrand(input.tenantId)).crest,
     inviteUrl: input.inviteUrl ?? INVITATION_PREVIEW_SAMPLE_ACCEPT_URL,
     recipientEmail: input.recipientEmail,
     recipientFirstName: input.recipientFirstName || "du",

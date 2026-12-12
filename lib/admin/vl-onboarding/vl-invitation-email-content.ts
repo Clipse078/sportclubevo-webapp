@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 /**
  * Shared VL invitation email content — used by dry-run transport and live sends.
  */
@@ -70,6 +71,7 @@ export async function buildVlInvitationEmailContent(
     (await resolveInvitationInviterDisplayName(input.actorUserId));
 
   const { subject, html, text } = buildInvitationEmail({
+    tenantCrest: (await loadEmailBrand(input.tenantId)).crest,
     inviteUrl,
     recipientEmail: input.recipientEmail,
     recipientFirstName: input.recipientFirstName,

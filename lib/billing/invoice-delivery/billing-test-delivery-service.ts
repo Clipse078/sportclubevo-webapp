@@ -1,3 +1,4 @@
+import { invoiceEmailBrand } from "./invoice-email-brand";
 import { z } from "zod";
 import { findInvoiceByKey } from "@/lib/billing/native-billing-commercial-repository";
 import { findBillingCustomerById } from "@/lib/billing/native-billing-repository";
@@ -70,6 +71,7 @@ export async function executeBillingInvoiceTestDelivery(
   const customer = await findBillingCustomerById(invoice.billingCustomerId);
   const locale = resolveInvoiceDeliveryLocale(customer?.defaultLanguage);
   const emailContent = buildInvoiceDeliveryEmailContent({
+    brand: await invoiceEmailBrand(invoice.billingCustomerId),
     locale,
     invoiceNumber: invoice.invoiceNumber,
     grossTotalMinor: invoice.grossTotalMinor,

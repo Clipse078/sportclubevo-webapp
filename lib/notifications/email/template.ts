@@ -1,4 +1,6 @@
+import { tenantEmailHeader, type EmailBrand } from "@/lib/email/templates/tenant-header";
 export type NotificationEmailTemplateInput = {
+  brand?: EmailBrand;
   tenantName: string;
   platformName: string;
   notificationTitle: string;
@@ -28,7 +30,7 @@ export function renderNotificationEmailHtml(input: NotificationEmailTemplateInpu
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #ececec;border-radius:8px;">
       <tr>
         <td style="padding:24px;">
-          <p style="margin:0 0 4px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#888;">${escapeHtml(input.platformName)} · ${escapeHtml(input.tenantName)}</p>
+          ${tenantEmailHeader(input.brand ?? { name: input.tenantName, wordmark: "" })}
           <h1 style="margin:8px 0 12px;font-size:20px;line-height:1.3;color:#111;">${escapeHtml(input.notificationTitle)}</h1>
           <p style="margin:0;font-size:15px;line-height:1.5;color:#333;">${escapeHtml(input.body)}</p>
           ${deadlineBlock}

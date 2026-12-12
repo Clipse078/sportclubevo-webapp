@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/server/request-cache", () => ({
+  getCurrentTenantContextByIdCached: async () => ({ name: "FC Test" }),
+  getTenantClubCrestUrlCached: async () => "https://sce.test/club.png",
+}));
+
 const mocks = vi.hoisted(() => ({
   state: { message: null as Record<string, unknown> | null },
   threadFindFirst: vi.fn(),
@@ -237,7 +242,7 @@ describe("COMM-01C outbound delivery", () => {
         from: "FC Allschwil <info@fcallschwil.ch>",
         subject: "Willkommen",
         text: "Hallo Anna",
-        html: "<p>Hallo Anna</p>",
+        html: expect.stringMatching(/SportClubEvo[\s\S]*FC Test[\s\S]*club\.png[\s\S]*<p>Hallo Anna<\/p>/),
         replyTo: `reply+${STABLE_TOKEN}@${INBOUND_DOMAIN}`,
         idempotencyKey: "message-a",
       }),

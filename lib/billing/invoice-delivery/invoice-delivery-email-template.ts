@@ -1,3 +1,4 @@
+import { tenantEmailHeader, type EmailBrand } from "@/lib/email/templates/tenant-header";
 import { formatBillingDateDisplay } from "@/lib/billing/native-billing-presentation";
 import { formatBillingMoney } from "@/lib/billing/format-billing-money";
 import {
@@ -8,6 +9,7 @@ import {
 export type InvoiceDeliveryEmailLocale = "de";
 
 export type InvoiceDeliveryEmailTemplateInput = {
+  brand?: EmailBrand;
   locale: InvoiceDeliveryEmailLocale;
   invoiceNumber: string;
   grossTotalMinor: number;
@@ -83,11 +85,12 @@ export function buildInvoiceDeliveryEmailContent(
           </tr>
           <tr>
             <td style="padding:28px 32px 20px;border-bottom:1px solid ${BRAND_BORDER};">
+              ${input.brand?.name ? tenantEmailHeader({ ...input.brand, wordmark: sceLogoSrc }) : ""}
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="left" valign="middle" style="padding:0;">
+                  ${input.brand?.name ? "" : `                  <td align="left" valign="middle" style="padding:0;">
                     <img src="${sceLogoSrc}" width="168" height="32" alt="SportClubEvo" style="display:block;border:0;outline:none;text-decoration:none;max-width:168px;height:auto;" />
-                  </td>
+                  </td>`}
                   <td align="right" valign="middle" style="padding:0 0 0 16px;">
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="right">
                       <tr>

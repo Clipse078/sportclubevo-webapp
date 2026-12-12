@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { z } from "zod";
 import { resolveTenantEmailSender } from "@/lib/communication/email-sender-service";
 import { sendOutboundEmail } from "@/lib/email/outbound-email-transport";
@@ -64,6 +65,7 @@ export async function sendPlatformEmailTestDelivery(input: {
   const tenantName = tenant?.name ?? "SportClubEvo";
 
   const rendered = renderPlatformCommunicationEmail({
+    brand: await loadEmailBrand(input.tenantId, tenantName),
     tenantName,
     subject: "SportClubEvo — E-Mail-Test",
     bodyText:

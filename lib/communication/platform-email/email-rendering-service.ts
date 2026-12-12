@@ -1,7 +1,9 @@
+import { tenantEmailHeader, type EmailBrand } from "@/lib/email/templates/tenant-header";
 import { plainTextToSafeHtml } from "@/lib/communication/outbound-email-service";
 import { buildNotificationAbsoluteHref } from "@/lib/notifications/internal-href";
 
 export type RenderPlatformCommunicationEmailInput = {
+  brand?: EmailBrand;
   tenantName: string;
   subject: string | null;
   bodyText: string;
@@ -46,16 +48,16 @@ export function renderPlatformCommunicationEmail(
     plainTextToSafeHtml(body).replace("<p>", '<p style="margin:0 0 12px;font-family:sans-serif;">');
 
   const htmlParts = [
+    tenantEmailHeader(input.brand ?? { name: input.tenantName, wordmark: "" }),
     bodyHtml,
     deepLink
       ? `<p style="margin:16px 0 0;font-family:sans-serif;"><a href="${deepLink}">Im SportClubEvo öffnen</a></p>`
       : "",
-    `<p style="margin:24px 0 0;font-size:12px;color:#666;font-family:sans-serif;">${input.tenantName}</p>`,
   ].filter(Boolean);
 
   return {
     subject,
     text: textParts.join("\n"),
-    html: `<!DOCTYPE html><html><body>${htmlParts.join("")}</body></html>`,
+    html: `<!DOCTYPE html><html><body><div style="max-width:560px;margin:0 auto">${htmlParts.join("")}</div></body></html>`,
   };
 }

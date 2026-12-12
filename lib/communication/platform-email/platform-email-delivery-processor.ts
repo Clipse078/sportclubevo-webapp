@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { PlatformCommunicationEmailDeliveryStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { resolveDeliveryEmailSender } from "@/lib/communication/sender-identity/delivery-email-sender-service";
@@ -179,6 +180,7 @@ export async function processPendingPlatformCommunicationEmailDeliveries(
     }
 
     const rendered = renderPlatformCommunicationEmail({
+      brand: await loadEmailBrand(attempt.tenantId, tenant.name),
       tenantName: tenant.name,
       subject: effectiveSubject,
       bodyText: effectiveBodyText,

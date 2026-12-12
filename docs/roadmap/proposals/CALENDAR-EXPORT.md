@@ -23,7 +23,7 @@ Meeting managers use Teilnehmer → Einladungen senden → Jetzt per E-Mail einl
 
 Preview counts before sending. Recheck permissions and the recipient list on confirmation. Send individually with a receipt per tenant, occurrence, start time and account. Report accepted, already sent, skipped and failed counts. Retrying skips recorded successes. Acceptance by the mail service does not prove inbox delivery.
 
-Show the sending person's name and SCE profile photo or initials above the club name. Resolve identity from the sending account within the active tenant. Keep names readable with images disabled. Include SCE branding, tenant crest and available opponent artwork for matches. Microsoft Outlook, Google Kalender, Apple Kalender and Andere Kalender each open a preselected signed-in SCE confirmation. Google opens a draft. The other options use an ICS file. No automatic attachment, RSVP, update subscription or calendar write on email click.
+Show the sending person's name and SCE profile photo or initials in the invitation body. Place the SCE wordmark on the left and club name and crest on the right of the shared header. Resolve identity from the sending account within the active tenant. Keep names readable with images disabled. Include SCE branding, tenant crest and available opponent artwork for matches. Microsoft Outlook, Google Kalender, Apple Kalender and Andere Kalender each open a preselected signed-in SCE confirmation. Google opens a draft. The other options use an ICS file. No automatic attachment, RSVP, update subscription or calendar write on email click.
 
 ## Evidence and trade-offs
 

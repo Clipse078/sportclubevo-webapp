@@ -1,5 +1,6 @@
+import { tenantEmailHeader } from "@/lib/email/templates/tenant-header";
 import { escapeHtml } from "@/lib/email/escape-html";
-import { emailButton, emailFrame, emailLogo } from "./email-frame";
+import { emailButton, emailFrame } from "./email-frame";
 import { resolveTransactionalSceEmailLogoAbsoluteUrl } from "@/lib/email/resolve-transactional-sce-email-logo-url";
 import { buildMeinProgrammKalenderOpenHref } from "@/lib/personal-agenda/mein-programm-url";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -55,7 +56,7 @@ export function eventInvitationEmail(input: Input) {
     return { label, href: target.href };
   });
   const notice = "Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen. Deine Teilnahme bestätigst du separat.";
-  const headerHtml = emailLogo(resolveTransactionalSceEmailLogoAbsoluteUrl());
+  const headerHtml = tenantEmailHeader({ name: tenant, crest: input.crest, wordmark: resolveTransactionalSceEmailLogoAbsoluteUrl() });
   const teams = fixture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-bottom:14px"><tr>${[fixture.home, fixture.away].map((team, i) =>
     `<td width="50%" align="center" valign="top" style="padding:14px 6px;background:#F7F1E9;color:#172B42;font-size:14px">${crest(team.logoUrl, base)}<div style="margin-top:6px"><strong>${escapeHtml(team.displayName)}</strong></div><span style="font-size:12px;color:#566579">${i === 0 ? "Heim" : "Auswärts"}</span></td>`).join("")}</tr></table>` : "";
   const { inviter } = input;
@@ -63,10 +64,8 @@ export function eventInvitationEmail(input: Input) {
   const sender = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed"><tr>
     ${inviter ? `<td width="44" valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#884822" style="border-radius:50%;font:bold 15px Arial,sans-serif;color:#ffffff">${invitationAvatar(inviter)}</td></tr></table></td>` : ""}
     <td valign="middle" style="padding-left:${inviter ? 12 : 0}px;font:15px/21px Arial,sans-serif;color:#172B42">
-      ${inviter ? `<strong>${escapeHtml(inviter.name)}</strong> lädt dich ein.` : invitation}<br />
-      <span style="font-size:14px;color:#526074">${escapeHtml(tenant)}</span>
+      ${inviter ? `<strong>${escapeHtml(inviter.name)}</strong> lädt dich ein.` : invitation}
     </td>
-    ${!fixture && input.crest ? `<td width="40" align="right">${crest(input.crest, base)}</td>` : ""}
   </tr></table>`;
   const bodyHtml = `
     ${sender}

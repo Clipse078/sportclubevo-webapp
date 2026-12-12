@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 /**
  * POST /api/admin/users/invite
  *
@@ -270,6 +271,7 @@ async function _sendInvitationEmail(
   });
 
   const { subject, html, text } = buildInvitationEmail({
+    tenantCrest: (await loadEmailBrand(tenantId)).crest,
     inviteUrl,
     recipientEmail: email,
     recipientFirstName: firstName,

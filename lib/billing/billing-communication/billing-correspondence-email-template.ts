@@ -1,3 +1,4 @@
+import { tenantEmailHeader, type EmailBrand } from "@/lib/email/templates/tenant-header";
 const BRAND_ORANGE = "#E8732E";
 const BRAND_CHARCOAL = "#111B29";
 const BRAND_MUTED = "#52525B";
@@ -28,7 +29,7 @@ export type BillingCorrespondenceEmailContent = {
   text: string;
 };
 
-export function buildBillingCorrespondenceEmailContent(message: string): BillingCorrespondenceEmailContent {
+export function buildBillingCorrespondenceEmailContent(message: string, brand?: EmailBrand): BillingCorrespondenceEmailContent {
   const trimmed = message.trim();
   const text = [
     trimmed,
@@ -51,7 +52,7 @@ export function buildBillingCorrespondenceEmailContent(message: string): Billing
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid ${BRAND_BORDER};border-radius:10px;overflow:hidden;">
           <tr>
             <td style="padding:24px 28px 8px;border-bottom:3px solid ${BRAND_ORANGE};">
-              <p style="margin:0;font-size:18px;font-weight:600;color:${BRAND_CHARCOAL};">SportClubEvo Abrechnung</p>
+              ${brand ? tenantEmailHeader(brand) : `<p style="margin:0;font-size:18px;font-weight:600;color:${BRAND_CHARCOAL};">SportClubEvo Abrechnung</p>`}
             </td>
           </tr>
           <tr>

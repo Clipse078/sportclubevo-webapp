@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 /**
  * /api/admin/users/[userId]/invite — invitation management for an existing user.
  *
@@ -206,6 +207,7 @@ async function _sendInvitationEmail(
   const tenantName = tenant?.name ?? "Ihrem Club";
 
   const { subject, html, text } = buildInvitationEmail({
+    tenantCrest: (await loadEmailBrand(tenantId)).crest,
     inviteUrl,
     recipientEmail: email,
     recipientFirstName: firstName,

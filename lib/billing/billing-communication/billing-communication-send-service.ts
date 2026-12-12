@@ -1,3 +1,4 @@
+import { loadEmailBrand } from "@/lib/email/load-email-brand";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
@@ -221,7 +222,7 @@ export async function sendInvoiceBillingCommunication(
 
   const finalSubject = body.mode === "reply" ? buildReplySubject(subject) : subject;
 
-  const emailContent = buildBillingCorrespondenceEmailContent(message);
+  const emailContent = buildBillingCorrespondenceEmailContent(message, await loadEmailBrand(tenantId));
   const threading =
     parent != null
       ? buildEmailThreadingHeaders({

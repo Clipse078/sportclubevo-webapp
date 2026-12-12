@@ -4,6 +4,15 @@ import { buildInvoiceDeliveryEmailAttachments } from "@/lib/billing/invoice-deli
 import { buildInvoicePdfAttachmentFilename } from "@/lib/billing/invoice-delivery/invoice-pdf-filename";
 
 describe("invoice delivery email template", () => {
+  it("retains both inline brands alongside the billing tenant", () => {
+    const { html } = buildInvoiceDeliveryEmailContent({
+      brand: { name: "FC Test", wordmark: "https://sce.test/logo.png", crest: "https://sce.test/crest.png" },
+      locale: "de", invoiceNumber: "A", grossTotalMinor: 100, currency: "CHF", dueDate: null,
+    });
+    expect(html).toMatch(/cid:sportclubevo[\s\S]*FC Test[\s\S]*crest\.png[\s\S]*cid:tulip/);
+    expect(html.match(/alt="SportClubEvo"/g)).toHaveLength(1);
+  });
+
   it("uses invoice number in subject and dynamic amount/due date", () => {
     const content = buildInvoiceDeliveryEmailContent({
       locale: "de",

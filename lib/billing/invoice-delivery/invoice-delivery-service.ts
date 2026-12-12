@@ -1,3 +1,4 @@
+import { invoiceEmailBrand } from "./invoice-email-brand";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { logAction } from "@/lib/audit/log-action";
@@ -303,6 +304,7 @@ export async function sendNativeInvoiceEmail(
     const customer = await findBillingCustomerById(context.invoice.billingCustomerId);
     const locale = resolveInvoiceDeliveryLocale(customer?.defaultLanguage);
     const emailContent = buildInvoiceDeliveryEmailContent({
+      brand: await invoiceEmailBrand(context.invoice.billingCustomerId),
       locale,
       invoiceNumber: context.invoice.invoiceNumber,
       grossTotalMinor: context.invoice.grossTotalMinor,

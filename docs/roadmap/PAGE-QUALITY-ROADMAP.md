@@ -88,6 +88,12 @@ Show the sending account's active club profile, with the account name as fallbac
 
 Local Chromium review reached 9.5/10 for layout. Tested 18 combinations covering meetings and matches at 320, 390 and 720 px with a synthetic avatar, initials and images plus embedded styles removed. Checked five link targets against plain text, minimum 44 px link height and horizontal overflow. The focused workflow run passed 43 tests and the overlapping email run passed 33. Scoped TypeScript, lint and design checks passed. Actual Outlook, Gmail and Apple Mail rendering remains unverified pending test inbox access or client captures. No mail sent.
 
+### Shared email header
+
+For club mail, place the SCE wordmark left and the escaped club name with the tenant crest right. In the body keep the invitation sender and any match identities. Use the same header in membership invitations, notifications, registration and club messages, billing correspondence and invoices. Keep Tulip Digital on invoices. Account-wide recovery and login have no reliable tenant. Do not guess a club for them or for ambiguous billing links.
+
+Verified locally with 60 passing tests across 14 suites, scoped TypeScript, lint and design governance. Reviewed the event layouts in Chromium including a 320 px phone. Client inbox rendering and delivery are still pending.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

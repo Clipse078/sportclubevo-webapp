@@ -1,3 +1,4 @@
+import { tenantMessageHtml } from "@/lib/email/load-email-brand";
 /**
  * COMM-01C: Auditable, tenant-scoped outbound email orchestration.
  */
@@ -161,7 +162,7 @@ async function deliverQueuedOutboundMessage(input: {
       to: input.recipientEmail,
       subject: input.subject,
       text: input.bodyText,
-      html: plainTextToSafeHtml(input.bodyText),
+      html: await tenantMessageHtml(input.tenantId, plainTextToSafeHtml(input.bodyText)),
       replyTo: input.replyToAddress ?? undefined,
       idempotencyKey: input.messageId,
       attachments: attachments.map(({ filename, contentType, content }) => ({
@@ -537,7 +538,7 @@ export async function retryFailedOutboundEmailForThread(
       to: recipientEmail,
       subject,
       text: bodyText,
-      html: plainTextToSafeHtml(bodyText),
+      html: await tenantMessageHtml(tenantId, plainTextToSafeHtml(bodyText)),
       replyTo: replyToAddress ?? undefined,
       idempotencyKey: pending.id,
       attachments: attachments.map(({ filename, contentType, content }) => ({
