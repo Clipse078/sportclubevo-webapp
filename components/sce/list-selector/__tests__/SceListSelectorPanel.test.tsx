@@ -53,6 +53,22 @@ describe("SceListSelectorPanel", () => {
     vi.restoreAllMocks();
   });
 
+  it("discards pending recipients and ignores returned rows after access is lost", async () => {
+    const user = userEvent.setup();
+    const fetchResults = mockFetch(async ({ query }) => ({ groups: browseGroups, noAccess: !!query }));
+    render(<SceListSelectorPanel open onOpenChange={() => {}} title="Auswahl" mode="multiple"
+      enabledTypes={["ORG_UNIT", "TEAM"]} fetchResults={fetchResults} />);
+    await user.click(await screen.findByTestId("sce-list-selector-option-TEAM-t1"));
+    expect(screen.getByTestId("sce-list-selector-confirm")).toBeEnabled();
+    await user.type(screen.getByTestId("sce-list-selector-search"), "test");
+    await screen.findByTestId("sce-list-selector-no-access");
+    expect(screen.queryByTestId("sce-list-selector-option-TEAM-t1")).toBeNull();
+    expect(screen.getByTestId("sce-list-selector-confirm")).toBeDisabled();
+    await user.clear(screen.getByTestId("sce-list-selector-search"));
+    await screen.findByTestId("sce-list-selector-option-TEAM-t1");
+    expect(screen.getByTestId("sce-list-selector-confirm")).toBeDisabled();
+  });
+
   it("OPEN + empty query renders browse results (release-blocking contract)", async () => {
     const fetchResults = mockFetch();
     render(

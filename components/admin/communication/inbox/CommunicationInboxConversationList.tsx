@@ -1,6 +1,7 @@
 "use client";
 
-import { Mail, Star, UserRound } from "lucide-react";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { Mail, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatConversationTimestamp } from "@/lib/communication/inbox/inbox-display";
 import type { InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
@@ -94,7 +95,7 @@ export function CommunicationInboxConversationList({
   const densityRow =
     density === "COMPACT" ? "py-2" : density === "SPACIOUS" ? "py-4" : "py-3";
   const densityAvatar =
-    density === "COMPACT" ? "h-7 w-7" : density === "SPACIOUS" ? "h-9 w-9" : "h-8 w-8";
+    density === "COMPACT" ? 28 : density === "SPACIOUS" ? 36 : 32;
   const densityPreviewClamp =
     density === "COMPACT" ? "line-clamp-1" : density === "SPACIOUS" ? "line-clamp-3" : "line-clamp-2";
 
@@ -119,6 +120,7 @@ export function CommunicationInboxConversationList({
             className="h-4 w-4 rounded border-[var(--border)]"
             aria-label="Alle Konversationen auswählen"
             checked={allSelected}
+            disabled={bulkBusy || conversations.length === 0}
             onChange={(event) => onSelectAll(event.target.checked)}
           />
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Konversationen</h2>
@@ -177,6 +179,7 @@ export function CommunicationInboxConversationList({
                     className="mt-2 h-4 w-4 shrink-0 rounded border-[var(--border)]"
                     aria-label={`Konversation ${conversation.subject ?? conversation.participantLabel} auswählen`}
                     checked={checked}
+                    disabled={bulkBusy}
                     onChange={(event) => {
                       event.stopPropagation();
                       onToggleSelected(conversation.id, event.target.checked);
@@ -195,6 +198,7 @@ export function CommunicationInboxConversationList({
                         : "Konversation markieren"
                     }
                     aria-pressed={conversation.starred}
+                    disabled={bulkBusy}
                     onClick={(event) => {
                       event.stopPropagation();
                       onToggleStar(conversation.id, !conversation.starred);
@@ -212,20 +216,14 @@ export function CommunicationInboxConversationList({
                     onClick={() => onSelect(conversation.id)}
                   >
                     <div className="flex items-start gap-3">
-                      <span
-                        className={cn(
-                          "mt-0.5 flex shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text-2)]",
-                          densityAvatar,
-                        )}
-                        aria-hidden
-                      >
-                        <UserRound className="h-4 w-4" />
+                      <span className="mt-0.5 shrink-0" aria-hidden>
+                        <PersonAvatar name={conversation.participantLabel} size={densityAvatar} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <span
                             className={cn(
-                              "truncate text-sm text-[var(--foreground)]",
+                              "min-w-0 [overflow-wrap:anywhere] text-sm text-[var(--foreground)]",
                               conversation.unread ? "font-semibold" : "font-medium",
                             )}
                           >
@@ -257,7 +255,7 @@ export function CommunicationInboxConversationList({
                         {conversation.previewText ? (
                           <p
                             className={cn(
-                              "mt-1 text-xs text-[var(--text-2)]",
+                              "mt-1 [overflow-wrap:anywhere] text-xs text-[var(--text-2)]",
                               densityPreviewClamp,
                             )}
                           >
@@ -265,7 +263,7 @@ export function CommunicationInboxConversationList({
                           </p>
                         ) : null}
                         <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[var(--text-2)]">
-                          <span>{assignment}</span>
+                          <span className="truncate">{assignment}</span>
                           {conversation.unread ? (
                             <span
                               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sce-primary)]"

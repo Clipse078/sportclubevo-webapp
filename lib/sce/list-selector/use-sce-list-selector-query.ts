@@ -112,6 +112,12 @@ export function useSceListSelectorQuery(options: {
         if (generation !== requestGeneration.current) return;
         if (signal.aborted) return;
         setNoAccess(Boolean(result.noAccess));
+        if (result.noAccess) {
+          setGroups([]);
+          setError(result.error ?? null);
+          onResetRef.current?.();
+          return;
+        }
         if (input.append) {
           setGroups((prev) => mergeSceSelectorResultGroups(prev, result.groups ?? []));
         } else {

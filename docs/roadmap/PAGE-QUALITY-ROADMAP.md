@@ -2,6 +2,20 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Inbox, recipient picker and populated documents · 12 December 2026
+
+Local pass from `fa8e0573c`. Search the current team list by title, filename, uploader or file type. Hide document actions when management permission is lost. Clear pending picks on denied discovery and omit already committed recipients. Inbox selection and starring are locked during bulk actions. Participant and uploader data currently support initials only.
+
+Local visual estimate 9.5/10 for the three reviewed component examples after correcting clipped names and mobile search height. Chromium at 320, 390, 768 and 1024 px had no horizontal overflow. Simulated permissions and local fixtures only. Scoped TypeScript, lint and design governance passed. 93/94 tests passed. BG-01R2 expects 583698df while the PNG in the starting checkout and local origin/STAGE hashes to 785536d9. Resolve the approved artwork before release. No change to that assertion or asset.
+
+### Remaining review order
+
+1. Finance and invoices including approvals, payment status, PDF branding and attachments.
+2. Sponsoring including contracts and renewals.
+3. Club development including meetings, agendas, decisions and tasks.
+4. Website and InfoBoard including media, publishing and display.
+5. Administration and release review including permissions and authenticated checks of earlier work.
+
 ## Communication, preferences and team documents · 12 December 2026
 
 Local changes from `6d7b25cf0`. The registration composer shows the resolved name, initials and address. Its recipient contract has no photo field. Keep recipient permissions and resolution unchanged. Multiple dropped email attachments use the same validation and upload callback as the file picker. Team documents remain single-file. Reject a batch visibly and prevent duplicate submissions from nested drop zones.

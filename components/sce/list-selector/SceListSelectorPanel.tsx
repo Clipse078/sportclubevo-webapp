@@ -207,11 +207,13 @@ export function SceListSelectorPanel({
     }
   }
 
-  const pendingCount = pending.size;
+  const pendingPicks = [...pending.values()].filter((pick) => !isCommitted(pick.type, pick.id));
+  const pendingCount = pendingPicks.length;
+  const cannotConfirm = disabled || queryState.noAccess || pendingCount === 0;
 
   function handleConfirm() {
-    if (pendingCount === 0) return;
-    onConfirm?.([...pending.values()]);
+    if (cannotConfirm) return;
+    onConfirm?.(pendingPicks);
     onOpenChange(false);
   }
 
@@ -368,7 +370,7 @@ export function SceListSelectorPanel({
                           <SelectorTypeIcon type={option.type} />
                         </span>}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium text-[var(--foreground)]">
+                          <span className="block [overflow-wrap:anywhere] font-medium text-[var(--foreground)]">
                             {option.label}
                           </span>
                           {secondary ? (
@@ -432,7 +434,7 @@ export function SceListSelectorPanel({
           <Button
             type="button"
             variant="primary"
-            disabled={pendingCount === 0 || disabled}
+            disabled={cannotConfirm}
             data-testid={confirmTestId ?? `${testIdPrefix}-confirm`}
             onClick={handleConfirm}
           >
@@ -465,7 +467,7 @@ export function SceListSelectorPanel({
           ref={searchRef}
           type="search"
           autoComplete="off"
-          className="fca-input fca-search-input w-full text-base"
+          className="fca-input fca-search-input min-h-11 w-full text-base"
           placeholder={searchPlaceholder}
           value={queryState.query}
           onChange={(e) => queryState.setQuery(e.target.value)}

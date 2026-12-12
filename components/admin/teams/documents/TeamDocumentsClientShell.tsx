@@ -1,4 +1,5 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useRouter } from "next/navigation";
@@ -16,6 +17,7 @@ import {
   ExternalLink,
   FileText,
   FolderClosed,
+  Search,
   Pencil,
   Trash2,
   Upload,
@@ -39,6 +41,15 @@ type Props = {
   documents: TeamDocumentListItem[];
   canManageDocuments: boolean;
 };
+
+function DocumentUploader({ name }: { name: string }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2 align-middle">
+      <PersonAvatar name={name} size={24} />
+      <span className="[overflow-wrap:anywhere]">{name}</span>
+    </span>
+  );
+}
 
 function documentCountLabel(count: number): string {
   if (count === 1) return "1 Dokument";
@@ -136,7 +147,7 @@ function TeamDocumentDesktopRow({
         className="px-4 py-2.5 text-xs text-[var(--text-2)]"
         data-testid={`team-document-uploader-${document.id}`}
       >
-        {document.uploadedByLabel ?? "—"}
+        {document.uploadedByLabel ? <DocumentUploader name={document.uploadedByLabel} /> : "—"}
       </td>
     </tr>
   );
@@ -175,12 +186,12 @@ function TeamDocumentMobileItem({
             className="mt-0.5 shrink-0"
           />
           <div className="min-w-0 space-y-1.5">
-            <h3 className="text-sm font-semibold text-[var(--foreground)]">
+            <h3 className="[overflow-wrap:anywhere] text-sm font-semibold text-[var(--foreground)]">
               {document.title}
             </h3>
             {document.showOriginalFilename ? (
               <p
-                className="text-xs text-[var(--muted)]"
+                className="[overflow-wrap:anywhere] text-xs text-[var(--muted)]"
                 data-testid={`team-document-mobile-filename-${document.id}`}
               >
                 {document.originalFilename}
@@ -209,7 +220,8 @@ function TeamDocumentMobileItem({
                 className="text-sm text-[var(--muted)]"
                 data-testid={`team-document-mobile-uploader-${document.id}`}
               >
-                Hochgeladen von {document.uploadedByLabel}
+                <span className="sr-only">Hochgeladen von </span>
+                <DocumentUploader name={document.uploadedByLabel} />
               </p>
             ) : null}
           </div>
@@ -352,7 +364,7 @@ function TeamDocumentDetailsContent({
             Von
           </dt>
           <dd className="mt-1 text-[var(--text-2)]">
-            {document.uploadedByLabel ?? "—"}
+            {document.uploadedByLabel ? <DocumentUploader name={document.uploadedByLabel} /> : "—"}
           </dd>
         </div>
       </dl>
@@ -410,6 +422,7 @@ export default function TeamDocumentsClientShell({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [search, setSearch] = useState("");
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -423,8 +436,14 @@ export default function TeamDocumentsClientShell({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visibleDocuments = terms.length ? documents.filter((document) => {
+    const text = [document.title, document.originalFilename, document.uploadedByLabel, document.fileTypeLabel]
+      .join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term));
+  }) : documents;
   const selectedDocument =
-    documents.find((document) => document.id === selectedDocumentId) ?? null;
+    visibleDocuments.find((document) => document.id === selectedDocumentId) ?? null;
 
   function handleSelectDocument(id: string) {
     setSelectedDocumentId((current) => (current === id ? null : id));
@@ -445,6 +464,7 @@ export default function TeamDocumentsClientShell({
 
     try {
       const uploaded = await uploadTeamDocument(teamId, file);
+      setSearch("");
       setSelectedDocumentId(uploaded.id);
       triggerUploadSuccess();
       router.refresh();
@@ -501,14 +521,14 @@ export default function TeamDocumentsClientShell({
   }
 
   function openRenameDialog() {
-    if (!selectedDocument) return;
+    if (!canManageDocuments || !selectedDocument) return;
     setRenameTitle(selectedDocument.title);
     setRenameError(null);
     setRenameOpen(true);
   }
 
   async function handleRenameConfirm() {
-    if (!selectedDocument) return;
+    if (!canManageDocuments || !selectedDocument) return;
 
     setIsRenaming(true);
     setRenameError(null);
@@ -525,12 +545,13 @@ export default function TeamDocumentsClientShell({
   }
 
   function openDeleteDialog() {
+    if (!canManageDocuments || !selectedDocument) return;
     setDeleteError(null);
     setDeleteOpen(true);
   }
 
   async function handleDeleteConfirm() {
-    if (!selectedDocument) return;
+    if (!canManageDocuments || !selectedDocument) return;
 
     setIsDeleting(true);
     setDeleteError(null);
@@ -614,7 +635,7 @@ export default function TeamDocumentsClientShell({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3">
             <div className="flex items-center gap-2">
               <p className="text-xs text-[var(--muted)]">
-                {documentCountLabel(documents.length)}
+                {documentCountLabel(visibleDocuments.length)}
               </p>
               {uploadSuccess ? (
                 <span
@@ -669,7 +690,31 @@ export default function TeamDocumentsClientShell({
               </div>
             ) : null}
 
-            {documents.length === 0 ? (
+            {documents.length > 0 || search ? (
+              <div className="px-4 py-3">
+                <div className="sce-page-search">
+                  <Search size={16} aria-hidden />
+                  <input
+                    type="search"
+                    placeholder="Titel, Datei oder Person"
+                    aria-label="Teamdokumente suchen"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setSelectedDocumentId(null);
+                    }}
+                  />
+                </div>
+              </div>
+            ) : null}
+            {documents.length > 0 && visibleDocuments.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm">
+                <p role="status">Keine passenden Dokumente.</p>
+                <button type="button" className="sce-link-primary min-h-11" onClick={() => setSearch("")}>
+                  Suche zurücksetzen
+                </button>
+              </div>
+            ) : documents.length === 0 ? (
               <TeamDocumentsEmptyState
                 canManage={canManageDocuments}
                 isUploading={isUploading}
@@ -713,7 +758,7 @@ export default function TeamDocumentsClientShell({
                       </tr>
                     </thead>
                     <tbody>
-                      {documents.map((document) => (
+                      {visibleDocuments.map((document) => (
                         <TeamDocumentDesktopRow
                           key={document.id}
                           document={document}
@@ -730,7 +775,7 @@ export default function TeamDocumentsClientShell({
                   data-testid="team-documents-mobile-list"
                   aria-label="Teamdokumente"
                 >
-                  {documents.map((document) => (
+                  {visibleDocuments.map((document) => (
                     <TeamDocumentMobileItem
                       key={document.id}
                       document={document}
@@ -800,7 +845,7 @@ export default function TeamDocumentsClientShell({
       ) : null}
 
       <Dialog
-        open={renameOpen}
+        open={renameOpen && canManageDocuments && !!selectedDocument}
         onClose={() => setRenameOpen(false)}
         title="Dokument umbenennen"
         description="Nur der Anzeigetitel wird geändert. Der Dateiname bleibt unverändert."
@@ -841,7 +886,7 @@ export default function TeamDocumentsClientShell({
       </Dialog>
 
       <Dialog
-        open={deleteOpen}
+        open={deleteOpen && canManageDocuments && !!selectedDocument}
         onClose={() => setDeleteOpen(false)}
         title={selectedDocument ? `„${selectedDocument.title}" löschen?` : "Dokument löschen?"}
         description="Diese Aktion kann nicht rückgängig gemacht werden."

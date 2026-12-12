@@ -40,6 +40,9 @@ export function sceGenericDiscoverFetch(input: {
       `/api/sce/selector/discover?authContext=${encodeURIComponent(input.authContext)}&category=${encodeURIComponent(categoryToParam(params.category))}&q=${encodeURIComponent(params.query.trim())}&sources=${encodeURIComponent(sourcesParam)}${cursorParam}${excludeParam}`,
       { signal: params.signal },
     );
+    if (res.status === 401 || res.status === 403) {
+      return { groups: [], noAccess: true, error: sceSelectorDiscoverErrorForHttpStatus(res.status) };
+    }
     const data = (await res.json()) as {
       groups?: SceSelectorResultGroup[];
       noAccess?: boolean;

@@ -186,6 +186,29 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — TeamDocumentsView", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("filters read-only documents by filename and uploader and resets an empty search", () => {
+    render(<TeamDocumentsView teamId="team-a" documents={[createDocument()]} canManageDocuments={false} />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "MUSTER saisonplan.pdf" } });
+    expect(screen.getByTestId("team-document-row-doc-1")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "unknown" } });
+    expect(screen.queryByTestId("team-document-row-doc-1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Suche/ }));
+    expect(screen.getByTestId("team-document-row-doc-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("team-documents-upload-button")).toBeNull();
+  });
+
+  it("closes a rename dialog when the user loses management permission", () => {
+    const documents = [createDocument()];
+    const { rerender } = render(<TeamDocumentsView teamId="team-a" documents={documents} canManageDocuments />);
+    fireEvent.click(screen.getByTestId("team-document-row-doc-1"));
+    fireEvent.click(screen.getAllByTestId("team-document-rename-button")[0]);
+    expect(screen.getByTestId("team-document-rename-confirm")).toBeInTheDocument();
+    rerender(<TeamDocumentsView teamId="team-a" documents={documents} canManageDocuments={false} />);
+    expect(screen.queryByTestId("team-document-rename-confirm")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("uploads a file and refreshes the list", async () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock.mockResolvedValueOnce({
