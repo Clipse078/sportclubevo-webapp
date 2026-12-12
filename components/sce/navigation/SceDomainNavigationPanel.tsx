@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
 import type { MouseEvent, RefObject } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight } from "lucide-react";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
@@ -113,14 +114,13 @@ export function SceDomainNavigationPanel({
       }),
     [domain, initialL2Key, items],
   );
-  const [userL2Key, setUserL2Key] = useState<string | null>(null);
-  const selectedL2Key = userL2Key ?? autoL2Key;
+  const scope = JSON.stringify([domain.id,autoL2Key]);
+  const [selection, setSelection] = useState({ scope, key: autoL2Key });
+  if (selection.scope !== scope) setSelection({ scope, key: autoL2Key });
+  const selectedL2Key = selection.scope === scope ? selection.key : autoL2Key;
   const panelRef = useRef<HTMLDivElement>(null);
   useStableDomainNavOverlay(open, headerRef, panelRef);
 
-  useEffect(() => {
-    setUserL2Key(null);
-  }, [autoL2Key, domain.id]);
 
   const selectedItem = useMemo(
     () => items.find((item) => item.key === selectedL2Key) ?? null,
@@ -197,9 +197,10 @@ export function SceDomainNavigationPanel({
                         )}
                         data-nav-destination={item.key}
                         aria-expanded={selected}
-                        onClick={() => setUserL2Key(item.key)}
+                        onClick={() => setSelection({scope,key:item.key})}
                       >
-                        <span className="sce-domain-nav-panel-l2-label">
+                        <span className="sce-domain-nav-panel-l2-label inline-flex min-w-0 items-center gap-2">
+                          <NavDestinationSceIcon navItemKey={item.key} size={20} />
                           {item.label}
                         </span>
                         <ChevronRight
@@ -230,7 +231,8 @@ export function SceDomainNavigationPanel({
                         onClose();
                       }}
                     >
-                      <span className="sce-domain-nav-panel-l2-label">
+                      <span className="sce-domain-nav-panel-l2-label inline-flex min-w-0 items-center gap-2">
+                          <NavDestinationSceIcon navItemKey={item.key} size={20} />
                         {item.label}
                       </span>
                     </Link>

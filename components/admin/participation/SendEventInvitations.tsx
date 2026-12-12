@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Mail } from "lucide-react";
+import { SceIcon } from "@/components/design-system/icons/SceIcon";
 
 type Preview = { count: number; skipped: number; alreadySent: number; version: string };
 
@@ -57,11 +57,11 @@ export function SendEventInvitations({ resourceKey, allowReminder = false }: { r
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => run()}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-semibold hover:border-[var(--sce-primary)]">
-            <Mail aria-hidden size={16} />{busy && !reminder ? "Bitte warten …" : "Einladungen senden"}
+            <SceIcon artwork="tulip" name="invitation" size={20} />{busy && !reminder ? "Bitte warten …" : "Einladungen senden"}
           </button>
           {allowReminder && meeting && <button type="button" disabled={busy} onClick={() => run(undefined,true)}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-semibold hover:border-[var(--sce-primary)]">
-            <Bell aria-hidden size={16} />{busy && reminder ? "Bitte warten …" : "Erinnerung vorbereiten"}
+            <SceIcon artwork="tulip" name="notifications" size={20} />{busy && reminder ? "Bitte warten …" : "Erinnerung vorbereiten"}
           </button>}
         </div>
       ) : (

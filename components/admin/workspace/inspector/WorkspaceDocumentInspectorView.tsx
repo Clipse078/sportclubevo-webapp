@@ -14,7 +14,6 @@ import {
 import {
   resolveWorkspaceFileType,
 } from "@/lib/workspace/file-type-util";
-import { WorkspaceFileIcon } from "@/components/admin/workspace/WorkspaceFileIcon";
 import { WorkspaceAccessSummaryPanel } from "@/components/admin/workspace/WorkspaceAccessSummaryPanel";
 import ContextualTaskCreateTrigger from "@/components/admin/aufgaben/contextual/ContextualTaskCreateTrigger";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
@@ -235,7 +234,7 @@ export function WorkspaceDocumentInspectorView({ payload }: Props) {
                 className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                 data-testid="workspace-document-inspector-version-history"
               >
-                <SceIcon name="history" size={16} className="h-4 w-4" />
+                <SceIcon artwork="tulip" name="history" size={16} className="h-4 w-4" />
                 Versionsverlauf öffnen
               </button>
             ) : null}

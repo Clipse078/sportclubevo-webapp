@@ -16,6 +16,8 @@ it("covers the registry with a shared palette and accessible local artwork", () 
       <SceIcon artwork="tulip" name="tasks" title="Aufgaben" />
     </>,
   );
+  expect(Object.keys(copperPaths).sort()).toEqual([...SCE_ICON_REGISTRY_NAMES].sort());
+  expect(container.querySelectorAll('svg.sce-icon[viewBox="0 0 40 40"]')).toHaveLength(SCE_ICON_REGISTRY_NAMES.length + 1);
   const ids = Array.from(container.querySelectorAll("[id]"), el => el.id);
   expect(ids).toEqual(["sce-copper-24", "sce-copper-40", "sce-copper-64", "sce-highlight"]);
   expect(container.querySelectorAll('svg.sce-icon[aria-hidden="true"]')).toHaveLength(SCE_ICON_REGISTRY_NAMES.length);

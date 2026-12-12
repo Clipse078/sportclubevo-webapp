@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
 import { useCallback, useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { ChevronLeft, Search } from "lucide-react";
 import type { AppNavigationModel, ActiveAppNavigation } from "@/lib/nav/app-navigation-model";
 import {
   isModuleLocalChildPrimaryActive,
-  isNavigationChildActive,
 } from "@/lib/nav/app-navigation-model";
 import type { AppNavigationDomainId, NavigationDomain } from "@/lib/nav/app-navigation-domains";
 import {
   buildExplorerSearchIndex,
   filterExplorerSearchIndex,
   formatExplorerSearchHitContext,
+  resolveExplorerSearchHitNavKey,
   resolveExplorerGroupsForDomain,
   resolveExplorerModulesForDomain,
   type ExplorerModuleEntry,
@@ -121,6 +122,7 @@ function ExplorerModuleCard({
             aria-current={moduleActive && !hasChildren ? "page" : undefined}
             onClick={onNavigate}
           >
+            <NavDestinationSceIcon navItemKey={module.key} size={20} />
             <span className="truncate sce-header-nav-label">{module.label}</span>
           </Link>
           {hasChildren ? (
@@ -327,6 +329,7 @@ function GlobalNavExplorerPanel({
                   )}
                   onClick={handleNavigate}
                 >
+                  <NavDestinationSceIcon navItemKey={resolveExplorerSearchHitNavKey(hit) ?? hit.key} size={20} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-[var(--foreground)]">
                       {hit.label}

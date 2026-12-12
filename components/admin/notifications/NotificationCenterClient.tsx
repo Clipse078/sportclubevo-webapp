@@ -112,7 +112,7 @@ export default function NotificationCenterClient({
                   {UtilityIcon ? (
                     <UtilityIcon className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <SceIcon name={sceIcon} size={16} />
+                    <SceIcon artwork="tulip" name={sceIcon} size={16} />
                   )}
                 </span>
                 <div className="min-w-0">

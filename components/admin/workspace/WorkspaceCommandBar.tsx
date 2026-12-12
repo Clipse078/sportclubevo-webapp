@@ -142,7 +142,7 @@ export function WorkspaceCommandBar({
                 <Button
                   type="button"
                   variant="secondary"
-                  iconLeft={<SceIcon name="history" size={16} className="h-4 w-4" />}
+                  iconLeft={<SceIcon artwork="tulip" name="history" size={16} className="h-4 w-4" />}
                   onClick={() => onOpenVersionHistory?.()}
                 >
                   {tActions("versionHistory")}

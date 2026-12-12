@@ -2,6 +2,12 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Icon studies and login artwork · 12 December 2026
+
+On `codex/sce-dashboard-live-data` from `a783205ac`, compare [ten prototypes per product icon](../design/icon-studies.html) and the [rating method](../design/SCE-ICON-LIBRARY.md). The active library contains the 105 selected drawings. Local Chromium verified the catalogue, the winners filter and the login at nine widths. The desktop authentication background uses a static chalk play in the open margin. It stays hidden in forced colours, below 1024 px width or below 720 px height. Keep dense working surfaces clear. Signed-in visual sign-off is pending.
+
+The [utility comparison](../design/utility-studies.html) adds 2,550 variants across 255 names. Local checks covered 61 focused tests, scoped TypeScript, design governance and mobile gallery layout. Lint retained one download navigation warning. The rounded estimates put 33 product selections and 68 utility names below 9.50. Review these at actual size in context, starting with More, Infoboard, Events, trend arrows and chevrons. Check the new secondary navigation icons on signed-in pages.
+
 ## Visual direction · 12 December 2026
 
 Use the shared dark-to-light warm canvas across login, authenticated navigation and light pages. Use copper gradients for primary actions, sand gradients for summary panels and warm white for reading surfaces. Leave status colors, vector icons and avatars intact. Keep text on solid or low-contrast surfaces and check both ends of the gradient. For new pages reuse the shared shell and the `sce-gradient-panel` and `sce-gradient-paper` utilities in app/globals.css. Check narrow widths, focus, disabled states and forced colors. Avoid full dark panels.

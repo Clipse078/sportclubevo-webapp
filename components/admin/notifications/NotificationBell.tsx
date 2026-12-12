@@ -46,7 +46,7 @@ function NotificationIcon({ item }: { item: NotificationListItem }) {
       {UtilityIcon ? (
         <UtilityIcon className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <SceIcon name={sceIcon} size={16} />
+        <SceIcon artwork="tulip" name={sceIcon} size={16} />
       )}
       <span className="sr-only">{item.type}</span>
     </span>
@@ -125,7 +125,7 @@ export default function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <SceIcon name="notifications" size={20} className="h-[1.05rem] w-[1.05rem]" />
+        <SceIcon artwork="tulip" name="notifications" size={20} className="h-[1.05rem] w-[1.05rem]" />
         {badge}
       </button>
 

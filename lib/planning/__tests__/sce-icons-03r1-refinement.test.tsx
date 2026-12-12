@@ -63,9 +63,9 @@ function programmeItem(
     startsAt: new Date("2026-09-30T15:45:00.000Z"),
     allDay: false,
     typeLabel: overrides.sourceType,
-    venue: null,
+    venue: undefined,
     status: "scheduled",
-    deepLink: null,
+    deepLink: "/dashboard/kalender",
     ariaLabel: overrides.title,
     ...overrides,
   };
@@ -89,6 +89,14 @@ function createMatch(
 ): MatchcenterMatchSummary {
   return {
     id: "match-1",
+    kickoffKnown:true, reviewStage:"PUBLISHED",
+    teamSeasonId: null,
+    publishedAt: null,
+    participationResponseDueAt: null,
+    participationReminder1At: null,
+    participationReminder2At: null,
+    participationReminder1PresetKey: null,
+    participationReminder2PresetKey: null,
     tenantId: "tenant-1",
     teamId: "team-1",
     seasonId: "season-2026-2027",
@@ -137,6 +145,7 @@ function createMatch(
       remarks: null,
     },
     visibility: {
+      trainingsplanVisible: false, teamPageVisible: false,
       websiteVisible: true,
       infoboardVisible: false,
       homepageVisible: false,
@@ -273,9 +282,11 @@ describe("SCE-ICONS-03R1 MatchCenter hierarchy (01C01D identity)", () => {
     );
 
     expect(screen.getByText("SPIEL")).toBeInTheDocument();
-    expect(container.querySelector('[data-testid="spiele-management-match-identity"]')).toBeTruthy();
-    expect(screen.getByText("VS")).toBeInTheDocument();
-    expect(container.querySelector('[data-activity-type-pill="match-red"]')).toBeTruthy();
+    const fixture = container.querySelector('[data-testid="sce-match-fixture"]');
+    expect(fixture).toBeInTheDocument();
+    expect(fixture).toHaveTextContent(match.home.displayName);
+    expect(fixture).toHaveTextContent(match.away.displayName);
+    expect(fixture?.closest("[data-sce-match-card]")).toBeInTheDocument();
   });
 
   it("keeps fixture crests on MatchClubPair without legacy ActivitySceIcon in matchup", () => {

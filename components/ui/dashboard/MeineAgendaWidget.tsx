@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { SceIcon } from "@/components/design-system/icons/SceIcon";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ListChecks } from "lucide-react";
 import {
   groupPersonalAgendaItems,
   type PersonalAgendaItem,
@@ -91,7 +90,7 @@ export function MeineAgendaWidget({ items, supported }: MeineAgendaWidgetProps) 
   return (
     <DashboardSection
       title="Meine Agenda"
-      icon={<SceIcon name="week-planner" size={20} />}
+      icon={<SceIcon artwork="tulip" name="week-planner" size={20} />}
       iconAccent="primary"
       variant="card"
       bodyClassName="px-4 py-1.5 sm:px-5 sm:py-2"
@@ -103,14 +102,14 @@ export function MeineAgendaWidget({ items, supported }: MeineAgendaWidgetProps) 
     >
       {!supported ? (
         <DashboardEmptyState
-          icon={<SceIcon name="week-planner" size={20} />}
+          icon={<SceIcon artwork="tulip" name="week-planner" size={20} />}
           title="Keine persönliche Zuordnung"
           description="Verknüpfe dein Benutzerkonto mit einer Person und Teamfunktion, oder nutze Aufgaben mit Fälligkeit."
           variant="compact"
         />
       ) : items.length === 0 ? (
         <DashboardEmptyState
-          icon={<SceIcon name="week-planner" size={20} />}
+          icon={<SceIcon artwork="tulip" name="week-planner" size={20} />}
           title="Keine anstehenden Termine oder Aufgaben"
           variant="compact"
           compactLayout="inline"

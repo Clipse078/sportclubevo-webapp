@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, ChevronRight, X } from "lucide-react";
+import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { ChevronRight, X } from "lucide-react";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import type { SceActivityPresentationModel } from "@/lib/sporting-activity-presentation/canonical/types";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -93,7 +94,7 @@ function CalendarChoice({ resourceKey, title, model, club, compact, scheduleLabe
         className={cn("inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[var(--sce-ink-on-sand)] hover:bg-[var(--sce-sand)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
           compact ? "w-10" : "border border-[var(--border)] bg-[var(--surface)] px-3")}
         onClick={() => { setActive(true); setMessage(""); }}>
-        <CalendarPlus size={18} aria-hidden />
+        <SceIcon artwork="tulip" name="planning" size={20} />
         {!compact && t("action")}
       </button>
       <dialog ref={dialog} aria-label={t("action")}

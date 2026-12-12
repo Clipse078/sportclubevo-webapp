@@ -28,7 +28,7 @@ export function SceActivityCreateMenuItemIcon({ entry, className }: Props) {
       data-activity-create-accent={entry.accentToken}
       aria-hidden
     >
-      <SceIcon name={entry.sceIconName} size={16} />
+      <SceIcon artwork="tulip" name={entry.sceIconName} size={16} />
     </span>
   );
 }

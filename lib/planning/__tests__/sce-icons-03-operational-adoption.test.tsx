@@ -101,9 +101,8 @@ function baseWeekplannerItem(
     dressingRoomOccupancyAfterMinutes: null,
     dressingRoomResolvedBeforeMinutes: 0,
     dressingRoomResolvedAfterMinutes: 0,
-    awayDressingRoomAllocations: [],
-    tournamentParticipantAllocations: [],
-    participantAllocations: [],
+    ...(partial.type === "MATCH" ? {awayDressingRoomAllocations: []} : {}),
+    ...(partial.type === "TOURNAMENT" ? {participantAllocations: []} : {}),
     ...partial,
   } as WeekplannerItem;
 }
@@ -124,6 +123,14 @@ function side(overrides: Partial<MatchcenterSide> = {}): MatchcenterSide {
 function createMatch(overrides: Partial<MatchcenterMatchSummary> = {}): MatchcenterMatchSummary {
   return {
     id: "match-1",
+    kickoffKnown:true, reviewStage:"PUBLISHED",
+    teamSeasonId: null,
+    publishedAt: null,
+    participationResponseDueAt: null,
+    participationReminder1At: null,
+    participationReminder2At: null,
+    participationReminder1PresetKey: null,
+    participationReminder2PresetKey: null,
     tenantId: "tenant-1",
     teamId: "team-1",
     seasonId: "season-2026-2027",
@@ -168,13 +175,14 @@ function createMatch(overrides: Partial<MatchcenterMatchSummary> = {}): Matchcen
       remarks: null,
     },
     visibility: {
+      trainingsplanVisible: false, teamPageVisible: false,
       websiteVisible: true,
       infoboardVisible: false,
       homepageVisible: false,
       wochenplanVisible: false,
     },
     ...overrides,
-  } as MatchcenterMatchSummary;
+  };
 }
 
 function createTournament(overrides: Partial<TournamentDto> = {}): TournamentDto {
@@ -208,6 +216,7 @@ function trainingSessionRow(overrides: Partial<TrainingSessionRow> = {}): Traini
   return {
     sessionId: "sess-1",
     trainingSeriesId: "series-1",
+    teamSeasonId:"season-1", timezone:"Europe/Zurich", isRescheduled:false,
     seriesTitle: "Junioren F2 Training",
     date: "2026-09-27",
     startAt: "2026-09-27T16:00:00.000Z",
@@ -226,7 +235,7 @@ function expectApprovedActivityIcon(container: HTMLElement, kind: string, regist
   const marker = container.querySelector(`[data-sce-activity-kind="${kind}"]`);
   expect(marker).toBeTruthy();
   expect(marker).toHaveAttribute("data-sce-activity-icon", registryName);
-  expect(marker?.querySelector("svg.sce-icon")).toHaveAttribute("viewBox", "0 0 64 64");
+  expect(marker?.querySelector("svg.sce-icon")).toHaveAttribute("viewBox", "0 0 40 40");
   expect(marker).toHaveAttribute("aria-hidden", "true");
 }
 
@@ -305,7 +314,7 @@ describe("SCE-ICONS-03 PersonalProgrammeFeed", () => {
     }
 
     const feedSource = readRelative("components/ui/dashboard/PersonalProgrammeFeed.tsx");
-    expect(feedSource).toContain("PersonalProgrammeAgendaRow");
+    expect(feedSource).toContain("PersonalProgrammePreviewRow");
   });
 });
 
@@ -389,9 +398,11 @@ describe("SCE-ICONS-03 MatchCenter records", () => {
       />,
     );
     expect(screen.getByText("SPIEL")).toBeInTheDocument();
-    expect(container.querySelector('[data-activity-type-pill="match-red"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid^="matchcenter-sce-match-"]')).toBeTruthy();
-    expect(screen.getByText("VS")).toBeInTheDocument();
+    const fixture = container.querySelector('[data-testid="sce-match-fixture"]');
+    expect(fixture).toBeInTheDocument();
+    expect(fixture).toHaveTextContent(match.home.displayName);
+    expect(fixture).toHaveTextContent(match.away.displayName);
+    expect(fixture?.closest("[data-sce-match-card]")).toBeInTheDocument();
   });
 });
 

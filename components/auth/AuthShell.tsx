@@ -52,7 +52,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <p className="text-[0.6875rem] tracking-wide text-[var(--muted)]">
+          <p className="sce-auth-credit text-[0.6875rem] tracking-wide text-[var(--muted)]">
             © 2026 SportClubEvo
           </p>
         </div>

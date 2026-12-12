@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./nav-icon-animations.css";
 @import "./icon-paint.css";
+@import "./utility-icons.css";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension
@@ -3358,5 +3359,25 @@ html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
   .sce-login .sce-login-submit:hover:not(:disabled),
   [data-sce-theme="white"] :is(button, a):is(.bg-\[var\(--sce-primary\)\], [data-sce-action="primary"], .fca-button-primary):hover:not(:disabled) {
     background-image: linear-gradient(112deg, #602b0b, #924818);
+  }
+}
+
+/* A single static chalk play in the open desktop margin. */
+@media screen and (min-width: 1024px) and (min-height: 720px) and (forced-colors: none) {
+  .sce-login::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: min(48vw, 73vh, 790px);
+    aspect-ratio: 690 / 246;
+    background: url("/images/branding/sce-chalk-play.svg") bottom left / contain no-repeat;
+    opacity: .47;
+    pointer-events: none;
+  }
+  .sce-login .sce-auth-credit {
+    position: absolute;
+    right: 4rem;
+    bottom: 1.5rem;
   }
 }

@@ -50,7 +50,7 @@ vi.mock("@/lib/nav/use-primary-nav-layout-tier", () => ({
 describe("AppShellNavigation SCE-ICONS-02", () => {
   const adminKeys = Object.values(PERMISSIONS);
 
-  it("renders icon-free planning secondary nav destinations after DS2-02", async () => {
+  it("renders copper icons beside the corresponding planning destinations", async () => {
     const user = userEvent.setup();
     render(
       <AppShellNavigation
@@ -67,16 +67,16 @@ describe("AppShellNavigation SCE-ICONS-02", () => {
     const panel = screen.getByTestId("sce-domain-nav-panel");
 
     const weekLink = within(panel).getByRole("link", { name: /Wochenplaner/i });
-    expect(weekLink.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
+    expect(weekLink.querySelector('[data-sce-nav-destination-icon]')).toHaveAttribute("data-sce-nav-destination-icon","week-planner");
 
     const programmeLink = within(panel).getByRole("link", { name: /Vereinsprogramm/i });
-    expect(programmeLink.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
+    expect(programmeLink.querySelector('[data-sce-nav-destination-icon]')).toHaveAttribute("data-sce-nav-destination-icon","calendar");
 
     const eventsLink = within(panel).getByRole("link", { name: /Veranstaltungen/i });
-    expect(eventsLink.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
+    expect(eventsLink.querySelector('[data-sce-nav-destination-icon]')).toHaveAttribute("data-sce-nav-destination-icon","events");
 
     const spieleLink = within(panel).getByRole("link", { name: /Spiele/i });
-    expect(spieleLink.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
+    expect(spieleLink.querySelector('[data-sce-nav-destination-icon]')).toHaveAttribute("data-sce-nav-destination-icon","match");
   });
 
   it("shows SCE module icons in explorer module pane and search results", async () => {
@@ -97,11 +97,11 @@ describe("AppShellNavigation SCE-ICONS-02", () => {
       screen
         .getByTestId("global-nav-drawer-tree")
         .querySelector('[data-sce-nav-destination-icon]'),
-    ).toBeNull();
+    ).toBeInTheDocument();
 
     const search = screen.getByTestId("global-nav-explorer-search");
     await user.type(search, "Spiele");
     const results = screen.getByTestId("global-nav-explorer-search-results");
-    expect(results.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
+    expect(results.querySelector('[data-sce-nav-destination-icon]')).toBeInTheDocument();
   });
 });

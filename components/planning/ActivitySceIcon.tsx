@@ -33,7 +33,7 @@ export function ActivitySceIcon({
       data-sce-activity-icon={sceName}
       data-sce-activity-kind={activityKind}
     >
-      <SceIcon name={sceName} size={size} />
+      <SceIcon artwork="tulip" name={sceName} size={size} />
     </span>
   );
 }

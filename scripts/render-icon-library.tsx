@@ -1,25 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { utilities } from "./icon-studies/utilities";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import * as lucide from "lucide-react";
 import { IconPaint } from "../components/design-system/icons/IconPaint";
 import { SceIcon } from "../components/design-system/icons/SceIcon";
 import { copperPaths } from "../components/design-system/icons/CopperGlyph";
 import { SCE_ICON_REGISTRY, SCE_ICON_REGISTRY_NAMES } from "../components/design-system/icons/registry";
-
-const utilities = new Set<string>();
-const sources = execFileSync("git", ["grep", "-l", "lucide-react", "--", "app", "components", "lib"],
-  { encoding: "utf8" }).trim().split("\n");
-for (const file of sources) {
-  if (!/\.tsx?$/.test(file) || /__tests__|\.test\./.test(file)) continue;
-  const source = readFileSync(file, "utf8");
-  for (const match of source.matchAll(/import\s*\{([^{}]+)\}\s*from\s*["']lucide-react["']/g)) {
-    for (const item of match[1].split(",")) {
-      const name = item.trim().split(/\s/)[0];
-      if (/^[A-Z]\w+$/.test(name) && Object.hasOwn(lucide, name)) utilities.add(name);
-    }
-  }
-}
 
 const catalogue = render(<>
   <IconPaint />
@@ -63,6 +49,7 @@ writeFileSync("docs/design/sce-icons.html", `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCE · Icon library</title><style>
 ${readFileSync("app/icon-paint.css","utf8").replaceAll("\r","")}
+${readFileSync("app/utility-icons.css","utf8").replaceAll("\r","")}
 *{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:1400px;color:#192839;background:#f7f8fa;font:15px system-ui}
 small{color:#99431f;font-size:11px;letter-spacing:.14em;font-weight:700}
 h1{letter-spacing:-.05em;font-size:clamp(32px,4vw,52px);margin:8px 0 0}

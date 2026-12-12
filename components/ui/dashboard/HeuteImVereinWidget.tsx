@@ -23,7 +23,7 @@ export function HeuteImVereinWidget({
     <DashboardSection
       title="Heute im Verein"
       description={dateLabel}
-      icon={<SceIcon name="events" size={20} />}
+      icon={<SceIcon artwork="tulip" name="events" size={20} />}
       iconAccent="info"
       variant="card"
       bodyClassName="px-4 py-1.5 sm:px-5 sm:py-2"
@@ -40,7 +40,7 @@ export function HeuteImVereinWidget({
         emptyState={
           emptyState ?? (
             <DashboardEmptyState
-              icon={<SceIcon name="events" size={20} />}
+              icon={<SceIcon artwork="tulip" name="events" size={20} />}
               title="Heute ist nichts geplant"
               description="Vereinstermine erscheinen hier in kompakter Form."
               variant="compact"
