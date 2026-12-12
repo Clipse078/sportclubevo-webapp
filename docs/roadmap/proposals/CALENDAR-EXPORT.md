@@ -15,7 +15,15 @@ Place the action in the detail actions for each scheduled training occurrence, m
 | Andere Kalender | Provide the same file with general opening instructions. | Covers other compatible apps. |
 | Google Kalender | Open a prefilled event after the user's click, then let them save. | Easier on mobile than importing a file. Only offer this when approved fields may be sent through a URL. |
 
-Show **Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.** After a download say **Kalenderdatei heruntergeladen** only if confirmed, otherwise **Download gestartet**. A provider window opening does not confirm a save. Do not change attendance or send invitations. A second import can create a duplicate. Offer the same authenticated event link in notifications without embedding private data or automatically attaching files.
+Show **Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.** After a download say **Kalenderdatei heruntergeladen** only if confirmed, otherwise **Download gestartet**. A provider window opening does not confirm a save. Adding a calendar copy must never change attendance or send invitations. A second import can create a duplicate. Offer the same authenticated event link in notifications without embedding private data or automatically attaching files.
+
+## Event invitations
+
+Meeting managers use Teilnehmer → Einladungen senden → Jetzt per E-Mail einladen for saved invitees with status Eingeladen. Saving the roster is silent. For training, matches, tournaments and club events the participation editor targets people without a response and may include authorized parents. Only upcoming scheduled occurrences visible in the recipient's own programme qualify. Respect active tenant membership and the participation reminder email preference. Skip missing accounts and unavailable events.
+
+Preview counts before sending. Recheck permissions and the recipient list on confirmation. Send individually with a receipt per tenant, occurrence, start time and account. Report accepted, already sent, skipped and failed counts. Retrying skips recorded successes. Acceptance by the mail service does not prove inbox delivery.
+
+Include SCE branding, tenant crest and available opponent artwork for matches. Microsoft Outlook, Google Kalender, Apple Kalender and Andere Kalender each open a preselected signed-in SCE confirmation. Google opens a draft. The other options use an ICS file. No automatic attachment, RSVP, update subscription or calendar write on email click.
 
 ## Evidence and trade-offs
 

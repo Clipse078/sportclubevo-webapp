@@ -1,5 +1,8 @@
 "use client";
 
+import { SendEventInvitations } from "@/components/admin/participation/SendEventInvitations";
+
+
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ParticipationRequestDeadlineFields } from "./ParticipationRequestDeadlineFields";
@@ -45,6 +48,8 @@ export function ParticipationRequestConfigEditor({
   onError,
 }: Props) {
   const router = useRouter();
+  const target = apiPath.match(/^\/api\/(training-sessions|events|tournaments|matchcenter)\/([\w-]+)\/participation-request$/);
+  const key = target ? (target[1] === "training-sessions" ? "training-session:" : "event:") + target[2] : null;
   const [pending, startTransition] = useTransition();
 
   function afterSave() {
@@ -119,6 +124,7 @@ export function ParticipationRequestConfigEditor({
           Antwortfrist entfernen
         </button>
       ) : null}
+      {key && !disabled && !pending && <SendEventInvitations key={key} resourceKey={key} />}
     </form>
   );
 }

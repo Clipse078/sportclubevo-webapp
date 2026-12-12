@@ -331,8 +331,7 @@ export default function MeetingForm({
                 onSelectedPersonIdsChange={setParticipantPersonIds}
               />
               <p className="mt-1.5 text-[12px] text-[var(--muted)]">
-                Auswahl erfasst Teilnehmer für die Sitzung — Einladungen werden separat vorbereitet, nicht automatisch
-                versendet.
+                Nach dem Speichern kannst du unter «Teilnehmer» die Einladungen per E-Mail senden.
               </p>
             </div>
           ) : null}

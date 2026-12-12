@@ -76,6 +76,12 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 - Based on e6c3f12b8. One provider chooser for training, matches, tournaments, meetings and club events. Match previews show both crests, using existing club and opponent records. Restored a semantic heading in the training detail.
 - 58 tests in 8 files passed, scoped TypeScript and design governance passed. Lint had eight existing unused code warnings in SceTrainingCard. Four Chromium widths checked the local Allschwil and Therwil sample, both crests, keyboard dismissal and a simulated download. Chooser review 9/10, pending real club data, independent file import and provider acceptance. No external writes. Next extend invitation emails.
 
+## 2026-12-12 · Branded event invitations
+
+Local branch `codex/sce-dashboard-live-data` builds on `531044ece`. Organizers preview and confirm a separate invitation send from meeting participants or the participation editor. See [calendar decisions](proposals/CALENDAR-EXPORT.md). The email includes club identity and both available match crests.
+
+Local verification passed 42 tests in eight suites with mocked delivery, scoped TypeScript, changed-file ESLint and design-system governance. Meeting and match HTML reviewed at 320, 390 and 720 px. Provisional visual rating 9/10. No live mail or deployment. Next check with an approved test inbox and a deployed revision, including signed-out return, Outlook desktop and Apple Mail rendering, time zone and duplicate prevention. Manual acceptance pending.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

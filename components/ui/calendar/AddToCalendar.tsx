@@ -19,6 +19,7 @@ type Props = {
   model?: SceActivityPresentationModel;
   club?: ClubIdentity;
   compact?: boolean;
+  destination?: string;
 };
 
 export function AddToCalendar(props: Props) {
@@ -27,11 +28,11 @@ export function AddToCalendar(props: Props) {
   return <CalendarChoice key={resourceKey} {...props} />;
 }
 
-function CalendarChoice({ resourceKey, title, model, club, compact, scheduleLabel }: Props) {
+function CalendarChoice({ resourceKey, title, model, club, compact, scheduleLabel, destination }: Props) {
   const t = useTranslations("PersonalDashboard.calendar.add");
   const dialog = useRef<HTMLDialogElement>(null);
   const request = useRef<AbortController | null>(null);
-  const [active, setActive] = useState(false);
+  const [active, setActive] = useState(!!destination);
   const [busy, setBusy] = useState<Provider | null>(null);
   const [message, setMessage] = useState("");
   const fixture = model?.kind === "MATCH" ? model.fixture : null;
@@ -118,7 +119,7 @@ function CalendarChoice({ resourceKey, title, model, club, compact, scheduleLabe
         </div>
         <p className="mb-2 px-4 text-center text-sm font-medium tabular-nums text-[var(--text-2)]">{scheduleLabel}</p>
         <div className="mx-4 divide-y divide-[var(--border)]" aria-busy={!!busy}>
-          {providers.map((provider) => (
+          {providers.filter(p => !destination || p === destination).map((provider) => (
             <button key={provider} type="button" disabled={!!busy} onClick={() => choose(provider)}
               className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-[var(--sce-sand)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] disabled:opacity-60">
               {t(provider)}{busy === provider ? "…" : <ChevronRight size={16} aria-hidden />}

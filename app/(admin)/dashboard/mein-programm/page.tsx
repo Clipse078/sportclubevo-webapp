@@ -1,3 +1,4 @@
+import { AddToCalendar } from "@/components/ui/calendar/AddToCalendar";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import type { ReactNode } from "react";
@@ -147,7 +148,20 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
       month: resolveMatchcenterMonthWindow({ now, timeZone }).param,
     });
 
+    const destination = typeof params.kalender === "string" && ["outlook", "google", "apple", "other"].includes(params.kalender)
+      ? params.kalender : undefined;
+    const invited = destination && typeof params.einladung === "string"
+      ? filteredCalendarItems.find(item => item.id === params.einladung && item.semanticType !== "TASK")
+      : undefined;
     calendarSection = (
+      <>
+      {destination && (invited?.status === "scheduled" ? (
+        <AddToCalendar key={invited.id + destination} resourceKey={invited.id} title={invited.title}
+          model={invited.canonicalPresentation} status={invited.status} destination={destination}
+          scheduleLabel={calendarTimeLabels[invited.id] ?? ""} />
+      ) : (
+        <p role="status">Termin nicht verfügbar. Bitte prüfe den aktiven Verein und das aktuelle Datum.</p>
+      ))}
       <PersonalKalenderWorkspace
         tenantClub={buildClubIdentity({ id: tenantContext.id, displayName: tenantContext.name, logoUrl: await getTenantClubCrestUrlCached(tenantContext.id) })}
         initialDayKey={typeof params.tag === "string" ? params.tag : undefined}
@@ -160,6 +174,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
         tenantDisplayNames={[tenantContext.name].filter(Boolean)}
         buildNavigationHref={buildNavigationHref}
       />
+      </>
     );
   }
 

@@ -5,6 +5,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ParticipationRequestConfigEditor } from "../ParticipationRequestConfigEditor";
 
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => "de",
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
@@ -34,6 +39,8 @@ describe("ParticipationRequestConfigEditor", () => {
       />,
     );
 
+    expect(screen.getByRole("button", { name: "Einladungen senden" })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByTestId("participation-request-deadline-fields")).toBeTruthy();
     fireEvent.change(screen.getByTestId("task-reminder1-preset"), {
       target: { value: "DAYS_2" },

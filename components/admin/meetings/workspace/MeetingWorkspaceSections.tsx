@@ -1,5 +1,8 @@
 "use client";
 
+import { SendEventInvitations } from "@/components/admin/participation/SendEventInvitations";
+
+
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -654,6 +657,9 @@ export function MeetingParticipantsSection({
       }
     >
       <ErrorBanner message={error} />
+      {canManage && items.some(p => p.status === "INVITED") && (
+        <SendEventInvitations key={items.map(p => p.id + p.status).join()} resourceKey={`meeting:${meetingId}`} />
+      )}
       {items.length === 0 ? (
         <p className="text-sm text-[var(--text-2)]">Noch keine Teilnehmer erfasst.</p>
       ) : (
