@@ -1,5 +1,6 @@
 "use client";
 
+import { NOTIFICATIONS_CHANGED, updateNotificationReadState } from "./notification-read-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -60,20 +61,31 @@ export default function NotificationBell() {
   const [summary, setSummary] = useState<SummaryResponse>({ unreadCount: 0, latest: [] });
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const latest = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const refresh = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     try {
       const res = await fetch("/api/notifications/summary", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error("Summary unavailable");
       const data = (await res.json()) as SummaryResponse;
+      if (latest.current !== request) return;
+      setLoadFailed(false);
       setSummary(data);
+    } catch {
+      if (latest.current === request) setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (latest.current === request) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void refresh();
+    window.addEventListener(NOTIFICATIONS_CHANGED, refresh);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, refresh);
   }, [refresh]);
 
   useEffect(() => {
@@ -81,19 +93,25 @@ export default function NotificationBell() {
   }, [open, refresh]);
 
   async function markAllRead() {
-    await fetch("/api/notifications/mark-all-read", { method: "POST" });
-    await refresh();
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await updateNotificationReadState();
+      router.refresh();
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
   }
 
-  async function openNotification(item: NotificationListItem) {
-    await fetch(`/api/notifications/${item.id}/read`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ read: true }),
-    });
+  function openNotification(item: NotificationListItem) {
     setOpen(false);
     router.push(item.href);
-    void refresh();
+    setSaveFailed(false);
+    if (item.unread) {
+      void updateNotificationReadState({ id: item.id, read: true }).catch(() => setSaveFailed(true));
+    }
   }
 
   const badge =
@@ -139,11 +157,12 @@ export default function NotificationBell() {
         className="w-[min(24rem,calc(100vw-1.5rem))] p-0"
       >
         <div className="border-b border-[var(--border)] px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Benachrichtigungen</h2>
             {summary.unreadCount > 0 ? (
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => void markAllRead()}
                 className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sce-primary)] hover:underline"
               >
@@ -155,7 +174,11 @@ export default function NotificationBell() {
         </div>
 
         <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
-          {loading && summary.latest.length === 0 ? (
+          {saveFailed && <p role="alert" className="px-4 py-2 text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. <button type="button" className="min-h-11 underline" onClick={() => setSaveFailed(false)}>Schließen</button></p>}
+          {loadFailed && <div role="alert" className="px-4 py-3 text-sm">
+            Aktualisierung fehlgeschlagen. <button className="sce-link-primary min-h-11" disabled={loading} type="button" onClick={() => void refresh()}>Erneut versuchen</button>
+          </div>}
+          {loadFailed && summary.latest.length === 0 ? null : loading && summary.latest.length === 0 ? (
             <p className="px-4 py-6 text-sm text-[var(--muted)]">Laden…</p>
           ) : summary.latest.length === 0 ? (
             <p className="px-4 py-6 text-sm text-[var(--muted)]">Keine neuen Benachrichtigungen</p>
@@ -172,7 +195,7 @@ export default function NotificationBell() {
                     )}
                   >
                     <NotificationIcon item={item} />
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <span className="flex items-start justify-between gap-2">
                         <span className="text-sm font-semibold text-[var(--foreground)]">{item.title}</span>
                         {item.unread ? (

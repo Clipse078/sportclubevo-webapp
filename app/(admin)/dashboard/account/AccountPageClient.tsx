@@ -145,6 +145,10 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+    if (confirmPassword !== newPassword) {
+      document.getElementById("confirm-password")?.focus();
+      return;
+    }
 
     startTransition(async () => {
       try {
@@ -172,6 +176,9 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
 
   const handleCancel = () => {
     setOpen(false);
+    setShowCurrent(false);
+    setShowNew(false);
+    setShowConfirm(false);
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
@@ -278,6 +285,8 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
                 required
                 autoComplete="new-password"
                 minLength={12}
+                aria-invalid={Boolean(confirmPassword && confirmPassword !== newPassword)}
+                aria-describedby={confirmPassword && confirmPassword !== newPassword ? "account-password-mismatch" : undefined}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="min-h-11 !pr-12"
@@ -294,6 +303,9 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
             </div>
           </div>
 
+          {confirmPassword && confirmPassword !== newPassword && (
+            <p id="account-password-mismatch" role="status" className="text-sm text-[var(--destructive)]">Die Passwörter stimmen nicht überein.</p>
+          )}
           {feedback && <FeedbackBanner type={feedback.type} message={feedback.message} />}
 
           <div className="flex flex-wrap justify-end gap-2 pt-1">
@@ -501,7 +513,10 @@ export default function AccountPageClient({
                 <FeedbackBanner type={formFeedback.type} message={formFeedback.message} />
               )}
 
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {isDirty && !isPending && formFeedback?.type !== "success" && (
+                  <div className="w-full sm:mr-auto sm:w-auto"><span role="status" className="inline-flex w-fit rounded-full bg-[var(--sce-sand)] px-3 py-1 text-xs font-medium text-[var(--sce-ink-on-sand)]">Ungespeicherte Änderungen</span></div>
+                )}
                 {isDirty && (
                   <Button type="button" variant="ghost" size="default" disabled={isPending} onClick={() => {
                     setFirstName(effectiveFirstName);

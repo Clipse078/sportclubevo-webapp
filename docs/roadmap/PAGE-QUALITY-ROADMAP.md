@@ -2,6 +2,12 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Tasks, notifications and personal account · 12 December 2026
+
+From `524833ebe`, show task filters as links with a current state, keep the type guide below the list, and distinguish an empty filter from a cleared inbox. Notification changes refresh the bell on success, expose failures and keep destinations reachable. Clearing the last unread row on a later page returns to the previous page. Profile edits show unsaved changes. Cancelling a password edit clears the fields and restores masking. Mismatched passwords stay local.
+
+Local design review estimates 9.5/10 per reviewed surface for hierarchy, mobile fit, feedback and recovery. Chromium checked task inbox and notification list fixtures at 320/390/768/1024 px and account sections at 320/390/768/1024/1440 px. Account checks included draft retention, password masking and mismatch, invalid files, drag and drop, crop, retry and removal with stubbed requests. Five suites passed 40 tests plus scoped TypeScript, lint and design governance. No live writes or credential changes. After deployment, verify role-specific task counts, notification persistence and account presentation in an authenticated session. Keep live checks read-only.
+
 ## Authenticated navigation, dashboard and personal calendar · 12 December 2026
 
 From `525d998fd`, keep the desktop text header compact and mark the active route with a copper edge. Mobile uses domain icons, full labels and safe-area spacing. A search from the domain list now reveals the matching modules. Clearing it restores the originating pane. An empty dashboard day offers a localized jump to the next occupied date in the loaded window and moves focus to that date. The personal month view uses a full-width phone filter, clearer selected dates, closer activity markers and separated desktop entries.

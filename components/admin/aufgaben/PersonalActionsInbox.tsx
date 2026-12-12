@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
 import {
@@ -14,7 +15,7 @@ type Props = {
   locale: string;
   timeZone: string;
   filter: PersonalInboxFilterParam;
-  /** When true, show secondary type filters (Alle / Aufgaben / …). Legend is always visible. */
+  /** When true, show secondary type filters (Alle / Aufgaben / …). The action guide remains available below the list. */
   showSourceFilters: boolean;
   /** Full actionable count (independent of inbox list limit). */
   totalActionableCount?: number | null;
@@ -29,6 +30,7 @@ export default function PersonalActionsInbox({
   basePath = "/dashboard/aufgaben",
 }: Props) {
   const inboxHref = buildPersonalInboxFilterHref(filter, basePath);
+  const filtered = filter !== "all";
   const hasItems = items.length > 0;
   const rangeSummary =
     totalActionableCount != null
@@ -37,9 +39,8 @@ export default function PersonalActionsInbox({
 
   return (
     <div className="space-y-4" data-testid="personal-actions-inbox">
-      <AufgabenPersonalActionTypeLegend />
-      {showSourceFilters ? (
-        <div className="flex sm:justify-end">
+      {showSourceFilters || filtered ? (
+        <div className="flex">
           <PersonalInboxFilterNav filter={filter} basePath={basePath} />
         </div>
       ) : null}
@@ -73,13 +74,21 @@ export default function PersonalActionsInbox({
           </>
         ) : (
           <div className="px-4 py-10 text-center sm:px-6" data-testid="personal-inbox-empty">
-            <h2 className="text-base font-semibold text-[var(--foreground)]">Alles erledigt</h2>
+            <h2 className="text-base font-semibold text-[var(--foreground)]">{filtered ? "Keine Treffer für diesen Filter" : "Alles erledigt"}</h2>
             <p className="mt-1 text-sm text-[var(--text-2)]">
-              Aktuell gibt es keine offenen Aufgaben oder Rückmeldungen.
+              {filtered ? (
+                <Link className="sce-link-primary inline-flex min-h-11 items-center" href={buildPersonalInboxFilterHref("all", basePath)}>
+                  Alle anzeigen
+                </Link>
+              ) : "Aktuell gibt es keine offenen Aufgaben oder Rückmeldungen."}
             </p>
           </div>
         )}
       </section>
+      <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium">Was bedeuten die Aktionstypen?</summary>
+        <AufgabenPersonalActionTypeLegend className="border-0" />
+      </details>
     </div>
   );
 }

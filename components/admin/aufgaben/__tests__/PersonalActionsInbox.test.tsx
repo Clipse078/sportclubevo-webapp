@@ -61,3 +61,12 @@ it("keeps the task filter for a direct task open", () => {
   expect(new URL(link.getAttribute("href")!, "https://example.org").searchParams.get("returnTo"))
     .toBe("/dashboard/aufgaben?bereich=meine&filter=tasks");
 });
+
+it("does not claim all work is done when a filter is empty", () => {
+  render(<PersonalActionsInbox items={[]} locale="de-CH" timeZone="Europe/Zurich" filter="tasks" showSourceFilters />);
+  expect(screen.queryByText("Alles erledigt")).toBeNull();
+  expect(screen.getByRole("link", { name: "Aufgaben" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Alle anzeigen" }).getAttribute("href")).toBe(
+    screen.getByRole("link", { name: "Alle" }).getAttribute("href"),
+  );
+});

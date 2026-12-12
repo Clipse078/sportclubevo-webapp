@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import NotificationCenterClient from "../NotificationCenterClient";
+import NotificationBell from "../NotificationBell";
+
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/components/ui/Popover", () => ({
+  PopoverContent: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? children : null,
+}));
+
+const item = {
+  id: "one", type: "TASK_ASSIGNED", category: "TASK", title: "Spielplan", body: "Bitte prüfen",
+  href: "/dashboard/aufgaben", unread: true, createdAt: "2026-12-12T08:00:00Z",
+  readAt: null, entityId: null, entityType: null,
+};
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it("shows errors and updates the bell only after the read state persists", async () => {
+  let unreadCount = 1;
+  const request = vi.fn(async (url: string) => {
+    if (url.endsWith("/summary")) return Response.json({ unreadCount, latest: [item] });
+    if (url.endsWith("/read")) return new Response(null, { status: 503 });
+    unreadCount = 0;
+    return new Response(null, { status: 204 });
+  });
+  vi.stubGlobal("fetch", request);
+  render(<>
+    <NotificationBell />
+    <NotificationCenterClient filter="UNREAD" items={[item]} page={1} pageCount={1} totalCount={1} />
+  </>);
+  await screen.findByRole("button", { name: /1 ungelesen/ });
+  fireEvent.click(screen.getByRole("button", { name: /Als gelesen · Spielplan/ }));
+  await screen.findByRole("alert");
+  expect(router.refresh).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Alle als gelesen markieren" }));
+  await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+  await screen.findByRole("button", { name: "Benachrichtigungen" });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("keeps the destination reachable when marking an alert read fails", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.endsWith("/summary")) return Response.json({ unreadCount: 1, latest: [item] });
+    throw new Error("offline");
+  }));
+  render(<NotificationBell />);
+  fireEvent.click(await screen.findByRole("button", { name: /1 ungelesen/ }));
+  fireEvent.click(await screen.findByText("Spielplan"));
+  expect(router.push).toHaveBeenCalledWith(item.href);
+  fireEvent.click(screen.getByRole("button", { name: /1 ungelesen/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Lesestatus");
+});
+
+it("returns to the previous unread page after clearing its last item", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+  render(<NotificationCenterClient filter="UNREAD" items={[item]} page={3} pageCount={3} totalCount={41} />);
+  fireEvent.click(screen.getByRole("button", { name: /Als gelesen · Spielplan/ }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/notifications?view=unread&page=2"));
+});

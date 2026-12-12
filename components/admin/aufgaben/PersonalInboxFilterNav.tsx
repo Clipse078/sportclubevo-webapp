@@ -26,19 +26,13 @@ export default function PersonalInboxFilterNav({ filter, basePath = "/dashboard/
 
   return (
     <div
-      className="flex flex-col gap-1 sm:items-end"
+      className="w-full min-w-0"
       data-testid="personal-inbox-filter-rail"
       data-personal-inbox-filter-tier="secondary"
     >
-      <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted)]">
-        Inbox filtern
-      </span>
-      <p className="max-w-md text-left text-[0.6875rem] text-[var(--text-2)] sm:text-right">
-        «Alle» zeigt Aufgaben, Teilnahmen und Anforderungen in einem Posteingang.
-      </p>
       <div
-        className="flex flex-wrap gap-1"
-        role="radiogroup"
+        className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1 sm:flex sm:w-fit sm:flex-wrap"
+        role="navigation"
         aria-label="Persönliche Aufgaben filtern"
         data-testid="personal-inbox-filters"
       >
@@ -48,14 +42,13 @@ export default function PersonalInboxFilterNav({ filter, basePath = "/dashboard/
             <Link
               key={key}
               href={buildPersonalInboxFilterHref(key, basePath)}
-              role="radio"
-              aria-checked={active}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 items-center justify-center rounded-xl px-2 sm:px-4 py-1 text-xs font-medium transition-colors",
                 SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
                 active
-                  ? "border-[color-mix(in_srgb,var(--sce-accent)_45%,var(--border-strong))] bg-[color-mix(in_srgb,var(--sce-accent)_14%,var(--surface))] text-[var(--foreground)]"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
+                  ? "bg-[var(--surface)] text-[var(--sce-ink-on-sand)] font-semibold shadow-sm"
+                  : "text-[var(--text-2)] hover:bg-[var(--surface)]",
               )}
             >
               {FILTER_LABELS[key]}

@@ -1,0 +1,13 @@
+export const NOTIFICATIONS_CHANGED = "sce:notifications-changed";
+
+export async function updateNotificationReadState(change?: { id: string; read: boolean }) {
+  const response = change
+    ? await fetch(`/api/notifications/${encodeURIComponent(change.id)}/read`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ read: change.read }),
+      })
+    : await fetch("/api/notifications/mark-all-read", { method: "POST" });
+  if (!response.ok || response.redirected) throw new Error("Notification update failed");
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+}

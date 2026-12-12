@@ -1,5 +1,7 @@
 "use client";
 
+import { updateNotificationReadState } from "./notification-read-state";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -35,18 +37,23 @@ export default function NotificationCenterClient({
 }: Props) {
   const router = useRouter();
 
-  async function markRead(id: string, read: boolean) {
-    await fetch(`/api/notifications/${id}/read`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ read }),
-    });
-    router.refresh();
-  }
+  const [pending, startUpdate] = useTransition();
+  const [error, setError] = useState(false);
 
-  async function markAllRead() {
-    await fetch("/api/notifications/mark-all-read", { method: "POST" });
-    router.refresh();
+  function update(change?: { id: string; read: boolean }) {
+    setError(false);
+    startUpdate(async () => {
+      try {
+        await updateNotificationReadState(change);
+        if (filter === "UNREAD" && page > 1 && (!change || items.length === 1)) {
+          const destination = change ? page - 1 : 1;
+          router.replace(`/dashboard/notifications?view=unread&page=${destination}`);
+        }
+        router.refresh();
+      } catch {
+        setError(true);
+      }
+    });
   }
 
   const emptyMessage =
@@ -56,52 +63,53 @@ export default function NotificationCenterClient({
 
   return (
     <div className="space-y-4">
-      <a href="#notification-list" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-[var(--surface)] focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
+      {items.length > 0 && <a href="#notification-list" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-[var(--surface)] focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
         Zur Benachrichtigungsliste
-      </a>
+      </a>}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-[var(--border)] p-0.5">
+        <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
           <Link
-            href="/dashboard/notifications?view=all"
+            href="/dashboard/notifications?view=all" aria-current={filter === "ALL" ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium",
+              "inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-medium",
               filter === "ALL"
-                ? "bg-[var(--surface-2)] text-[var(--foreground)]"
+                ? "bg-[var(--surface)] shadow-sm text-[var(--foreground)]"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]",
             )}
           >
             Alle
           </Link>
           <Link
-            href="/dashboard/notifications?view=unread"
+            href="/dashboard/notifications?view=unread" aria-current={filter === "UNREAD" ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium",
+              "inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-medium",
               filter === "UNREAD"
-                ? "bg-[var(--surface-2)] text-[var(--foreground)]"
+                ? "bg-[var(--surface)] shadow-sm text-[var(--foreground)]"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]",
             )}
           >
             Ungelesen
           </Link>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void markAllRead()}>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11 sm:min-h-9" disabled={pending || totalCount === 0} onClick={() => update()}>
           Alle als gelesen markieren
         </Button>
       </div>
 
+      {error && <p role="alert" className="text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       {items.length === 0 ? (
         <p className="rounded-lg border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
           {emptyMessage}
         </p>
       ) : (
-        <ul id="notification-list" className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface-1)]">
+        <ul id="notification-list" aria-busy={pending} tabIndex={-1} className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
           {items.map((item) => {
             const { sceIcon, className, utilityIcon: UtilityIcon } = notificationListIcon({
               category: item.category,
               type: item.type,
             });
             return (
-            <li key={item.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+            <li key={item.id} className={cn("flex flex-col gap-2 px-4 py-4 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-start sm:justify-between", item.unread && "sce-gradient-paper")}>
               <div className="flex min-w-0 gap-3">
                 <span
                   className={cn(
@@ -115,8 +123,8 @@ export default function NotificationCenterClient({
                     <SceIcon artwork="tulip" name={sceIcon} size={16} />
                   )}
                 </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Link href={item.href} className="text-sm font-semibold text-[var(--foreground)] hover:underline">
                       {item.title}
                     </Link>
@@ -130,12 +138,15 @@ export default function NotificationCenterClient({
                   <p className="mt-1 text-xs text-[var(--muted)]">{formatTimestamp(item.createdAt)}</p>
                 </div>
               </div>
-              <div className="flex shrink-0 gap-2 sm:pt-1">
+              <div className="flex shrink-0 justify-end gap-2 sm:pt-1">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => void markRead(item.id, !item.unread)}
+                  className="min-h-11 sm:min-h-9"
+                  disabled={pending}
+                  aria-label={(item.unread ? "Als gelesen" : "Als ungelesen") + " · " + item.title}
+                  onClick={() => update({ id: item.id, read: !item.unread })}
                 >
                   {item.unread ? "Als gelesen" : "Als ungelesen"}
                 </Button>
