@@ -1,60 +1,64 @@
-import { FutureModulePageContent } from "@/components/admin/future-modules/FutureModulePageContent";
-import { Badge } from "@/components/ui/Badge";
-import { PageShell, SectionCard } from "@/components/ui/page";
+import { notFound } from "next/navigation";
+import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
-import {
-  MITGLIEDER_CAPABILITIES,
-  MITGLIEDER_LIFECYCLE_STEPS,
-} from "@/lib/nav/future-modules";
+import MembershipDirectory from "@/components/admin/persons/MembershipDirectory";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
+import { getActiveTenant } from "@/lib/tenants/active-tenant";
+import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
+import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-export default async function MitgliederPage() {
-  await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS);
+type Params = { q?: string; status?: string; page?: string };
+const pageSize = 30;
 
+export default async function MitgliederPage({searchParams}: {searchParams: Promise<Params>}) {
+  await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS);
+  const tenant = await getActiveTenant();
+  if (!tenant) notFound();
+  const permission = await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id);
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Mitglieder"
+        eyebrow="Verein"
         title="Mitglieder"
-        description="Den vollständigen Mitgliedschafts-Lebenszyklus verwalten — über reine Personenstammdaten hinaus."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Mitglieder" },
-        ]}
-        headerBadge={<Badge variant="warning">In Vorbereitung</Badge>}
+        description="Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mitglieder" }]}
       >
-        <FutureModulePageContent
-          sceIcon="member"
-          capabilities={MITGLIEDER_CAPABILITIES}
-          footerNote="Mitglieder ergänzt Personen um den Mitgliedschafts-Workflow. Personen bleibt die kanonische Stammdatenquelle; dieses Modul führt Interessenten, Anträge, Mitgliedschaften und Austritte strukturiert zusammen."
-          supplementaryContent={
-            <SectionCard
-              title="Mitgliedschafts-Lebenszyklus"
-              description="Personen erfasst Stammdaten. Mitglieder führt den Lebenszyklus von Interessent bis Austritt."
-            >
-              <ol
-                className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"
-                aria-label="Geplanter Mitgliedschafts-Lebenszyklus"
-              >
-                {MITGLIEDER_LIFECYCLE_STEPS.map((step, index) => (
-                  <li
-                    key={step}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-3"
-                  >
-                    <span className="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                      Schritt {index + 1}
-                    </span>
-                    <p className="mt-1 text-xs font-semibold text-[var(--foreground)]">{step}</p>
-                  </li>
-                ))}
-              </ol>
-            </SectionCard>
-          }
-        />
+        {permission.kind === "granted"
+          ? await directory(tenant.id, tenant.name, await searchParams)
+          : <p className="text-sm">Für die Mitgliederliste benötigst du Leserechte für Personen.</p>}
       </ListPagePattern>
     </PageShell>
   );
+}
+
+async function directory(tenantId: string, displayName: string, params: Params) {
+  const query = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
+  const status = params.status === "ACTIVE" || params.status === "INACTIVE" || params.status === "ENDED" ? params.status : undefined;
+  const where: Prisma.PersonMembershipWhereInput = {
+    tenantId, person: { tenantId }, status,
+    AND: query ? query.split(/\s+/).map(part => {
+      const term = { contains: part, mode: "insensitive" as const };
+      return { OR: [{ memberNumber: term }, { person: { firstName: term } }, { person: { lastName: term } }] };
+    }) : [],
+  };
+  const [count,logoUrl] = await Promise.all([
+    prisma.personMembership.count({where}), getTenantClubCrestUrlCached(tenantId),
+  ]);
+  const pages = Math.max(1,Math.ceil(count/pageSize));
+  const page = Math.min(pages,Math.max(1,Math.trunc(Number(params.page)) || 1));
+  const entries = await prisma.personMembership.findMany({
+    where, take: pageSize, skip: (page-1)*pageSize,
+    orderBy: [{person:{lastName:"asc"}},{person:{firstName:"asc"}},{startsAt:"desc"},{id:"asc"}],
+    select: { id:true, membershipType:true, status:true, memberNumber:true,
+      person: { select: {id:true, firstName:true, lastName:true, imageUrl:true} } },
+  });
+  return <MembershipDirectory club={buildClubIdentity({id:tenantId,displayName,logoUrl})}
+    entries={entries} count={count} status={status} query={query} pages={pages} page={page} />;
 }

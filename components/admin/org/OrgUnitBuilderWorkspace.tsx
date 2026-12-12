@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
+import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { useRouter } from "next/navigation";
 import { deriveOrgUnitPeopleFromAssignments } from "@/lib/org/org-unit-people";
 import OrgUnitSearchableList from "@/components/admin/org/OrgUnitSearchableList";
@@ -18,11 +20,13 @@ import { cn } from "@/lib/cn";
 type OrgUnitListItem = OrgUnitCanvasItem;
 
 type Props = {
+  club?: ClubIdentity;
   tenantId: string;
   orgUnits: OrgUnitListItem[];
   builderEnrichment: OrgUnitBuilderEnrichmentMap;
   roleKeyToName?: Record<string, string>;
   archivedOrgUnits: OrgUnitListItem[];
+  initialList?: boolean;
   showArchived: boolean;
   canManage: boolean;
   parentOptions: { id: string; key: string; name: string; level: number; type: string }[];
@@ -36,12 +40,14 @@ export default function OrgUnitBuilderWorkspace({
   builderEnrichment,
   roleKeyToName,
   archivedOrgUnits,
+  club,
+  initialList,
   showArchived,
   canManage,
   parentOptions,
 }: Props) {
   const router = useRouter();
-  const [view, setView] = useState<ViewMode>("canvas");
+  const [view, setView] = useState<ViewMode>(initialList || showArchived ? "list" : "canvas");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorPeopleOpen, setInspectorPeopleOpen] = useState(false);
   const focusOrgUnitRef = useRef<(id: string) => void>(() => {});
@@ -134,6 +140,10 @@ export default function OrgUnitBuilderWorkspace({
     <OrgBuilderHistoryProvider>
     <div className="space-y-4" data-testid="org-unit-builder-workspace">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
+          <ClubCrest identity={club} density="board" decorative />
+          <span className="truncate">{club.displayName}</span>
+        </div>}
         <div
           className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
           role="tablist"
@@ -144,12 +154,12 @@ export default function OrgUnitBuilderWorkspace({
             role="tab"
             aria-selected={view === "canvas"}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-accent)]",
+              "min-h-11 rounded-lg px-4 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-accent)]",
               view === "canvas"
                 ? "bg-[var(--surface-1)] text-[var(--text-1)] shadow-sm"
                 : "text-[var(--muted)] hover:text-[var(--text-1)]",
             )}
-            onClick={() => setView("canvas")}
+            onClick={() => initialList || showArchived ? router.push("/dashboard/org-units") : setView("canvas")}
             data-testid="org-builder-view-canvas"
           >
             Organigramm
@@ -159,7 +169,7 @@ export default function OrgUnitBuilderWorkspace({
             role="tab"
             aria-selected={view === "list"}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-accent)]",
+              "min-h-11 rounded-lg px-4 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-accent)]",
               view === "list"
                 ? "bg-[var(--surface-1)] text-[var(--text-1)] shadow-sm"
                 : "text-[var(--muted)] hover:text-[var(--text-1)]",

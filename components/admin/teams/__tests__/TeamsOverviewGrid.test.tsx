@@ -10,7 +10,7 @@
  * category, competition/league, season, and provider mapping/sync status.
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import TeamsOverviewGrid from "@/components/admin/teams/TeamsOverviewGrid";
 
@@ -200,4 +200,14 @@ describe("TeamsOverviewGrid — TEAM-IDENTITY-01 canonical naming", () => {
     expect(screen.queryByText(/externalTeamId/i)).toBeNull();
     expect(screen.queryByText(/31927/)).toBeNull();
   });
+});
+
+it("combines team and competition terms and clears an empty search", () => {
+  render(<TeamsOverviewGrid teams={[makeTeam({name:"FC Test", compactName:"U14", competition:{name:"Promotion",shortName:null}})]} />);
+  const field = screen.getByRole("searchbox");
+  fireEvent.change(field, {target:{value:"promotion u14"}});
+  expect(screen.getByTestId("team-directory-row-team-1")).toBeVisible();
+  fireEvent.change(field, {target:{value:"unbekannt"}});
+  fireEvent.click(screen.getByText("Suche zurücksetzen"));
+  expect(field).toHaveValue("");
 });

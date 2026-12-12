@@ -1,9 +1,11 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useMemo } from "react";
+import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
+import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Link2, Link2Off, PenLine } from "lucide-react";
+import { Search, ChevronRight, Link2, Link2Off, PenLine } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { SceTeamName } from "@/components/design-system/typography";
 
@@ -44,6 +46,7 @@ type TeamItem = {
 type TeamsOverviewGridProps = {
   teams: TeamItem[];
   selectedSeasonName?: string;
+  club?: ClubIdentity;
 };
 
 const CATEGORY_CONFIG: Record<string, { label: string; accentDot: string }> = {
@@ -209,11 +212,18 @@ function TeamRowStatus({ isActive }: { isActive: boolean }) {
 export default function TeamsOverviewGrid({
   teams,
   selectedSeasonName,
+  club,
 }: TeamsOverviewGridProps) {
+  const [query, setQuery] = useState("");
   const grouped = useMemo(() => {
     const map = new Map<string, TeamItem[]>();
 
+    const terms = query.trim().toLowerCase().split(/\s+/);
     for (const team of teams) {
+      const searchable = [team.name, team.displayName, team.compactName, team.shortName,
+        team.alternativeName, team.ageGroup, team.genderGroup, getCategoryConfig(team.category).label,
+        team.competition?.name, team.competition?.shortName].join(" ").toLowerCase();
+      if (!terms.every(term => searchable.includes(term))) continue;
       const existing = map.get(team.category) ?? [];
       existing.push(team);
       map.set(team.category, existing);
@@ -225,7 +235,7 @@ export default function TeamsOverviewGrid({
       teams: items,
       activeCount: items.filter((t) => t.isActive).length,
     }));
-  }, [teams]);
+  }, [teams, query]);
 
   if (teams.length === 0) {
     return (
@@ -239,9 +249,6 @@ export default function TeamsOverviewGrid({
               ? `Für die Saison „${selectedSeasonName}" sind noch keine Teams erfasst.`
               : "Noch keine Teams im System erfasst."}
           </p>
-          <Link href="/dashboard/teams/new" className="fca-button-primary mt-2">
-            Erstes Team anlegen
-          </Link>
         </div>
       </div>
     );
@@ -249,6 +256,23 @@ export default function TeamsOverviewGrid({
 
   return (
     <div className="mx-auto max-w-6xl space-y-8" data-testid="teams-overview-grid">
+      <div className="flex flex-wrap items-center gap-3">
+        {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
+          <ClubCrest identity={club} density="board" decorative />
+          <span className="truncate">{club.displayName}</span>
+        </div>}
+        <div className="sce-page-search min-w-0 flex-1 basis-64">
+          <Search aria-hidden size={16} />
+          <input type="search" aria-label="Teams suchen" placeholder="Team, Kürzel oder Wettbewerb" value={query} onChange={e => setQuery(e.target.value)} />
+        </div>
+        <span role="status" className="text-sm text-[var(--text-2)]">
+          {grouped.reduce((sum, group) => sum + group.teams.length, 0)} von {teams.length} Teams
+        </span>
+      </div>
+      {!grouped.length && <div className="sce-gradient-paper rounded-2xl border border-[var(--border)] p-6 text-center">
+        <p className="text-sm">Keine passenden Teams gefunden.</p>
+        <button type="button" className="sce-link-primary min-h-11" onClick={() => setQuery("")}>Suche zurücksetzen</button>
+      </div>}
       {grouped.map(({ category, config, teams: categoryTeams, activeCount }) => (
         <section key={category} data-testid={`team-category-${category}`}>
           <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -286,20 +310,23 @@ export default function TeamsOverviewGrid({
                   }`}
                 >
                   <div className="flex min-w-0 items-start gap-3">
-                    <AdminAvatar
-                      name={compactName ?? displayName ?? team.name}
-                      size="sm"
-                    />
+                    {compactName && compactName !== displayName && compactName.length <= 5 ? (
+                      <span title="Kurzname" className="sce-gradient-panel inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--sce-ink-on-sand)]">
+                        {compactName}
+                      </span>
+                    ) : (
+                      <AdminAvatar name={displayName || team.name} size="sm" />
+                    )}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <SceTeamName
                           className="text-[0.9375rem] text-[var(--foreground)]"
                           density="STANDARD"
-                          lineClamp={1}
+                          lineClamp={2}
                         >
                           {displayName}
                         </SceTeamName>
-                        {compactName && compactName !== displayName ? (
+                        {compactName && compactName.length > 5 && compactName !== displayName ? (
                           <span
                             className="rounded-md border border-[var(--border)] bg-[var(--surface-2)]/80 px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-2)]"
                             title="Kurzname"
@@ -314,7 +341,7 @@ export default function TeamsOverviewGrid({
                           {contextLine}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 truncate text-xs font-medium text-[var(--text-2)]">
+                      <p className="mt-0.5 [overflow-wrap:anywhere] text-xs font-medium text-[var(--text-2)]">
                         {team.competition
                           ? team.competition.name
                           : "Kein Wettbewerb"}

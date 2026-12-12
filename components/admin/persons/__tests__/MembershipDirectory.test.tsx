@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import MitgliederPage from "@/app/(admin)/dashboard/mitglieder/page";
+
+const db = vi.hoisted(() => ({
+  count: vi.fn(), findMany: vi.fn(), access: vi.fn(), guard: vi.fn(),
+}));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {personMembership: db} }));
+vi.mock("@/lib/permissions/require-any-permission", () => ({requireAnyPermission: db.guard}));
+vi.mock("@/lib/permissions/resolve-request-any-permission", () => ({resolveRequestAnyPermission: db.access}));
+vi.mock("@/lib/tenants/active-tenant", () => ({getActiveTenant: async () => ({ id:"club-a", name:"Test Club" })}));
+vi.mock("@/lib/server/request-cache", () => ({getTenantClubCrestUrlCached: async () => null}));
+vi.mock("@/components/ui/page", () => ({PageShell: ({children}: React.PropsWithChildren) => children}));
+vi.mock("@/components/ui/patterns", () => ({ListPagePattern: ({children}: React.PropsWithChildren) => children}));
+
+beforeEach(() => vi.clearAllMocks());
+
+it("does not load personal records without people permission", async () => {
+  db.access.mockResolvedValue({kind:"forbidden"});
+  render(await MitgliederPage({searchParams: Promise.resolve({})}));
+  expect(db.guard).toHaveBeenCalledOnce();
+  expect(db.count).not.toHaveBeenCalled();
+  expect(db.findMany).not.toHaveBeenCalled();
+  expect(screen.getByText(/Leserechte/)).toBeVisible();
+});
+
+it("scopes memberships and people, bounds pages and preserves search", async () => {
+  db.access.mockResolvedValue({kind:"granted"});
+  db.count.mockResolvedValue(31);
+  db.findMany.mockResolvedValue([{id:"m", status:"ENDED", memberNumber:"42",membershipType:"ACTIVE_MEMBER",
+    person:{id:"p",firstName:"Alex",lastName:"Meier",imageUrl:null}}]);
+  render(await MitgliederPage({searchParams: Promise.resolve({page:"999",status:"ENDED",q:" Alex Meier "})}));
+  const query = db.findMany.mock.calls[0][0];
+  expect(query.where).toMatchObject({tenantId:"club-a",person:{tenantId:"club-a"},status:"ENDED"});
+  expect(query.where.AND).toHaveLength(2);
+  expect(db.count).toHaveBeenCalledWith({where:query.where});
+  expect(query).toMatchObject({take:30,skip:30});
+  expect(query.select).not.toHaveProperty("notes");
+  expect(screen.getByRole("link",{name:/Alex Meier/})).toHaveAttribute("href","/dashboard/persons/p");
+  expect(screen.getByText("Zurück")).toHaveAttribute("href","/dashboard/mitglieder?q=Alex+Meier&status=ENDED&page=1");
+});

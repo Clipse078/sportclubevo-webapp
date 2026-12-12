@@ -1,6 +1,9 @@
 ﻿import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { Plus, Users } from "lucide-react";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
+import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
+import { Plus } from "lucide-react";
 import TeamsOverviewGrid from "@/components/admin/teams/TeamsOverviewGrid";
 import SeasonContextSelector from "@/components/admin/shared/SeasonContextSelector";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
@@ -44,7 +47,12 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
   const selectedSeason =
     availableSeasons.find((season) => season.key === selectedSeasonKey) ?? null;
 
-  const teams = await getTeamsListData(tenant.id, selectedSeasonKey);
+  const [teams, logoUrl, access] = await Promise.all([
+    getTeamsListData(tenant.id, selectedSeasonKey),
+    getTenantClubCrestUrlCached(tenant.id),
+    resolveRequestAnyPermission([PERMISSIONS.TEAMS_MANAGE], tenant.id),
+  ]);
+  const canManage = access.kind === "granted";
 
   return (
     <PageShell fullWidth>
@@ -56,7 +64,7 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
           { label: "Dashboard", href: "/dashboard" },
           { label: "Teams" },
         ]}
-        headerActions={
+        headerActions={canManage &&
           <Link href="/dashboard/teams/register" className="fca-button-primary">
             <Plus className="h-4 w-4" />
             Neues Team
@@ -82,7 +90,7 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
             ? `Für die Saison „${selectedSeason.name}" sind noch keine Teams erfasst.`
             : "Noch keine Teams im System erfasst."
         }
-        emptyAction={
+        emptyAction={canManage &&
           <Link href="/dashboard/teams/register" className="fca-button-primary">
             Erstes Team registrieren
           </Link>
@@ -90,6 +98,7 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
       >
         <TeamsOverviewGrid
           teams={teams}
+          club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
           selectedSeasonName={selectedSeason?.name}
         />
       </ListPagePattern>

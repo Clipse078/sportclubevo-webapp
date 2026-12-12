@@ -2,6 +2,16 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Teams, members and organisation · 12 December 2026
+
+From `e5752a83f`, Teams supports multi-term search by team name, short code, age group, category or competition within the selected season. Registration actions require team management permission. Use the tenant crest and distinct compact team labels.
+
+Members now lists actual PersonMembership records for the active club. Keep the tenant administration gate and require PEOPLE_VIEW before querying. Both the person and the membership must belong to that club. Count records, including ended memberships, rather than distinct people. Search names and membership numbers, filter by stored status and page through 30 results at a time. Photos fall back to initials. Open the canonical person profile for existing workflows. No new membership writes, admissions, dues or resignation workflows in this pass.
+
+Organisation opens archive links in list view for managers and keeps the active list reachable from an empty archive. Use live manage permissions, compact mobile totals and available person photos in inspector and preview rows.
+
+Local assessment of directory presentation is 9.5/10 for each reviewed list. Chromium used synthetic rows at 320, 390, 768 and 1024 px, with the local FC Allschwil crest and fallback states for Teams and Members. The 320 px organisation overflow was fixed. Ten suites passed 51 tests, including scoped access and paging with mocked data, after aligning two stale navigation expectations with the existing Documentation link. Scoped TypeScript, lint and design governance passed. Next verify real tenant crests, profile access, archive navigation and photos with signed-in read-only access. No deployment or shared data changes.
+
 ## Tasks, notifications and personal account · 12 December 2026
 
 From `524833ebe`, show task filters as links with a current state, keep the type guide below the list, and distinguish an empty filter from a cleared inbox. Notification changes refresh the bell on success, expose failures and keep destinations reachable. Clearing the last unread row on a later page returns to the previous page. Profile edits show unsaved changes. Cancelling a password edit clears the fields and restores masking. Mismatched passwords stay local.

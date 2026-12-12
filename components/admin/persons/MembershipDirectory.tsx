@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { Search, ChevronRight } from "lucide-react";
+import AdminAvatar from "@/components/admin/shared/AdminAvatar";
+import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
+import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
+import type { PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
+
+const statuses = { ACTIVE: "Aktiv", INACTIVE: "Inaktiv", ENDED: "Beendet" };
+const types = { ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied", HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige" };
+
+type Entry = {
+  id: string;
+  status: PersonMembershipStatus;
+  membershipType: PersonMembershipType;
+  memberNumber: string | null;
+  person: { id: string; firstName: string; lastName: string; imageUrl: string | null };
+};
+
+export default function MembershipDirectory({ entries, club, query, status, page, pages, count }: {
+  entries: Entry[];
+  club: ClubIdentity;
+  query: string;
+  status?: PersonMembershipStatus;
+  page: number;
+  pages: number;
+  count: number;
+}) {
+  const href = (number: number) => "/dashboard/mitglieder?" + new URLSearchParams({
+    ...(query ? { q: query } : {}), ...(status ? { status } : {}), page: String(number),
+  });
+  return (
+    <section className="min-w-0 space-y-4" aria-label="Mitgliedschaften">
+      <div className="flex flex-wrap items-center gap-3">
+        <ClubCrest identity={club} density="board" decorative />
+        <h2 className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">{club.displayName}</h2>
+        <span className="sce-count-badge">{count} {count === 1 ? "Mitgliedschaft" : "Mitgliedschaften"}</span>
+      </div>
+      <form key={JSON.stringify([query,status])} action="/dashboard/mitglieder" method="get"
+        className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <label className="sce-page-search col-span-2 min-w-0 sm:col-span-1">
+          <Search aria-hidden size={16} />
+          <input type="search" name="q" maxLength={100} defaultValue={query} placeholder="Name oder Mitgliedsnummer" aria-label="Name oder Mitgliedsnummer" />
+        </label>
+        <select name="status" aria-label="Mitgliedsstatus" defaultValue={status ?? ""}
+          className="min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm">
+          <option value="">Alle Status</option>
+          {Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <button className="fca-button-primary min-h-11" type="submit">Suchen</button>
+      </form>
+      {query || status ? <Link className="sce-link-primary inline-flex min-h-11 items-center text-sm" href="/dashboard/mitglieder">Filter zurücksetzen</Link> : null}
+      {entries.length ? (
+        <ul className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+          {entries.map(({id, person, membershipType, memberNumber, status: state}) => {
+            const name = [person.firstName, person.lastName].join(" ").trim();
+            return (
+              <li key={id}>
+                <Link href={"/dashboard/persons/" + person.id} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-4 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:px-5">
+                  <AdminAvatar size="sm" name={name} imageSrc={person.imageUrl} />
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <p className="text-sm font-semibold">{name}</p>
+                    <p className="mt-1 text-xs text-[var(--text-2)]">{types[membershipType]}{memberNumber && " · Nr. " + memberNumber}</p>
+                  </div>
+                  <span className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
+                  <ChevronRight size={16} aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="sce-gradient-paper rounded-2xl border border-[var(--border)] p-6 text-center text-sm">
+        {query || status ? "Keine passenden Mitgliedschaften gefunden." : "Noch keine Mitgliedschaften erfasst."}
+      </p>}
+      {pages > 1 && <nav aria-label="Seiten" className="flex items-center justify-between text-sm">
+        {page > 1 && <Link className="sce-link-primary py-3" href={href(page-1)}>Zurück</Link>}
+        <span>Seite {page} von {pages}</span>
+        {page < pages && <Link className="sce-link-primary py-3" href={href(page+1)}>Weiter</Link>}
+      </nav>}
+    </section>
+  );
+}

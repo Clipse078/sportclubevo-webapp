@@ -42,7 +42,7 @@ export type SceOrgUnitPreviewModel = {
   structureLine: string | null;
   staff: {
     totalCount: number;
-    previewPeople: { personId: string; displayName: string; functionTitle: string | null }[];
+    previewPeople: { imageUrl?: string | null; personId: string; displayName: string; functionTitle: string | null }[];
     additionalCount: number;
     emptyLabel: typeof ORG_UNIT_NO_STAFF_LABEL;
   };
@@ -159,6 +159,7 @@ export function buildSceOrgUnitPreviewModel(input: {
       previewPeople: staffPreview.visible.map((p) => ({
         personId: p.personId,
         displayName: p.displayName,
+        imageUrl: p.imageUrl,
         functionTitle: p.functionTitle,
       })),
       additionalCount: staffPreview.additionalCount,

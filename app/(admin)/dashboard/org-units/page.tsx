@@ -1,6 +1,8 @@
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
+import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
-import { hasPermission } from "@/lib/permissions/has-permission";
+import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getOrgUnits, getArchivedOrgUnits } from "@/lib/org/queries";
 import { loadOrgUnitBuilderEnrichment } from "@/lib/org/org-unit-builder-enrichment";
@@ -13,17 +15,18 @@ import { PageShell } from "@/components/ui/page";
 type PageProps = { searchParams: Promise<{ view?: string }> };
 
 export default async function OrgUnitsPage({ searchParams }: PageProps) {
-  const session = await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
+  await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
   const { view } = await searchParams;
-  const showArchived = view === "archived";
-  const canManage = hasPermission(session, PERMISSIONS.ORG_MANAGE);
+  const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
+  const showArchived = canManage && view === "archived";
 
-  const [orgUnits, archivedOrgUnits] = await Promise.all([
+  const [orgUnits, archivedOrgUnits, logoUrl] = await Promise.all([
     getOrgUnits(tenant.id),
     canManage ? getArchivedOrgUnits(tenant.id) : Promise.resolve([]),
+    getTenantClubCrestUrlCached(tenant.id),
   ]);
 
   const parentOptions = orgUnits.map((u) => ({
@@ -56,6 +59,9 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
         ]}
       >
         <OrgUnitBuilderWorkspace
+          key={view === "list" || showArchived ? "list" : "canvas"}
+          club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
+          initialList={view === "list" || showArchived}
           tenantId={tenant.id}
           orgUnits={orgUnits}
           builderEnrichment={builderEnrichment}

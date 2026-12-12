@@ -14,7 +14,7 @@ describe("deriveOrgUnitPeopleFromAssignments", () => {
         id: "a1",
         personId: "p1",
         functionKey: "TRAINER",
-        person: { id: "p1", firstName: "Michael", lastName: "Duijster", displayName: null },
+        person: { id: "p1", imageUrl: "/avatars/sample.jpg", firstName: "Michael", lastName: "Duijster", displayName: null },
         team: { id: "t1", name: "F2", shortName: "F2" },
       },
       {
@@ -25,6 +25,7 @@ describe("deriveOrgUnitPeopleFromAssignments", () => {
         team: { id: "t2", name: "F3", shortName: "F3" },
       },
     ]);
+    expect(result.allPeople[0]?.imageUrl).toBe("/avatars/sample.jpg");
     expect(result.staffCount).toBe(1);
     expect(result.allPeople[0]?.teamLabels).toEqual(["F2", "F3"]);
   });

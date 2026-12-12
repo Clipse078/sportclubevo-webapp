@@ -51,6 +51,8 @@ export async function loadOrgUnitBuilderEnrichment(
             firstName: true,
             lastName: true,
             displayName: true,
+            imageUrl: true,
+            tenantId: true,
             email: true,
           },
         },
@@ -91,6 +93,8 @@ export async function loadOrgUnitBuilderEnrichment(
             firstName: true,
             lastName: true,
             displayName: true,
+            imageUrl: true,
+            tenantId: true,
           },
         },
         team: {
@@ -120,7 +124,7 @@ export async function loadOrgUnitBuilderEnrichment(
       id: row.id,
       personId: row.personId,
       functionKey: row.functionKey,
-      person: row.person,
+      person: { ...row.person, imageUrl: row.person.tenantId === tenantId ? row.person.imageUrl : null },
       team: row.team,
     });
     assignmentsByOrg.set(row.orgUnitId, list);
@@ -139,7 +143,7 @@ export async function loadOrgUnitBuilderEnrichment(
       isPrimary: m.isPrimary,
       roleKey: m.roleKey,
       user: m.user,
-      person: m.person,
+      person: m.person && { ...m.person, imageUrl: m.person.tenantId === tenantId ? m.person.imageUrl : null },
     });
     membershipsByOrg.set(m.orgUnitId, list);
   }

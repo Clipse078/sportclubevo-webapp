@@ -83,7 +83,7 @@ function TypeBadge({ type }: { type: string }) {
 function LevelIndent({ level }: { level: number }) {
   if (level === 0) return null;
   return (
-    <div className="flex flex-shrink-0 items-center">
+    <div className="hidden max-w-24 shrink-0 items-center overflow-hidden sm:flex">
       {Array.from({ length: level }).map((_, i) => (
         <span
           key={i}
@@ -142,50 +142,50 @@ export default function OrgUnitSearchableList({
     <div className="space-y-4">
       {/* KPI row — active view only */}
       {!showArchived ? (
-        <div className="grid grid-cols-3 gap-3">
-          <div className="sce-kpi-card">
-            <p className="sce-data-label">Einheiten</p>
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+          <div className="sce-kpi-card min-w-0 max-sm:px-1! max-sm:text-center">
+            <p className="sce-data-label max-sm:text-[0.625rem]! max-sm:tracking-normal!">Einheiten</p>
             <p
               className="mt-1.5 text-2xl font-bold text-[var(--foreground)]"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {totalActive}
             </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
+            <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">
               {rootCount} Haupteinheit{rootCount !== 1 ? "en" : ""}
             </p>
           </div>
-          <div className="sce-kpi-card">
-            <p className="sce-data-label">Aktiv</p>
+          <div className="sce-kpi-card min-w-0 max-sm:px-1! max-sm:text-center">
+            <p className="sce-data-label max-sm:text-[0.625rem]! max-sm:tracking-normal!">Aktiv</p>
             <p
               className="mt-1.5 text-2xl font-bold text-emerald-600"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {activeCount}
             </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">aktive Einheiten</p>
+            <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">aktive Einheiten</p>
           </div>
-          <div className="sce-kpi-card">
-            <p className="sce-data-label">Mitglieder</p>
+          <div className="sce-kpi-card min-w-0 max-sm:px-1! max-sm:text-center">
+            <p className="sce-data-label max-sm:text-[0.625rem]! max-sm:tracking-normal!"><span className="sm:hidden">Zugeteilt</span><span className="hidden sm:inline">Zuordnungen</span></p>
             <p
               className="mt-1.5 text-2xl font-bold text-[var(--blue)]"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {totalMembers}
             </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Mitgliedschaften total
+            <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">
+              inkl. Mehrfachzuordnungen
             </p>
           </div>
         </div>
       ) : null}
 
       {/* View toggle (active ↔ archived) — only for managers */}
-      {canManage && totalArchived > 0 ? (
+      {canManage && (showArchived || totalArchived > 0) ? (
         <div className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
           <Link
-            href="/dashboard/org-units"
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            href="/dashboard/org-units?view=list" aria-current={!showArchived ? "page" : undefined}
+            className={`flex items-center min-h-11 gap-1.5 rounded-lg px-2 py-2 sm:px-4 text-sm font-medium transition ${
               !showArchived
                 ? "bg-[var(--surface-2)] text-[var(--foreground)] font-semibold"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -198,8 +198,8 @@ export default function OrgUnitSearchableList({
             </span>
           </Link>
           <Link
-            href="/dashboard/org-units?view=archived"
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            href="/dashboard/org-units?view=archived" aria-current={showArchived ? "page" : undefined}
+            className={`flex items-center min-h-11 gap-1.5 rounded-lg px-2 py-2 sm:px-4 text-sm font-medium transition ${
               showArchived
                 ? "bg-[var(--surface-2)] text-[var(--foreground)] font-semibold"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -218,7 +218,7 @@ export default function OrgUnitSearchableList({
       <div className="sce-page-search">
         <Search className="h-4 w-4 flex-shrink-0 text-[var(--muted)]" />
         <input
-          type="text"
+          type="search"
           placeholder={
             showArchived
               ? "Archivierte Organisationseinheit suchen …"
@@ -237,14 +237,14 @@ export default function OrgUnitSearchableList({
             onClick={() => setQuery("")}
             className="flex-shrink-0 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
           >
-            Löschen
+            Zurücksetzen
           </button>
         ) : null}
       </div>
 
       {/* Result count */}
       {query.trim() ? (
-        <p className="text-sm text-[var(--muted)]">
+        <p role="status" className="text-sm text-[var(--muted)]">
           {displayUnits.length} von {showArchived ? totalArchived : totalActive} Einheiten
         </p>
       ) : null}
@@ -261,8 +261,8 @@ export default function OrgUnitSearchableList({
           <EmptyState
             icon={<ProductDomainSceIcon name="org-unit" size={48} />}
             heading="Noch keine Organisationseinheiten"
-            description="Legen Sie die erste Organisationseinheit an, um die Vereinsstruktur aufzubauen."
-            action={
+            description={canManage ? "Erstelle die erste Einheit für die Vereinsstruktur." : "Es wurden noch keine Einheiten erfasst."}
+            action={canManage &&
               <Link href="/dashboard/org-units/new" className="fca-button-primary">
                 Organisationseinheit erstellen
               </Link>
@@ -281,7 +281,7 @@ export default function OrgUnitSearchableList({
                 <Link
                   key={unit.id}
                   href={`/dashboard/org-units/${unit.id}`}
-                  className={`group flex items-center gap-3 px-5 py-3.5 transition hover:bg-[var(--surface-2)] ${
+                  className={`group flex items-center gap-2 px-3 py-3.5 sm:gap-3 sm:px-5 transition hover:bg-[var(--surface-2)] ${
                     !isLast ? "border-b border-[var(--border)]" : ""
                   }`}
                 >
@@ -296,7 +296,7 @@ export default function OrgUnitSearchableList({
                   </div>
 
                   {/* Name + meta */}
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-[var(--foreground)]">
                         {unit.name}
@@ -373,14 +373,14 @@ export default function OrgUnitSearchableList({
                   key={unit.id}
                   className="sce-integrated-list"
                 >
-                  <div className="flex items-center gap-3 px-5 py-3.5">
+                  <div className="flex items-center gap-2 px-3 py-3.5 sm:gap-3 sm:px-5">
                     {/* Icon */}
                     <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)]">
                       <ArchiveSceIcon className="h-4 w-4 text-[var(--muted)]" />
                     </div>
 
                     {/* Name + meta */}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-[var(--foreground)]">
                           {unit.name}

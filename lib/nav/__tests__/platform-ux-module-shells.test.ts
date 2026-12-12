@@ -31,6 +31,7 @@ const CANONICAL_FULL_ORDER = [
   "finanzen",
   "sponsoring",
   "workspace",
+  "tenant-documentation",
   "formulare-freigaben",
   "vorfaelle-disziplin",
   "provider-mapping",
@@ -175,6 +176,7 @@ describe("PLATFORM-UX-01 — final sidebar order", () => {
     const system = findSection("System");
     expect(governance!.items.map((i) => i.key)).toEqual([
       "workspace",
+      "tenant-documentation",
       "formulare-freigaben",
       "vorfaelle-disziplin",
     ]);

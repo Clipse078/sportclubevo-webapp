@@ -21,6 +21,7 @@ export type OrgUnitMembershipResponsibleInput = {
     firstName: string;
     lastName: string;
     displayName: string | null;
+    imageUrl?: string | null;
     email: string | null;
   } | null;
 };
@@ -32,6 +33,7 @@ export type OrgUnitResponsiblePerson = {
   roleKey: string | null;
   avatarUserId: string | null;
   avatarPersonId: string | null;
+  imageUrl?: string | null;
 };
 
 export type OrgUnitResponsibilityDerivation = {
@@ -76,6 +78,7 @@ export function deriveOrgUnitResponsibility(
       roleKey: m.roleKey,
       avatarUserId: m.user?.id ?? null,
       avatarPersonId: m.person?.id ?? null,
+      imageUrl: m.person?.imageUrl,
     });
   }
 

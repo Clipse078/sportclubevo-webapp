@@ -116,7 +116,7 @@ export default function OrgUnitInspectorPanel({
             </h3>
             {unit.previewModel.responsibility.primary ? (
               <div className="flex items-center gap-2.5">
-                <AdminAvatar name={unit.previewModel.responsibility.primary.displayName} size="sm" />
+                <AdminAvatar name={unit.previewModel.responsibility.primary.displayName} imageSrc={unit.previewModel.responsibility.primary.imageUrl} size="sm" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[var(--text-1)]">
                     {unit.previewModel.responsibility.primary.displayName}
@@ -164,6 +164,7 @@ export default function OrgUnitInspectorPanel({
                     <SceOrgUnitPersonRow
                       personId={p.personId}
                       displayName={p.displayName}
+                      imageUrl={p.imageUrl}
                       functionTitle={p.functionTitle}
                       metaLine={p.teamLabels.length > 0 ? p.teamLabels.join(" · ") : null}
                     />

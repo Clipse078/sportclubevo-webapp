@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 type Props = {
   personId: string;
   displayName: string;
+  imageUrl?: string | null;
   functionTitle?: string | null;
   metaLine?: string | null;
   badge?: string | null;
@@ -18,6 +19,7 @@ type Props = {
 export default function SceOrgUnitPersonRow({
   personId,
   displayName,
+  imageUrl,
   functionTitle,
   metaLine,
   badge,
@@ -35,7 +37,7 @@ export default function SceOrgUnitPersonRow({
       data-testid={`sce-org-person-row-${personId}`}
       onClick={() => onNavigate?.()}
     >
-      <AdminAvatar name={displayName} size="sm" />
+      <AdminAvatar name={displayName} imageSrc={imageUrl} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-medium text-[var(--text-1)]" title={displayName}>
           {displayName}

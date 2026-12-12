@@ -56,7 +56,7 @@ export default function SceOrgUnitPreviewCard({
         </h4>
         {responsibility.primary ? (
           <div className="mt-1 flex items-center gap-2">
-            <AdminAvatar name={responsibility.primary.displayName} size="sm" />
+            <AdminAvatar name={responsibility.primary.displayName} imageSrc={responsibility.primary.imageUrl} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-medium text-[var(--text-1)]">
                 {responsibility.primary.displayName}
@@ -90,6 +90,7 @@ export default function SceOrgUnitPreviewCard({
                 <SceOrgUnitPersonRow
                   personId={p.personId}
                   displayName={p.displayName}
+                  imageUrl={p.imageUrl}
                   functionTitle={p.functionTitle}
                 />
               </li>

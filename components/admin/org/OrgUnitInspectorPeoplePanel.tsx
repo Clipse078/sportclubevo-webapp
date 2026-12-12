@@ -75,6 +75,7 @@ export default function OrgUnitInspectorPeoplePanel({ orgUnitName, people, onBac
                 <SceOrgUnitPersonRow
                   personId={p.personId}
                   displayName={p.displayName}
+                  imageUrl={p.imageUrl}
                   functionTitle={p.functionTitle}
                   metaLine={
                     p.teamLabels.length > 0 ? p.teamLabels.join(" · ") : null

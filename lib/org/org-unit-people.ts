@@ -22,6 +22,7 @@ export type OrgUnitStaffAssignmentInput = {
     firstName: string;
     lastName: string;
     displayName: string | null;
+    imageUrl?: string | null;
   };
   team: { id: string; name: string; shortName: string | null } | null;
 };
@@ -31,6 +32,7 @@ export type OrgUnitPersonIdentity = {
   identityKey: string;
   personId: string;
   displayName: string;
+  imageUrl?: string | null;
   functionTitle: string | null;
   teamLabels: string[];
 };
@@ -91,6 +93,7 @@ export function deriveOrgUnitPeopleFromAssignments(
         identityKey: key,
         personId: row.personId,
         displayName,
+        imageUrl: row.person.imageUrl,
         functionTitle,
         teamLabels: teamLabel ? [teamLabel] : [],
       });
