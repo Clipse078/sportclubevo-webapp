@@ -50,7 +50,7 @@ describe("personal dashboard previews", () => {
       ],
     }));
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: /Bericht.*U14.*Montag/ })).toHaveAttribute("href", "/dashboard/aufgaben/a");
+    expect(screen.getByRole("link", { name: /Bericht.*U14.*Montag/ })).toHaveAttribute("href", "/dashboard/aufgaben/a?returnTo=%2Fdashboard");
     expect(screen.getByText(/U15/)).toBeVisible();
   });
 });

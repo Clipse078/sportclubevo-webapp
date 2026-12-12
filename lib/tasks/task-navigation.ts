@@ -16,11 +16,17 @@ export function taskWorkspaceHref(taskId: string, options?: { returnTo?: string 
   return `${base}?${params.toString()}`;
 }
 
+/** Mixed personal lists also contain participation, requirement and other links. */
+export function withTaskReturnTo(href: string, returnTo: string): string {
+  if (!/^\/dashboard\/aufgaben\/(?!neu$|serien$|anforderungen$)[^/?#]+$/.test(href)) return href;
+  return href + "?" + new URLSearchParams({ returnTo }).toString();
+}
+
 export function parseTaskWorkspaceReturnTo(
   searchParams: Record<string, string | undefined>,
 ): string | null {
   const raw = searchParams.returnTo ?? searchParams.from;
-  return raw?.trim() ? raw.trim() : null;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }
 
 /** Stable deep link to a task timeline comment anchor. */

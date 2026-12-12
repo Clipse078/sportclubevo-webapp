@@ -113,7 +113,7 @@ function InlineTitle({
     return (
       <button
         type="button"
-        className="text-left text-lg font-semibold leading-snug text-[var(--foreground)] hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+        className="text-left text-lg font-semibold leading-snug [overflow-wrap:anywhere] text-[var(--foreground)] hover:text-[var(--sce-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
         onClick={() => {
           setValue(task.title);
           setEditing(true);
@@ -473,7 +473,7 @@ function SubtaskCreateInline({
     return (
       <button
         type="button"
-        className="mt-2 text-sm font-medium text-[var(--primary)] hover:underline"
+        className="mt-2 text-sm font-medium text-[var(--sce-primary)] hover:underline"
         onClick={() => setOpen(true)}
         data-testid="task-workspace-subtask-add"
       >
@@ -550,6 +550,7 @@ export function TaskWorkspacePanel({
     accessGrants,
     associations,
   } = bundle;
+  const actionsButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -580,7 +581,7 @@ export function TaskWorkspacePanel({
   );
 
   function navigateToTask(id: string) {
-    router.push(taskWorkspaceHref(id));
+    router.push(taskWorkspaceHref(id, { returnTo: backHref }));
   }
 
   function handleClose() {
@@ -609,10 +610,24 @@ export function TaskWorkspacePanel({
   const hasOverflowMenu = showComplete || showCancel || showDeletionSection;
 
   const overflowMenu = hasOverflowMenu ? (
-    <div className="relative">
+    <div
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !menuOpen) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setMenuOpen(false);
+        actionsButton.current?.focus();
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+      }}
+    >
       <button
+        ref={actionsButton}
         type="button"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent hover:border-[var(--border)] hover:bg-[var(--surface-2)]"
+        className="inline-flex size-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-2)]"
+        aria-expanded={menuOpen}
         aria-label="Aktionen"
         onClick={() => setMenuOpen((v) => !v)}
         data-testid="task-workspace-overflow"
@@ -620,11 +635,11 @@ export function TaskWorkspacePanel({
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {menuOpen ? (
-        <div className="absolute right-0 top-full z-20 mt-1 w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 shadow-lg">
+        <div className="absolute right-0 top-full z-20 mt-1 w-56 max-w-[80vw] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-lg">
           {showComplete ? (
             <button
               type="button"
-              className="block w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]"
+              className="block min-h-11 w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]"
               disabled={pending}
               onClick={() =>
                 runAction(() => {
@@ -640,7 +655,7 @@ export function TaskWorkspacePanel({
           {showCancel ? (
             <button
               type="button"
-              className="block w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]"
+              className="block min-h-11 w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]"
               disabled={pending}
               onClick={() =>
                 runAction(() => {
@@ -715,7 +730,7 @@ export function TaskWorkspacePanel({
               data-testid="task-workspace-progress-bar"
             >
               <div
-                className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+                className="h-full rounded-full bg-[var(--sce-primary)] transition-[width]"
                 style={{ width: `${Math.min(100, progress.percent)}%` }}
               />
             </div>
@@ -749,7 +764,7 @@ export function TaskWorkspacePanel({
                   <li key={sub.id} className="flex flex-wrap items-center gap-2 px-3 py-2.5">
                     <button
                       type="button"
-                      className="min-w-0 flex-1 text-left text-sm font-medium text-[var(--foreground)] hover:text-[var(--primary)]"
+                      className="min-w-0 flex-1 text-left text-sm font-medium text-[var(--foreground)] hover:text-[var(--sce-primary)]"
                       onClick={() => navigateToTask(sub.id)}
                       data-testid={`task-workspace-subtask-${sub.id}`}
                     >
@@ -947,7 +962,7 @@ export function TaskWorkspacePanel({
             {provenance.links.map((link) => (
               <li key={`${link.kind}-${link.label}`}>
                 {link.href && !link.restricted ? (
-                  <Link href={link.href} className="font-medium text-[#0b4aa2] hover:underline">
+                  <Link href={link.href} className="font-medium text-[var(--sce-primary)] hover:underline">
                     {link.label}
                   </Link>
                 ) : (
@@ -1031,7 +1046,7 @@ export function TaskWorkspacePanel({
                   Übergeordnete Aufgabe:{" "}
                   <button
                     type="button"
-                    className="text-[var(--primary)] hover:underline"
+                    className="text-[var(--sce-primary)] hover:underline"
                     onClick={() => navigateToTask(parentTask.id)}
                   >
                     {parentTask.title}
@@ -1042,7 +1057,9 @@ export function TaskWorkspacePanel({
           }
           headerBadge={headerStatus}
           breadcrumbs={
-            returnContextLabel
+            backHref === "/dashboard"
+              ? [{ label: "Dashboard", href: backHref }, { label: task.title }]
+              : returnContextLabel
               ? [
                   { label: "Dashboard", href: "/dashboard" },
                   { label: returnContextLabel, href: backHref },
@@ -1058,7 +1075,7 @@ export function TaskWorkspacePanel({
             <div className="flex items-center gap-2">
               <Link
                 href={backHref}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
                 data-testid="task-workspace-back"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -1070,7 +1087,7 @@ export function TaskWorkspacePanel({
         >
           <div data-testid="task-workspace" data-task-workspace-presentation="page">
             {actionError ? (
-              <p className="mb-4 rounded-md border border-[var(--sce-danger-border)] bg-[var(--sce-danger-light)] px-3 py-2 text-sm text-[var(--sce-color-status-error)]">
+              <p role="alert" className="mb-4 rounded-md border border-[var(--sce-danger-border)] bg-[var(--sce-danger-light)] px-3 py-2 text-sm text-[var(--sce-color-status-error)]">
                 {actionError}
               </p>
             ) : null}
@@ -1093,15 +1110,15 @@ export function TaskWorkspacePanel({
       <header
         className={cn(
           SCE_DIALOG_HEADER,
-          "relative z-10 shrink-0 items-center bg-[var(--sce-surface-elevated)] py-3",
+          "relative z-10 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 bg-[var(--surface-2)] px-4 py-3 sm:flex sm:gap-4 sm:px-6",
         )}
         data-task-workspace-header="true"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:gap-3">
           <Link
             href={backHref}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-[var(--text-2)] hover:border-[var(--border)] hover:bg-[var(--surface-2)]"
-            aria-label="Zurück zur Übersicht"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-transparent text-[var(--text-2)] hover:border-[var(--border)] hover:bg-[var(--surface-2)]"
+            aria-label={returnContextLabel ?? "Zurück zur Übersicht"}
             onClick={(e) => {
               if (presentation === "modal" && onClose) {
                 e.preventDefault();
@@ -1112,13 +1129,13 @@ export function TaskWorkspacePanel({
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-0 flex-1">
+          <div className="col-span-full row-start-2 min-w-0 flex-1 [overflow-wrap:anywhere]">
             {parentTask ? (
               <p className="truncate text-xs text-[var(--muted)]">
                 Übergeordnete Aufgabe:{" "}
                 <button
                   type="button"
-                  className="text-[var(--primary)] hover:underline"
+                  className="text-[var(--sce-primary)] hover:underline"
                   onClick={() => navigateToTask(parentTask.id)}
                 >
                   {parentTask.title}
@@ -1127,13 +1144,13 @@ export function TaskWorkspacePanel({
             ) : null}
             <InlineTitle task={task} canEdit={capabilities.canEditTitle} />
           </div>
-          {headerStatus}
+          <div className="min-w-0 justify-self-start">{headerStatus}</div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="col-start-3 row-start-1 flex items-center gap-1">
           {presentation === "modal" ? (
             <button
               type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)]"
+              className="inline-flex size-10 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-2)]"
               aria-label="Schliessen"
               onClick={handleClose}
             >
@@ -1145,7 +1162,7 @@ export function TaskWorkspacePanel({
       </header>
 
       {actionError ? (
-        <p className="border-b border-[var(--sce-danger-border)] bg-[var(--sce-danger-light)] px-6 py-2 text-sm text-[var(--sce-color-status-error)]">
+        <p role="alert" className="border-b border-[var(--sce-danger-border)] bg-[var(--sce-danger-light)] px-6 py-2 text-sm text-[var(--sce-color-status-error)]">
           {actionError}
         </p>
       ) : null}
@@ -1174,6 +1191,7 @@ export function TaskWorkspaceModal({
   locale,
   timeZone,
   backHref,
+  returnContextLabel,
   currentUserId,
   onClose,
 }: TaskWorkspaceViewProps & { onClose: () => void }) {
@@ -1187,6 +1205,7 @@ export function TaskWorkspaceModal({
         className={cn(SCE_DIALOG_WORKSPACE_PANEL, "flex min-h-0 w-full max-h-[var(--sce-dialog-max-height)]")}
         role="dialog"
         aria-modal="true"
+        aria-label={bundle.task.title}
         data-task-workspace-modal-shell="true"
       >
         <TaskWorkspacePanel
@@ -1197,6 +1216,7 @@ export function TaskWorkspaceModal({
           locale={locale}
           timeZone={timeZone}
           backHref={backHref}
+          returnContextLabel={returnContextLabel}
           currentUserId={currentUserId}
           presentation="modal"
           onClose={onClose}

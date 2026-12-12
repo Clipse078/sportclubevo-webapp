@@ -156,6 +156,16 @@ import AufgabenPage from "../page";
 import { requirePersonalActionsModuleAccess } from "@/lib/personal-actions/require-module-access";
 import { getRequirementManagementSummary, listRequirementManagementItems } from "@/lib/requirements/management-service";
 
+const taskSession = {
+  expires: "2030-01-01T00:00:00.000Z",
+  user: {
+    id: "user-1", email: "test@example.org", firstName: "T", lastName: "U",
+    roleKeys: [], permissionKeys: [], isImpersonating: false,
+    activeTenantId: "tenant-1", activeMembershipId: "membership-1",
+    availableTenants: [{ id: "tenant-1", key: "test", name: "Testverein" }],
+  },
+};
+
 describe("AUFGABEN-02 — Aufgaben management page", () => {
   it("renders personal inbox by default for authorized users", async () => {
     mockSearchParams = new URLSearchParams({ bereich: "meine" });
@@ -167,7 +177,7 @@ describe("AUFGABEN-02 — Aufgaben management page", () => {
 
   it("redirects legacy bereich=anforderungen into Verwaltung type filter", async () => {
     vi.mocked(requirePersonalActionsModuleAccess).mockResolvedValueOnce({
-      session: { user: { id: "user-1", firstName: "T", lastName: "U" } },
+      session: taskSession,
       tenantId: "tenant-1",
       capabilities: {
         taskManagement: true,
@@ -186,7 +196,7 @@ describe("AUFGABEN-02 — Aufgaben management page", () => {
 
   it("renders unified Verwaltung when bereich=verwaltung&type=requirements", async () => {
     vi.mocked(requirePersonalActionsModuleAccess).mockResolvedValueOnce({
-      session: { user: { id: "user-1", firstName: "T", lastName: "U" } },
+      session: taskSession,
       tenantId: "tenant-1",
       capabilities: {
         taskManagement: true,
@@ -223,7 +233,7 @@ describe("AUFGABEN-02 — Aufgaben management page", () => {
 
   it("R4.4 — unified Verwaltung Alle keeps tasks visible when requirements load fails", async () => {
     vi.mocked(requirePersonalActionsModuleAccess).mockResolvedValueOnce({
-      session: { user: { id: "user-1", firstName: "T", lastName: "U" } },
+      session: taskSession,
       tenantId: "tenant-1",
       capabilities: {
         taskManagement: true,
@@ -245,7 +255,7 @@ describe("AUFGABEN-02 — Aufgaben management page", () => {
 
   it("renders unified Verwaltung Alle when bereich=verwaltung without type filter", async () => {
     vi.mocked(requirePersonalActionsModuleAccess).mockResolvedValueOnce({
-      session: { user: { id: "user-1", firstName: "T", lastName: "U" } },
+      session: taskSession,
       tenantId: "tenant-1",
       capabilities: {
         taskManagement: true,

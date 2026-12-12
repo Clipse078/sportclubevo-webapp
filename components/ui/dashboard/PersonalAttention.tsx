@@ -1,3 +1,4 @@
+import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import type { ComponentType } from "react";
 import Link from "next/link";
 import { CommunicationSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -100,7 +101,7 @@ function AttentionRow({
       )}
     >
       <Link
-        href={item.deepLink}
+        href={withTaskReturnTo(item.deepLink, "/dashboard")}
         className={cn(
           "flex min-w-0 flex-1 items-start gap-3 no-underline text-[var(--foreground)]",
           operationalCta && "w-full sm:w-auto",

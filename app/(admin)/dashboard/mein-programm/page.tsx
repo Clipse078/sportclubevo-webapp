@@ -1,3 +1,4 @@
+import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -115,6 +116,14 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
       timeZone,
     );
     const itemsByDayKey = recordFromFilteredCalendarItems(filteredCalendarItems, timeZone);
+    const calendarHref = buildMeinProgrammHref(urlState, { month: calendarMonthParam });
+    for (const [day, items] of Object.entries(itemsByDayKey)) {
+      itemsByDayKey[day] = items.map((item) =>
+        item.semanticType === "TASK" && item.deepLink
+          ? { ...item, deepLink: withTaskReturnTo(item.deepLink, calendarHref + "&tag=" + day) }
+          : item,
+      );
+    }
     const calendarTimeLabels = buildCalendarTimeLabelById(filteredCalendarItems, fmtCfg);
 
     const kalenderUrlState: PersonalKalenderUrlState = {

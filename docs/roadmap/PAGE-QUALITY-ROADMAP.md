@@ -44,6 +44,13 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 - Local fixtures covered profile editing, drag and drop, retry, cancellation, removal and unlinked accounts at five viewport widths. Calendar and task samples rendered at 320, 390 and 1280 px. No real uploads, messages or credential changes. The combined test run passed 213 of 214 with one timeout. The isolated geometry suite then passed 7 of 7. The final targeted rerun passed 23 tests including mobile selection. Focused TypeScript, lint and design governance passed.
 - No deployment or live sign-off. Next verify task detail and return navigation, plus the permission-aware controls in an authenticated app shell.
 
+### Task returns and mobile detail · 12 December 2026
+
+- From Dashboard, Meine Aufgaben or the personal month calendar, open a task and return to the source. Preserve the inbox filter or the calendar month, selected task day and filters. Carry the return destination through parent and subtask links. Accept only canonical personal queries and existing safe internal paths.
+- Local review on codex/sce-dashboard-live-data, based on ceacc8d0a. Mobile header and controls scored 7/10 before (the status covered the title at 320 px) and 9.5/10 after separating the title and improving action targets and keyboard focus. Warm surfaces and copper vector controls retained.
+- 67 tests across 11 files passed, plus focused TypeScript, lint and design governance. Isolated browser review at 320, 390 and 1280 px used synthetic permissions, stubbed completion and a simplified modal shell. Checked action visibility and Escape focus return. Auxiliary panels and persistence remain outside that evidence.
+- Next check the signed-in routes read-only with limited access and real calendar data, including browser Back and direct links. Live completion and owner sign-off remain open.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

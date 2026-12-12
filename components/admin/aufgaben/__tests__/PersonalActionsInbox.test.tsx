@@ -45,3 +45,19 @@ describe("AUFGABEN-05-UI-A1 — PersonalActionsInbox", () => {
     );
   });
 });
+
+it("keeps the task filter for a direct task open", () => {
+  render(
+    <PersonalActionsInbox
+      items={[{
+        id: "task:1", title: "Bericht", sourceType: "TASK", sourceLabel: "Aufgabe",
+        href: "/dashboard/aufgaben/1", subtitle: null, metaLine: null, emphasis: "calm",
+        inlineParticipationReady: false, inlineRequirementReady: false,
+      }]}
+      locale="de-CH" timeZone="Europe/Zurich" filter="tasks" showSourceFilters
+    />,
+  );
+  const link = screen.getByRole("link", { name: /Bericht/ });
+  expect(new URL(link.getAttribute("href")!, "https://example.org").searchParams.get("returnTo"))
+    .toBe("/dashboard/aufgaben?bereich=meine&filter=tasks");
+});

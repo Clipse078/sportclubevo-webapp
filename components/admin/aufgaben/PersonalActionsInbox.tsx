@@ -1,3 +1,5 @@
+import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
+import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
 import {
   formatPersonalInboxRangeSummary,
   type PersonalActionListItem,
@@ -26,6 +28,7 @@ export default function PersonalActionsInbox({
   totalActionableCount = null,
   basePath = "/dashboard/aufgaben",
 }: Props) {
+  const inboxHref = buildPersonalInboxFilterHref(filter, basePath);
   const hasItems = items.length > 0;
   const rangeSummary =
     totalActionableCount != null
@@ -51,7 +54,11 @@ export default function PersonalActionsInbox({
             <ul className="divide-y divide-[var(--border)]" role="list">
               {items.map((item) => (
                 <li key={item.id}>
-                  <PersonalActionRow item={item} />
+                  <PersonalActionRow
+                    item={item.sourceType === "TASK" && item.href
+                      ? { ...item, href: withTaskReturnTo(item.href, inboxHref) }
+                      : item}
+                  />
                 </li>
               ))}
             </ul>

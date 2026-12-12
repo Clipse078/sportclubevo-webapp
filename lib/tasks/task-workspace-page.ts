@@ -16,7 +16,7 @@ import { hasTaskPermission } from "@/lib/tasks/visibility";
 import { loadTaskWorkspace } from "@/lib/tasks/workspace-service";
 import { TaskForbiddenError, TaskNotFoundError } from "@/lib/tasks/errors";
 import { parseTaskWorkspaceReturnTo } from "@/lib/tasks/task-navigation";
-import { sanitizeInternalAppReturnPath } from "@/lib/navigation/safe-internal-app-return-path";
+import { resolveTaskReturnPath, personalTaskReturnLabel } from "@/lib/tasks/personal-task-return";
 import {
   CD_TASK_WORKSPACE_COPY,
   isSprintWorkspaceReturnPath,
@@ -37,7 +37,7 @@ export async function loadTaskWorkspacePageData(taskId: string, searchParams: Re
     hasTaskPermission(ctx, PERMISSIONS.TASKS_MANAGE);
 
   const query = resolveTaskManagementQuery(searchParams, tenantWideVisibility);
-  const returnTo = sanitizeInternalAppReturnPath(parseTaskWorkspaceReturnTo(searchParams));
+  const returnTo = resolveTaskReturnPath(parseTaskWorkspaceReturnTo(searchParams));
   const backHref =
     returnTo ??
     buildTaskManagementHref("/dashboard/aufgaben", {}, query, {
@@ -46,7 +46,7 @@ export async function loadTaskWorkspacePageData(taskId: string, searchParams: Re
   const returnContextLabel = isSprintWorkspaceReturnPath(returnTo)
     ? CD_TASK_WORKSPACE_COPY.returnToImplementationPhase
     : returnTo
-      ? "Zurück"
+      ? personalTaskReturnLabel(returnTo) ?? "Zurück"
       : null;
 
   const locale = tenant?.locale ?? "de-CH";

@@ -1,3 +1,4 @@
+import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ChevronRight } from "lucide-react";
@@ -36,7 +37,7 @@ export async function PersonalTasksPreview({ previewItems, embedded = false }: P
           <li key={item.id}>
             {item.href ? (
               <Link
-                href={item.href}
+                href={withTaskReturnTo(item.href, "/dashboard")}
                 className={cn(
                   SCE_WORKSPACE_RECORD_ROW_CLASS,
                   "flex items-center gap-3 text-[var(--foreground)] no-underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",

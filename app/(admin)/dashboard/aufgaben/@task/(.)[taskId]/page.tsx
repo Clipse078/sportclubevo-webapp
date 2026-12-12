@@ -28,6 +28,7 @@ export default async function AufgabenTaskInterceptPage({ params, searchParams }
       locale={data.locale}
       timeZone={data.timeZone}
       backHref={data.backHref}
+      returnContextLabel={data.returnContextLabel}
       currentUserId={data.currentUserId}
     />
   );
