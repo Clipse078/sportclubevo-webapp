@@ -25,3 +25,16 @@ it("covers the registry with a shared palette and accessible local artwork", () 
   expect(container.querySelectorAll(".sce-glint")).toHaveLength(Object.keys(copperPaths).length + 1);
   expect(container.querySelector("image, foreignObject")).toBeNull();
 });
+
+it("keeps optical adjustments inside the drawing and preserves the control size", () => {
+  const { container } = render(<>
+    <SceIcon artwork="tulip" name="calendar" size={16} />
+    <SceIcon artwork="tulip" name="calendar" size={32} />
+  </>);
+  const [small, large] = Array.from(container.querySelectorAll("svg"));
+  expect(small).toHaveAttribute("width", "16");
+  expect(large).toHaveAttribute("width", "32");
+  expect(small?.querySelector("g")).toHaveAttribute("transform", expect.stringContaining("scale("));
+  expect(large?.querySelector("g")).toHaveAttribute("transform", small?.querySelector("g")?.getAttribute("transform"));
+  expect(small?.querySelector("path")?.getAttribute("stroke-width")).not.toBe(large?.querySelector("path")?.getAttribute("stroke-width"));
+});

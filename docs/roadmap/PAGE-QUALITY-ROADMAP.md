@@ -6,7 +6,9 @@ This is the current page-by-page work plan alongside the [v1 product roadmap](01
 
 On `codex/sce-dashboard-live-data` from `a783205ac`, compare [ten prototypes per product icon](../design/icon-studies.html) and the [rating method](../design/SCE-ICON-LIBRARY.md). The active library contains the 105 selected drawings. Local Chromium verified the catalogue, the winners filter and the login at nine widths. The desktop authentication background uses a static chalk play in the open margin. It stays hidden in forced colours, below 1024 px width or below 720 px height. Keep dense working surfaces clear. Signed-in visual sign-off is pending.
 
-The [utility comparison](../design/utility-studies.html) adds 2,550 variants across 255 names. Local checks covered 61 focused tests, scoped TypeScript, design governance and mobile gallery layout. Lint retained one download navigation warning. The rounded estimates put 33 product selections and 68 utility names below 9.50. Review these at actual size in context, starting with More, Infoboard, Events, trend arrows and chevrons. Check the new secondary navigation icons on signed-in pages.
+The [utility comparison](../design/utility-studies.html) adds 2,550 variants across 255 names. Local checks covered 61 focused tests, scoped TypeScript, design governance and mobile gallery layout. Lint retained one download navigation warning. The initial rounded estimates put 33 product selections and 68 utility names below 9.50.
+
+Second pass from `9fef43a28` refined all 101. Product selections average 9.71 and all 105 display at least 9.50. Utility selections average 9.63 with 21 names below 9.50. Keep sparse controls recognizable and avoid adding ink solely to raise scores. Local Chromium checked dashboard fixtures and a sample navigation row at five widths, calendar expansion and keyboard navigation at four widths, and both galleries. Four focused tests passed. Next review the signed-in navigation and remaining controls in context before visual sign-off.
 
 ## Visual direction · 12 December 2026
 

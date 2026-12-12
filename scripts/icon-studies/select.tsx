@@ -1,3 +1,4 @@
+import {productFit} from "./optical";
 import { measure } from "./measure";
 import {readFileSync, writeFileSync} from "node:fs";
 import {chromium} from "playwright";
@@ -14,11 +15,15 @@ const source = new Set(["calendar","infoboard","homepage-builder","week-planner"
 const paint = render(<IconPaint/>);
 const style = readFileSync("app/icon-paint.css","utf8");
 const rows = names.flatMap(name=>[copperPaths[name],alternative[name]].flatMap((drawing,concept)=>
-  treatments.map((treatment,index)=>({
-    name,concept,index,treatment,drawing:drawing as Drawing,
-    svg:render(<CopperArtwork size={40} drawing={drawing} treatment={treatment}/>),
-    small:render(<CopperArtwork size={16} drawing={drawing} treatment={treatment}/>),
-  }))
+  treatments.map((style,index)=>{
+    const fit = index === 4 && Boolean(concept) === preferB.has(name) ? productFit[name] : undefined;
+    const treatment = fit ? "Optical" : style;
+    const artwork: Drawing = fit ? [drawing[0],drawing[1],drawing[2] ?? null,fit] : drawing;
+    return {
+    name,concept,index,treatment,drawing:artwork,
+    svg:render(<CopperArtwork size={40} drawing={artwork} treatment={treatment}/>),
+    small:render(<CopperArtwork size={16} drawing={artwork} treatment={treatment}/>),
+  };})
 ));
 async function study(){
   const browser=await chromium.launch();
@@ -32,7 +37,7 @@ async function study(){
         const values=metrics[n*10+i]!;
         const loss=values[0]!*.45+values[1]!*.35+values[2]!*.2;
         const clarity=Number(preferB.has(name)!==Boolean(r.concept))*(source.has(name)?.95:.52);
-        const styleLoss=[0,.12,.08,.62,.67][r.index]!;
+        const styleLoss=r.treatment==="Optical" ? 0 : [0,.12,.08,.62,.67][r.index]!;
         const score=Math.max(0,10-loss-clarity-styleLoss);
         return {...r,id:i+1,values,score};
       });

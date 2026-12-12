@@ -90,7 +90,7 @@ export const copperPaths = {
   "team-management": ["M20 13a6 6 0 1 1-12 0 6 6 0 1 1 12 0M4 33q0-10 11-10h3M26 8q9 5 0 11","M21 29l3-3 4 4 6-8 3 3-9 11z"],
   "volunteer": ["M5 22h7l6 3h8q3 0 3 3H17M5 32l14 3 16-9","M20 21l-9-9q-2-10 9-5 11-5 9 5z"],
   "form": ["M7 5h26v30H7zM13 12h14m-14 6h10m-10 11h7","M23 24h5v6h-5z"],
-  "import": ["M5 24v10h30V24","M18 5h4v13h7l-9 10-9-10h7z"],
+  "import": ["M5 21v9q0 4 4 4h22q4 0 4-4v-9","M17 4h6v12h7L20 27 10 16h7z"],
   "insight": ["M14 28q0-4-3-7a12 12 0 1 1 18 0q-3 3-3 7zM16 34h8","M20 10l-6 8h5v6l7-9h-5z"],
   "report": ["M8 5h17l7 7v23H8zM14 27v-6m6 6V16m6 11v-4","M23 4v10h10z"],
   "workflow": ["M5 6h11v10H5zM24 24h11v10H24zM10 16v13h8M22 11h8v7","M15 23l7 6-7 6z"],
@@ -107,7 +107,7 @@ export const copperPaths = {
   "add": ["M20 6v28M6 20h28",""],
   "edit": ["M6 34l2-10L27 5l8 8-19 19zM22 10l8 8","M5 35l3-10 7 7z"],
   "close": ["M8 8l24 24M32 8L8 32",""],
-  "more": ["M8 20h.1m12 0h.1m12 0h.1","M11 20a3 3 0 1 1-6 0 3 3 0 1 1 6 0M23 20a3 3 0 1 1-6 0 3 3 0 1 1 6 0M35 20a3 3 0 1 1-6 0 3 3 0 1 1 6 0"],
+  "more": ["M35 20a15 15 0 1 1-30 0 15 15 0 1 1 30 0","M14.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M22.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M30.5 20a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"],
 } as const satisfies Record<SceIconRegistryName, readonly [string, string, number?]>;
 
 export const alternative = {
@@ -132,7 +132,7 @@ export const alternative = {
   "organisation": ["M20 4l15 8v16l-15 8-15-8V12zM5 12l15 8 15-8M20 20v16","M20 8l8 4-8 4-8-4z"],
   "org-unit": ["M5 8h30v24H5zM5 17h30M16 17v15","M20 21h11v7H20z"],
   "role": ["M27 13a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M5 34q0-11 15-11t15 11","M16 22h8l-2 4 2 6-4 4-4-4 2-6z"],
-  "roles-access": ["M19 15a8 8 0 1 1-16 0 8 8 0 1 1 16 0M17 21l13 13 6-6m-11 1 5-5","M14 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"],
+  "roles-access": ["M22 15a9 9 0 1 1-18 0 9 9 0 1 1 18 0M20 21l12 12 4-4m-10-2 5-5","M16 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"],
   "club": ["M4 17L20 6l16 11M8 15v19h24V15M20 6V3","M15 34V21h10v13z"],
   "tasks": ["M16 9h18M16 20h18M16 31h18","M4 9l2-2 2 2 4-5 2 2-6 7zM4 20l2-2 2 2 4-5 2 2-6 7zM5 28h7v6H5z"],
   "requirements": ["M8 5h24v30H8z M12 14h15M12 21h15M12 28h9","M14 3h12v6H14z"],
