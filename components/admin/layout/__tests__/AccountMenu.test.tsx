@@ -43,6 +43,7 @@ describe("AccountMenu", () => {
 
     await user.click(screen.getByLabelText("Konto-Menü"));
 
+    expect(screen.getAllByText("MD")).toHaveLength(2);
     expect(screen.getByText("Michael Duijster")).toBeInTheDocument();
     expect(screen.getByText("it@fcallschwil.ch")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mein Konto" })).toHaveAttribute(

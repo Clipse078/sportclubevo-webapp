@@ -3,7 +3,8 @@ import { getTranslations } from "next-intl/server";
 import type { Session } from "next-auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getPersonalizedGreeting, resolveDashboardFirstName } from "@/lib/dashboard/greeting";
-import { getPersonFirstNameByUserId } from "@/lib/people/queries";
+import { getPersonProfileByUserIdCached } from "@/lib/server/request-cache";
+import { accountInitials, resolveAccountIdentityName } from "@/lib/people/identity";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import {
   PersonalDashboardCockpitGreeting,
@@ -52,15 +53,22 @@ export default async function ClubDashboardView({
     logSceHotfixLogin01Milestone("T3_ACTOR");
   }
 
-  const linkedPersonFirstName = session?.user?.id
+  const profile = session?.user?.id && tenantId && tenantId === session.user.activeTenantId
     ? await runWithSceHotfixLogin01Trace("person-first-name", () =>
-        getPersonFirstNameByUserId(session.user!.id),
+        getPersonProfileByUserIdCached(session.user!.id, tenantId),
       )
     : null;
 
   const firstName = resolveDashboardFirstName({
-    linkedPersonFirstName,
+    linkedPersonFirstName: profile?.firstName,
     sessionFirstName: session?.user?.firstName,
+    tenantName: ctx?.name,
+  });
+
+  const identity = resolveAccountIdentityName({
+    linkedPerson: profile,
+    sessionFirstName: session?.user?.firstName,
+    sessionLastName: session?.user?.lastName,
     tenantName: ctx?.name,
   });
 
@@ -108,6 +116,10 @@ export default async function ClubDashboardView({
       data-testid="personal-command-center"
     >
       <PersonalDashboardCockpitGreeting
+        account={session?.user?.id ? {
+          imageUrl: profile?.imageUrl,
+          initials: accountInitials(identity.firstName, identity.lastName),
+        } : undefined}
         greeting={greeting}
         highlightName={displayName}
         contextLine={contextLine}

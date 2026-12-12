@@ -1543,7 +1543,17 @@ model Tenant {
   @@index([name])
 }
 
+model LoginEmailChallenge {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest    String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
 model User {
+  loginEmailChallenge LoginEmailChallenge?
   id           String    @id @default(cuid())
   email        String    @unique
   passwordHash String

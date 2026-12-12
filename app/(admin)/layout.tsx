@@ -70,7 +70,7 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
     sceHotfixLogin01TraceEnabled()
       ? runWithSceHotfixLogin01Trace("layout-tenant", () => getActiveTenant())
       : getActiveTenant(),
-    getPersonProfileByUserIdCached(session.user.id),
+    getPersonProfileByUserIdCached(session.user.id, session.user.activeTenantId ?? null),
     activeTenantId
       ? sceHotfixLogin01TraceEnabled()
         ? runWithSceHotfixLogin01Trace("layout-participation-nav", () =>

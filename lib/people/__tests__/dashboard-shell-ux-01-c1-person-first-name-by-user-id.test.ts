@@ -18,7 +18,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/db/prisma";
-import { getPersonFirstNameByUserId } from "@/lib/people/queries";
+import { getPersonFirstNameByUserId, getPersonProfileByUserId } from "@/lib/people/queries";
 
 const mockPrisma = prisma as unknown as {
   person: { findUnique: ReturnType<typeof vi.fn> };
@@ -55,5 +55,14 @@ describe("getPersonFirstNameByUserId", () => {
     const result = await getPersonFirstNameByUserId("user-3");
 
     expect(result).toBeNull();
+  });
+});
+
+it("scopes the linked portrait to the signed-in user and active club", async () => {
+  mockPrisma.person.findUnique.mockResolvedValueOnce(null);
+  expect(await getPersonProfileByUserId("user", "club")).toBeNull();
+  expect(mockPrisma.person.findUnique).toHaveBeenCalledWith({
+    where: { userId: "user", tenantId: "club" },
+    select: { firstName: true, lastName: true, imageUrl: true },
   });
 });

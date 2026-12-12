@@ -114,12 +114,12 @@ export default function CommunicationPreferencesSection({ initialPreferences }: 
   }
 
   return (
-    <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-5">
+    <section className="rounded-lg border border-[var(--border)] bg-[var(--sce-surface-standard)] p-4 sm:p-5">
       <h2 className="text-base font-semibold text-[var(--foreground)]">
         Kommunikation & Benachrichtigungen
       </h2>
       <p className="mt-1 text-sm text-[var(--muted)]">
-        Steuern Sie Kanäle für Vereins- und Sponsorenkommunikation. Zielgruppenmitgliedschaft ist
+        Wähle, wie du Nachrichten vom Verein und von Sponsoren erhältst. Zielgruppenmitgliedschaft ist
         keine Einwilligung.
       </p>
 
@@ -132,26 +132,26 @@ export default function CommunicationPreferencesSection({ initialPreferences }: 
             <p className="mt-1 text-xs text-[var(--muted)]">{section.description}</p>
 
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-sm">
+              <table className="min-w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-[var(--muted)]">
-                    <th className="py-2 pr-4 font-medium">Kategorie</th>
-                    <th className="py-2 px-4 font-medium">In-App</th>
-                    <th className="py-2 px-4 font-medium">Push</th>
-                    <th className="py-2 pl-4 font-medium">E-Mail</th>
+                    <th className="py-2 pr-1 sm:pr-4 font-medium">Kategorie</th>
+                    <th className="py-2 px-1 sm:px-4 font-medium whitespace-nowrap">In-App</th>
+                    <th className="py-2 px-1 sm:px-4 font-medium">Push</th>
+                    <th className="py-2 pl-1 sm:pl-4 font-medium whitespace-nowrap">E-Mail</th>
                   </tr>
                 </thead>
                 <tbody>
                   {section.categories.map((category) => (
                     <tr key={category} className="border-b border-[var(--border)]">
-                      <td className="py-3 pr-4 align-top text-[var(--foreground)]">
+                      <td className="py-3 pr-1 sm:pr-4 align-top text-[var(--foreground)]">
                         {CATEGORY_LABELS[category] ?? category}
                       </td>
                       {(["IN_APP", "PUSH", "EMAIL"] as const).map((channel) => {
                         const pref = findPref(category, channel);
                         if (!pref) {
                           return (
-                            <td key={channel} className="py-3 px-4 text-[var(--muted)]">
+                            <td key={channel} className="py-3 px-1 sm:px-4 text-[var(--muted)]">
                               —
                             </td>
                           );
@@ -162,7 +162,7 @@ export default function CommunicationPreferencesSection({ initialPreferences }: 
                           pref.effectiveState === "ENABLED" ||
                           (pref.effectiveState === "DEFAULT" && pref.userConfigurable);
                         return (
-                          <td key={channel} className="py-3 px-4 align-top">
+                          <td key={channel} className="py-3 px-1 sm:px-4 align-top">
                             {required ? (
                               <span
                                 className="text-xs text-[var(--muted)]"

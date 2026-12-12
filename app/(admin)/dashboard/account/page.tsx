@@ -87,12 +87,12 @@ export default async function AccountPage() {
           { label: "Mein Konto" },
         ]}
         header={{
-          eyebrow: "Konto",
           title: "Mein Konto",
-          description: "Persönliche Daten und Einstellungen verwalten.",
+          description: "Verwalte dein Profil, deine Sicherheit und deine Mitteilungen.",
         }}
       >
       <AccountPageClient
+        key={linkedPerson?.id ?? user.id}
         user={{
           id: user.id,
           email: user.email,

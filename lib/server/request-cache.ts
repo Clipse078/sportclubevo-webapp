@@ -57,8 +57,8 @@ export const getTeamsListDataCached = cache(
     loadTeamsListData(tenantId, selectedSeasonKey),
 );
 
-export const getPersonProfileByUserIdCached = cache((userId: string) =>
-  loadPersonProfileByUserId(userId),
+export const getPersonProfileByUserIdCached = cache((userId: string, tenantId: string | null) =>
+  tenantId ? loadPersonProfileByUserId(userId, tenantId) : Promise.resolve(null),
 );
 
 export const listWochenplanPlansCached = cache((tenantId: string) =>

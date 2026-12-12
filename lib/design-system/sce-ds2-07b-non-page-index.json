@@ -181,6 +181,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/account/change-email/route.ts",
+    "urlPattern": "/api/account/change-email",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/account/change-password/route.ts",
     "urlPattern": "/api/account/change-password",
     "audience": "API"

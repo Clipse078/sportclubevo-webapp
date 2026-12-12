@@ -352,9 +352,10 @@ export async function getPersonNameByUserId(
  */
 export async function getPersonProfileByUserId(
   userId: string,
+  tenantId?: string,
 ): Promise<{ firstName: string; lastName: string; imageUrl: string | null } | null> {
   const person = await prisma.person.findUnique({
-    where: { userId },
+    where: { userId, tenantId },
     select: { firstName: true, lastName: true, imageUrl: true },
   });
   const firstName = person?.firstName?.trim();

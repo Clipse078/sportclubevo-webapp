@@ -89,30 +89,30 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
   }
 
   return (
-    <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-5">
+    <section className="rounded-lg border border-[var(--border)] bg-[var(--sce-surface-standard)] p-4 sm:p-5">
       <h2 className="text-base font-semibold text-[var(--foreground)]">Benachrichtigungen</h2>
       <p className="mt-1 text-sm text-[var(--muted)]">
-        Steuern Sie, welche Aufgaben-Ereignisse in der App und per E-Mail zugestellt werden.
+        Wähle, welche Updates zu Aufgaben du in der App und per E-Mail erhältst.
       </p>
 
       {message ? <p className="mt-3 text-sm text-[var(--text-2)]">{message}</p> : null}
 
       <div className="mt-4 overflow-x-auto">
-        <table className="min-w-full text-sm">
+        <table className="min-w-full text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-[var(--muted)]">
-              <th className="py-2 pr-4 font-medium">Ereignis</th>
-              <th className="py-2 px-4 font-medium">In-App</th>
-              <th className="py-2 pl-4 font-medium">E-Mail</th>
+              <th className="py-2 pr-1 sm:pr-4 font-medium">Ereignis</th>
+              <th className="py-2 px-1 sm:px-4 font-medium whitespace-nowrap">In-App</th>
+              <th className="py-2 pl-1 sm:pl-4 font-medium whitespace-nowrap">E-Mail</th>
             </tr>
           </thead>
           <tbody>
             {preferences.map((row) => (
               <tr key={row.notificationType} className="border-b border-[var(--border)] last:border-0">
-                <td className="py-3 pr-4 font-medium text-[var(--foreground)]">
+                <td className="py-3 pr-1 sm:pr-4 font-medium text-[var(--foreground)]">
                   {TYPE_LABELS[row.notificationType] ?? row.notificationType}
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3 px-1 sm:px-4">
                   <ChannelSwitch
                     checked={row.inAppEnabled}
                     disabled={pending}
@@ -122,7 +122,7 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
                     }
                   />
                 </td>
-                <td className="py-3 pl-4">
+                <td className="py-3 pl-1 sm:pl-4">
                   <ChannelSwitch
                     checked={row.emailEnabled}
                     disabled={pending}

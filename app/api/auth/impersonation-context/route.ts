@@ -21,7 +21,7 @@ export async function GET() {
   }
 
   const [linkedPersonProfile, tenantCtx] = await Promise.all([
-    getPersonProfileByUserIdCached(session.user.id),
+    getPersonProfileByUserIdCached(session.user.id, session.user.activeTenantId ?? null),
     getActiveTenant(),
   ]);
 

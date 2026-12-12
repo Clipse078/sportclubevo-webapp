@@ -49,3 +49,10 @@ export function resolveAccountIdentityName(candidates: {
 
   return { ...FALLBACK_LABEL };
 }
+
+/** Use the first character of each name, including supplementary Unicode letters. */
+export function accountInitials(firstName: string, lastName: string) {
+  return [firstName, lastName]
+    .map(name => Array.from(name.trim().toUpperCase())[0] ?? "")
+    .join("") || "M";
+}

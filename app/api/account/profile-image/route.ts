@@ -9,7 +9,7 @@
  * because Person.imageUrl is the canonical organisational profile image source.
  * Future player/trainer profiles reuse the same Person.imageUrl field.
  *
- * Storage: Vercel Blob, namespace  person-photos/{tenantKey}/{personId}.{ext}
+ * Storage: Vercel Blob, namespace  person-photos/{tenantKey}/{personId}-{random}.{ext}
  * This namespace is separate from the shared media library (media/{tenantKey}/…)
  * and from branding logos — intentional separation.
  *
@@ -35,7 +35,7 @@ const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-async function requireSessionWithLinkedPerson() {
+async function requireSessionWithLinkedPerson(request?: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return { ok: false as const, status: 401 as const, error: "Nicht authentifiziert." };
@@ -59,6 +59,11 @@ async function requireSessionWithLinkedPerson() {
       error:
         "Kein verknüpftes Profil in diesem Verein. Profilbild kann nur gesetzt werden wenn ein Person-Profil vorhanden ist.",
     };
+  }
+
+  const expected = request?.headers.get("X-Profile-Person");
+  if (expected && expected !== person.id) {
+    return { ok: false as const, status: 409 as const, error: "Vereinsprofil gewechselt. Bitte die Seite neu laden." };
   }
 
   // Resolve tenant key for the storage path
@@ -88,7 +93,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const check = await requireSessionWithLinkedPerson();
+  const check = await requireSessionWithLinkedPerson(request);
   if (!check.ok) {
     return NextResponse.json({ error: check.error }, { status: check.status });
   }
@@ -145,26 +150,26 @@ export async function POST(request: NextRequest) {
   const storageKey = `person-photos/${tenantKey}/${person.id}.${ext}`;
 
   try {
-    // Delete old blob if it was stored by us (best-effort)
-    if (person.imageUrl && isVercelBlobUrl(person.imageUrl)) {
-      try {
-        await del(person.imageUrl, { token });
-      } catch {
-        // Non-fatal — old blob cleanup failure must not block the new upload
-      }
-    }
-
     const blob = await put(storageKey, buffer, {
       access: "public",
       contentType: detected.mime,
       token,
-      allowOverwrite: true,
+      addRandomSuffix: true,
     });
 
-    await prisma.person.update({
-      where: { id: person.id },
-      data: { imageUrl: blob.url },
-    });
+    try {
+      await prisma.person.update({
+        where: { id: person.id, imageUrl: person.imageUrl },
+        data: { imageUrl: blob.url },
+      });
+    } catch (error) {
+      await del(blob.url, { token }).catch(() => undefined);
+      throw error;
+    }
+
+    if (person.imageUrl && person.imageUrl !== blob.url && isVercelBlobUrl(person.imageUrl)) {
+      await del(person.imageUrl, { token }).catch(() => undefined);
+    }
 
     await logAction({
       actorUserId: session.user.id,
@@ -187,10 +192,10 @@ export async function POST(request: NextRequest) {
 
 // ── DELETE — remove ───────────────────────────────────────────────────────────
 
-export async function DELETE() {
+export async function DELETE(request?: NextRequest) {
   const token = process.env.BLOB_READ_WRITE_TOKEN;
 
-  const check = await requireSessionWithLinkedPerson();
+  const check = await requireSessionWithLinkedPerson(request);
   if (!check.ok) {
     return NextResponse.json({ error: check.error }, { status: check.status });
   }
@@ -201,6 +206,11 @@ export async function DELETE() {
   }
 
   try {
+    await prisma.person.update({
+      where: { id: person.id, imageUrl: person.imageUrl },
+      data: { imageUrl: null },
+    });
+
     // Best-effort deletion of the blob
     if (token && isVercelBlobUrl(person.imageUrl)) {
       try {
@@ -209,11 +219,6 @@ export async function DELETE() {
         // Non-fatal
       }
     }
-
-    await prisma.person.update({
-      where: { id: person.id },
-      data: { imageUrl: null },
-    });
 
     await logAction({
       actorUserId: session.user.id,

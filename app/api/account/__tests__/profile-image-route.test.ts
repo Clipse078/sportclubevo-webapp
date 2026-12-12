@@ -124,7 +124,7 @@ describe("DELETE /api/account/profile-image", () => {
 
     expect(mocks.personUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "person-001" },
+        where: { id: "person-001", imageUrl: DB_PERSON.imageUrl },
         data: { imageUrl: null },
       }),
     );
@@ -224,5 +224,64 @@ describe("POST /api/account/profile-image", () => {
     });
     const res = await POST(req);
     expect(res.status).toBe(403);
+  });
+});
+
+describe("profile photo replacement", () => {
+  const newUrl = "https://example.public.blob.vercel-storage.com/new.png";
+  beforeEach(() => {
+    vi.resetAllMocks();
+    process.env.BLOB_READ_WRITE_TOKEN = "test-token";
+    mocks.auth.mockResolvedValue({ user: SESSION_USER });
+    mocks.personFindFirst.mockResolvedValue(DB_PERSON);
+    mocks.tenantFindUnique.mockResolvedValue({ key: "test" });
+    mocks.fileTypeFromBuffer.mockResolvedValue({ mime: "image/png" });
+    mocks.blobPut.mockResolvedValue({ url: newUrl });
+    mocks.isVercelBlobUrl.mockReturnValue(true);
+    mocks.blobDel.mockResolvedValue(undefined);
+    mocks.personUpdate.mockResolvedValue({});
+    mocks.logAction.mockResolvedValue(undefined);
+  });
+
+  function upload(person = DB_PERSON.id) {
+    const body = new FormData();
+    body.append("file", new Blob(["fixture"], { type: "image/png" }), "avatar.png");
+    return new NextRequest("http://localhost/api/account/profile-image", {
+      method: "POST", body, headers: { "X-Profile-Person": person },
+    });
+  }
+
+  it("persists a fresh URL before retiring the old photo", async () => {
+    expect((await POST(upload())).status).toBe(200);
+    expect(mocks.blobPut).toHaveBeenCalledWith(expect.any(String), expect.anything(),
+      expect.objectContaining({ addRandomSuffix: true }));
+    expect(mocks.personUpdate).toHaveBeenCalledWith({
+      where: { id: DB_PERSON.id, imageUrl: DB_PERSON.imageUrl }, data: { imageUrl: newUrl },
+    });
+    expect(mocks.personUpdate).toHaveBeenCalledBefore(mocks.blobDel);
+    expect(mocks.blobDel).toHaveBeenCalledWith(DB_PERSON.imageUrl, expect.anything());
+  });
+
+  it("retains the current photo when storage fails", async () => {
+    mocks.blobPut.mockRejectedValue(new Error("fixture"));
+    expect((await POST(upload())).status).toBe(500);
+    expect(mocks.personUpdate).not.toHaveBeenCalled();
+    expect(mocks.blobDel).not.toHaveBeenCalled();
+  });
+
+  it("only cleans up the replacement on a failed database write", async () => {
+    mocks.personUpdate.mockRejectedValue(new Error("fixture"));
+    expect((await POST(upload())).status).toBe(500);
+    expect(mocks.blobDel).toHaveBeenCalledExactlyOnceWith(newUrl, expect.anything());
+    expect((await DELETE()).status).toBe(500);
+    expect(mocks.blobDel).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a stale club profile before either mutation", async () => {
+    expect((await POST(upload("previous"))).status).toBe(409);
+    expect((await DELETE(upload("previous"))).status).toBe(409);
+    expect(mocks.personUpdate).not.toHaveBeenCalled();
+    expect(mocks.blobPut).not.toHaveBeenCalled();
+    expect(mocks.blobDel).not.toHaveBeenCalled();
   });
 });

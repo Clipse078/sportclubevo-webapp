@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
+import { accountInitials } from "@/lib/people/identity";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { LogOut, UserCircle2 } from "lucide-react";
@@ -15,10 +16,6 @@ type AccountMenuProps = {
   imageUrl?: string | null;
 };
 
-function getInitials(firstName: string, lastName: string): string {
-  return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-}
-
 export default function AccountMenu({
   firstName,
   lastName,
@@ -27,7 +24,7 @@ export default function AccountMenu({
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const initials = getInitials(firstName, lastName);
+  const initials = accountInitials(firstName, lastName);
   const fullName = `${firstName} ${lastName}`.trim();
 
   return (
@@ -44,26 +41,11 @@ export default function AccountMenu({
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--header-bg)]",
           open && "ring-2 ring-[var(--sce-primary)] ring-offset-1 ring-offset-[var(--header-bg)]",
         )}
-        style={
-          imageUrl
-            ? undefined
-            : { background: "var(--sce-account-avatar-fallback, var(--sce-accent))" }
-        }
         aria-label="Konto-Menü"
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
       >
-        {imageUrl ? (
-          <Image
-            src={imageUrl}
-            alt={fullName}
-            width={28}
-            height={28}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          initials
-        )}
+        <AccountAvatar imageUrl={imageUrl} initials={initials} size={28} />
       </button>
 
       <PopoverContent
@@ -73,13 +55,16 @@ export default function AccountMenu({
         role="dialog"
         matchAnchorWidth={false}
         maxHeight={320}
-        className="sce-account-menu min-w-[220px] p-0"
+        className="sce-account-menu w-72 max-w-[calc(100vw-2rem)] p-0"
       >
-        <div className="px-4 py-3">
-          <p className="truncate text-sm font-semibold text-[var(--foreground)]">
-            {fullName}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-[var(--text-2)]">{email}</p>
+        <div className="flex items-center gap-3 px-4 py-3">
+          <AccountAvatar imageUrl={imageUrl} initials={initials} size={40} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-[var(--foreground)]" title={fullName}>
+              {fullName}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-[var(--text-2)]" title={email}>{email}</p>
+          </div>
         </div>
 
         <div className="border-t border-[var(--border)]" />
