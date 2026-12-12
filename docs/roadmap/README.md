@@ -7,6 +7,8 @@
 
 ## Document Index
 
+[Page quality roadmap and current STAGE release](PAGE-QUALITY-ROADMAP.md) · [Personal account](PERSONAL-ACCOUNT.md)
+
 | File | Description |
 |---|---|
 | [FC Allschwil Fussballschule](./FCA-FUSSBALLSCHULE.md) | Pilot specification, intake contract and development log |
