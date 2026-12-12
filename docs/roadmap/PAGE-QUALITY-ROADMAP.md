@@ -34,6 +34,16 @@ Local review used the actual training, match, meeting, navigation icon and activ
 
 Pending signed-in review of the complete shell, actual crests, permitted actions, event detail and return navigation. No deployment or owner acceptance. Next check the personal account against this light theme, then calendar and task continuity.
 
+### Account, calendar handoff, personal inbox and copper icons · 12 December 2026
+
+The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRARY.md) are complementary. Keep Tulip artwork on matching domain concepts, copper vectors on SCE extensions and contextual colours for disabled, destructive and status controls. The catalogue was rebuilt from this branch.
+
+- Account groups the club portrait, photo drop zone and login contacts. Settings retain the existing profile, security and messaging flows. Narrow screens put channel labels beneath each category. Local visual estimate 9.5/10 for the profile.
+- The dashboard calendar link carries the selected tenant-local month and day through Mein Programm. The calendar only accepts days inside its month. Month changes reset stale selections. Phones use the shared indicator grid and selected-day agenda instead of clipped labels. The active source filter has a readable warm background.
+- Personal tasks use the shared icon library, taller filters and wrapping titles. Calendar and inbox component previews are provisional. Review real busy days, completed tasks, deep links and return navigation in a signed-in session before module acceptance.
+- Local fixtures covered profile editing, drag and drop, retry, cancellation, removal and unlinked accounts at five viewport widths. Calendar and task samples rendered at 320, 390 and 1280 px. No real uploads, messages or credential changes. The combined test run passed 213 of 214 with one timeout. The isolated geometry suite then passed 7 of 7. The final targeted rerun passed 23 tests including mobile selection. Focused TypeScript, lint and design governance passed.
+- No deployment or live sign-off. Next verify task detail and return navigation, plus the permission-aware controls in an authenticated app shell.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

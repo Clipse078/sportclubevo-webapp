@@ -36,13 +36,13 @@ export default function PersonalActionsInbox({
     <div className="space-y-4" data-testid="personal-actions-inbox">
       <AufgabenPersonalActionTypeLegend />
       {showSourceFilters ? (
-        <div className="flex justify-end">
+        <div className="flex sm:justify-end">
           <PersonalInboxFilterNav filter={filter} basePath={basePath} />
         </div>
       ) : null}
 
       <section
-        className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+        className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm"
         aria-label="Meine Aufgaben"
         data-testid="personal-inbox-surface"
       >

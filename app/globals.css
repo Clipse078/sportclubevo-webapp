@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./nav-icon-animations.css";
+@import "./icon-paint.css";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension
@@ -3267,4 +3268,49 @@ html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
 
 [data-sce-theme="white"] [data-testid="personal-dashboard-greeting"] h1 {
   font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+[data-sce-account] h2 {
+  font-family: var(--font-display), "Barlow Semi Condensed", Arial, sans-serif;
+  font-style: italic;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+[data-sce-account] [aria-label="Profilfoto"] h2 {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-style: normal;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+@media (max-width: 39.999rem) {
+  [data-sce-account] [data-sce-communication-settings] thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  [data-sce-account] [data-sce-communication-settings] tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-sce-account] [data-sce-communication-settings] th[scope="row"] {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    font-size: 0.875rem;
+  }
+
+  [data-sce-account] [data-channel]::before {
+    display: block;
+    content: attr(data-channel);
+    color: var(--muted);
+    margin-bottom: 0.375rem;
+  }
 }

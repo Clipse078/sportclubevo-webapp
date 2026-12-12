@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, ClipboardCheck, ListChecks } from "lucide-react";
+import { SceIcon } from "@/components/design-system/icons/SceIcon";
 import { cn } from "@/lib/cn";
 import type { PersonalActionListItem } from "@/lib/personal-actions/presentation";
 import PersonalActionParticipationInline from "./PersonalActionParticipationInline";
@@ -14,12 +14,7 @@ type Props = {
 };
 
 export default function PersonalActionRow({ item, compact = false }: Props) {
-  const Icon =
-    item.sourceType === "TASK"
-      ? ListChecks
-      : item.sourceType === "REQUIREMENT"
-        ? ClipboardCheck
-        : CalendarClock;
+  const icon = item.sourceType === "TASK" ? "tasks" : item.sourceType === "REQUIREMENT" ? "document" : "attendance";
   const emphasisClass =
     item.emphasis === "urgent"
       ? "text-[var(--destructive)]"
@@ -31,12 +26,12 @@ export default function PersonalActionRow({ item, compact = false }: Props) {
     <>
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--text-2)]"
+          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--sce-primary)]"
           aria-hidden
         >
-          <Icon className="h-4 w-4" />
+          <SceIcon name={icon} artwork="tulip" size={20} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <p className="text-[0.875rem] font-medium leading-snug text-[var(--foreground)]">
               {item.title}

@@ -74,6 +74,7 @@ export type SceIconRegistryEntry = {
 };
 
 export type SceIconProps = {
+  artwork?: "master" | "tulip";
   name: import("./registry").SceIconRegistryName;
   size?: SceIconSize | number;
   className?: string;

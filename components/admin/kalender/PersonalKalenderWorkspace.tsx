@@ -5,6 +5,7 @@ import { buildPersonalKalenderHref } from "@/lib/personal-agenda/kalender-url";
 import { formatMonthParam, parseMonthParam } from "@/lib/personal-agenda/calendar-range";
 
 type Props = {
+  initialDayKey?: string;
   itemsByDayKey: Record<string, NormalizedCalendarItem[]>;
   timeLabelById: Record<string, string>;
   timeZone: string;
@@ -25,6 +26,7 @@ type PersonalKalenderWorkspaceProps = Props & {
 };
 
 export default function PersonalKalenderWorkspace({
+  initialDayKey,
   itemsByDayKey,
   timeLabelById,
   timeZone,
@@ -61,6 +63,8 @@ export default function PersonalKalenderWorkspace({
 
   return (
     <PersonalKalenderMonthWorkspace
+      key={urlState.month + ":" + (initialDayKey ?? "")}
+      initialDayKey={initialDayKey}
       monthParam={urlState.month}
       timeZone={timeZone}
       itemsByDayKey={itemsByDayKey}

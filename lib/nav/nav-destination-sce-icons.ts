@@ -22,6 +22,7 @@ export const NAV_DESTINATION_SCE_ICON_BY_KEY = {
   workspace: "documents",
   "tenant-documentation": "documents",
   aufgaben: "tasks",
+  "anliegen-meldungen": "attention",
   communication: "communication",
   "communication-overview": "communication",
   "communication-email-sender": "communication",

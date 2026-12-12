@@ -2,6 +2,8 @@
 
 **Status:** Foundation (SCE-ICONS-V2-01) — migration specification only. V1 approved artwork remains authoritative until product-owner handoff batches land.
 
+For current web presentation and the optional Tulip artwork, see the [SCE icon library](../../../../docs/design/SCE-ICON-LIBRARY.md). This contract still governs the underlying masters.
+
 ## Visual language
 
 Everyday SportClubEvo UI icons are:

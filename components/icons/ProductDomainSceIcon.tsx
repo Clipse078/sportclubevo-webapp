@@ -25,7 +25,7 @@ export function ProductDomainSceIcon({
       aria-hidden={title ? undefined : true}
       data-sce-product-domain-icon={name}
     >
-      <SceIcon name={name} size={size} title={title} />
+      <SceIcon artwork="tulip" name={name} size={size} title={title} />
     </span>
   );
 }

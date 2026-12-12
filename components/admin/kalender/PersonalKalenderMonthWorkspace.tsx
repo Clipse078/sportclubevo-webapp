@@ -45,6 +45,7 @@ export type PersonalKalenderFilterLink = {
 };
 
 type Props = {
+  initialDayKey?: string;
   monthParam: string;
   timeZone: string;
   itemsByDayKey: Record<string, NormalizedCalendarItem[]>;
@@ -81,6 +82,7 @@ function buildDayAccessibleLabel(
 }
 
 export default function PersonalKalenderMonthWorkspace({
+  initialDayKey,
   monthParam,
   timeZone,
   itemsByDayKey,
@@ -94,13 +96,14 @@ export default function PersonalKalenderMonthWorkspace({
   const todayKey = matchDayKeyInTimezone(new Date(), timeZone);
   const layoutMode = usePersonalCalendarLayoutMode();
   const mobileCompact = isPersonalCalendarMobileCompactMode(layoutMode);
-  const fmtCfg: TenantFormatConfig = fmtCfgProp ?? {
-    locale: "de-CH",
-    timezone: timeZone,
-  };
+  const fmtCfg = useMemo<TenantFormatConfig>(
+    () => fmtCfgProp ?? { locale: "de-CH", timezone: timeZone },
+    [fmtCfgProp, timeZone],
+  );
 
   const [selectedDayKey, setSelectedDayKey] = useState(() =>
     resolvePersonalCalendarSelectedDayKey({
+      initialDayKey,
       monthParam,
       timeZone,
       todayKey,
@@ -209,9 +212,9 @@ export default function PersonalKalenderMonthWorkspace({
           key={filter.key}
           href={filter.href}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] sm:min-h-0",
+            "inline-flex min-h-11 items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:min-h-9",
             filter.active
-              ? "bg-[var(--primary)] text-white"
+              ? "bg-[var(--sce-sand)] font-semibold text-[var(--sce-ink-on-sand)]"
               : "text-[var(--text-2)] hover:bg-[var(--surface-2)]",
           )}
           aria-current={filter.active ? "true" : undefined}
@@ -228,7 +231,7 @@ export default function PersonalKalenderMonthWorkspace({
       data-testid="personal-kalender-month-workspace"
       data-layout-mode={layoutMode}
       aria-label={t("ariaMonthGrid")}
-      className="space-y-3"
+      className="space-y-3 [--primary:var(--sce-primary)]"
     >
       <SceCalendarEngine
         monthLabel={monthLabel}
@@ -245,7 +248,7 @@ export default function PersonalKalenderMonthWorkspace({
         todayLabel={t("today")}
         selectable
         onSelectDay={handleSelectDay}
-        cellVariant="programme"
+        cellVariant={mobileCompact ? "personal" : "programme"}
         showLegend
         legendEntries={legendEntries}
         toolbar={filterToolbar}

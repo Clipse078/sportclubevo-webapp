@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { Inter, Barlow_Semi_Condensed } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
+import { IconPaint } from "@/components/design-system/icons/IconPaint";
 import "./globals.css";
 
 const inter = Inter({
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
       <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>
+        <IconPaint />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

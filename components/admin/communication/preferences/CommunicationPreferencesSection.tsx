@@ -132,7 +132,7 @@ export default function CommunicationPreferencesSection({ initialPreferences }: 
             <p className="mt-1 text-xs text-[var(--muted)]">{section.description}</p>
 
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-xs sm:text-sm">
+              <table className="min-w-full text-xs sm:text-sm" data-sce-communication-settings>
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-[var(--muted)]">
                     <th className="py-2 pr-1 sm:pr-4 font-medium">Kategorie</th>
@@ -144,14 +144,14 @@ export default function CommunicationPreferencesSection({ initialPreferences }: 
                 <tbody>
                   {section.categories.map((category) => (
                     <tr key={category} className="border-b border-[var(--border)]">
-                      <td className="py-3 pr-1 sm:pr-4 align-top text-[var(--foreground)]">
+                      <th scope="row" className="py-3 pr-1 sm:pr-4 text-left font-medium align-top text-[var(--foreground)]">
                         {CATEGORY_LABELS[category] ?? category}
-                      </td>
+                      </th>
                       {(["IN_APP", "PUSH", "EMAIL"] as const).map((channel) => {
                         const pref = findPref(category, channel);
                         if (!pref) {
                           return (
-                            <td key={channel} className="py-3 px-1 sm:px-4 text-[var(--muted)]">
+                            <td key={channel} data-channel={CHANNEL_LABELS[channel]} className="py-3 px-1 sm:px-4 text-[var(--muted)]">
                               —
                             </td>
                           );
@@ -162,7 +162,7 @@ export default function CommunicationPreferencesSection({ initialPreferences }: 
                           pref.effectiveState === "ENABLED" ||
                           (pref.effectiveState === "DEFAULT" && pref.userConfigurable);
                         return (
-                          <td key={channel} className="py-3 px-1 sm:px-4 align-top">
+                          <td key={channel} data-channel={CHANNEL_LABELS[channel]} className="py-3 px-1 sm:px-4 align-top">
                             {required ? (
                               <span
                                 className="text-xs text-[var(--muted)]"

@@ -74,7 +74,7 @@ describe("SCE-ICONS-V2-03 V1 geometry restoration", () => {
     );
   });
 
-  it("keeps 87/90 SVG masters byte-identical to the pre-03R1 artwork baseline", () => {
+  it("keeps 87/90 SVG masters identical to the pre-03R1 artwork baseline after checkout line-ending normalization", () => {
     const changed: string[] = [];
     for (const name of SCE_APPROVED_MASTER_ICON_NAMES) {
       if (name === "settings" || name === "club" || name === "match" || name === "mobile-app") continue;
@@ -84,7 +84,7 @@ describe("SCE-ICONS-V2-03 V1 geometry restoration", () => {
         { encoding: "utf8", cwd: process.cwd() },
       );
       const current = readFileSync(join(process.cwd(), SCE_APPROVED_MASTER_ASSETS[name]), "utf8");
-      if (baseline !== current) {
+      if (baseline.replaceAll("\r\n", "\n") !== current.replaceAll("\r\n", "\n")) {
         changed.push(name);
       }
     }

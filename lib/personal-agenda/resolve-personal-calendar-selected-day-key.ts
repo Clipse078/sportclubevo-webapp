@@ -7,6 +7,7 @@ import type { NormalizedCalendarItem } from "./normalized-calendar-item-types";
  * - Other months: first in-month day with items, else first in-month day
  */
 export function resolvePersonalCalendarSelectedDayKey(args: {
+  initialDayKey?: string;
   monthParam: string;
   timeZone: string;
   todayKey: string;
@@ -17,6 +18,10 @@ export function resolvePersonalCalendarSelectedDayKey(args: {
   if (inMonthCells.length === 0) {
     return args.todayKey;
   }
+
+  // Only honor a dashboard selection inside the requested calendar month.
+  const requested = inMonthCells.find(cell => cell.dayKey === args.initialDayKey);
+  if (requested) return requested.dayKey;
 
   const viewingToday = inMonthCells.some((cell) => cell.dayKey === args.todayKey);
   if (viewingToday) {

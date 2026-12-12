@@ -39,11 +39,12 @@ export function buildMeinProgrammHref(
 
 /** Legacy personal-programme calendar URL → canonical Mein Programm Kalender. */
 /** Dashboard / deep links — canonical personal calendar on Mein Programm. */
-export function buildMeinProgrammKalenderOpenHref(month?: string | null): string {
+export function buildMeinProgrammKalenderOpenHref(month?: string | null, day?: string): string {
   const params = new URLSearchParams();
   params.set("ansicht", "kalender");
   const trimmed = month?.trim();
   if (trimmed) params.set("monat", trimmed);
+  if (day) params.set("tag", day);
   return `${MEIN_PROGRAMM_BASE_PATH}?${params.toString()}`;
 }
 

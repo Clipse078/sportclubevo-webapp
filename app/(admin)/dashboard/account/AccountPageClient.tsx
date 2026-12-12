@@ -217,13 +217,13 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="min-h-11 !pr-10"
+                className="min-h-11 !pr-12"
                 placeholder="Aktuelles Passwort"
               />
               <button
                 type="button"
                 onClick={() => setShowCurrent((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--foreground)]"
                 aria-label={showCurrent ? "Passwort verbergen" : "Passwort anzeigen"}
               >
                 {showCurrent ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -249,13 +249,13 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
                 minLength={12}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="min-h-11 !pr-10"
+                className="min-h-11 !pr-12"
                 placeholder="Neues Passwort"
               />
               <button
                 type="button"
                 onClick={() => setShowNew((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--foreground)]"
                 aria-label={showNew ? "Passwort verbergen" : "Passwort anzeigen"}
               >
                 {showNew ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -280,13 +280,13 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
                 minLength={12}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="min-h-11 !pr-10"
+                className="min-h-11 !pr-12"
                 placeholder="Neues Passwort wiederholen"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                className="absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--foreground)]"
                 aria-label={showConfirm ? "Passwort verbergen" : "Passwort anzeigen"}
               >
                 {showConfirm ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -391,11 +391,11 @@ export default function AccountPageClient({
   ];
 
   return (
-    <div className="mx-auto grid w-full grid-cols-1 max-w-4xl items-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
-      <nav aria-label="Kontoeinstellungen" className="grid min-w-0 grid-cols-3 gap-1 lg:grid-cols-1">
+    <div data-sce-account className="mx-auto grid w-full grid-cols-1 max-w-4xl items-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
+      <nav aria-label="Kontoeinstellungen" className="grid min-w-0 grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm lg:grid-cols-1 lg:p-2">
         {areas.map(({ label, Icon }) => (
           <button key={label} type="button" aria-pressed={area === label} onClick={() => { if (area !== label) { setEmailOpen(false); setPasswordOpen(false); setArea(label); } }}
-            className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-medium sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ${area === label ? "bg-[var(--sce-surface-standard)] shadow-sm ring-1 ring-[var(--border)]" : "text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
+            className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-medium sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ${area === label ? "bg-[var(--sce-sand)] text-[var(--sce-ink-on-sand)] font-semibold" : "text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
             <Icon size={17} aria-hidden />{label}
           </button>
         ))}
@@ -412,18 +412,18 @@ export default function AccountPageClient({
                 <p className="text-sm text-[var(--muted)]">Für Profilfoto und Telefonnummer benötigst du ein verknüpftes Vereinsprofil.</p>
               </div>
             )}
-          </Card>
-          <Card title="Anmeldung">
-            <div className="flex min-w-0 items-center gap-3">
-              <Mail size={18} aria-hidden className="shrink-0" />
-              <div className="min-w-0">
-                <p className="text-xs text-[var(--muted)]">Login-E-Mail</p>
-                <p className="text-sm font-medium [overflow-wrap:anywhere]">{user.email}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <Mail size={18} aria-hidden className="shrink-0 text-[var(--sce-primary)]" />
+                <div className="min-w-0">
+                  <p className="text-xs text-[var(--muted)]">Login-E-Mail</p>
+                  <p className="text-sm font-medium [overflow-wrap:anywhere]">{user.email}</p>
+                </div>
               </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button type="button" variant="secondary" onClick={() => { setEmailOpen(true); setArea("Sicherheit"); }}>E-Mail ändern</Button>
-              <Button type="button" variant="secondary" onClick={() => { setPasswordOpen(true); setArea("Sicherheit"); }}>Passwort ändern</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" onClick={() => { setEmailOpen(true); setArea("Sicherheit"); }}>E-Mail ändern</Button>
+                <Button type="button" variant="secondary" onClick={() => { setPasswordOpen(true); setArea("Sicherheit"); }}>Passwort ändern</Button>
+              </div>
             </div>
           </Card>
           <Card title="Persönliche Daten">

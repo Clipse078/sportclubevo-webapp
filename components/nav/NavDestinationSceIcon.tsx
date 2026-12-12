@@ -30,7 +30,7 @@ export function NavDestinationSceIcon({
         aria-hidden
         data-sce-nav-destination-icon={sceName}
       >
-        <SceIcon name={sceName} size={size} />
+        <SceIcon artwork="tulip" name={sceName} size={size} />
       </span>
     );
   }

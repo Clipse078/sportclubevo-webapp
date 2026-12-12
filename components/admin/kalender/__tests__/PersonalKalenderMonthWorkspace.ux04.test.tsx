@@ -197,8 +197,13 @@ describe("SCE-CALENDAR-UX-04 — mobile compact month + agenda", () => {
     expect(screen.getByTestId("sce-calendar-engine")).toBeTruthy();
     expect(screen.getByTestId("personal-kalender-month-grid")).toBeTruthy();
     expect(screen.getByTestId("personal-kalender-mobile-day-agenda")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("programme-calendar-day-2026-09-23"));
-    expect(screen.getByRole("link", { name: /Training/ })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("personal-calendar-day-2026-09-22"));
+    expect(screen.getByTestId("personal-kalender-mobile-empty-day")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("personal-calendar-day-2026-09-23"));
+    const agenda = screen.getByTestId("personal-kalender-mobile-day-agenda");
+    expect(within(agenda).getByRole("link", { name: /Training/ })).toHaveAttribute(
+      "href", "/dashboard/training/sessions/1/edit",
+    );
   });
 
   it("shows compact empty state for selected day without items", async () => {

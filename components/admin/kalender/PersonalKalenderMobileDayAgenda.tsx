@@ -30,7 +30,7 @@ export default function PersonalKalenderMobileDayAgenda({
     <section
       data-testid="personal-kalender-mobile-day-agenda"
       aria-label={t("mobileSelectedDayAgendaAria")}
-      className="border-t border-[color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-3 py-3"
+      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3"
     >
       <h3 className="mb-2 text-sm font-semibold text-[var(--foreground)]">{heading}</h3>
       {sorted.length === 0 ? (

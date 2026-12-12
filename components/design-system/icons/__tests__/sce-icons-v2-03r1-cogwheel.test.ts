@@ -13,8 +13,10 @@ import { SCE_V2_V1_GEOMETRY_OPTICAL_EXCEPTIONS } from "@/lib/icons/v1-master-geo
 export const SCE_SETTINGS_VISUAL_CONCEPT = "classic_cogwheel" as const;
 
 describe("SCE-ICONS-V2-03R1 administration cogwheel", () => {
-  it("documents the single approved V1 geometry optical exception", () => {
+  it("documents the approved V1 geometry optical exceptions", () => {
     expect(SCE_V2_V1_GEOMETRY_OPTICAL_EXCEPTIONS).toEqual({
+      club: "PRODUCT_OWNER_APPROVED_V2_OPTICAL_EXCEPTION",
+      match: "PRODUCT_OWNER_APPROVED_V2_OPTICAL_EXCEPTION",
       settings: "PRODUCT_OWNER_APPROVED_V2_OPTICAL_EXCEPTION",
     });
   });

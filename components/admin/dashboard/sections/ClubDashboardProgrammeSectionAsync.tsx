@@ -3,7 +3,6 @@ import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import { personalProgrammeDayKey } from "@/lib/personal-agenda/programme-day-key";
 import { DEFAULT_PERSONAL_PROGRAMME_FORWARD_DAYS } from "@/lib/personal-agenda/programme-range";
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
-import { buildMeinProgrammKalenderOpenHref } from "@/lib/personal-agenda/mein-programm-url";
 import { formatTime } from "@/lib/tenant-runtime/formatters";
 import { loadPersonalDashboardProgrammeSectionOutcome } from "@/lib/dashboard/personal-dashboard-section-status";
 import { PersonalDashboardSectionRetry } from "../PersonalDashboardSectionRetry";
@@ -16,7 +15,6 @@ export default async function ClubDashboardProgrammeSectionAsync(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const tProgramme = await getTranslations("PersonalDashboard.programme");
-  const tCalendar = await getTranslations("PersonalDashboard.calendar");
   const tSection = await getTranslations("PersonalDashboard.sectionStatus");
 
   const outcome = await loadPersonalDashboardProgrammeSectionOutcome(
@@ -73,26 +71,14 @@ export default async function ClubDashboardProgrammeSectionAsync(
     };
   });
 
-  const calendarOpenHref = buildMeinProgrammKalenderOpenHref(programme.monthParam);
-  const programmeLinkLabel = tCalendar("openCalendar");
-
   return (
-    <SceWorkspaceSectionShell
-      title={tProgramme("myDay")}
-      href={calendarOpenHref}
-      linkLabel={programmeLinkLabel}
-      linkTestId="personal-programme-open-calendar"
-      testId="personal-dashboard-programme-section"
-    >
-      <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
-        <PersonalDayAgenda
-          key={today}
-          days={days}
-          groups={programme.groups}
-          fmtCfg={props.fmtCfg}
-          timeLabelById={timeLabelById}
-        />
-      </div>
-    </SceWorkspaceSectionShell>
+    <PersonalDayAgenda
+      key={today}
+      days={days}
+      groups={programme.groups}
+      fmtCfg={props.fmtCfg}
+      timeLabelById={timeLabelById}
+      calendarMonth={programme.monthParam}
+    />
   );
 }

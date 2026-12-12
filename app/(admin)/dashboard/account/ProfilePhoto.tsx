@@ -118,7 +118,7 @@ export function ProfilePhoto({ initialUrl, initials, name, club, personId }: {
         e.preventDefault();
         setDragging(false);
         void choose(e.dataTransfer.files);
-      }} aria-label="Profilfoto" className="space-y-4">
+      }} aria-label="Profilfoto" className="grid min-w-0 items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] [&>*:nth-child(n+4)]:col-span-full">
       <div className="flex min-w-0 items-center gap-4">
         <button type="button" aria-label="Profilfoto auswählen" disabled={!!busy}
           className="relative shrink-0 rounded-full focus-visible:outline-offset-4"
@@ -140,11 +140,11 @@ export function ProfilePhoto({ initialUrl, initials, name, club, personId }: {
         }} />
       <div>
         <button type="button" ref={trigger} disabled={!!busy} onClick={() => input.current?.click()}
-          className={`flex min-h-24 w-full flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed p-4 text-sm transition-colors hover:bg-[var(--surface-2)] ${dragging ? "border-[var(--sce-color-accent-primary)] bg-[var(--surface-2)]" : "border-[var(--border-strong)]"}`}>
-          <Upload size={20} aria-hidden />
+          className={`flex min-h-20 w-full flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed bg-[var(--surface-2)] px-2 py-3 text-sm transition-colors hover:border-[var(--sce-primary)] ${dragging ? "border-[var(--sce-color-accent-primary)] ring-2 ring-[var(--sce-primary)]" : "border-[var(--border-strong)]"}`}>
+          <Upload className="text-[var(--sce-primary)]" size={20} aria-hidden />
           <span className="min-w-0">
             <strong className="font-semibold">{dragging ? "Foto hier ablegen" : "Foto auswählen"}</strong>
-            {!dragging && <span className="hidden sm:inline"> oder hierher ziehen</span>}
+            {!dragging && <span className="hidden md:inline"> oder hierher ziehen</span>}
             <span className="mt-1 block text-xs text-[var(--muted)]">JPG, PNG oder WebP · max. 4 MB</span>
           </span>
         </button>

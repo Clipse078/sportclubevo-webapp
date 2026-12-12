@@ -1,5 +1,6 @@
 "use client";
 
+import { CopperGlyph, copperPaths } from "./CopperGlyph";
 import type { SceIconProps } from "./SceIcon.types";
 import { SCE_ICON_REGISTRY, type SceIconRegistryName } from "./registry";
 
@@ -10,6 +11,7 @@ import { SCE_ICON_REGISTRY, type SceIconRegistryName } from "./registry";
  */
 export function SceIcon({
   name,
+  artwork = "master",
   size = 24,
   className,
   title,
@@ -21,6 +23,17 @@ export function SceIcon({
         data-sce-icon-missing={name}
         className={className}
         aria-hidden="true"
+      />
+    );
+  }
+
+  if (artwork === "tulip" && Object.hasOwn(copperPaths, name)) {
+    return (
+      <CopperGlyph
+        name={name as keyof typeof copperPaths}
+        size={size}
+        title={title}
+        className={className}
       />
     );
   }

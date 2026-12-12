@@ -139,6 +139,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
 
     calendarSection = (
       <PersonalKalenderWorkspace
+        initialDayKey={typeof params.tag === "string" ? params.tag : undefined}
         itemsByDayKey={itemsByDayKey}
         timeLabelById={calendarTimeLabels}
         timeZone={timeZone}

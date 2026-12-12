@@ -33,7 +33,7 @@ export default function PersonalInboxFilterNav({ filter, basePath = "/dashboard/
       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted)]">
         Inbox filtern
       </span>
-      <p className="max-w-md text-right text-[0.6875rem] text-[var(--text-2)] sm:text-right">
+      <p className="max-w-md text-left text-[0.6875rem] text-[var(--text-2)] sm:text-right">
         «Alle» zeigt Aufgaben, Teilnahmen und Anforderungen in einem Posteingang.
       </p>
       <div
@@ -51,11 +51,11 @@ export default function PersonalInboxFilterNav({ filter, basePath = "/dashboard/
               role="radio"
               aria-checked={active}
               className={cn(
-                "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                "inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                 SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
                 active
                   ? "border-[color-mix(in_srgb,var(--sce-accent)_45%,var(--border-strong))] bg-[color-mix(in_srgb,var(--sce-accent)_14%,var(--surface))] text-[var(--foreground)]"
-                  : "border-[var(--border)] bg-[var(--surface)]/60 text-[var(--muted)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
               )}
             >
               {FILTER_LABELS[key]}
