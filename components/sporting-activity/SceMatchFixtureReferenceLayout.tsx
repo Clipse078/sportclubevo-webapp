@@ -56,7 +56,7 @@ function ReferenceFixtureSide({
 }) {
   const nameClass = cn(
     sceTeamNameClassName({ density: "STANDARD", lineClamp: 2, truncate: false }),
-    "min-w-0 break-words leading-snug",
+    "min-w-0 break-words leading-snug max-sm:w-full max-sm:text-center",
     SCE_ACTIVITY_PRIMARY_IDENTITY_FOREGROUND_CLASS,
   );
 
@@ -90,7 +90,8 @@ function ReferenceFixtureSide({
       data-sce-match-side={side}
       data-sce-match-region={`${side}-identity`}
       className={cn(
-        "min-w-0",
+        "min-w-0 max-sm:gap-1",
+        side === "home" ? "max-sm:flex-col-reverse" : "max-sm:flex-col",
         side === "home"
           ? SCE_ACTIVITY_REFERENCE_LAYOUT.programmeFixtureSideHomeClass
           : SCE_ACTIVITY_REFERENCE_LAYOUT.programmeFixtureSideAwayClass,
@@ -150,7 +151,7 @@ export function SceMatchFixtureReferenceLayout({
 
   const fixtureBand = (
     <div
-      className={SCE_ACTIVITY_REFERENCE_LAYOUT.fixtureGridClass}
+      className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.fixtureGridClass, "max-sm:grid-cols-2 max-sm:items-start max-sm:gap-y-2")}
       data-testid="sce-match-fixture"
       data-sce-match-region="fixture"
       data-sce-match-programme-fixture={showDateTile ? "reference-split" : "planner-liste"}
@@ -158,7 +159,7 @@ export function SceMatchFixtureReferenceLayout({
     >
       <ReferenceFixtureSide side="home" identity={model.fixture.home} showCrests={showCrests} />
       <div
-        className="flex min-w-[3.25rem] items-center justify-center px-0.5 sm:min-w-[3.5rem]"
+        className="flex min-w-[3.25rem] items-center justify-center px-0.5 max-sm:col-span-2 max-sm:row-start-1 sm:min-w-[3.5rem]"
         data-sce-match-center
         data-sce-match-region="center"
       >

@@ -1,6 +1,6 @@
 "use client";
 
-import AdminAvatar from "@/components/admin/shared/AdminAvatar";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Minus, Plus } from "lucide-react";
 import MatchAvailabilityStatusBadge, {
   MatchAvailabilityConflictBadge,
@@ -57,12 +57,12 @@ export default function MatchSquadPlayerRow({
       data-layout={MATCH_SQUAD_PLAYER_ROW_LAYOUT}
     >
       <div className={MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS} data-column="player">
-        <div className="shrink-0 scale-[0.78] origin-left">
-          <AdminAvatar name={player.displayName} imageSrc={player.imageUrl} size="sm" />
+        <div className="shrink-0">
+          <PersonAvatar name={player.displayName} imageUrl={player.imageUrl} size={36} />
         </div>
         <div className="min-w-0 flex-1">
           <p
-            className="text-sm font-medium leading-snug text-[var(--foreground)] sm:text-[15px]"
+            className="[overflow-wrap:anywhere] text-sm font-semibold leading-snug text-[var(--foreground)] sm:text-[15px]"
             title={player.displayName}
             data-testid={`match-squad-player-name-${player.personId}`}
           >

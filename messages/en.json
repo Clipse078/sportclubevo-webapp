@@ -262,6 +262,10 @@
       "participantsTrainers": "Coaches",
       "participantsPlayers": "Players",
       "participantsTrainerRole": "Coach",
+      "participantsSearch": "Search players",
+      "participantsClear": "Clear",
+      "participantsMatches": "{count} of {total} players",
+      "participantsShowLess": "Show fewer",
       "participantsShowAll": "Show all ({count} players)",
       "participationStatus": {
         "OPEN": "Open",

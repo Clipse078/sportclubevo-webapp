@@ -39,6 +39,15 @@ function createMatch(
     id: "match-away-1",
     tenantId: "tenant-1",
     teamId: "team-1",
+    teamSeasonId: null,
+    kickoffKnown: true,
+    reviewStage: "DRAFT",
+    publishedAt: null,
+    participationResponseDueAt: null,
+    participationReminder1At: null,
+    participationReminder2At: null,
+    participationReminder1PresetKey: null,
+    participationReminder2PresetKey: null,
     seasonId: "season-2026-2027",
     type: "MATCH",
     title: "FC Allschwil E1 – FC Basel E1",
@@ -85,6 +94,8 @@ function createMatch(
       infoboardVisible: false,
       homepageVisible: false,
       wochenplanVisible: false,
+      trainingsplanVisible: false,
+      teamPageVisible: false,
     },
     ...overrides,
   };
@@ -185,6 +196,8 @@ describe("SCE-UI-ROLLOUT-01D — Spiele management canonical match card", () => 
           infoboardVisible: true,
           homepageVisible: false,
           wochenplanVisible: false,
+          trainingsplanVisible: false,
+          teamPageVisible: false,
         },
       }),
     );
@@ -222,6 +235,8 @@ describe("SCE-UI-ROLLOUT-01D — Spiele management canonical match card", () => 
           infoboardVisible: true,
           homepageVisible: false,
           wochenplanVisible: false,
+          trainingsplanVisible: false,
+          teamPageVisible: false,
         },
       }),
     );
@@ -271,4 +286,17 @@ describe("SCE-UI-ROLLOUT-01D — Spiele management canonical match card", () => 
     expect(rowSource).toContain("SceMatchCard");
     expect(rowSource).not.toContain("SpieleManagementMatchIdentity");
   });
+});
+
+it("keeps the visiting tenant and the home opponent crests distinct", () => {
+  const match = createMatch({
+    home: side({ isOwnTeam: false, canonicalTeamId: null, externalLogoUrl: "/opponent.png", displayName: "Gastgeber U14" }),
+    away: side({ isOwnTeam: true, displayName: "FC Allschwil U14" }),
+  });
+  const { container } = render(
+    <SpieleManagementMatchRow match={match} assessment={assessMatchOperationalState(match)}
+      locale="de-CH" timezone="Europe/Zurich" tenantLogoUrl="/tenant.png" tenantClubName="FC Allschwil" canManage={false} />,
+  );
+  expect(container.querySelector('img[src="/opponent.png"]')).toBeTruthy();
+  expect(container.querySelector('img[src="/tenant.png"]')).toBeTruthy();
 });

@@ -29,7 +29,7 @@ import {
 } from "@/lib/tournaments/workspace-view-model";
 import TournamentCenterWorkspace from "@/components/admin/tournamentcenter/TournamentCenterWorkspace";
 import TurniereManagementHeaderMenu from "@/components/admin/tournamentcenter/TurniereManagementHeaderMenu";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import { buildTurniereManagementWochenplanerHref } from "@/lib/tournaments/management-view";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
 import { buildSceActivityCreateMenuProps } from "@/lib/sce/activity-create/build-activity-create-menu-props.server";
@@ -162,7 +162,7 @@ export default async function TournamentCenterPage({ searchParams }: TournamentC
         publicOnly={publicOnly}
         listView={listView}
         teamOptions={teamOptions}
-        tenantLogoUrl={tenantContext.logoUrl}
+        tenantLogoUrl={tenantClubCrestUrl}
         tenantClubName={tenantContext.name}
         timezone={timezone}
         locale={locale}

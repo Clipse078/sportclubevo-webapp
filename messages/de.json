@@ -685,6 +685,10 @@
       "participantsTrainers": "Trainer",
       "participantsPlayers": "Spieler",
       "participantsTrainerRole": "Trainer",
+      "participantsSearch": "Spieler suchen",
+      "participantsClear": "Zurücksetzen",
+      "participantsMatches": "{count} von {total} Spielern",
+      "participantsShowLess": "Weniger anzeigen",
       "participantsShowAll": "Alle anzeigen ({count} Spieler)",
       "participationStatus": {
         "OPEN": "Offen",

@@ -160,3 +160,9 @@ describe("TrainingSeriesManagementRow", () => {
     );
   });
 });
+
+it("renders the club crest supplied to the management model", () => {
+  const row = { ...BASE_ROW, sceTrainingPresentation: resolveSceTrainingPresentationFromManagementRow(BASE_ROW, "FC Allschwil", "/tenant.png") };
+  const { container } = render(<TrainingSeriesManagementRow row={row} wochenplanerHref="/planner" canManage={false} canDelete={false} />);
+  expect(container.querySelector('img[src="/tenant.png"]')).toBeTruthy();
+});

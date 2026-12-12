@@ -248,6 +248,10 @@
       "participantsTrainers": "Entraîneurs",
       "participantsPlayers": "Joueurs",
       "participantsTrainerRole": "Entraîneur",
+      "participantsSearch": "Rechercher un joueur",
+      "participantsClear": "Effacer",
+      "participantsMatches": "{count} sur {total} joueurs",
+      "participantsShowLess": "Afficher moins",
       "participantsShowAll": "Tout afficher ({count} joueurs)",
       "participationStatus": {
         "OPEN": "Ouvert",

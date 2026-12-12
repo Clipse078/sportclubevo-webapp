@@ -135,7 +135,7 @@ describe("TurniereManagementRow — SCE-UI-ROLLOUT-01F-R2 list-row composition",
     );
     expect(layout).toContain("md:max-xl:row-start-2");
     expect(layout).not.toContain("md:col-start-2 md:row-start-2");
-    expect(layout).toContain('TURNIERE_ROW_CONTEXT_CELL =\n  "min-w-0 md:max-xl:col-span-2');
+    expect(layout.replaceAll('\r', '')).toContain('TURNIERE_ROW_CONTEXT_CELL =\n  "min-w-0 md:max-xl:col-span-2');
     expect(layout).toContain("xl:col-start-3 xl:row-start-1 xl:self-start");
     expect(layout).toContain("xl:col-start-2 xl:row-start-1 xl:col-span-1");
     expect(layout).toContain("xl:col-start-1 xl:row-start-1 xl:row-span-1");

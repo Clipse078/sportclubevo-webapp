@@ -1,3 +1,4 @@
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { buildTournamentOrganiserClubIdentity } from "@/lib/sporting-activity-design";
 import type { TournamentDto } from "@/lib/tournaments/types";
 import { getTournamentParticipatingTeams } from "@/lib/tournaments/team-participation";
@@ -9,6 +10,7 @@ import type { SceTournamentPresentationModel } from "../types";
 export type ResolveSceTournamentPresentationInput = {
   tournament: TournamentDto;
   tenantClubName?: string | null;
+  tenantLogoUrl?: string | null;
 };
 
 export function resolveSceTournamentPresentation(
@@ -30,6 +32,9 @@ export function resolveSceTournamentPresentation(
     typeLabel: legacy.identity.typeLabel,
     tournamentTitle: legacy.identity.title,
     organiser,
+    participatingClub: ownTeams.length && input.tenantClubName && input.tenantLogoUrl
+      ? buildClubIdentity({ displayName: input.tenantClubName, logoUrl: input.tenantLogoUrl })
+      : undefined,
     hauptteam: legacy.team?.name ? { name: legacy.team.name } : undefined,
     ownTeams: ownTeams.length > 0 ? ownTeams : undefined,
     schedule: { ...legacy.schedule },

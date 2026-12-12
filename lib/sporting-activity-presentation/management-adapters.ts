@@ -7,6 +7,7 @@ export { buildTrainingManagementActivityPresentation } from "./management-traini
 export function attachTrainingManagementActivityPresentations(
   rows: readonly TrainingSeriesManagementRow[],
   tenantName: string,
+  tenantLogoUrl?: string | null,
 ): TrainingSeriesManagementRow[] {
   return rows.map((row) => ({
     ...row,
@@ -18,6 +19,6 @@ export function attachTrainingManagementActivityPresentations(
       },
       tenantName,
     ),
-    sceTrainingPresentation: resolveSceTrainingPresentationFromManagementRow(row, tenantName),
+    sceTrainingPresentation: resolveSceTrainingPresentationFromManagementRow(row, tenantName, tenantLogoUrl),
   }));
 }

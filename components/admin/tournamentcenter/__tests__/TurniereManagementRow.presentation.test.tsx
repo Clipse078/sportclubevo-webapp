@@ -31,6 +31,7 @@ function baseTournament(overrides: Partial<TournamentDto> = {}): TournamentDto {
     participants: [
       {
         id: "p-1",
+        kind: "TEAM",
         dressingRoomAllocations: [],
         team: {
           id: "team-1",
@@ -48,7 +49,7 @@ function baseTournament(overrides: Partial<TournamentDto> = {}): TournamentDto {
 
 describe("TurniereManagementRow — SCE-UI-ROLLOUT-01F canonical card", () => {
   it("AWAY — organiser visible separately from venue on SceTournamentCard", () => {
-    const tournament = baseTournament();
+    const tournament = baseTournament({ organizerLogoUrl: "/host.png" });
     const assessment = assessTournamentOperationalState(tournament);
 
     render(
@@ -58,12 +59,15 @@ describe("TurniereManagementRow — SCE-UI-ROLLOUT-01F canonical card", () => {
         locale="de-CH"
         timezone="Europe/Zurich"
         tenantClubName="FC Allschwil"
+        tenantLogoUrl="/guest.png"
         canManage={false}
       />,
     );
 
     const card = screen.getByTestId("turniere-sce-card-tournament-1");
     const context = screen.getByTestId("turniere-row-context-zone");
+    expect(card.querySelector('img[src="/host.png"]')).toBeTruthy();
+    expect(card.querySelector('img[src="/guest.png"]')).toBeTruthy();
     expect(card).toHaveTextContent("PlayMore Turnier");
     expect(card).toHaveTextContent("FC Arisdorf");
     expect(context).toHaveTextContent("Gemeindesportplatz");
@@ -115,7 +119,8 @@ describe("TurniereManagementRow — SCE-UI-ROLLOUT-01F canonical card", () => {
 
     const card = screen.getByTestId("turniere-sce-card-tournament-1");
     const context = screen.getByTestId("turniere-row-context-zone");
-    expect(card).not.toHaveTextContent("FC Allschwil Junioren F2");
+    expect(card.querySelector('[data-sce-tournament-region="organiser"]')).toBeNull();
+    expect(screen.getByTestId("sce-tournament-hauptteam")).toHaveTextContent("FC Allschwil Junioren F2");
     expect(context).toHaveTextContent("Gemeindesportplatz");
   });
 });

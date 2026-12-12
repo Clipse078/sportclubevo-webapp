@@ -38,6 +38,7 @@ type Props = {
   locale: string;
   timezone: string;
   tenantClubName?: string | null;
+  tenantLogoUrl?: string | null;
   canManage: boolean;
   compact?: boolean;
   variant?: "upcoming" | "past";
@@ -150,6 +151,7 @@ export default function TurniereManagementRow({
   locale,
   timezone,
   tenantClubName = null,
+  tenantLogoUrl,
   canManage,
   compact = false,
   variant = "upcoming",
@@ -160,6 +162,7 @@ export default function TurniereManagementRow({
   const sceTournamentPresentation = resolveSceTournamentPresentation({
     tournament,
     tenantClubName,
+    tenantLogoUrl,
   });
   const presentationWithStatus = status.label
     ? {
@@ -187,7 +190,7 @@ export default function TurniereManagementRow({
       data-testid={rowTestId}
       data-sce-tournament-list-row
       className={cn(
-        "group relative grid cursor-pointer gap-3 border-b border-[var(--border)]/60 px-4 py-3 transition last:border-b-0",
+        "group relative grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] cursor-pointer gap-3 border-b border-[var(--border)]/60 px-4 py-3 transition last:border-b-0",
         "hover:bg-[var(--surface-2)]/40 has-[a:focus-visible]:bg-[var(--surface-2)]/40",
         TURNIERE_ROW_INTERMEDIATE_GRID,
         TURNIERE_ROW_DESKTOP_GRID,
@@ -226,7 +229,7 @@ export default function TurniereManagementRow({
         />
       </div>
 
-      <div className={cn("pointer-events-none", TURNIERE_ROW_CONTEXT_CELL)}>
+      <div className={cn("pointer-events-none max-md:col-span-3", TURNIERE_ROW_CONTEXT_CELL)}>
         <TurniereRowContextZone
           model={presentationWithStatus}
           locale={locale}
@@ -237,7 +240,7 @@ export default function TurniereManagementRow({
         />
       </div>
 
-      <div className={cn("relative z-[1] pointer-events-auto", TURNIERE_ROW_ACTION_CELL)}>
+      <div className={cn("relative z-[1] pointer-events-auto max-md:col-start-3 max-md:row-start-1", TURNIERE_ROW_ACTION_CELL)}>
         <TurniereRowContextMenu
           tournamentId={tournament.id}
           editHref={editHref}

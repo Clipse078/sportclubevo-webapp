@@ -1,4 +1,5 @@
 "use client";
+import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
@@ -24,7 +25,7 @@ type Props = {
 };
 
 const GRID =
-  "group relative grid min-h-[56px] grid-cols-1 gap-2 border-b border-[var(--border)]/70 px-4 py-3.5 transition-[background-color] duration-150 last:border-b-0 md:grid-cols-[minmax(0,1.85fr)_minmax(7.5rem,0.9fr)_minmax(7.75rem,0.85fr)_minmax(0,1.15fr)_minmax(5.75rem,0.75fr)_3rem] md:items-center md:gap-x-4";
+  "group relative grid min-h-[56px] grid-cols-[minmax(0,1fr)_auto] gap-2 border-b border-[var(--border)]/70 px-4 py-3.5 transition-[background-color] duration-150 last:border-b-0 md:grid-cols-[minmax(0,1.85fr)_minmax(7.5rem,0.9fr)_minmax(7.75rem,0.85fr)_minmax(0,1.15fr)_minmax(5.75rem,0.75fr)_3rem] md:items-center md:gap-x-4";
 
 export default function TrainingSeriesManagementRow({
   row,
@@ -41,6 +42,9 @@ export default function TrainingSeriesManagementRow({
 
   const identityBlock = (
     <div className="flex min-w-0 items-start gap-3">
+      {row.sceTrainingPresentation?.tenantClub && (
+        <ClubCrest identity={row.sceTrainingPresentation.tenantClub} density="board" />
+      )}
       {row.sceTrainingPresentation ? (
         <SceTrainingCard
           model={row.sceTrainingPresentation}
@@ -134,6 +138,7 @@ export default function TrainingSeriesManagementRow({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
             status.badgeClassName,
+            "text-[var(--foreground)]",
           )}
         >
           <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", status.dotClassName)} aria-hidden="true" />
@@ -141,7 +146,7 @@ export default function TrainingSeriesManagementRow({
         </span>
       </div>
 
-      <div className="relative z-[1] flex items-center justify-end md:col-span-1">
+      <div className="relative z-[1] flex items-center justify-end max-md:col-start-2 max-md:row-start-1 md:col-span-1">
         <TrainingSeriesRowContextMenu
           teamSeasonId={row.teamSeasonId}
           teamLabel={row.teamDisplayName}

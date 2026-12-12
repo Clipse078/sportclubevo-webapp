@@ -56,13 +56,6 @@ import { ActivityTypePill } from "./ActivityTypePill";
 import { SceTeamName } from "@/components/design-system/typography";
 import { sceTeamNameClassName } from "@/lib/design-system/sce-team-name-typography";
 import { SceTournamentCardStatus } from "./SceTournamentCardStatus";
-import {
-  SceActivityListRowLocationMeta,
-  SceActivityListRowOperationalMetaRow,
-  SceActivityListRowOrganizationalContext,
-  SceActivityListRowPrimaryIdentityRow,
-  SceActivityListRowTimeMeta,
-} from "./SceActivityListRowOperationalMeta";
 
 export type SceTournamentCardSurface = "standalone" | "detail-embed" | "list-row";
 
@@ -711,14 +704,17 @@ function SceTournamentListRowIdentityContent({
             </div>
           ) : null}
           {ownTeamsLabel ? (
-            <p
-              className={SCE_ACTIVITY_LIST_ROW_SCALE.teamContextClass}
-              data-testid="sce-tournament-hauptteam"
-              data-sce-tournament-region="hauptteam"
-              title={ownTeamsLabel}
-            >
-              {ownTeamsLabel}
-            </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              {model.participatingClub && <ClubCrest identity={model.participatingClub} density="micro" />}
+              <p
+                className={cn(SCE_ACTIVITY_LIST_ROW_SCALE.teamContextClass, "max-md:whitespace-normal max-md:break-words")}
+                data-testid="sce-tournament-hauptteam"
+                data-sce-tournament-region="hauptteam"
+                title={ownTeamsLabel}
+              >
+                {ownTeamsLabel}
+              </p>
+            </div>
           ) : null}
       </div>
     </div>

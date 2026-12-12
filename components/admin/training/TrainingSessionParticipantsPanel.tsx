@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ParticipationResponseStatus } from "@prisma/client";
-import AdminAvatar from "@/components/admin/shared/AdminAvatar";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { Search } from "lucide-react";
 import ActivityPlayerReleaseButton from "@/components/admin/teams/ActivityPlayerReleaseButton";
 import type { TrainingSessionParticipantDto } from "@/lib/training/training-session-participants";
 
@@ -54,11 +55,11 @@ function ParticipantRow({
       className="flex min-w-0 flex-wrap items-center gap-2 py-1.5 sm:flex-nowrap"
       data-testid={`training-session-participant-row-${participant.personId}`}
     >
-      <div className="shrink-0 scale-[0.64] origin-left">
-        <AdminAvatar name={participant.displayName} imageSrc={participant.avatarUrl} size="sm" />
+      <div className="shrink-0">
+        <PersonAvatar name={participant.displayName} imageUrl={participant.avatarUrl} size={32} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-[var(--foreground)]">{participant.displayName}</p>
+        <p className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{participant.displayName}</p>
         {roleLabel ? (
           <p className="truncate text-[10px] text-[var(--muted)]">{roleLabel}</p>
         ) : null}
@@ -88,6 +89,7 @@ function ParticipantRow({
 
 export function TrainingSessionParticipantsPanel({ participants, releaseContext }: Props) {
   const t = useTranslations("TrainingCenter.sessionEdit");
+  const [search, setSearch] = useState("");
   const [showAllPlayers, setShowAllPlayers] = useState(false);
 
   const trainers = useMemo(
@@ -99,7 +101,9 @@ export function TrainingSessionParticipantsPanel({ participants, releaseContext 
     [participants],
   );
 
-  const visiblePlayers = showAllPlayers ? players : players.slice(0, INITIAL_PLAYER_ROWS);
+  const query = players.length > INITIAL_PLAYER_ROWS ? search.trim().toLocaleLowerCase() : "";
+  const matches = query ? players.filter(player => player.displayName.toLocaleLowerCase().includes(query)) : players;
+  const visiblePlayers = showAllPlayers || query ? matches : matches.slice(0, INITIAL_PLAYER_ROWS);
   const hiddenPlayerCount = Math.max(0, players.length - INITIAL_PLAYER_ROWS);
 
   const statusLabel = (status: ParticipationResponseStatus) =>
@@ -153,6 +157,25 @@ export function TrainingSessionParticipantsPanel({ participants, releaseContext 
               >
                 {t("participantsPlayers")}
               </h3>
+              {hiddenPlayerCount > 0 && (
+                <div className="sce-page-search my-2">
+                  <Search aria-hidden size={16} />
+                  <input
+                    type="search"
+                    value={search}
+                    aria-label={t("participantsSearch")}
+                    placeholder={t("participantsSearch")}
+                    onChange={event => setSearch(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === "Enter") event.preventDefault();
+                    }}
+                  />
+                  {search && <button type="button" className="sce-link-primary min-h-11 text-xs" onClick={() => setSearch("")}>{t("participantsClear")}</button>}
+                </div>
+              )}
+              {query && <p role="status" className="py-1 text-xs text-[var(--text-2)]">
+                {t("participantsMatches", { count: matches.length, total: players.length })}
+              </p>}
               <ul className="divide-y divide-[var(--border)]/60">
                 {visiblePlayers.map((player) => (
                   <ParticipantRow
@@ -167,15 +190,15 @@ export function TrainingSessionParticipantsPanel({ participants, releaseContext 
                   />
                 ))}
               </ul>
-              {!showAllPlayers && hiddenPlayerCount > 0 ? (
+              {!query && hiddenPlayerCount > 0 ? (
                 <button
                   type="button"
-                  onClick={() => setShowAllPlayers(true)}
-                  className="mt-2 inline-flex rounded-md px-2 py-1 text-xs font-medium text-[var(--primary)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  onClick={() => setShowAllPlayers(value => !value)}
+                  className="mt-2 inline-flex min-h-11 items-center rounded-md px-2 py-1 text-xs font-medium text-[var(--primary)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                   data-testid="training-session-participants-show-all"
-                  aria-expanded={false}
+                  aria-expanded={showAllPlayers}
                 >
-                  {t("participantsShowAll", { count: players.length })}
+                  {showAllPlayers ? t("participantsShowLess") : t("participantsShowAll", { count: players.length })}
                 </button>
               ) : null}
             </section>

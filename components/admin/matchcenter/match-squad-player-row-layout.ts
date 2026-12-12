@@ -16,15 +16,15 @@ export const MATCH_SQUAD_PLAYER_ROW_LAYOUT = "match-squad-player-row-grid" as co
 
 /** Fixed tracks: flexible player · status · squad action (never `auto`). */
 export const MATCH_SQUAD_PLAYER_ROW_GRID_CLASS =
-  "grid grid-cols-1 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_12rem_8.5rem_7.5rem] sm:items-center sm:gap-x-3";
+  "grid grid-cols-2 gap-x-2 gap-y-2 py-3 lg:grid-cols-[minmax(0,1fr)_12rem_8.5rem_7.5rem] lg:items-center lg:gap-x-3";
 
-export const MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS = "flex min-w-0 items-center gap-3";
+export const MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS = "col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1";
 
 export const MATCH_SQUAD_PLAYER_ROW_STATUS_COLUMN_CLASS =
-  "flex min-w-0 flex-col items-start justify-self-start gap-1";
+  "flex min-w-0 flex-wrap items-center gap-1 lg:flex-col lg:items-start";
 
 export const MATCH_SQUAD_PLAYER_ROW_ACTION_COLUMN_CLASS =
-  "flex min-h-9 min-w-0 items-center justify-start sm:justify-end";
+  "flex min-h-9 min-w-0 items-center justify-end max-lg:empty:hidden max-lg:[&>button]:min-h-11";
 
 /** @deprecated Prefer OPERATIONAL_ACTION_ACCENT_CLASS — kept for row tests/imports. */
 export const MATCH_SQUAD_PLAYER_ROW_AUFBIETEN_CLASS = OPERATIONAL_ACTION_ACCENT_CLASS;

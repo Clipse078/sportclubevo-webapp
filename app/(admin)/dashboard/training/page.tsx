@@ -33,7 +33,7 @@ import { listAllocationsGroupedBySeries } from "@/lib/training/training-allocati
 import Link from "next/link";
 import { ArchiveSceIcon } from "@/components/icons/domain-sce-icon-components";
 import TrainingManagementWorkspace from "@/components/admin/training/TrainingManagementWorkspace";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
 import { buildTrainingFilterHrefMaps } from "@/lib/training/management-navigation";
 import { listTrainingComposerDraftsForManagementView } from "@/lib/training/composer/list-composer-drafts-for-management-view";
@@ -126,10 +126,11 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
 
   const showArchived = params.archived === "1";
 
-  const [allSeries, allocationsBySeries, teamOptions] = await Promise.all([
+  const [allSeries, allocationsBySeries, teamOptions, tenantClubCrestUrl] = await Promise.all([
     listTrainingSeries(tenantContext.id, { includeArchived: true }),
     listAllocationsGroupedBySeries(tenantContext.id),
     listTeamSeasonFilterOptions(tenantContext.id),
+    getTenantClubCrestUrlCached(tenantContext.id),
   ]);
   perfTimer?.mark("training-core-queries");
 
@@ -164,6 +165,7 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
       allocationsBySeriesId: allocationsBySeries,
     }),
     tenantContext.name,
+    tenantClubCrestUrl,
   );
 
   const filteredSeriesRows = filterTrainingSeriesManagementRows(seriesManagementRows, {
@@ -202,7 +204,6 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
   let createTrigger = undefined;
   let activityCreateQuickAccessTrigger = undefined;
   if (canManage && userId) {
-    const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
     const permissions = resolveSceActivityCreatePermissionsFromFlags({
       canManageTrainings: canManage,
       canManageEvents,

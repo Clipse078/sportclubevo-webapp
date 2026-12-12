@@ -10,7 +10,6 @@ import type { TournamentDto, TournamentStatus } from "@/lib/tournaments/types";
 import {
   buildTournamentCenterHref,
   buildTournamentCenterResetHref,
-  hasActiveTournamentWorkspaceFilters,
   type TournamentTeamOption,
 } from "@/lib/tournaments/navigation";
 import {
@@ -26,7 +25,7 @@ import {
 } from "@/lib/tournaments/workspace-view-model";
 import { isTournamentInArchivList } from "@/lib/tournaments/operational-state";
 import type { TournamentActionFilter } from "@/lib/tournaments/view-model";
-import { formatMonthLabel, resolveMatchcenterMonthWindow } from "@/lib/matchcenter/month-range";
+import { resolveMatchcenterMonthWindow } from "@/lib/matchcenter/month-range";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "@/components/ui/page/EmptyState";
 import { SceDenseToolbar } from "@/components/sce/dense/SceDenseToolbar";
@@ -263,18 +262,6 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
 
   const wochenplanerHref = buildTurniereManagementWochenplanerHref({ timezone });
 
-  const filtersActive = hasActiveTournamentWorkspaceFilters({
-    search: initialSearch,
-    teamFilter,
-    month: monthParam,
-    statusFilter,
-    actionFilter,
-    categoryFilter,
-    ageFilter,
-    locationFilter,
-    ownOnly,
-    publicOnly,
-  });
 
   const resetHref = buildTournamentCenterResetHref(basePath, scope, effectiveGroup);
 
@@ -449,6 +436,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
                         locale={locale}
                         timezone={timezone}
                         tenantClubName={tenantClubName}
+                        tenantLogoUrl={tenantLogoUrl}
                         canManage={canCreate}
                         compact={compactRows}
                         variant={rowVariant(row)}

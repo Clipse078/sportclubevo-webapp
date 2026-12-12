@@ -60,7 +60,17 @@ describe("TrainingSessionParticipantsPanel — UX-03R2", () => {
     renderPanel(players);
 
     expect(screen.queryByText("Spieler 13")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("training-session-participants-show-all"));
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "spieler 13" } });
+    expect(screen.getByText("Spieler 13")).toBeVisible();
+    fireEvent.click(screen.getByText("Zurücksetzen"));
+    expect(screen.queryByText("Spieler 13")).toBeNull();
+    const toggle = screen.getByTestId("training-session-participants-show-all");
+    fireEvent.click(toggle);
+    expect(screen.getByText("Spieler 13")).toBeVisible();
+    fireEvent.click(toggle);
+    expect(screen.queryByText("Spieler 13")).toBeNull();
+    fireEvent.click(toggle);
     expect(screen.getByText("Spieler 13")).toBeInTheDocument();
   });
 

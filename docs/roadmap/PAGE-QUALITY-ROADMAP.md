@@ -2,6 +2,14 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Training, Matchcenter and tournaments · 12 December 2026
+
+Local work from `bedd552bf` on `codex/sce-dashboard-live-data`. Training series use the club crest. When more than 12 players are available, search the full player list, clear the query or expand and collapse the roster. Match squads and training use shared avatars with initials as fallback. On phones, show the fixture time or result above the two crests so team names have room. Keep the participating club distinct from the tournament organiser, including when the latter is unknown.
+
+Local Chromium component review at 320, 390, 768 and 1024 px found no horizontal overflow. The initial 320 px fixture split Allschwil mid-word. The revised fixture shows both sample names intact. Visual estimates for the reviewed rows only (training 9.5, match 9.5, tournament 9.5 out of 10). Verified 48 focused tests, scoped TypeScript, changed-file lint and design governance.
+
+Pending signed-in review of /dashboard/training, /dashboard/matchcenter and /dashboard/tournamentcenter with manager and read-only permissions. Check actual photos, opponent logos, long names, empty and error states and action menus. Local examples used fixture data and mocked controls. No live actions or owner sign-off.
+
 ## Teams, members and organisation · 12 December 2026
 
 From `e5752a83f`, Teams supports multi-term search by team name, short code, age group, category or competition within the selected season. Registration actions require team management permission. Use the tenant crest and distinct compact team labels.

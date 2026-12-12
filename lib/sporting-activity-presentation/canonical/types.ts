@@ -118,6 +118,7 @@ export function isSceTournamentPresentationModel(
 export type SceTournamentPresentationModel = SceActivityPresentationBase & {
   kind: "TOURNAMENT";
   tournamentTitle: string;
+  participatingClub?: ClubIdentity;
   organiser: ClubIdentity;
   hauptteam?: { name: string };
   /** Own SCE teams (0:n) — compact list-row / MICRO rendering uses {@link formatSceTournamentOwnTeamsCompactLabel}. */

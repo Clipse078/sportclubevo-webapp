@@ -1,3 +1,4 @@
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import type { TrainingSeriesManagementRow } from "@/lib/training/management-series-view";
 import { MANAGEMENT_WEEKDAY_SHORT } from "@/lib/training/management-series-view";
 import { buildSportingActivityLocation } from "@/lib/sporting-activity-presentation/location";
@@ -20,6 +21,7 @@ export function resolveSceTrainingPresentationFromManagementRow(
     | "status"
   >,
   tenantName: string,
+  tenantLogoUrl?: string | null,
 ): SceTrainingPresentationModel {
   const resourceKey = `training-team-season:${row.teamSeasonId}`;
   const clubName = tenantName.trim() || undefined;
@@ -39,6 +41,7 @@ export function resolveSceTrainingPresentationFromManagementRow(
     resourceKey,
     typeLabel: "TRAINING",
     trainingTitle: row.title,
+    tenantClub: clubName ? buildClubIdentity({ displayName: clubName, logoUrl: tenantLogoUrl }) : undefined,
     team: row.teamDisplayName ? { name: row.teamDisplayName } : undefined,
     schedule: {
       startAt: new Date(0).toISOString(),
