@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { PageShell } from "@/components/ui/page";
+import { prisma } from "@/lib/db/prisma";
+import { invoiceContext } from "@/lib/finance/invoicing/access";
+import { contacts, ledger } from "@/lib/finance/invoicing/service";
+import { issuerSchema, today } from "@/lib/finance/invoicing/model";
+import { InvoiceWorkspace } from "./InvoiceWorkspace";
+
+export const dynamic = "force-dynamic";
+
+export default async function ClubInvoicesPage() {
+  const { ctx, tenant } = await invoiceContext();
+  const [profile, people, rows] = await Promise.all([
+    prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
+    contacts(prisma, ctx),
+    ledger(prisma, ctx),
+  ]);
+  return (
+    <PageShell>
+      <Link className="sce-link-primary text-sm" href="/dashboard/finance">
+        Finanzen
+      </Link>
+      <InvoiceWorkspace
+        key={ctx.tenantId}
+        tenantId={ctx.tenantId}
+        name={tenant.name}
+        initial={profile ? issuerSchema.parse(profile.issuer) : null}
+        people={people}
+        rows={rows}
+        day={today()}
+      />
+    </PageShell>
+  );
+}

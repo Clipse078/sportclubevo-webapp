@@ -2,6 +2,14 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Club invoicing · 13 December 2026
+
+Starting at `aa1f209ab`, replaced the demo with a tenant receivables workspace. [Research, product decisions, workflow and rollout checks](../finance/CLUB-INVOICING.md). Includes member batches, sponsors, manual payers, stored CHF QR PDFs, confirmed individual dispatch, reminders and manual settlement. The shared payment section now uses numeric amounts with the currency printed separately.
+
+Local evidence only. 124 tests in 24 suites passed, scoped TypeScript, design governance and lint passed. Validated Prisma and generated the local client. Applied the migration in disposable PGlite only. Verified tenant separation, deduplicated membership and sponsor lookup, duplicate issue protection, provider uncertainty, settlement and QR data extracted from both account types. Reviewed the PDF and exercised a four-member example in Chromium at 320, 390, 768 and 1024 px with server commands mocked. Visual estimate 9.5/10 for the reviewed list, creation and confirmation layouts. No release sign-off.
+
+Next verify real bank and sender configuration, external SIX validation of the updated shared slip, authenticated testing with approved test data and large-run performance. No live migration or email. Follow-up priorities are delivery recovery, reconciliation and partial payments.
+
 ## Inbox, recipient picker and populated documents · 12 December 2026
 
 Local pass from `fa8e0573c`. Search the current team list by title, filename, uploader or file type. Hide document actions when management permission is lost. Clear pending picks on denied discovery and omit already committed recipients. Inbox selection and starring are locked during bulk actions. Participant and uploader data currently support initials only.

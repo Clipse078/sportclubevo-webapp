@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
@@ -187,7 +188,7 @@ describe("Swiss QR-bill SIX compliance (BILLING-QR-02)", () => {
 
   it("loads the SIX cross asset without relying on process.cwd() (Vercel serverless)", async () => {
     const previousCwd = process.cwd();
-    process.chdir("/tmp");
+    process.chdir(tmpdir());
     try {
       const bytes = await loadSwissQrRecognitionCrossAssetBytes();
       expect(bytes.byteLength).toBeGreaterThan(1000);

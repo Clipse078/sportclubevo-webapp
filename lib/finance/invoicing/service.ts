@@ -1,0 +1,406 @@
+import { randomUUID } from "node:crypto";
+import type { PrismaClient } from "@prisma/client";
+import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import {
+  requireFinanceAdmin,
+  requireFinanceView,
+} from "@/lib/finance/finance-authorization";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import type {
+  OutboundEmailPayload,
+  OutboundEmailTransportResult,
+} from "@/lib/email/outbound-email-transport";
+import {
+  debtorSchema,
+  issuerSchema,
+  termsSchema,
+  eligible,
+  today,
+  money,
+  dateLabel,
+  type Contact,
+  type Snapshot,
+  type Row,
+  type Operation,
+} from "./model";
+import { renderClubInvoice } from "./pdf";
+
+export class InvoiceError extends Error {}
+function assert(value: unknown, message: string): asserts value {
+  if (!value) throw new InvoiceError(message);
+}
+export function authorize(ctx: FinanceAuthContext) {
+  requireFinanceView(ctx);
+  requireFinanceAdmin(ctx);
+}
+export async function contacts(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+  keys?: string[],
+): Promise<Contact[]> {
+  authorize(ctx);
+  const { tenantId, permissionKeys } = ctx;
+  const now = new Date();
+  const ids = (prefix: string) =>
+    keys
+      ?.filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length));
+  const members = ids("member:");
+  const sponsors = ids("sponsor:");
+  const [people, clubs] = await Promise.all([
+    permissionKeys.has(PERMISSIONS.PEOPLE_VIEW) && (!members || members.length)
+      ? db.person.findMany({
+          where: {
+            tenantId,
+            isActive: true,
+            ...(members ? { id: { in: members } } : {}),
+            personMemberships: {
+              some: {
+                tenantId,
+                status: "ACTIVE",
+                startsAt: { lte: now },
+                OR: [{ endsAt: null }, { endsAt: { gte: now } }],
+              },
+            },
+          },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            imageUrl: true,
+            street: true,
+            houseNumber: true,
+            postalCode: true,
+            city: true,
+            country: true,
+          },
+          orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+        })
+      : [],
+    permissionKeys.has(PERMISSIONS.SPONSORING_VIEW) &&
+    (!sponsors || sponsors.length)
+      ? db.sponsorOrganisation.findMany({
+          where: {
+            tenantId,
+            status: "ACTIVE",
+            ...(sponsors ? { id: { in: sponsors } } : {}),
+          },
+          select: {
+            id: true,
+            name: true,
+            contacts: {
+              where: { tenantId, isActive: true, isPrimary: true },
+              select: { email: true },
+              take: 2,
+            },
+          },
+          orderBy: { name: "asc" },
+        })
+      : [],
+  ]);
+  return [
+    ...people.map((p) => ({
+      key: "member:" + p.id,
+      name: [p.firstName, p.lastName].join(" "),
+      email: p.email ?? "",
+      imageUrl: p.imageUrl,
+      street: p.street ?? "",
+      houseNumber: p.houseNumber ?? "",
+      postalCode: p.postalCode ?? "",
+      city: p.city ?? "",
+      countryCode: /^(schweiz|switzerland|suisse|svizzera)$/i.test(
+        p.country ?? "",
+      )
+        ? "CH"
+        : p.country?.toUpperCase() || "CH",
+    })),
+    ...clubs.map((c) => ({
+      key: "sponsor:" + c.id,
+      name: c.name,
+      email: c.contacts.length === 1 ? (c.contacts[0].email ?? "") : "",
+      street: "",
+      houseNumber: "",
+      postalCode: "",
+      city: "",
+      countryCode: "CH",
+    })),
+  ];
+}
+export async function ledger(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+): Promise<Row[]> {
+  authorize(ctx);
+  const data = await db.clubInvoice.findMany({
+    where: { tenantId: ctx.tenantId },
+    orderBy: { number: "desc" },
+    select: {
+      id: true,
+      target: true,
+      number: true,
+      batch: true,
+      status: true,
+      amountMinor: true,
+      issuedOn: true,
+      dueOn: true,
+      reference: true,
+      snapshot: true,
+      sentAt: true,
+      remindedOn: true,
+      dispatch: true,
+      events: {
+        where: { tenantId: ctx.tenantId },
+        orderBy: { createdAt: "desc" },
+        select: { kind: true, detail: true, createdAt: true },
+      },
+    },
+  });
+  return data.map(({ snapshot, events, sentAt, ...row }) => {
+    const { debtor, terms } = snapshot as Snapshot;
+    return {
+      ...row,
+      name: debtor.name,
+      email: debtor.email,
+      title: terms.title,
+      sent: !!sentAt,
+      events: events.map(({ kind, detail, createdAt }) => ({
+        kind,
+        detail,
+        date: createdAt.toISOString(),
+      })),
+    };
+  });
+}
+
+export async function issue(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+  input: { terms: unknown; debtors: unknown; issuer: unknown },
+) {
+  authorize(ctx);
+  const { tenantId, userId: actorId } = ctx;
+  const issuedOn = today();
+  const terms = termsSchema.parse(input.terms);
+  const debtors = debtorSchema.array().min(1).max(10).parse(input.debtors);
+  const issuer = issuerSchema.parse(input.issuer);
+  assert(terms.dueOn >= issuedOn, "Fälligkeit liegt in der Vergangenheit.");
+  assert(terms.rate === "none" || issuer.vatId, "MWST-Nummer fehlt.");
+  const allowed = new Set(
+    (
+      await contacts(
+        db,
+        ctx,
+        debtors.map((d) => d.key),
+      )
+    ).map((c) => c.key),
+  );
+  const batch = terms.batch.toLowerCase().replace(/\s+/g, " ");
+  const year = issuedOn.slice(0, 4);
+  return db.$transaction(
+    async (tx) => {
+      // Lock only this club's profile during annual number allocation.
+      await tx.$queryRaw`SELECT "tenantId" FROM "ClubInvoiceProfile" WHERE "tenantId"=${tenantId} FOR UPDATE`;
+      const profile = await tx.clubInvoiceProfile.findUnique({
+        where: { tenantId },
+      });
+      assert(
+        profile &&
+          JSON.stringify(issuerSchema.parse(profile.issuer)) ===
+            JSON.stringify(issuer),
+        "Bitte Vereinsdaten speichern oder neu laden.",
+      );
+      const last = await tx.clubInvoice.findFirst({
+        where: { tenantId, number: { startsWith: year + "-" } },
+        orderBy: { number: "desc" },
+        select: { number: true },
+      });
+      let seq = Number(last?.number.slice(-6) ?? 0);
+      const numbers: string[] = [];
+      for (const debtor of debtors) {
+        assert(
+          debtor.key === "manual" || allowed.has(debtor.key),
+          "Empfänger nicht mehr verfügbar.",
+        );
+        const target =
+          debtor.key === "manual"
+            ? "manual:" + debtor.name.toLowerCase()
+            : debtor.key;
+        const previous = await tx.clubInvoice.findUnique({
+          where: { tenantId_batch_target: { tenantId, batch, target } },
+          select: { number: true, snapshot: true },
+        });
+        const snapshot = { issuer, debtor, terms };
+        if (previous) {
+          const prior = previous.snapshot as Snapshot;
+          assert(
+            JSON.stringify(debtorSchema.parse(prior.debtor)) ===
+              JSON.stringify(debtor) &&
+              JSON.stringify(termsSchema.parse(prior.terms)) ===
+                JSON.stringify(terms) &&
+              JSON.stringify(issuerSchema.parse(prior.issuer)) ===
+                JSON.stringify(issuer),
+            "Dieser Lauf enthält bereits eine andere Rechnung für " +
+              debtor.name +
+              ".",
+          );
+          continue;
+        }
+        assert(++seq <= 999999, "Nummernkreis erschöpft.");
+        const number = year + "-" + String(seq).padStart(6, "0");
+        const id = randomUUID();
+        const output = await renderClubInvoice(
+          snapshot,
+          tenantId,
+          id,
+          number,
+          issuedOn,
+        ).catch(() => {
+          throw new InvoiceError(
+            "QR-Daten oder Textlänge prüfen: " + debtor.name,
+          );
+        });
+        await tx.clubInvoice.create({
+          data: {
+            tenantId,
+            id,
+            number,
+            batch,
+            target,
+            snapshot,
+            reference: output.reference,
+            amountMinor: terms.amountMinor,
+            issuedOn,
+            dueOn: terms.dueOn,
+            pdf: Buffer.from(output.pdf),
+            events: {
+              create: { actorId, kind: "Erstellt", detail: terms.batch },
+            },
+          },
+          select: { id: true },
+        });
+        numbers.push(number);
+      }
+      return numbers;
+    },
+    { timeout: 25000 },
+  );
+}
+
+type Send = (
+  payload: OutboundEmailPayload,
+) => Promise<OutboundEmailTransportResult>;
+const escape = (s: string) =>
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+export async function operate(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+  id: string,
+  action: Operation,
+  send: Send,
+) {
+  authorize(ctx);
+  const { tenantId, userId: actorId } = ctx;
+  const where = { tenantId, id };
+  const row = await db.clubInvoice.findFirst({ where });
+  assert(row, "Rechnung nicht gefunden.");
+  const { issuer, debtor, terms } = row.snapshot as Snapshot;
+  const day = today();
+  assert(
+    eligible({ ...row, sent: !!row.sentAt, email: debtor.email }, action, day),
+    "Aktion nicht mehr verfügbar. Bitte aktualisieren.",
+  );
+  const log = (kind: string, detail: string) => ({ actorId, kind, detail });
+  const guard = {
+    ...where,
+    status: "OPEN",
+    dispatch: null,
+    sentAt: row.sentAt,
+    remindedOn: row.remindedOn,
+  };
+  if (action === "paid" || action === "void") {
+    await db.clubInvoice.update({
+      where: guard,
+      data: {
+        status: action === "paid" ? "PAID" : "VOID",
+        events: {
+          create: log(
+            action === "paid" ? "Bezahlt" : "Storniert",
+            money(row.amountMinor),
+          ),
+        },
+      },
+      select: { id: true },
+    });
+    return;
+  }
+  const reminder = action === "remind";
+  const kind = reminder ? "Zahlungserinnerung" : "Rechnung";
+  const key = id + "-" + action + (reminder ? "-" + day : "");
+  await db.clubInvoice.update({
+    where: guard,
+    data: {
+      dispatch: key,
+      events: { create: log(kind + " gestartet", debtor.email) },
+    },
+    select: { id: true },
+  });
+  const title = kind + " " + row.number;
+  const body = reminder
+    ? "Wir möchten Sie freundlich an die offene Rechnung erinnern. Falls Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos."
+    : "Im Anhang finden Sie Ihre Rechnung mit QR-Zahlteil.";
+  const lines = [
+    issuer.name,
+    title,
+    "Guten Tag " + debtor.name,
+    body,
+    terms.title,
+    money(row.amountMinor) + " · Fällig am " + dateLabel(row.dueOn),
+    "Vielen Dank, " + issuer.name,
+  ];
+  try {
+    const result = await send({
+      to: debtor.email,
+      subject: issuer.name + " · " + title,
+      text: lines.join("\n\n"),
+      html:
+        '<div style="font:16px/1.6 Arial;background:#faf6ef;padding:28px">' +
+        lines
+          .map((s, i) =>
+            i === 1 ? "<h2>" + escape(s) + "</h2>" : "<p>" + escape(s) + "</p>",
+          )
+          .join("") +
+        "</div>",
+      attachments: [
+        {
+          filename: "Rechnung-" + row.number + ".pdf",
+          content: Buffer.from(row.pdf),
+          contentType: "application/pdf",
+        },
+      ],
+      idempotencyKey: key,
+    });
+    await db.clubInvoice.update({
+      where: { ...where, dispatch: key },
+      data: {
+        dispatch: null,
+        ...(reminder ? { remindedOn: day } : { sentAt: new Date() }),
+        events: {
+          create: log(
+            kind + " angenommen",
+            debtor.email + " · " + result.messageId,
+          ),
+        },
+      },
+      select: { id: true },
+    });
+  } catch {
+    // Unknown provider outcome. Keep the claim to avoid silently sending twice.
+    await db.clubInvoiceEvent.create({
+      data: { invoiceId: id, tenantId, ...log("Versand prüfen", key) },
+    });
+    throw new InvoiceError(
+      "Versandstatus unklar. Vor erneutem Versand prüfen.",
+    );
+  }
+}

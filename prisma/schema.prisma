@@ -12899,3 +12899,49 @@ model FinanceFinancialShare {
   @@index([tenantId, status])
   @@index([tenantId, tokenHash])
 }
+
+/// Club receivables. Separate from SCE platform subscription billing.
+model ClubInvoiceProfile {
+  tenantId String @id
+  issuer Json
+  updatedBy String
+  updatedAt DateTime @updatedAt
+}
+
+model ClubInvoice {
+  id String @id
+  tenantId String
+  number String
+  batch String
+  target String
+  snapshot Json
+  reference String
+  amountMinor Int
+  issuedOn String
+  dueOn String
+  status String @default("OPEN")
+  sentAt DateTime?
+  remindedOn String?
+  dispatch String?
+  pdf Bytes
+  createdAt DateTime @default(now())
+  events ClubInvoiceEvent[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@unique([tenantId, reference])
+  @@unique([tenantId, batch, target])
+  @@index([tenantId, status, dueOn])
+}
+
+model ClubInvoiceEvent {
+  id String @id @default(cuid())
+  tenantId String
+  invoiceId String
+  actorId String
+  kind String
+  detail String
+  createdAt DateTime @default(now())
+  invoice ClubInvoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict)
+  @@index([tenantId, invoiceId, createdAt])
+}

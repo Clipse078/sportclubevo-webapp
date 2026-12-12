@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -64,6 +65,11 @@ export default async function FinanceOverviewPage() {
           />
         }
       >
+        {workspace.canAdmin && (
+          <Link href="/dashboard/finance/invoices" className="sce-link-primary mb-4 inline-flex min-h-11 items-center">
+            Rechnungen und QR-Zahlteile
+          </Link>
+        )}
         <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}

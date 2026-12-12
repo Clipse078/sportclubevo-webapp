@@ -14,13 +14,11 @@ import { PDFDocument, type PDFPage, rgb, type RGB, type PDFFont } from "pdf-lib"
 import {
   A4_WIDTH_MM,
   INVOICE_PDF_BRAND,
-  SPORTCLUBEVO_HEADER_LOGO_PATH,
   SWISS_CROSS_SIZE_MM,
   SWISS_PAYMENT_PART_WIDTH_MM,
   SWISS_PAYMENT_SECTION_HEIGHT_MM,
   SWISS_QR_CODE_SIZE_MM,
   SWISS_RECEIPT_WIDTH_MM,
-  TULIP_DIGITAL_LOGO_PATH,
 } from "./constants";
 import { mmToPt } from "./mm";
 import { renderSwissQrCodePng } from "./swiss-qr-code-image";
@@ -31,7 +29,12 @@ import type {
   InvoiceRecipientSnapshotRecord,
 } from "../native-billing-commercial-types";
 import { formatPaymentReferenceDisplay } from "../invoice-payment-instruction-serializers";
-import { formatBillingMoney } from "../format-billing-money";
+
+
+export function formatSwissSlipAmount(minor: number): string {
+  const whole = String(Math.floor(minor / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return whole + "." + String(minor % 100).padStart(2, "0");
+}
 
 export type SwissPaymentSlipRenderInput = {
   spcPayload: string;
@@ -218,11 +221,8 @@ export async function drawSwissPaymentSlipOnPage(
     formatPaymentReferenceDisplay(input.instruction.referenceType, input.instruction.reference) ??
     "—";
 
-  const amountFormatted = formatBillingMoney(
-    input.instruction.amountMinor,
-    input.instruction.currency,
-    "de-CH",
-  );
+  // SIX IG 3.5.3: currency is already printed in its own column.
+  const amountFormatted = formatSwissSlipAmount(input.instruction.amountMinor);
 
   const receiptBlocks = [
     {
@@ -281,7 +281,7 @@ export async function drawSwissPaymentSlipOnPage(
     font,
     color: color(INVOICE_PDF_BRAND.text),
   });
-  page.drawText(amountFormatted.replace(/\s/g, " "), {
+  page.drawText(amountFormatted, {
     x: mmToPt(5) + mmToPt(14),
     y: sectionY + mmToPt(8),
     size: 8,
@@ -349,7 +349,7 @@ export async function drawSwissPaymentSlipOnPage(
     font,
     color: color(INVOICE_PDF_BRAND.text),
   });
-  page.drawText(amountFormatted.replace(/\s/g, " "), {
+  page.drawText(amountFormatted, {
     x: paymentTextX + mmToPt(14),
     y: sectionY + mmToPt(8),
     size: 8,
