@@ -245,6 +245,8 @@ function GlobalNavExplorerPanel({
 
   const isSearchActive = searchQuery.trim().length > 0;
 
+  const showModules = isSearchActive || mobilePane === "modules";
+
   const searchField = (
     <div
       className="shrink-0 border-b border-[color-mix(in_srgb,var(--border)_65%,transparent)] px-3 py-2"
@@ -418,11 +420,14 @@ function GlobalNavExplorerPanel({
         data-testid="global-nav-explorer-header"
       >
         <div className="flex min-w-0 items-center gap-2">
-          {mobilePane === "modules" ? (
+          {showModules ? (
             <button
               type="button"
               className="inline-flex items-center gap-1 text-sm text-[var(--text-2)] md:hidden"
-              onClick={() => setMobilePane("domains")}
+              onClick={() => {
+                setSearchQuery("");
+                setMobilePane("domains");
+              }}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
               {mobileBackLabel}
@@ -447,13 +452,13 @@ function GlobalNavExplorerPanel({
         className="flex min-h-0 flex-1 flex-col md:flex-row"
         data-testid="global-nav-explorer-workspace"
       >
-        <div className={cn("min-h-0 md:flex md:shrink-0", mobilePane === "modules" && "hidden md:flex")}>
+        <div className={cn("min-h-0 md:flex md:shrink-0", showModules && "hidden md:flex")}>
           {domainRail}
         </div>
         <div
           className={cn(
             "flex min-h-0 min-w-0 flex-1 flex-col",
-            mobilePane === "domains" && "hidden md:flex",
+            !showModules && "hidden md:flex",
           )}
         >
           {modulePane}

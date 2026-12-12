@@ -60,6 +60,7 @@
       "myDay": "Ma journée",
       "previousDay": "Jour précédent",
       "nextDay": "Jour suivant",
+      "nextOccupiedDay": "Prochain événement · {date}",
       "emptyDay": "Aucun événement ce jour-là.",
       "todayNextTitle": "Aujourd'hui et ensuite",
       "groupToday": "Aujourd'hui",

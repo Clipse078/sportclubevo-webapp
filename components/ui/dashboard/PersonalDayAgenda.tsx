@@ -2,7 +2,7 @@
 
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
 import { buildMeinProgrammKalenderOpenHref } from "@/lib/personal-agenda/mein-programm-url";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PersonalProgrammeFeed, type PersonalProgrammeFeedProps } from "./PersonalProgrammeFeed";
@@ -15,10 +15,12 @@ export function PersonalDayAgenda({
   const t = useTranslations("PersonalDashboard.programme");
   const tCalendar = useTranslations("PersonalDashboard.calendar");
   const [index, select] = useState<number | null>(0);
+  const focusNext = useRef(false);
   const current = index ?? 0;
   const start = Math.max(0, Math.min(current - 3, days.length - 7));
   const active = days[current];
   const visible = index === null ? groups : groups.filter(group => group.dayKey === active.key);
+  const next = days.findIndex((day, i) => i > current && groups.some(group => group.dayKey === day.key && group.items.length));
   const arrow = "inline-flex size-9 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] disabled:opacity-30";
 
   const month = index === null ? calendarMonth : active.key.slice(0, 7);
@@ -55,13 +57,19 @@ export function PersonalDayAgenda({
             return (
               <button
                 key={day.key}
+                ref={node => {
+                  if (node && focusNext.current && index === start + i) {
+                    focusNext.current = false;
+                    node.focus();
+                  }
+                }}
                 data-agenda-date={day.key}
                 type="button"
                 aria-label={day.label + " · " + count}
                 aria-current={day === days[0] ? "date" : undefined}
                 aria-pressed={index === start + i}
                 onClick={() => select(start + i)}
-                className="flex min-w-0 flex-col items-center gap-1 rounded-xl py-2 text-xs hover:bg-[var(--surface-2)] aria-pressed:bg-[var(--foreground)] aria-pressed:text-[var(--background)]"
+                className="flex min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] items-center gap-1 rounded-xl py-2 text-xs hover:bg-[var(--surface-2)] aria-pressed:bg-[var(--foreground)] aria-pressed:text-[var(--background)]"
               >
                 <span>{day.weekday}</span>
                 <span className="text-base font-semibold tabular-nums">{Number(day.key.slice(-2))}</span>
@@ -73,7 +81,22 @@ export function PersonalDayAgenda({
         <div aria-live="polite" className="pt-4">
           {index !== null && <p className="text-sm font-semibold text-[var(--foreground)]">{active.label}</p>}
           {index !== null && !visible.length ? (
-            <p className="py-3 text-sm" data-testid="personal-programme-empty">{t("emptyDay")}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-[var(--surface-2)] px-3 py-2">
+              <p className="text-sm text-[var(--text-2)]" data-testid="personal-programme-empty">{t("emptyDay")}</p>
+              {next >= 0 && (
+                <button
+                  type="button"
+                  className="sce-link-primary inline-flex min-h-11 items-center gap-1 rounded-lg text-left text-sm font-semibold"
+                  onClick={() => {
+                    focusNext.current = true;
+                    select(next);
+                  }}
+                >
+                  {t("nextOccupiedDay", { date: days[next].label })}
+                  <ChevronRight aria-hidden size={16} />
+                </button>
+              )}
+            </div>
           ) : (
             <PersonalProgrammeFeed
               groups={visible}

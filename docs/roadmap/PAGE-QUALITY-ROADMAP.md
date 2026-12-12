@@ -2,6 +2,12 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Authenticated navigation, dashboard and personal calendar · 12 December 2026
+
+From `525d998fd`, keep the desktop text header compact and mark the active route with a copper edge. Mobile uses domain icons, full labels and safe-area spacing. A search from the domain list now reveals the matching modules. Clearing it restores the originating pane. An empty dashboard day offers a localized jump to the next occupied date in the loaded window and moves focus to that date. The personal month view uses a full-width phone filter, clearer selected dates, closer activity markers and separated desktop entries.
+
+Local design assessment against layout, legibility, focus and task completion is 9.5/10 for each surface. Chromium exercised the shell at 320/390/768/1280 px, including mobile search, clear and Escape. Dashboard fixtures covered four scenarios at five widths. Calendar fixtures covered four widths with keyboard selection and six events. Navigation used sample permissions and stubbed identity services. Dashboard renders used a sample navigation row. Six suites passed 21 tests, plus scoped TypeScript, lint and design governance. The tenant dashboard redirected to login. Verify actual identity, role-specific links and real event density after deployment with an authenticated session. No shared changes.
+
 ## Icon studies and login artwork · 12 December 2026
 
 On `codex/sce-dashboard-live-data` from `a783205ac`, compare [ten prototypes per product icon](../design/icon-studies.html) and the [rating method](../design/SCE-ICON-LIBRARY.md). The active library contains the 105 selected drawings. Local Chromium verified the catalogue, the winners filter and the login at nine widths. The desktop authentication background uses a static chalk play in the open margin. It stays hidden in forced colours, below 1024 px width or below 720 px height. Keep dense working surfaces clear. Signed-in visual sign-off is pending.

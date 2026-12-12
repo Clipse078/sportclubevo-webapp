@@ -483,6 +483,7 @@
       "myDay": "Mein Tag",
       "previousDay": "Vorheriger Tag",
       "nextDay": "Nächster Tag",
+      "nextOccupiedDay": "Nächster Termin · {date}",
       "emptyDay": "Keine Termine an diesem Tag.",
       "todayNextTitle": "Heute & als Nächstes",
       "groupToday": "Heute",

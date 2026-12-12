@@ -62,6 +62,8 @@ describe("AppShellNavigation SCE-DS2-02", () => {
       />,
     );
 
+    const mobile = screen.getByTestId("global-nav-mobile-menu").closest("nav")!;
+    expect(mobile.querySelectorAll('svg.sce-icon[aria-hidden="true"]')).toHaveLength(mobile.children.length);
     const primaryNav = screen.getByTestId("sce-primary-navigation");
     expect(primaryNav.querySelector(".sce-global-primary-nav-domain-icon")).toBeNull();
     expect(primaryNav.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
@@ -73,7 +75,7 @@ describe("AppShellNavigation SCE-DS2-02", () => {
     expect(label?.textContent?.length).toBeGreaterThan(0);
   });
 
-  it("keeps keyboard-accessible domain panel without destination icons", async () => {
+  it("keeps keyboard-accessible domain panel with decorative destination icons", async () => {
     const user = userEvent.setup();
     render(
       <AppShellNavigation
@@ -91,8 +93,7 @@ describe("AppShellNavigation SCE-DS2-02", () => {
     await user.keyboard("{Enter}");
 
     const panel = screen.getByTestId("sce-domain-nav-panel");
-    expect(within(panel).queryByTestId(/sce-nav-destination-icon/)).toBeNull();
-    expect(panel.querySelector('[data-sce-nav-destination-icon]')).toBeNull();
+    expect(panel.querySelector('[data-sce-nav-destination-icon]')).toHaveAttribute("aria-hidden", "true");
 
     const weekLink = within(panel).getByRole("link", { name: /Wochenplaner/i });
     weekLink.focus();

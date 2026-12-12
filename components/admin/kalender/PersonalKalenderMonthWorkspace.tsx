@@ -224,7 +224,7 @@ export default function PersonalKalenderMonthWorkspace({
 
   const filterToolbar = (
     <div
-      className="flex flex-wrap gap-1 rounded-lg border border-[var(--border)] p-0.5"
+      className="flex w-full flex-wrap gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1 sm:w-auto"
       role="group"
       aria-label={t("filterGroupAria")}
     >
@@ -233,9 +233,9 @@ export default function PersonalKalenderMonthWorkspace({
           key={filter.key}
           href={filter.href}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-md px-2.5 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:min-h-9",
+            "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg sm:flex-none px-2.5 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:min-h-9",
             filter.active
-              ? "bg-[var(--sce-sand)] font-semibold text-[var(--sce-ink-on-sand)]"
+              ? "bg-[var(--surface)] shadow-sm font-semibold text-[var(--sce-ink-on-sand)]"
               : "text-[var(--text-2)] hover:bg-[var(--surface-2)]",
           )}
           aria-current={filter.active ? "true" : undefined}

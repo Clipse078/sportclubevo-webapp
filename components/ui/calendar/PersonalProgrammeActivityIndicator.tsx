@@ -33,6 +33,7 @@ export function PersonalProgrammeActivityIndicator({
 
   return (
     <CalendarActivityMarkers
+      className="mt-0"
       markerSlots={markerSlots}
       overflowCount={overflowCount}
       tooltipSummary={tooltipSummary}

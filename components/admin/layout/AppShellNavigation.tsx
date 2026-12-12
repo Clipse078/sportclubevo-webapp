@@ -2,6 +2,8 @@
 
 /** SCE-DS2-05B-R9 — primary header plus portalled mega menu. No persistent L2/L3 rows. */
 
+import { SCE_ICON_REGISTRY_NAMES } from "@/components/design-system/icons/registry";
+import { SceIcon } from "@/components/design-system/icons/SceIcon";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -447,7 +449,8 @@ function AppShellNavigationInner({
                 isActive && "sce-mobile-bottom-nav-item--active",
               )}
             >
-              {domainLabel(domain)}
+              <SceIcon name={SCE_ICON_REGISTRY_NAMES.find(name => name === domain.l1SceIconKey) ?? "more"} size={20} artwork="tulip" />
+              <span>{domainLabel(domain)}</span>
             </Link>
           );
         })}
@@ -460,7 +463,8 @@ function AppShellNavigationInner({
           data-testid="global-nav-mobile-menu"
           onClick={openGlobalNavDrawer}
         >
-          {t("more")}
+          <SceIcon name="more" size={20} artwork="tulip" />
+          <span>{t("more")}</span>
         </button>
       </nav>
 

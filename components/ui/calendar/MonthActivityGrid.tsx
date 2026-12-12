@@ -100,7 +100,7 @@ function DayCell({
   const programmeClass = personalMonth ? cn(
     "relative isolate min-h-28 min-w-0 bg-[var(--surface)] p-1 text-left tabular-nums",
     !day.inMonth && "bg-[var(--surface-2)]",
-    day.isSelected && "bg-[var(--sce-sand)] ring-1 ring-inset ring-[var(--sce-primary)]",
+    day.isSelected && "bg-[var(--sce-sand)] ring-2 ring-inset ring-[var(--sce-primary)]",
   ) : cn(
     "relative flex min-h-[5.25rem] min-w-0 flex-col items-stretch justify-start gap-0.5 rounded-lg border border-transparent px-0.5 pb-1 pt-0.5 text-left text-xs tabular-nums sm:min-h-[5.5rem]",
     !day.inMonth && "opacity-55",
@@ -117,7 +117,7 @@ function DayCell({
   );
 
   const personalClass = cn(
-    "relative flex min-h-[2.75rem] min-w-0 flex-col items-center justify-start rounded-lg px-0.5 pb-0.5 pt-0.5 text-xs tabular-nums sm:min-h-[2.65rem]",
+    "relative flex min-h-[2.75rem] min-w-0 flex-col items-center justify-start gap-1 rounded-xl px-0.5 py-1.5 text-sm tabular-nums sm:min-h-[2.65rem]",
     !day.inMonth && "text-[var(--muted)]/45",
     day.inMonth && "text-[var(--text-2)]",
     day.isToday &&
@@ -199,7 +199,7 @@ function DayCell({
       <>
         <time
           dateTime={day.dayKey}
-          className={cn("leading-none", day.isToday && "font-semibold text-[var(--primary)]")}
+          className={cn("leading-4", day.isToday && "font-semibold text-[var(--primary)]")}
           aria-current={day.isToday ? "date" : undefined}
         >
           {day.dayNumber}
@@ -347,7 +347,7 @@ export default function MonthActivityGrid({
           </Heading>
           {toolbar ? (
             <div
-              className="order-2 flex min-w-0 flex-wrap items-center gap-1 sm:order-none"
+              className="order-2 flex min-w-0 basis-full flex-wrap items-center gap-1 sm:order-none sm:basis-auto"
               data-sce-calendar-region="toolbar"
             >
               {toolbar}

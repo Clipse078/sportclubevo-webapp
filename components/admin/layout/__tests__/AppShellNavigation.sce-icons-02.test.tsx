@@ -102,6 +102,7 @@ describe("AppShellNavigation SCE-ICONS-02", () => {
     const search = screen.getByTestId("global-nav-explorer-search");
     await user.type(search, "Spiele");
     const results = screen.getByTestId("global-nav-explorer-search-results");
+    expect(results.closest(".hidden")).toBeNull();
     expect(results.querySelector('[data-sce-nav-destination-icon]')).toBeInTheDocument();
   });
 });

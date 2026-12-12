@@ -87,7 +87,7 @@ export function CalendarRow({ row: { item, entry }, tenant, full = false, onOpen
     </>
   );
   const className = cn("relative z-[1] min-w-0 items-center rounded-md",
-    full ? "flex gap-3 px-2 py-3" : "grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-0.5 @[5.5rem]:gap-x-1 px-0.5 py-1",
+    full ? "flex gap-3 px-2 py-3" : "bg-[var(--surface-2)] grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-0.5 @[5.5rem]:gap-x-1 px-0.5 py-1",
     !full && !fixture && "@[9rem]:flex",
     entry.cancelled && "line-through opacity-60",
     item.deepLink && "hover:bg-[var(--sce-sand)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
@@ -124,7 +124,7 @@ export function CalendarDayEvents({ dayKey, rows, tenant, onSelect, limit }: {
   const visible = rows.slice(0, limit);
   const count = rows.length - visible.length;
   return (
-    <div className="@container flex min-w-0 flex-col gap-0.5">
+    <div className="@container flex min-w-0 flex-col gap-1">
       {visible.map((row) => <CalendarRow key={row.item.id} row={row} tenant={tenant} />)}
       {(count > 0 || rows.some(({ item }) => item.semanticType !== "TASK")) && (
         <>

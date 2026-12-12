@@ -27,6 +27,10 @@ it("filters by local day, preserves the full feed and respects the window bounda
   const button = (name: string) => screen.getByRole("button", { name });
   expect(button("Vorheriger Tag")).toBeDisabled();
   expect(screen.getByTestId("personal-programme-empty")).toBeVisible();
+  fireEvent.click(button("Nächster Termin · Tag 1"));
+  expect(button("Tag 1 · 1")).toHaveFocus();
+  expect(button("Tag 1 · 1")).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(button("Heute"));
   fireEvent.click(button("Nächster Tag"));
   expect(screen.getByText("Training")).toBeVisible();
   fireEvent.click(button("Tag 6 · 0"));
