@@ -351,7 +351,7 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     const workflow = readFileSync(
       join(ROOT, ".github/workflows/route-lifecycle-governance.yml"),
       "utf8",
-    );
+    ).replace(/\r\n/g, "\n");
     const [pullRequest, push] = workflow.split(/\n {2}push:\n/);
     const filters = {
       pull_request: quotedPaths(pullRequest ?? ""),

@@ -2,6 +2,19 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Active roadmap · 12 December 2026
+
+Local feature baseline `8db639509`. The inventory covers 302 page files including 25 redirects, 237 authenticated renderable pages and 40 public pages. The visual matrix covers 230 authenticated pages. All 230 passed its automated criteria, with manual evidence pending in that matrix. The older lifecycle registry separately marks three verified. Neither count is a product quality rating.
+
+| Priority | Work | Acceptance evidence |
+| --- | --- | --- |
+| 1 | Personal month calendar and provider chooser, locally 9/10 each | Long team names and times remain intelligible at tablet widths. Verify the full event and return path, keyboard use and calendar import. |
+| 2 | Invitations and club mail, locally 9.5/10 for invitation layout | Check Outlook, Gmail and Apple Mail with an authorized fixture. Verify the club, sender, four choices, signed-out return and correct time. No live sends authorized. |
+| 3 | Account, dashboard, login and tasks | Compare signed-in desktop and mobile with local fixtures, including restricted and empty states. Keep STAGE read-only. |
+| 4 | Remaining workspaces and public pages | Follow the sequence below. Record evidence per route and role before marking completion. |
+
+Regenerated the registry for the calendar-event and event-invitations endpoints. Normalized Windows line endings in the workflow test. All 44 route checks passed in ten suites. No deployment or owner acceptance.
+
 ## Released to STAGE
 
 [Personal account](PERSONAL-ACCOUNT.md) · [STAGE page](https://fcallschwil.sportclubevo.com/dashboard/account) · [commit d4eae0cfc](https://github.com/Clipse078/sportclubevo-webapp/commit/d4eae0cfc7990f956023edb6b2acc0d8378a77cc) · [Vercel deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/DhUpgEyoCA1mzLZxCPEngYY6Xq4c)
@@ -69,12 +82,12 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 
 - Based on b22ed21a3. Mixed fixture review at 320, 390, 768 and 1280 px exposed clipped time ranges and a repeated opponent. Compact cells show kick-off, both teams in fixture order and larger time labels. Full times remain in the accessible name and agenda. Mobile removes duplicated club titles.
 - Subjective local rating 8.5 to 9/10. Long tablet labels can still truncate. Synthetic sample only, including an away match with missing host artwork. Activity detail navigation was simulated. 114 tests in 17 files, focused TypeScript, lint and design governance passed. Live acceptance remains open.
-- [Add to calendar](proposals/CALENDAR-EXPORT.md) · 12 December 2026. The owner chose a single event action, **Zum Kalender hinzufügen**. Keep file handling behind provider choices and subscriptions separate. Implementation pending. Start with the shared match and training detail view.
+- [Add to calendar](proposals/CALENDAR-EXPORT.md) · 12 December 2026. The owner chose a single event action, **Zum Kalender hinzufügen**. Keep file handling behind provider choices and subscriptions separate. Implemented locally in 531044ece. Provider acceptance remains open.
 
 ### Add to calendar · 12 December 2026
 
 - Based on e6c3f12b8. One provider chooser for training, matches, tournaments, meetings and club events. Match previews show both crests, using existing club and opponent records. Restored a semantic heading in the training detail.
-- 58 tests in 8 files passed, scoped TypeScript and design governance passed. Lint had eight existing unused code warnings in SceTrainingCard. Four Chromium widths checked the local Allschwil and Therwil sample, both crests, keyboard dismissal and a simulated download. Chooser review 9/10, pending real club data, independent file import and provider acceptance. No external writes. Next extend invitation emails.
+- 58 tests in 8 files passed, scoped TypeScript and design governance passed. Lint had eight existing unused code warnings in SceTrainingCard. Four Chromium widths checked the local Allschwil and Therwil sample, both crests, keyboard dismissal and a simulated download. Chooser review 9/10, pending real club data, independent file import and provider acceptance. No external writes. Invitation emails followed in f9ad3b28f.
 
 ## 2026-12-12 · Branded event invitations
 

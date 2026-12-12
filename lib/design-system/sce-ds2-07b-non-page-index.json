@@ -1315,8 +1315,20 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/dashboard/calendar-event/route.ts",
+    "urlPattern": "/api/dashboard/calendar-event",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/dashboard/domain-operational-attention/execute/route.ts",
     "urlPattern": "/api/dashboard/domain-operational-attention/execute",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/dashboard/event-invitations/route.ts",
+    "urlPattern": "/api/dashboard/event-invitations",
     "audience": "API"
   },
   {
