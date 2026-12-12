@@ -3,7 +3,7 @@ import { getMeetingLifecyclePresentation, getMeetingPrimaryAction } from "@/lib/
 
 const base = {
   status: "PLANNED" as const,
-  meetingDate: new Date("2026-12-01T18:00:00Z"),
+  meetingDate: new Date(Date.now() + 86_400_000),
   participantCount: 0,
   agendaCount: 0,
   decisionCount: 0,

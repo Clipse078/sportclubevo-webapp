@@ -3893,6 +3893,7 @@ model ClubStrategyDocumentReference {
 //   - Reviewer role validation via RoleWorkflowReviewAssignment (Phase 2)
 // ---------------------------------------------------------------------------
 model Meeting {
+  calendarRevision Int @default(0)
   id            String        @id @default(cuid())
   tenantId      String
   slug          String

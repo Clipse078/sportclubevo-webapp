@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
-import { digest, resolveAudience } from "./event-invitations";
+import { invitationReceipt, resolveAudience } from "./event-invitations";
 import { replyLabels, type InvitationChoice } from "./invitation-choices";
 import { loadPersonalProgramme } from "@/lib/personal-agenda/load-personal-programme";
 import { assertActorCanRespondForPerson } from "@/lib/participation/authorization";
@@ -35,7 +35,7 @@ export async function invitationContext(tenantId: string, userId: string, receip
   });
   if (!active) return null;
   const audience = await resolveAudience(tenantId, key, invited);
-  if (!audience || audience.start <= new Date() || receipt !== "invite_" + digest([tenantId,key,audience.start,userId])) return null;
+  if (!audience || audience.start <= new Date() || receipt !== invitationReceipt(tenantId,key,audience.start,userId,audience.revision)) return null;
   const { start, eventKind, teamSeasonId } = audience;
   const ids = audience.subjects.filter(s => s.userId === userId && invited.includes(s.subjectId)).map(s => s.subjectId);
   if (!ids.length) return null;
@@ -54,7 +54,7 @@ export async function invitationContext(tenantId: string, userId: string, receip
   if (!people.length) return null;
   const when = new Intl.DateTimeFormat("de-CH",{timeZone,dateStyle:"full",timeStyle:"short"}).format(start);
   const title = row.canonicalPresentation?.kind === "MEETING" ? row.canonicalPresentation.meetingTitle : row.title;
-  return { id, start, eventKind, teamSeasonId, view: { title, when, tenant:tenant.name, timeZone, people } };
+  return { id, start, revision:audience.revision, eventKind, teamSeasonId, view: { title, when, tenant:tenant.name, timeZone, people } };
 }
 
 export async function recordInvitationReply(tenantId:string, userId:string, receipt:string, subjectId:string, choice:InvitationChoice, local:string) {
@@ -67,7 +67,7 @@ export async function recordInvitationReply(tenantId:string, userId:string, rece
   const status = choice === "PROPOSE" ? "MAYBE" : choice;
   if (!eventKind) {
     const result = await prisma.meetingParticipant.updateMany({
-      where: { id:subjectId, meetingId:id, status:"INVITED", meeting:{tenantId,status:"PLANNED",meetingDate:start} },
+      where: { id:subjectId, meetingId:id, status:"INVITED", meeting:{tenantId,status:"PLANNED",meetingDate:start,calendarRevision:context.revision} },
       data: { invitationReply:status, invitationStartsAt:start, invitationRepliedAt:new Date(), proposedStartAt:proposed },
     });
     return result.count === 1;

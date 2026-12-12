@@ -1,3 +1,4 @@
+import { notifyMeetingChange } from "@/lib/calendar/event-invitations";
 /**
  * PATCH /api/meetings/[id]/lifecycle — conduct, close, reopen, cancel (SCE-CD-02R9).
  */
@@ -39,6 +40,7 @@ const MEETING_LIFECYCLE_SELECT = {
   id: true,
   tenantId: true,
   status: true,
+  meetingDate:true, calendarRevision:true,
   title: true,
   description: true,
   reviewStage: true,
@@ -88,13 +90,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         await submitProtocolForApproval({ meeting, actorUserId: actor.userId });
         break;
       case "cancel":
+        if (meeting.status === "CANCELLED") return NextResponse.json({meeting:{id,status:meeting.status}});
         if (meeting.status === MeetingStatus.COMPLETED) {
           return NextResponse.json({ error: "Abgeschlossene Sitzung kann nicht abgesagt werden." }, { status: 422 });
         }
         await prisma.$transaction([
           prisma.meeting.update({
-            where: { id, tenantId: actor.tenantId },
-            data: { status: MeetingStatus.CANCELLED },
+            where: { id, tenantId: actor.tenantId, status:"PLANNED", calendarRevision:meeting.calendarRevision },
+            data: { status: MeetingStatus.CANCELLED, calendarRevision:{increment:1}, participants:{updateMany:{where:{},data:{invitationStartsAt:null,invitationReply:null,invitationRepliedAt:null,proposedStartAt:null}}} },
           }),
           prisma.meetingLifecycleEvent.create({
             data: {
@@ -129,7 +132,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       after: updated,
     });
 
-    return NextResponse.json({ meeting: updated });
+    const notifications = action === "cancel" && meeting.meetingDate > new Date() ? await notifyMeetingChange(access.context.tenantId,id,actor.userId,{
+      previous:meeting.meetingDate,previousRevision:meeting.calendarRevision,sequence:meeting.calendarRevision+1,cancelled:true,
+    }) : undefined;
+    return NextResponse.json({ meeting: updated, notifications });
   } catch (error) {
     const code = error instanceof Error ? error.message : "UNKNOWN";
     const messages: Record<string, string> = {

@@ -2,6 +2,16 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Visual direction · 12 December 2026
+
+Use the shared dark-to-light warm canvas across login, authenticated navigation and light pages. Use copper gradients for primary actions, sand gradients for summary panels and warm white for reading surfaces. Leave status colors, vector icons and avatars intact. Keep text on solid or low-contrast surfaces and check both ends of the gradient. For new pages reuse the shared shell and the `sce-gradient-panel` and `sce-gradient-paper` utilities in app/globals.css. Check narrow widths, focus, disabled states and forced colors. Avoid full dark panels.
+
+Local visual review covered login at nine widths, four dashboard scenarios at five widths and organizer/read-only participant fixtures at three widths. The dashboard harness loads SCE fonts and checks the current two-column desktop grid. These are isolated renders. The shared CSS reaches additional pages whose individual layouts still need review.
+
+## Meeting changes · 12 December 2026
+
+From `a2068984e`, managers can approve the current proposal after comparing times. [Delivery and calendar notes](proposals/INVITATION-REPLIES.md) cover update notices and cancellations. Apply both additive migrations to an isolated test database before provider UAT. No shared data changed.
+
 ## Local work · Traktanden and [invitation replies](proposals/INVITATION-REPLIES.md)
 
 On `codex/sce-dashboard-live-data` from `03e56b654`. Agenda owner photos, time planning and reply choices are implemented locally. Synthetic browser checks covered agenda at 320/390/920 px and reply and email at 320/390/720 px. Local Traktanden visual assessment 9.5/10. Mocked tests cover actor binding, stale starts, revisions, sports responses and Zurich time changes. Next verify the nullable migration on an isolated database, then signed-out return and organizer review with authorized inboxes. No live writes or visual sign-off.

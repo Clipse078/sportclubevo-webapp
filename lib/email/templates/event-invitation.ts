@@ -15,6 +15,8 @@ type Input = {
   base: URL;
   receipt?: string;
   reminder?: boolean;
+  change?: "update" | "cancel";
+  previous?: string;
   tenant: string;
   inviter?: { name: string; initials: string; imageUrl?: string | null };
   crest?: string | null;
@@ -51,14 +53,15 @@ export function eventInvitationEmail(input: Input) {
   if (url.origin !== base.origin) throw new Error("Invalid event link");
   const title = (fixture ? fixture.home.displayName + " – " + fixture.away.displayName : input.title)
     .replace(/[\r\n]+/g, " ").trim();
-  const subject = (input.reminder ? "Erinnerung · " : "Einladung · ") + title;
+  const cancelled = input.change === "cancel";
+  const subject = (cancelled ? "Abgesagt · " : input.change ? "Aktualisiert · " : input.reminder ? "Erinnerung · " : "Einladung · ") + title;
   const choices = Object.entries(calendarDestinations).map(([key, label]) => {
     const target = new URL(buildMeinProgrammKalenderOpenHref(day.slice(0, 7), day), base);
     target.searchParams.set("einladung", resourceKey);
     target.searchParams.set("kalender", key);
     return { label, href: target.href };
   });
-  const replies = input.receipt ? Object.entries(replyLabels).map(([action, label]) => {
+  const replies = input.receipt && !cancelled ? Object.entries(replyLabels).map(([action, label]) => {
     const target = new URL("/login", base);
     target.searchParams.set("antwort", action);
     target.searchParams.set("einladung", input.receipt!);
@@ -71,13 +74,13 @@ export function eventInvitationEmail(input: Input) {
         <a href="${escapeHtml(href)}" style="display:block;background:${i === 0 ? "#884822" : "#F7F1E9"};color:${i === 0 ? "#FFFFFF" : "#663818"};border-radius:10px;font:bold 13px/20px Arial,sans-serif;text-decoration:none;padding:12px 0;mso-padding-alt:12px 0">${label}</a></td>`).join("")}</tr>
     </table>
     <p style="font:13px/19px Arial,sans-serif;color:#566579">Bestätige deine Auswahl in SCE. Ein Zeitvorschlag gilt als «Vielleicht».</p>` : "";
-  const notice = "Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.";
+  const notice = cancelled ? "Die Sitzung findet nicht statt. Bitte entferne eine separat angelegte Kopie aus deinem Kalender." : input.change ? "Prüfe deinen Kalender und passe separat angelegte Kopien bei Bedarf an." : "Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.";
   const headerHtml = tenantEmailHeader({ name: tenant, crest: input.crest, wordmark: resolveTransactionalSceEmailLogoAbsoluteUrl() });
   const teams = fixture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-bottom:14px"><tr>${[fixture.home, fixture.away].map((team, i) =>
     `<td width="50%" align="center" valign="top" style="padding:14px 6px;background:#F7F1E9;color:#172B42;font-size:14px">${crest(team.logoUrl, base)}<div style="margin-top:6px"><strong>${escapeHtml(team.displayName)}</strong></div><span style="font-size:12px;color:#566579">${i === 0 ? "Heim" : "Auswärts"}</span></td>`).join("")}</tr></table>` : "";
   const { inviter } = input;
-  const verb = input.reminder ? "bittet um deine Rückmeldung." : "lädt dich ein.";
-  const invitation = inviter ? inviter.name + " " + verb : input.reminder ? "Deine Rückmeldung steht noch aus." : "Du bist eingeladen.";
+  const verb = cancelled ? "hat die Sitzung abgesagt." : input.change ? "hat die Sitzung aktualisiert." : input.reminder ? "bittet um deine Rückmeldung." : "lädt dich ein.";
+  const invitation = inviter ? inviter.name + " " + verb : cancelled ? "Die Sitzung wurde abgesagt." : input.change ? "Die Sitzung wurde aktualisiert." : input.reminder ? "Deine Rückmeldung steht noch aus." : "Du bist eingeladen.";
   const sender = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed"><tr>
     ${inviter ? `<td width="44" valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#884822" style="border-radius:50%;font:bold 15px Arial,sans-serif;color:#ffffff">${invitationAvatar(inviter)}</td></tr></table></td>` : ""}
     <td valign="middle" style="padding-left:${inviter ? 12 : 0}px;font:15px/21px Arial,sans-serif;color:#172B42">
@@ -88,22 +91,23 @@ export function eventInvitationEmail(input: Input) {
     ${sender}
     <div style="font-size:16px;line-height:16px;height:16px">&nbsp;</div>
     ${teams}
+    ${input.previous ? "<p>Bisheriger Beginn · " + escapeHtml(input.previous) + "</p>" : ""}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed">
-      <tr><td bgcolor="#FAF7F2" style="padding:14px 16px;border-left:3px solid #9A5F28;color:#172B42;font:15px/23px Arial,sans-serif">
+      <tr><td bgcolor="#FAF7F2" style="background-image:linear-gradient(110deg,#f0e4d4,#fcfaf6);padding:14px 16px;border-left:3px solid #9A5F28;color:#172B42;font:15px/23px Arial,sans-serif">
         <strong>${escapeHtml(when.replace(/Europe\/Zurich$/, "Zürcher Zeit")).replace(" · ", "<br />")}</strong>${location ? "<br />" + escapeHtml(location) : ""}
       </td></tr>
     </table>
     ${replyHtml}
-    ${emailButton(url.href, "Termin in SCE öffnen")}
+    ${cancelled ? "" : `${emailButton(url.href, "Termin in SCE öffnen")}
     <h2 style="margin:26px 0 10px;font-size:16px;color:#172B42">Zum Kalender hinzufügen</h2>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
       ${choices.map(({ label, href }) =>
         `<tr><td style="border-bottom:1px solid #E9E0D6;padding:0;mso-padding-alt:12px 4px"><a href="${escapeHtml(href)}" style="display:block;padding:12px 4px;font: bold 15px/22px Arial,sans-serif;color:#884822;text-decoration:none;font-weight:600">${label} &rsaquo;</a></td></tr>`).join("")}
-    </table>`;
+    </table>`}`;
   return {
     subject,
     html: emailFrame({ preheader: [invitation, tenant, when].join(" "), title: fixture ? "Einladung zum Spiel" : title, headerHtml, bodyHtml, footerHtml: escapeHtml(notice) }),
-    text: [subject, invitation, tenant, when, location, ...replies.map(r => r.label + " (in SCE bestätigen): " + r.href), "Termin in SCE öffnen: " + url.href,
-      "Zum Kalender hinzufügen", ...choices.map((c) => c.label + ": " + c.href), notice].filter(Boolean).join("\n\n"),
+    text: [subject, invitation, tenant, input.previous && "Bisheriger Beginn · " + input.previous, when, location, ...replies.map(r => r.label + " (in SCE bestätigen): " + r.href), ...(cancelled ? [] : ["Termin in SCE öffnen: " + url.href,
+      "Zum Kalender hinzufügen", ...choices.map((c) => c.label + ": " + c.href)]), notice].filter(Boolean).join("\n\n"),
   };
 }

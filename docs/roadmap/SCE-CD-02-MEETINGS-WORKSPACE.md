@@ -4,6 +4,10 @@
 **Branch:** `cursor/sce-cd-02-meetings-workspace-52b1`  
 **Target:** STAGE
 
+## Organizer approval · 12 December 2026
+
+Use the proposal filter in Teilnehmer, compare starts and confirm an exact proposal. Preserve club visibility and duration, reset replies after a move and notify previously invited accounts. See [calendar release checks](proposals/INVITATION-REPLIES.md). Local evidence includes 59 passing tests, scoped TypeScript, lint, design governance and responsive browser fixtures. Live provider verification remains open.
+
 ## Agenda and invitations · 12 December 2026
 
 Create an item with a title, optional responsible person and optional minutes. Show photo or initials beside the owner and keep custom durations during edits. Display planned and remaining minutes, overruns and untimed items. Timer controls belong inside the expanded panel. Meeting organizers see replies and time suggestions on refresh separately from attendance. See [invitation decisions](proposals/INVITATION-REPLIES.md).

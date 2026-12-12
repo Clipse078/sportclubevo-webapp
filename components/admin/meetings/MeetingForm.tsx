@@ -203,6 +203,10 @@ export default function MeetingForm({
       const data = await res.json().catch(() => ({}));
       const slug = typeof data?.meeting?.slug === "string" ? data.meeting.slug : "";
       resetBaseline();
+      if (data.notifications?.failed) {
+        setError("Sitzung gespeichert. E-Mail-Versand unvollständig. Bitte prüfe die Empfänger.");
+        return;
+      }
       if (onSuccess) {
         onSuccess(slug);
         return;
@@ -383,6 +387,7 @@ export default function MeetingForm({
         </div>
       </SceExpandablePanel>
 
+      {mode === "edit" && <p className="text-sm text-[var(--text-2)]">Änderungen an Titel, Beginn, Dauer, Ort oder eine Absage werden bereits eingeladenen Personen per E-Mail mitgeteilt. Bei einer Verschiebung werden Antworten zurückgesetzt.</p>}
       <div className="flex items-center justify-between gap-4">
         <button
           type="button"

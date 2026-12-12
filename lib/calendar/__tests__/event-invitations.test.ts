@@ -1,3 +1,4 @@
+import { notifyMeetingChange } from "@/lib/calendar/event-invitations";
 import { invitationDestination } from "@/lib/calendar/invitation-choices";
 import { invitationContext, proposalTime, recordInvitationReply } from "@/lib/calendar/invitation-reply";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,13 +7,14 @@ import { eventInvitationEmail } from "@/lib/email/templates/event-invitation";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 
 const mocks = vi.hoisted(() => ({
-  open: vi.fn(), receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
+  cancelled:vi.fn(), open: vi.fn(), receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
   programme: vi.fn(), mail: vi.fn(), recipients: vi.fn(), users: vi.fn(), sports: vi.fn(),
   permissions: vi.fn(), preferences: vi.fn(),
 }));
 vi.mock("@/lib/participation/participation-service",()=>({respondToParticipation:mocks.respond}));
+vi.mock("@/lib/meetings/queries",()=>({getMeetingById:mocks.cancelled}));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: mocks.access }));
+vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ resolveLiveTenantActor:async()=>({userId:"a"}), requireStrategicApiContext: mocks.access }));
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({ requireApiAnyPermission: mocks.permissions }));
 vi.mock("@/lib/visibility/visibility-guards", () => ({ requireMeetingAccess: mocks.guard }));
 vi.mock("@/lib/server/request-cache", () => ({ getTenantClubCrestUrlCached: async () => "/club.png" }));
@@ -73,6 +75,36 @@ describe("SCE event invitations", () => {
     mocks.receipt.mockResolvedValue(sent);
     return sent.id;
   }
+  it("sends a reschedule only to prior recipients and invalidates the old receipt",async()=>{
+    const id=await invite();
+    const moved=new Date(+start+3600000);
+    mocks.sent.mockResolvedValue([{id,metadataJson:{subjectIds:["m"]}}]);
+    mocks.participants.mockResolvedValue({meetingDate:moved,calendarRevision:1,participants:[{id:"m",userId:"a"}]});
+    mocks.programme.mockResolvedValue({items:[{...meeting,startsAt:moved}]});
+    const result=await notifyMeetingChange("club","vl","manager",{previous:start,previousRevision:0,sequence:1,cancelled:false});
+    expect(result.sent).toBe(1);
+    const mail=mocks.mail.mock.lastCall![0];
+    expect(mail.subject).toContain("Aktualisiert");
+    expect(mail.text).toContain("Bisheriger Beginn");
+    expect(mail.idempotencyKey).not.toBe(id);
+    expect(await invitationContext("club","a",id)).toBeNull();
+    mocks.sent.mockResolvedValue([]);
+    expect((await notifyMeetingChange("club","vl","manager",{previous:start,previousRevision:0,sequence:1,cancelled:false})).sent).toBe(0);
+  });
+  it("sends a cancellation with no stale reply or add links and checks visibility", async()=>{
+    const id=await invite();
+    mocks.sent.mockResolvedValue([{id,metadataJson:{subjectIds:["m"]}}]);
+    mocks.participants.mockResolvedValue({meetingDate:start,calendarRevision:1,participants:[{id:"m",userId:"a"}]});
+    const change={previous:start,previousRevision:0,sequence:1,cancelled:true};
+    mocks.cancelled.mockResolvedValueOnce(null);
+    expect((await notifyMeetingChange("club","vl","manager",change)).sent).toBe(0);
+    mocks.cancelled.mockResolvedValue({meetingDate:start,status:"CANCELLED",title:meeting.title});
+    expect((await notifyMeetingChange("club","vl","manager",change)).sent).toBe(1);
+    const mail=mocks.mail.mock.lastCall![0];
+    expect(mail.subject).toContain("Abgesagt");
+    expect(mail.html+mail.text).not.toMatch(/antwort=|kalender=|Zum Kalender hinzufügen/);
+    expect(mocks.record.mock.lastCall![0].create.action).toBe("MEETING_CANCELLATION_SENT");
+  });
   it("reminds only originally invited, unanswered subjects and reuses the original reply receipt once", async () => {
     const id = await invite();
     const original = {id,metadataJson:{subjectIds:["m"]}};

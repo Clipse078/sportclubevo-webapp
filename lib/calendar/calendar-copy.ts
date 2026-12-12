@@ -11,6 +11,7 @@ export type CalendarEvent = {
   location?: string;
   meetingAt?: Date;
   url: string;
+  scheduling?: { method: "REQUEST" | "CANCEL"; sequence: number; organizer: string; recipient: string };
 };
 
 function instant(date: Date) {
@@ -60,9 +61,15 @@ export function buildCalendarCopy(event: CalendarEvent, now = new Date()) {
       }).format(event.meetingAt) + " (" + event.timeZone + ")"
     : "";
   const description = [meeting, "SportClubEvo", event.url].filter(Boolean).join("\n");
+  const schedule = event.scheduling;
   const calendar = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SportClubEvo//Calendar//EN",
+    schedule && "METHOD:" + schedule.method,
     "BEGIN:VEVENT", "UID:" + uid + "@sportclubevo.com", "DTSTAMP:" + instant(now),
+    schedule && "SEQUENCE:" + schedule.sequence,
+    schedule && "ORGANIZER:mailto:" + schedule.organizer,
+    schedule && "ATTENDEE;RSVP=FALSE:mailto:" + schedule.recipient,
+    schedule && "STATUS:" + (schedule.method === "CANCEL" ? "CANCELLED" : "CONFIRMED"),
     "DTSTART" + dateType + ":" + start,
     until && "DTEND" + dateType + ":" + until,
     "SUMMARY:" + escapeText(event.title),

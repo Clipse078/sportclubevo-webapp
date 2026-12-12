@@ -14,7 +14,7 @@ export function InvitationReply({ receipt, initial, view }: { receipt:string; in
   const [local,setLocal] = useState("");
   const [pending,run] = useTransition();
   const [result,setResult] = useState<"saved"|"error"|null>(null);
-  return <section className="mx-auto my-8 max-w-lg space-y-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8">
+  return <section className="sce-gradient-paper mx-auto my-8 max-w-lg space-y-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8">
     {!view ? <>
       <h1 className="text-xl font-semibold">Einladung nicht verfügbar</h1>
       <p>Prüfe dein Konto und deinen Verein. Der Termin könnte sich geändert haben oder bereits vorbei sein.</p>

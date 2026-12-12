@@ -1,0 +1,1 @@
+ALTER TABLE "Meeting" ADD COLUMN "calendarRevision" INTEGER NOT NULL DEFAULT 0;

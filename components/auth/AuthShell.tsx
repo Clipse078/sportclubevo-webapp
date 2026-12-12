@@ -58,7 +58,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col items-center justify-center px-4 py-8 sm:px-10 lg:py-16">
-          <div className="w-full max-w-[460px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-10 [overflow-wrap:anywhere]">
+          <div className="sce-auth-paper w-full max-w-[460px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-10 [overflow-wrap:anywhere]">
             <div className="mb-7 lg:hidden">
               <ScePlatformWordmark height={40} className="max-w-[190px]" />
             </div>

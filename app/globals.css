@@ -3314,3 +3314,49 @@ html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
     margin-bottom: 0.375rem;
   }
 }
+
+/* Shared depth for light SCE surfaces. Keep text and semantic states solid. */
+@media screen and (forced-colors: none) {
+  :root {
+    --sce-warm-canvas:
+      radial-gradient(ellipse at 0 0, rgb(172 104 52 / 16%), transparent 49%),
+      linear-gradient(118deg, #e8dac7 0%, #f4ede3 46%, #fcf9f4 82%, #f1e6d7 100%);
+    --sce-gradient-panel: linear-gradient(118deg, #eadbc8, #f4ede3 52%, #fcf9f5);
+    --sce-gradient-paper: linear-gradient(123deg, #fbf7f1, #fff 57%);
+    --sce-gradient-action: linear-gradient(112deg, #71350f, #914919 48%, #aa6026);
+  }
+
+  [data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] section > div:first-child:has(> h2) {
+    background-image: linear-gradient(105deg, #eee1d0, #fbf7f1 76%);
+  }
+  [data-sce-theme="white"].sce-authenticated-app-shell[data-sce-modal-background] .sce-topnav {
+    background-image: linear-gradient(105deg, #f5ebdd, #fffdf9 68%);
+  }
+  [data-sce-theme="white"] :is([data-testid="personal-dashboard-workspace"] section > div:first-child, .bg-\[var\(--sce-sand\)\], .sce-gradient-panel) :is(a, button).text-\[var\(--sce-primary\)\] {
+    color: var(--sce-ink-on-sand);
+  }
+  .sce-login .sce-auth-paper,
+  [data-sce-theme="white"] :is(.sce-dashboard-cockpit-card, [data-testid="personal-dashboard-workspace"] section, .sce-gradient-paper) {
+    background-image: var(--sce-gradient-paper);
+    box-shadow: 0 1px 3px rgb(60 39 17 / 4%), 0 10px 32px -20px rgb(77 46 19 / 20%);
+  }
+
+  .sce-login .sce-auth-paper {
+    box-shadow: 0 24px 64px -28px rgb(93 53 22 / 32%), inset 0 1px 0 #fff;
+  }
+
+  [data-sce-theme="white"] :is(.bg-\[var\(--sce-sand\)\], .sce-gradient-panel) {
+    background-image: var(--sce-gradient-panel);
+  }
+
+  .sce-login .sce-login-submit,
+  [data-sce-theme="white"] :is(button, a):is(.bg-\[var\(--sce-primary\)\], [data-sce-action="primary"], .fca-button-primary):not(:disabled) {
+    background-image: var(--sce-gradient-action);
+    color: white;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 3px 8px rgb(112 58 20 / 12%);
+  }
+  .sce-login .sce-login-submit:hover:not(:disabled),
+  [data-sce-theme="white"] :is(button, a):is(.bg-\[var\(--sce-primary\)\], [data-sce-action="primary"], .fca-button-primary):hover:not(:disabled) {
+    background-image: linear-gradient(112deg, #602b0b, #924818);
+  }
+}

@@ -667,6 +667,31 @@ export function MeetingParticipantsSection({
     });
   }
 
+  const [review, setReview] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<string | null>(null);
+  function approveProposal(person: Participant) {
+    if (!meetingDate || !person.proposedStartAt || pending || accepted) return;
+    const proposal = {
+      participantId: person.id, previous: new Date(meetingDate).toISOString(),
+      start: new Date(person.proposedStartAt).toISOString(),
+    };
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch("/api/meetings/" + encodeURIComponent(meetingId), {
+          method: "PUT", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({acceptProposal:proposal}),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Vorschlag konnte nicht übernommen werden.");
+        const info = result.notifications;
+        setAccepted("Termin geändert · " + (info?.sent ?? 0) + " E-Mails angenommen" +
+          (info?.failed ? " · Versand unvollständig. Bitte prüfe die Einladungen." : ""));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Bitte lade die Sitzung neu.");
+      }
+    });
+  }
   function updateStatus(participant: Participant, status: Participant["status"]) {
     setError(null);
     startTransition(async () => {
@@ -679,6 +704,10 @@ export function MeetingParticipantsSection({
     });
   }
 
+  if (accepted) return <div className="space-y-3 rounded-xl bg-[var(--sce-sand)] p-4">
+    <p role="status">{accepted}</p>
+    <button type="button" className={agendaPrimary} onClick={()=>window.location.reload()}>Aktualisierte Sitzung öffnen</button>
+  </div>;
   return (
     <MeetingSectionBody
       legacySectionId={meetingSectionDomId("Teilnehmer")}
@@ -770,7 +799,7 @@ export function MeetingParticipantsSection({
           </p>}
           <ul className="divide-y divide-[var(--border)]">
             {visible.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 @max-[23rem]:flex-col @max-[23rem]:items-stretch @max-[23rem]:gap-1">
+              <li key={p.id} className={active === "PROPOSE" ? "flex flex-wrap items-center justify-between gap-2 px-4 py-3" : "flex items-center justify-between gap-3 px-4 py-3 @max-[23rem]:flex-col @max-[23rem]:items-stretch @max-[23rem]:gap-1"}>
                 <div className="flex min-w-0 flex-auto items-center gap-2.5">
                   <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />
                   <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -784,7 +813,7 @@ export function MeetingParticipantsSection({
                     {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
                   </div>
                 </div>
-                {canManage ? (
+                {active === "PROPOSE" ? null : canManage ? (
                   <label className="flex shrink-0 flex-col gap-1 text-xs text-[var(--text-2)]">
                     {showReplies && <span>Anwesenheit</span>}
                   <select
@@ -800,6 +829,17 @@ export function MeetingParticipantsSection({
                 ) : (
                   <span className="shrink-0 text-sm text-[var(--text-2)]">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
                 )}
+                    {showReplies && !accepted && active === "PROPOSE" && matches(p,"PROPOSE") && (
+                      review === p.id ? <div className="w-full space-y-2 rounded-xl bg-[var(--sce-sand)] p-3 text-sm">
+                        <p>Der neue Beginn gilt für alle. Bisherige Antworten werden zurückgesetzt. Bereits Eingeladene erhalten eine Aktualisierung.</p>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" disabled={pending} className={agendaPrimary} onClick={()=>approveProposal(p)}>
+                            {pending ? "Wird gespeichert …" : "Verschieben und informieren"}
+                          </button>
+                          <button type="button" disabled={pending} className={workspaceGhostButtonClass} onClick={()=>setReview(null)}>Abbrechen</button>
+                        </div>
+                      </div> : <button type="button" disabled={pending} className="min-h-11 text-sm font-semibold text-[var(--sce-ink-on-sand)] underline" onClick={()=>setReview(p.id)}>Vorschlag übernehmen</button>
+                    )}
               </li>
             ))}
           </ul>
