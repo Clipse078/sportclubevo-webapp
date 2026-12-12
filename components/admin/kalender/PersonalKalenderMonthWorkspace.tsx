@@ -15,7 +15,7 @@ import { parseMonthParamToGridDate } from "@/lib/calendar/month-grid";
 import { sortNormalizedCalendarItems } from "@/lib/personal-agenda/calendar-item-sort";
 import { resolvePersonalCalendarSelectedDayKey } from "@/lib/personal-agenda/resolve-personal-calendar-selected-day-key";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
-import { buildPersonalCalendarDayPresentation } from "@/lib/personal-agenda/personal-calendar-micro-presentation";
+import { buildPersonalCalendarDayPresentation, buildPersonalCalendarMicroEntry } from "@/lib/personal-agenda/personal-calendar-micro-presentation";
 import { mapCalendarSemanticTypeToProgrammeSource } from "@/lib/personal-agenda/map-calendar-semantic-to-programme-source";
 import {
   isPersonalCalendarMobileCompactMode,
@@ -183,6 +183,15 @@ export default function PersonalKalenderMonthWorkspace({
           (type): type is NonNullable<typeof type> => type != null,
         ),
         sceCalendarEntries: dayPresentation.entries,
+        overflowDetails: !mobileCompact && dayPresentation.overflowCount > 0
+          ? {
+              entries: sorted.slice(dayPresentation.entries.length).map((item) =>
+                buildPersonalCalendarMicroEntry(item, fmtCfg, timeLabelById, { tenantDisplayNames }),
+              ),
+              moreLabel: t("showMoreActivities", { count: dayPresentation.overflowCount }),
+              lessLabel: t("showFewerActivities"),
+            }
+          : undefined,
         sceCalendarOverflow:
           dayPresentation.overflowCount > 0 ? dayPresentation.overflowCount : undefined,
       };
@@ -190,6 +199,7 @@ export default function PersonalKalenderMonthWorkspace({
   }, [
     fmtCfg,
     itemsByDayKey,
+    mobileCompact,
     monthParam,
     selectedDayKey,
     t,

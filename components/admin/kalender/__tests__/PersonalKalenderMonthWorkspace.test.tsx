@@ -18,6 +18,8 @@ vi.mock("next-intl", () => ({
       return `1 Termin: ${values.title}`;
     }
     const map: Record<string, string> = {
+      showMoreActivities: "+" + values?.count + " weitere",
+      showFewerActivities: "Weniger",
       today: "Heute",
       previousMonth: "Vorheriger Monat",
       nextMonth: "Nächster Monat",

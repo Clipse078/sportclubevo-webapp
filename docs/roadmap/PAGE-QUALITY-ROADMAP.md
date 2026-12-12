@@ -51,6 +51,12 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 - 67 tests across 11 files passed, plus focused TypeScript, lint and design governance. Isolated browser review at 320, 390 and 1280 px used synthetic permissions, stubbed completion and a simplified modal shell. Checked action visibility and Escape focus return. Auxiliary panels and persistence remain outside that evidence.
 - Next check the signed-in routes read-only with limited access and real calendar data, including browser Back and direct links. Live completion and owner sign-off remain open.
 
+### Personal calendar · 12 December 2026
+
+- On /dashboard/mein-programm in month view, desktop and tablet users can reveal and collapse the rest of a busy day's filtered events. Keep the date selector, overflow button and detail links separately focusable. Mobile retains the full daily agenda. Larger labels and times also apply to shared programme tiles.
+- Local review on codex/sce-dashboard-live-data based on bd03eae0e. Busy-day access rated 6/10 before (two of six reachable on desktop) and 9.5/10 after. Chromium samples at 320, 390, 768 and 1280 px checked the last link, date arrows, Enter on overflow where present and horizontal fit. Long titles still truncate on tablets. Sample links used stand-ins for navigation and the activity detail integration.
+- 170 tests in 26 files passed, including team visibility, calendar and task regressions. Focused TypeScript, lint and design governance passed. Signed-in STAGE review and owner acceptance remain open. Next check long titles and real mixed event types, then People and Teams.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

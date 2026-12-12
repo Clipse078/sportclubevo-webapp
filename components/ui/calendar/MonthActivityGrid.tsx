@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { MonthActivityGridDay, MonthActivityGridNavigation } from "./month-activity-grid-types";
 import { PersonalProgrammeActivityIndicator } from "./PersonalProgrammeActivityIndicator";
@@ -86,6 +86,8 @@ function DayCell({
   href?: string;
 }) {
   const ariaLabel = day.accessibleLabel;
+  const [expanded, setExpanded] = useState(false);
+  const details = day.overflowDetails;
 
   const matchcenterClass = cn(
     "relative flex h-8 items-center justify-center rounded-full text-xs tabular-nums",
@@ -136,26 +138,60 @@ function DayCell({
   const programmeEntries = day.sceCalendarEntries ?? day.programmeCalendarEntries ?? [];
   const programmeOverflow = day.sceCalendarOverflow ?? day.programmeCalendarOverflow ?? 0;
 
+  const programmeDate = (
+    <time
+      dateTime={day.dayKey}
+      className={cn(
+        "self-center text-xs leading-none tabular-nums",
+        day.isToday && "font-bold text-[var(--primary)]",
+        !day.isToday && day.inMonth && "font-medium text-[var(--foreground)]",
+        !day.inMonth && "text-[var(--muted)]",
+      )}
+      aria-current={day.isToday ? "date" : undefined}
+    >
+      {day.dayNumber}
+    </time>
+  );
+
   const inner =
     variant === "programme" ? (
       <>
-        <time
-          dateTime={day.dayKey}
-          className={cn(
-            "self-center text-[0.6875rem] leading-none tabular-nums",
-            day.isToday && "font-bold text-[var(--primary)]",
-            !day.isToday && day.inMonth && "font-medium text-[var(--foreground)]",
-            !day.inMonth && "text-[var(--muted)]",
-          )}
-          aria-current={day.isToday ? "date" : undefined}
-        >
-          {day.dayNumber}
-        </time>
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-0.5 overflow-hidden">
+        {selectable ? (
+          <button
+            type="button"
+            data-testid={`programme-calendar-day-${day.dayKey}`}
+            data-day-key={day.dayKey}
+            aria-label={ariaLabel}
+            aria-pressed={day.isSelected}
+            onClick={() => onSelectDay?.(day.dayKey)}
+            className="flex min-h-7 w-full justify-center rounded-md after:absolute after:inset-0 after:rounded-lg hover:bg-[var(--sce-sand)] focus-visible:after:ring-2 focus-visible:after:ring-[var(--primary)]"
+          >
+            {programmeDate}
+          </button>
+        ) : programmeDate}
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-1">
           {programmeEntries.map((entry) => (
             <ProgrammeCalendarMicroEntry key={entry.id} entry={entry} />
           ))}
-          {programmeOverflow > 0 ? (
+          {details ? (
+            <>
+              <button
+                type="button"
+                data-testid={`programme-calendar-overflow-${day.dayKey}`}
+                aria-expanded={expanded}
+                onClick={() => {
+                  onSelectDay?.(day.dayKey);
+                  setExpanded(!expanded);
+                }}
+                className="relative z-[1] min-h-8 rounded-md bg-[var(--sce-sand)] text-xs font-semibold text-[var(--sce-ink-on-sand)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              >
+                {expanded ? details.lessLabel : details.moreLabel}
+              </button>
+              {expanded && details.entries.map((entry) => (
+                <ProgrammeCalendarMicroEntry key={entry.id} entry={entry} />
+              ))}
+            </>
+          ) : programmeOverflow > 0 ? (
             <span
               className="truncate text-center text-[0.5rem] font-semibold text-[var(--muted)]"
               aria-label={`${programmeOverflow} weitere Aktivitäten`}
@@ -190,15 +226,16 @@ function DayCell({
       </>
     );
 
+  // Event links and overflow controls must be siblings of the day button.
+  if (variant === "programme" && selectable) {
+    return <div className={cellClassName}>{inner}</div>;
+  }
+
   if (selectable) {
     return (
       <button
         type="button"
-        data-testid={
-          variant === "programme"
-            ? `programme-calendar-day-${day.dayKey}`
-            : `personal-calendar-day-${day.dayKey}`
-        }
+        data-testid={`personal-calendar-day-${day.dayKey}`}
         data-day-key={day.dayKey}
         aria-label={ariaLabel}
         aria-pressed={day.isSelected}

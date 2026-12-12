@@ -16,7 +16,7 @@ export function ProgrammeCalendarMicroEntry({ entry }: Props) {
     <Link
       href={entry.href}
       className={cn(
-        "group/micro relative z-[1] block min-w-0 rounded border px-0.5 py-px text-left leading-tight",
+        "group/micro relative z-[1] block min-w-0 rounded border px-1 py-1 text-left leading-tight",
         "pointer-events-auto transition-colors hover:brightness-110",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--primary)]",
         entry.chipTintClass,
@@ -30,7 +30,7 @@ export function ProgrammeCalendarMicroEntry({ entry }: Props) {
     >
       <span
         className={cn(
-          "block truncate text-[0.5rem] font-bold uppercase tracking-wide",
+          "block truncate text-[0.625rem] font-bold uppercase tracking-wide",
           entry.chipTextClass,
         )}
       >
@@ -47,13 +47,13 @@ export function ProgrammeCalendarMicroEntry({ entry }: Props) {
             decorative
             className="shrink-0"
           />
-          <span className="min-w-0 truncate text-[0.5625rem] font-semibold text-[var(--foreground)]">
+          <span className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">
             {entry.identityLabel ?? entry.title}
           </span>
         </span>
       ) : (
         <span
-          className="block truncate text-[0.5625rem] font-semibold text-[var(--foreground)]"
+          className="block truncate text-xs font-semibold text-[var(--foreground)]"
           data-testid="sce-calendar-micro-identity"
         >
           {entry.identityLabel ?? entry.title}

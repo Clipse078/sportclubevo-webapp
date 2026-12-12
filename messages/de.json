@@ -602,6 +602,8 @@
       "dayOverflowPanelAria": "Weitere Termine an diesem Tag",
       "filterGroupAria": "Kalenderquellen filtern",
       "dueShort": "Fällig",
+      "showMoreActivities": "+{count} weitere",
+      "showFewerActivities": "Weniger",
       "mobileEmptyDay": "Keine Termine oder Aufgaben an diesem Tag.",
       "mobileSelectedDayAgendaAria": "Termine und Aufgaben am ausgewählten Tag"
     },

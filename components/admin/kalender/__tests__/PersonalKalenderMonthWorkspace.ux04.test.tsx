@@ -20,6 +20,8 @@ vi.mock("next-intl", () => ({
       return `1 Termin: ${values.title}`;
     }
     const map: Record<string, string> = {
+      showMoreActivities: "+" + values?.count + " weitere",
+      showFewerActivities: "Weniger",
       today: "Heute",
       previousMonth: "Vorheriger Monat",
       nextMonth: "Nächster Monat",
@@ -135,6 +137,7 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
         id: `event:${index}`,
         semanticType: "TRAINING",
         title: `Item ${index}`,
+        deepLink: "/training/" + index,
       }),
     );
 
@@ -152,6 +155,16 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
     expect(screen.getByTestId(`programme-calendar-overflow-${dayKey}`)).toHaveTextContent(
       /weitere/,
     );
+    const toggle = screen.getByTestId(`programme-calendar-overflow-${dayKey}`);
+    expect(document.querySelector("button a, button button")).toBeNull();
+    expect(document.querySelector('a[href="/training/7"]')).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId(`programme-calendar-day-${dayKey}`)).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector('a[href="/training/7"]')).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector('a[href="/training/7"]')).toBeNull();
   });
 });
 

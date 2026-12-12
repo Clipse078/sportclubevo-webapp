@@ -179,6 +179,8 @@
       "dayOverflowPanelAria": "More events on this day",
       "filterGroupAria": "Filter calendar sources",
       "dueShort": "Due",
+      "showMoreActivities": "+{count} more",
+      "showFewerActivities": "Show less",
       "mobileEmptyDay": "No events or tasks on this day.",
       "mobileSelectedDayAgendaAria": "Events and tasks on the selected day"
     },

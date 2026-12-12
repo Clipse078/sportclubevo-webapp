@@ -165,6 +165,8 @@
       "dayOverflowPanelAria": "Altri appuntamenti in questo giorno",
       "filterGroupAria": "Filtra le fonti del calendario",
       "dueShort": "Scadenza",
+      "showMoreActivities": "+{count} altri",
+      "showFewerActivities": "Mostra meno",
       "mobileEmptyDay": "Nessun appuntamento o compito in questo giorno.",
       "mobileSelectedDayAgendaAria": "Appuntamenti e compiti del giorno selezionato"
     },

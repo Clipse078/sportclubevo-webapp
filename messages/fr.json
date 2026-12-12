@@ -165,6 +165,8 @@
       "dayOverflowPanelAria": "Autres rendez-vous ce jour",
       "filterGroupAria": "Filtrer les sources du calendrier",
       "dueShort": "Échéance",
+      "showMoreActivities": "+{count} autres",
+      "showFewerActivities": "Moins",
       "mobileEmptyDay": "Aucun rendez-vous ni tâche ce jour-là.",
       "mobileSelectedDayAgendaAria": "Rendez-vous et tâches du jour sélectionné"
     },
