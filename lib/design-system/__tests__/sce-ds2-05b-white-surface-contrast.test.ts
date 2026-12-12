@@ -108,12 +108,12 @@ describe("SCE-DS2-05B white surface & contrast hardening", () => {
     );
   });
 
-  it("preserves white edition flag off by default and theme attribute gating", () => {
+  it("preserves white edition flag on by default and theme attribute gating", () => {
     expect(
       isSceWhiteEditionEnabled({ SCE_WHITE_EDITION: undefined } as NodeJS.ProcessEnv),
-    ).toBe(false);
+    ).toBe(true);
     const prev = process.env.SCE_WHITE_EDITION;
-    delete process.env.SCE_WHITE_EDITION;
+    process.env.SCE_WHITE_EDITION = "0";
     expect(sceWhiteEditionThemeDataAttributes()).toBeUndefined();
     if (prev === undefined) {
       delete process.env.SCE_WHITE_EDITION;

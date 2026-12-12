@@ -17,6 +17,7 @@ export type PersonalProgrammeFeedProps = {
   timeLabelById: Record<string, string>;
   viewAllHref?: string;
   /** When true, header/actions are omitted (cockpit card provides them). */
+  hideDayHeading?: boolean;
   embedded?: boolean;
   className?: string;
 };
@@ -27,6 +28,7 @@ export function PersonalProgrammeFeed({
   highlightedDayKey,
   timeLabelById,
   viewAllHref,
+  hideDayHeading = false,
   embedded = false,
   className,
 }: PersonalProgrammeFeedProps) {
@@ -74,14 +76,14 @@ export function PersonalProgrammeFeed({
 
             return (
               <div key={group.dayKey} data-day-key={group.dayKey} className="scroll-mt-28">
-                <p
+                {!hideDayHeading && <p
                   className={cn(
                     "mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em]",
                     dayHighlighted ? "text-[var(--foreground)]" : "text-[var(--muted)]",
                   )}
                 >
                   {label}
-                </p>
+                </p>}
                 <ol className="space-y-2.5 md:space-y-3">
                   {group.items.map((item) => (
                     <li

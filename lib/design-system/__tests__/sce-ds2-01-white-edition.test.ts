@@ -43,11 +43,11 @@ describe("SCE-DS2-01 white foundation", () => {
     expect(css).toContain("--sce-color-text-primary");
   });
 
-  it("keeps the white edition feature flag off by default", () => {
-    expect(SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT).toBe(false);
+  it("keeps the white edition feature flag on by default", () => {
+    expect(SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT).toBe(true);
     expect(
       isSceWhiteEditionEnabled({ SCE_WHITE_EDITION: undefined } as NodeJS.ProcessEnv),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isSceWhiteEditionEnabled({ SCE_WHITE_EDITION: "0" } as NodeJS.ProcessEnv),
     ).toBe(false);

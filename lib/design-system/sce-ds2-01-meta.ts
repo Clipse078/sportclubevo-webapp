@@ -15,8 +15,8 @@ export const SCE_DS2_01_DOC_MARKERS = [
   "docs/design-system-v2/03-white-first-visual-language.md",
 ] as const;
 
-/** Feature flag default — PO enables per environment when ready. */
-export const SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT = false;
+/** Light canvas by default. Explicit environment opt-out keeps legacy dark mode. */
+export const SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT = true;
 
 export const SCE_DS2_01_EXCLUSIONS = [
   "Infoboard kiosk shells",

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import PublicTournamentExperience from "../PublicTournamentExperience";
 import type { PublicTournamentViewModel } from "@/lib/tournaments/public/types";
-import { expectCanonicalFixtureIdentityOrder } from "@/components/sce/tournament/__tests__/fixture-identity-order-assertions";
+import { expectCanonicalStackedFixtureIdentity } from "@/components/sce/tournament/__tests__/fixture-identity-order-assertions";
 
 const model: PublicTournamentViewModel = {
   tournament: {
@@ -197,6 +197,6 @@ describe("PublicTournamentExperience", () => {
     );
     const matchups = screen.getAllByTestId("sce-tournament-fixture-matchup");
     expect(matchups.length).toBeGreaterThan(0);
-    expectCanonicalFixtureIdentityOrder(matchups[0]!);
+    for (const matchup of matchups) expectCanonicalStackedFixtureIdentity(matchup);
   });
 });

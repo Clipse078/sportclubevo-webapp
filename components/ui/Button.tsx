@@ -112,6 +112,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        data-sce-action={(variant ?? "primary") === "primary" && size !== "icon" ? "primary" : undefined}
         disabled={isDisabled}
         aria-disabled={isDisabled}
         aria-busy={loading || undefined}

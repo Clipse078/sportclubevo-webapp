@@ -57,6 +57,10 @@
     },
     "programme": {
       "title": "Il mio programma",
+      "myDay": "La mia giornata",
+      "previousDay": "Giorno precedente",
+      "nextDay": "Giorno successivo",
+      "emptyDay": "Nessun evento in questa giornata.",
       "todayNextTitle": "Oggi e prossimi",
       "groupToday": "Oggi",
       "groupTomorrow": "Domani",

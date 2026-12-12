@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { PersonalProgrammeFeed } from "@/components/ui/dashboard/PersonalProgrammeFeed";
+import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
+import { personalProgrammeDayKey } from "@/lib/personal-agenda/programme-day-key";
+import { DEFAULT_PERSONAL_PROGRAMME_FORWARD_DAYS } from "@/lib/personal-agenda/programme-range";
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
 import { buildMeinProgrammKalenderOpenHref } from "@/lib/personal-agenda/mein-programm-url";
 import { formatTime } from "@/lib/tenant-runtime/formatters";
@@ -24,7 +26,7 @@ export default async function ClubDashboardProgrammeSectionAsync(
   if (outcome.kind === "unavailable") {
     return (
       <SceWorkspaceSectionShell
-        title={tProgramme("todayNextTitle")}
+        title={tProgramme("myDay")}
         testId="personal-dashboard-programme-section"
       >
         <p className="text-sm text-[var(--muted)]" data-testid="personal-programme-unavailable">
@@ -37,7 +39,7 @@ export default async function ClubDashboardProgrammeSectionAsync(
   if (outcome.kind === "failed") {
     return (
       <SceWorkspaceSectionShell
-        title={tProgramme("todayNextTitle")}
+        title={tProgramme("myDay")}
         testId="personal-dashboard-programme-section"
         bodyClassName="p-5"
       >
@@ -56,24 +58,34 @@ export default async function ClubDashboardProgrammeSectionAsync(
     timeLabelById[item.id] = item.allDay ? "" : formatTime(item.startsAt, props.fmtCfg);
   }
 
+  const today = personalProgrammeDayKey(new Date(), props.fmtCfg.timezone ?? "Europe/Zurich");
+  const locale = props.fmtCfg.locale ?? "de-CH";
+  const short = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const full = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" });
+  // Advance calendar dates independently of daylight-saving transitions.
+  const days = Array.from({ length: DEFAULT_PERSONAL_PROGRAMME_FORWARD_DAYS }, (_, offset) => {
+    const date = new Date(today);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return {
+      key: date.toISOString().slice(0, 10),
+      weekday: short.format(date).replace(/\.$/, ""),
+      label: full.format(date),
+    };
+  });
+
   const calendarOpenHref = buildMeinProgrammKalenderOpenHref(programme.monthParam);
   const programmeLinkLabel = tCalendar("openCalendar");
 
   return (
     <SceWorkspaceSectionShell
-      title={tProgramme("todayNextTitle")}
+      title={tProgramme("myDay")}
       href={calendarOpenHref}
       linkLabel={programmeLinkLabel}
       linkTestId="personal-programme-open-calendar"
       testId="personal-dashboard-programme-section"
     >
       <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
-      <PersonalProgrammeFeed
-        groups={programme.groups}
-        supported
-        timeLabelById={timeLabelById}
-        embedded
-      />
+        <PersonalDayAgenda key={today} days={days} groups={programme.groups} timeLabelById={timeLabelById} />
       </div>
     </SceWorkspaceSectionShell>
   );

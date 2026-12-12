@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ListChecks } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { getTranslations } from "next-intl/server";
 import { SCE_WORKSPACE_RECORD_ROW_CLASS } from "@/lib/sce/sce-workspace-surface-styles";
 import { DashboardSection } from "./DashboardSection";
@@ -21,15 +22,14 @@ export async function PersonalTasksPreview({ previewItems, embedded = false }: P
     <ul className="space-y-2" data-testid="personal-tasks-preview-list">
       {previewItems.map((item) => {
         const inner = (
-          <>
+          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <p className="text-sm font-semibold text-[var(--foreground)]">{item.title}</p>
-            {item.subtitle ? (
-              <p className="text-xs text-[var(--muted)] mt-0.5">{item.subtitle}</p>
+            {item.subtitle || item.metaLine ? (
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
+                {[item.subtitle, item.metaLine].filter(Boolean).join(" · ")}
+              </p>
             ) : null}
-            {item.metaLine ? (
-              <p className="text-xs text-[var(--muted)] mt-0.5">{item.metaLine}</p>
-            ) : null}
-          </>
+          </div>
         );
 
         return (
@@ -37,14 +37,13 @@ export async function PersonalTasksPreview({ previewItems, embedded = false }: P
             {item.href ? (
               <Link
                 href={item.href}
-                className={SCE_WORKSPACE_RECORD_ROW_CLASS}
-                aria-label={
-                  item.metaLine
-                    ? t("rowAriaWithMeta", { title: item.title, meta: item.metaLine })
-                    : t("rowAria", { title: item.title })
-                }
+                className={cn(
+                  SCE_WORKSPACE_RECORD_ROW_CLASS,
+                  "flex items-center gap-3 text-[var(--foreground)] no-underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
+                )}
               >
                 {inner}
+                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
               </Link>
             ) : (
               <div className={SCE_WORKSPACE_RECORD_ROW_CLASS}>{inner}</div>

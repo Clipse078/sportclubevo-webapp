@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { PersonalAttentionItem } from "@/lib/dashboard/personal-attention";
+import { PersonalAttention } from "../PersonalAttention";
+import { PersonalTasksPreview } from "../PersonalTasksPreview";
+
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  const { default: messages } = await import("@/messages/de.json");
+  return {
+    getTranslations: async (namespace: "PersonalDashboard.attention" | "PersonalDashboard.tasks") =>
+      createTranslator({ locale: "de", messages, namespace }),
+  };
+});
+
+const item: PersonalAttentionItem = {
+  id: "attendance", sourceType: "ATTENDANCE_RESPONSE", title: "Zusagen prüfen",
+  summary: "Training U14", deepLink: "/dashboard/kalender", contextLabel: null,
+  urgency: "overdue", urgent: true, dueAt: null, actionLabel: null, presentationStatus: null,
+};
+
+describe("personal dashboard previews", () => {
+  it("keeps available alerts and announces a partial result", async () => {
+    render(await PersonalAttention({
+      items: [item], totalCount: 1, viewAllHref: null, operationalSourcesDegraded: true,
+    }));
+    expect(screen.getByRole("status")).toHaveTextContent(/nicht geladen/);
+    expect(screen.getByRole("listitem")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Überfällig.*Zusagen prüfen.*Training U14/ }))
+      .toHaveAttribute("href", item.deepLink);
+  });
+
+  it("avoids duplicate urgency announcements and false warnings", async () => {
+    render(await PersonalAttention({
+      items: [{ ...item, presentationStatus: "Überfällig seit Montag" }],
+      totalCount: 1, viewAllHref: null,
+    }));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("link")).toHaveAccessibleName("Zusagen prüfen. Überfällig seit Montag");
+  });
+
+  it("includes task context in the link and leaves read-only items unlinked", async () => {
+    const task = { id: "a", title: "Bericht", subtitle: "U14", metaLine: "Montag", sourceLabel: "Aufgabe" };
+    render(await PersonalTasksPreview({
+      embedded: true,
+      previewItems: [
+        { ...task, href: "/dashboard/aufgaben/a" },
+        { ...task, id: "b", subtitle: "U15", href: null },
+      ],
+    }));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Bericht.*U14.*Montag/ })).toHaveAttribute("href", "/dashboard/aufgaben/a");
+    expect(screen.getByText(/U15/)).toBeVisible();
+  });
+});

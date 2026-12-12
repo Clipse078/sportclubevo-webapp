@@ -19,7 +19,7 @@ vi.mock("next-auth/react", () => ({
 }));
 
 vi.mock("next/image", () => ({
-  default: (props: { alt: string }) => <img alt={props.alt} />,
+  default: (props: { alt: string }) => <span role="img" aria-label={props.alt} />,
 }));
 
 import LoginForm from "../LoginForm";
@@ -40,7 +40,8 @@ describe("LoginForm post-login loading gate", () => {
     await userEvent.type(screen.getByLabelText("Passwort"), "secret");
     await userEvent.click(screen.getByRole("button", { name: "Einloggen" }));
 
-    expect(await screen.findByText(/Anmeldung fehlgeschlagen/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Einloggen" })).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Anmeldung fehlgeschlagen/i);
     expect(screen.getByRole("button", { name: "Einloggen" })).not.toBeDisabled();
   });
 

@@ -51,6 +51,8 @@ describe("SCE-DESIGN-02 — sidebar footer identity removed", () => {
     );
 
     expect(screen.getByText("FC Allschwil")).toBeInTheDocument();
-    expect(screen.getByLabelText("SportClubEvo")).toBeInTheDocument();
+    for (const theme of ["light", "dark"]) {
+      expect(screen.getByTestId("sce-platform-wordmark-on-" + theme)).toHaveAttribute("alt", "SportClubEvo");
+    }
   });
 });

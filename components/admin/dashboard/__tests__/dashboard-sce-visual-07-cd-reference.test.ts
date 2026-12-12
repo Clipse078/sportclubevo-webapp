@@ -15,32 +15,22 @@ describe("SCE-VISUAL-07 — /dashboard ClubDevelopmentOverview reference", () =>
     expect(workspace).not.toContain("DashboardCockpitCard");
     expect(workspace).not.toContain("DashboardCockpitGrid");
     expect(quickAccess).toContain("SceWorkspaceSectionShell");
-    expect(quickAccess).toContain("areasTitle");
+    expect(quickAccess).toContain('title={t("title")}');
   });
 
-  it("orders sections: attention, programme + tasks, then Meine Bereiche", () => {
-    const workspace = read("components/ui/dashboard/PersonalDashboardWorkspace.tsx");
-    const commandCenter = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
-
-    const attentionIndex = workspace.indexOf("personal-dashboard-attention-section");
-    const programmeIndex = workspace.indexOf("personal-dashboard-programme-section");
-    const tasksIndex = workspace.indexOf("personal-dashboard-tasks-section");
-    expect(attentionIndex).toBeGreaterThan(-1);
-    expect(programmeIndex).toBeGreaterThan(attentionIndex);
-    expect(tasksIndex).toBeGreaterThan(programmeIndex);
-
-    const cmdAttentionIndex = commandCenter.indexOf("ClubDashboardAttentionSectionAsync");
-    const quickIndex = commandCenter.indexOf("ClubDashboardQuickAccessSectionAsync");
-    expect(cmdAttentionIndex).toBeGreaterThan(-1);
-    expect(quickIndex).toBeGreaterThan(cmdAttentionIndex);
+  it("pairs agenda with tasks and priorities with shortcuts", () => {
+    const center = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
+    expect(center).toContain('data-sce-dashboard-layout="personal-day"');
+    expect(center).toMatch(/<ClubDashboardProgrammeSectionAsync[\s\S]*<ClubDashboardTasksSectionAsync/);
+    expect(center).toMatch(/<ClubDashboardAttentionSectionAsync[\s\S]*<ClubDashboardQuickAccessSectionAsync/);
   });
 
-  it("matches Vereinsentwicklung Übersicht page width on /dashboard", () => {
+  it("uses dashboard page width on /dashboard", () => {
     const page = read("app/(admin)/dashboard/(personal-dashboard)/page.tsx");
     const view = read("components/admin/dashboard/ClubDashboardView.tsx");
     expect(page).toContain("<PageShell fullWidth>");
     expect(page).not.toContain('widthMode="dashboard"');
-    expect(view).toContain('data-sce-page-width="full"');
+    expect(view).toContain('data-sce-page-width="dashboard"');
   });
 
   it("surfaces welcome intro copy without hero photograph", () => {

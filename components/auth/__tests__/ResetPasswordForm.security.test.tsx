@@ -124,4 +124,44 @@ describe("ResetPasswordForm token history hardening", () => {
     expect(window.localStorage).toHaveLength(0);
     expect(window.sessionStorage).toHaveLength(0);
   });
+
+  it("lets the user retry a failed check without restoring the token to the URL", async () => {
+    window.history.replaceState({}, "", "/reset-password?token=retry");
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(jsonResult({ valid: true, isInvitation: false }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ResetPasswordForm />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByLabelText("Neues Passwort")).toBeVisible();
+    expect(window.location.search).toBe("");
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/auth/reset-password?token=retry");
+  });
+
+  it("offers recovery when there is no token", () => {
+    window.history.replaceState({}, "", "/reset-password");
+    render(<ResetPasswordForm />);
+    expect(screen.getByRole("link", { name: "Passwort-Link anfordern" })).toHaveAttribute("href", "/forgot-password");
+  });
+
+  it("keeps the confirmation masked and blocks mismatches during activation", async () => {
+    window.history.replaceState({}, "", "/reset-password?token=activation");
+    const fetchMock = vi.fn().mockResolvedValue(jsonResult({
+      valid: true, isInvitation: true, isExistingUser: false, tenantName: "FC Test",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ResetPasswordForm />);
+    const user = userEvent.setup();
+    const input = await screen.findByLabelText("Passwort wählen");
+    const confirm = screen.getByLabelText("Passwort bestätigen");
+    await user.type(input, "test-password");
+    await user.type(confirm, "different");
+    await user.click(screen.getByRole("button", { name: "Neues Passwort anzeigen" }));
+    expect(input).toHaveAttribute("type", "text");
+    expect(confirm).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Konto aktivieren" }));
+    expect(confirm).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

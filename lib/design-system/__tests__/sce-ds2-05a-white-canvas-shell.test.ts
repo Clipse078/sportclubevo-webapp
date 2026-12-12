@@ -89,15 +89,15 @@ describe("SCE-DS2-05A white canvas + authenticated shell", () => {
   });
 
   it("keeps dark fallback when the feature flag is off", () => {
-    expect(SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT).toBe(false);
+    expect(SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT).toBe(true);
     expect(
       isSceWhiteEditionEnabled({ SCE_WHITE_EDITION: undefined } as NodeJS.ProcessEnv),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isSceWhiteEditionEnabled({ SCE_WHITE_EDITION: "0" } as NodeJS.ProcessEnv),
     ).toBe(false);
     const prev = process.env.SCE_WHITE_EDITION;
-    delete process.env.SCE_WHITE_EDITION;
+    process.env.SCE_WHITE_EDITION = "0";
     expect(sceWhiteEditionThemeDataAttributes()).toBeUndefined();
     if (prev === undefined) {
       delete process.env.SCE_WHITE_EDITION;
@@ -127,7 +127,7 @@ describe("SCE-DS2-05A white canvas + authenticated shell", () => {
       NODE_ENV: "production",
       VERCEL_ENV: "production",
       APP_ENV: SCE_WHITE_EDITION_STAGE_PILOT_APP_ENV,
-      SCE_WHITE_EDITION: undefined,
+      SCE_WHITE_EDITION: "0",
     } as NodeJS.ProcessEnv);
     expect(stageOff.isStageRuntime).toBe(true);
     expect(stageOff.flagEnabled).toBe(false);

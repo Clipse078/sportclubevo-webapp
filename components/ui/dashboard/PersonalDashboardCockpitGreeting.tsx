@@ -38,7 +38,7 @@ export function PersonalDashboardCockpitGreeting({
           </Link>
         )}
         <div className="min-w-0 space-y-1">
-          <DashboardCompactWelcome greeting={greeting} highlightName={highlightName} className="min-w-0 text-xl sm:text-2xl" />
+          <DashboardCompactWelcome greeting={greeting} highlightName={highlightName} className="min-w-0 text-2xl tracking-tight sm:text-3xl" />
           {introLine ? (
             <p className="text-sm text-[var(--muted)] max-w-3xl">{introLine}</p>
           ) : null}

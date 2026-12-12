@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronDown, Globe, Newspaper, ScrollText } from "lucide-react";
+import { ChevronDown, ScrollText } from "lucide-react";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";
 import { DashboardNewsSection } from "./DashboardNewsGrid";
 import { DashboardActivityFeed, type DashboardActivityItem } from "./DashboardActivityFeed";
@@ -29,7 +29,7 @@ export function PersonalDashboardSecondary({
   }
 
   return (
-    <details
+    <details open
       className={cn(
         "group overflow-hidden",
         SCE_WORKSPACE_SECTION_SHELL_CLASS,
@@ -42,7 +42,7 @@ export function PersonalDashboardSecondary({
         <ChevronDown className="h-4 w-4 shrink-0 text-[var(--muted)] motion-safe:transition-transform group-open:rotate-180" aria-hidden />
       </summary>
 
-      <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2 lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 p-5 lg:gap-5">
         {newsItems.length > 0 ? (
           <section aria-labelledby="dashboard-secondary-news">
             <div className="mb-2 flex items-center gap-2">

@@ -3171,3 +3171,100 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
     content: " · Seite " counter(page);
   }
 }
+
+/* Public site visual language. Scope the canvas to interactive app surfaces. */
+:root {
+  --sce-ink-on-sand: #864615;
+  --sce-sand-light: #f7f3ed;
+  --sce-sand: #f0e9df;
+  --sce-sand-deep: #ebe3d6;
+  --sce-warm-canvas: linear-gradient(160deg, var(--sce-sand-light), var(--sce-sand) 50%, var(--sce-sand-deep));
+  --sce-copper: #a35f28;
+}
+
+html:has(.sce-login),
+html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
+  background-color: var(--sce-sand-light);
+}
+
+[data-sce-theme="white"]:is(.sce-authenticated-app-shell, .sce-auth-canvas, .sce-light-page) {
+  --sce-app-background: var(--sce-sand-light);
+  --sce-color-app-background: var(--sce-sand-light);
+  --sce-app-chrome: #fffcf7;
+  --shell-bg: var(--sce-sand-light);
+  --surface-2: #fbf8f4;
+  --surface-3: #f3eee7;
+  --sce-surface-subtle: var(--surface-2);
+  --sce-surface-dense: var(--surface-3);
+  --sce-app-surface-elevated: var(--surface-2);
+  --border: #e4ddd3;
+  --border-strong: #cfc4b6;
+  --sce-primary: var(--sce-copper);
+  --sce-color-accent-primary: var(--sce-copper);
+  --sce-color-nav-active: #884917;
+  --sce-color-surface-hover: var(--surface-2);
+  --sce-color-border-standard: var(--border);
+  --sce-color-border-subtle: #eee8df;
+  --sce-color-border-strong: var(--border-strong);
+  --sce-color-surface-subtle: var(--surface-2);
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+}
+
+.sce-light-page[data-sce-theme="white"],
+.sce-auth-canvas,
+.sce-login {
+  background: var(--sce-warm-canvas);
+}
+
+.sce-login {
+  --sce-login-input-bg: var(--surface-2);
+  --sce-login-input-bg-hover: var(--surface-3);
+  --sce-login-input-bg-focus: var(--surface);
+}
+
+.sce-login-label[for="password"] { margin-bottom: 0; }
+.sce-login-input { font-size: 1rem; }
+.sce-password-field > .sce-login-input { padding-right: 3rem; }
+
+.sce-login-submit,
+[data-sce-theme="white"] [data-sce-action="primary"] {
+  border-radius: 9999px;
+}
+
+.sce-login-headline,
+.sce-login h1,
+[data-sce-theme="white"].sce-authenticated-app-shell h1 {
+  font-family: var(--font-display), "Barlow Semi Condensed", Arial, sans-serif;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.012em;
+  line-height: 1.1;
+}
+
+.sce-login-headline {
+  font-size: clamp(2.5rem, 3.975vw, 3.2rem);
+  line-height: 1.04;
+}
+
+[data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] section > div:first-child > h2 {
+  font-family: var(--font-display), "Barlow Semi Condensed", Arial, sans-serif;
+  font-weight: 700;
+  font-size: 1.125rem;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+[data-sce-theme="white"] [data-testid="personal-day-agenda"] button[aria-pressed="true"][data-agenda-date] {
+  background-color: var(--sce-sand);
+  color: #804315;
+  box-shadow: inset 0 0 0 1px var(--sce-copper);
+}
+
+[data-sce-theme="white"] [data-testid="personal-dashboard-greeting"] h1 span {
+  color: var(--sce-ink-on-sand);
+}
+
+[data-sce-theme="white"] [data-testid="personal-dashboard-greeting"] h1 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}

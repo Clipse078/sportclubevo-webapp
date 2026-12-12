@@ -17,33 +17,35 @@ export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCe
     <div className="flex min-w-0 flex-col gap-6" data-testid="club-dashboard-command-center">
       <SceHotfixLogin01DashboardClientMarks />
       <div
-        className="min-w-0 space-y-6"
+        className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6"
         data-testid="personal-dashboard-workspace"
-        data-sce-dashboard-layout="cd-reference"
+        data-sce-dashboard-layout="personal-day"
       >
-        <Suspense
-          fallback={<PersonalDashboardSectionPendingFallback mode="attention" />}
-        >
-          <ClubDashboardAttentionSectionAsync {...props} />
-        </Suspense>
-
-        <div
-          className="grid items-start gap-6 xl:grid-cols-2"
-          data-testid="personal-dashboard-programme-tasks-grid"
-          data-sce-dashboard-programme-tasks-pairing
-        >
-          <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="programme" />}>
-            <ClubDashboardProgrammeSectionAsync {...props} />
-          </Suspense>
-          <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="tasks" />}>
-            <ClubDashboardTasksSectionAsync {...props} />
-          </Suspense>
+        <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
+          <div className="order-2 min-w-0 xl:order-none">
+            <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="programme" />}>
+              <ClubDashboardProgrammeSectionAsync {...props} />
+            </Suspense>
+          </div>
+          <div className="order-3 min-w-0 empty:hidden xl:order-none">
+            <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="tasks" />}>
+              <ClubDashboardTasksSectionAsync {...props} />
+            </Suspense>
+          </div>
+        </div>
+        <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
+          <div className="order-1 min-w-0 empty:hidden xl:order-none">
+            <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="attention" />}>
+              <ClubDashboardAttentionSectionAsync {...props} />
+            </Suspense>
+          </div>
+          <div className="order-4 min-w-0 space-y-6 xl:order-none">
+            <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="quick-access" />}>
+              <ClubDashboardQuickAccessSectionAsync {...props} />
+            </Suspense>
+          </div>
         </div>
       </div>
-
-      <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="quick-access" />}>
-        <ClubDashboardQuickAccessSectionAsync {...props} />
-      </Suspense>
     </div>
   );
 }

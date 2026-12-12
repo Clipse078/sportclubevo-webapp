@@ -1,13 +1,12 @@
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { CommunicationSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
 import {
   Bell,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
-  ListChecks,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/cn";
@@ -79,7 +78,8 @@ function AttentionRow({
   const Icon = iconConfig.icon;
   const prefix = urgencyPrefix(item, labels);
   const statusText = item.presentationStatus ?? item.summary;
-  const ariaLabel = labels.rowAria(item.title, statusText);
+  const title = prefix && !statusText?.includes(prefix) ? prefix + ". " + item.title : item.title;
+  const ariaLabel = labels.rowAria(title, statusText);
 
   const operationalCta =
     item.operationalAction && item.actionLabel ? (
@@ -92,7 +92,9 @@ function AttentionRow({
 
   return (
     <div
+      role="listitem"
       className={cn(
+        operationalCta && "flex-col sm:flex-row",
         "group flex items-start gap-3 border-b border-[color-mix(in_srgb,var(--border)_85%,transparent)] py-3 last:border-b-0",
         "motion-safe:transition-colors motion-safe:duration-150 motion-safe:hover:bg-[var(--surface-2)] -mx-1.5 rounded-md px-1.5",
       )}
@@ -100,7 +102,8 @@ function AttentionRow({
       <Link
         href={item.deepLink}
         className={cn(
-          "flex min-w-0 flex-1 items-start gap-3 no-underline",
+          "flex min-w-0 flex-1 items-start gap-3 no-underline text-[var(--foreground)]",
+          operationalCta && "w-full sm:w-auto",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] rounded-md",
         )}
         aria-label={ariaLabel}
@@ -112,12 +115,12 @@ function AttentionRow({
         >
           <Icon className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.8125rem] font-semibold leading-snug text-[var(--foreground)]">
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          <p className="text-sm font-semibold leading-snug text-[var(--foreground)]">
             {prefix ? (
               <>
                 <span className="sr-only">{prefix}. </span>
-                <span aria-hidden="true">{prefix} · </span>
+                <span aria-hidden="true" className={item.urgency === "overdue" ? "text-[var(--sce-danger)]" : undefined}>{prefix} · </span>
                 {item.title}
               </>
             ) : (
@@ -194,6 +197,12 @@ export async function PersonalAttention({
     <div className={className} data-testid="personal-attention">
       {showViewAll ? (
         <div className="mb-1 flex justify-end border-b border-[var(--border)] pb-2">{showViewAll}</div>
+      ) : null}
+      {operationalSourcesDegraded ? (
+        <p role="status" className="mb-3 flex items-start gap-2 text-sm text-[var(--text-2)]">
+          <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sce-warning)]" aria-hidden />
+          {t("partialEmptyDescription")}
+        </p>
       ) : null}
       <div role="list" aria-label={t("listAria")}>
         {items.map((item) => (

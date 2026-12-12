@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AuthShell, AuthTitle, PasswordInput } from "./AuthShell";
 import { getSession, signIn } from "next-auth/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { resolvePostLoginNavigationTargetFromWindow } from "@/lib/auth/post-login-navigation";
@@ -8,28 +8,6 @@ import { cn } from "@/lib/cn";
 
 /** Re-enable login if hard navigation never completes (slow/failed dashboard load). */
 const POST_LOGIN_STALL_MS = 20_000;
-
-const CANONICAL_LOGO_SRC = "/images/branding/sportclubevo_logo.png";
-const LOGO_ASPECT = 1499 / 284;
-
-function ScePlatformWordmark({
-  height = 40,
-  className,
-}: {
-  height?: number;
-  className?: string;
-}) {
-  return (
-    <Image
-      src={CANONICAL_LOGO_SRC}
-      alt="SportClubEvo"
-      width={Math.round(height * LOGO_ASPECT)}
-      height={height}
-      priority
-      className={cn("h-auto w-auto object-contain", className)}
-    />
-  );
-}
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -102,144 +80,77 @@ export default function LoginForm() {
   }
 
   return (
-    <main className="sce-login relative flex min-h-screen w-full bg-white">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <div
-          className="absolute -top-32 left-[18%] rounded-full"
-          style={{
-            width: 480,
-            height: 480,
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--sce-primary) 6%, transparent) 0%, transparent 70%)",
-          }}
-        />
-        <div
-          className="absolute bottom-[-8%] right-[-4%] rounded-full"
-          style={{
-            width: 360,
-            height: 360,
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--sce-primary) 4%, transparent) 0%, transparent 72%)",
-          }}
-        />
-      </div>
-
-      <div className="relative z-10 flex w-full flex-col lg:min-h-screen lg:flex-row">
-        <div
-          className={cn(
-            "hidden lg:flex lg:w-[46%] xl:w-[44%] flex-col",
-            "border-r border-[var(--border)] px-12 py-14 xl:px-16 xl:py-16",
-          )}
-        >
-          <ScePlatformWordmark height={44} className="max-w-[300px]" />
-
-          <div className="flex flex-1 flex-col justify-center py-16">
-            <div className="max-w-[26rem]">
-              <h1 className="sce-login-headline text-[2.125rem] font-bold tracking-[-0.03em] text-[var(--foreground)] xl:text-[2.375rem]">
-                Dein Verein.
-                <br />
-                Gemeinsam organisiert.
-              </h1>
-              <p className="mt-6 max-w-[22rem] text-[0.9375rem] leading-[1.65] text-[var(--text-2)]">
-                Plane den Vereinsalltag, koordiniere Aufgaben und behalte Entscheidungen, Ressourcen
-                und Finanzen im Blick.
-              </p>
-            </div>
-          </div>
-
-          <p className="text-[0.6875rem] tracking-wide text-[var(--muted)]">
-            © 2026 SportClubEvo
-          </p>
+    <AuthShell>
+      <AuthTitle>Einloggen</AuthTitle>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+        <div>
+          <label htmlFor="email" className="sce-login-label">
+            E-Mail
+          </label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="sce-login-input"
+            placeholder="name@verein.ch"
+            required
+          />
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-14 sm:px-10 lg:py-16">
-          <div className="mb-12 flex flex-col items-center lg:hidden">
-            <ScePlatformWordmark height={40} className="max-w-[260px]" />
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+            <label htmlFor="password" className="sce-login-label">
+              Passwort
+            </label>
+            <a
+              href="/forgot-password"
+              className="sce-link-primary inline-flex min-h-6 items-center text-[0.8125rem] font-medium hover:underline focus-visible:underline"
+            >
+              Passwort vergessen?
+            </a>
           </div>
-
-          <div className="w-full max-w-[400px]">
-            <div className="mb-9">
-              <h2 className="text-[1.5rem] font-bold tracking-[-0.02em] text-[var(--foreground)]">
-                Einloggen
-              </h2>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="email" className="sce-login-label">
-                  E-Mail
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="sce-login-input"
-                  placeholder="name@verein.ch"
-                  required
-                />
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-baseline justify-between gap-4">
-                  <label htmlFor="password" className="sce-login-label mb-0">
-                    Passwort
-                  </label>
-                  <a
-                    href="/forgot-password"
-                    className="sce-link-primary shrink-0 text-[0.75rem] font-medium leading-none"
-                  >
-                    Passwort vergessen?
-                  </a>
-                </div>
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="sce-login-input"
-                  placeholder="Passwort eingeben"
-                  required
-                />
-              </div>
-
-              {errorMessage && (
-                <div className="fca-status-box fca-status-box-error text-xs">
-                  {errorMessage}
-                </div>
-              )}
-
-              {sessionLikelyEstablished ? (
-                <a
-                  href="/dashboard"
-                  className={cn(
-                    "sce-login-submit flex w-full items-center justify-center",
-                    "no-underline",
-                  )}
-                >
-                  Zum Dashboard
-                </a>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={cn(
-                    "sce-login-submit w-full",
-                    "disabled:cursor-not-allowed disabled:opacity-55",
-                  )}
-                >
-                  {isSubmitting ? "Anmeldung läuft…" : "Einloggen"}
-                </button>
-              )}
-            </form>
-          </div>
+          <PasswordInput
+            id="password"
+            fieldName="Passwort"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Passwort eingeben"
+            required
+          />
         </div>
-      </div>
-    </main>
+
+        {errorMessage && (
+          <div role="alert" className="fca-status-box fca-status-box-error text-sm">
+            {errorMessage}
+          </div>
+        )}
+
+        {sessionLikelyEstablished ? (
+          <a
+            href="/dashboard"
+            className={cn(
+              "sce-login-submit flex w-full items-center justify-center",
+              "no-underline",
+            )}
+          >
+            Zum Dashboard
+          </a>
+        ) : (
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className={cn(
+              "sce-login-submit w-full",
+              "disabled:cursor-not-allowed disabled:opacity-55",
+            )}
+          >
+            {isSubmitting ? "Anmeldung läuft…" : "Einloggen"}
+          </button>
+        )}
+      </form>
+    </AuthShell>
   );
 }

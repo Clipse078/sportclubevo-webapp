@@ -64,10 +64,12 @@ export default async function PublicTournamentPage({ params }: Props) {
   const absolutePublicUrl = siteOrigin ? `${siteOrigin}${publicPath}` : publicPath;
 
   return (
-    <PublicTournamentExperience
-      model={model}
-      tenantName={tenant.name}
-      absolutePublicUrl={absolutePublicUrl}
-    />
+    <div data-sce-theme="white" className="sce-light-page min-h-screen">
+      <PublicTournamentExperience
+        model={model}
+        tenantName={tenant.name}
+        absolutePublicUrl={absolutePublicUrl}
+      />
+    </div>
   );
 }

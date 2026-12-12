@@ -1,5 +1,5 @@
 ﻿import type { Metadata } from "next";
-import { Inter, Barlow_Condensed } from "next/font/google";
+import { Inter, Barlow_Semi_Condensed } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import "./globals.css";
 
@@ -9,7 +9,7 @@ const inter = Inter({
   display: "swap",
 });
 
-const barlowCondensed = Barlow_Condensed({
+const barlowSemiCondensed = Barlow_Semi_Condensed({
   subsets: ["latin"],
   variable: "--font-display",
   weight: ["400", "500", "600", "700", "800"],
@@ -32,7 +32,7 @@ type RootLayoutProps = {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
-      <body className={`${inter.variable} ${barlowCondensed.variable}`}>
+      <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

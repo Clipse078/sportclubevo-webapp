@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import { AuthShell, AuthTitle, BackToLogin, PasswordInput } from "./AuthShell";
 import Link from "next/link";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { cn } from "@/lib/cn";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -19,19 +18,6 @@ type TokenValidation =
       recipientFirstName: string | null;
     };
 
-function ScePlatformWordmark({ size = 42 }: { size?: number }) {
-  return (
-    <Image
-      src="/images/branding/sportclubevo_logo.png"
-      alt="SportClubEvo"
-      width={Math.round(size * 5.2)}
-      height={size}
-      priority
-      className="h-auto w-auto max-w-[320px] object-contain"
-    />
-  );
-}
-
 export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const tokenRef = useRef(searchParams.get("token") ?? "");
@@ -40,11 +26,11 @@ export default function ResetPasswordForm() {
   const [validation, setValidation] = useState<TokenValidation | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Pre-validate the token; receive full context for invitation tokens.
   useEffect(() => {
@@ -61,11 +47,19 @@ export default function ResetPasswordForm() {
       window.location.pathname,
     );
 
+    let active = true;
     fetch(`/api/auth/reset-password?token=${encodeURIComponent(token)}`)
-      .then((r) => r.json())
-      .then((data: TokenValidation) => setValidation(data))
-      .catch(() => setValidation({ valid: false }));
-  }, [token]);
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Link check failed");
+        const data: TokenValidation = await response.json();
+        if (typeof data.valid !== "boolean") throw new Error("Unexpected response");
+        if (active) setValidation(data);
+      })
+      .catch(() => {
+        if (active) setCheckFailed(true);
+      });
+    return () => { active = false; };
+  }, [token, attempt]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,7 +73,7 @@ export default function ResetPasswordForm() {
     }
 
     if (newPassword !== confirmPassword) {
-      setErrorMessage("Die Passwörter stimmen nicht überein.");
+      event.currentTarget.querySelector<HTMLInputElement>("#confirmPassword")?.focus();
       return;
     }
 
@@ -110,100 +104,116 @@ export default function ResetPasswordForm() {
     }
   }
 
-  const isInvite = validation?.valid && validation.isInvitation;
-  const tenantName = isInvite ? (validation as { tenantName: string | null }).tenantName : null;
+  const invite = validation?.valid && validation.isInvitation ? validation : null;
+  const club = invite?.tenantName ?? "SportClubEvo";
+  const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
 
   return (
-    <main className="relative flex min-h-screen" style={{ background: "#F8FAFC" }}>
-      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 sm:px-12">
-        <div className="mb-8 flex flex-col items-center gap-1">
-          <ScePlatformWordmark size={40} />
-        </div>
-
-        <div className="w-full max-w-[400px]">
-          <div
-            className="rounded-2xl p-8"
-            style={{
-              background: "#ffffff",
-              border: "1px solid #E5E7EB",
-              boxShadow:
-                "0 4px 24px rgba(17,24,39,0.08), 0 1px 4px rgba(17,24,39,0.04)",
+    <AuthShell>
+      {checkFailed ? (
+        <>
+          <AuthTitle>Link nicht überprüft</AuthTitle>
+          <p role="alert" className="my-5">Die Prüfung ist fehlgeschlagen. Bitte versuche es erneut.</p>
+          <button
+            type="button"
+            className="sce-login-submit w-full"
+            onClick={() => {
+              setCheckFailed(false);
+              setAttempt((value) => value + 1);
             }}
           >
-            {validation === null && (
-              <div className="py-8 text-center">
-                <p className="text-[0.875rem]" style={{ color: "#9CA3AF" }}>
-                  Überprüfe Link…
-                </p>
-              </div>
-            )}
-
-            {validation?.valid === false && (
-              <InvalidTokenState message={validation.message} />
-            )}
-
-            {validation?.valid === true &&
-              validation.isInvitation &&
-              validation.isExistingUser &&
-              !success && (
-                <ExistingUserInvitationState
-                  tenantName={tenantName}
-                  recipientFirstName={validation.recipientFirstName}
-                  token={token}
-                  onActivated={() => setSuccess(true)}
-                />
-              )}
-
-            {validation?.valid === true &&
-              !(validation.isInvitation && (validation as { isExistingUser?: boolean }).isExistingUser) &&
-              !success && (
-                <ResetForm
-                  isInvitation={validation.isInvitation}
-                  tenantName={tenantName}
-                  newPassword={newPassword}
-                  setNewPassword={setNewPassword}
-                  confirmPassword={confirmPassword}
-                  setConfirmPassword={setConfirmPassword}
-                  showNewPassword={showNewPassword}
-                  setShowNewPassword={setShowNewPassword}
-                  showConfirmPassword={showConfirmPassword}
-                  setShowConfirmPassword={setShowConfirmPassword}
-                  isSubmitting={isSubmitting}
-                  errorMessage={errorMessage}
-                  onSubmit={handleSubmit}
-                />
-              )}
-
-            {success && (
-              <SuccessState
-                isInvitation={isInvite ?? false}
-                tenantName={tenantName}
-              />
-            )}
-          </div>
-
-          <p
-            className="mt-6 text-center text-[0.72rem]"
-            style={{ color: "#9CA3AF" }}
-          >
-            Powered by{" "}
-            <span className="font-semibold" style={{ color: "#6B7280" }}>
-              SportClubEvo
-            </span>
+            Erneut versuchen
+          </button>
+        </>
+      ) : validation === null ? (
+        <p role="status">Link wird geprüft…</p>
+      ) : !validation.valid ? (
+        <>
+          <AuthTitle>Link nicht mehr gültig</AuthTitle>
+          <p role="alert" className="my-5 text-[var(--text-2)]">
+            {validation.message ?? "Der Link fehlt, ist abgelaufen oder wurde bereits verwendet."}
           </p>
+          <Link className="sce-login-submit w-full" href="/forgot-password">
+            Passwort-Link anfordern
+          </Link>
+        </>
+      ) : success ? (
+        <div role="status" className="space-y-4">
+          <AuthTitle>{invite ? "Einladung angenommen" : "Passwort gespeichert"}</AuthTitle>
+          <p className="text-[var(--text-2)]">
+            {invite ? "Dein Zugang zu " + club + " ist aktiv. " : ""}
+            {invite?.isExistingUser
+              ? "Melde dich mit deinen bisherigen Zugangsdaten an."
+              : "Melde dich mit deinem neuen Passwort an."}
+          </p>
+          <Link className="sce-login-submit w-full" href="/login">Zum Login</Link>
         </div>
-      </div>
-    </main>
+      ) : invite?.isExistingUser ? (
+        <ExistingUserInvitationState
+          tenantName={invite.tenantName}
+          recipientFirstName={invite.recipientFirstName}
+          token={token}
+          onActivated={() => setSuccess(true)}
+        />
+      ) : (
+        <>
+          <AuthTitle>{invite ? "Konto aktivieren" : "Neues Passwort wählen"}</AuthTitle>
+          {invite && (
+            <p className="mt-3 text-[var(--text-2)]">
+              Lege ein Passwort fest, um deinen Zugang zu <strong>{club}</strong> zu aktivieren.
+            </p>
+          )}
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <div>
+              <label htmlFor="newPassword" className="sce-login-label">
+                {invite ? "Passwort wählen" : "Neues Passwort"}
+              </label>
+              <PasswordInput
+                id="newPassword"
+                fieldName="Neues Passwort"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={MIN_PASSWORD_LENGTH}
+                aria-describedby="length"
+              />
+              <p id="length" className="mt-2 text-[0.8125rem] text-[var(--text-2)]">
+                {newPassword.length >= MIN_PASSWORD_LENGTH
+                  ? "Mindestlänge erfüllt"
+                  : "Mindestens " + MIN_PASSWORD_LENGTH + " Zeichen"}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="confirmPassword" className="sce-login-label">Passwort bestätigen</label>
+              <PasswordInput
+                id="confirmPassword"
+                fieldName="Passwortbestätigung"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                aria-invalid={mismatch}
+                aria-describedby="match"
+              />
+              <p id="match" aria-live="polite" className="mt-2 min-h-5 text-[0.8125rem] text-[var(--text-2)]">
+                {confirmPassword && (mismatch
+                  ? <span className="text-[var(--sce-danger)]">Passwörter stimmen nicht überein</span>
+                  : "Passwörter stimmen überein")}
+              </p>
+            </div>
+            {errorMessage && <p role="alert" className="fca-status-box fca-status-box-error">{errorMessage}</p>}
+            <button type="submit" disabled={isSubmitting} className="sce-login-submit w-full disabled:opacity-55">
+              {isSubmitting ? "Bitte warten…" : invite ? "Konto aktivieren" : "Passwort speichern"}
+            </button>
+          </form>
+        </>
+      )}
+      {!success && <BackToLogin />}
+    </AuthShell>
   );
 }
 
-// ── Existing-user invitation state ────────────────────────────────────────────
-
-/**
- * Shown when an already-active global User receives a tenant invitation.
- * They don't need to set a password — they should log in with existing credentials.
- * Consuming the token marks it as used (idempotent on repeated visits).
- */
 function ExistingUserInvitationState({
   tenantName,
   recipientFirstName,
@@ -218,15 +228,13 @@ function ExistingUserInvitationState({
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const clubLabel = tenantName ?? "Ihrem Club";
+  const clubLabel = tenantName ?? "SportClubEvo";
   const greeting = recipientFirstName ? `Hallo ${recipientFirstName},` : "Hallo,";
 
   async function handleAccept() {
     setAccepting(true);
     setError(null);
     try {
-      // Consume the token by posting with a dummy no-op payload — the server
-      // validates and marks the token used regardless of this path.
       const res = await fetch("/api/auth/invitation/accept", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -246,380 +254,16 @@ function ExistingUserInvitationState({
   }
 
   return (
-    <div className="text-center">
-      <div
-        className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"
-        style={{ background: "rgba(37,99,235,0.10)" }}
-        aria-hidden="true"
-      >
-        <span style={{ fontSize: "1.5rem" }}>✉️</span>
-      </div>
-
-      <h2
-        className="mb-3 text-[1.25rem] font-bold tracking-tight"
-        style={{ color: "#111827" }}
-      >
-        Einladung zu {clubLabel}
-      </h2>
-
-      <p className="mb-4 text-[0.875rem] leading-relaxed" style={{ color: "#6B7280" }}>
-        {greeting}
+    <div className="space-y-5">
+      <AuthTitle>Einladung zu {clubLabel}</AuthTitle>
+      <p className="text-[var(--text-2)]">
+        {greeting} du hast bereits ein SportClubEvo-Konto. Nimm die Einladung an und
+        melde dich danach mit deinen bisherigen Zugangsdaten an.
       </p>
-      <p className="mb-6 text-[0.875rem] leading-relaxed" style={{ color: "#6B7280" }}>
-        Du hast bereits ein SportClubEvo-Konto. Klicke auf den Button unten, um die
-        Einladung zu <strong>{clubLabel}</strong> anzunehmen. Danach kannst du dich mit
-        deinen bestehenden Zugangsdaten einloggen.
-      </p>
-
-      {error ? (
-        <p className="mb-4 text-[0.8125rem] text-red-600">{error}</p>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={handleAccept}
-        disabled={accepting}
-        className="mb-4 inline-flex h-10 w-full items-center justify-center rounded-xl px-6 text-[0.875rem] font-semibold text-white transition disabled:opacity-60"
-        style={{
-          background: accepting
-            ? "#3b82f6"
-            : "linear-gradient(135deg, #2563EB 0%, #3b82f6 100%)",
-          boxShadow: "0 2px 10px rgba(37,99,235,0.30)",
-        }}
-      >
+      {error && <p role="alert" className="fca-status-box fca-status-box-error">{error}</p>}
+      <button type="button" onClick={handleAccept} disabled={accepting} className="sce-login-submit w-full disabled:opacity-55">
         {accepting ? "Wird angenommen…" : "Einladung annehmen"}
       </button>
-
-      <Link
-        href="/login"
-        className="text-[0.8125rem] transition-colors"
-        style={{ color: "#6B7280" }}
-      >
-        ← Zum Login
-      </Link>
     </div>
-  );
-}
-
-// ── Invalid token ─────────────────────────────────────────────────────────────
-
-function InvalidTokenState({ message }: { message?: string }) {
-  return (
-    <div className="text-center">
-      <div
-        className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"
-        style={{ background: "#FEF2F2" }}
-        aria-hidden="true"
-      >
-        <span style={{ fontSize: "1.25rem" }}>⚠️</span>
-      </div>
-
-      <h2
-        className="mb-3 text-[1.25rem] font-bold tracking-tight"
-        style={{ color: "#111827" }}
-      >
-        Link ungültig oder abgelaufen
-      </h2>
-
-      <p className="mb-6 text-[0.875rem] leading-relaxed" style={{ color: "#6B7280" }}>
-        {message ??
-          "Dieser Link ist ungültig, bereits verwendet oder abgelaufen. Bitte kontaktiere deinen Club-Administrator für eine neue Einladung."}
-      </p>
-
-      <Link
-        href="/login"
-        className="inline-flex h-10 items-center justify-center rounded-xl px-6 text-[0.875rem] font-semibold transition"
-        style={{
-          background: "linear-gradient(135deg, #FF6A00 0%, #FF8533 100%)",
-          color: "#ffffff",
-          boxShadow: "0 2px 10px rgba(255,106,0,0.30)",
-        }}
-      >
-        Zum Login
-      </Link>
-    </div>
-  );
-}
-
-// ── Success state ─────────────────────────────────────────────────────────────
-
-function SuccessState({
-  isInvitation,
-  tenantName,
-}: {
-  isInvitation: boolean;
-  tenantName: string | null;
-}) {
-  const clubLabel = tenantName ?? "deinem Club";
-
-  if (isInvitation) {
-    return (
-      <div className="text-center">
-        <div
-          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"
-          style={{ background: "rgba(22,163,74,0.10)" }}
-          aria-hidden="true"
-        >
-          <span style={{ fontSize: "1.5rem" }}>✅</span>
-        </div>
-
-        <h2
-          className="mb-3 text-[1.25rem] font-bold tracking-tight"
-          style={{ color: "#111827" }}
-        >
-          Konto aktiviert
-        </h2>
-
-        <p className="mb-6 text-[0.875rem] leading-relaxed" style={{ color: "#6B7280" }}>
-          Dein Konto wurde erfolgreich aktiviert. Du kannst dich jetzt bei{" "}
-          <strong>{clubLabel}</strong> einloggen.
-        </p>
-
-        <Link
-          href="/login"
-          className="inline-flex h-10 items-center justify-center rounded-xl px-6 text-[0.875rem] font-semibold transition"
-          style={{
-            background: "linear-gradient(135deg, #FF6A00 0%, #FF8533 100%)",
-            color: "#ffffff",
-            boxShadow: "0 2px 10px rgba(255,106,0,0.30)",
-          }}
-        >
-          Jetzt einloggen
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="text-center">
-      <div
-        className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"
-        style={{ background: "rgba(255,106,0,0.10)" }}
-        aria-hidden="true"
-      >
-        <span style={{ fontSize: "1.5rem" }}>✅</span>
-      </div>
-
-      <h2
-        className="mb-3 text-[1.25rem] font-bold tracking-tight"
-        style={{ color: "#111827" }}
-      >
-        Passwort aktualisiert
-      </h2>
-
-      <p className="mb-6 text-[0.875rem] leading-relaxed" style={{ color: "#6B7280" }}>
-        Dein Passwort wurde erfolgreich gespeichert. Du kannst dich jetzt
-        mit deinem neuen Passwort einloggen.
-      </p>
-
-      <Link
-        href="/login"
-        className="inline-flex h-10 items-center justify-center rounded-xl px-6 text-[0.875rem] font-semibold transition"
-        style={{
-          background: "linear-gradient(135deg, #FF6A00 0%, #FF8533 100%)",
-          color: "#ffffff",
-          boxShadow: "0 2px 10px rgba(255,106,0,0.30)",
-        }}
-      >
-        Zum Login
-      </Link>
-    </div>
-  );
-}
-
-// ── Password reset / invitation setup form ────────────────────────────────────
-
-type ResetFormProps = {
-  isInvitation: boolean;
-  tenantName: string | null;
-  newPassword: string;
-  setNewPassword: (v: string) => void;
-  confirmPassword: string;
-  setConfirmPassword: (v: string) => void;
-  showNewPassword: boolean;
-  setShowNewPassword: (v: boolean) => void;
-  showConfirmPassword: boolean;
-  setShowConfirmPassword: (v: boolean) => void;
-  isSubmitting: boolean;
-  errorMessage: string;
-  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
-};
-
-function ResetForm({
-  isInvitation,
-  tenantName,
-  newPassword,
-  setNewPassword,
-  confirmPassword,
-  setConfirmPassword,
-  showNewPassword,
-  setShowNewPassword,
-  showConfirmPassword,
-  setShowConfirmPassword,
-  isSubmitting,
-  errorMessage,
-  onSubmit,
-}: ResetFormProps) {
-  const passwordMeetsLength = newPassword.length >= MIN_PASSWORD_LENGTH;
-  const passwordsMatch = newPassword === confirmPassword && confirmPassword.length > 0;
-  const clubLabel = tenantName ?? "SportClubEvo";
-
-  return (
-    <>
-      <div className="mb-6">
-        {isInvitation ? (
-          <>
-            <h2
-              className="text-[1.375rem] font-bold tracking-tight"
-              style={{ color: "#111827" }}
-            >
-              Konto aktivieren
-            </h2>
-            <p className="mt-1 text-[0.875rem]" style={{ color: "#6B7280" }}>
-              Lege ein Passwort fest, um deinen Zugang zu{" "}
-              <strong>{clubLabel}</strong> zu aktivieren.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2
-              className="text-[1.375rem] font-bold tracking-tight"
-              style={{ color: "#111827" }}
-            >
-              Neues Passwort wählen
-            </h2>
-            <p className="mt-1 text-[0.875rem]" style={{ color: "#6B7280" }}>
-              Wähle ein sicheres Passwort für dein Konto.
-            </p>
-          </>
-        )}
-      </div>
-
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div>
-          <label
-            htmlFor="newPassword"
-            className="mb-1.5 block text-[0.8125rem] font-medium"
-            style={{ color: "#374151" }}
-          >
-            {isInvitation ? "Passwort wählen" : "Neues Passwort"}
-          </label>
-
-          <div className="relative">
-            <input
-              id="newPassword"
-              type={showNewPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="fca-input pr-10"
-              placeholder="Mindestens 12 Zeichen"
-              required
-              minLength={MIN_PASSWORD_LENGTH}
-            />
-            <button
-              type="button"
-              onClick={() => setShowNewPassword(!showNewPassword)}
-              className="absolute inset-y-0 right-0 flex items-center px-3 text-[0.75rem]"
-              style={{ color: "#9CA3AF" }}
-              aria-label={showNewPassword ? "Passwort verbergen" : "Passwort anzeigen"}
-            >
-              {showNewPassword ? "Verbergen" : "Anzeigen"}
-            </button>
-          </div>
-
-          <p
-            className="mt-1 text-[0.75rem]"
-            style={{ color: passwordMeetsLength ? "#16a34a" : "#9CA3AF" }}
-          >
-            {passwordMeetsLength
-              ? "✓ Mindestlänge erfüllt"
-              : `Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
-          </p>
-        </div>
-
-        <div>
-          <label
-            htmlFor="confirmPassword"
-            className="mb-1.5 block text-[0.8125rem] font-medium"
-            style={{ color: "#374151" }}
-          >
-            Passwort bestätigen
-          </label>
-
-          <div className="relative">
-            <input
-              id="confirmPassword"
-              type={showConfirmPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="fca-input pr-10"
-              placeholder="Passwort wiederholen"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute inset-y-0 right-0 flex items-center px-3 text-[0.75rem]"
-              style={{ color: "#9CA3AF" }}
-              aria-label={
-                showConfirmPassword ? "Passwort verbergen" : "Passwort anzeigen"
-              }
-            >
-              {showConfirmPassword ? "Verbergen" : "Anzeigen"}
-            </button>
-          </div>
-
-          {confirmPassword.length > 0 && (
-            <p
-              className="mt-1 text-[0.75rem]"
-              style={{ color: passwordsMatch ? "#16a34a" : "#dc2626" }}
-            >
-              {passwordsMatch ? "✓ Passwörter stimmen überein" : "Passwörter stimmen nicht überein"}
-            </p>
-          )}
-        </div>
-
-        {errorMessage && (
-          <div className="fca-status-box fca-status-box-error text-xs">
-            {errorMessage}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className={cn(
-            "w-full h-11 rounded-xl font-semibold text-[0.9375rem] text-white transition",
-            "disabled:cursor-not-allowed disabled:opacity-55",
-          )}
-          style={{
-            background: isSubmitting
-              ? "#FF8533"
-              : "linear-gradient(135deg, #FF6A00 0%, #FF8533 100%)",
-            boxShadow: "0 2px 10px rgba(255,106,0,0.30)",
-          }}
-        >
-          {isSubmitting
-            ? isInvitation
-              ? "Wird aktiviert…"
-              : "Wird gespeichert…"
-            : isInvitation
-              ? "Konto aktivieren"
-              : "Passwort speichern"}
-        </button>
-
-        <div className="text-center">
-          <Link
-            href="/login"
-            className="text-[0.8125rem] transition-colors"
-            style={{ color: "#6B7280" }}
-          >
-            ← Zurück zum Login
-          </Link>
-        </div>
-      </form>
-    </>
   );
 }

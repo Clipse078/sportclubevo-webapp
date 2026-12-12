@@ -7,7 +7,7 @@ const TRUTHY = new Set(["1", "true", "yes", "on"]);
 
 /**
  * Server/build-time gate for DS 2.0 White Edition tokens.
- * Default off until PO sets `SCE_WHITE_EDITION=1` on the target environment.
+ * Default on. Explicit SCE_WHITE_EDITION=0 retains legacy dark chrome.
  */
 export function isSceWhiteEditionEnabled(
   processEnv: NodeJS.ProcessEnv = process.env,

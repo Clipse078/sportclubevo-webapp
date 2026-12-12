@@ -20,7 +20,7 @@ export const SCE_WHITE_EDITION_STAGE_PILOT_STEPS = [
   "Set APP_ENV=stage (existing STAGE discriminator — not NODE_ENV).",
   `Set ${SCE_WHITE_EDITION_STAGE_PILOT_ENV_VAR}=${SCE_WHITE_EDITION_STAGE_PILOT_ACTIVATION_VALUE} when PO approves pilot visibility.`,
   "Redeploy STAGE; verify authenticated shell root carries data-sce-theme=\"white\".",
-  "Leave production/main SCE_WHITE_EDITION unset — default dark v1.0 remains.",
+  "An unset SCE_WHITE_EDITION now uses the warm light theme. Set 0 to retain legacy dark mode.",
 ] as const;
 
 export type SceWhiteEditionPilotSnapshot = {
@@ -40,7 +40,7 @@ export function resolveSceWhiteEditionPilotSnapshot(
   const flagEnabled = isSceWhiteEditionEnabled(processEnv);
   const isStageRuntime = runtime.isStage;
   return {
-    flagDefaultOff: SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT === false,
+    flagDefaultOff: !SCE_DS2_01_WHITE_EDITION_FLAG_DEFAULT,
     flagEnabled,
     isStageRuntime,
     pilotEligible: isStageRuntime && flagEnabled,

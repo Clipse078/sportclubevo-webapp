@@ -480,6 +480,10 @@
     },
     "programme": {
       "title": "Mein Programm",
+      "myDay": "Mein Tag",
+      "previousDay": "Vorheriger Tag",
+      "nextDay": "Nächster Tag",
+      "emptyDay": "Keine Termine an diesem Tag.",
       "todayNextTitle": "Heute & als Nächstes",
       "groupToday": "Heute",
       "groupTomorrow": "Morgen",

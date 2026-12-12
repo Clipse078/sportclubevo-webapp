@@ -9,15 +9,16 @@ const clubDashboardSource = readFileSync(
 
 describe("DASHBOARD-UX-01B — superseded by DASHBOARD-06 structure", () => {
   it("uses personal command center composition (DASHBOARD-06)", () => {
-    expect(clubDashboardSource).toContain("getPersonalCommandCenterData");
+    expect(clubDashboardSource).toContain("<ClubDashboardProgrammeSectionAsync");
     expect(clubDashboardSource).not.toContain("HeuteImVereinWidget");
     expect(clubDashboardSource).not.toContain("DashboardMetricStrip");
   });
 
   it("omits Meine Aufgaben widget when personal tasks are unauthorized", () => {
-    expect(clubDashboardSource).toContain("personalTasksAvailable");
-    expect(clubDashboardSource).toMatch(
-      /personalTasksAvailable\s*\?\s*\(\s*<PersonalTasksPreview/s,
+    const tasks = readFileSync(
+      join(process.cwd(), "components/admin/dashboard/sections/ClubDashboardTasksSectionAsync.tsx"),
+      "utf8",
     );
+    expect(tasks).toMatch(/if \(outcome.kind === "unavailable"\) \{\s*return null;/);
   });
 });

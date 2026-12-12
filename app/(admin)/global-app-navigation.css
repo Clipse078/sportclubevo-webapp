@@ -1114,3 +1114,14 @@
   width: 100% !important;
   max-width: 100%;
 }
+
+[data-sce-theme="white"] .sce-global-primary-nav-item {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+[data-sce-theme="white"] .sce-global-primary-nav-item--active {
+  background: var(--sce-sand);
+  border-radius: 9999px;
+}

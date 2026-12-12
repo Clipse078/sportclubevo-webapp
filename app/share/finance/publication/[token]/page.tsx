@@ -26,7 +26,7 @@ export default async function FinancePublicationSharePage({ params }: PageProps)
   const pnlLabels = buildFinanceManagementPnlPanelLabels((key) => t(key));
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+    <div data-sce-theme="white" className="sce-light-page min-h-screen text-[var(--foreground)]">
       <PublicFinancePublicationShareExperience
         model={model.ok ? model : null}
         labels={{

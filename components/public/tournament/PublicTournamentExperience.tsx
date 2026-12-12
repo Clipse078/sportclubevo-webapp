@@ -48,7 +48,7 @@ export default function PublicTournamentExperience({
 
   return (
     <div
-      className="mx-auto min-h-screen max-w-3xl bg-[var(--background)] px-4 py-6 text-[var(--foreground)] sm:px-6"
+      className="mx-auto min-h-screen max-w-3xl px-4 py-6 text-[var(--foreground)] sm:px-6"
       data-testid="public-tournament-experience"
     >
       <header className="space-y-3 border-b border-[var(--border)] pb-6">

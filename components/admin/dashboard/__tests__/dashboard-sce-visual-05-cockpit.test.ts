@@ -55,37 +55,32 @@ describe("SCE-VISUAL-05 — personal dashboard cockpit", () => {
     expect(compactWelcomeSource).not.toContain('after || "!"');
   });
 
-  it("renders attention, programme and tasks via workspace slots", () => {
-    expect(clubDashboardDeferredSource).toContain("<PersonalDashboardWorkspace");
-    expect(clubDashboardDeferredSource).toContain("attentionSlot=");
-    expect(clubDashboardDeferredSource).toContain("tasksSlot=");
-    expect(workspaceSource).toContain("PersonalProgrammeFeed");
-    expect(workspaceSource).not.toContain("PersonalProgrammeMonthCalendar");
-    expect(workspaceSource).toContain("personal-dashboard-attention-section");
-    expect(workspaceSource).toContain("personal-dashboard-programme-section");
-    expect(workspaceSource).toContain("personal-dashboard-tasks-section");
+  const section = (name: string) => readFileSync(
+    join(process.cwd(), "components/admin/dashboard/sections/ClubDashboard" + name + "SectionAsync.tsx"),
+    "utf8",
+  );
+
+  it("streams the personal sections independently", () => {
+    for (const name of ["Programme", "Tasks", "Attention", "QuickAccess"]) {
+      expect(clubDashboardDeferredSource).toContain("<ClubDashboard" + name + "SectionAsync");
+    }
+    expect(clubDashboardDeferredSource.match(/<Suspense /g)).toHaveLength(4);
   });
 
-  it("preserves personalized programme data wiring", () => {
-    expect(clubDashboardDeferredSource).toContain("getPersonalCommandCenterData");
-    expect(clubDashboardDeferredSource).toContain("programmeFeedGroups");
-    expect(clubDashboardDeferredSource).toContain("programmeItems");
-    expect(workspaceSource).toContain("DASHBOARD_COCKPIT_PROGRAMME_PREVIEW_ITEM_LIMIT");
-    expect(workspaceSource).toContain("personal-dashboard-programme-section");
+  it("wires the day selector to authorized programme groups", () => {
+    expect(section("Programme")).toContain("loadPersonalDashboardProgrammeSectionOutcome(");
+    expect(section("Programme")).toContain("groups={programme.groups}");
+    expect(section("Programme")).toContain("<PersonalDayAgenda");
   });
 
-  it("preserves attention and tasks data sources", () => {
-    expect(clubDashboardDeferredSource).toContain("<PersonalAttention");
-    expect(clubDashboardDeferredSource).toContain("personal.personalAttention.items");
-    expect(clubDashboardDeferredSource).toContain("personalTaskPreview");
+  it("uses separate outcomes for attention and tasks", () => {
+    expect(section("Attention")).toContain("items={attention.items}");
+    expect(section("Tasks")).toContain("previewItems={outcome.data.tasks.preview}");
   });
 
-  it("keeps permission-aware quick access below primary sections", () => {
-    const workspaceIndex = clubDashboardDeferredSource.indexOf("<PersonalDashboardWorkspace");
-    const quickAccessIndex = clubDashboardDeferredSource.indexOf("<PersonalQuickAccess");
-    expect(workspaceIndex).toBeGreaterThan(-1);
-    expect(quickAccessIndex).toBeGreaterThan(workspaceIndex);
-    expect(clubDashboardDeferredSource).toContain("resolvePersonalQuickAccess");
+  it("resolves shortcuts with personal permissions", () => {
+    expect(section("QuickAccess")).toContain("resolvePersonalQuickAccess({");
+    expect(section("QuickAccess")).toContain("permissionKeys: props.permissionKeys");
   });
 
   it("omits dashboard customize trigger from greeting (DS2-05B-R4)", () => {

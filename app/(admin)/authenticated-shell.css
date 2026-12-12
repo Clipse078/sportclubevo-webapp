@@ -11,7 +11,7 @@
   background-attachment: scroll;
 }
 
-/* SCE-DS2-01 / SCE-DS2-05A — white canvas: solid #ffffff, no tactical PNG */
+/* SCE-DS2-01 / SCE-DS2-05A — white canvas: warm canvas, no tactical PNG */
 [data-sce-theme="white"][data-sce-modal-background].sce-authenticated-app-shell {
   background-image: none;
   background-color: var(--sce-color-app-background);
@@ -21,7 +21,7 @@
 
 [data-sce-theme="white"][data-sce-modal-background].sce-authenticated-app-shell
   .sce-app-main-with-mobile-nav {
-  background: var(--sce-color-app-background);
+  background: var(--sce-warm-canvas);
   color: var(--sce-color-text-primary);
 }
 

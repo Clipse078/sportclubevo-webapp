@@ -65,13 +65,13 @@ export function PersonalQuickAccess({
 
   return (
     <SceWorkspaceSectionShell
-      title={t("areasTitle")}
+      title={t("title")}
       headerAside={customizeControl}
       testId="personal-quick-access"
       bodyClassName="p-5"
     >
       <div
-        className={cn("grid gap-3 sm:grid-cols-2 xl:grid-cols-3", className)}
+        className={cn("grid gap-2 sm:grid-cols-2", className)}
         aria-label={t("sectionAria")}
       >
         {navigationItems.map((item) => {
@@ -103,7 +103,7 @@ export function PersonalQuickAccess({
           );
         })}
         {createMenu ? (
-          <div className="sm:col-span-2 xl:col-span-3" data-testid="personal-quick-access-create">
+          <div className="sm:col-span-2" data-testid="personal-quick-access-create">
             {createMenu}
           </div>
         ) : null}

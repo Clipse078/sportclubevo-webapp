@@ -12,12 +12,26 @@ This is the current page-by-page work plan alongside the [v1 product roadmap](01
 - Vercel Ready. The assigned domain returned a healthy database check. GET on the three account mutation endpoints returned 405. Signed-out Chromium redirected to login at 390 and 1280 px with no horizontal overflow.
 - Live verification stays read-only. No test sign-in, delivery to real inboxes, credential changes or photo writes were performed. No owner sign-off recorded.
 
+## Warm light design and DASH-01 · 12 December 2026
+
+Local branch `codex/sce-dashboard-live-data` starts at 2b278771d on the account release. The reference is [SportClubEvo](https://www.sportclubevo.com/en-GB). The owner's request for less dark color takes precedence over the site's navy navigation and feature bands. Use light chrome, the site's sand gradient stops (#f7f3ed, #f0e9df, #ebe3d6), white content surfaces, copper (#a35f28) actions, Inter body copy and Barlow Semi Condensed headings. Keep enough contrast in text, controls and status indicators.
+
+The light theme now defaults on. An explicit `SCE_WHITE_EDITION=0` retains the legacy dark shell. No environment was changed. The shared app layout covers 258 authenticated page files, including redirects. Login, recovery and password reset share AuthShell. Preview, public tournament and finance share pages use the warm canvas too. Kiosk displays and printed documents have separate layouts. Shared styles do not establish visual acceptance for every route.
+
+DASH-01 now uses the streaming command center. The date strip filters the existing permission-scoped feed across 14 tenant-local dates with seven visible at a time. All shows the complete loaded feed. Task links, quick-access customization and permission-aware creation stay in their existing modules. Activity and news start expanded. The linked account portrait remains available.
+
+Local verification used synthetic data. Login covered nine widths from 320 to 1920 px and a rejected mock sign-in. Dashboard covered 320, 390, 768, 1280 and 1440 px with normal, restricted, long-title and partial data. No document overflow was detected. The dashboard fixture substituted server results and omitted the navigation shell and populated agenda detail rows. Component tests covered date navigation, empty days, limits, reset and full-feed access. Visual estimates are 9.5/10 for login and 9/10 for dashboard. The next review needs populated days, real shortcut icons, navigation and light backgrounds in dense views.
+
+No deployment, live sign-in, credentials, email delivery or shared data changes. Verify signed-in layouts read-only on the matching revision. Record owner acceptance separately.
+
+150 tests passed across 33 focused files. Focused TypeScript, design governance and changed-file lint passed. Full build and signed-in acceptance remain open.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |
 | --- | --- | --- |
 | 1 | Account acceptance | Inspect the signed-in profile, avatar, security forms and notification controls without saving. Track real delivery, session renewal, club switching and persistence separately until a dedicated test is authorized. |
-| 2 | Personal dashboard | Compare the actual STAGE page against DASH-01. Resolve nine pre-existing dashboard and sidebar test failures. Check day navigation, priorities, tasks and shortcuts with limited permissions, empty data and long names. |
+| 2 | Personal dashboard | Compare the actual STAGE page against DASH-01. Keep the updated dashboard and sidebar checks passing. Check day navigation, priorities, tasks and shortcuts with limited permissions, empty data and long names. |
 | 3 | Shared design and branding | Reconcile the outstanding feature branch against the account release. Check icons, sign-in and recovery, branded emails, invoices and blue favicon independently. Preserve accessibility and existing sign-in behavior. |
 | 4 | Calendar and tasks | Review daily planning and task completion from the dashboard through detail and back. Verify filtering, date context and keyboard use. |
 | 5 | Remaining modules | Work through planning, people and teams, communication, documents, finance, sponsoring, club development, website, InfoBoard and administration against the route inventory. Follow the v1 roadmap for feature delivery. |

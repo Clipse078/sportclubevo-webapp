@@ -29,11 +29,11 @@ describe("SCE-VISUAL-06 — dashboard polish", () => {
 
   it("keeps Schnellzugriff below cockpit and permission-aware", () => {
     const club = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
-    const workspaceIndex = club.indexOf("<PersonalDashboardWorkspace");
-    const quickIndex = club.indexOf("<PersonalQuickAccess");
+    const workspaceIndex = club.indexOf("<ClubDashboardAttentionSectionAsync");
+    const quickIndex = club.indexOf("<ClubDashboardQuickAccessSectionAsync");
     expect(workspaceIndex).toBeGreaterThan(-1);
     expect(quickIndex).toBeGreaterThan(workspaceIndex);
-    expect(club).toContain("resolvePersonalQuickAccess");
+    expect(read("components/admin/dashboard/sections/ClubDashboardQuickAccessSectionAsync.tsx")).toContain("resolvePersonalQuickAccess");
   });
 
   it("preserves greeting without injected exclamation", () => {

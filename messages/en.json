@@ -57,6 +57,10 @@
     },
     "programme": {
       "title": "My schedule",
+      "myDay": "My day",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "emptyDay": "No events on this day.",
       "todayNextTitle": "Today & next",
       "groupToday": "Today",
       "groupTomorrow": "Tomorrow",
