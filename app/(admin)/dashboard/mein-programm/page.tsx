@@ -1,3 +1,5 @@
+import { invitationContext } from "@/lib/calendar/invitation-reply";
+import { InvitationReply } from "@/components/ui/calendar/InvitationReply";
 import { AddToCalendar } from "@/components/ui/calendar/AddToCalendar";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
@@ -51,6 +53,12 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
   if (!tenantContext) notFound();
 
   const params = (await searchParams) ?? {};
+  if (typeof params.antwort === "string" && typeof params.einladung === "string") {
+    const user = session.user;
+    const context = user.activeTenantId && !user.isImpersonating
+      ? await invitationContext(user.activeTenantId,user.id,params.einladung) : null;
+    return <InvitationReply key={params.einladung + params.antwort} receipt={params.einladung} initial={params.antwort} view={context?.view ?? null} />;
+  }
   const now = new Date();
   const timeZone = tenantContext.timezone ?? "Europe/Zurich";
   const locale = tenantContext.locale ?? "de-CH";

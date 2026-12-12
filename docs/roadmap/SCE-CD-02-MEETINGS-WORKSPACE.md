@@ -4,6 +4,10 @@
 **Branch:** `cursor/sce-cd-02-meetings-workspace-52b1`  
 **Target:** STAGE
 
+## Agenda and invitations · 12 December 2026
+
+Create an item with a title, optional responsible person and optional minutes. Show photo or initials beside the owner and keep custom durations during edits. Display planned and remaining minutes, overruns and untimed items. Timer controls belong inside the expanded panel. Meeting organizers see replies and time suggestions on refresh separately from attendance. See [invitation decisions](proposals/INVITATION-REPLIES.md).
+
 ## Participant workflow · 12 December 2026
 
 Open the add form above the list. Keep selections on failure and append the participant returned by the server on success. Show status totals and localized attendance text in both access modes. Only managers can change attendance. The invitation action requires a planned meeting in the future at workspace opening and at least one invited participant. The send endpoint rechecks eligibility. Adding a participant never sends mail. The invited status is distinct from a delivery receipt.

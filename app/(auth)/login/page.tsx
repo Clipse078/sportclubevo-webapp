@@ -1,3 +1,4 @@
+import { invitationDestination } from "@/lib/calendar/invitation-choices";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
@@ -7,12 +8,14 @@ import LoginForm from "@/components/auth/LoginForm";
 // to /dashboard before the session cookie has propagated.
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({searchParams}: {searchParams: Promise<Record<string,string|string[]|undefined>>}) {
+  const params = await searchParams;
+  const invitation = invitationDestination(params.antwort,params.einladung);
   const session = await auth();
 
   if (session?.user) {
-    redirect("/dashboard");
+    redirect(invitation ?? "/dashboard");
   }
 
-  return <LoginForm />;
+  return <LoginForm invitation={invitation} />;
 }

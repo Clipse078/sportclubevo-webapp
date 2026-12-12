@@ -1,3 +1,4 @@
+import { replyLabels } from "@/lib/calendar/invitation-choices";
 import { tenantEmailHeader } from "@/lib/email/templates/tenant-header";
 import { escapeHtml } from "@/lib/email/escape-html";
 import { emailButton, emailFrame } from "./email-frame";
@@ -12,6 +13,7 @@ export const calendarDestinations = {
 
 type Input = {
   base: URL;
+  receipt?: string;
   tenant: string;
   inviter?: { name: string; initials: string; imageUrl?: string | null };
   crest?: string | null;
@@ -55,7 +57,20 @@ export function eventInvitationEmail(input: Input) {
     target.searchParams.set("kalender", key);
     return { label, href: target.href };
   });
-  const notice = "Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen. Deine Teilnahme bestätigst du separat.";
+  const replies = input.receipt ? Object.entries(replyLabels).map(([action, label]) => {
+    const target = new URL("/login", base);
+    target.searchParams.set("antwort", action);
+    target.searchParams.set("einladung", input.receipt!);
+    return { label, href: target.href };
+  }) : [];
+  const replyHtml = replies.length ? `
+    <h2 style="margin:20px 0 10px;font-size:17px;color:#172B42">Bist du dabei?</h2>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed">
+      <tr>${replies.map(({label,href}, i) => `${i === 3 ? "</tr><tr>" : ""}<td ${i === 3 ? 'colspan="3"' : ''} align="center" style="padding:2px">
+        <a href="${escapeHtml(href)}" style="display:block;background:${i === 0 ? "#884822" : "#F7F1E9"};color:${i === 0 ? "#FFFFFF" : "#663818"};border-radius:10px;font:bold 13px/20px Arial,sans-serif;text-decoration:none;padding:12px 0;mso-padding-alt:12px 0">${label}</a></td>`).join("")}</tr>
+    </table>
+    <p style="font:13px/19px Arial,sans-serif;color:#566579">Bestätige deine Auswahl in SCE. Ein Zeitvorschlag gilt als «Vielleicht».</p>` : "";
+  const notice = "Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.";
   const headerHtml = tenantEmailHeader({ name: tenant, crest: input.crest, wordmark: resolveTransactionalSceEmailLogoAbsoluteUrl() });
   const teams = fixture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-bottom:14px"><tr>${[fixture.home, fixture.away].map((team, i) =>
     `<td width="50%" align="center" valign="top" style="padding:14px 6px;background:#F7F1E9;color:#172B42;font-size:14px">${crest(team.logoUrl, base)}<div style="margin-top:6px"><strong>${escapeHtml(team.displayName)}</strong></div><span style="font-size:12px;color:#566579">${i === 0 ? "Heim" : "Auswärts"}</span></td>`).join("")}</tr></table>` : "";
@@ -76,6 +91,7 @@ export function eventInvitationEmail(input: Input) {
         <strong>${escapeHtml(when.replace(/Europe\/Zurich$/, "Zürcher Zeit")).replace(" · ", "<br />")}</strong>${location ? "<br />" + escapeHtml(location) : ""}
       </td></tr>
     </table>
+    ${replyHtml}
     ${emailButton(url.href, "Termin in SCE öffnen")}
     <h2 style="margin:26px 0 10px;font-size:16px;color:#172B42">Zum Kalender hinzufügen</h2>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -85,7 +101,7 @@ export function eventInvitationEmail(input: Input) {
   return {
     subject,
     html: emailFrame({ preheader: [invitation, tenant, when].join(" "), title: fixture ? "Einladung zum Spiel" : title, headerHtml, bodyHtml, footerHtml: escapeHtml(notice) }),
-    text: [subject, invitation, tenant, when, location, "Termin in SCE öffnen: " + url.href,
+    text: [subject, invitation, tenant, when, location, ...replies.map(r => r.label + " (in SCE bestätigen): " + r.href), "Termin in SCE öffnen: " + url.href,
       "Zum Kalender hinzufügen", ...choices.map((c) => c.label + ": " + c.href), notice].filter(Boolean).join("\n\n"),
   };
 }

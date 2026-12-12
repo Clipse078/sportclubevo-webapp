@@ -16,17 +16,17 @@ import { matchDayKeyInTimezone } from "@/lib/matchcenter/management-view";
 import { formatSportingActivityDetailScheduleParts } from "@/lib/sporting-activity-detail/detail-schedule";
 import { buildMeinProgrammKalenderOpenHref } from "@/lib/personal-agenda/mein-programm-url";
 
-const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+export const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-type Audience = { start: Date; userIds: string[]; unlinked: number };
+type Audience = { subjects: { userId: string; subjectId: string }[]; teamSeasonId?: string; eventKind?: "MATCH" | "TOURNAMENT" | "TRAINING" | "CLUB_EVENT"; start: Date; userIds: string[]; unlinked: number };
 
-async function resolveAudience(tenantId: string, key: string): Promise<Audience | null> {
+export async function resolveAudience(tenantId: string, key: string, invited?: string[]): Promise<Audience | null> {
   const [kind, id] = key.split(":") as [string, string];
   if (kind === "meeting") {
     const meeting = await prisma.meeting.findFirst({
       where: { tenantId, id, status: "PLANNED" },
       select: { meetingDate: true, participants: {
-        where: { status: "INVITED" }, select: { personId: true, userId: true },
+        where: { status: "INVITED" }, select: { id: true, personId: true, userId: true },
       } },
     });
     if (!meeting) return null;
@@ -41,17 +41,21 @@ async function resolveAudience(tenantId: string, key: string): Promise<Audience 
       select: { id: true, email: true },
     });
     const emails = new Map(links.map(u => [u.id, u.email.toLowerCase()]));
-    const userIds = meeting.participants.flatMap(p => {
-      if (!p.personId) return p.userId ? [p.userId] : [];
+    const subjects = meeting.participants.flatMap(p => {
+      const link = (userId: string) => [{ userId, subjectId: p.id }];
+      if (!p.personId) return p.userId ? link(p.userId) : [];
       const person = byId.get(p.personId);
       if (!person) return [];
-      if (person.userId) return [person.userId];
-      return p.userId && person.email && emails.get(p.userId) === person.email.trim().toLowerCase() ? [p.userId] : [];
+      if (person.userId) return link(person.userId);
+      return p.userId && person.email && emails.get(p.userId) === person.email.trim().toLowerCase() ? link(p.userId) : [];
     });
-    return { start: meeting.meetingDate, userIds, unlinked: meeting.participants.length - userIds.length };
+    const userIds = subjects.map(s => s.userId);
+    return { start: meeting.meetingDate, subjects, userIds, unlinked: meeting.participants.length - userIds.length };
   }
 
   let anchor;
+  let teamSeasonId: string | undefined;
+  let eventKind: Audience["eventKind"];
   let start: Date;
   if (kind === "training-session") {
     const session = await prisma.trainingSession.findFirst({
@@ -59,6 +63,8 @@ async function resolveAudience(tenantId: string, key: string): Promise<Audience 
       select: { teamSeasonId: true, startAt: true, overrideStartAt: true, teamSeason: { select: { teamId: true } } },
     });
     if (!session) return null;
+    eventKind = "TRAINING";
+    teamSeasonId = session.teamSeasonId;
     start = session.overrideStartAt ?? session.startAt;
     anchor = await resolveEventParticipationAnchor({
       tenantId, teamId: session.teamSeason.teamId, teamSeasonId: session.teamSeasonId,
@@ -72,22 +78,26 @@ async function resolveAudience(tenantId: string, key: string): Promise<Audience 
     if (!event) return null;
     start = event.startAt;
     if (event.type === "OTHER") {
+      eventKind = "CLUB_EVENT";
       anchor = await resolveClubEventParticipationAnchor({ tenantId, eventId: id });
     } else {
       if (!event.teamId || !event.teamSeasonId || (event.type !== "MATCH" && event.type !== "TOURNAMENT")) return null;
+      eventKind = event.type;
+      teamSeasonId = event.teamSeasonId;
       anchor = await resolveEventParticipationAnchor({
         tenantId, teamId: event.teamId, teamSeasonId: event.teamSeasonId,
         event: { eventKind: event.type, eventId: id },
       });
     }
   }
-  const persons = await listParticipationSubjectPersonIds({ anchor, preset: "NOT_RESPONDED" });
+  const persons = (await listParticipationSubjectPersonIds({ anchor, preset: invited ? "ALL_INVITEES" : "NOT_RESPONDED" })).filter(id => !invited || invited.includes(id));
   const linked: string[][] = [];
   for (let offset = 0; offset < persons.length; offset += 8) {
     linked.push(...await Promise.all(persons.slice(offset, offset + 8).map(personId =>
       getUserIdsAuthorizedToRespondForPerson(tenantId, personId))));
   }
-  return { start, userIds: linked.flat(), unlinked: linked.filter(ids => !ids.length).length };
+  const subjects = linked.flatMap((ids,i) => ids.map(userId => ({ userId, subjectId: persons[i]! })));
+  return { start, subjects, eventKind, teamSeasonId, userIds: linked.flat(), unlinked: linked.filter(ids => !ids.length).length };
 }
 
 export async function prepareInvitations(tenantId: string, key: string) {
@@ -100,7 +110,7 @@ export async function prepareInvitations(tenantId: string, key: string) {
   });
   const preferences = await loadEffectivePreferencesForUsers(prisma, tenantId, ids, "PARTICIPATION_REMINDER");
   const recipients = users.filter(u => preferences.get(u.id)?.emailEnabled && u.email.trim())
-    .map(u => ({ ...u, receipt: "invite_" + digest([tenantId, key, audience.start, u.id]) }));
+    .map(u => ({ ...u, subjectIds: audience.subjects.filter(s => s.userId === u.id).map(s => s.subjectId).sort(), receipt: "invite_" + digest([tenantId, key, audience.start, u.id]) }));
   const receipts = await prisma.auditLog.findMany({
     where: { tenantId, action: "EVENT_INVITATION_SENT", id: { in: recipients.map(r => r.receipt) } },
     select: { id: true },
@@ -156,7 +166,7 @@ export async function deliverInvitations(plan: Plan, actorUserId: string) {
         startAt: start, endAt: row.endsAt ?? null, allDay: row.allDay, fmtCfg: { locale: "de-CH", timezone: timeZone },
       });
       const message = eventInvitationEmail({
-        base, inviter, resourceKey: key, tenant: tenant.name, crest, day,
+        base, inviter, receipt: recipient.receipt, resourceKey: key, tenant: tenant.name, crest, day,
         title: model?.kind === "MEETING" ? model.meetingTitle : model?.kind === "CLUB_EVENT" ? model.eventTitle : row.title,
         fixture: model?.kind === "MATCH" ? model.fixture : undefined,
         when: [dateLine, timeLine, timeZone].filter(Boolean).join(" · "),
@@ -168,7 +178,7 @@ export async function deliverInvitations(plan: Plan, actorUserId: string) {
         where: { id: recipient.receipt }, update: {},
         create: { id: recipient.receipt, tenantId, actorUserId, moduleKey: "calendar",
           action: "EVENT_INVITATION_SENT", entityType: "CalendarEvent", entityId: key,
-          metadataJson: { providerMessageId: delivery.providerMessageId } },
+          metadataJson: { subjectIds: recipient.subjectIds, providerMessageId: delivery.providerMessageId } },
       });
       result.sent++;
     } catch {

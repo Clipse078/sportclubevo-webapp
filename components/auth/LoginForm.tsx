@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 /** Re-enable login if hard navigation never completes (slow/failed dashboard load). */
 const POST_LOGIN_STALL_MS = 20_000;
 
-export default function LoginForm() {
+export default function LoginForm({ invitation }: { invitation?: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,7 +59,7 @@ export default function LoginForm() {
         email,
         password,
         redirect: false,
-        callbackUrl: "/dashboard",
+        callbackUrl: invitation ?? "/dashboard",
       });
 
       clearPostLoginStallTimer();
@@ -70,7 +70,7 @@ export default function LoginForm() {
         return;
       }
 
-      const destination = resolvePostLoginNavigationTargetFromWindow(result?.url ?? null);
+      const destination = invitation ?? resolvePostLoginNavigationTargetFromWindow(result?.url ?? null);
       window.location.assign(destination);
     } catch {
       clearPostLoginStallTimer();

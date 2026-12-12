@@ -9,7 +9,7 @@ import { SendEventInvitations } from "@/components/admin/participation/SendEvent
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Clock3, Loader2, Plus, Trash2 } from "lucide-react";
+import { Clock3, Plus, Trash2 } from "lucide-react";
 import { SceExpandablePanel } from "@/components/sce/page/SceExpandablePanel";
 import {
   MeetingInitiativeLinkSelect,
@@ -107,6 +107,11 @@ function MeetingSectionBody({
   );
 }
 
+const agendaPrimary = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50";
+function validMinutes(value: string) {
+  return !value || (Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 2147483647);
+}
+
 export function MeetingAgendaSection({
   meetingId,
   meetingSlug,
@@ -141,12 +146,26 @@ export function MeetingAgendaSection({
   const [pending, startTransition] = useTransition();
   const [newTitle, setNewTitle] = useState("");
 
+  const [creating, setCreating] = useState(false);
+  const [newOwner, setNewOwner] = useState<PersonPickerResult | null>(null);
+  const [newMinutes, setNewMinutes] = useState("");
+  const budget = meetingPlannedDurationMin && meetingPlannedDurationMin > 0 ? meetingPlannedDurationMin : null;
+  const untimed = items.filter(item => !item.durationMin).length;
+  function clearNew() {
+    setNewTitle("");
+    setNewOwner(null);
+    setNewMinutes("");
+    setCreating(false);
+    setError(null);
+    onDirtyChange?.(false);
+  }
+
   async function refreshFromServer() {
     const res = await fetch(`/api/meetings/${meetingId}/agenda`);
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) {
       onItemsChange(data.items);
-    }
+    } else throw new Error("Bitte lade die Traktanden erneut.");
   }
 
   function addItem() {
@@ -156,10 +175,18 @@ export function MeetingAgendaSection({
     startTransition(async () => {
       try {
         const nextIndex = items.length > 0 ? Math.max(...items.map((i) => i.orderIndex)) + 1 : 0;
-        await meetingWorkspaceApi.agenda.create(meetingId, { title, orderIndex: nextIndex });
-        await refreshFromServer();
-        setNewTitle("");
-        onDirtyChange?.(false);
+        const { item } = await meetingWorkspaceApi.agenda.create(meetingId, {
+          title, orderIndex: nextIndex, ownerPersonId: newOwner?.id ?? null,
+          durationMin: newMinutes ? Number(newMinutes) : null,
+        });
+        clearNew();
+        onItemsChange([...items, {
+          id: item.id, title, orderIndex: nextIndex, status: "OPEN", notes: null,
+          owner: newOwner ? personDisplayLabel(newOwner) : null,
+          ownerPersonId: newOwner?.id ?? null, ownerImageUrl: newOwner?.imageUrl,
+          durationMin: newMinutes ? Number(newMinutes) : null,
+          initiativeId: null, initiative: null, sourceAgendaItemId: null,
+        }]);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Fehler");
       }
@@ -206,22 +233,44 @@ export function MeetingAgendaSection({
           <MeetingSitzungsmodusStartButton />
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-2)]">
-        <span>
-          Geplante Traktandenzeit: <strong className="text-[var(--foreground)]">{agendaTotalMin} min</strong>
-        </span>
-        {typeof meetingPlannedDurationMin === "number" && meetingPlannedDurationMin > 0 ? (
-          <span>
-            Sitzungsdauer: <strong className="text-[var(--foreground)]">{meetingPlannedDurationMin} min</strong>
-          </span>
-        ) : null}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--sce-sand)] px-4 py-3">
+        <div className="min-w-0 flex-[1_1_14rem] space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+            <strong>{agendaTotalMin}{budget ? " von " + budget : ""} Min. geplant</strong>
+            {budget && <span className="text-xs text-[var(--text-2)]">{exceedsPlanned
+              ? `${agendaTotalMin - budget} Min. über Plan` : `${budget - agendaTotalMin} Min. frei`}</span>}
+          </div>
+          {budget && <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
+            <div className="h-full rounded-full bg-[var(--sce-primary)]" style={{ width: Math.min(100, agendaTotalMin / budget * 100) + "%" }} />
+          </div>}
+          {untimed > 0 && <p className="text-xs text-[var(--text-2)]">{untimed} ohne Zeitangabe</p>}
+        </div>
+        {canManage && !creating && (
+          <button type="button" className={agendaPrimary} onClick={() => setCreating(true)}>
+            <Plus size={16} aria-hidden /> Traktandum hinzufügen
+          </button>
+        )}
       </div>
-      {exceedsPlanned ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
-          Die geplante Traktandenzeit übersteigt die Meeting-Dauer — nur ein Hinweis, kein Blocker.
-        </p>
-      ) : null}
       <ErrorBanner message={error} />
+      {canManage && creating && (
+        <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <label className="block text-sm font-semibold">Neues Traktandum
+            <input className={workspaceInputClass + " mt-1"} value={newTitle} autoFocus disabled={pending}
+              onChange={e => { setNewTitle(e.target.value); onDirtyChange?.(true); }} placeholder="Titel" />
+          </label>
+          <MeetingWorkspacePeopleField label="Verantwortlich" selected={newOwner} disabled={pending}
+            onSelect={person => { setNewOwner(person); onDirtyChange?.(true); }}
+            onClear={() => { setNewOwner(null); onDirtyChange?.(true); }} />
+          <label className="block text-sm font-medium">Dauer in Minuten (optional)
+            <input type="number" min={1} step={1} className={workspaceInputClass + " mt-1"} disabled={pending}
+              value={newMinutes} onChange={e => { setNewMinutes(e.target.value); onDirtyChange?.(true); }} />
+          </label>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={workspaceGhostButtonClass} onClick={clearNew} disabled={pending}>Abbrechen</button>
+            <button type="button" className={agendaPrimary} disabled={pending || !newTitle.trim() || !validMinutes(newMinutes)} onClick={addItem}>Hinzufügen</button>
+          </div>
+        </div>
+      )}
       {canManage ? (
         <MeetingCarryForwardPanel
           meetingId={meetingId}
@@ -270,23 +319,6 @@ export function MeetingAgendaSection({
           />
         ))
       )}
-      {canManage ? (
-        <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-4">
-          <div className="min-w-[200px] flex-1">
-            <label className="mb-1 block text-xs font-semibold text-[var(--muted)]">Neues Traktandum</label>
-            <input
-              className={workspaceInputClass}
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Titel"
-            />
-          </div>
-          <button type="button" className={workspacePrimaryButtonClass} disabled={pending || !newTitle.trim()} onClick={addItem}>
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            <span className="ml-1.5">Hinzufügen</span>
-          </button>
-        </div>
-      ) : null}
     </MeetingSectionBody>
   );
 }
@@ -360,9 +392,9 @@ function AgendaItemRow({
   const [notes, setNotes] = useState(item.notes ?? "");
   const [status, setStatus] = useState(item.status);
   const [durationMin, setDurationMin] = useState(
-    item.durationMin != null ? String(item.durationMin) : "",
+    item.durationMin == null ? "" : AGENDA_DURATION_PRESETS_MIN.some(n => n === item.durationMin) ? String(item.durationMin) : "custom",
   );
-  const [customDuration, setCustomDuration] = useState("");
+  const [customDuration, setCustomDuration] = useState(durationMin === "custom" ? String(item.durationMin) : "");
   const [ownerPerson, setOwnerPerson] = useState<PersonPickerResult | null>(
     personPickerFromIds(item.ownerPersonId, item.owner, item.ownerImageUrl),
   );
@@ -379,7 +411,7 @@ function AgendaItemRow({
   );
 
   const collapsedMetadata = [
-    ...buildAgendaItemCollapsedMetadata(item),
+    ...buildAgendaItemCollapsedMetadata({ ...item, owner: null, ownerPersonId: null }),
     ...buildAgendaItemOutcomeLinkLabels(item.id, decisions, actions, agendaLinkedTaskCountMap),
   ];
   const searchParams = useSearchParams();
@@ -396,41 +428,33 @@ function AgendaItemRow({
   }, [openFromDeepLink]);
 
   return (
-    <div ref={panelRef}>
+    <div ref={panelRef} className="min-w-0">
     <SceExpandablePanel
       defaultOpen={openFromDeepLink}
       testId={`meeting-agenda-item-${item.id}`}
       summary={
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0b4aa2]/10 text-xs font-semibold text-[#0b4aa2]">
-              {index}
+        <span className="flex min-w-0 items-start gap-3">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--sce-sand)] text-xs font-bold text-[var(--sce-ink-on-sand)]">{index}</span>
+          <span className="min-w-0 flex-1 space-y-1.5 [overflow-wrap:anywhere]">
+            <span className="block text-[0.9375rem] font-semibold leading-6">{item.title}</span>
+            <span data-testid={`meeting-agenda-item-${item.id}-summary-meta`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-normal text-[var(--text-2)]">
+              {item.owner && <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--foreground)]">
+                <PersonAvatar name={item.owner} imageUrl={item.ownerImageUrl} size={24} />{item.owner}
+              </span>}
+              {collapsedMetadata.map((part,i) => <span key={i}>{part}</span>)}
             </span>
-            <span className="min-w-0 flex-1 font-medium text-[var(--foreground)] break-words">
-              {item.title}
-            </span>
-            {initiativeFromItem ? (
-              <span className="shrink-0 text-xs text-[var(--text-2)]">↗ {initiativeFromItem.title}</span>
-            ) : null}
-            {canManage ? <AgendaItemTimerStartButton itemId={item.id} /> : null}
-          </div>
-          {collapsedMetadata.length > 0 ? (
-            <p
-              className="min-w-0 break-words pl-9 text-xs font-normal text-[var(--text-2)]"
-              data-testid={`meeting-agenda-item-${item.id}-summary-meta`}
-            >
-              {item.owner && <span className="mr-1.5 inline-flex align-middle"><PersonAvatar name={item.owner} imageUrl={item.ownerImageUrl} size={20} /></span>}
-              {collapsedMetadata.join(" · ")}
-            </p>
-          ) : null}
-        </div>
+            {initiativeFromItem && <span className="block text-xs font-normal text-[var(--text-2)]">↗ {initiativeFromItem.title}</span>}
+          </span>
+        </span>
       }
     >
       {canManage ? (
         <div className="space-y-3">
-          <input className={workspaceInputClass} value={title} onChange={(e) => { setTitle(e.target.value); onDirty(); }} />
+          <AgendaItemTimerStartButton itemId={item.id} />
+          <input aria-label="Titel" className={workspaceInputClass} value={title} onChange={(e) => { setTitle(e.target.value); onDirty(); }} />
           <textarea
             className={`${workspaceInputClass} min-h-[80px]`}
+            aria-label="Notizen"
             value={notes}
             onChange={(e) => { setNotes(e.target.value); onDirty(); }}
             placeholder="Notizen"
@@ -446,6 +470,7 @@ function AgendaItemRow({
               <label className="mb-1 block text-xs font-semibold text-[var(--muted)]">Geplante Dauer</label>
               <select
                 className={workspaceInputClass}
+                aria-label="Geplante Dauer"
                 value={durationMin}
                 onChange={(e) => { setDurationMin(e.target.value); onDirty(); }}
               >
@@ -465,6 +490,7 @@ function AgendaItemRow({
                   type="number"
                   min={1}
                   className={workspaceInputClass}
+                  aria-label="Minuten"
                   value={customDuration}
                   onChange={(e) => { setCustomDuration(e.target.value); onDirty(); }}
                 />
@@ -474,6 +500,7 @@ function AgendaItemRow({
           <MeetingInitiativeLinkSelect value={initiative} onChange={(next) => { setInitiative(next); onDirty(); }} />
           <select
             className={workspaceInputClass}
+            aria-label="Status"
             value={status}
             onChange={(e) => { setStatus(e.target.value as AgendaItem["status"]); onDirty(); }}
           >
@@ -518,8 +545,8 @@ function AgendaItemRow({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className={workspacePrimaryButtonClass}
-              disabled={pending || !title.trim()}
+              className={agendaPrimary}
+              disabled={pending || !title.trim() || (durationMin === "custom" && (!customDuration || !validMinutes(customDuration)))}
               onClick={() => {
                 const resolvedDuration =
                   durationMin === "custom"
@@ -540,7 +567,7 @@ function AgendaItemRow({
             >
               Speichern
             </button>
-            <button type="button" className={workspaceGhostButtonClass} disabled={pending} onClick={onDelete}>
+            <button type="button" className={workspaceGhostButtonClass} aria-label={"Traktandum l\u00f6schen"} disabled={pending} onClick={onDelete}>
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -590,8 +617,9 @@ export function MeetingParticipantsSection({
   items,
   onItemsChange,
   onDirtyChange,
+  meetingDate, timeZone = "Europe/Zurich",
   allowInvitations = false,
-}: SectionProps<Participant> & { allowInvitations?: boolean }) {
+}: SectionProps<Participant> & { meetingDate?: string | Date; timeZone?: string; allowInvitations?: boolean }) {
   const attendance = Object.entries(MEETING_PARTICIPANT_STATUS_LABEL);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -702,6 +730,12 @@ export function MeetingParticipantsSection({
                   <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
+                    {canManage && p.invitationReply && p.invitationStartsAt && meetingDate && +new Date(p.invitationStartsAt) === +new Date(meetingDate) ? (
+                      <p className="text-xs font-medium text-[var(--sce-primary)]">
+                        {p.proposedStartAt ? "Zeitvorschlag · " + new Date(p.proposedStartAt).toLocaleString("de-CH", {timeZone,dateStyle:"medium",timeStyle:"short"}) + " · " + timeZone
+                          : p.invitationReply === "YES" ? "Zugesagt" : p.invitationReply === "NO" ? "Abgesagt" : "Vielleicht"}
+                      </p>
+                    ) : null}
                     {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
                   </div>
                 </div>

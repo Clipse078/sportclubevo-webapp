@@ -1,13 +1,16 @@
+import { invitationDestination } from "@/lib/calendar/invitation-choices";
+import { invitationContext, proposalTime, recordInvitationReply } from "@/lib/calendar/invitation-reply";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/dashboard/event-invitations/route";
 import { eventInvitationEmail } from "@/lib/email/templates/event-invitation";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 
 const mocks = vi.hoisted(() => ({
-  sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
+  receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
   programme: vi.fn(), mail: vi.fn(), recipients: vi.fn(), users: vi.fn(), sports: vi.fn(),
   permissions: vi.fn(), preferences: vi.fn(),
 }));
+vi.mock("@/lib/participation/participation-service",()=>({respondToParticipation:mocks.respond}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: mocks.access }));
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({ requireApiAnyPermission: mocks.permissions }));
@@ -23,12 +26,14 @@ vi.mock("@/lib/notifications/preference-service", () => ({ loadEffectivePreferen
 vi.mock("@/lib/communication/event/event-participation-anchor", () => ({ resolveEventParticipationAnchor: mocks.sports }));
 vi.mock("@/lib/events/domain-audience/club-event-participation-anchor", () => ({ resolveClubEventParticipationAnchor: mocks.sports }));
 vi.mock("@/lib/participation/participation-audience-resolution", () => ({ listParticipationSubjectPersonIds: mocks.recipients }));
-vi.mock("@/lib/participation/authorization", () => ({ getUserIdsAuthorizedToRespondForPerson: async () => ["a"] }));
+vi.mock("@/lib/participation/authorization", () => ({ assertActorCanRespondForPerson: async()=>({source:"PARENT"}), getUserIdsAuthorizedToRespondForPerson: async () => ["a"] }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  meetingParticipant: {findMany:async()=>[{id:"m",name:"Lisa Keller"}], updateMany:mocks.save},
+  participationResponse:{findFirst:async()=>({note:"Existing"})},
   meeting: { findFirst: mocks.participants },
   tenant: { findUniqueOrThrow: async () => ({ name: "SCE Club", timezone: "Europe/Zurich" }) },
-  user: { findMany: mocks.users, findUnique: async () => ({ firstName: "FC Test", lastName: "Admin" }) }, person: { findFirst: mocks.sender, findMany: async () => [] },
-  auditLog: { findMany: mocks.sent, upsert: mocks.record },
+  user: { findFirst:async()=>({id:"a"}), findMany: mocks.users, findUnique: async () => ({ firstName: "FC Test", lastName: "Admin" }) }, person: { findFirst: mocks.sender, findMany: async ({where}:{where:{id:{in:string[]}}}) => where.id.in.map(id=>({id,firstName:"Lisa",lastName:"Keller"})) },
+  auditLog: { findFirst:mocks.receipt, findMany: mocks.sent, upsert: mocks.record },
   event: { findFirst: async () => ({ type: "MATCH", teamId: "team", teamSeasonId: "season", startAt: start }) },
 } }));
 
@@ -48,12 +53,74 @@ describe("SCE event invitations", () => {
     mocks.sender.mockResolvedValue({ firstName: "Lisa", lastName: "Keller", imageUrl: "https://demo.public.blob.vercel-storage.com/person-photos/club/p.png" });
     mocks.guard.mockResolvedValue({ ok: true });
     mocks.permissions.mockResolvedValue({ ok: true, session: { user: { id: "manager", activeTenantId: "club" } } });
-    mocks.participants.mockResolvedValue({ meetingDate: start, participants: [{ userId: "a" }, { userId: "a" }] });
+    mocks.participants.mockResolvedValue({ meetingDate: start, participants: [{ id:"m",userId: "a" }, { id:"two",userId: "a" }] });
     mocks.users.mockResolvedValue([{ id: "a", email: "a@example.test" }]);
     mocks.preferences.mockResolvedValue(new Map([["a", { emailEnabled: true }]]));
     mocks.programme.mockResolvedValue({ items: [meeting] });
     mocks.mail.mockResolvedValue({ providerMessageId: "message" });
     mocks.sent.mockResolvedValue([]);
+  });
+  it("only carries known invitation actions through login to a fixed internal path", () => {
+    const id = "invite_" + "a".repeat(64);
+    expect(invitationDestination("YES",id)).toBe("/dashboard/mein-programm?antwort=YES&einladung="+id);
+    expect(invitationDestination("//example.com",id)).toBeNull();
+    expect(invitationDestination("NO",id+"&next=/other")).toBeNull();
+  });
+  async function invite() {
+    const {version} = await (await action()).json();
+    await action(version);
+    const sent = mocks.record.mock.calls[0]![0].create;
+    mocks.receipt.mockResolvedValue(sent);
+    return sent.id;
+  }
+  it("opens without writing and rechecks account, subject, access and occurrence before saving", async () => {
+    const receipt = await invite();
+    const mail = mocks.mail.mock.calls[0]![0];
+    for (const key of ["YES","MAYBE","NO","PROPOSE"]) {
+      expect(mail.html).toContain("/login?antwort="+key+"&amp;einladung="+receipt);
+      expect(mail.text).toContain("antwort="+key+"&einladung="+receipt);
+    }
+    expect((await invitationContext("club","a",receipt))?.view.people[0]?.name).toBe("Lisa Keller");
+    expect(mocks.save).not.toHaveBeenCalled();
+    for (const [club,user,person] of [["other","a","m"],["club","b","m"],["club","a","wrong"]] as const) {
+      expect(await recordInvitationReply(club,user,receipt,person,"YES","")).toBe(false);
+    }
+    mocks.programme.mockResolvedValueOnce({items:[]});
+    expect(await recordInvitationReply("club","a",receipt,"m","YES","")).toBe(false);
+    mocks.participants.mockResolvedValueOnce({meetingDate:new Date(+start+3600000),participants:[{id:"m",userId:"a"}]});
+    expect(await recordInvitationReply("club","a",receipt,"m","YES","")).toBe(false);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("keeps attendance intact, records a tentative proposal and clears it on revision", async () => {
+    const receipt = await invite();
+    mocks.save.mockResolvedValue({count:1});
+    expect(await recordInvitationReply("club","a",receipt,"m","PROPOSE","2099-01-14T20:00")).toBe(true);
+    expect(mocks.save.mock.calls[0]![0].data).toEqual({
+      invitationReply:"MAYBE",invitationStartsAt:start,invitationRepliedAt:expect.any(Date),proposedStartAt:new Date("2099-01-14T19:00:00Z"),
+    });
+    for (const choice of ["YES","NO","MAYBE"] as const) {
+      expect(await recordInvitationReply("club","a",receipt,"m",choice,"")).toBe(true);
+      expect(mocks.save.mock.lastCall![0].data).toMatchObject({invitationReply:choice,proposedStartAt:null});
+    }
+  });
+  it("rejects malformed, past, unchanged, nonexistent and ambiguous Zurich times", () => {
+    for (const local of ["x","2020-01-01T14:00","2099-01-14T19:00","2030-03-31T02:30","2030-10-27T02:30","2099-02-31T11:00"]) {
+      expect(proposalTime(local,"Europe/Zurich",start)).toBeNull();
+    }
+  });
+  it("routes a match reply to the canonical service for the original person only", async () => {
+    mocks.recipients.mockResolvedValue(["child"]);
+    mocks.programme.mockResolvedValue({items:[{...meeting,id:"event:game",sourceType:"EVENT"}]});
+    const preview = await (await action(undefined,"event:game")).json();
+    await action(preview.version,"event:game");
+    const sent = mocks.record.mock.calls[0]![0].create;
+    mocks.receipt.mockResolvedValue(sent);
+    mocks.recipients.mockResolvedValue(["child","sibling"]);
+    expect(await recordInvitationReply("club","a",sent.id,"sibling","YES","")).toBe(false);
+    expect(await recordInvitationReply("club","a",sent.id,"child","NO","")).toBe(true);
+    expect(mocks.respond).toHaveBeenCalledWith("club","a",expect.objectContaining({
+      event:{eventKind:"MATCH",eventId:"game"},status:"NO",personId:"child",note:"Existing",responseSource:"PARENT",
+    }));
   });
   it("requires meeting write access and a current recipient review", async () => {
     mocks.guard.mockResolvedValueOnce({ ok: false, response: new Response(null, { status: 403 }) });

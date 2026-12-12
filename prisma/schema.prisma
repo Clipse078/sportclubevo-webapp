@@ -6187,6 +6187,11 @@ model UserCommunicationPersonalSignatureAsset {
 }
 
 model MeetingParticipant {
+  /// Invitation intent for this scheduled start, independent of attendance.
+  invitationReply ParticipationResponseStatus?
+  invitationStartsAt DateTime?
+  invitationRepliedAt DateTime?
+  proposedStartAt DateTime?
   id        String                   @id @default(cuid())
   meetingId String
   name      String

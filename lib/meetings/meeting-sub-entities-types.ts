@@ -65,6 +65,9 @@ export type MeetingSubEntities = {
     name: string;
     role: string | null;
     status: MeetingParticipantStatus;
+    invitationReply?: import("@prisma/client").ParticipationResponseStatus | null;
+    invitationStartsAt?: Date | string | null;
+    proposedStartAt?: Date | string | null;
     userId: string | null;
     personId: string | null;
     imageUrl?: string | null;

@@ -323,6 +323,8 @@ export default function MeetingWorkspace({
             )}
           >
             <MeetingParticipantsSection
+              meetingDate={meeting.meetingDate}
+              timeZone={fmtCfg.timezone ?? undefined}
               meetingId={meeting.id}
               canManage={effectiveCanManage}
               allowInvitations={meeting.status === "PLANNED" && new Date(meeting.meetingDate).getTime() > openedAt}

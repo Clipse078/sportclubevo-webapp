@@ -26,7 +26,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   const participants = await prisma.meetingParticipant.findMany({
     where: { meetingId: id },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, role: true, status: true, userId: true, personId: true },
+    select: { id: true, name: true, role: true, status: true, userId: true, personId: true, invitationReply: true, invitationStartsAt: true, proposedStartAt: true },
   });
   if (!actor.tenantId) return NextResponse.json({ participants });
   const enriched = await enrichMeetingSubEntitiesWithPersonLabels(actor.tenantId, {

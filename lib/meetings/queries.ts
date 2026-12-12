@@ -190,7 +190,7 @@ export async function getMeetingSubEntities(
     prisma.meetingParticipant.findMany({
       where: { meetingId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, role: true, status: true, userId: true, personId: true },
+      select: { id: true, name: true, role: true, status: true, userId: true, personId: true, invitationReply: true, invitationStartsAt: true, proposedStartAt: true },
     }),
   ]);
   const base: MeetingSubEntities = { agendaItems, decisions, actions, participants };
