@@ -166,6 +166,20 @@
       "filterGroupAria": "Filtra le fonti del calendario",
       "dueShort": "Scadenza",
       "showMoreActivities": "+{count} altri",
+      "add": {
+        "outlook": "Microsoft Outlook",
+        "agenda": "Agenda",
+        "action": "Aggiungi al calendario",
+        "close": "Chiudi",
+        "home": "Casa",
+        "away": "Trasferta",
+        "google": "Google Calendar",
+        "apple": "Calendario Apple",
+        "other": "Altri calendari",
+        "notice": "Copia singola. Controlla le modifiche e le cancellazioni in SCE.",
+        "download": "Download avviato. Apri il file in {provider} e salva l’evento.",
+        "error": "Impossibile caricare l’evento. Aggiorna la pagina e riprova."
+      },
       "closeDayAgenda": "Chiudi agenda",
       "mobileEmptyDay": "Nessun appuntamento o compito in questo giorno.",
       "mobileSelectedDayAgendaAria": "Appuntamenti e compiti del giorno selezionato"

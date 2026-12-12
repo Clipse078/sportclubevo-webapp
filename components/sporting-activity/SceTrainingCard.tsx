@@ -192,12 +192,14 @@ function SceTrainingTypeHeader({
 }
 
 function SceTrainingIdentityBlock({
+  Title = "p",
   model,
   density,
   includeTeamInSubtitle,
 }: {
   model: SceTrainingPresentationModel;
   density: SceActivityPresentationDensity;
+  Title?: "h2" | "p";
   includeTeamInSubtitle?: boolean;
 }) {
   const scale = richScale(density);
@@ -209,13 +211,13 @@ function SceTrainingIdentityBlock({
 
   return (
     <div className="min-w-0 space-y-0.5" data-sce-training-region="identity">
-      <p
+      <Title
         className={cn(scale.titleClass)}
         data-testid="sce-training-title"
         title={model.trainingTitle}
       >
         {model.trainingTitle}
-      </p>
+      </Title>
       {model.team?.name && !includeTeamInSubtitle ? (
         <SceTeamName
           as="p"
@@ -906,7 +908,7 @@ export function SceTrainingCard({
   } else if (surface === "detail-embed") {
     content = (
       <div className="min-w-0 space-y-2">
-        <SceTrainingIdentityBlock model={model} density={density} />
+        <SceTrainingIdentityBlock Title="h2" model={model} density={density} />
         {statusVisible && model.status?.label ? (
           <SceTrainingCardStatus status={model.status} />
         ) : null}

@@ -71,6 +71,11 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 - Subjective local rating 8.5 to 9/10. Long tablet labels can still truncate. Synthetic sample only, including an away match with missing host artwork. Activity detail navigation was simulated. 114 tests in 17 files, focused TypeScript, lint and design governance passed. Live acceptance remains open.
 - [Add to calendar](proposals/CALENDAR-EXPORT.md) · 12 December 2026. The owner chose a single event action, **Zum Kalender hinzufügen**. Keep file handling behind provider choices and subscriptions separate. Implementation pending. Start with the shared match and training detail view.
 
+### Add to calendar · 12 December 2026
+
+- Based on e6c3f12b8. One provider chooser for training, matches, tournaments, meetings and club events. Match previews show both crests, using existing club and opponent records. Restored a semantic heading in the training detail.
+- 58 tests in 8 files passed, scoped TypeScript and design governance passed. Lint had eight existing unused code warnings in SceTrainingCard. Four Chromium widths checked the local Allschwil and Therwil sample, both crests, keyboard dismissal and a simulated download. Chooser review 9/10, pending real club data, independent file import and provider acceptance. No external writes. Next extend invitation emails.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

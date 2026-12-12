@@ -603,6 +603,20 @@
       "filterGroupAria": "Kalenderquellen filtern",
       "dueShort": "Fällig",
       "showMoreActivities": "+{count} weitere",
+      "add": {
+        "outlook": "Microsoft Outlook",
+        "agenda": "Tagesagenda",
+        "action": "Zum Kalender hinzufügen",
+        "close": "Schliessen",
+        "home": "Heim",
+        "away": "Auswärts",
+        "google": "Google Kalender",
+        "apple": "Apple Kalender",
+        "other": "Andere Kalender",
+        "notice": "Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.",
+        "download": "Download gestartet. Öffne die Datei in {provider} und speichere den Termin.",
+        "error": "Termin konnte nicht geladen werden. Aktualisiere die Seite und versuche es erneut."
+      },
       "closeDayAgenda": "Tagesagenda schliessen",
       "mobileEmptyDay": "Keine Termine oder Aufgaben an diesem Tag.",
       "mobileSelectedDayAgendaAria": "Termine und Aufgaben am ausgewählten Tag"

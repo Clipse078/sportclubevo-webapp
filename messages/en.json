@@ -180,6 +180,20 @@
       "filterGroupAria": "Filter calendar sources",
       "dueShort": "Due",
       "showMoreActivities": "+{count} more",
+      "add": {
+        "outlook": "Microsoft Outlook",
+        "agenda": "Day agenda",
+        "action": "Add to calendar",
+        "close": "Close",
+        "home": "Home",
+        "away": "Away",
+        "google": "Google Calendar",
+        "apple": "Apple Calendar",
+        "other": "Other calendars",
+        "notice": "One-time copy. Check SCE for changes and cancellations.",
+        "download": "Download started. Open the file in {provider} and save the event.",
+        "error": "Could not load this event. Refresh the page and try again."
+      },
       "closeDayAgenda": "Close daily agenda",
       "mobileEmptyDay": "No events or tasks on this day.",
       "mobileSelectedDayAgendaAria": "Events and tasks on the selected day"

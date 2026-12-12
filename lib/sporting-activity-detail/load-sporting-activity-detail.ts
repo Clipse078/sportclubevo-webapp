@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { prisma } from "@/lib/db/prisma";
 import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
 import { loadMatchActivityDetail, loadTournamentActivityDetail } from "./load-event-detail";
@@ -25,7 +26,7 @@ export async function loadSportingActivityDetail(input: {
   ]);
 
   const tenantClubName = tenant?.name?.trim() || "Verein";
-  const tenantLogoUrl = tenant?.logoUrl ?? null;
+  const tenantLogoUrl = tenant?.logoUrl?.trim() || await getTenantClubCrestUrlCached(input.tenantId);
   const personId = personal.personId;
 
   if (input.ref.kind === "training-session") {

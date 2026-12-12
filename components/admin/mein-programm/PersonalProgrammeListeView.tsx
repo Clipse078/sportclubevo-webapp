@@ -1,5 +1,7 @@
 "use client";
 
+import { AddToCalendar } from "@/components/ui/calendar/AddToCalendar";
+
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarDays } from "lucide-react";
@@ -92,14 +94,19 @@ export default function PersonalProgrammeListeView({
               {group.items.map((item) => (
                 <li
                   key={item.id}
-                  className="min-w-0 list-none"
+                  className="flex min-w-0 list-none items-center gap-1"
                   data-testid={`personal-programme-liste-row-${item.id}`}
                 >
-                  <PersonalProgrammePreviewRow
-                    item={item}
-                    timeLabel={timeLabelById[item.id] ?? "—"}
-                    highlighted={false}
-                  />
+                  <div className="min-w-0 flex-1">
+                    <PersonalProgrammePreviewRow
+                      item={item}
+                      timeLabel={timeLabelById[item.id] ?? "—"}
+                      highlighted={false}
+                    />
+                  </div>
+                  <AddToCalendar compact resourceKey={item.id} title={item.title}
+                    scheduleLabel={[label, timeLabelById[item.id]].filter(Boolean).join(" · ")}
+                    status={item.status} model={item.canonicalPresentation} />
                 </li>
               ))}
             </ol>

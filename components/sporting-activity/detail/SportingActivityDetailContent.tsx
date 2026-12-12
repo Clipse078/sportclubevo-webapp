@@ -1,5 +1,7 @@
 "use client";
 
+import { AddToCalendar } from "@/components/ui/calendar/AddToCalendar";
+
 import { ActivityTypePill } from "@/components/sporting-activity/ActivityTypePill";
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SceTrainingCard } from "@/components/sporting-activity/SceTrainingCard";
@@ -193,6 +195,14 @@ export function SportingActivityDetailContent({
             showOrtLabel
           />
         ) : null}
+        <AddToCalendar
+          resourceKey={detail.resourceKey}
+          title={primaryTitle || presentation.identity.title}
+          scheduleLabel={[scheduleParts.dateLine, scheduleParts.timeLine].filter(Boolean).join(" · ")}
+          model={detail.match?.scePresentation ?? (detail.match ? resolveSceActivityPresentationFromDetail(detail) : undefined)}
+          club={detail.tournament?.organiserClubIdentity ?? detail.participantTeam?.identity}
+          status={presentation.status}
+        />
       </header>
 
       {detail.participantTeam ? (

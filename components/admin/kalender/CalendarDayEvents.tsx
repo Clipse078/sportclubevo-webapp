@@ -1,5 +1,7 @@
 "use client";
 
+import { AddToCalendar } from "@/components/ui/calendar/AddToCalendar";
+
 import { SportingActivityDetailLink } from "@/components/sporting-activity/detail/SportingActivityDetailLink";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -90,13 +92,20 @@ export function CalendarRow({ row: { item, entry }, tenant, full = false, onOpen
     entry.cancelled && "line-through opacity-60",
     item.deepLink && "hover:bg-[var(--sce-sand)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
   );
-  if (!item.deepLink) return <span className={className} title={description}>{content}</span>;
-  return (
+  const rowContent = !item.deepLink ? <span className={className} title={description}>{content}</span> : (
     <SportingActivityDetailLink href={item.deepLink} className={className} title={description}
       data-testid={full ? undefined : `programme-calendar-entry-${entry.id}`}
       aria-label={`${description} — Details öffnen`} onClick={onOpen}>
       {content}
     </SportingActivityDetailLink>
+  );
+  if (!full || item.semanticType === "TASK") return rowContent;
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <div className="min-w-0 flex-1">{rowContent}</div>
+      <AddToCalendar compact resourceKey={item.id} title={label} scheduleLabel={entry.timeLabel} status={item.status}
+        model={item.canonicalPresentation} club={tenant} />
+    </div>
   );
 }
 
@@ -116,7 +125,7 @@ export function CalendarDayEvents({ dayKey, rows, tenant, onSelect, limit }: {
   return (
     <div className="@container flex min-w-0 flex-col gap-0.5">
       {visible.map((row) => <CalendarRow key={row.item.id} row={row} tenant={tenant} />)}
-      {count > 0 && (
+      {(count > 0 || rows.some(({ item }) => item.semanticType === "EVENT" || item.semanticType === "MEETING")) && (
         <>
           <button type="button" aria-haspopup="dialog" aria-expanded={open}
             data-testid={`programme-calendar-overflow-${dayKey}`}
@@ -126,7 +135,7 @@ export function CalendarDayEvents({ dayKey, rows, tenant, onSelect, limit }: {
               setOpen(true);
               dialog.current?.showModal();
             }}>
-            {t("showMoreActivities", { count })}
+            {count > 0 ? t("showMoreActivities", { count }) : t("add.agenda")}
           </button>
           <dialog ref={dialog} aria-label={t("mobileSelectedDayAgendaAria")} onClose={() => setOpen(false)}
             className="fixed inset-0 m-auto max-h-[80dvh] w-[28rem] max-w-[92vw] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] shadow-xl backdrop:bg-black/25">

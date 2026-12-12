@@ -166,6 +166,20 @@
       "filterGroupAria": "Filtrer les sources du calendrier",
       "dueShort": "Échéance",
       "showMoreActivities": "+{count} autres",
+      "add": {
+        "outlook": "Microsoft Outlook",
+        "agenda": "Agenda",
+        "action": "Ajouter au calendrier",
+        "close": "Fermer",
+        "home": "Domicile",
+        "away": "Extérieur",
+        "google": "Google Agenda",
+        "apple": "Calendrier Apple",
+        "other": "Autres calendriers",
+        "notice": "Copie unique. Consultez SCE pour les modifications et les annulations.",
+        "download": "Téléchargement lancé. Ouvrez le fichier dans {provider} et enregistrez l’événement.",
+        "error": "Impossible de charger cet événement. Actualisez la page et réessayez."
+      },
       "closeDayAgenda": "Fermer l’agenda",
       "mobileEmptyDay": "Aucun rendez-vous ni tâche ce jour-là.",
       "mobileSelectedDayAgendaAria": "Rendez-vous et tâches du jour sélectionné"

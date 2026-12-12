@@ -1,6 +1,6 @@
 # Add to calendar in SCE
 
-Research and product proposal · 12 December 2026 · Event action agreed. Implementation pending.
+Research and product proposal · 12 December 2026 · Event action agreed. Local implementation, pending live acceptance.
 
 ## Agreed event action
 
@@ -24,6 +24,10 @@ Show **Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.** After a 
 - [Google's documented prefilled event](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events) creates an independent copy. [Google file import](https://support.google.com/calendar/answer/37118?hl=en) is a desktop workflow. [Calendar by URL](https://support.google.com/calendar/answer/37100?hl=en) is documented for public calendars. Do not expose club data publicly to make this work.
 - [Apple Calendar on Mac](https://support.apple.com/guide/calendar/icl1023/mac) imports calendar files. [iPhone](https://support.apple.com/en-euro/guide/iphone/ipha0d932e96/27/ios/27) documents Mail import and subscription. Test Safari and installed web apps separately before promising tap-to-save. [Proton Calendar](https://proton.me/support/how-to-import-calendar-to-proton-calendar) supports file import.
 - [Teamup](https://calendar.teamup.com/kb/invite-people-events/) puts single-event choices in an event menu. [Spond](https://help.spond.com/app/en/articles/115581-calendar-settings) gives members controls for groups and attendance status. Adopt those distinctions without requiring a calendar connection for occasional users.
+
+## Local implementation · 12 December 2026
+
+The shared AddToCalendar control appears in sporting detail, the programme list and daily agenda. The chooser uses both fixture crests in home-away order from SCE, with fallback identities if artwork is missing. Third-party calendar rendering is controlled by the provider. POST /api/dashboard/calendar-event resolves current access and schedules, returns a private calendar attachment or a Google event draft, and never writes attendance. Meeting copies use a generic title and no location. Approved or published scheduled events only. Include the event key and provider only in the request.
 
 ## Build the smallest complete workflow
 

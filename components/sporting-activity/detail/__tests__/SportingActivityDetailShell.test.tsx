@@ -10,6 +10,10 @@ import { buildTrainingActivityPresentation } from "@/lib/sporting-activity-prese
 import { SportingActivityDetailContent } from "../SportingActivityDetailContent";
 import type { SportingActivityDetail } from "@/lib/sporting-activity-detail/types";
 
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key === "action" ? "Zum Kalender hinzufügen" : key,
+}));
+
 vi.mock("@/lib/ui/use-sce-modal-dialog", () => ({
   useSceModalDialog: vi.fn(),
 }));
@@ -42,6 +46,7 @@ describe("SportingActivityDetail loading and content", () => {
   it("renders training detail identity sections", () => {
     const presentation = buildTrainingActivityPresentation({
       resourceKey: "training-session:1",
+      status: "scheduled",
       title: "Junioren F2 Training",
       typeLabel: "Training",
       teamName: "Junioren F2",
@@ -69,6 +74,7 @@ describe("SportingActivityDetail loading and content", () => {
       "TRAINING",
     );
     expect(screen.getByRole("heading", { name: "Junioren F2 Training" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zum Kalender hinzufügen" })).toBeTruthy();
     expect(screen.getByText("Mein Team")).toBeTruthy();
     expect(screen.queryByText("Treffpunkt")).toBeNull();
   });
