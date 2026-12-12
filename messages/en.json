@@ -180,7 +180,7 @@
       "filterGroupAria": "Filter calendar sources",
       "dueShort": "Due",
       "showMoreActivities": "+{count} more",
-      "showFewerActivities": "Show less",
+      "closeDayAgenda": "Close daily agenda",
       "mobileEmptyDay": "No events or tasks on this day.",
       "mobileSelectedDayAgendaAria": "Events and tasks on the selected day"
     },

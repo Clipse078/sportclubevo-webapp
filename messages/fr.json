@@ -166,7 +166,7 @@
       "filterGroupAria": "Filtrer les sources du calendrier",
       "dueShort": "Échéance",
       "showMoreActivities": "+{count} autres",
-      "showFewerActivities": "Moins",
+      "closeDayAgenda": "Fermer l’agenda",
       "mobileEmptyDay": "Aucun rendez-vous ni tâche ce jour-là.",
       "mobileSelectedDayAgendaAria": "Rendez-vous et tâches du jour sélectionné"
     },

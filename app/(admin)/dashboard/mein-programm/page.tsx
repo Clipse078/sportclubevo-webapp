@@ -1,3 +1,4 @@
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -148,6 +149,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
 
     calendarSection = (
       <PersonalKalenderWorkspace
+        tenantClub={buildClubIdentity({ id: tenantContext.id, displayName: tenantContext.name, logoUrl: await getTenantClubCrestUrlCached(tenantContext.id) })}
         initialDayKey={typeof params.tag === "string" ? params.tag : undefined}
         itemsByDayKey={itemsByDayKey}
         timeLabelById={calendarTimeLabels}

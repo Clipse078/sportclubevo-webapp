@@ -7,9 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 import PersonalKalenderMonthWorkspace from "../PersonalKalenderMonthWorkspace";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
 import { buildMonthGridCells } from "@/lib/calendar/month-grid";
-import { PROGRAMME_CALENDAR_VISIBLE_ENTRIES } from "@/lib/programme-engine/programme-calendar-presentation";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "de",
   useTranslations: () => (key: string, values?: { count?: number; title?: string }) => {
     if (key === "dayAriaActivitiesCount" && values?.count != null) {
       return `${values.count} Termine`;
@@ -150,7 +150,7 @@ describe("SCE-CALENDAR-UX-03 — PersonalKalenderMonthWorkspace", () => {
 
   it("renders canonical micro tiles with deep links and programme-style overflow", () => {
     const dayKey = "2026-09-23";
-    const items = Array.from({ length: PROGRAMME_CALENDAR_VISIBLE_ENTRIES + 2 }).map(
+    const items = Array.from({ length: 3 + 2 }).map(
       (_, index) =>
         normalized({
           id: `event:${index}`,
@@ -176,7 +176,7 @@ describe("SCE-CALENDAR-UX-03 — PersonalKalenderMonthWorkspace", () => {
     );
 
     expect(screen.getAllByTestId(/^programme-calendar-entry-/).length).toBe(
-      PROGRAMME_CALENDAR_VISIBLE_ENTRIES,
+      3,
     );
     expect(screen.getByTestId(`programme-calendar-overflow-${dayKey}`)).toHaveTextContent(
       "+2 weitere",

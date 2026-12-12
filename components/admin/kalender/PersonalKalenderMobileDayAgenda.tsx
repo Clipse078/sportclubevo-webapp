@@ -3,13 +3,16 @@
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useTranslations } from "next-intl";
-import PersonalCalendarEventBlock from "./PersonalCalendarEventBlock";
-import { PersonalProgrammeAgendaRow } from "@/components/ui/dashboard/PersonalProgrammeAgendaRow";
-import { calendarItemToProgrammeAgendaItem } from "@/lib/personal-agenda/calendar-item-to-programme-item";
+import { CalendarRow } from "./CalendarDayEvents";
+import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
+import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
+import { buildPersonalCalendarMicroEntry } from "@/lib/personal-agenda/personal-calendar-micro-presentation";
 import { sortNormalizedCalendarItems } from "@/lib/personal-agenda/calendar-item-sort";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
 
 type Props = {
+  tenantClub?: ClubIdentity;
+  fmtCfg: TenantFormatConfig;
   dayKey: string;
   items: NormalizedCalendarItem[];
   timeLabelById: Record<string, string>;
@@ -18,6 +21,8 @@ type Props = {
 
 export default function PersonalKalenderMobileDayAgenda({
   dayKey,
+  tenantClub,
+  fmtCfg,
   items,
   timeLabelById,
   tenantDisplayNames,
@@ -38,28 +43,16 @@ export default function PersonalKalenderMobileDayAgenda({
           {t("mobileEmptyDay")}
         </p>
       ) : (
-        <ul className="space-y-2" aria-label={heading}>
-          {sorted.map((item) => {
-            const programmeItem = calendarItemToProgrammeAgendaItem(item);
-            return (
-              <li key={item.id} className="list-none">
-                {programmeItem ? (
-                  <PersonalProgrammeAgendaRow
-                    item={programmeItem}
-                    timeLabel={timeLabelById[item.id] ?? ""}
-                    className="py-1.5"
-                  />
-                ) : (
-                  <PersonalCalendarEventBlock
-                    item={item}
-                    timeLabel={timeLabelById[item.id] ?? ""}
-                    tenantDisplayNames={tenantDisplayNames}
-                    className="py-1.5"
-                  />
-                )}
-              </li>
-            );
-          })}
+        <ul className="divide-y divide-[var(--border)]" aria-label={heading}>
+          {sorted.map((item) => (
+            <li key={item.id} className="list-none">
+              <CalendarRow
+                row={{ item, entry: buildPersonalCalendarMicroEntry(item, fmtCfg, timeLabelById, { tenantDisplayNames }) }}
+                tenant={tenantClub}
+                full
+              />
+            </li>
+          ))}
         </ul>
       )}
     </section>

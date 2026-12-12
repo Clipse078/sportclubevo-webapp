@@ -26,12 +26,8 @@ export type MonthActivityGridDay = {
   programmeCalendarEntries?: readonly ProgrammeCalendarMicroEntry[];
   /** +N beyond visible micro entries. */
   sceCalendarOverflow?: number;
-  /** Opt in when the calendar can provide the remaining authorized entries. */
-  overflowDetails?: {
-    entries: readonly ProgrammeCalendarMicroEntry[];
-    moreLabel: string;
-    lessLabel: string;
-  };
+  /** Optional custom content below a selectable day. */
+  dayContent?: import("react").ReactNode;
   /** @deprecated Prefer sceCalendarOverflow. */
   programmeCalendarOverflow?: number;
 };

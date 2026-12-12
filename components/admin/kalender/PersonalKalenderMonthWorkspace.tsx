@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useTranslations } from "next-intl";
+import { CalendarClub, CalendarDayEvents } from "./CalendarDayEvents";
 import PersonalKalenderMobileDayAgenda from "./PersonalKalenderMobileDayAgenda";
 import SceCalendarEngine from "@/components/ui/calendar/SceCalendarEngine";
 import type { MonthActivityGridDay } from "@/components/ui/calendar/month-activity-grid-types";
@@ -14,6 +15,7 @@ import { formatMonthLabel, parseMonthParam } from "@/lib/matchcenter/month-range
 import { parseMonthParamToGridDate } from "@/lib/calendar/month-grid";
 import { sortNormalizedCalendarItems } from "@/lib/personal-agenda/calendar-item-sort";
 import { resolvePersonalCalendarSelectedDayKey } from "@/lib/personal-agenda/resolve-personal-calendar-selected-day-key";
+import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
 import { buildPersonalCalendarDayPresentation, buildPersonalCalendarMicroEntry } from "@/lib/personal-agenda/personal-calendar-micro-presentation";
 import { mapCalendarSemanticTypeToProgrammeSource } from "@/lib/personal-agenda/map-calendar-semantic-to-programme-source";
@@ -45,6 +47,7 @@ export type PersonalKalenderFilterLink = {
 };
 
 type Props = {
+  tenantClub?: ClubIdentity;
   initialDayKey?: string;
   monthParam: string;
   timeZone: string;
@@ -82,6 +85,7 @@ function buildDayAccessibleLabel(
 }
 
 export default function PersonalKalenderMonthWorkspace({
+  tenantClub,
   initialDayKey,
   monthParam,
   timeZone,
@@ -183,15 +187,19 @@ export default function PersonalKalenderMonthWorkspace({
           (type): type is NonNullable<typeof type> => type != null,
         ),
         sceCalendarEntries: dayPresentation.entries,
-        overflowDetails: !mobileCompact && dayPresentation.overflowCount > 0
-          ? {
-              entries: sorted.slice(dayPresentation.entries.length).map((item) =>
+        dayContent: mobileCompact ? undefined : (
+          <CalendarDayEvents
+            dayKey={dayKey}
+            tenant={tenantClub}
+            limit={layoutMode === "tablet-grid" ? 2 : 3}
+            onSelect={handleSelectDay}
+            rows={sorted.map((item, index) => ({
+              item,
+              entry: dayPresentation.entries[index] ??
                 buildPersonalCalendarMicroEntry(item, fmtCfg, timeLabelById, { tenantDisplayNames }),
-              ),
-              moreLabel: t("showMoreActivities", { count: dayPresentation.overflowCount }),
-              lessLabel: t("showFewerActivities"),
-            }
-          : undefined,
+            }))}
+          />
+        ),
         sceCalendarOverflow:
           dayPresentation.overflowCount > 0 ? dayPresentation.overflowCount : undefined,
       };
@@ -200,6 +208,9 @@ export default function PersonalKalenderMonthWorkspace({
     fmtCfg,
     itemsByDayKey,
     mobileCompact,
+    layoutMode,
+    tenantClub,
+    handleSelectDay,
     monthParam,
     selectedDayKey,
     t,
@@ -244,6 +255,8 @@ export default function PersonalKalenderMonthWorkspace({
       className="space-y-3 [--primary:var(--sce-primary)]"
     >
       <SceCalendarEngine
+        personalMonth
+        clubLabel={tenantClub && <CalendarClub club={tenantClub} />}
         monthLabel={monthLabel}
         weekdayLabels={weekdayLabels}
         days={days}
@@ -268,6 +281,8 @@ export default function PersonalKalenderMonthWorkspace({
 
       {mobileCompact ? (
         <PersonalKalenderMobileDayAgenda
+          fmtCfg={fmtCfg}
+          tenantClub={tenantClub}
           dayKey={selectedDayKey}
           items={selectedDayItems}
           timeLabelById={timeLabelById}

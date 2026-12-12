@@ -4,6 +4,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import PersonalKalenderMonthWorkspace from "../PersonalKalenderMonthWorkspace";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
 
@@ -12,6 +13,7 @@ vi.mock("@/lib/personal-agenda/use-personal-calendar-layout-mode", () => ({
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "de",
   useTranslations: () => (key: string, values?: { count?: number; title?: string }) => {
     if (key === "dayAriaActivitiesCount" && values?.count != null) {
       return `${values.count} Termine`;
@@ -130,6 +132,37 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
     );
   });
 
+  it("uses the current crest for training, preserves fixture order and keeps tasks neutral", () => {
+    const tenant = buildClubIdentity({ displayName: "Away", logoUrl: "/away.png" });
+    const home = buildClubIdentity({ displayName: "Home", logoUrl: "/home.png" });
+    const match = normalized({
+      id: "event:match", semanticType: "MATCH", typeLabel: "Spiel",
+      canonicalPresentation: {
+        kind: "MATCH", activityId: "match", resourceKey: "event:match", typeLabel: "Spiel",
+        fixture: { home, away: tenant, homeLeftAwayRightInvariant: true },
+        schedule: { startAt: "2026-09-23T15:00:00Z" }, location: { mode: "AWAY" }, result: null,
+        route: { resourceKey: "event:match", consumeHref: null, manageHref: null },
+      },
+    });
+    render(<PersonalKalenderMonthWorkspace
+      tenantClub={tenant} monthParam="2026-09" timeZone="Europe/Zurich"
+      itemsByDayKey={{ "2026-09-23": [
+        match, normalized({ id: "task:1", semanticType: "TASK" }),
+        normalized({ id: "training:1", semanticType: "TRAINING" }),
+      ] }}
+      timeLabelById={{}} navigation={navigation} filterLinks={filterLinks}
+    />);
+    expect(screen.getByText("Away")).toBeInTheDocument();
+    const logos = (id: string) => Array.from(screen.getByTestId("programme-calendar-entry-" + id)
+      .querySelectorAll("img"), (img) => img.getAttribute("src"));
+    expect(logos("event:match")).toEqual(["/home.png", "/away.png"]);
+    expect(logos("task:1")).toEqual([]);
+    expect(logos("training:1")).toEqual(["/away.png"]);
+    const crest = screen.getByTestId("programme-calendar-entry-training:1").querySelector("img")!;
+    fireEvent.error(crest);
+    expect(logos("training:1")).toEqual([]);
+  });
+
   it("exposes programme-style overflow affordance on desktop grid", () => {
     const dayKey = "2026-09-23";
     const items = Array.from({ length: 8 }).map((_, index) =>
@@ -158,11 +191,14 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
     const toggle = screen.getByTestId(`programme-calendar-overflow-${dayKey}`);
     expect(document.querySelector("button a, button button")).toBeNull();
     expect(document.querySelector('a[href="/training/7"]')).toBeNull();
+    const panel = document.querySelector("dialog")!;
+    panel.showModal = () => panel.setAttribute("open", "");
     fireEvent.click(toggle);
+    expect(screen.getByRole("dialog")).toBe(panel);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId(`programme-calendar-day-${dayKey}`)).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelector('a[href="/training/7"]')).toBeTruthy();
-    fireEvent.click(toggle);
+    fireEvent(panel, new Event("close"));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(document.querySelector('a[href="/training/7"]')).toBeNull();
   });

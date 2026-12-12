@@ -166,7 +166,7 @@
       "filterGroupAria": "Filtra le fonti del calendario",
       "dueShort": "Scadenza",
       "showMoreActivities": "+{count} altri",
-      "showFewerActivities": "Mostra meno",
+      "closeDayAgenda": "Chiudi agenda",
       "mobileEmptyDay": "Nessun appuntamento o compito in questo giorno.",
       "mobileSelectedDayAgendaAria": "Appuntamenti e compiti del giorno selezionato"
     },

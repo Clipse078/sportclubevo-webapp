@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { cn } from "@/lib/cn";
 import type { MonthActivityGridDay, MonthActivityGridNavigation } from "./month-activity-grid-types";
 import { PersonalProgrammeActivityIndicator } from "./PersonalProgrammeActivityIndicator";
@@ -12,6 +12,8 @@ import type { SceCalendarLegendEntry } from "@/lib/calendar/sce-calendar-engine"
 import type { ReactNode } from "react";
 
 export type MonthActivityGridProps = {
+  personalMonth?: boolean;
+  clubLabel?: ReactNode;
   monthLabel: string;
   weekdayLabels: readonly string[];
   days: readonly MonthActivityGridDay[];
@@ -86,8 +88,7 @@ function DayCell({
   href?: string;
 }) {
   const ariaLabel = day.accessibleLabel;
-  const [expanded, setExpanded] = useState(false);
-  const details = day.overflowDetails;
+  const personalMonth = day.dayContent != null;
 
   const matchcenterClass = cn(
     "relative flex h-8 items-center justify-center rounded-full text-xs tabular-nums",
@@ -96,7 +97,11 @@ function DayCell({
     day.isToday && "bg-[var(--sce-primary)] font-semibold text-white",
   );
 
-  const programmeClass = cn(
+  const programmeClass = personalMonth ? cn(
+    "relative isolate min-h-28 min-w-0 bg-[var(--surface)] p-1 text-left tabular-nums",
+    !day.inMonth && "bg-[var(--surface-2)]",
+    day.isSelected && "bg-[var(--sce-sand)] ring-1 ring-inset ring-[var(--sce-primary)]",
+  ) : cn(
     "relative flex min-h-[5.25rem] min-w-0 flex-col items-stretch justify-start gap-0.5 rounded-lg border border-transparent px-0.5 pb-1 pt-0.5 text-left text-xs tabular-nums sm:min-h-[5.5rem]",
     !day.inMonth && "opacity-55",
     day.inMonth && day.activityCount > 0 && "border-[color-mix(in_srgb,var(--border)_65%,transparent)] bg-[color-mix(in_srgb,var(--surface-2)_35%,var(--surface))]",
@@ -143,7 +148,9 @@ function DayCell({
       dateTime={day.dayKey}
       className={cn(
         "self-center text-xs leading-none tabular-nums",
-        day.isToday && "font-bold text-[var(--primary)]",
+        personalMonth && "grid size-7 place-items-center rounded-full text-sm",
+        personalMonth && day.isToday && "bg-[var(--sce-primary)] text-white",
+        day.isToday && !personalMonth && "font-bold text-[var(--primary)]",
         !day.isToday && day.inMonth && "font-medium text-[var(--foreground)]",
         !day.inMonth && "text-[var(--muted)]",
       )}
@@ -168,39 +175,25 @@ function DayCell({
           >
             {programmeDate}
           </button>
-        ) : programmeDate}
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-1">
-          {programmeEntries.map((entry) => (
-            <ProgrammeCalendarMicroEntry key={entry.id} entry={entry} />
-          ))}
-          {details ? (
-            <>
-              <button
-                type="button"
+        ) : (
+          programmeDate
+        )}
+        {day.dayContent ?? (
+          <div className="flex min-h-0 w-full flex-1 flex-col gap-1">
+            {programmeEntries.map((entry) => (
+              <ProgrammeCalendarMicroEntry key={entry.id} entry={entry} />
+            ))}
+            {programmeOverflow > 0 ? (
+              <span
+                className="truncate text-center text-[0.5rem] font-semibold text-[var(--muted)]"
+                aria-label={`${programmeOverflow} weitere Aktivitäten`}
                 data-testid={`programme-calendar-overflow-${day.dayKey}`}
-                aria-expanded={expanded}
-                onClick={() => {
-                  onSelectDay?.(day.dayKey);
-                  setExpanded(!expanded);
-                }}
-                className="relative z-[1] min-h-8 rounded-md bg-[var(--sce-sand)] text-xs font-semibold text-[var(--sce-ink-on-sand)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
-                {expanded ? details.lessLabel : details.moreLabel}
-              </button>
-              {expanded && details.entries.map((entry) => (
-                <ProgrammeCalendarMicroEntry key={entry.id} entry={entry} />
-              ))}
-            </>
-          ) : programmeOverflow > 0 ? (
-            <span
-              className="truncate text-center text-[0.5rem] font-semibold text-[var(--muted)]"
-              aria-label={`${programmeOverflow} weitere Aktivitäten`}
-              data-testid={`programme-calendar-overflow-${day.dayKey}`}
-            >
-              +{programmeOverflow} weitere
-            </span>
-          ) : null}
-        </div>
+                +{programmeOverflow} weitere
+              </span>
+            ) : null}
+          </div>
+        )}
       </>
     ) : variant === "personal" ? (
       <>
@@ -267,6 +260,8 @@ function DayCell({
 }
 
 export default function MonthActivityGrid({
+  personalMonth,
+  clubLabel,
   monthLabel,
   weekdayLabels,
   days,
@@ -335,9 +330,17 @@ export default function MonthActivityGrid({
         data-testid="month-activity-grid-header"
         data-sce-calendar-region="header"
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {clubLabel && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+            {clubLabel}
+            {showLegend && cellVariant === "programme" && (
+              <CalendarMonthLegend compact entries={legendEntries} data-testid="month-activity-grid-legend" />
+            )}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-2 sm:gap-x-3">
           <Heading
-            className="shrink-0 text-sm font-semibold capitalize text-[var(--foreground)]"
+            className={cn("shrink-0 font-semibold capitalize text-[var(--foreground)]", personalMonth ? "text-sm sm:text-lg" : "text-sm")}
             data-testid="month-activity-grid-label"
           >
             {monthLabel}
@@ -350,7 +353,7 @@ export default function MonthActivityGrid({
               {toolbar}
             </div>
           ) : null}
-          {(cellVariant === "personal" || cellVariant === "programme") && showLegend ? (
+          {(cellVariant === "personal" || (cellVariant === "programme" && !clubLabel)) && showLegend ? (
             <CalendarMonthLegend
               className="order-3 min-w-0 flex-1 basis-full justify-center sm:order-none sm:basis-auto lg:justify-center"
               compact
@@ -358,7 +361,7 @@ export default function MonthActivityGrid({
               data-testid="month-activity-grid-legend"
             />
           ) : null}
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          <div className={cn("flex shrink-0 items-center gap-0.5", !clubLabel && "ml-auto")}>
             <NavControl
               href={navigation.previousMonthHref}
               onClick={navigation.onPreviousMonth}
@@ -400,7 +403,7 @@ export default function MonthActivityGrid({
       </div>
 
       <div
-        className="grid grid-cols-7 gap-0.5 text-center text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted)]"
+        className="grid grid-cols-7 gap-0.5 text-center text-xs font-semibold uppercase tracking-wide text-[var(--muted)]"
         data-testid="month-activity-grid-weekdays"
         data-sce-calendar-region="weekdays"
       >
@@ -413,7 +416,7 @@ export default function MonthActivityGrid({
 
       <div
         ref={gridRef}
-        className="mt-0.5 grid grid-cols-7 gap-0.5"
+        className={cn("mt-0.5 grid grid-cols-7", personalMonth && cellVariant === "programme" ? "auto-rows-fr gap-px overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--border)]" : "gap-0.5")}
         role={selectable ? "grid" : undefined}
         onKeyDown={selectable ? handleGridKeyDown : undefined}
         data-testid="month-activity-grid-days"

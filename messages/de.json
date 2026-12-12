@@ -603,7 +603,7 @@
       "filterGroupAria": "Kalenderquellen filtern",
       "dueShort": "Fällig",
       "showMoreActivities": "+{count} weitere",
-      "showFewerActivities": "Weniger",
+      "closeDayAgenda": "Tagesagenda schliessen",
       "mobileEmptyDay": "Keine Termine oder Aufgaben an diesem Tag.",
       "mobileSelectedDayAgendaAria": "Termine und Aufgaben am ausgewählten Tag"
     },

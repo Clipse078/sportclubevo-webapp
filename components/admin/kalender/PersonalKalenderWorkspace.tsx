@@ -1,10 +1,12 @@
 import PersonalKalenderMonthWorkspace from "./PersonalKalenderMonthWorkspace";
+import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
 import type { PersonalKalenderUrlState } from "@/lib/personal-agenda/kalender-url";
 import { buildPersonalKalenderHref } from "@/lib/personal-agenda/kalender-url";
 import { formatMonthParam, parseMonthParam } from "@/lib/personal-agenda/calendar-range";
 
 type Props = {
+  tenantClub?: ClubIdentity;
   initialDayKey?: string;
   itemsByDayKey: Record<string, NormalizedCalendarItem[]>;
   timeLabelById: Record<string, string>;
@@ -26,6 +28,7 @@ type PersonalKalenderWorkspaceProps = Props & {
 };
 
 export default function PersonalKalenderWorkspace({
+  tenantClub,
   initialDayKey,
   itemsByDayKey,
   timeLabelById,
@@ -63,6 +66,7 @@ export default function PersonalKalenderWorkspace({
 
   return (
     <PersonalKalenderMonthWorkspace
+      tenantClub={tenantClub}
       key={urlState.month + ":" + (initialDayKey ?? "")}
       initialDayKey={initialDayKey}
       monthParam={urlState.month}

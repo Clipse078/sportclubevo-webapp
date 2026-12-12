@@ -57,6 +57,14 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 - Local review on codex/sce-dashboard-live-data based on bd03eae0e. Busy-day access rated 6/10 before (two of six reachable on desktop) and 9.5/10 after. Chromium samples at 320, 390, 768 and 1280 px checked the last link, date arrows, Enter on overflow where present and horizontal fit. Long titles still truncate on tablets. Sample links used stand-ins for navigation and the activity detail integration.
 - 170 tests in 26 files passed, including team visibility, calendar and task regressions. Focused TypeScript, lint and design governance passed. Signed-in STAGE review and owner acceptance remain open. Next check long titles and real mixed event types, then People and Teams.
 
+### Tenant branding and calendar redesign · 12 December 2026
+
+- Personal month view on codex/sce-dashboard-live-data, based on 2f23f1729. Prior busy-day score covered access only. Visual review of the expanded grid scored 5.5/10. Revised local sample scored 8.5/10. Long names can still truncate on tablet and real mixed schedules need signed-in review.
+- Use the active tenant's cached crest and name in the header. Respect activity ownership, home/away order and tournament organiser when supplied. Use domain icons for missing artwork and tasks, with ClubCrest fallback on image errors.
+- Desktop previews three entries and tablet two. Overflow opens a daily dialog without stretching the week. Mobile retains the selected day below the month.
+- Chromium at 320, 390, 768 and 1280 px with local FC Allschwil artwork and sample training sessions checked event access, keyboard movement, Escape and grid stability. Routing and detail links were simulated. 14 focused tests passed including crest order, task neutrality and broken artwork. Focused TypeScript, lint and design governance passed. The broader run was interrupted.
+- Pending signed-in read-only review of real matches, tournaments, long names, club switching and activity detail return. No deployment or owner acceptance.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |
