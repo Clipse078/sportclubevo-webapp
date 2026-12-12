@@ -4,7 +4,7 @@ import { eventInvitationEmail } from "@/lib/email/templates/event-invitation";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 
 const mocks = vi.hoisted(() => ({
-  access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
+  sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
   programme: vi.fn(), mail: vi.fn(), recipients: vi.fn(), users: vi.fn(), sports: vi.fn(),
   permissions: vi.fn(), preferences: vi.fn(),
 }));
@@ -27,7 +27,7 @@ vi.mock("@/lib/participation/authorization", () => ({ getUserIdsAuthorizedToResp
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
   meeting: { findFirst: mocks.participants },
   tenant: { findUniqueOrThrow: async () => ({ name: "SCE Club", timezone: "Europe/Zurich" }) },
-  user: { findMany: mocks.users }, person: { findMany: async () => [] },
+  user: { findMany: mocks.users, findUnique: async () => ({ firstName: "FC Test", lastName: "Admin" }) }, person: { findFirst: mocks.sender, findMany: async () => [] },
   auditLog: { findMany: mocks.sent, upsert: mocks.record },
   event: { findFirst: async () => ({ type: "MATCH", teamId: "team", teamSeasonId: "season", startAt: start }) },
 } }));
@@ -45,6 +45,7 @@ describe("SCE event invitations", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.access.mockResolvedValue({ ok: true, context: { actor: {}, tenantId: "club", actorUserId: "manager" } });
+    mocks.sender.mockResolvedValue({ firstName: "Lisa", lastName: "Keller", imageUrl: "https://demo.public.blob.vercel-storage.com/person-photos/club/p.png" });
     mocks.guard.mockResolvedValue({ ok: true });
     mocks.permissions.mockResolvedValue({ ok: true, session: { user: { id: "manager", activeTenantId: "club" } } });
     mocks.participants.mockResolvedValue({ meetingDate: start, participants: [{ userId: "a" }, { userId: "a" }] });
@@ -70,6 +71,10 @@ describe("SCE event invitations", () => {
     expect(await (await action(version)).json()).toMatchObject({ sent: 1, failed: 0 });
     expect(mocks.mail).toHaveBeenCalledTimes(1);
     const mail = mocks.mail.mock.calls[0]![0];
+    expect(mocks.sender).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "club", userId: "manager", isActive: true } }));
+    expect(mail.html).toContain("<strong>Lisa Keller</strong> lädt dich ein.");
+    expect(mail.html).toContain("person-photos/club/p.png");
+    expect(mail.text).toContain("Lisa Keller lädt dich ein.");
     expect(mail.to).toBe("a@example.test");
     expect(mail.html).toContain("https://example.test/sce.png");
     expect(mail.html).toContain("https://example.test/club.png");
@@ -97,6 +102,16 @@ describe("SCE event invitations", () => {
     expect(mocks.recipients).toHaveBeenCalledWith(expect.objectContaining({ preset: "NOT_RESPONDED" }));
     mocks.participants.mockResolvedValue({ participants: [], meetingDate: new Date(0) });
     expect((await action()).status).toBe(404);
+  });
+  it("uses initials and plain text when a sender's photo is untrusted", async () => {
+    mocks.sender.mockResolvedValue({ firstName: "Anna", lastName: "<Meier>", imageUrl: "https://external.test/track" });
+    const { version } = await (await action()).json();
+    await action(version);
+    const { html, text } = mocks.mail.mock.calls[0]![0];
+    expect(html).not.toContain("external.test");
+    expect(html).toContain("Anna &lt;Meier&gt;");
+    expect(html).toContain(">A&lt;</td>");
+    expect(text).toContain("Anna <Meier> lädt dich ein.");
   });
   it("escapes markup and preserves both authoritative crests in home-away order", () => {
     const { html } = eventInvitationEmail({

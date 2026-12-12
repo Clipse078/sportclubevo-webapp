@@ -1,4 +1,5 @@
 import "server-only";
+import { accountInitials, resolveAccountIdentityName } from "@/lib/people/identity";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import { sendMail } from "@/lib/email/mailer";
@@ -118,6 +119,24 @@ export async function deliverInvitations(plan: Plan, actorUserId: string) {
   const timeZone = tenant.timezone || "Europe/Zurich";
   const base = resolvePublicActionBaseUrl();
   const crest = await getTenantClubCrestUrlCached(tenantId);
+  const [person, account] = await Promise.all([
+    prisma.person.findFirst({
+      where: { tenantId, userId: actorUserId, isActive: true },
+      select: { firstName: true, lastName: true, imageUrl: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: actorUserId }, select: { firstName: true, lastName: true },
+    }),
+  ]);
+  const identity = resolveAccountIdentityName({
+    linkedPerson: person, sessionFirstName: account?.firstName,
+    sessionLastName: account?.lastName, tenantName: tenant.name,
+  });
+  const inviter = identity.firstName === "Mein Konto" ? undefined : {
+    name: [identity.firstName, identity.lastName].filter(Boolean).join(" "),
+    initials: accountInitials(identity.firstName, identity.lastName),
+    imageUrl: person?.imageUrl,
+  };
   const result = { sent: 0, failed: 0, skipped: plan.skipped, alreadySent: plan.alreadySent };
   // Each recipient must still see this occurrence through their own programme.
   async function deliver(recipient: Plan["pending"][number]) {
@@ -137,7 +156,7 @@ export async function deliverInvitations(plan: Plan, actorUserId: string) {
         startAt: start, endAt: row.endsAt ?? null, allDay: row.allDay, fmtCfg: { locale: "de-CH", timezone: timeZone },
       });
       const message = eventInvitationEmail({
-        base, resourceKey: key, tenant: tenant.name, crest, day,
+        base, inviter, resourceKey: key, tenant: tenant.name, crest, day,
         title: model?.kind === "MEETING" ? model.meetingTitle : model?.kind === "CLUB_EVENT" ? model.eventTitle : row.title,
         fixture: model?.kind === "MATCH" ? model.fixture : undefined,
         when: [dateLine, timeLine, timeZone].filter(Boolean).join(" · "),

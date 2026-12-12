@@ -82,6 +82,12 @@ Local branch `codex/sce-dashboard-live-data` builds on `531044ece`. Organizers p
 
 Local verification passed 42 tests in eight suites with mocked delivery, scoped TypeScript, changed-file ESLint and design-system governance. Meeting and match HTML reviewed at 320, 390 and 720 px. Provisional visual rating 9/10. No live mail or deployment. Next check with an approved test inbox and a deployed revision, including signed-out return, Outlook desktop and Apple Mail rendering, time zone and duplicate prevention. Manual acceptance pending.
 
+### Sender identity and email review
+
+Show the sending account's active club profile, with the account name as fallback and a neutral invitation if no human name is available. Use the trusted SCE profile photo or initials and retain the club name and crest or both match identities. Keep the sender name in plain text and HTML independently of image loading.
+
+Local Chromium review reached 9.5/10 for layout. Tested 18 combinations covering meetings and matches at 320, 390 and 720 px with a synthetic avatar, initials and images plus embedded styles removed. Checked five link targets against plain text, minimum 44 px link height and horizontal overflow. The focused workflow run passed 43 tests and the overlapping email run passed 33. Scoped TypeScript, lint and design checks passed. Actual Outlook, Gmail and Apple Mail rendering remains unverified pending test inbox access or client captures. No mail sent.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

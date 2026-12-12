@@ -35,6 +35,7 @@ export function emailFrame(input: {
   headerHtml: string;
   bodyHtml: string;
   footerHtml?: string;
+  preheader?: string;
   locale?: string;
 }): string {
   return `<!DOCTYPE html>
@@ -47,8 +48,10 @@ export function emailFrame(input: {
   <style>@media only screen and (max-width:480px){.sce-pad{padding:20px!important}.sce-outer{padding:12px 8px!important}}</style>
 </head>
 <body style="margin:0;padding:0;background:#F5F6F8;font-family:Arial,Helvetica,sans-serif;">
+  ${input.preheader ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${escapeHtml(input.preheader)}</div>` : ""}
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;background:#F5F6F8;">
     <tr><td class="sce-outer" align="center" style="padding:32px 12px;">
+      <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
         style="max-width:560px;table-layout:fixed;background:#ffffff;border:1px solid ${rule};border-radius:14px;overflow-wrap:anywhere;word-wrap:break-word;">
         <tr><td class="sce-pad" align="left" style="padding:24px 32px;border-bottom:1px solid ${rule};color:#334155;">
@@ -62,6 +65,7 @@ export function emailFrame(input: {
           ${input.footerHtml}
         </td></tr>` : ""}
       </table>
+      <!--[if mso]></td></tr></table><![endif]-->
     </td></tr>
   </table>
 </body>
