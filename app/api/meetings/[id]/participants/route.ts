@@ -1,3 +1,4 @@
+import { enrichMeetingSubEntitiesWithPersonLabels } from "@/lib/meetings/enrich-meeting-sub-entities";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { auth } from "@/auth";
@@ -27,7 +28,11 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
     orderBy: { createdAt: "asc" },
     select: { id: true, name: true, role: true, status: true, userId: true, personId: true },
   });
-  return NextResponse.json({ participants });
+  if (!actor.tenantId) return NextResponse.json({ participants });
+  const enriched = await enrichMeetingSubEntitiesWithPersonLabels(actor.tenantId, {
+    participants, agendaItems: [], actions: [], decisions: [],
+  });
+  return NextResponse.json({ participants: enriched.participants });
 }
 
 export async function POST(req: NextRequest, { params }: RouteContext) {
@@ -38,6 +43,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const guard = await requireMeetingAccess({ actor, id, access: "write" });
   if (!guard.ok) return guard.response;
   const body = await req.json().catch(() => ({}));
+  let imageUrl: string | null = null;
   let name = (body?.name ?? "").trim();
   let personId: string | null = body?.personId?.trim() || null;
   let userId: string | null = body?.userId?.trim() || null;
@@ -46,6 +52,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     const snap = await resolveMeetingPersonSnapshot(actor.tenantId, personId);
     if (!snap) return NextResponse.json({ error: "Person nicht gefunden." }, { status: 400 });
     name = snap.displayName;
+    imageUrl = snap.imageUrl ?? null;
     personId = snap.personId;
     userId = snap.userId ?? userId;
   }
@@ -70,6 +77,6 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       select: { id: true, name: true, role: true, status: true, userId: true, personId: true },
     });
     void logAuditEvent({ actorUserId: actor.userId, module: "meetings", entityId: id, action: "PARTICIPANT_CREATE", after: { participantId: participant.id, name: participant.name } });
-    return NextResponse.json({ participant }, { status: 201 });
+    return NextResponse.json({ participant: { ...participant, imageUrl } }, { status: 201 });
   } catch (e) { console.error(e); return NextResponse.json({ error: "Teilnehmer konnte nicht hinzugefügt werden." }, { status: 500 }); }
 }

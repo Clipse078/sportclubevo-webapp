@@ -85,6 +85,7 @@ type RosterRow = {
     firstName: string;
     lastName: string;
     displayName: string | null;
+    imageUrl?: string | null;
   };
 };
 
@@ -111,6 +112,7 @@ async function loadCurrentRosterRows(teamSeasonId: string, tenantId: string): Pr
           firstName: true,
           lastName: true,
           displayName: true,
+          imageUrl: true,
         },
       },
     },
@@ -168,6 +170,7 @@ function teamSeasonDisplayLabel(row: {
 }
 
 function buildPlayerPresentation(input: {
+  imageUrl?: string | null;
   personId: string;
   displayName: string;
   shirtNumber: number | null;
@@ -197,6 +200,7 @@ function buildPlayerPresentation(input: {
   return {
     personId: input.personId,
     displayName: input.displayName,
+    imageUrl: input.imageUrl,
     shirtNumber: input.shirtNumber,
     sortOrder: input.sortOrder,
     rosterEligible: input.rosterEligible,
@@ -485,6 +489,7 @@ async function buildActivitySquadViewModel(
         buildPlayerPresentation({
           personId: rosterRow.personId,
           displayName: formatPersonName(rosterRow.person),
+          imageUrl: rosterRow.person.imageUrl,
           shirtNumber: rosterRow.shirtNumber,
           sortOrder: rosterRow.sortOrder,
           rosterEligible: true,
@@ -499,13 +504,14 @@ async function buildActivitySquadViewModel(
     }
     const person = await prisma.person.findFirst({
       where: { id: personId, tenantId },
-      select: { id: true, firstName: true, lastName: true, displayName: true },
+      select: { id: true, firstName: true, lastName: true, displayName: true, imageUrl: true },
     });
     if (!person) continue;
     selected.push(
       buildPlayerPresentation({
         personId: person.id,
         displayName: formatPersonName(person),
+        imageUrl: person.imageUrl,
         shirtNumber: null,
         sortOrder: 9999,
         rosterEligible: false,
@@ -525,6 +531,7 @@ async function buildActivitySquadViewModel(
       buildPlayerPresentation({
         personId: row.personId,
         displayName: formatPersonName(row.person),
+        imageUrl: row.person.imageUrl,
         shirtNumber: row.shirtNumber,
         sortOrder: row.sortOrder,
         rosterEligible: true,

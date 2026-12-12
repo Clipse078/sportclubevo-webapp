@@ -117,6 +117,7 @@ export async function GET(request: NextRequest) {
         firstName: true,
         lastName: true,
         displayName: true,
+        imageUrl: true,
         email: true,
         phone: true,
         dateOfBirth: true,

@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import { MEETING_PARTICIPANT_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
 import { SendEventInvitations } from "@/components/admin/participation/SendEventInvitations";
@@ -362,7 +364,7 @@ function AgendaItemRow({
   );
   const [customDuration, setCustomDuration] = useState("");
   const [ownerPerson, setOwnerPerson] = useState<PersonPickerResult | null>(
-    personPickerFromIds(item.ownerPersonId, item.owner),
+    personPickerFromIds(item.ownerPersonId, item.owner, item.ownerImageUrl),
   );
   const initiativeFromItem = item.initiative;
   const [initiative, setInitiative] = useState<InitiativeLinkOption | null>(
@@ -417,6 +419,7 @@ function AgendaItemRow({
               className="min-w-0 break-words pl-9 text-xs font-normal text-[var(--text-2)]"
               data-testid={`meeting-agenda-item-${item.id}-summary-meta`}
             >
+              {item.owner && <span className="mr-1.5 inline-flex align-middle"><PersonAvatar name={item.owner} imageUrl={item.ownerImageUrl} size={20} /></span>}
               {collapsedMetadata.join(" · ")}
             </p>
           ) : null}
@@ -555,7 +558,7 @@ function AgendaItemRow({
               onNotesUpdated(merged ?? "");
             }}
           />
-          {item.owner ? <p>Verantwortlich: {item.owner}</p> : null}
+          {item.owner ? <p className="flex items-center gap-2">Verantwortlich: <PersonAvatar name={item.owner} imageUrl={item.ownerImageUrl} size={24} />{item.owner}</p> : null}
           {item.durationMin ? <p>Dauer: {item.durationMin} min</p> : null}
           {initiativeFromItem ? (
             <p>
@@ -694,15 +697,18 @@ export function MeetingParticipantsSection({
           </p>
           <ul className="divide-y divide-[var(--border)]">
             {items.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 @max-[18rem]:flex-col @max-[18rem]:items-stretch @max-[18rem]:gap-1">
-                <div className="min-w-0 flex-auto [overflow-wrap:anywhere]">
-                  <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
-                  {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
+              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 @max-[23rem]:flex-col @max-[23rem]:items-stretch @max-[23rem]:gap-1">
+                <div className="flex min-w-0 flex-auto items-center gap-2.5">
+                  <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
+                    {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
+                  </div>
                 </div>
                 {canManage ? (
                   <select
                     aria-label={`Anwesenheit von ${p.name}`}
-                    className="min-h-11 max-w-full shrink-0 @max-[18rem]:w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                    className="min-h-11 max-w-full shrink-0 @max-[23rem]:w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                     value={p.status}
                     disabled={pending}
                     onChange={(e) => updateStatus(p, e.target.value as Participant["status"])}
@@ -989,7 +995,7 @@ function MeetingDecisionCard({
               <p className="text-xs text-[var(--text-2)] line-clamp-1">{descriptionPreview}</p>
             ) : null}
             {summaryMeta.length ? (
-              <p className="text-xs text-[var(--muted)]">{summaryMeta.join(" · ")}</p>
+              <p className="text-xs text-[var(--muted)]">{decision.owner && <span className="mr-1.5 inline-flex align-middle"><PersonAvatar name={decision.owner} imageUrl={decision.ownerImageUrl} size={20} /></span>}{summaryMeta.join(" · ")}</p>
             ) : null}
           </div>
           {documentationEditable && canManage ? (
@@ -1172,7 +1178,7 @@ export function MeetingActionRow({
     action.dueDate ? new Date(action.dueDate).toISOString().slice(0, 10) : "",
   );
   const [ownerPerson, setOwnerPerson] = useState<PersonPickerResult | null>(
-    personPickerFromIds(action.ownerPersonId, action.owner),
+    personPickerFromIds(action.ownerPersonId, action.owner, action.ownerImageUrl),
   );
   const searchParams = useSearchParams();
   const isFocused = searchParams?.get(MEETING_FOCUS_ACTION_QUERY) === action.id;
@@ -1194,6 +1200,7 @@ export function MeetingActionRow({
           dueDate: dueDate ? new Date(dueDate) : null,
           owner: ownerPerson ? personDisplayLabel(ownerPerson) : null,
           ownerPersonId: ownerPerson?.id ?? null,
+          ownerImageUrl: ownerPerson?.imageUrl ?? null,
         });
         setEditing(false);
       } catch {
@@ -1244,7 +1251,7 @@ export function MeetingActionRow({
             {descriptionPreview ? (
               <p className="text-xs text-[var(--text-2)] line-clamp-1">{descriptionPreview}</p>
             ) : null}
-            {meta.length ? <p className="text-xs text-[var(--muted)]">{meta.join(" · ")}</p> : null}
+            {meta.length ? <p className="text-xs text-[var(--muted)]">{action.owner && <span className="mr-1.5 inline-flex align-middle"><PersonAvatar name={action.owner} imageUrl={action.ownerImageUrl} size={20} /></span>}{meta.join(" · ")}</p> : null}
           </div>
           {canManage ? (
             <MeetingOutcomeMoreActionsMenu
@@ -1306,7 +1313,7 @@ export function MeetingActionRow({
       ) : (
         <div className="space-y-3 text-sm text-[var(--text-2)]">
           <p>Status: {MEETING_ACTION_STATUS_LABELS[action.status]}</p>
-          {action.owner ? <p>Verantwortlich: {action.owner}</p> : null}
+          {action.owner ? <p className="flex items-center gap-2">Verantwortlich: <PersonAvatar name={action.owner} imageUrl={action.ownerImageUrl} size={24} />{action.owner}</p> : null}
           {canManage && editingDocs ? (
             <div className="space-y-3">
               <label className="block space-y-1">

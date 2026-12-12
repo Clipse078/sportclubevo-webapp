@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 /**
  * PeoplePicker — reusable person search + select widget.
@@ -24,6 +26,7 @@ export type PersonPickerResult = {
   firstName: string;
   lastName: string;
   displayName: string | null;
+  imageUrl?: string | null;
   email: string | null;
   phone: string | null;
   dateOfBirth?: string | null;
@@ -52,25 +55,6 @@ function getPersonLabel(p: PersonPickerResult): string {
   return p.displayName || `${p.firstName} ${p.lastName}`;
 }
 
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-}
-
-function PersonAvatar({ name }: { name: string }) {
-  return (
-    <div
-      aria-hidden
-      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-slate-200 bg-gradient-to-br from-white to-slate-100 text-[0.65rem] font-bold uppercase tracking-wide text-[var(--blue)]"
-    >
-      {getInitials(name) || "?"}
-    </div>
-  );
-}
 
 function PeoplePickerLegacySearch({
   mode = "any",
@@ -194,7 +178,7 @@ function PeoplePickerLegacySearch({
       {/* Single-select chip */}
       {selected ? (
         <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 py-2.5">
-          <PersonAvatar name={getPersonLabel(selected)} />
+          <PersonAvatar name={getPersonLabel(selected)} imageUrl={selected.imageUrl} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-[var(--foreground)]">
               {getPersonLabel(selected)}
@@ -313,7 +297,7 @@ function PeoplePickerLegacySearch({
                     isFocused ? " bg-[var(--surface-2)]" : " hover:bg-[var(--surface-2)]"
                   }`}
                 >
-                  <PersonAvatar name={label} />
+                  <PersonAvatar name={label} imageUrl={person.imageUrl} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-[var(--foreground)]">
                       {label}

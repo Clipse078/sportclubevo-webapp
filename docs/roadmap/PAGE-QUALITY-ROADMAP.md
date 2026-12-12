@@ -27,6 +27,14 @@ Local work based on 4b218d27e. The roster now shows German status labels, totals
 
 Isolated Chromium roster review with synthetic people and mocked requests at 320, 390 and 920 px, manager and read-only. Visual estimate 7.5 to 9.5/10 for the roster. A failed create retained the role and selection, retry added one row and the status update succeeded without an email request. 54 tests in 10 suites passed, along with scoped TypeScript, changed-file lint and design governance. No deployment, live writes or owner acceptance. Next inspect the full agenda → decision → task → minutes workflow including reopening the meeting and linked tasks.
 
+## Person avatars · 12 December 2026
+
+Owner decision: always pair a person's name in SCE identity displays with a circular avatar. Use [PersonAvatar](../../components/shared/PersonAvatar.tsx) with the authorized profile image. Show initials for name-only records and failed images. The adjacent name remains the accessible label. Preserve person identity and photo across search, selection, saving and reopening. Use existing tenant-scoped queries and batch reads, never a name match. Do not copy portrait URLs into historical meeting records.
+
+This pass covers the shared admin avatar, person and assignee pickers, roster and meeting owners, minutes on screen, team and match lists, task assignments, registration controls, and tenant access views. Printed minutes retain their text layout. Verify additional custom displays during each route review. Club switching and complete signed-in coverage remain pending.
+
+Local roster review at 320, 390 and 920 px with synthetic identities and mocked requests. Verified search, selection, failed save, retry, attendance changes, missing and failed portraits. Visual estimate 9.5/10 for the reviewed roster. 126 tests passed across 33 suites. Scoped TypeScript, changed-file ESLint and design governance passed. Also fixed delayed search focus stealing keyboard selection, updated an outdated meeting test fixture and made minutes section numbering deterministic. No deployment or live writes.
+
 ## Released to STAGE
 
 [Personal account](PERSONAL-ACCOUNT.md) · [STAGE page](https://fcallschwil.sportclubevo.com/dashboard/account) · [commit d4eae0cfc](https://github.com/Clipse078/sportclubevo-webapp/commit/d4eae0cfc7990f956023edb6b2acc0d8378a77cc) · [Vercel deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/DhUpgEyoCA1mzLZxCPEngYY6Xq4c)

@@ -32,6 +32,7 @@ type TrainerMember = {
   person: {
     id: string;
     firstName: string;
+    imageUrl?: string | null;
     lastName: string;
     displayName: string | null;
     email: string | null;
@@ -560,7 +561,7 @@ export default function TeamTrainerManagementCard({
               className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <AdminAvatar name={getPersonName(member.person)} size="md" />
+                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="md" />
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}

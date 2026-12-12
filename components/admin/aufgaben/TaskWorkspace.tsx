@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -386,6 +388,7 @@ function AssigneeEditor({
         lastName: a.lastName,
         email: "",
         displayName: a.displayName,
+        imageUrl: a.imageUrl,
       })),
     [task.assignees],
   );
@@ -426,10 +429,7 @@ function AssigneeAvatars({ assignees }: { assignees: TaskDto["assignees"] }) {
           key={a.userId}
           className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/50 px-2 py-0.5 text-xs text-[var(--text-2)]"
         >
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-3)] text-[0.625rem] font-semibold">
-            {a.firstName.charAt(0)}
-            {a.lastName.charAt(0)}
-          </span>
+          <PersonAvatar name={formatAssigneeName(a.firstName, a.lastName, a.displayName)} imageUrl={a.imageUrl} size={20} />
           {formatAssigneeName(a.firstName, a.lastName, a.displayName)}
         </span>
       ))}

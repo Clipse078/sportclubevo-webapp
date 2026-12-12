@@ -1,3 +1,4 @@
+import { withMeetingOwnerImages } from "@/lib/meetings/enrich-meeting-sub-entities";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { auth } from "@/auth";
@@ -39,7 +40,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
       linkedRefs: true,
     },
   });
-  return NextResponse.json({ actions });
+  return NextResponse.json({ actions: await withMeetingOwnerImages(actor.tenantId, actions) });
 }
 
 export async function POST(req: NextRequest, { params }: RouteContext) {

@@ -12,6 +12,7 @@ export type TaskAuthScope = {
 };
 
 export type TaskAssigneeDto = {
+  imageUrl?: string | null;
   userId: string;
   firstName: string;
   lastName: string;

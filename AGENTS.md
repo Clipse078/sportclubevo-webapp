@@ -31,3 +31,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Verein (Club) L2 navigation order
 
 PO order for Club domain secondary nav (desktop panel + mobile explorer): **Vereinsentwicklung → Organisation → Personen & Teams → Mitgliedschaft → Vereinsbetrieb → Aufgaben → Finanzen → Sponsoring → Dokumente**. Canonical source: `CLUB_TARGET_L2_GROUPS` / `CLUB_VEREIN_L2_LABEL_ORDER` in `lib/nav/nav-ia-v2/target-ia-matrix.ts`. Vereinsentwicklung children stay: Übersicht → Strategie & Ziele → Vorhaben & Umsetzung → Sitzungen (`nav-config.ts`).
+
+## Person avatars in SCE
+
+Pair each person identity in the webapp with `components/shared/PersonAvatar.tsx` and a visible name. Pass the authorized profile photo from the active tenant. Keep initials visible for missing or failed photos. Check search results, selected people, lists and detail views at mobile widths. See the person avatar section in `docs/roadmap/PAGE-QUALITY-ROADMAP.md`.

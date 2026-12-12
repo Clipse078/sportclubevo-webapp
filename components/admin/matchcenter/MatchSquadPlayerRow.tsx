@@ -58,7 +58,7 @@ export default function MatchSquadPlayerRow({
     >
       <div className={MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS} data-column="player">
         <div className="shrink-0 scale-[0.78] origin-left">
-          <AdminAvatar name={player.displayName} size="sm" />
+          <AdminAvatar name={player.displayName} imageSrc={player.imageUrl} size="sm" />
         </div>
         <div className="min-w-0 flex-1">
           <p

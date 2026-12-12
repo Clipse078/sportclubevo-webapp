@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 /**
  * components/admin/registrations/WaitingListDetailDrawer.tsx
@@ -32,7 +34,6 @@ import {
   WAITING_LIST_STATUS_LABELS,
   formatWaitingListDate,
   formatWaitingListDateTime,
-  getPersonInitials,
   isTerminalWaitingListStatus,
   waitingListDuration,
 } from "@/lib/registrations/waiting-list-ui";
@@ -88,19 +89,7 @@ function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
 // ── Applicant avatar ──────────────────────────────────────────────────────────
 
 function ApplicantAvatar({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
-  const initials = getPersonInitials(name) || name.slice(0, 2).toUpperCase();
-  return (
-    <div
-      aria-hidden
-      className={cn(
-        "flex flex-shrink-0 items-center justify-center rounded-full border-2 bg-gradient-to-br from-[color-mix(in_srgb,var(--tenant-primary)_10%,white)] to-[color-mix(in_srgb,var(--tenant-primary)_20%,white)] font-bold uppercase tracking-wide text-[var(--tenant-primary)]",
-        "border-[color-mix(in_srgb,var(--tenant-primary)_20%,white)]",
-        size === "md" ? "h-10 w-10 text-sm" : "h-7 w-7 text-[0.65rem]",
-      )}
-    >
-      {initials}
-    </div>
-  );
+  return <PersonAvatar name={name} size={size === "md" ? 40 : 28} />;
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────

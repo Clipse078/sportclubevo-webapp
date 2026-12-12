@@ -143,7 +143,7 @@ export function PeopleAccessDenseUserRow({
         <SceEntityIdentity
           primary={user.name}
           secondary={user.email}
-          leading={<AdminAvatar name={user.name} size="sm" />}
+          leading={<AdminAvatar name={user.name} imageSrc={user.imageUrl} size="sm" />}
           badges={identityBadges}
         />
       </SceDenseGridCell>

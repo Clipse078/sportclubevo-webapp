@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 export type MeetingPersonSnapshot = {
   personId: string;
   displayName: string;
+  imageUrl?: string | null;
   userId: string | null;
 };
 
@@ -24,7 +25,7 @@ export async function resolveMeetingPersonSnapshot(
 ): Promise<MeetingPersonSnapshot | null> {
   const person = await prisma.person.findFirst({
     where: { id: personId, tenantId, isActive: true },
-    select: { id: true, displayName: true, firstName: true, lastName: true, email: true },
+    select: { id: true, imageUrl: true, displayName: true, firstName: true, lastName: true, email: true },
   });
   if (!person) return null;
 
@@ -44,6 +45,7 @@ export async function resolveMeetingPersonSnapshot(
   return {
     personId: person.id,
     displayName: personLabel(person),
+    imageUrl: person.imageUrl,
     userId,
   };
 }

@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -48,33 +50,12 @@ function AssigneeCell({
     );
   }
   const primary = assignees[0]!;
-  const initials = primary.displayName
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((p) => p.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   return (
     <div
       className="flex min-w-0 w-full items-center gap-1.5"
       data-sce-overview-col={overviewCol ? "verantwortlich" : undefined}
     >
-      {primary.imageUrl ? (
-        <img
-          src={primary.imageUrl}
-          alt=""
-          className="h-6 w-6 shrink-0 rounded-full border border-[var(--border)] object-cover"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[0.625rem] font-semibold uppercase text-[var(--sce-primary)]"
-        >
-          {initials || "?"}
-        </span>
-      )}
+      <PersonAvatar name={primary.displayName} imageUrl={primary.imageUrl} size={24} />
       <span className="truncate text-xs text-[var(--text-2)]">{primary.displayName}</span>
     </div>
   );

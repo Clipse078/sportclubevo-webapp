@@ -13,18 +13,18 @@ import type { MeetingSubEntities } from "@/lib/meetings/meeting-sub-entities-typ
 async function loadPersonLabels(
   tenantId: string,
   personIds: string[],
-): Promise<Map<string, string>> {
+): Promise<Map<string, { label: string; imageUrl: string | null }>> {
   const unique = [...new Set(personIds.filter(Boolean))];
   if (unique.length === 0) return new Map();
 
   const rows = await prisma.person.findMany({
     where: { tenantId, id: { in: unique }, isActive: true },
-    select: { id: true, displayName: true, firstName: true, lastName: true },
+    select: { id: true, imageUrl: true, displayName: true, firstName: true, lastName: true },
   });
 
-  const map = new Map<string, string>();
+  const map = new Map<string, { label: string; imageUrl: string | null }>();
   for (const row of rows) {
-    map.set(row.id, personLabelFromRecord(row));
+    map.set(row.id, { label: personLabelFromRecord(row), imageUrl: row.imageUrl });
   }
   return map;
 }
@@ -57,10 +57,11 @@ export async function enrichMeetingSubEntitiesWithPersonLabels(
       const resolved = item.ownerPersonId ? labels.get(item.ownerPersonId) : null;
       return {
         ...item,
+        ownerImageUrl: resolved?.imageUrl ?? null,
         owner: resolveStoredPersonDisplayName({
           name: item.owner,
           personId: item.ownerPersonId,
-          resolvedLabel: resolved,
+          resolvedLabel: resolved?.label,
         }),
       };
     }),
@@ -68,10 +69,11 @@ export async function enrichMeetingSubEntitiesWithPersonLabels(
       const resolved = d.ownerPersonId ? labels.get(d.ownerPersonId) : null;
       return {
         ...d,
+        ownerImageUrl: resolved?.imageUrl ?? null,
         owner: resolveStoredPersonDisplayName({
           name: d.owner,
           personId: d.ownerPersonId,
-          resolvedLabel: resolved,
+          resolvedLabel: resolved?.label,
         }),
       };
     }),
@@ -79,10 +81,11 @@ export async function enrichMeetingSubEntitiesWithPersonLabels(
       const resolved = a.ownerPersonId ? labels.get(a.ownerPersonId) : null;
       return {
         ...a,
+        ownerImageUrl: resolved?.imageUrl ?? null,
         owner: resolveStoredPersonDisplayName({
           name: a.owner,
           personId: a.ownerPersonId,
-          resolvedLabel: resolved,
+          resolvedLabel: resolved?.label,
         }),
       };
     }),
@@ -91,12 +94,23 @@ export async function enrichMeetingSubEntitiesWithPersonLabels(
       let name = resolveStoredPersonDisplayName({
         name: p.name,
         personId: p.personId,
-        resolvedLabel: resolved,
+        resolvedLabel: resolved?.label,
       });
       if (!name && p.personId && looksLikeOpaquePersonId(p.personId)) {
-        name = resolved ?? null;
+        name = resolved?.label ?? null;
       }
-      return { ...p, name: name ?? p.name };
+      return { ...p, imageUrl: resolved?.imageUrl ?? null, name: name ?? p.name };
     }),
   };
+}
+
+export async function withMeetingOwnerImages<T extends { ownerPersonId: string | null }>(
+  tenantId: string | null | undefined, rows: T[],
+) {
+  if (!tenantId) return rows;
+  const people = await loadPersonLabels(tenantId, rows.flatMap(row => row.ownerPersonId ? [row.ownerPersonId] : []));
+  return rows.map(row => ({
+    ...row,
+    ownerImageUrl: row.ownerPersonId ? people.get(row.ownerPersonId)?.imageUrl ?? null : null,
+  }));
 }

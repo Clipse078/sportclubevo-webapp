@@ -35,6 +35,7 @@ export function MeetingWorkspacePeopleField({
 export function personPickerFromIds(
   personId: string | null | undefined,
   displayName: string | null | undefined,
+  imageUrl?: string | null,
 ): PersonPickerResult | null {
   if (!personId) return null;
   let name = (displayName ?? "").trim();
@@ -44,6 +45,7 @@ export function personPickerFromIds(
   const parts = name.split(/\s+/).filter(Boolean);
   return {
     id: personId,
+    imageUrl,
     firstName: parts[0] ?? name,
     lastName: parts.slice(1).join(" ") || "",
     displayName: name,

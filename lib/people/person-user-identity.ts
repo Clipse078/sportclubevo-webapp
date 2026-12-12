@@ -8,6 +8,7 @@ import { buildPersonNameSearchOrClauses } from "@/lib/people/person-name-search"
 
 export type PersonUserIdentity = {
   personId: string;
+  imageUrl?: string | null;
   userId: string;
   tenantId: string;
   firstName: string;
@@ -23,6 +24,7 @@ const personSelect = {
   firstName: true,
   lastName: true,
   displayName: true,
+  imageUrl: true,
   email: true,
   isActive: true,
   user: {
@@ -40,6 +42,7 @@ function formatDisplayName(row: {
   firstName: string;
   lastName: string;
   displayName: string | null;
+  imageUrl?: string | null;
 }): string {
   const fromParts = `${row.firstName} ${row.lastName}`.trim();
   return row.displayName?.trim() || fromParts || "Unbenannt";
@@ -52,6 +55,7 @@ function mapPersonRow(row: {
   firstName: string;
   lastName: string;
   displayName: string | null;
+  imageUrl?: string | null;
   email: string | null;
   isActive: boolean;
   user: {
@@ -67,6 +71,7 @@ function mapPersonRow(row: {
   const displayName = formatDisplayName(row);
   return {
     personId: row.id,
+    imageUrl: row.imageUrl,
     userId: row.userId,
     tenantId: row.tenantId,
     firstName: row.firstName,

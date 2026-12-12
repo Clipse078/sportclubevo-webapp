@@ -29,13 +29,17 @@ function toItem(row: {
   label: string;
   description?: string | null;
   linkedUserId?: string;
+  imageUrl?: string | null;
 }): SceSelectorItem {
   return {
     id: row.id,
     type: "PERSON",
     label: row.label,
     description: row.description ?? null,
-    metadata: row.linkedUserId ? { linkedUserId: row.linkedUserId } : undefined,
+    metadata: row.linkedUserId || row.imageUrl ? {
+      ...(row.linkedUserId ? { linkedUserId: row.linkedUserId } : {}),
+      ...(row.imageUrl ? { imageUrl: row.imageUrl } : {}),
+    } : undefined,
   };
 }
 
@@ -64,6 +68,7 @@ function taskAssigneePersonItems(input: {
           label: row.displayName,
           description: row.email?.trim() || null,
           linkedUserId: row.userId,
+          imageUrl: row.imageUrl,
         }),
       ),
       input.limit,
@@ -136,7 +141,7 @@ export async function browsePersonSelectorItems(input: {
 
   const rows = await prisma.person.findMany({
     where: { tenantId: input.tenantId, isActive: true },
-    select: { id: true, firstName: true, lastName: true, displayName: true, email: true },
+    select: { id: true, firstName: true, lastName: true, displayName: true, email: true, imageUrl: true },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     skip: offset,
     take: limit + 1,
@@ -145,6 +150,7 @@ export async function browsePersonSelectorItems(input: {
     rows.map((row) =>
       toItem({
         id: row.id,
+        imageUrl: row.imageUrl,
         label: row.displayName?.trim() || `${row.firstName} ${row.lastName}`.trim(),
         description: row.email?.trim() || null,
       }),

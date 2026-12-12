@@ -1,4 +1,5 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
@@ -9,6 +10,7 @@ import type { SceSelectorPick } from "@/lib/sce/list-selector/types";
 export type SceInlineSinglePersonSelection = {
   id: string;
   label: string;
+  imageUrl?: string | null;
   description?: string | null;
 };
 
@@ -22,22 +24,6 @@ type Props = {
   testIdPrefix?: string;
 };
 
-function PersonAvatar({ name }: { name: string }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-  return (
-    <div
-      aria-hidden
-      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-slate-200 bg-gradient-to-br from-white to-slate-100 text-[0.65rem] font-bold uppercase tracking-wide text-[var(--blue)]"
-    >
-      {initials || "?"}
-    </div>
-  );
-}
 
 export function SceInlineSinglePersonPicker({
   selected,
@@ -69,6 +55,7 @@ export function SceInlineSinglePersonPicker({
     onSelect({
       id: pick.id,
       label: pick.label,
+      imageUrl: typeof pick.metadata?.imageUrl === "string" ? pick.metadata.imageUrl : null,
       description: pick.description,
     });
     setOpen(false);
@@ -78,7 +65,7 @@ export function SceInlineSinglePersonPicker({
     <div className="relative w-full" data-testid={testIdPrefix}>
       {selected ? (
         <div className="flex items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 py-2.5">
-          <PersonAvatar name={selected.label} />
+          <PersonAvatar name={selected.label} imageUrl={selected.imageUrl} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-[var(--foreground)]">{selected.label}</p>
             {selected.description ? (

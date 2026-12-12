@@ -48,7 +48,7 @@ export async function getTenantUsersListData(tenantId: string) {
           // Person linkage
           person: {
             where: { tenantId },
-            select: { id: true, firstName: true, lastName: true },
+            select: { id: true, firstName: true, lastName: true, imageUrl: true, isActive: true },
           },
           // Active invitation token (isInvitation=true, not yet used, not expired)
           passwordResetTokens: {
@@ -112,6 +112,7 @@ export async function getTenantUsersListData(tenantId: string) {
         })),
       platformRoles,
       isPlatformSystemIdentity: platformRoles.length > 0,
+      imageUrl: m.user.person?.isActive ? m.user.person.imageUrl : null,
       linkedPersonId: hasLinkedPerson ? (m.user.person as { id: string }).id : null,
       linkedPersonName: hasLinkedPerson
         ? `${(m.user.person as { firstName: string; lastName: string }).firstName} ${(m.user.person as { firstName: string; lastName: string }).lastName}`
@@ -137,12 +138,14 @@ export async function getTenantPersonsWithoutUser(tenantId: string) {
       id: true,
       firstName: true,
       lastName: true,
+      imageUrl: true,
       email: true,
     },
   });
 
   return persons.map((p) => ({
     personId: p.id,
+    imageUrl: p.imageUrl,
     firstName: p.firstName,
     lastName: p.lastName,
     name: `${p.firstName} ${p.lastName}`,

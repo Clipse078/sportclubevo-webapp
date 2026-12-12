@@ -1,9 +1,11 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import { useState, useMemo } from "react";
 import { X, ChevronDown } from "lucide-react";
 
-export type UserOption = { id: string; name: string; email: string };
+export type UserOption = { imageUrl?: string | null; id: string; name: string; email: string };
 
 type VisibleUsersSelectProps = {
   selected: string[];
@@ -42,14 +44,6 @@ export default function VisibleUsersSelect({
 
   const selectedUsers = options.filter((o) => selected.includes(o.id));
 
-  function initials(name: string) {
-    return name
-      .split(" ")
-      .map((p) => p[0])
-      .join("")
-      .substring(0, 2)
-      .toUpperCase();
-  }
 
   return (
     <div>
@@ -67,9 +61,7 @@ export default function VisibleUsersSelect({
               key={user.id}
               className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--foreground)] shadow-sm"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0b4aa2]/10 text-[9px] font-semibold text-[#0b4aa2]">
-                {initials(user.name)}
-              </span>
+              <PersonAvatar name={user.name} imageUrl={user.imageUrl} size={20} />
               {user.name}
               <button
                 type="button"
@@ -119,9 +111,7 @@ export default function VisibleUsersSelect({
                       onClick={() => { addUser(user.id); setOpen(false); }}
                       className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--surface-2)]"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0b4aa2]/10 text-[10px] font-semibold text-[#0b4aa2]">
-                        {initials(user.name)}
-                      </span>
+                      <PersonAvatar name={user.name} imageUrl={user.imageUrl} size={28} />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-[var(--foreground)]">{user.name}</p>
                         <p className="truncate text-[11px] text-[var(--muted)]">{user.email}</p>

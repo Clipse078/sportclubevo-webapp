@@ -103,7 +103,7 @@ export function PersonAccessQuickViewBody({
                 Schnellüberblick — Verwaltung über «Zugriff bearbeiten» oder die Detailseite.
               </p>
               <div className="flex items-center gap-3">
-                <AdminAvatar name={user.name} size="md" />
+                <AdminAvatar name={user.name} imageSrc={user.imageUrl} size="md" />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold">{user.name}</p>

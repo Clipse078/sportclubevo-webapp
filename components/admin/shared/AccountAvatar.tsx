@@ -6,10 +6,17 @@ import { useState } from "react";
 type AccountAvatarProps = {
   imageUrl?: string | null;
   initials: string;
-  size: 28 | 40 | 48 | 80;
+  size: keyof typeof sizes;
 };
 
 const sizes = {
+  20: "size-5 text-[0.5625rem]",
+  24: "size-6 text-[0.625rem]",
+  32: "size-8 text-xs",
+  36: "size-9 text-xs",
+  44: "size-11 text-sm",
+  56: "size-14 text-lg",
+  64: "size-16 text-xl",
   28: "size-7 text-[0.7rem]",
   40: "size-10 text-sm",
   48: "size-12 text-base",

@@ -438,7 +438,7 @@ export default function TenantUsersSearchableList({
                 <SceEntityIdentity
                   primary={person.name}
                   secondary={person.email ?? "Keine E-Mail"}
-                  leading={<AdminAvatar name={person.name} size="sm" />}
+                  leading={<AdminAvatar name={person.name} imageSrc={person.imageUrl} size="sm" />}
                 />
                 <div className={`hidden md:block ${SCE_DENSE_META_TEXT_CLASS}`}>—</div>
                 <div className={`hidden md:block ${SCE_DENSE_META_TEXT_CLASS}`}>—</div>

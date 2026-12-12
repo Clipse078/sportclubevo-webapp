@@ -5,6 +5,7 @@ import {
 import { splitTaskResponsibleDisplayName } from "./task-assignee-display";
 
 export type TaskAssigneeOption = {
+  imageUrl?: string | null;
   personId?: string;
   userId: string;
   firstName: string;

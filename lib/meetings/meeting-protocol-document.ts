@@ -106,6 +106,7 @@ export type MeetingProtocolAttendanceGroup = {
 };
 
 export type MeetingProtocolAttendanceRow = {
+  imageUrl?: string | null;
   name: string;
   roleLabel: string;
   attendanceLabel: string;
@@ -353,6 +354,7 @@ function buildAttendanceRows(
     .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
     .map((p) => ({
       name: p.name.trim() || PROTOCOL_NOT_RECORDED,
+      imageUrl: p.imageUrl,
       roleLabel: p.role?.trim() || PROTOCOL_NOT_RECORDED,
       attendanceLabel: MEETING_PARTICIPANT_STATUS_LABEL[p.status],
     }));

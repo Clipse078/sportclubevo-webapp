@@ -15,6 +15,7 @@ import type { TaskAssigneeOption } from "./queries";
 
 function toTaskAssigneeOption(identity: {
   personId: string;
+  imageUrl?: string | null;
   userId: string;
   firstName: string;
   lastName: string;
@@ -23,6 +24,7 @@ function toTaskAssigneeOption(identity: {
 }): TaskAssigneeOption {
   return {
     personId: identity.personId,
+    imageUrl: identity.imageUrl,
     userId: identity.userId,
     firstName: identity.firstName,
     lastName: identity.lastName,

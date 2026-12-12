@@ -61,6 +61,7 @@ export default function TaskPeopleMultiPicker({
         personId: option.personId ?? option.userId,
         label: formatName(option.firstName, option.lastName, option.displayName),
         description: option.email,
+        imageUrl: option.imageUrl,
       });
     }
     return map;
@@ -86,6 +87,7 @@ export default function TaskPeopleMultiPicker({
             lastName: parts.slice(1).join(" "),
             email: entry.description ?? "",
             displayName: entry.label,
+            imageUrl: entry.imageUrl,
           };
         }
         setAddedKnown((prev) => ({ ...prev, ...next }));

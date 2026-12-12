@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 /**
  * WaitingListCoordinatorPicker — REG-WAIT-01D / REG-WAIT-01E / REG-WAIT-01F
@@ -19,22 +21,11 @@ import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
 import { filterCoordinatorsBySearch } from "@/lib/registrations/coordinator-search";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
-import { getPersonInitials } from "@/lib/registrations/waiting-list-ui";
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
 
 export function CoordinatorAvatar({ name, compact }: { name: string; compact?: boolean }) {
-  return (
-    <div
-      aria-hidden
-      className={cn(
-        "flex flex-shrink-0 items-center justify-center rounded-full border border-slate-200 bg-gradient-to-br from-white to-slate-100 font-bold uppercase tracking-wide text-[var(--blue)]",
-        compact ? "h-6 w-6 text-[0.55rem]" : "h-8 w-8 text-[0.65rem]",
-      )}
-    >
-      {getPersonInitials(name) || "?"}
-    </div>
-  );
+  return <PersonAvatar name={name} size={compact ? 24 : 32} />;
 }
 
 // ── Searchable full picker ────────────────────────────────────────────────────

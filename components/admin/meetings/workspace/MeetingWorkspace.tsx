@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import { useCallback, useMemo, useState } from "react";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
@@ -307,7 +309,18 @@ export default function MeetingWorkspace({
           <MeetingWorkspaceCollapsibleSection
             sectionId="teilnehmer"
             title={sectionLabels.teilnehmer}
-            collapsedPreview={teilnehmerCollapsedPreview}
+            collapsedPreview={teilnehmerCollapsedPreview && (
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex shrink-0 -space-x-1">
+                  {participants.slice(0, 4).map(p => (
+                    <span key={p.id} className="rounded-full ring-2 ring-[var(--surface)]">
+                      <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={24} />
+                    </span>
+                  ))}
+                </span>
+                <span className="min-w-0 truncate">{teilnehmerCollapsedPreview}</span>
+              </span>
+            )}
           >
             <MeetingParticipantsSection
               meetingId={meeting.id}

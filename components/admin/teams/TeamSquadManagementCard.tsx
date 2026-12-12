@@ -42,6 +42,7 @@ type SquadMember = {
   person: {
     id: string;
     firstName: string;
+    imageUrl?: string | null;
     lastName: string;
     displayName: string | null;
     email: string | null;
@@ -511,7 +512,7 @@ export default function TeamSquadManagementCard({
           {selectedPerson ? (
             <div className="space-y-4">
               <div className="flex items-center gap-3 rounded-lg border border-[var(--border)] px-3 py-3">
-                <AdminAvatar name={getPersonName(selectedPerson)} size="md" />
+                <AdminAvatar name={getPersonName(selectedPerson)} imageSrc={selectedPerson.imageUrl} size="md" />
                 <div>
                   <p className="text-sm font-semibold text-[var(--foreground)]">
                     {getPersonName(selectedPerson)}
@@ -752,7 +753,7 @@ export default function TeamSquadManagementCard({
                     {releaseSelected ? <Check className="h-4 w-4" aria-hidden /> : null}
                   </button>
                 ) : null}
-                <AdminAvatar name={getPersonName(member.person)} size="md" />
+                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="md" />
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}

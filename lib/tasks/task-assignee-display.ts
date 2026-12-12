@@ -38,6 +38,7 @@ export function splitTaskResponsibleDisplayName(displayName: string): {
 export async function loadTaskResponsibleDisplayNamesByUserIds(
   tenantId: string,
   userIds: readonly string[],
+  photos?: Map<string, string>,
 ): Promise<Map<string, string>> {
   const unique = [...new Set(userIds.filter(Boolean))];
   if (unique.length === 0) return new Map();
@@ -52,7 +53,7 @@ export async function loadTaskResponsibleDisplayNamesByUserIds(
     }),
     prisma.person.findMany({
       where: { tenantId, userId: { in: unique } },
-      select: { userId: true, firstName: true, lastName: true },
+      select: { userId: true, imageUrl: true, isActive: true, firstName: true, lastName: true },
     }),
   ]);
 
@@ -70,6 +71,7 @@ export async function loadTaskResponsibleDisplayNamesByUserIds(
       map.set(user.id, TASK_LEGACY_ASSIGNEE_LABEL);
       continue;
     }
+    if (linkedPerson.isActive && linkedPerson.imageUrl) photos?.set(user.id, linkedPerson.imageUrl);
     map.set(
       user.id,
       formatTaskResponsibleDisplayName({
@@ -93,7 +95,8 @@ export async function enrichTaskDtosWithResponsibleDisplayNames(
 ): Promise<TaskDto[]> {
   if (tasks.length === 0) return tasks;
   const userIds = tasks.flatMap((t) => t.assignees.map((a) => a.userId));
-  const names = await loadTaskResponsibleDisplayNamesByUserIds(tenantId, userIds);
+  const photos = new Map<string, string>();
+  const names = await loadTaskResponsibleDisplayNamesByUserIds(tenantId, userIds, photos);
 
   return tasks.map((task) => ({
     ...task,
@@ -102,6 +105,7 @@ export async function enrichTaskDtosWithResponsibleDisplayNames(
       const parts = splitTaskResponsibleDisplayName(displayName);
       return {
         ...assignee,
+        imageUrl: photos.get(assignee.userId) ?? null,
         displayName,
         firstName: parts.firstName,
         lastName: parts.lastName,

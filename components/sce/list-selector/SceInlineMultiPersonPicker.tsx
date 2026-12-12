@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
@@ -7,6 +9,7 @@ import type { PersonPickerResult } from "@/components/shared/PeoplePicker";
 export type SceInlineMultiPersonChip = {
   id: string;
   label: string;
+  imageUrl?: string | null;
   description?: string | null;
 };
 
@@ -27,22 +30,6 @@ function getPersonLabel(p: PersonPickerResult): string {
   return p.displayName || `${p.firstName} ${p.lastName}`.trim();
 }
 
-function PersonAvatar({ name }: { name: string }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-  return (
-    <div
-      aria-hidden
-      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-slate-200 bg-gradient-to-br from-white to-slate-100 text-[0.65rem] font-bold uppercase tracking-wide text-[var(--blue)]"
-    >
-      {initials || "?"}
-    </div>
-  );
-}
 
 export function SceInlineMultiPersonPicker({
   label = "Teilnehmer",
@@ -126,6 +113,7 @@ export function SceInlineMultiPersonPicker({
     onSelectionKnown?.([
       {
         id: person.id,
+        imageUrl: person.imageUrl,
         label,
         description: person.email ?? person.phone,
       },
@@ -182,6 +170,7 @@ export function SceInlineMultiPersonPicker({
                   className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/60 pl-2 pr-1 py-0.5 text-xs text-[var(--text-2)]"
                   data-testid={`${testIdPrefix}-chip-${id}`}
                 >
+                  <PersonAvatar name={known?.label ?? ""} imageUrl={known?.imageUrl} size={20} />
                   <span className="truncate">{chipLabel}</span>
                   {disabled ? null : (
                     <button
@@ -277,7 +266,7 @@ export function SceInlineMultiPersonPicker({
                       isFocused ? " bg-[var(--surface-2)]" : " hover:bg-[var(--surface-2)]"
                     }`}
                   >
-                    <PersonAvatar name={personLabel} />
+                    <PersonAvatar name={personLabel} imageUrl={person.imageUrl} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-[var(--foreground)]">{personLabel}</p>
                       {subtitle ? (

@@ -1,4 +1,5 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -157,7 +158,11 @@ export function SceListSelectorPanel({
 
   useEffect(() => {
     if (!open) return undefined;
-    const handle = window.setTimeout(() => searchRef.current?.focus(), 50);
+    const initialFocus = document.activeElement;
+    const handle = window.setTimeout(() => {
+      // Do not pull focus back from a result the user has already selected.
+      if (document.activeElement === initialFocus) searchRef.current?.focus();
+    }, 50);
     return () => window.clearTimeout(handle);
   }, [open]);
 
@@ -351,19 +356,17 @@ export function SceListSelectorPanel({
                           `${testIdPrefix}-option-${option.type}-${option.id}`
                         }
                         onClick={() =>
-                          handleRowActivate({
-                            type: option.type,
-                            id: option.id,
-                            label: option.label,
-                          })
+                          handleRowActivate(option)
                         }
                       >
-                        <span
+                        {option.type === "PERSON" || option.type === "USER" ? (
+                          <PersonAvatar name={option.label} imageUrl={typeof option.metadata?.imageUrl === "string" ? option.metadata.imageUrl : null} size={40} />
+                        ) : <span
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--sce-primary)]"
                           aria-hidden="true"
                         >
                           <SelectorTypeIcon type={option.type} />
-                        </span>
+                        </span>}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-[var(--foreground)]">
                             {option.label}

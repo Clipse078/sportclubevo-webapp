@@ -1,23 +1,14 @@
-﻿import { Users } from "lucide-react";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { MeetingLiveData } from "@/lib/meetings/queries";
 
-type ParticipantShape = { id: string; name: string; role?: string | null; status: "INVITED" | "PRESENT" | "ABSENT" | "EXCUSED" };
+type ParticipantShape = { imageUrl?: string | null; id: string; name: string; role?: string | null; status: "INVITED" | "PRESENT" | "ABSENT" | "EXCUSED" };
 
 type Props = { dbMeeting?: MeetingLiveData | null; participants?: ParticipantShape[] };
 
 const STATUS_COLOR = { PRESENT: "text-emerald-700", ABSENT: "text-rose-600", EXCUSED: "text-[var(--text-2)]", INVITED: "text-[var(--muted)]" };
 const STATUS_LABEL = { PRESENT: "Anwesend", ABSENT: "Abwesend", EXCUSED: "Entschuldigt", INVITED: "Eingeladen" };
 
-function initials(name: string) {
-  return name.split(" ").map((p) => p[0]).join("").substring(0, 2).toUpperCase();
-}
 
 export default function VereinsleitungMeetingParticipantsCard({ dbMeeting, participants }: Props) {
   if (dbMeeting) {
@@ -44,7 +35,7 @@ export default function VereinsleitungMeetingParticipantsCard({ dbMeeting, parti
             {participants.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0b4aa2]/10 text-[11px] font-semibold text-[#0b4aa2]">{initials(p.name)}</div>
+                  <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
                     {p.role ? <p className="truncate text-xs text-[var(--text-2)]">{p.role}</p> : null}

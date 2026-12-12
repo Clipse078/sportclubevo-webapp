@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import type { ReactNode } from "react";
 import type {
   MeetingProtocolDocumentAction,
@@ -167,11 +168,7 @@ function ProtocolClosingSections({ model }: { model: MeetingProtocolDocumentMode
 
 export default function MeetingProtocolPrintView({ model }: Props) {
   const accentStyle = { color: model.tenantAccentColor, borderColor: model.tenantAccentColor };
-  let sectionIndex = 0;
-  const nextSection = () => {
-    sectionIndex += 1;
-    return sectionIndex;
-  };
+  const detailIndex = model.agendaOverview.length > 0 ? 4 : 3;
 
   return (
     <article
@@ -225,7 +222,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
       </header>
 
       <section className="mt-4 print:break-inside-avoid" data-testid="protocol-metadata">
-        <SectionHeading index={nextSection()} accentColor={model.tenantAccentColor}>
+        <SectionHeading index={1} accentColor={model.tenantAccentColor}>
           Sitzungsdetails
         </SectionHeading>
         <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
@@ -239,7 +236,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
       </section>
 
       <section data-testid="protocol-attendance">
-        <SectionHeading index={nextSection()} accentColor={model.tenantAccentColor}>
+        <SectionHeading index={2} accentColor={model.tenantAccentColor}>
           Teilnehmende
         </SectionHeading>
         {model.attendanceRows.length > 0 ? (
@@ -255,7 +252,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
               <tbody>
                 {model.attendanceRows.map((row, index) => (
                   <tr key={index} className="border-b border-slate-100">
-                    <td className="py-1.5 pr-3 text-slate-900">{row.name}</td>
+                    <td className="py-1.5 pr-3 text-slate-900"><span className="flex items-center gap-2"><span className="print:hidden"><PersonAvatar name={row.name} imageUrl={row.imageUrl} size={24} /></span>{row.name}</span></td>
                     <td className="py-1.5 pr-3 text-slate-800">{row.roleLabel}</td>
                     <td className="py-1.5 text-slate-800">{row.attendanceLabel}</td>
                   </tr>
@@ -270,7 +267,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
 
       {model.agendaOverview.length > 0 ? (
         <section data-testid="protocol-agenda-overview">
-          <SectionHeading index={nextSection()} accentColor={model.tenantAccentColor}>
+          <SectionHeading index={3} accentColor={model.tenantAccentColor}>
             Traktandenübersicht
           </SectionHeading>
           <ul className="mt-2 list-none space-y-0.5 text-sm text-slate-800">
@@ -286,7 +283,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
       ) : null}
 
       <section data-testid="protocol-agenda-detail">
-        <SectionHeading index={nextSection()} accentColor={model.tenantAccentColor}>
+        <SectionHeading index={detailIndex} accentColor={model.tenantAccentColor}>
           Traktanden im Detail
         </SectionHeading>
         {model.agendaItems.length === 0 ? (
@@ -350,7 +347,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
 
       {model.referencedPendenzen.length > 0 ? (
         <section data-testid="protocol-pendenzen">
-          <SectionHeading index={nextSection()} accentColor={model.tenantAccentColor}>
+          <SectionHeading index={detailIndex + 1} accentColor={model.tenantAccentColor}>
             Pendenzenübersicht
           </SectionHeading>
           <p className="mt-1 text-xs font-medium text-slate-700">{model.pendenzenOverviewFootnote}</p>

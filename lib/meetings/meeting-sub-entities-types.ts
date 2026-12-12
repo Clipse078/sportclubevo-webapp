@@ -15,6 +15,7 @@ export type MeetingSubEntities = {
     notes: string | null;
     owner: string | null;
     ownerPersonId: string | null;
+    ownerImageUrl?: string | null;
     durationMin: number | null;
     initiativeId: string | null;
     orderIndex: number;
@@ -37,6 +38,7 @@ export type MeetingSubEntities = {
     status: MeetingDecisionStatus;
     owner: string | null;
     ownerPersonId: string | null;
+    ownerImageUrl?: string | null;
     orderIndex: number;
     sourceAgendaItemId: string | null;
     approvalRequired: boolean;
@@ -53,6 +55,7 @@ export type MeetingSubEntities = {
     expectedOutcome: string | null;
     owner: string | null;
     ownerPersonId: string | null;
+    ownerImageUrl?: string | null;
     dueDate: Date | null;
     status: MeetingActionStatus;
     linkedRefs: unknown;
@@ -64,5 +67,6 @@ export type MeetingSubEntities = {
     status: MeetingParticipantStatus;
     userId: string | null;
     personId: string | null;
+    imageUrl?: string | null;
   }>;
 };

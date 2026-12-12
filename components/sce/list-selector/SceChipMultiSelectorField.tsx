@@ -1,4 +1,5 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
@@ -14,6 +15,7 @@ import { sceSelectorPickKey } from "@/lib/sce/list-selector/types";
 export type SceChipSelection = {
   id: string;
   label: string;
+  imageUrl?: string | null;
   description?: string | null;
 };
 
@@ -106,7 +108,8 @@ export function SceChipMultiSelectorField({
       const id = mapPickToId(pick);
       if (!id || nextIds.includes(id)) continue;
       nextIds.push(id);
-      nextKnown.push(mapPickToChip(pick));
+      const chip = mapPickToChip(pick);
+      nextKnown.push(typeof pick.metadata?.imageUrl === "string" ? { ...chip, imageUrl: pick.metadata.imageUrl } : chip);
       appliedPicks.push(pick);
     }
     if (nextKnown.length > 0) {
@@ -131,6 +134,9 @@ export function SceChipMultiSelectorField({
             className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/60 pl-2 pr-1 py-0.5 text-xs text-[var(--text-2)]"
             data-testid={`${testIdPrefix}-chip-${entry.id}`}
           >
+            {sourceTypes.length > 0 && sourceTypes.every(type => type === "PERSON" || type === "USER") && (
+              <PersonAvatar name={entry.label} imageUrl={entry.imageUrl} size={20} />
+            )}
             <span className="truncate">{entry.label}</span>
             {locked.has(entry.id) || disabled ? null : (
               <button

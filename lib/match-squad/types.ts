@@ -19,6 +19,7 @@ export type MatchSquadExternalReleasePresentation = {
 };
 
 export type MatchSquadPlayerPresentation = {
+  imageUrl?: string | null;
   personId: string;
   displayName: string;
   shirtNumber: number | null;

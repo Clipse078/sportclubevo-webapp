@@ -336,6 +336,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
                 select: {
                   id: true,
                   firstName: true,
+                  imageUrl: true,
                   lastName: true,
                   displayName: true,
                   email: true,
@@ -363,6 +364,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
                 select: {
                   id: true,
                   firstName: true,
+                  imageUrl: true,
                   lastName: true,
                   displayName: true,
                   email: true,

@@ -202,6 +202,25 @@ describe("SceListSelectorPanel", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("keeps a person's photo and identity when selected by pointer", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    const person = {
+      id: "p1", type: "PERSON" as const, label: "Lisa Keller",
+      metadata: { imageUrl: "/portrait.png", linkedUserId: "u1" },
+    };
+    render(
+      <SceListSelectorPanel open onOpenChange={() => {}} title="Person" enabledTypes={["PERSON"]}
+        mode="single" onPick={onPick}
+        fetchResults={async () => ({ groups: [{ type: "PERSON", heading: "Personen", items: [person] }] })}
+      />,
+    );
+    const row = await screen.findByTestId("sce-list-selector-option-PERSON-p1");
+    expect(row.querySelector("img")?.src).toBe(new URL("/portrait.png", document.baseURI).href);
+    await user.click(row);
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ metadata: person.metadata }));
+  });
+
   it("multi-select confirm emits picks", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
