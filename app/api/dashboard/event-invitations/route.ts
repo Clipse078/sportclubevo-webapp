@@ -30,7 +30,9 @@ export async function POST(request: Request) {
     tenantId = user.activeTenantId;
     actorId = user.effectiveUserId ?? user.id;
   }
-  const plan = await prepareInvitations(tenantId, key);
+  const reminder = input.reminder === true;
+  if (reminder && !key.startsWith("meeting:")) return new Response(null, { status: 400 });
+  const plan = await prepareInvitations(tenantId, key, reminder);
   if (!plan) return new Response(null, { status: 404 });
   if (input.action === "preview") {
     return Response.json({

@@ -620,6 +620,24 @@ export function MeetingParticipantsSection({
   meetingDate, timeZone = "Europe/Zurich",
   allowInvitations = false,
 }: SectionProps<Participant> & { meetingDate?: string | Date; timeZone?: string; allowInvitations?: boolean }) {
+  const [filter, setFilter] = useState("ALL");
+  const invited = items.filter(p => p.status === "INVITED");
+  const showReplies = canManage && allowInvitations && invited.length > 0;
+  function reply(p: Participant) {
+    if (!meetingDate || !p.invitationStartsAt || +new Date(p.invitationStartsAt) !== +new Date(meetingDate)) return "OPEN";
+    return p.invitationReply ?? "OPEN";
+  }
+  const labels = { YES: "Zugesagt", MAYBE: "Vielleicht", NO: "Abgesagt", OPEN: "Offen" };
+  function matches(p: Participant, key: string) {
+    if (key === "PROPOSE") return reply(p) === "MAYBE" && !!p.proposedStartAt;
+    return reply(p) === key;
+  }
+  const count = (key: string) => invited.filter(p => matches(p,key)).length;
+  const open = count("OPEN");
+  const proposals = count("PROPOSE");
+  const active = showReplies && filter !== "ALL" && count(filter) ? filter : "ALL";
+  const visible = active === "ALL" ? items : invited.filter(p => matches(p,active));
+  const toggle = (key:string) => setFilter(active === key ? "ALL" : key);
   const attendance = Object.entries(MEETING_PARTICIPANT_STATUS_LABEL);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -671,7 +689,7 @@ export function MeetingParticipantsSection({
             className={workspaceGhostButtonClass}
             disabled={pending}
             aria-expanded={showAddForm}
-            onClick={() => setShowAddForm((v) => !v)}
+            onClick={() => { setFilter("ALL"); setShowAddForm((v) => !v); }}
             data-testid="meeting-participants-add-toggle"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -681,8 +699,27 @@ export function MeetingParticipantsSection({
       }
     >
       <ErrorBanner message={error} />
-      {canManage && allowInvitations && !showAddForm && items.some(p => p.status === "INVITED") && (
-        <SendEventInvitations key={items.map(p => p.id + p.status).join()} resourceKey={`meeting:${meetingId}`} />
+      {showReplies && !showAddForm && (
+        <section aria-label="Rückmeldungen" className="@container space-y-3 rounded-2xl bg-[var(--sce-sand)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Rückmeldungen</h3>
+            <span className="text-xs text-[var(--text-2)]">{invited.length - open} von {invited.length} beantwortet</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 @[27rem]:grid-cols-4">
+            {Object.entries(labels).map(([key,label]) => (
+              <button key={key} type="button" aria-label={label + " " + count(key)} aria-pressed={active === key} disabled={!count(key)}
+                onClick={() => toggle(key)}
+                className="flex min-h-12 flex-wrap items-center justify-between gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium enabled:hover:border-[var(--sce-primary)] aria-pressed:border-[var(--sce-primary)] aria-pressed:ring-1 aria-pressed:ring-[var(--sce-primary)]">
+                {label}<strong className="text-lg tabular-nums">{count(key)}</strong>
+              </button>
+            ))}
+          </div>
+          {proposals > 0 && <button type="button" onClick={() => toggle("PROPOSE")} aria-pressed={active === "PROPOSE"}
+            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--sce-primary)] aria-pressed:underline">
+            <Clock3 size={16} aria-hidden />{proposals} {proposals === 1 ? "Zeitvorschlag" : "Zeitvorschläge"} prüfen
+          </button>}
+          <SendEventInvitations key={items.map(p => p.id + p.status + reply(p)).join()} resourceKey={`meeting:${meetingId}`} allowReminder={open > 0} />
+        </section>
       )}
       {canManage && showAddForm ? (
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/50 p-3">
@@ -717,29 +754,39 @@ export function MeetingParticipantsSection({
         <p className="text-sm text-[var(--text-2)]">Noch keine Teilnehmer erfasst.</p>
       ) : (
         <div className="@container overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-          <p className="grid grid-cols-2 gap-x-2 gap-y-2 bg-[var(--sce-sand)] @[32rem]:grid-cols-4 px-4 py-3 text-xs text-[var(--text-2)]" aria-live="polite">
+          {active === "ALL" ? <p className="grid grid-cols-2 gap-x-2 gap-y-2 bg-[var(--sce-sand)] @[32rem]:grid-cols-4 px-4 py-3 text-xs text-[var(--text-2)]" aria-live="polite">
+            {showReplies && <span className="col-span-full font-semibold text-[var(--foreground)]">Anwesenheit vor Ort</span>}
             {attendance.map(([status, label]) => {
               const count = items.filter(p => p.status === status).length;
               return count ? <span key={status}><strong className="text-[var(--foreground)]">{count}</strong> {label}</span> : null;
             })}
-          </p>
+          </p> : null}
+          {active !== "ALL" && <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+            <span role="status">{active === "PROPOSE" ? "Zeitvorschläge" : labels[active as keyof typeof labels]} · {visible.length}</span>
+            <button type="button" className="min-h-10 font-semibold text-[var(--sce-primary)]" onClick={() => setFilter("ALL")}>Alle anzeigen</button>
+          </div>}
+          {active === "PROPOSE" && meetingDate && <p className="px-4 pb-3 text-sm text-[var(--text-2)]">
+            Bisheriger Beginn · {new Date(meetingDate).toLocaleString("de-CH", {timeZone,dateStyle:"medium",timeStyle:"short"})} · {timeZone}
+          </p>}
           <ul className="divide-y divide-[var(--border)]">
-            {items.map((p) => (
+            {visible.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 @max-[23rem]:flex-col @max-[23rem]:items-stretch @max-[23rem]:gap-1">
                 <div className="flex min-w-0 flex-auto items-center gap-2.5">
                   <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
-                    {canManage && p.invitationReply && p.invitationStartsAt && meetingDate && +new Date(p.invitationStartsAt) === +new Date(meetingDate) ? (
+                    {canManage && p.status === "INVITED" && (showReplies || reply(p) !== "OPEN") ? (
                       <p className="text-xs font-medium text-[var(--sce-primary)]">
-                        {p.proposedStartAt ? "Zeitvorschlag · " + new Date(p.proposedStartAt).toLocaleString("de-CH", {timeZone,dateStyle:"medium",timeStyle:"short"}) + " · " + timeZone
-                          : p.invitationReply === "YES" ? "Zugesagt" : p.invitationReply === "NO" ? "Abgesagt" : "Vielleicht"}
+                        {matches(p,"PROPOSE") && p.proposedStartAt ? "Zeitvorschlag · " + new Date(p.proposedStartAt).toLocaleString("de-CH", {timeZone,dateStyle:"medium",timeStyle:"short"}) + " · " + timeZone
+                          : labels[reply(p)]}
                       </p>
                     ) : null}
                     {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
                   </div>
                 </div>
                 {canManage ? (
+                  <label className="flex shrink-0 flex-col gap-1 text-xs text-[var(--text-2)]">
+                    {showReplies && <span>Anwesenheit</span>}
                   <select
                     aria-label={`Anwesenheit von ${p.name}`}
                     className="min-h-11 max-w-full shrink-0 @max-[23rem]:w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
@@ -749,6 +796,7 @@ export function MeetingParticipantsSection({
                   >
                     {attendance.map(([status, label]) => <option key={status} value={status}>{label}</option>)}
                   </select>
+                  </label>
                 ) : (
                   <span className="shrink-0 text-sm text-[var(--text-2)]">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
                 )}

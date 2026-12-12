@@ -22,3 +22,11 @@ Offer Zusagen, Vielleicht, Absagen and Andere Zeit vorschlagen in the HTML and p
 - Training, match and tournament responses use the participation service. Club events use the event/person participation record. A proposal sets MAYBE and adds one marked local-time line to the note. A revised email reply replaces that line and retains other notes. No automatic rescheduling, outbound notifications or inbound email parsing.
 - Apply the additive meeting participant migration before deploying the changed readers. No database was migrated during local development.
 - Before release, exercise a newly sent fixture in authorized Outlook, Gmail and Apple Mail accounts. Check signed-out return, forwarded mail, family selection, repeat answers, organizer visibility, club timezone and calendar links. Include screenshots of the email, selected choice and saved state. Live inbox checks and database-backed UAT remain pending.
+
+## Organizer review and reminders · 12 December 2026
+
+In Teilnehmer, managers of planned future meetings can filter the invited roster by reply or compare proposed starts with the current start in club time. Proposals are included in Vielleicht. A stale answer counts as open. The attendance control remains separate. Open counts include invited roster entries that may have no deliverable email.
+
+Erinnerung vorbereiten previews eligible accounts. Require a separate confirmation and revalidate the plan before sending. Only include current unanswered subjects from a successful original invitation, with active access and email preferences enabled. Recheck open status at delivery. Use one reminder key per account and meeting occurrence, preserve the original reply link and keep a separate reminder receipt. No scheduled sends. A failed delivery can be retried. Review does not reschedule the meeting.
+
+Local fixtures cover desktop and mobile, count filters, reminder preview, confirmation, revised eligibility, duplicate suppression and image fallback. Live mail delivery and database UAT remain pending.

@@ -14,6 +14,7 @@ export const calendarDestinations = {
 type Input = {
   base: URL;
   receipt?: string;
+  reminder?: boolean;
   tenant: string;
   inviter?: { name: string; initials: string; imageUrl?: string | null };
   crest?: string | null;
@@ -50,7 +51,7 @@ export function eventInvitationEmail(input: Input) {
   if (url.origin !== base.origin) throw new Error("Invalid event link");
   const title = (fixture ? fixture.home.displayName + " – " + fixture.away.displayName : input.title)
     .replace(/[\r\n]+/g, " ").trim();
-  const subject = "Einladung · " + title;
+  const subject = (input.reminder ? "Erinnerung · " : "Einladung · ") + title;
   const choices = Object.entries(calendarDestinations).map(([key, label]) => {
     const target = new URL(buildMeinProgrammKalenderOpenHref(day.slice(0, 7), day), base);
     target.searchParams.set("einladung", resourceKey);
@@ -75,11 +76,12 @@ export function eventInvitationEmail(input: Input) {
   const teams = fixture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;margin-bottom:14px"><tr>${[fixture.home, fixture.away].map((team, i) =>
     `<td width="50%" align="center" valign="top" style="padding:14px 6px;background:#F7F1E9;color:#172B42;font-size:14px">${crest(team.logoUrl, base)}<div style="margin-top:6px"><strong>${escapeHtml(team.displayName)}</strong></div><span style="font-size:12px;color:#566579">${i === 0 ? "Heim" : "Auswärts"}</span></td>`).join("")}</tr></table>` : "";
   const { inviter } = input;
-  const invitation = inviter ? inviter.name + " lädt dich ein." : "Du bist eingeladen.";
+  const verb = input.reminder ? "bittet um deine Rückmeldung." : "lädt dich ein.";
+  const invitation = inviter ? inviter.name + " " + verb : input.reminder ? "Deine Rückmeldung steht noch aus." : "Du bist eingeladen.";
   const sender = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed"><tr>
     ${inviter ? `<td width="44" valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="#884822" style="border-radius:50%;font:bold 15px Arial,sans-serif;color:#ffffff">${invitationAvatar(inviter)}</td></tr></table></td>` : ""}
     <td valign="middle" style="padding-left:${inviter ? 12 : 0}px;font:15px/21px Arial,sans-serif;color:#172B42">
-      ${inviter ? `<strong>${escapeHtml(inviter.name)}</strong> lädt dich ein.` : invitation}
+      ${inviter ? `<strong>${escapeHtml(inviter.name)}</strong> ${verb}` : invitation}
     </td>
   </tr></table>`;
   const bodyHtml = `

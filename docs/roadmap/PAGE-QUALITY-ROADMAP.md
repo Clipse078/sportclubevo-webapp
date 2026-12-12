@@ -6,6 +6,10 @@ This is the current page-by-page work plan alongside the [v1 product roadmap](01
 
 On `codex/sce-dashboard-live-data` from `03e56b654`. Agenda owner photos, time planning and reply choices are implemented locally. Synthetic browser checks covered agenda at 320/390/920 px and reply and email at 320/390/720 px. Local Traktanden visual assessment 9.5/10. Mocked tests cover actor binding, stale starts, revisions, sports responses and Zurich time changes. Next verify the nullable migration on an isolated database, then signed-out return and organizer review with authorized inboxes. No live writes or visual sign-off.
 
+## Meeting organizer follow-up · 12 December 2026
+
+From `969dd84cc`, added response filters, proposal comparison and a confirmed reminder for outstanding invitations. Local browser fixtures exercised manager and read-only layouts at 320, 390 and 920 px. See [eligibility and delivery decisions](proposals/INVITATION-REPLIES.md). Next verify receipt persistence and repeat suppression on an isolated database.
+
 ## Active roadmap · 12 December 2026
 
 Local feature baseline `8db639509`. The inventory covers 302 page files including 25 redirects, 237 authenticated renderable pages and 40 public pages. The visual matrix covers 230 authenticated pages. All 230 passed its automated criteria, with manual evidence pending in that matrix. The older lifecycle registry separately marks three verified. Neither count is a product quality rating.

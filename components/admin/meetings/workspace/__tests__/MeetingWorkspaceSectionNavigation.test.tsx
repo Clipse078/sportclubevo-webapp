@@ -257,6 +257,23 @@ describe("Meeting workspace section navigation (runtime)", () => {
     );
   });
 
+  it("filters current replies and compares proposals without counting stale responses", () => {
+    const start = "2099-01-01T12:00:00Z";
+    const items = [
+      { ...previewParticipants[0]!, invitationReply: "MAYBE" as const, invitationStartsAt: start, proposedStartAt: "2099-01-02T12:00:00Z" },
+      { ...previewParticipants[1]!, status: "INVITED" as const, invitationReply: "YES" as const, invitationStartsAt: "2098-12-31T12:00:00Z" },
+    ];
+    render(<MeetingParticipantsSection meetingId="m-1" meetingDate={start} canManage allowInvitations items={items} onItemsChange={vi.fn()} />);
+    expect(screen.getByText("1 von 2 beantwortet")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("1 Zeitvorschlag prüfen"));
+    expect(screen.getByText(/Bisheriger Beginn/)).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button",{name:/Offen 1/}));
+    expect(screen.queryByText("Alice Example")).toBeNull();
+    fireEvent.click(screen.getByText("Alle anzeigen"));
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
   it("labels each attendance control and limits sends to eligible meetings", () => {
     const props = { meetingId: "m-1", canManage: true, items: previewParticipants, onItemsChange: vi.fn() };
     const view = render(<MeetingParticipantsSection {...props} />);

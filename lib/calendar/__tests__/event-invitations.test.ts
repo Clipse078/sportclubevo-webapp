@@ -6,7 +6,7 @@ import { eventInvitationEmail } from "@/lib/email/templates/event-invitation";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 
 const mocks = vi.hoisted(() => ({
-  receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
+  open: vi.fn(), receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
   programme: vi.fn(), mail: vi.fn(), recipients: vi.fn(), users: vi.fn(), sports: vi.fn(),
   permissions: vi.fn(), preferences: vi.fn(),
 }));
@@ -28,7 +28,7 @@ vi.mock("@/lib/events/domain-audience/club-event-participation-anchor", () => ({
 vi.mock("@/lib/participation/participation-audience-resolution", () => ({ listParticipationSubjectPersonIds: mocks.recipients }));
 vi.mock("@/lib/participation/authorization", () => ({ assertActorCanRespondForPerson: async()=>({source:"PARENT"}), getUserIdsAuthorizedToRespondForPerson: async () => ["a"] }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
-  meetingParticipant: {findMany:async()=>[{id:"m",name:"Lisa Keller"}], updateMany:mocks.save},
+  meetingParticipant: {findFirst:mocks.open,findMany:async()=>[{id:"m",name:"Lisa Keller"}], updateMany:mocks.save},
   participationResponse:{findFirst:async()=>({note:"Existing"})},
   meeting: { findFirst: mocks.participants },
   tenant: { findUniqueOrThrow: async () => ({ name: "SCE Club", timezone: "Europe/Zurich" }) },
@@ -40,10 +40,10 @@ vi.mock("@/lib/db/prisma", () => ({ prisma: {
 const start = new Date("2099-01-14T18:00:00Z");
 const meeting = { id: "meeting:vl", sourceType: "MEETING", startsAt: start, status: "scheduled",
   title: "VL-Sitzung", deepLink: "/vereinsleitung/meetings/vl", venue: "Internal meeting code" };
-function action(version?: string, resourceKey = "meeting:vl") {
+function action(version?: string, resourceKey = "meeting:vl", reminder = false) {
   return POST(new Request("https://example.test/api/dashboard/event-invitations", {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: version ? "send" : "preview", version, resourceKey, email: "untrusted@example.test" }),
+    body: JSON.stringify({ reminder, action: version ? "send" : "preview", version, resourceKey, email: "untrusted@example.test" }),
   }));
 }
 describe("SCE event invitations", () => {
@@ -73,6 +73,34 @@ describe("SCE event invitations", () => {
     mocks.receipt.mockResolvedValue(sent);
     return sent.id;
   }
+  it("reminds only originally invited, unanswered subjects and reuses the original reply receipt once", async () => {
+    const id = await invite();
+    const original = {id,metadataJson:{subjectIds:["m"]}};
+    mocks.sent.mockImplementation(async ({where})=>where.action==="EVENT_INVITATION_SENT" ? [original] : []);
+    const preview = await (await action(undefined,"meeting:vl",true)).json();
+    expect(preview.count).toBe(1);
+    expect(mocks.mail).toHaveBeenCalledTimes(1);
+    mocks.open.mockResolvedValueOnce(null);
+    expect(await (await action(preview.version,"meeting:vl",true)).json()).toMatchObject({sent:0,skipped:1});
+    mocks.open.mockResolvedValue({id:"m"});
+    expect(await (await action(preview.version,"meeting:vl",true)).json()).toMatchObject({sent:1});
+    const mail = mocks.mail.mock.calls[1]![0];
+    expect(mail.subject).toContain("Erinnerung");
+    expect(mail.html).toContain("einladung="+id);
+    expect(mail.idempotencyKey).toMatch(/^remind_/);
+    expect(mocks.record.mock.lastCall![0].create.action).toBe("EVENT_INVITATION_REMINDER_SENT");
+    mocks.sent.mockResolvedValueOnce([original]).mockResolvedValueOnce([{id:mail.idempotencyKey}]);
+    expect(await (await action(undefined,"meeting:vl",true)).json()).toMatchObject({count:0,alreadySent:1});
+  });
+  it("rejects changed reminder audiences, missing receipts and unsupported resources",async()=>{
+    expect((await action(undefined,"event:match",true)).status).toBe(400);
+    expect(await (await action(undefined,"meeting:vl",true)).json()).toMatchObject({count:0});
+    const id = await invite();
+    mocks.sent.mockResolvedValueOnce([{id,metadataJson:{subjectIds:["m"]}}]);
+    const preview = await (await action(undefined,"meeting:vl",true)).json();
+    expect((await action(preview.version,"meeting:vl",true)).status).toBe(409);
+    expect(mocks.mail).toHaveBeenCalledTimes(1);
+  });
   it("opens without writing and rechecks account, subject, access and occurrence before saving", async () => {
     const receipt = await invite();
     const mail = mocks.mail.mock.calls[0]![0];

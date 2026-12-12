@@ -100,7 +100,20 @@ export async function resolveAudience(tenantId: string, key: string, invited?: s
   return { start, subjects, eventKind, teamSeasonId, userIds: linked.flat(), unlinked: linked.filter(ids => !ids.length).length };
 }
 
-export async function prepareInvitations(tenantId: string, key: string) {
+function outstandingMeetingReplies(tenantId: string, key: string, start: Date) {
+  return {
+    meetingId: key.slice(8),
+    meeting: { tenantId, status: "PLANNED" as const, meetingDate: start },
+    status: "INVITED" as const,
+    OR: [
+      { invitationStartsAt: null }, { invitationStartsAt: { not: start } },
+      { invitationReply: null }, { invitationReply: "OPEN" as const },
+    ],
+  };
+}
+
+export async function prepareInvitations(tenantId: string, key: string, reminder = false) {
+  if (reminder && !key.startsWith("meeting:")) return null;
   const audience = await resolveAudience(tenantId, key);
   if (!audience || audience.start <= new Date()) return null;
   const ids = [...new Set(audience.userIds)].sort();
@@ -112,12 +125,36 @@ export async function prepareInvitations(tenantId: string, key: string) {
   const recipients = users.filter(u => preferences.get(u.id)?.emailEnabled && u.email.trim())
     .map(u => ({ ...u, subjectIds: audience.subjects.filter(s => s.userId === u.id).map(s => s.subjectId).sort(), receipt: "invite_" + digest([tenantId, key, audience.start, u.id]) }));
   const receipts = await prisma.auditLog.findMany({
-    where: { tenantId, action: "EVENT_INVITATION_SENT", id: { in: recipients.map(r => r.receipt) } },
-    select: { id: true },
+    where: { tenantId, entityId: key, action: "EVENT_INVITATION_SENT", id: { in: recipients.map(r => r.receipt) } },
+    select: { id: true, metadataJson: true },
   });
+  // Only subjects on the original delivery can be reminded. Reuse its reply link.
+  if (reminder) {
+    const open = await prisma.meetingParticipant.findMany({
+      where: outstandingMeetingReplies(tenantId, key, audience.start),
+      select: { id: true },
+    });
+    const unanswered = new Set(open.map(p => p.id));
+    const original = new Map(receipts.map(r => [r.id, r.metadataJson]));
+    const eligible = recipients.flatMap(r => {
+      const meta = original.get(r.receipt);
+      if (!meta || typeof meta !== "object" || Array.isArray(meta) || !Array.isArray(meta.subjectIds)) return [];
+      const previous = new Set(meta.subjectIds);
+      const subjectIds = r.subjectIds.filter(id => previous.has(id) && unanswered.has(id));
+      return subjectIds.length ? [{ ...r, subjectIds, deliveryId: "remind_" + digest(r.receipt) }] : [];
+    });
+    const reminded = await prisma.auditLog.findMany({
+      where: { tenantId, entityId: key, action: "EVENT_INVITATION_REMINDER_SENT", id: { in: eligible.map(r => r.deliveryId) } },
+      select: { id: true },
+    });
+    const sent = new Set(reminded.map(r => r.id));
+    const pending = eligible.filter(r => !sent.has(r.deliveryId));
+    return { key, tenantId, reminder, pending, start: audience.start, version: digest(["reminder",key,pending]),
+      skipped: audience.unlinked + ids.length - eligible.length, alreadySent: sent.size };
+  }
   const sent = new Set(receipts.map(r => r.id));
-  const pending = recipients.filter(r => !sent.has(r.receipt));
-  return { key, tenantId, pending, start: audience.start, version: digest(pending),
+  const pending = recipients.filter(r => !sent.has(r.receipt)).map(r => ({ ...r, deliveryId: r.receipt }));
+  return { key, tenantId, reminder, pending, start: audience.start, version: digest(pending),
     skipped: audience.unlinked + ids.length - recipients.length, alreadySent: sent.size };
 }
 
@@ -166,18 +203,25 @@ export async function deliverInvitations(plan: Plan, actorUserId: string) {
         startAt: start, endAt: row.endsAt ?? null, allDay: row.allDay, fmtCfg: { locale: "de-CH", timezone: timeZone },
       });
       const message = eventInvitationEmail({
-        base, inviter, receipt: recipient.receipt, resourceKey: key, tenant: tenant.name, crest, day,
+        base, inviter, reminder: plan.reminder, receipt: recipient.receipt, resourceKey: key, tenant: tenant.name, crest, day,
         title: model?.kind === "MEETING" ? model.meetingTitle : model?.kind === "CLUB_EVENT" ? model.eventTitle : row.title,
         fixture: model?.kind === "MATCH" ? model.fixture : undefined,
         when: [dateLine, timeLine, timeZone].filter(Boolean).join(" · "),
         location: row.sourceType === "MEETING" ? undefined : row.venue,
         href: row.sourceType === "EVENT" ? buildMeinProgrammKalenderOpenHref(day.slice(0, 7), day) : row.deepLink,
       });
-      const delivery = await sendMail({ ...message, to: recipient.email, idempotencyKey: recipient.receipt });
+      if (plan.reminder) {
+        const stillOpen = await prisma.meetingParticipant.findFirst({
+          where: { ...outstandingMeetingReplies(tenantId, key, start), id: { in: recipient.subjectIds } },
+          select: { id: true },
+        });
+        if (!stillOpen) { result.skipped++; return; }
+      }
+      const delivery = await sendMail({ ...message, to: recipient.email, idempotencyKey: recipient.deliveryId });
       await prisma.auditLog.upsert({
-        where: { id: recipient.receipt }, update: {},
-        create: { id: recipient.receipt, tenantId, actorUserId, moduleKey: "calendar",
-          action: "EVENT_INVITATION_SENT", entityType: "CalendarEvent", entityId: key,
+        where: { id: recipient.deliveryId }, update: {},
+        create: { id: recipient.deliveryId, tenantId, actorUserId, moduleKey: "calendar",
+          action: plan.reminder ? "EVENT_INVITATION_REMINDER_SENT" : "EVENT_INVITATION_SENT", entityType: "CalendarEvent", entityId: key,
           metadataJson: { subjectIds: recipient.subjectIds, providerMessageId: delivery.providerMessageId } },
       });
       result.sent++;
