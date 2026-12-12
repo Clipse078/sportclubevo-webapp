@@ -416,7 +416,7 @@ export default function MonthActivityGrid({
 
       <div
         ref={gridRef}
-        className={cn("mt-0.5 grid grid-cols-7", personalMonth && cellVariant === "programme" ? "auto-rows-fr gap-px overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--border)]" : "gap-0.5")}
+        className={cn("mt-0.5 grid grid-cols-7", personalMonth && cellVariant === "programme" ? "auto-rows-auto gap-px overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--border)]" : "gap-0.5")}
         role={selectable ? "grid" : undefined}
         onKeyDown={selectable ? handleGridKeyDown : undefined}
         data-testid="month-activity-grid-days"

@@ -8,12 +8,18 @@ Local feature baseline `8db639509`. The inventory covers 302 page files includin
 
 | Priority | Work | Acceptance evidence |
 | --- | --- | --- |
-| 1 | Personal month calendar and provider chooser, locally 9/10 each | Long team names and times remain intelligible at tablet widths. Verify the full event and return path, keyboard use and calendar import. |
+| 1 | Personal month calendar 9.5/10 locally and provider chooser 9/10 | Long team names and times remain intelligible at tablet widths. Verify the full event and return path, keyboard use and calendar import. |
 | 2 | Invitations and club mail, locally 9.5/10 for invitation layout | Check Outlook, Gmail and Apple Mail with an authorized fixture. Verify the club, sender, four choices, signed-out return and correct time. No live sends authorized. |
 | 3 | Account, dashboard, login and tasks | Compare signed-in desktop and mobile with local fixtures, including restricted and empty states. Keep STAGE read-only. |
 | 4 | Remaining workspaces and public pages | Follow the sequence below. Record evidence per route and role before marking completion. |
 
 Regenerated the registry for the calendar-event and event-invitations endpoints. Normalized Windows line endings in the workflow test. All 44 route checks passed in ten suites. No deployment or owner acceptance.
+
+### Calendar tablet and meeting follow-up · 12 December 2026
+
+Based on b85d0eae9. Month rows adapt to their own content. Compact fixtures preserve both crests and allow two lines per team. The day agenda shows full names and time ranges even for a single event. The invitation panel now explains that adding participants is silent until the organizer confirms sending.
+
+Local sample rating 9 to 9.5/10 for the grid and day agenda. Checked 320, 390, 640, 768, 1024 and 1280 px in Chromium with synthetic records. Checked long names, no horizontal overflow, stable row height on opening, Escape with focus return and arrow navigation. Detail navigation mocked. 28 tests in six suites, scoped TypeScript, changed-file lint and design governance passed. Next review meeting participant status, permissions and return from detail with signed-in data. External calendar acceptance and client inbox verification remain open.
 
 ## Released to STAGE
 

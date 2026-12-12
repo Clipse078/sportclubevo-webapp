@@ -168,6 +168,24 @@ describe("SCE-CALENDAR-UX-04 — accessibility & responsive contracts", () => {
     expect(logos("training:1")).toEqual([]);
   });
 
+  it("opens the full day for a single long training and leaves a lone task quiet", () => {
+    const title = "Juniorinnen U17 Regionalauswahl Nordwestschweiz";
+    render(<PersonalKalenderMonthWorkspace
+      monthParam="2026-09" timeZone="Europe/Zurich"
+      itemsByDayKey={{
+        "2026-09-23": [normalized({ id: "training:1", title, semanticType: "TRAINING" })],
+        "2026-09-24": [normalized({ id: "task:1", semanticType: "TASK" })],
+      }}
+      timeLabelById={{}} navigation={navigation} filterLinks={filterLinks}
+    />);
+    expect(screen.queryByTestId("programme-calendar-overflow-2026-09-24")).toBeNull();
+    const toggle = screen.getByTestId("programme-calendar-overflow-2026-09-23");
+    const panel = document.querySelector("dialog")!;
+    panel.showModal = () => panel.setAttribute("open", "");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("dialog")).toHaveTextContent(title);
+  });
+
   it("exposes programme-style overflow affordance on desktop grid", () => {
     const dayKey = "2026-09-23";
     const items = Array.from({ length: 8 }).map((_, index) =>

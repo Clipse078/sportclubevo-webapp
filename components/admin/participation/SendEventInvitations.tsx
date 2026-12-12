@@ -45,6 +45,11 @@ export function SendEventInvitations({ resourceKey }: { resourceKey: string }) {
 
   return (
     <div className="my-3 space-y-2 text-sm" aria-busy={busy}>
+      {meeting && !preview && !message && (
+        <p className="text-sm text-[var(--text-2)]">
+          Das Hinzufügen von Teilnehmenden versendet keine E-Mail. Prüfe zuerst die Empfänger und bestätige dann den Versand.
+        </p>
+      )}
       {!preview ? (
         <button type="button" disabled={busy} onClick={() => run()}
           className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-semibold hover:bg-[var(--sce-sand)]">
