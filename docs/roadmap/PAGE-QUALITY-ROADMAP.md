@@ -69,7 +69,7 @@ The warm SCE palette and [Tulip Digital vector library](../design/SCE-ICON-LIBRA
 
 - Based on b22ed21a3. Mixed fixture review at 320, 390, 768 and 1280 px exposed clipped time ranges and a repeated opponent. Compact cells show kick-off, both teams in fixture order and larger time labels. Full times remain in the accessible name and agenda. Mobile removes duplicated club titles.
 - Subjective local rating 8.5 to 9/10. Long tablet labels can still truncate. Synthetic sample only, including an away match with missing host artwork. Activity detail navigation was simulated. 114 tests in 17 files, focused TypeScript, lint and design governance passed. Live acceptance remains open.
-- [Calendar export proposal](proposals/CALENDAR-EXPORT.md) separates one-off event copies from subscriptions and provider access. Research only. Next proposed slice is a match and training export from the shared activity detail surface.
+- [Add to calendar](proposals/CALENDAR-EXPORT.md) · 12 December 2026. The owner chose a single event action, **Zum Kalender hinzufügen**. Keep file handling behind provider choices and subscriptions separate. Implementation pending. Start with the shared match and training detail view.
 
 ## Next review sequence
 

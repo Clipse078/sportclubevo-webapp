@@ -1,16 +1,19 @@
-# Calendar export for SCE
+# Add to calendar in SCE
 
-Research and product proposal · 12 December 2026 · Pending decision. No export feature has shipped.
+Research and product proposal · 12 December 2026 · Event action agreed. Implementation pending.
 
-## Recommendation
+## Agreed event action
 
-Put **Zum Kalender hinzufügen** in the detail actions for each scheduled training occurrence, match, tournament, club event and meeting. Use one accessible menu with a calendar-plus icon and text. On phones, use the existing actions sheet. Do not crowd month cells with another control. Keep attendance and cancellations in SCE.
+Use **Zum Kalender hinzufügen** (English **Add to calendar**) as the only calendar action on individual events. Do not show **Export**, **Exportieren** or a separate file download option. Name destinations by provider. If a file is needed, explain how to open it after the user selects the destination. Keep subscriptions outside this menu.
+
+Place the action in the detail actions for each scheduled training occurrence, match, tournament, club event and meeting. Use one accessible menu with a calendar-plus icon and text. On phones, use the existing actions sheet. Do not crowd month cells with another control. Keep attendance and cancellations in SCE.
 
 | Choice | Behaviour | Reason |
 | --- | --- | --- |
-| Outlook, Apple Kalender & weitere (.ics) | Download one event. Explain how to open or import it. | Works without a calendar account connection. Explicitly identify the file format. |
+| Microsoft Outlook | Provide one calendar file and explain how to open it in Outlook. | No account connection required. |
+| Apple Kalender | Provide the same file with Apple-specific guidance. | Use the native calendar workflow where supported. |
+| Andere Kalender | Provide the same file with general opening instructions. | Covers other compatible apps. |
 | Google Kalender | Open a prefilled event after the user's click, then let them save. | Easier on mobile than importing a file. Only offer this when approved fields may be sent through a URL. |
-| Kalender abonnieren | Later, on the calendar page, separate from individual events. | For a parent or coach following a season rather than copying one date. |
 
 Show **Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.** After a download say **Kalenderdatei heruntergeladen** only if confirmed, otherwise **Download gestartet**. A provider window opening does not confirm a save. Do not change attendance or send invitations. A second import can create a duplicate. Offer the same authenticated event link in notifications without embedding private data or automatically attaching files.
 
@@ -37,6 +40,8 @@ Show **Einmalige Kopie. Änderungen und Absagen bitte in SCE prüfen.** After a 
 - Direct updates are a separate opt-in project. [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/user-post-events?view=graph-rest-1.0) requires calendar write access. [Google event insertion](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert) also needs authorization. Only proceed if measured demand justifies token storage, consent, provider identifiers, retries, disconnection, duplicate prevention and rules for user edits. Prefer SCE-to-calendar updates only.
 
 ## Acceptance before release
+
+- Verify that the event page and mobile sheet each offer one Add to calendar action. Its menu contains only destinations. No export, file-format or subscription actions appear there.
 
 - Automated checks cover each event type, denied access across clubs and roles, unpublished and cancelled events, mixed-case accents and multiline text, invisible private fields, repeated downloads, all-day and overnight events, both Zurich daylight-saving transitions and a changed single training occurrence. Parse generated files with an independent reader. Compare file and Google fields.
 - Owner checks in dedicated test calendars cover Outlook web and desktop, Google on desktop and Android, Apple on macOS and iPhone, and a secondary ICS client. Verify the saved time and date, venue, team and authenticated return link. Capture the action menu and saved event with sample data only. Recheck the SCE attendance state. Test importing twice, later changes and cancellations. Record provider, environment, revision and outcome separately.
