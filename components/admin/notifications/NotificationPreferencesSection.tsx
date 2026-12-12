@@ -6,6 +6,23 @@ import type { NotificationPreferenceDto } from "@/lib/notifications/preference-s
 
 const TYPE_LABELS: Record<string, string> = {
   SPONSOR_CONTRACT_EXPIRY: "Sponsoringvertrag läuft aus",
+  TEAM_COMMUNICATION_PUBLISHED: "Teamnachricht",
+  TEAM_ANNOUNCEMENT_PUBLISHED: "Teamankündigung",
+  TEAM_ALERT_PUBLISHED: "Dringende Teamnachricht",
+  TEAM_POLL_PUBLISHED: "Teamumfrage",
+  TEAM_DATE_POLL_PUBLISHED: "Terminumfrage im Team",
+  TEAM_REQUEST_PUBLISHED: "Teamanfrage",
+  CLUB_COMMUNICATION_PUBLISHED: "Vereinsnachricht",
+  CLUB_ANNOUNCEMENT_PUBLISHED: "Vereinsankündigung",
+  CLUB_ALERT_PUBLISHED: "Dringende Vereinsnachricht",
+  CLUB_CAMPAIGN_PUBLISHED: "Vereinskampagne",
+  PLAYER_RELEASE_ASSIGNED: "Spielerfreigabe zugewiesen",
+  MELDUNG_ASSIGNED: "Meldung zugewiesen",
+  MELDUNG_REPORTER_REPLY: "Antwort zur Meldung",
+  MELDUNG_RESOLVED: "Meldung erledigt",
+  MELDUNG_MENTION: "Erwähnung in einer Meldung",
+  TENANT_DOCUMENTATION_MENTION: "Erwähnung in der Dokumentation",
+  INTERNAL_COMMENT_MENTION: "Erwähnung in einem internen Kommentar",
   TASK_ASSIGNED: "Neue Aufgabe",
   SUBTASK_ASSIGNED: "Neue Unteraufgabe",
   TASK_DUE_SOON: "Aufgabe bald fällig",
@@ -54,6 +71,10 @@ function ChannelSwitch({
 export default function NotificationPreferencesSection({ initialPreferences }: Props) {
   const [preferences, setPreferences] = useState(initialPreferences);
   const [pending, startTransition] = useTransition();
+  const [search, setSearch] = useState("");
+  const visible = preferences.filter(({ notificationType }) =>
+    (TYPE_LABELS[notificationType] ?? notificationType).toLowerCase().includes(search.trim().toLowerCase()),
+  );
   const [message, setMessage] = useState<string | null>(null);
 
   function updatePreference(
@@ -74,14 +95,16 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
 
     startTransition(async () => {
       setMessage(null);
-      const res = await fetch("/api/notifications/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
-      });
-      if (!res.ok) {
-        setMessage("Einstellungen konnten nicht gespeichert werden.");
-        setPreferences(initialPreferences);
+      try {
+        const res = await fetch("/api/notifications/preferences", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(next),
+        });
+        if (!res.ok) throw new Error("Preference update failed");
+      } catch {
+        setMessage("Änderung nicht gespeichert. Bitte erneut versuchen.");
+        setPreferences((rows) => rows.map((row) => row.notificationType === notificationType ? current : row));
         return;
       }
       setMessage("Benachrichtigungseinstellungen gespeichert.");
@@ -89,15 +112,29 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
   }
 
   return (
-    <section className="rounded-lg border border-[var(--border)] bg-[var(--sce-surface-standard)] p-4 sm:p-5">
+    <section className="rounded-2xl border border-[var(--border)] bg-[var(--sce-surface-standard)] p-4 sm:p-5">
       <h2 className="text-base font-semibold text-[var(--foreground)]">Benachrichtigungen</h2>
       <p className="mt-1 text-sm text-[var(--muted)]">
-        Wähle, welche Updates zu Aufgaben du in der App und per E-Mail erhältst.
+        Wähle, welche Nachrichten du in der App und per E-Mail erhältst.
       </p>
 
-      {message ? <p className="mt-3 text-sm text-[var(--text-2)]">{message}</p> : null}
+      <div className="sce-page-search mt-4">
+        <input
+          type="search"
+          aria-label="Ereignisse suchen"
+          placeholder="Ereignisse suchen"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setMessage(null);
+          }}
+        />
+      </div>
+      <p role="status" className="mt-2 min-h-5 text-xs text-[var(--text-2)]">
+        {pending ? "Wird gespeichert…" : message ?? `Ereignisse: ${visible.length} / ${preferences.length}`}
+      </p>
 
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-1 overflow-x-auto">
         <table className="min-w-full text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-[var(--muted)]">
@@ -107,9 +144,12 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
             </tr>
           </thead>
           <tbody>
-            {preferences.map((row) => (
+            {visible.length === 0 && (
+              <tr><td colSpan={3} className="py-4 text-center">Keine Ereignisse gefunden.</td></tr>
+            )}
+            {visible.map((row) => (
               <tr key={row.notificationType} className="border-b border-[var(--border)] last:border-0">
-                <td className="py-3 pr-1 sm:pr-4 font-medium text-[var(--foreground)]">
+                <td className="py-3 pr-1 [overflow-wrap:anywhere] sm:pr-4 font-medium text-[var(--foreground)]">
                   {TYPE_LABELS[row.notificationType] ?? row.notificationType}
                 </td>
                 <td className="py-3 px-1 sm:px-4">

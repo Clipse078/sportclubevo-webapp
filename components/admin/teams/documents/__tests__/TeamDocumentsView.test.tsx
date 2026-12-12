@@ -171,6 +171,21 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — TeamDocumentsView", () => {
     ).toHaveTextContent("Saisonplan 2026/27");
   });
 
+  it("rejects multiple files and handles a nested empty-state drop only once", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true, json: async () => ({ document: { id: "new", title: "team.pdf" } }),
+    } as Response);
+    render(<TeamDocumentsView teamId="team-a" documents={[]} canManageDocuments />);
+    const area = screen.getByTestId("team-documents-empty");
+    const file = new File(["pdf"], "team.pdf", { type: "application/pdf" });
+    fireEvent.drop(area, { dataTransfer: { files: [file, file] } });
+    expect(screen.getByRole("alert")).toHaveTextContent("nur eine Datei");
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.drop(area, { dataTransfer: { files: [file] } });
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("uploads a file and refreshes the list", async () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock.mockResolvedValueOnce({

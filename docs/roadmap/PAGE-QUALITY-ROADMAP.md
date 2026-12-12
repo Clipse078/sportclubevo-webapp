@@ -2,6 +2,14 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Communication, preferences and team documents · 12 December 2026
+
+Local changes from `6d7b25cf0`. The registration composer shows the resolved name, initials and address. Its recipient contract has no photo field. Keep recipient permissions and resolution unchanged. Multiple dropped email attachments use the same validation and upload callback as the file picker. Team documents remain single-file. Reject a batch visibly and prevent duplicate submissions from nested drop zones.
+
+Account preferences support German event search, counts and save feedback. Revert only the failed toggle on HTTP or network failure and retain previously saved choices. No change to notification delivery.
+
+41 focused tests, scoped TypeScript, lint and design governance passed. Local Chromium examples at 320, 390, 768 and 1024 px showed no horizontal overflow. Visual estimate 9.5/10 for the recipient and attachment controls, preference sample and empty team upload view. Full authenticated workflows remain unscored. Next inspect the populated document list, inbox and recipient selection with limited permissions. No live email, upload or settings change.
+
 ## Training, Matchcenter and tournaments · 12 December 2026
 
 Local work from `bedd552bf` on `codex/sce-dashboard-live-data`. Training series use the club crest. When more than 12 players are available, search the full player list, clear the query or expand and collapse the roster. Match squads and training use shared avatars with initials as fallback. On phones, show the fixture time or result above the two crests so team names have room. Keep the participating club distinct from the tournament organiser, including when the latter is unknown.

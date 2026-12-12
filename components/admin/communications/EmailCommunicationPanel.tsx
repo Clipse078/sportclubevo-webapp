@@ -1,4 +1,5 @@
 "use client";
+import { EmailRecipientIdentity } from "./EmailRecipientIdentity";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -6,7 +7,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CommunicationTargetType } from "@prisma/client";
-import { AlertCircle, CheckCircle2, Clock3, Download, FilePenLine, Loader2, Mail, Paperclip, Save, Send, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock3, Download, FilePenLine, Loader2, Mail, Paperclip, Save, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   MAX_EMAIL_BODY_LENGTH,
@@ -804,12 +805,7 @@ function EmailCommunicationPanelInner({
               </button>
             </div>
 
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-[var(--text-2)]">An</span>
-              <div className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-2)]">
-                {recipient.available ? recipient.email : "Keine E-Mail-Adresse verfügbar"}
-              </div>
-            </label>
+            <EmailRecipientIdentity recipient={recipient} />
 
             <label className="mt-3 block">
               <span className="mb-1.5 block text-xs font-semibold text-[var(--text-2)]">Betreff</span>

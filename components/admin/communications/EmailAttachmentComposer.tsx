@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertCircle, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
-import { useRef } from "react";
+import { AlertCircle, Loader2, Paperclip, UploadCloud, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 
 export type ComposerAttachment = {
   localId: string;
@@ -33,28 +33,53 @@ export function EmailAttachmentComposer({
   onAddFiles: (files: File[]) => void;
   onRemove: (localId: string) => void;
 }) {
+  const [dragging, setDragging] = useState(false);
   const totalSize = attachments.reduce((sum, attachment) => sum + attachment.size, 0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <fieldset className="mt-4" disabled={disabled}>
+    <fieldset className="mt-4 min-w-0" disabled={disabled}>
       <div className="flex items-center justify-between gap-3">
         <legend className="text-xs font-semibold text-[var(--text-2)]">Anhänge</legend>
         <span className="text-[0.7rem] text-[var(--muted)]">
           {attachments.length}/10 · {formatAttachmentSize(totalSize)} von 20 MB
         </span>
       </div>
-      <button
-        ref={addButtonRef}
-        type="button"
-        disabled={disabled}
-        onClick={() => fileInputRef.current?.click()}
-        className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-60"
+      <div
+        className={dragging && !disabled ? "mt-2 rounded-xl bg-[var(--surface-2)] ring-2 ring-[var(--sce-primary)]" : "mt-2"}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!disabled && event.dataTransfer.types.includes("Files")) setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+            setDragging(false);
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setDragging(false);
+          if (!disabled && event.dataTransfer.files.length) onAddFiles(Array.from(event.dataTransfer.files));
+        }}
       >
-        <Plus className="h-3.5 w-3.5" aria-hidden />
-        Datei hinzufügen
-      </button>
+        <button
+          ref={addButtonRef}
+          type="button"
+          disabled={disabled}
+          onClick={() => fileInputRef.current?.click()}
+          aria-label="Datei hinzufügen"
+          className="flex min-h-20 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] px-3 py-3 text-xs hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
+            <UploadCloud className="h-4 w-4" aria-hidden />
+            Datei hinzufügen
+          </span>
+          <span className="text-[var(--text-2)]">Hier ablegen · max. 10 MB pro Datei</span>
+        </button>
+      </div>
       <input
         ref={fileInputRef}
         type="file"
@@ -102,7 +127,7 @@ export function EmailAttachmentComposer({
                 type="button"
                 onClick={() => onRemove(attachment.localId)}
                 disabled={disabled}
-                className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface)] hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded p-1 text-[var(--muted)] hover:bg-[var(--surface)] hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
                 aria-label={`${attachment.filename} entfernen`}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -113,7 +138,7 @@ export function EmailAttachmentComposer({
       ) : null}
 
       {error ? (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-rose-600">
+        <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs text-rose-600">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           {error}
         </p>

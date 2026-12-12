@@ -16,7 +16,6 @@ import {
   ExternalLink,
   FileText,
   FolderClosed,
-  FolderOpen,
   Pencil,
   Trash2,
   Upload,
@@ -265,7 +264,7 @@ function TeamDocumentsEmptyState({
       </h3>
       <p className="mt-2 max-w-xs text-sm leading-6 text-[var(--text-2)]">
         {canManage
-          ? "Laden Sie die erste Datei für dieses Team hoch."
+          ? "Eine Datei hier ablegen oder auswählen."
           : "Dateien für dieses Team werden hier angezeigt."}
       </p>
       {canManage ? (
@@ -438,8 +437,9 @@ export default function TeamDocumentsClientShell({
   }
 
   async function handleUpload(file: File) {
-    if (isUploading) return;
+    if (isUploading || !canManageDocuments) return;
 
+    setUploadSuccess(false);
     setIsUploading(true);
     setUploadError(null);
 
@@ -484,7 +484,14 @@ export default function TeamDocumentsClientShell({
   async function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setIsDragging(false);
-    const file = event.dataTransfer.files?.[0];
+    event.stopPropagation();
+    if (!canManageDocuments || isUploading) return;
+    if (event.dataTransfer.files.length > 1) {
+      setUploadSuccess(false);
+      setUploadError("Bitte nur eine Datei auf einmal ablegen. Es wurde nichts hochgeladen.");
+      return;
+    }
+    const file = event.dataTransfer.files[0];
     if (!file) return;
     await handleUpload(file);
   }
@@ -568,7 +575,7 @@ export default function TeamDocumentsClientShell({
       />
 
       <div
-        className="grid min-h-[620px] gap-4 xl:grid-cols-[240px_minmax(0,1fr)_340px]"
+        className="grid xl:min-h-[620px] gap-4 xl:grid-cols-[240px_minmax(0,1fr)_340px]"
         data-testid="team-documents-workspace-grid"
       >
         <aside
@@ -597,7 +604,7 @@ export default function TeamDocumentsClientShell({
         </aside>
 
         <section
-          className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+          className="flex xl:min-h-[520px] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
           data-testid="team-documents-center-panel"
           onDragEnter={canManageDocuments ? handleDragEnter : undefined}
           onDragOver={canManageDocuments ? handleDragOver : undefined}
