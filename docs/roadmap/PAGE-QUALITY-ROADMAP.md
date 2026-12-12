@@ -8,7 +8,7 @@ Local changes from `6d7b25cf0`. The registration composer shows the resolved nam
 
 Account preferences support German event search, counts and save feedback. Revert only the failed toggle on HTTP or network failure and retain previously saved choices. No change to notification delivery.
 
-41 focused tests, scoped TypeScript, lint and design governance passed. Local Chromium examples at 320, 390, 768 and 1024 px showed no horizontal overflow. Visual estimate 9.5/10 for the recipient and attachment controls, preference sample and empty team upload view. Full authenticated workflows remain unscored. Next inspect the populated document list, inbox and recipient selection with limited permissions. No live email, upload or settings change.
+From f4d3bd763, expanded the 41 focused tests to 173 passing checks across 22 suites, including recipient resolution, attachment handling, permissions and team document services. Updated two stale upload adapter mocks. Storage and delivery were simulated. Scoped TypeScript, lint and design governance passed. Local Chromium examples at 320, 390, 768 and 1024 px showed no horizontal overflow. Visual estimate 9.5/10 for the recipient and attachment controls, preference sample and empty team upload view. Full authenticated workflows remain unscored. Next inspect the populated document list, inbox and recipient selection with limited permissions. No live email, upload or settings change.
 
 ## Training, Matchcenter and tournaments · 12 December 2026
 
@@ -203,4 +203,4 @@ Verified locally with 60 passing tests across 14 suites, scoped TypeScript, lint
 
 ## Definition of done
 
-Record each route, role, environment and revision. Inspect desktop and mobile, loading, empty, error and permission states. Score usability, visual hierarchy, accessibility and workflow completion before and after each change. Aim for at least 9.5/10 with evidence. Separate local ratings, automated tests, deployment status and owner approval. A successful build alone leaves acceptance open.
+Verify each workflow functionally as well as visually. Reproduce failures, implement in-scope fixes, add regression coverage and retest. Distinguish simulated actions from confirmed persistence or delivery. Keep live checks read-only unless separately authorised. Record each route, role, environment and revision. Inspect desktop and mobile, loading, empty, error and permission states. Score usability, visual hierarchy, accessibility and workflow completion before and after each change. Aim for at least 9.5/10 with evidence. Separate local ratings, automated tests, deployment status and owner approval. A successful build alone leaves acceptance open.

@@ -7,7 +7,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/workspace/upload-storage", () => ({
-  workspaceStorageProvider: mocks,
+  workspaceStorageProvider: { download: mocks.download, delete: mocks.delete },
+  VercelBlobWorkspaceStorage: class {
+    uploadImmutable = mocks.uploadImmutable;
+  },
 }));
 
 import {
