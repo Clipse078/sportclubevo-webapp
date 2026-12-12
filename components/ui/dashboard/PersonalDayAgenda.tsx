@@ -8,8 +8,8 @@ import { PersonalProgrammeFeed, type PersonalProgrammeFeedProps } from "./Person
 type Day = { key: string; weekday: string; label: string };
 
 export function PersonalDayAgenda({
-  days, groups, timeLabelById,
-}: Pick<PersonalProgrammeFeedProps, "groups" | "timeLabelById"> & { days: Day[] }) {
+  days, groups, timeLabelById, fmtCfg,
+}: Pick<PersonalProgrammeFeedProps, "groups" | "timeLabelById" | "fmtCfg"> & { days: Day[] }) {
   const t = useTranslations("PersonalDashboard.programme");
   const [index, select] = useState<number | null>(0);
   const current = index ?? 0;
@@ -58,11 +58,18 @@ export function PersonalDayAgenda({
         })}
       </div>
       <div aria-live="polite" className="pt-4">
-        {index !== null && <p className="mb-2 text-xs font-medium text-[var(--muted)]">{active.label}</p>}
+        {index !== null && <p className="text-sm font-semibold text-[var(--foreground)]">{active.label}</p>}
         {index !== null && !visible.length ? (
           <p className="py-3 text-sm" data-testid="personal-programme-empty">{t("emptyDay")}</p>
         ) : (
-          <PersonalProgrammeFeed groups={visible} timeLabelById={timeLabelById} supported embedded hideDayHeading={index !== null} />
+          <PersonalProgrammeFeed
+            groups={visible}
+            fmtCfg={fmtCfg}
+            timeLabelById={timeLabelById}
+            supported
+            embedded
+            hideDayHeading={index !== null}
+          />
         )}
       </div>
     </div>

@@ -26,6 +26,14 @@ No deployment, live sign-in, credentials, email delivery or shared data changes.
 
 150 tests passed across 33 focused files. Focused TypeScript, design governance and changed-file lint passed. Full build and signed-in acceptance remain open.
 
+### DASH-01 populated agenda follow-up · 12 December 2026
+
+On top of 38746b240, the selected day uses one date heading and divided events. The full feed keeps its date tiles. Canonical cards inherit club formatting. Match names have the full row and narrow containers stack crests above names. The time appears once. Score presentation remains in the center. Shortcuts use two columns from 380 px. An activity-only panel has one heading.
+
+Local review used the actual training, match, meeting, navigation icon and activity components with synthetic data, fallback initials and mocked detail navigation. The initial 390 px match wrapped names one letter at a time. After two refinements both clubs fit at 320 and 390 px. No document overflow across five widths from 320 to 1440 px in normal, long, restricted and partial fixtures. Local visual estimate 9.5/10 for the reviewed content. 117 focused tests passed across 25 files including the club timezone, date tile and kickoff regressions. Focused TypeScript, changed-file lint and design governance passed.
+
+Pending signed-in review of the complete shell, actual crests, permitted actions, event detail and return navigation. No deployment or owner acceptance. Next check the personal account against this light theme, then calendar and task continuity.
+
 ## Next review sequence
 
 | Order | Scope | Exit criteria |

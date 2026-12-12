@@ -71,3 +71,39 @@
     text-align: right;
   }
 }
+/* Let both club names share the full preview width below the time and team. */
+.titleSlot:has([data-sce-match-programme-fixture]) {
+  grid-column: 1 / -1;
+}
+
+@container sce-programme-dashboard-preview (min-width: 22rem) {
+  .layout:has([data-sce-match-programme-fixture]) .identitySlot {
+    grid-row: 2;
+  }
+}
+
+@container sce-programme-dashboard-preview (max-width: 19rem) {
+  .titleSlot [data-sce-match-programme-fixture] {
+    column-gap: 0.25rem;
+  }
+
+  .titleSlot [data-sce-match-region="center"] {
+    min-width: 0;
+  }
+
+  .titleSlot [data-sce-match-side] {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .titleSlot [data-sce-match-region="home-crest"] {
+    order: -1;
+  }
+}
+
+@container sce-programme-dashboard-preview (max-width: 12rem) {
+  .titleSlot [data-sce-match-programme-fixture] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+}

@@ -52,6 +52,7 @@ export type PersonalProgrammeCanonicalAgendaRowProps = {
   item: PersonalProgrammeItem;
   highlighted?: boolean;
   className?: string;
+  showDateTile?: boolean;
   fmtCfg?: TenantFormatConfig;
   density?: "COMPACT" | "STANDARD";
   listRowPresentation?: "programme-personal" | SceProgrammeDashboardPreviewListRowPresentation;
@@ -164,6 +165,7 @@ export function PersonalProgrammeCanonicalAgendaRow({
   item,
   highlighted = false,
   className,
+  showDateTile = true,
   fmtCfg = DEFAULT_FMT_CFG,
   density = "COMPACT",
   listRowPresentation = PERSONAL_LIST_ROW,
@@ -184,12 +186,14 @@ export function PersonalProgrammeCanonicalAgendaRow({
         data-testid="personal-programme-canonical-agenda-row"
         data-sce-programme-personal-agenda-row
       >
-        <SceProgrammeActivityDateTile
-          startAt={scheduleStartAt}
-          fmtCfg={fmtCfg}
-          size={listRowPresentation === DASHBOARD_PREVIEW_LIST_ROW ? "compact" : "default"}
-          className={cn(listRowPresentation === DASHBOARD_PREVIEW_LIST_ROW && "min-w-[3.25rem] shrink")}
-        />
+        {showDateTile && (
+          <SceProgrammeActivityDateTile
+            startAt={scheduleStartAt}
+            fmtCfg={fmtCfg}
+            size={listRowPresentation === DASHBOARD_PREVIEW_LIST_ROW ? "compact" : "default"}
+            className={cn(listRowPresentation === DASHBOARD_PREVIEW_LIST_ROW && "min-w-[3.25rem] shrink")}
+          />
+        )}
         <div className="min-w-0 flex-1 self-stretch">
           <CanonicalAgendaBody
             item={item}

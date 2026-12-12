@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CalendarDays } from "lucide-react";
+import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import type { ProgrammeFeedGroup } from "@/lib/personal-agenda/programme-feed-groups";
 import { cn } from "@/lib/cn";
 import { DashboardEmptyState } from "./DashboardEmptyState";
@@ -11,18 +12,20 @@ import SceWorkspaceEmptyState from "@/components/sce/workspace/SceWorkspaceEmpty
 import { PersonalProgrammePreviewRow } from "./PersonalProgrammePreviewRow";
 
 export type PersonalProgrammeFeedProps = {
+  fmtCfg?: TenantFormatConfig;
   groups: ProgrammeFeedGroup[];
   supported: boolean;
   highlightedDayKey?: string | null;
   timeLabelById: Record<string, string>;
   viewAllHref?: string;
-  /** When true, header/actions are omitted (cockpit card provides them). */
+  /** The selected date is already shown above the single-day list. */
   hideDayHeading?: boolean;
   embedded?: boolean;
   className?: string;
 };
 
 export function PersonalProgrammeFeed({
+  fmtCfg,
   groups,
   supported,
   highlightedDayKey,
@@ -76,15 +79,17 @@ export function PersonalProgrammeFeed({
 
             return (
               <div key={group.dayKey} data-day-key={group.dayKey} className="scroll-mt-28">
-                {!hideDayHeading && <p
-                  className={cn(
-                    "mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em]",
-                    dayHighlighted ? "text-[var(--foreground)]" : "text-[var(--muted)]",
-                  )}
-                >
-                  {label}
-                </p>}
-                <ol className="space-y-2.5 md:space-y-3">
+                {!hideDayHeading && (
+                  <p
+                    className={cn(
+                      "mb-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em]",
+                      dayHighlighted ? "text-[var(--foreground)]" : "text-[var(--muted)]",
+                    )}
+                  >
+                    {label}
+                  </p>
+                )}
+                <ol className={hideDayHeading ? "divide-y divide-[var(--border)]" : "space-y-2.5 md:space-y-3"}>
                   {group.items.map((item) => (
                     <li
                       key={item.id}
@@ -94,7 +99,10 @@ export function PersonalProgrammeFeed({
                       <PersonalProgrammePreviewRow
                         item={item}
                         timeLabel={timeLabelById[item.id] ?? "—"}
-                        highlighted={nextUpcomingForDay && item.id === nextActivityId}
+                        fmtCfg={fmtCfg}
+                        showDateTile={!hideDayHeading}
+                        className={hideDayHeading ? "rounded-none border-0 px-0 py-3 shadow-none hover:bg-[var(--surface-2)]" : undefined}
+                        highlighted={!hideDayHeading && nextUpcomingForDay && item.id === nextActivityId}
                         dashboardCockpitPreview
                       />
                     </li>

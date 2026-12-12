@@ -3,7 +3,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
 import {
   getQuickAccessNavItemKey,
@@ -71,7 +70,7 @@ export function PersonalQuickAccess({
       bodyClassName="p-5"
     >
       <div
-        className={cn("grid gap-2 sm:grid-cols-2", className)}
+        className={cn("grid gap-2 min-[380px]:grid-cols-2", className)}
         aria-label={t("sectionAria")}
       >
         {navigationItems.map((item) => {
@@ -82,7 +81,7 @@ export function PersonalQuickAccess({
               href={item.href}
               className={cn(
                 SCE_WORKSPACE_RECORD_ROW_CLASS,
-                "flex items-center justify-between gap-3 no-underline",
+                "flex min-w-0 items-center gap-2 px-2.5 no-underline sm:px-4",
               )}
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -94,16 +93,15 @@ export function PersonalQuickAccess({
                     />
                   </span>
                 ) : null}
-                <span className="text-sm font-semibold text-[var(--foreground)] truncate">
+                <span className="text-[0.8125rem] font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                   {item.label}
                 </span>
               </div>
-              <ArrowRight className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
             </Link>
           );
         })}
         {createMenu ? (
-          <div className="sm:col-span-2" data-testid="personal-quick-access-create">
+          <div className="col-span-full" data-testid="personal-quick-access-create">
             {createMenu}
           </div>
         ) : null}

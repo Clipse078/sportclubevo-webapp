@@ -85,7 +85,13 @@ export default async function ClubDashboardProgrammeSectionAsync(
       testId="personal-dashboard-programme-section"
     >
       <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
-        <PersonalDayAgenda key={today} days={days} groups={programme.groups} timeLabelById={timeLabelById} />
+        <PersonalDayAgenda
+          key={today}
+          days={days}
+          groups={programme.groups}
+          fmtCfg={props.fmtCfg}
+          timeLabelById={timeLabelById}
+        />
       </div>
     </SceWorkspaceSectionShell>
   );

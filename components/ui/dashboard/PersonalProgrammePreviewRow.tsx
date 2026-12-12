@@ -1,11 +1,14 @@
 "use client";
 
+import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import type { PersonalProgrammeItem } from "@/lib/personal-agenda/personal-programme-types";
 import { PersonalProgrammeAgendaRow } from "./PersonalProgrammeAgendaRow";
 import { PersonalProgrammeCanonicalAgendaRow } from "./PersonalProgrammeCanonicalAgendaRow";
 import { SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW } from "@/lib/sporting-activity-presentation/canonical/programme-dashboard-preview-contract";
 
 export type PersonalProgrammePreviewRowProps = {
+  showDateTile?: boolean;
+  fmtCfg?: TenantFormatConfig;
   item: PersonalProgrammeItem;
   timeLabel: string;
   endTimeLabel?: string;
@@ -21,6 +24,8 @@ export type PersonalProgrammePreviewRowProps = {
  * legacy compact agenda only for degraded rows without presentation.
  */
 export function PersonalProgrammePreviewRow({
+  fmtCfg,
+  showDateTile,
   item,
   timeLabel,
   endTimeLabel,
@@ -44,6 +49,8 @@ export function PersonalProgrammePreviewRow({
     <PersonalProgrammeCanonicalAgendaRow
       item={item}
       highlighted={highlighted}
+      fmtCfg={fmtCfg}
+      showDateTile={showDateTile}
       density="COMPACT"
       listRowPresentation={
         dashboardCockpitPreview ? SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW : "programme-personal"

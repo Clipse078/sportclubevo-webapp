@@ -206,8 +206,22 @@ describe("Dashboard programme preview — stacked layout contract", () => {
     );
 
     expect(screen.getByTestId("sce-match-fixture")).toBeInTheDocument();
+    expect(screen.getAllByTestId("sce-match-list-row-time")).toHaveLength(1);
+    expect(screen.getByTestId("sce-match-vs")).toBeInTheDocument();
     expect(screen.getByTestId("sce-match-list-row-team-context")).toBeInTheDocument();
     expect(screen.getByTestId("sce-match-location")).toBeInTheDocument();
+  });
+
+  it("uses the club timezone and omits the repeated date only in single-day mode", () => {
+    const item = trainingItem();
+    const fmtCfg = { locale: "de-CH", timezone: "Europe/London" };
+    const { rerender } = render(
+      <PersonalProgrammePreviewRow item={item} timeLabel="17:45" dashboardCockpitPreview fmtCfg={fmtCfg} showDateTile={false} />,
+    );
+    expect(screen.queryByTestId("sce-programme-activity-date-tile")).toBeNull();
+    expect(screen.getByTestId("sce-training-list-row-time")).toHaveTextContent("17:45");
+    rerender(<PersonalProgrammePreviewRow item={item} timeLabel="18:45" dashboardCockpitPreview />);
+    expect(screen.getByTestId("sce-programme-activity-date-tile")).toBeInTheDocument();
   });
 
   it("training Junioren F2: club crest/name only when title carries the team", () => {

@@ -138,7 +138,7 @@ export function SceMatchFixtureReferenceLayout({
       <SceMatchScorePresentation
         model={model}
         density={density}
-        kickoffLabel={kickoffLabel}
+        kickoffLabel={dashboardPreviewStack && !showDateTile ? undefined : kickoffLabel}
       />
     );
 

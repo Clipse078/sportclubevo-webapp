@@ -31,7 +31,7 @@ describe("DASHBOARD-07R1 — visual remediation composition", () => {
     expect(greetingSource).toContain("DashboardCompactWelcome");
   });
 
-  it("keeps Meine Bereiche after primary sections without horizontal scroll strip", () => {
+  it("keeps Schnellzugriff after primary sections without horizontal scroll strip", () => {
     expect(clubDashboardSource).toContain("ClubDashboardCommandCenter");
     expect(commandCenterSource).toContain("ClubDashboardProgrammeSectionAsync");
     expect(commandCenterSource).toContain("ClubDashboardQuickAccessSectionAsync");
@@ -42,7 +42,7 @@ describe("DASHBOARD-07R1 — visual remediation composition", () => {
     expect(quickAccessIndex).toBeGreaterThan(workspaceIndex);
 
     expect(quickAccessSource).toContain("SceWorkspaceSectionShell");
-    expect(quickAccessSource).toContain("sm:grid-cols-2");
+    expect(quickAccessSource).toContain("min-[380px]:grid-cols-2");
     expect(quickAccessSource).not.toContain("overflow-x-auto");
   });
 

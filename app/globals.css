@@ -3246,7 +3246,7 @@ html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
   line-height: 1.04;
 }
 
-[data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] section > div:first-child > h2 {
+[data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] :is(section > div:first-child > h2, details > summary) {
   font-family: var(--font-display), "Barlow Semi Condensed", Arial, sans-serif;
   font-weight: 700;
   font-size: 1.125rem;

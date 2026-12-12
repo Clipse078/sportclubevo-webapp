@@ -29,7 +29,8 @@ export function PersonalDashboardSecondary({
   }
 
   return (
-    <details open
+    <details
+      open
       className={cn(
         "group overflow-hidden",
         SCE_WORKSPACE_SECTION_SHELL_CLASS,
@@ -38,7 +39,9 @@ export function PersonalDashboardSecondary({
       data-testid="personal-dashboard-secondary"
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5 text-sm font-semibold text-[var(--foreground)] marker:content-none [&::-webkit-details-marker]:hidden">
-        <span>{t("summary")}</span>
+        <span id="dashboard-secondary-summary">
+          {newsItems.length ? t("summary") : t("activityTitle")}
+        </span>
         <ChevronDown className="h-4 w-4 shrink-0 text-[var(--muted)] motion-safe:transition-transform group-open:rotate-180" aria-hidden />
       </summary>
 
@@ -63,13 +66,15 @@ export function PersonalDashboardSecondary({
           </section>
         ) : null}
 
-        <section aria-labelledby="dashboard-secondary-activity">
-          <div className="mb-2 flex items-center gap-2">
-            <ScrollText className="h-4 w-4 text-[var(--muted)]" aria-hidden />
-            <h2 id="dashboard-secondary-activity" className="text-sm font-semibold">
-              {t("activityTitle")}
-            </h2>
-          </div>
+        <section aria-labelledby={newsItems.length ? "dashboard-secondary-activity" : "dashboard-secondary-summary"}>
+          {newsItems.length > 0 && (
+            <div className="mb-2 flex items-center gap-2">
+              <ScrollText className="h-4 w-4 text-[var(--muted)]" aria-hidden />
+              <h2 id="dashboard-secondary-activity" className="text-sm font-semibold">
+                {t("activityTitle")}
+              </h2>
+            </div>
+          )}
           <DashboardActivityFeed
             items={activityItems}
             emptyState={
