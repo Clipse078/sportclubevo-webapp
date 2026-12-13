@@ -6,18 +6,19 @@ import { CalendarClock, ChevronRight, Check } from "lucide-react";
 import { bestDays, type Slot } from "@/lib/training/activity-availability";
 import styles from "./TrainingMoves.module.css";
 
-type Result={slots:Slot[];resources:string[];people:number};
+export type SuggestionResult={slots:Slot[];resources:string[];people:number};
 type Time=Pick<Slot,"date"|"startsAt"|"endsAt">;
 const day=(date:string)=>new Date(date+"T12:00Z").toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 
-export function TrainingMoveSuggestions({sessionId,value,choose}:{sessionId:string;value:Time;choose:(slot:Slot)=>void}){
+export function TrainingMoveSuggestions({sessionId,value,choose,initial}:{initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
   const [original]=useState(value);
   const [range,setRange]=useState(2);
   const [radius,setRadius]=useState(120);
   const [retry,setRetry]=useState(0);
-  const [result,setResult]=useState<Result|null>(null);
+  const [result,setResult]=useState<SuggestionResult|null>(initial??null);
   const [error,setError]=useState("");
   useEffect(()=>{
+    if(initial && range===2 && !retry)return;
     const controller=new AbortController();
     fetch("/api/training-sessions/"+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
     .then(async res=>{
@@ -26,12 +27,12 @@ export function TrainingMoveSuggestions({sessionId,value,choose}:{sessionId:stri
       if(!controller.signal.aborted)setResult(data);
     }).catch(()=>{if(!controller.signal.aborted)setError("Termine konnten nicht geladen werden.")});
     return ()=>controller.abort();
-  },[sessionId,range,retry]);
+  },[sessionId,range,retry,initial]);
   const slots=bestDays(result?.slots??[],radius);
   const wider=result?.slots.find(s=>Math.abs(s.offset)>radius);
   return <section className={styles.box} aria-label="Termin finden">
     <div className={styles.row}><strong><CalendarClock size={18} aria-hidden/> Passende Termine</strong>
-      <select aria-label="Tage rund um den Termin" value={range} onChange={e=>{setResult(null);setError("");setRange(+e.target.value)}}>
+      <select aria-label="Tage rund um den Termin" value={range} onChange={e=>{setResult(+e.target.value===2?initial??null:null);setError("");setRange(+e.target.value)}}>
         <option value={2}>± 2 Tage</option><option value={7}>± 7 Tage</option>
       </select></div>
     <p>Bisher · {original.date ? day(original.date) : "–"} · {original.startsAt}–{original.endsAt}</p>
@@ -41,18 +42,20 @@ export function TrainingMoveSuggestions({sessionId,value,choose}:{sessionId:stri
     <div aria-live="polite">
       {error?<p>{error} <button type="button" onClick={()=>{setError("");setRetry(n=>n+1)}}>Erneut prüfen</button></p>:!result?<p>Belegungen werden geprüft …</p>:<>
       <p>{result.people?result.people+" Personen im Kader und Staff":"Keine Personen hinterlegt"} · {result.resources.join(" · ")||"Keine Anlage zugeteilt"}</p>
+      <div className={styles.choices}>
       {slots.map((s,i)=>{
         const on=s.date===value.date&&s.startsAt===value.startsAt&&s.endsAt===value.endsAt;
         return <button key={s.date} type="button" className={styles.slot} aria-pressed={on} onClick={()=>choose(s)}>
-          <span><b>{day(s.date)}</b><small>{i===0?"Empfohlen · ":""}{s.offset?Math.abs(s.offset)+" Min. "+(s.offset>0?"später":"früher"):"Gleicher Beginn"}</small></span>
+          <span><b>{day(s.date)}</b><small>{i===0?"Empfohlen · ":""}{s.offset?Math.abs(s.offset)+" Min. "+(s.offset>0?"später":"früher"):"Wie bisher"}</small></span>
           <b>{s.startsAt}–{s.endsAt}</b>{on?<Check size={17}/>:<ChevronRight size={17}/>}
         </button>
       })}
+      </div>
       {!slots.length&&<p>Kein passender Termin. {wider?<button type="button" onClick={()=>setRadius(120)}>Mit ± 2 Std. ist {day(wider.date)} um {wider.startsAt} möglich.</button>:range===2?<button type="button" onClick={()=>{setResult(null);setRange(7)}}>7 Tage prüfen</button>:"Bitte manuell prüfen."}</p>}
-      <p>Geprüft im SCE-Plan · keine Teilnahmezusage.</p>
+
       </>}
     </div>
-    <div className={styles.note}>Nur diese Einheit. Bis zur Freigabe durch den Spielbetrieb gilt der bisherige Termin.</div>
+    <div className={styles.note}>Nur diese Einheit · keine Teilnahmezusage. Bis zur Freigabe gilt der bisherige Termin.</div>
   </section>;
 }
 

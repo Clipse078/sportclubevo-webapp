@@ -27,3 +27,27 @@
 .entry>.row:first-child{margin:0 0 12px;justify-content:space-between}
 .entry>.row:last-child{justify-content:flex-end}
 @container(max-width:340px){.toolbar button{padding:5px 7px;font-size:13px}.entry>.row:last-child{justify-content:flex-start}}
+
+@container(min-width:760px){
+  .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .choices .slot{display:grid;grid-template-columns:1fr auto;gap:4px;padding:14px 16px}
+  .choices .slot svg{grid-area:1/2/3/3}
+  .choices .slot>b{font-size:18px;letter-spacing:-.35px}
+  .entry{display:grid;grid-template-columns:1fr auto;column-gap:24px;align-items:center}
+  .entry>.row:first-child{grid-column:1/-1;margin:0}
+  .entry>.row:last-child{grid-column:2;grid-row:2/4;margin:0}
+  .entry>p,.entry>b{grid-column:1}
+}
+@container(min-width:280px) and (max-width:340px){
+  .tabs{display:flex}
+  .tabs button{font-size:12px;padding:3px}
+  .choices .slot{display:flex;gap:5px;padding:10px}
+  .choices .slot span{margin-right:auto}
+  .choices .slot small{font-size:12px}
+  .choices .slot>b{font-size:13px}
+}
+@container(max-width:420px){
+  .choices .slot{margin:5px 0}
+  .tabs{margin:8px 0}
+  .note{margin-top:8px}
+}

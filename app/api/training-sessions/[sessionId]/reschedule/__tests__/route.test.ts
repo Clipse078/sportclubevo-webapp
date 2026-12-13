@@ -4,7 +4,7 @@ import {GET,PATCH,DELETE} from "../route";
 
 const mocks=vi.hoisted(()=>({auth:vi.fn(),source:vi.fn(),create:vi.fn(),availability:vi.fn()}));
 vi.mock("@/lib/permissions/require-api-any-permission",()=>({requireApiAnyPermission:mocks.auth}));
-vi.mock("@/lib/training/training-availability",()=>({MoveError:class extends Error{},trainingSource:mocks.source,trainingAvailability:mocks.availability}));
+vi.mock("@/lib/training/training-availability",()=>({MoveError:class extends Error{},trainingSource:mocks.source,trainingAvailability:mocks.availability,trainingSuggestions:vi.fn(async()=>({slots:[{date:"2031-12-18"}]}))}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{trainingMoveRequest:{create:mocks.create}}}));
 vi.mock("@/lib/dashboard/read-model/invalidate-audience",()=>({notifyPersonalDashboardForTrainingSession:vi.fn()}));
 
@@ -46,6 +46,6 @@ it("prevents duplicate requests",async()=>{
 });
 it("offers alternatives without writing",async()=>{
  const result=await GET(req("GET"),params);
- expect((await result.json()).slots).toHaveLength(84);
+ expect((await result.json()).slots).toHaveLength(1);
  expect(mocks.create).not.toHaveBeenCalled();
 });

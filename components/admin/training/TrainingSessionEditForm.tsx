@@ -1,6 +1,6 @@
 "use client";
 
-import { TrainingMoveSuggestions } from "@/components/admin/training/TrainingMoves";
+import { TrainingMoveSuggestions, type SuggestionResult } from "@/components/admin/training/TrainingMoves";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Save } from "lucide-react";
@@ -19,6 +19,7 @@ import { buildTrainingManagementActivityPresentation } from "@/lib/sporting-acti
 import { formatSportingActivityTimeRange } from "@/lib/sporting-activity-presentation/time-range";
 
 type Props = {
+  initialSuggestions?: SuggestionResult | null;
   sessionId: string;
   canManage: boolean;
   isRescheduled: boolean;
@@ -39,6 +40,7 @@ type Props = {
 
 export default function TrainingSessionEditForm({
   sessionId,
+  initialSuggestions,
   canManage,
   isRescheduled,
   effectiveDate,
@@ -66,6 +68,7 @@ export default function TrainingSessionEditForm({
   const [date, setDate] = useState(effectiveDate);
   const [startTime, setStartTime] = useState(effectiveStartTime);
   const [endTime, setEndTime] = useState(effectiveEndTime);
+  const [submitted,setSubmitted]=useState(false);
   const [saving, setSaving] = useState(false);
 
   const identityPresentation = useMemo(
@@ -128,8 +131,9 @@ export default function TrainingSessionEditForm({
 
       if (res.status !== 202) applyMutationCollaboration(data, cycleRequested);
 
+      setSubmitted(true);
       toast.success("Angefragt · Der bisherige Termin bleibt bis zur Freigabe gültig.");
-      router.refresh();
+      if (res.status !== 202) router.refresh();
     } catch (err) {
       toast.danger(err instanceof Error ? err.message : t("saveError"), {
         duration: 6000,
@@ -156,7 +160,8 @@ export default function TrainingSessionEditForm({
         endTimeLabel={endTime}
         scheduleLine={scheduleLine}
       />
-      {canManage && <TrainingMoveSuggestions key={sessionId} sessionId={sessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
+      {submitted && <p role="status" className="rounded-xl bg-[var(--surface-2)] p-3 text-sm">Verschiebung angefragt · Der bisherige Termin bleibt gültig. <a className="underline" href="/dashboard/training">Anfragen ansehen</a></p>}
+      {canManage && !submitted && <TrainingMoveSuggestions initial={initialSuggestions} key={sessionId} sessionId={sessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
       <div className="space-y-0.5">
         <h2
           id="training-session-edit-datetime-heading"
@@ -176,7 +181,7 @@ export default function TrainingSessionEditForm({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            disabled={!canManage || saving}
+            disabled={!canManage || submitted || saving}
             data-testid="training-session-edit-date"
             className={TRAINING_SESSION_EDIT_DATE_INPUT_CLASS}
           />
@@ -188,7 +193,7 @@ export default function TrainingSessionEditForm({
             type="time"
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
-            disabled={!canManage || saving}
+            disabled={!canManage || submitted || saving}
             data-testid="training-session-edit-start-time"
             className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
           />
@@ -200,7 +205,7 @@ export default function TrainingSessionEditForm({
             type="time"
             value={endTime}
             onChange={(e) => setEndTime(e.target.value)}
-            disabled={!canManage || saving}
+            disabled={!canManage || submitted || saving}
             data-testid="training-session-edit-end-time"
             className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
           />
@@ -226,7 +231,7 @@ export default function TrainingSessionEditForm({
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving || !date || (date===effectiveDate && startTime===effectiveStartTime && endTime===effectiveEndTime)}
+            disabled={submitted || saving || !date || (date===effectiveDate && startTime===effectiveStartTime && endTime===effectiveEndTime)}
             data-testid="training-session-edit-save"
             className="fca-button-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm"
           >
@@ -238,7 +243,7 @@ export default function TrainingSessionEditForm({
             ) : (
               <>
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                {"Verschiebung anfragen"}
+                {submitted ? "Angefragt" : "Verschiebung anfragen"}
               </>
             )}
           </button>
@@ -246,7 +251,7 @@ export default function TrainingSessionEditForm({
           <button
             type="button"
             onClick={handleUseSeriesDefault}
-            disabled={saving}
+            disabled={submitted || saving}
             data-testid="training-session-edit-use-default"
             className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
           >

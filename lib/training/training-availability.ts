@@ -4,7 +4,7 @@ import { collectWeekplannerOccupiedResources } from "@/lib/weekplanner/conflict-
 import { facilityResourcesShareConflictCapacity } from "@/lib/weekplanner/pitch-capacity-overlap";
 import { isoToLocalDate } from "@/lib/planning-hub/planner-time";
 import { zonedTimeToUtc } from "./recurrence";
-import { minute, shiftDay, type Busy } from "./activity-availability";
+import { optionsForActivity, minute, shiftDay, type Busy } from "./activity-availability";
 
 export class MoveError extends Error {}
 const members = {
@@ -78,4 +78,10 @@ export async function trainingAvailability(tenantId:string,s:Source,center:strin
     busy.push({start:+event.startAt,end:event.endAt?+event.endAt:+event.startAt+90*minute,reason:"people"});
   }
   return {busy,people:ids.size,resources:resources.map(r=>r.name).sort(),after:Math.max(Date.now(),Number(s.participationResponseDueAt))};
+}
+
+export async function trainingSuggestions(tenantId:string, s:Source, range:2|7) {
+  const date=isoToLocalDate(s.start,s.timezone);
+  const {busy,people,resources,after}=await trainingAvailability(tenantId,s,date,range);
+  return {people,resources,slots:optionsForActivity(s.start,s.end,s.timezone,range,busy,after)};
 }

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { isoToLocalDate } from "@/lib/planning-hub/planner-time";
-import { optionsForActivity } from "@/lib/training/activity-availability";
-import { trainingSource, trainingAvailability, MoveError } from "@/lib/training/training-availability";
+import { trainingSource, trainingSuggestions, MoveError } from "@/lib/training/training-availability";
 import { requestMove, moveFailure } from "@/lib/training/training-move-requests";
 
 type Params = { params: Promise<{ sessionId: string }> };
@@ -19,9 +17,7 @@ async function handle(request:NextRequest,{params}:Params) {
     const s=await trainingSource(tenantId,sessionId);
     if(request.method==="GET"){
       const range=request.nextUrl.searchParams.get("days")==="7"?7:2;
-      const date=isoToLocalDate(s.start,s.timezone);
-      const {busy,people,resources,after}=await trainingAvailability(tenantId,s,date,range);
-      return NextResponse.json({people,resources,slots:optionsForActivity(s.start,s.end,s.timezone,range,busy,after)},{
+      return NextResponse.json(await trainingSuggestions(tenantId,s,range),{
         headers:{"Cache-Control":"private, no-store"},
       });
     }

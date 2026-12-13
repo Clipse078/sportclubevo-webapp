@@ -1,3 +1,4 @@
+import { trainingSource, trainingSuggestions } from "@/lib/training/training-availability";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
@@ -111,7 +112,7 @@ export default async function TrainingSessionEditPage({ params }: Props) {
 
   const canEditTeamPublication = checkPermission(session, PERMISSIONS.TEAMS_MANAGE);
 
-  const [seriesAllocations, sessionAllocations, facilities, participantRoster, teamSeasonPublication] =
+  const [seriesAllocations, sessionAllocations, facilities, participantRoster, teamSeasonPublication, initialSuggestions] =
     await Promise.all([
       listAllocationsByTrainingSeries(tenantContext.id, trainingSession.trainingSeriesId),
       listAllocationsByTrainingSession(tenantContext.id, sessionId),
@@ -125,6 +126,9 @@ export default async function TrainingSessionEditPage({ params }: Props) {
           infoboardVisible: true,
         },
       }),
+      canManage && (!session.user.effectiveUserId || session.user.effectiveUserId===session.user.id)
+        ? trainingSource(tenantContext.id,sessionId).then(source=>trainingSuggestions(tenantContext.id,source,2)).catch(()=>null)
+        : null,
     ]);
 
   const facilityGroups: FacilityGroup[] = facilities
@@ -214,6 +218,8 @@ export default async function TrainingSessionEditPage({ params }: Props) {
                 testId="training-session-edit-datetime-panel"
               >
                 <TrainingSessionEditForm
+                  key={sessionId+trainingSession.startAt}
+                  initialSuggestions={initialSuggestions}
                   sessionId={trainingSession.id}
                   canManage={canManage}
                   isRescheduled={trainingSession.isRescheduled}
