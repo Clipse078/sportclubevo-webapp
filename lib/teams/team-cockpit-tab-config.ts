@@ -64,7 +64,7 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     { key: "resultate", label: "Resultate", placement: "primary" },
     { key: "rangliste", label: "Rangliste", placement: "primary" },
     { key: "kader", label: "Kader", placement: "primary" },
-    { key: "trainerteam", label: "Trainerteam", placement: "primary" },
+    { key: "trainerteam", label: "Staff", placement: "primary" },
     { key: "kommunikation", label: "Kommunikation", placement: "primary" },
     { key: "dokumente", label: "Dokumente", placement: "primary" },
   ];

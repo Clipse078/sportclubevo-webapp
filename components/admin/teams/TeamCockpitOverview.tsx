@@ -66,7 +66,7 @@ export default function TeamCockpitOverview({ metrics }: Props) {
           icon={<ProductDomainSceIcon name="people" size={16} />}
         />
         <OverviewItem
-          label="Trainer"
+          label="Staff"
           value={String(metrics.trainerCount)}
           icon={<UserRound className="h-4 w-4" />}
         />

@@ -381,13 +381,13 @@ describe("TEAM-COCKPIT-PREMIUM-01E — team composition", () => {
     );
   });
 
-  it("L. shows trainer count with trainerteam link", () => {
+  it("L. shows Staff with the current trainer count and preserves the existing route", () => {
     render(
       <TeamCompositionSummary teamId={TEAM_ID} playerCount={18} trainerCount={2} />,
     );
 
-    expect(screen.getByTestId("team-trainer-count")).toHaveTextContent("2");
-    expect(screen.getByLabelText("Trainer: 2 — Details öffnen")).toHaveAttribute(
+    expect(screen.getByTestId("team-staff-count")).toHaveTextContent("2");
+    expect(screen.getByLabelText("Staff: 2 — Details öffnen")).toHaveAttribute(
       "href",
       `/dashboard/teams/${TEAM_ID}/trainerteam`,
     );

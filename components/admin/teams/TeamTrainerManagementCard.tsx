@@ -323,7 +323,7 @@ export default function TeamTrainerManagementCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-[var(--foreground)]">
-            Trainerteam · {saisonLabel}
+            Staff · {saisonLabel}
           </h3>
           {trainerCount > 0 && <p className="mt-0.5 text-sm text-[var(--muted)]">{trainerCount} Trainer · {activeMembers.length} aktiv</p>}
         </div>
@@ -351,7 +351,7 @@ export default function TeamTrainerManagementCard({
         open={addSheetOpen}
         onClose={resetAddForm}
         title="Trainer hinzufügen"
-        description={`Person dem Trainerteam für ${saisonLabel} zuordnen.`}
+        description={`Trainer für ${saisonLabel} zuordnen. Diese Zuordnung kann Zugriff auf Teamdokumente geben.`}
         footer={
           <>
             <Button variant="secondary" size="sm" onClick={resetAddForm}>

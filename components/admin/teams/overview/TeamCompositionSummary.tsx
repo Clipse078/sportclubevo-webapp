@@ -65,7 +65,7 @@ export default function TeamCompositionSummary({
           icon={<ProductDomainSceIcon name="people" size={16} />}
         >{players}</CountItem>
         <CountItem
-          label="Trainer"
+          label="Staff"
           value={trainerCount}
           href={`${basePath}/trainerteam`}
           icon={<UserRound className="h-4 w-4" />}
