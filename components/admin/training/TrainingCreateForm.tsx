@@ -669,7 +669,7 @@ export default function TrainingCreateForm({
             suppressKindIcon
             subjectLabel="Spielfeld / Halle"
             resourceName={pitchDraft?.facilityResourceName ?? null}
-            unassignedLabel="Noch kein Spielfeld / keine Halle zugewiesen."
+            unassignedLabel="Nicht zugewiesen"
             facilityGroups={pitchHallFacilityGroups}
             selectedResourceIds={new Set(pitchDraft ? [pitchDraft.facilityResourceId] : [])}
             onSelect={(id) =>
@@ -699,7 +699,7 @@ export default function TrainingCreateForm({
             suppressKindIcon
             subjectLabel="Garderobe"
             resourceName={dressingDraft?.facilityResourceName ?? null}
-            unassignedLabel="Noch keine Garderobe zugewiesen."
+            unassignedLabel="Nicht zugewiesen"
             facilityGroups={dressingRoomFacilityGroups}
             selectedResourceIds={new Set(dressingDraft ? [dressingDraft.facilityResourceId] : [])}
             onSelect={(id) =>

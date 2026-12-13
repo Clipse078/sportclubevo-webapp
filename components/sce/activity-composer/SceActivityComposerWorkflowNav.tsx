@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { useCallback, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
 import type { ContextTabId, ContextTabNavigationConfig } from "@/lib/context-tabs/types";
 import { listKeyboardNavigablePrimaryTabs } from "@/lib/context-tabs/registry";
@@ -94,6 +94,19 @@ export default function SceActivityComposerWorkflowNav<TTabId extends ContextTab
   const { activeTab, navigateToTab, hrefForTab } = useContextDetailTab(config);
   const dirtyNav = useOptionalContextDirtyNavigation();
   const tablistRef = useRef<HTMLDivElement>(null);
+
+  // Next/Back can activate a step outside the horizontal viewport.
+  // Move only the tab strip, keeping the user's vertical position.
+  useEffect(() => {
+    const strip = tablistRef.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return;
+    const bounds = strip.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    if (tab.left < bounds.left || tab.right > bounds.right) {
+      strip.scrollLeft += tab.left - bounds.left;
+    }
+  }, [activeTab]);
 
   const primaryTabs = listKeyboardNavigablePrimaryTabs(config);
   const stepIndex = resolveGuidedStepIndex(orderedTabKeys, activeTab);

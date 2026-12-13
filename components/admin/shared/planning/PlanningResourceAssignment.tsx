@@ -59,13 +59,11 @@ export function PlanningResourceAssignment({
           </div>
         ) : subjectLeading ? (
           <span className="shrink-0">{subjectLeading}</span>
-        ) : (
-          <div className="min-w-0 flex-1" aria-hidden />
-        )}
+        ) : null}
 
         <p
           className={cn(
-            showSubjectLabel ? "shrink-0 text-sm tabular-nums" : "min-w-0 flex-1 text-sm",
+            showSubjectLabel ? "shrink-0 text-sm tabular-nums" : "min-w-0 flex-1 basis-32 break-words text-sm",
             assigned ? "font-medium text-[var(--foreground)]" : "text-[var(--text-2)]",
           )}
           data-testid={testId ? `${testId}-resource` : undefined}
