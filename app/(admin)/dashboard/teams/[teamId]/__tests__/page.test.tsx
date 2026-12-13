@@ -17,6 +17,17 @@ const mocks = vi.hoisted(() => ({
   buildTeamCockpitMetrics: vi.fn(),
 }));
 
+vi.mock("@/lib/server/request-cache", () => ({
+  getTenantClubCrestUrlCached: async () => "/tenant-crest.svg",
+}));
+vi.mock("@/lib/teams/staff-service", () => ({
+  listStaff: async () => [
+    { personId: "1", name: "Alex", role: "PHYSIO" },
+    { personId: "1", name: "Alex", role: "CARE" },
+    { personId: "2", name: "Sam", role: "EQUIPMENT" },
+  ],
+}));
+
 vi.mock("@/auth", () => ({
   auth: mocks.auth,
 }));
@@ -114,7 +125,11 @@ const TEAM_FIXTURE = {
         isActive: true,
       },
       playerSquadMembers: [],
-      trainerTeamMembers: [],
+      trainerTeamMembers: [
+        { status: "ACTIVE", person: { id: "1", displayName: "Alex" } },
+        { status: "ACTIVE", person: { id: "3", displayName: "Kim" } },
+        { status: "INACTIVE", person: { id: "4", displayName: "Pat" } },
+      ],
     },
   ],
 };
@@ -225,7 +240,7 @@ describe("TEAM-COCKPIT-PREMIUM-01E — Team overview page", () => {
     );
   });
 
-  it("passes sporting snapshot summaries and team counts to overview content", async () => {
+  it("passes sporting summaries and counts each active Staff person once across trainer and Staff roles", async () => {
     await renderPage();
 
     const content = screen.getByTestId("team-cockpit-overview-content");

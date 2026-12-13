@@ -2621,6 +2621,7 @@ model Person {
 
   playerSquadMembers     PlayerSquadMember[]
   trainerTeamMembers     TrainerTeamMember[]
+  staffAssignments       TeamStaffAssignment[]
   orgUnitMemberships     OrgUnitMembership[]
   // PERSONS-02: canonical person assignments (dedicated model, separate from OrgUnitMembership)
   personAssignments      PersonAssignment[]
@@ -2987,6 +2988,7 @@ model TeamSeason {
   season                 Season                  @relation(fields: [seasonId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   playerSquadMembers     PlayerSquadMember[]
   trainerTeamMembers     TrainerTeamMember[]
+  staffAssignments       TeamStaffAssignment[]
   // TEAM-CORE-02: canonical many-to-many Organisationseinheit assignment
   orgUnits               TeamSeasonOrgUnit[]
   // TEAM-CORE-02: seasonal link on external provider mappings
@@ -3095,6 +3097,32 @@ model PlayerSquadMember {
   @@index([teamSeasonId, status])
   @@index([teamSeasonId, isWebsiteVisible])
   @@index([teamSeasonId, sortOrder])
+}
+
+enum TeamStaffRole {
+  TRAINER
+  ASSISTANT
+  PHYSIO
+  CARE
+  EQUIPMENT
+}
+
+/// Internal season assignment. Never confers TrainerTeamMember or public visibility.
+model TeamStaffAssignment {
+  id               String        @id @default(cuid())
+  teamSeasonId     String
+  personId         String
+  role             TeamStaffRole
+  readDocuments    Boolean       @default(false)
+  recordAttendance Boolean       @default(false)
+  revision         Int           @default(1)
+  updatedBy        String
+  updatedAt        DateTime      @updatedAt
+  teamSeason       TeamSeason    @relation(fields: [teamSeasonId], references: [id], onDelete: Cascade)
+  person           Person        @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([teamSeasonId, personId, role])
+  @@index([personId, teamSeasonId])
 }
 
 model TrainerTeamMember {

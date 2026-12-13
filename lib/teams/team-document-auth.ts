@@ -1,3 +1,4 @@
+import { hasStaffAccess } from "./staff-service";
 /**
  * TEAM-COCKPIT-PREMIUM-01J-C — Team Document authorization.
  *
@@ -148,7 +149,8 @@ export async function resolveTeamDocumentAccess(
     : { isAllocated: false, isPlayer: false, isTrainer: false };
 
   const canViewDocuments =
-    isSuperAdmin || isClubAdmin || allocation.isAllocated;
+    isSuperAdmin || isClubAdmin || allocation.isAllocated ||
+    (!!personId && await hasStaffAccess(input, "readDocuments"));
   const canManageDocuments =
     isSuperAdmin || isClubAdmin || allocation.isTrainer;
 

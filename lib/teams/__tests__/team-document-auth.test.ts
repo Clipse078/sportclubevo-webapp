@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  staffGrant: vi.fn(),
   teamFindFirst: vi.fn(),
   teamSeasonFindFirst: vi.fn(),
   playerSquadMemberFindFirst: vi.fn(),
@@ -26,6 +27,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    teamStaffAssignment: { findFirst: mocks.staffGrant },
+    tenantMembership: { findFirst: vi.fn().mockResolvedValue({ id: "active" }) },
     team: { findFirst: (...args: unknown[]) => mocks.teamFindFirst(...args) },
     teamSeason: {
       findFirst: (...args: unknown[]) => mocks.teamSeasonFindFirst(...args),
@@ -201,6 +204,14 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
       canViewDocuments: true,
       canManageDocuments: true,
     });
+  });
+
+  it("explicit Staff read access never implies management", async () => {
+    mocks.staffGrant.mockResolvedValueOnce({ id: "read" });
+    const access = await resolveTeamDocumentAccess({
+      userId: USER_ID, tenantId: TENANT_A, tenantKey: TENANT_KEY_A, teamId: TEAM_A,
+    });
+    expect(access).toMatchObject({ canViewDocuments: true, canManageDocuments: false });
   });
 
   it("7. unallocated user with only teams.view semantics => DENIED", async () => {

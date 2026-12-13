@@ -32,6 +32,7 @@ export type TeamCockpitTeam = NonNullable<
 >;
 
 export type TeamCockpitAccess = {
+  viewerId: string;
   tenantId: string;
   tenantKey: string;
   tenant: TenantContext;
@@ -65,6 +66,7 @@ export async function requireTeamCockpitAccess(
   }
 
   return {
+    viewerId: session.user.effectiveUserId ?? session.user.id,
     tenantId: tenant.id,
     tenantKey: tenant.key,
     tenant,

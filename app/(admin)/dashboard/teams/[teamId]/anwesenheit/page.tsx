@@ -1,3 +1,4 @@
+import { hasStaffAccess } from "@/lib/teams/staff-service";
 import TeamAttendanceSection from "@/components/admin/teams/TeamAttendanceSection";
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import { getTeamAttendanceOverview } from "@/lib/attendance/queries";
@@ -9,7 +10,7 @@ type Props = {
 
 export default async function TeamAnwesenheitPage({ params }: Props) {
   const { teamId } = await params;
-  const { tenantId, team, canManage } = await requireTeamCockpitAccess(teamId);
+  const { tenantId, team, canManage, viewerId } = await requireTeamCockpitAccess(teamId);
 
   const attendanceOverview = team.currentTeamSeasonId
     ? await getTeamAttendanceOverview(tenantId, team.currentTeamSeasonId)
@@ -32,7 +33,9 @@ export default async function TeamAnwesenheitPage({ params }: Props) {
       teamId={team.id}
       teamSeasonId={attendanceOverview.teamSeasonId}
       initialOverview={attendanceOverview}
-      canManage={canManage}
+      canManage={canManage || await hasStaffAccess({
+        tenantId, teamId, teamSeasonId: attendanceOverview.teamSeasonId, userId: viewerId,
+      }, "recordAttendance")}
     />
   );
 }

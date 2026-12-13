@@ -1,3 +1,4 @@
+import { hasStaffAccess } from "@/lib/teams/staff-service";
 import { NextRequest, NextResponse } from "next/server";
 import type { AttendanceEventKind, AttendanceStatus } from "@prisma/client";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
@@ -29,7 +30,8 @@ function mapAttendanceError(error: unknown) {
 }
 
 export async function POST(request: NextRequest, context: Context) {
-  const access = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
+  const manager = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
+  const access = manager.ok ? manager : await requireApiPermission(PERMISSIONS.TEAMS_VIEW);
 
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
@@ -41,6 +43,10 @@ export async function POST(request: NextRequest, context: Context) {
   }
 
   const { teamId, teamSeasonId } = await context.params;
+  const userId = access.session.user.effectiveUserId ?? access.session.user.id;
+  if (!manager.ok && !await hasStaffAccess({ tenantId, teamId, teamSeasonId, userId }, "recordAttendance")) {
+    return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
+  }
   const teamSeason = await assertTeamSeasonAccess(teamId, teamSeasonId, tenantId);
 
   if (!teamSeason) {
@@ -49,7 +55,7 @@ export async function POST(request: NextRequest, context: Context) {
 
   try {
     const body = await request.json();
-    const actorUserId = access.session?.user.id ?? null;
+    const actorUserId = userId;
 
     if (Array.isArray(body.entries)) {
       const eventKind = String(body.eventKind ?? "") as AttendanceEventKind;

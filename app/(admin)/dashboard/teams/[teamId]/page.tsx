@@ -1,3 +1,4 @@
+import { listStaff } from "@/lib/teams/staff-service";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 ﻿import TeamCockpitOverviewContent from "@/components/admin/teams/overview/TeamCockpitOverviewContent";
 import ContextRelatedTasksPanel from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel";
@@ -40,6 +41,15 @@ export default async function TeamOverviewPage({ params }: Props) {
 
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
+
+  const roles = activeSeason ? await listStaff({ tenantId, teamId, teamSeasonId: activeSeason.id }) : [];
+  const staff = new Map<string, { name: string; imageUrl: string | null }>();
+  for (const { person, status } of activeSeason?.trainerTeamMembers ?? []) {
+    if (status === "ACTIVE") staff.set(person.id, {
+      name: person.displayName || [person.firstName, person.lastName].join(" "), imageUrl: person.imageUrl,
+    });
+  }
+  for (const row of roles ?? []) staff.set(row.personId, row);
 
   function portraits(members: NonNullable<typeof activeSeason>["playerSquadMembers"] | NonNullable<typeof activeSeason>["trainerTeamMembers"]) {
     return members?.filter((member) => member.status === "ACTIVE").slice(0, 3).map(({ id, person }) => (
@@ -103,10 +113,14 @@ export default async function TeamOverviewPage({ params }: Props) {
       composition={{
         seasonLabel: cockpitMetrics.seasonLabel,
         players: portraits(activeSeason?.playerSquadMembers ?? []),
-        coaches: portraits(activeSeason?.trainerTeamMembers ?? []),
+        coaches: Array.from(staff.entries()).slice(0, 3).map(([id, person]) => (
+          <span key={id} className="rounded-full ring-2 ring-white">
+            <PersonAvatar name={person.name} imageUrl={person.imageUrl} size={28} />
+          </span>
+        )),
       }}
       playerCount={cockpitMetrics.playerCount}
-      trainerCount={cockpitMetrics.trainerCount}
+      trainerCount={staff.size}
       formatConfig={formatConfig}
       canManage={canManage}
       canManagePhoto={canManagePhoto}
