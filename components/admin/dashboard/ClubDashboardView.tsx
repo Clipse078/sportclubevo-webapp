@@ -1,4 +1,4 @@
-﻿import { auth } from "@/auth";
+﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getTranslations } from "next-intl/server";
 import type { Session } from "next-auth";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
@@ -36,28 +36,32 @@ export default async function ClubDashboardView({
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
   }
-  const session = authenticatedSession ?? (await auth());
-  const ctx = await getActiveTenant();
+  const [session, ctx] = await Promise.all([
+    authenticatedSession === undefined ? getRequestAuthSession() : authenticatedSession,
+    getActiveTenant(),
+  ]);
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01StepDone("tenant");
     logSceHotfixLogin01Milestone("T2_TENANT");
   }
   const tenantId = ctx?.id;
 
-  const actor =
-    session?.user && tenantId
-      ? await getActorContext(session.user, tenantId)
-      : null;
+  const [actor, profile, heroState, tWelcome] = await Promise.all([
+    session?.user && tenantId ? getActorContext(session.user, tenantId) : null,
+    session?.user?.id && tenantId && tenantId === session.user.activeTenantId
+      ? runWithSceHotfixLogin01Trace("person-first-name", () =>
+          getPersonProfileByUserIdCached(session.user!.id, tenantId),
+        )
+      : null,
+    session?.user?.id
+      ? runWithSceHotfixLogin01Trace("hero-state", () => getUserDashboardHeroState(session.user!.id))
+      : null,
+    getTranslations("PersonalDashboard.welcome"),
+  ]);
 
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Milestone("T3_ACTOR");
   }
-
-  const profile = session?.user?.id && tenantId && tenantId === session.user.activeTenantId
-    ? await runWithSceHotfixLogin01Trace("person-first-name", () =>
-        getPersonProfileByUserIdCached(session.user!.id, tenantId),
-      )
-    : null;
 
   const firstName = resolveDashboardFirstName({
     linkedPersonFirstName: profile?.firstName,
@@ -85,12 +89,6 @@ export default async function ClubDashboardView({
   const greeting = getPersonalizedGreeting(firstName);
   const displayName = firstName?.trim() || undefined;
 
-  const heroState = session?.user?.id
-    ? await runWithSceHotfixLogin01Trace("hero-state", () =>
-        getUserDashboardHeroState(session.user!.id),
-      )
-    : null;
-
   const heroTransform: HeroImageTransform | undefined = heroState
     ? {
         zoom: heroState.zoom,
@@ -100,7 +98,6 @@ export default async function ClubDashboardView({
     : undefined;
 
   const contextLine = [todayFormatted, ctx?.name].filter(Boolean).join(" · ");
-  const tWelcome = await getTranslations("PersonalDashboard.welcome");
   const introLine = tWelcome("subtitle");
 
   if (sceHotfixLogin01TraceEnabled()) {

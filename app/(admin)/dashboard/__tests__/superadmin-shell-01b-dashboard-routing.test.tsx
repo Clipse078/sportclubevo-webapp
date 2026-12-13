@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   clubDashboard: vi.fn(),
 }));
 
-vi.mock("@/auth", () => ({ auth: mocks.auth }));
+vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: mocks.auth }));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
 }));
@@ -14,7 +14,7 @@ vi.mock("@/components/admin/dashboard/ClubDashboardView", () => ({
   default: mocks.clubDashboard,
 }));
 
-import DashboardPage from "../page";
+import DashboardPage from "../(personal-dashboard)/page";
 
 describe("SCE-SUPERADMIN-SHELL-01B — /dashboard routing", () => {
   beforeEach(() => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   playerReleaseFindFirst: vi.fn(),
@@ -35,6 +35,13 @@ vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.logAction }));
 
 import { createPlayerReleaseRequest } from "@/lib/match-squad/player-release-request-service";
 import { PlayerReleaseRequestDuplicateError, PlayerReleaseRequestValidationError } from "@/lib/match-squad/player-release-request-errors";
+
+// Hold the clock inside the fixture release period. Activity dates still test expiry.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-11T12:00:00.000Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("createPlayerReleaseRequest", () => {
   beforeEach(() => {

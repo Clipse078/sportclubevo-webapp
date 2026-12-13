@@ -25,10 +25,12 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
   await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
-  const access=await importAccess();
+  const [access, permission] = await Promise.all([
+    importAccess(),
+    resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id),
+  ]);
   const importing=access && (await searchParams).import==="1";
   const teams=importing?await availableTeams(prisma,tenant.id):[];
-  const permission = await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id);
   return (
     <PageShell fullWidth>
       <ListPagePattern

@@ -40,12 +40,14 @@ export async function GET(_request: NextRequest, { params }: Params) {
   if (!resolved.ok) return resolved.response;
 
   try {
-    const squad = await buildMatchSquadViewModel(resolved.tenant.id, matchId);
-    const availabilityCollection = await loadMatchAvailabilityCollectionMeta({
-      tenantId: resolved.tenant.id,
-      eventId: matchId,
-      userId: resolved.userId,
-    }).catch(() => null);
+    const [squad, availabilityCollection] = await Promise.all([
+      buildMatchSquadViewModel(resolved.tenant.id, matchId),
+      loadMatchAvailabilityCollectionMeta({
+        tenantId: resolved.tenant.id,
+        eventId: matchId,
+        userId: resolved.userId,
+      }).catch(() => null),
+    ]);
     return NextResponse.json(
       await buildActivitySquadApiPayload({
         squad,

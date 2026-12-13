@@ -33,7 +33,11 @@ vi.mock("@/lib/db/prisma", () => ({
       findMany: mocks.playerFindMany,
       findFirst: mocks.playerSquadMemberFindFirst,
     },
-    person: { findFirst: mocks.personFindFirst },
+    person: {
+      findFirst: mocks.personFindFirst,
+      findMany: async ({ where }: { where: { id: { in: string[] }; tenantId: string } }) =>
+        Promise.all(where.id.in.map((id) => mocks.personFindFirst({ where: { id, tenantId: where.tenantId } }))),
+    },
     participationResponse: {
       findMany: mocks.participationResponseFindMany,
       findFirst: mocks.participationResponseFindFirst,

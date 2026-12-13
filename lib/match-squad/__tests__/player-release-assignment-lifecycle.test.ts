@@ -21,7 +21,11 @@ vi.mock("@/lib/db/prisma", () => ({
     event: { findFirst: mocks.eventFindFirst },
     teamSeason: { findFirst: mocks.teamSeasonFindFirst },
     playerSquadMember: { findMany: mocks.playerFindMany },
-    person: { findFirst: mocks.personFindFirst },
+    person: {
+      findFirst: mocks.personFindFirst,
+      findMany: async ({ where }: { where: { id: { in: string[] }; tenantId: string } }) =>
+        Promise.all(where.id.in.map((id) => mocks.personFindFirst({ where: { id, tenantId: where.tenantId } }))),
+    },
     participationResponse: {
       findMany: mocks.participationResponseFindMany,
       findFirst: vi.fn().mockResolvedValue(null),
@@ -223,7 +227,7 @@ describe("01E-R2 approved external assignment lifecycle", () => {
     expect(afterRemove.selectedPersonIds).toEqual([]);
     expect(afterRemove.remainingPersonIds).toEqual([]);
     expect(afterRemove.approvedReleaseCandidates).toHaveLength(1);
-    expect(afterRemove.approvedReleaseCandidates[0]?.personId).toBe("person-ext-1");
-    expect(afterRemove.approvedReleaseCandidates[0]?.canAssign).toBe(true);
+    expect(afterRemove.approvedReleaseCandidates?.[0]?.personId).toBe("person-ext-1");
+    expect(afterRemove.approvedReleaseCandidates?.[0]?.canAssign).toBe(true);
   });
 });

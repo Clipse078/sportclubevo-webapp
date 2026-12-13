@@ -49,10 +49,11 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
   const selectedSeason =
     availableSeasons.find((season) => season.key === selectedSeasonKey) ?? null;
 
-  const [teams, logoUrl, access] = await Promise.all([
+  const [teams, logoUrl, access, canImport] = await Promise.all([
     getTeamsListData(tenant.id, selectedSeasonKey),
     getTenantClubCrestUrlCached(tenant.id),
     resolveRequestAnyPermission([PERMISSIONS.TEAMS_MANAGE], tenant.id),
+    importAccess(),
   ]);
   const canManage = access.kind === "granted";
 
@@ -66,7 +67,7 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
           { label: "Teams" },
         ]}
         headerActions={canManage && <>
-            {await importAccess() && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 min-h-11 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
+            {canImport && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 min-h-11 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
           <Link href="/dashboard/teams/register" className="fca-button-primary min-h-11">
             <Plus className="h-4 w-4" />
             Neues Team

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   trainerTeamMemberFindMany: vi.fn(),
@@ -100,6 +100,13 @@ function activeRelease(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+// Hold the clock inside the fixture release period. Activity dates still test expiry.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-11T12:00:00.000Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("player-release-target-awareness", () => {
   beforeEach(() => {

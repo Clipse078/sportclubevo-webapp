@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const pageSource = readFileSync(
-  join(process.cwd(), "app/(admin)/dashboard/page.tsx"),
+  join(process.cwd(), "app/(admin)/dashboard/(personal-dashboard)/page.tsx"),
   "utf8",
 );
 

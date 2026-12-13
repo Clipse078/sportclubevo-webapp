@@ -454,11 +454,18 @@ async function buildActivitySquadViewModel(
   const context = await resolveActivitySquadEventContext(tenantId, eventId, activityKind);
   const editability = isMatchSquadEditable(context.status);
 
-  const [rosterRows, squad] = await Promise.all([
+  const [rosterRows, squad, approvedReleaseCandidates] = await Promise.all([
     loadCurrentRosterRows(context.teamSeasonId, tenantId),
     prisma.matchSquad.findUnique({
       where: { tenantId_eventId: { tenantId, eventId } },
       select: { id: true, updatedAt: true, teamSeasonId: true },
+    }),
+    listApprovedReleaseAssignmentCandidates({
+      tenantId,
+      targetTeamSeasonId: context.teamSeasonId,
+      targetEventId: eventId,
+      targetEventType: activityKind === "TOURNAMENT" ? "TOURNAMENT" : "MATCH",
+      timezone,
     }),
   ]);
 
@@ -468,12 +475,17 @@ async function buildActivitySquadViewModel(
   const participationPersonIds = [
     ...new Set([...rosterRows.map((row) => row.personId), ...selectedIds]),
   ];
-  const participationByPerson = await loadParticipationByPerson(
-    tenantId,
-    eventId,
-    participationPersonIds,
-    activityKind,
-  );
+  const missingIds = selectedIds.filter((id) => !rosterByPerson.has(id));
+  const [participationByPerson, additionalPeople] = await Promise.all([
+    loadParticipationByPerson(tenantId, eventId, participationPersonIds, activityKind),
+    missingIds.length > 0
+      ? prisma.person.findMany({
+          where: { tenantId, id: { in: missingIds } },
+          select: { id: true, firstName: true, lastName: true, displayName: true, imageUrl: true },
+        })
+      : [],
+  ]);
+  const additionalById = new Map(additionalPeople.map((person) => [person.id, person]));
 
   const selected: MatchSquadPlayerPresentation[] = [];
   for (const member of selectedMembers) {
@@ -503,10 +515,7 @@ async function buildActivitySquadViewModel(
       );
       continue;
     }
-    const person = await prisma.person.findFirst({
-      where: { id: personId, tenantId },
-      select: { id: true, firstName: true, lastName: true, displayName: true, imageUrl: true },
-    });
+    const person = additionalById.get(personId);
     if (!person) continue;
     selected.push(
       buildPlayerPresentation({
@@ -543,15 +552,6 @@ async function buildActivitySquadViewModel(
         externalRelease: null,
       }),
     );
-
-  const targetEventType = activityKind === "TOURNAMENT" ? "TOURNAMENT" : "MATCH";
-  const approvedReleaseCandidates = await listApprovedReleaseAssignmentCandidates({
-    tenantId,
-    targetTeamSeasonId: context.teamSeasonId,
-    targetEventId: eventId,
-    targetEventType,
-    timezone,
-  });
 
   const sortedSelected = sortMatchSquadPlayersForPresentation(selected);
   const sortedRemaining = sortMatchSquadPlayersForPresentation(remaining);
@@ -632,12 +632,15 @@ async function setActivitySquadMembers(input: {
       .map((row) => row.personId),
   );
 
+  const tenantPeople = desired.length
+    ? await prisma.person.findMany({
+        where: { tenantId: input.tenantId, id: { in: desired } },
+        select: { id: true },
+      })
+    : [];
+  const tenantPersonIds = new Set(tenantPeople.map((person) => person.id));
   for (const personId of desired) {
-    const person = await prisma.person.findFirst({
-      where: { id: personId, tenantId: input.tenantId },
-      select: { id: true },
-    });
-    if (!person) {
+    if (!tenantPersonIds.has(personId)) {
       throw new MatchSquadValidationError("Unbekannte Person — kann nicht aufgeboten werden.");
     }
     if (!eligibleIds.has(personId) && !externalReleasePersonIds.has(personId)) {

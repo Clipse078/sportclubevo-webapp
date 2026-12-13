@@ -1,5 +1,5 @@
 ﻿import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import ClubDashboardView from "@/components/admin/dashboard/ClubDashboardView";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -18,7 +18,7 @@ export default async function DashboardPage({
   searchParams = Promise.resolve({}),
 }: DashboardPageProps = {}) {
   await initSceHotfixLogin01DashboardTrace();
-  const session = await runWithSceHotfixLogin01Trace("auth", () => auth());
+  const session = await runWithSceHotfixLogin01Trace("auth", () => getRequestAuthSession());
   const workspaceContext = resolveWorkspaceContextFromSessionUser(session?.user);
 
   if (workspaceContext === "platform") {

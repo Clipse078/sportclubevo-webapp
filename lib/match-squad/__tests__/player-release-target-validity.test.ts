@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isPlayerReleaseValidForTargetActivity } from "@/lib/match-squad/player-release-target-validity";
 
 const baseRelease = {
@@ -10,6 +10,13 @@ const baseRelease = {
   validFrom: new Date("2026-10-01T00:00:00.000Z"),
   validUntil: new Date("2026-11-30T00:00:00.000Z"),
 };
+
+// Hold the clock inside the fixture release period. Activity dates still test expiry.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-11T12:00:00.000Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("isPlayerReleaseValidForTargetActivity", () => {
   it("accepts active period release on activity date", () => {

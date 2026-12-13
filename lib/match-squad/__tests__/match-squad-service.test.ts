@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   eventFindFirst: vi.fn(),
   teamSeasonFindFirst: vi.fn(),
   playerFindMany: vi.fn(),
-  personFindFirst: vi.fn(),
+  personFindMany: vi.fn(),
   participationResponseFindMany: vi.fn(),
   matchSquadFindUnique: vi.fn(),
   matchSquadCreate: vi.fn(),
@@ -25,7 +25,9 @@ vi.mock("@/lib/db/prisma", () => ({
     event: { findFirst: mocks.eventFindFirst },
     teamSeason: { findFirst: mocks.teamSeasonFindFirst },
     playerSquadMember: { findMany: mocks.playerFindMany },
-    person: { findFirst: mocks.personFindFirst },
+    person: {
+      findMany: mocks.personFindMany,
+    },
     participationResponse: { findMany: mocks.participationResponseFindMany },
     matchSquad: {
       findUnique: mocks.matchSquadFindUnique,
@@ -228,7 +230,7 @@ describe("match-squad-service", () => {
   });
 
   it("setMatchSquadMembers rejects person not on ACTIVE roster", async () => {
-    mocks.personFindFirst.mockResolvedValue({ id: "foreign" });
+    mocks.personFindMany.mockResolvedValue([{ id: "foreign" }]);
     await expect(
       setMatchSquadMembers({
         tenantId: TENANT,
@@ -239,8 +241,20 @@ describe("match-squad-service", () => {
     ).rejects.toBeInstanceOf(MatchSquadValidationError);
   });
 
+  it("batches extra people and keeps the lookup tenant scoped", async () => {
+    mocks.matchSquadFindUnique.mockResolvedValue({ id: "squad-1", updatedAt: new Date(), teamSeasonId: TS });
+    mocks.matchSquadMemberFindMany.mockResolvedValue([{ personId: "e1" }, { personId: "e2" }]);
+    mocks.personFindMany.mockResolvedValue([{ id: "e1", firstName: "Test", lastName: "One" }]);
+    const view = await buildMatchSquadViewModel(TENANT, EVENT);
+    expect(mocks.personFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.personFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT, id: { in: ["e1", "e2"] } },
+    }));
+    expect(view.selectedPersonIds).toEqual(["e1"]);
+  });
+
   it("setMatchSquadMembers rejects duplicate ids cleanly via unique desired list", async () => {
-    mocks.personFindFirst.mockResolvedValue({ id: "p1" });
+    mocks.personFindMany.mockResolvedValue([{ id: "p1" }]);
     mocks.matchSquadFindUnique.mockResolvedValue({
       id: "squad-1",
       updatedAt: new Date("2026-10-10T12:00:00.000Z"),
@@ -270,7 +284,7 @@ describe("match-squad-service", () => {
   });
 
   it("locks the first save against the draft it just created", async () => {
-    mocks.personFindFirst.mockResolvedValue({ id: "p1" });
+    mocks.personFindMany.mockResolvedValue([{ id: "p1" }]);
     const view = await buildMatchSquadViewModel(TENANT, EVENT);
     await setMatchSquadMembers({
       tenantId: TENANT, eventId: EVENT, actorUserId: "user-1",
@@ -282,7 +296,7 @@ describe("match-squad-service", () => {
   });
 
   it("setMatchSquadMembers returns conflict when expectedVersion is stale", async () => {
-    mocks.personFindFirst.mockResolvedValue({ id: "p1" });
+    mocks.personFindMany.mockResolvedValue([{ id: "p1" }]);
     mocks.matchSquadFindUnique.mockResolvedValue({
       id: "squad-1",
       updatedAt: new Date("2026-10-10T12:00:00.000Z"),

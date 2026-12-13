@@ -60,13 +60,9 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   const workspaceContext = resolveWorkspaceContextFromSessionUser(session.user);
 
   const actorUserId = session.user.effectiveUserId ?? session.user.id;
-  const shellNavigationPermissionKeys = await resolveShellNavigationPermissionKeys({
-    effectiveUserId: actorUserId,
-    activeTenantId: session.user.activeTenantId ?? null,
-  });
-
-  const [ctx, linkedPersonProfile, participationNavCapable, vereinsleitungWorkspace, activeSeason] =
+  const [shellNavigationPermissionKeys, ctx, linkedPersonProfile, participationNavCapable, vereinsleitungWorkspace, activeSeason] =
     await Promise.all([
+    resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
     sceHotfixLogin01TraceEnabled()
       ? runWithSceHotfixLogin01Trace("layout-tenant", () => getActiveTenant())
       : getActiveTenant(),
