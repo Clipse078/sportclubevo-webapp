@@ -1,3 +1,4 @@
+import { reconcile } from "../reconcile";
 import { productList, addProduct } from "../pricing";
 import { saveProducts } from "../service";
 import { queueRun, controlRun, listRuns, processNext } from "../runs";
@@ -398,6 +399,56 @@ it(
       expect(created.map((row) => row.amountMinor)).toEqual([22000, 22000]);
       expect(new Set(created.map((row) => row.reference)).size).toBe(2);
       expect(await issue(db, ctx, itemized)).toHaveLength(0);
+      const entry = (ref: string, id = "TX1") =>
+        `<Ntry><Amt Ccy="CHF">220.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>${today()}</Dt></BookgDt><NtryDtls><TxDtls><Refs><AcctSvcrRef>${id}</AcctSvcrRef></Refs><RmtInf><Strd><CdtrRefInf><Ref>${ref}</Ref></CdtrRefInf></Strd></RmtInf></TxDtls></NtryDtls></Ntry>`;
+      const report = (entries: string) =>
+        `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>${issuer.iban}</IBAN></Id></Acct>${entries}</Stmt></BkToCstmrStmt></Document>`;
+      const item = entry(created[0].reference);
+      const xml = report(item);
+      const preview = await reconcile(db, ctx, xml, "preview");
+      expect(preview.lines[0].reason).toBe("");
+      expect(
+        (await reconcile(db, other, xml, "preview")).lines[0].reason,
+      ).toBeTruthy();
+      for (const bad of [
+        report(item + item),
+        xml.replace("220.00", "219"),
+        xml.replace("BOOK", "PDNG"),
+        xml.replace("CRDT", "DBIT"),
+        xml.replace(issuer.iban, "CH00"),
+        xml.replace("<Sts>", "<RvslInd>true</RvslInd><Sts>"),
+      ]) {
+        expect(
+          (await reconcile(db, ctx, bad, "preview")).lines[0].reason,
+        ).toBeTruthy();
+      }
+      await expect(
+        reconcile(db, ctx, xml + " ", preview.token),
+      ).rejects.toThrow();
+      const notification = xml
+        .replace("053.", "054.")
+        .replaceAll("BkToCstmrStmt", "BkToCstmrDbtCdtNtfctn")
+        .replaceAll("Stmt", "Ntfctn");
+      expect(
+        (await reconcile(db, ctx, notification, "preview")).lines[0].reason,
+      ).toBe("");
+      expect((await reconcile(db, ctx, xml, preview.token)).applied).toBe(1);
+      await expect(reconcile(db, ctx, xml, preview.token)).rejects.toThrow();
+      expect(
+        (
+          await reconcile(
+            db,
+            ctx,
+            report(entry(created[1].reference)),
+            "preview",
+          )
+        ).lines[0].reason,
+      ).toBe("Bereits verbucht");
+      expect(
+        (await ledger(db, ctx))
+          .find((r) => r.id === created[0].id)
+          ?.events.some((e) => e.kind === "Bankzahlung"),
+      ).toBe(true);
       const size = process.env.SCE_TEST_LARGE_RUN === "1" ? 800 : 11;
       await pg.exec(`
       INSERT INTO "Person" ("id","tenantId","isActive","firstName","lastName","street","houseNumber","postalCode","city","country")

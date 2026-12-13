@@ -1,4 +1,5 @@
 "use client";
+import { Receivables } from "./Receivables";
 import { ProductCatalogue } from "./ProductCatalogue";
 import type { Product } from "@/lib/finance/invoicing/pricing";
 import { RunStatus } from "./RunStatus";
@@ -168,7 +169,14 @@ export function InvoiceWorkspace({
         );
   const visible = rows.filter(
     (r) =>
-      (!filter || state(r, day) === filter) &&
+      (!filter ||
+        (filter === "Offen"
+          ? r.status === "OPEN"
+          : filter === "Überfällig"
+            ? r.status === "OPEN" && r.dueOn < day
+            : filter === "Zu erinnern"
+              ? eligible(r, "remind", day)
+              : state(r, day) === filter)) &&
       matches(r.batch, r.title, r.number, r.name, r.reference, r.email),
   );
   const chosen = visible.filter((r) => picked.includes(r.id));
@@ -287,8 +295,6 @@ export function InvoiceWorkspace({
     problemsOnly && problems.size
       ? selected.filter((p) => problems.has(p.key))
       : selected;
-  const open = rows.filter((r) => r.status === "OPEN");
-  const overdue = open.filter((r) => r.dueOn < day);
   const reset = () => {
     notice("");
     fail("");
@@ -919,6 +925,17 @@ export function InvoiceWorkspace({
         )}
         {screen === "list" && (
           <>
+            <Receivables
+              key={tenantId}
+              rows={rows}
+              day={day}
+              tenantId={tenantId}
+              filter={filter}
+              select={(v) => {
+                reset();
+                setFilter(v);
+              }}
+            />
             <RunStatus
               key={runs.map((r) => r.id + ":" + r.version).join(",")}
               initial={runs}
@@ -929,27 +946,14 @@ export function InvoiceWorkspace({
                 search(batch.trim().toLowerCase().replace(/\s+/g, " "));
               }}
             />
-            <div className={styles.metrics}>
-              {[
-                ["Offen", open],
-                ["Davon überfällig", overdue],
-                ["Bezahlt", rows.filter((r) => r.status === "PAID")],
-              ].map(([title, group]) => (
-                <div key={String(title)}>
-                  <small>
-                    {String(title)} · {group.length}
-                  </small>
-                  <strong>{money(sum(group as Row[]))}</strong>
-                </div>
-              ))}
-            </div>
             <div className={styles.card}>
               <div className={styles.bar}>
                 <label className={styles.person}>
                   <Search size={17} />
                   <input
                     type="search"
-                    placeholder="Name, Lauf oder Referenz"
+                    placeholder="Suchen …"
+                    title="Name, Lauf oder Referenz"
                     aria-label="Rechnungen suchen"
                     value={query}
                     onChange={(e) => {
@@ -970,6 +974,8 @@ export function InvoiceWorkspace({
                 >
                   <option value="">Alle Status</option>
                   {[
+                    "Offen",
+                    "Zu erinnern",
                     "Erstellt",
                     "Versendet",
                     "Überfällig",
@@ -983,17 +989,20 @@ export function InvoiceWorkspace({
               </div>
               {visible.length > 0 && (
                 <div className={styles.actions}>
-                  <button
-                    onClick={() => {
-                      pick([]);
-                      setOperation(null);
-                    }}
-                  >
-                    Auswahl löschen
-                  </button>
+                  {chosen.length > 0 && (
+                    <button
+                      onClick={() => {
+                        pick([]);
+                        setOperation(null);
+                      }}
+                    >
+                      Auswahl löschen
+                    </button>
+                  )}
                   {(["send", "remind"] as const).map((action) => (
                     <button
                       key={action}
+                      disabled={!visible.some((r) => eligible(r, action, day))}
                       onClick={() => {
                         pick(
                           visible
@@ -1003,8 +1012,8 @@ export function InvoiceWorkspace({
                         setOperation(null);
                       }}
                     >
-                      {action === "send" ? "Versandbereite" : "Erinnerungen"}{" "}
-                      auswählen
+                      {action === "send" ? "Für Versand" : "Zum Erinnern"}{" "}
+                      wählen
                     </button>
                   ))}
                 </div>

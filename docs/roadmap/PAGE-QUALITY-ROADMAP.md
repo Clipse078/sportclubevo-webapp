@@ -250,3 +250,11 @@ Verified locally with 60 passing tests across 14 suites, scoped TypeScript, lint
 ## Definition of done
 
 Verify each workflow functionally as well as visually. Reproduce failures, implement in-scope fixes, add regression coverage and retest. Distinguish simulated actions from confirmed persistence or delivery. Keep live checks read-only unless separately authorised. Record each route, role, environment and revision. Inspect desktop and mobile, loading, empty, error and permission states. Score usability, visual hierarchy, accessibility and workflow completion before and after each change. Aim for at least 9.5/10 with evidence. Separate local ratings, automated tests, deployment status and owner approval. A successful build alone leaves acceptance open.
+
+### Finance · 2026-12-13 · local work
+
+1. Club banking, branded QR invoices and line items implemented locally.
+2. Batch selection, membership pricing and background invoice runs implemented locally.
+3. Added balance filters, eligible reminders, history and reviewed statement matching. Local evidence includes nine invoice tests with synthetic transactions, scoped type checks, design rules and desktop/mobile browser fixtures. See [club invoicing](../finance/CLUB-INVOICING.md).
+4. Next verify migrations and access in isolated Preview, then check anonymised bank files, 800-member UX, approved test inboxes and club sign-off before rollout.
+5. Proposed separately: partial payments, credits and bank connectivity. No deployment or manual acceptance recorded for this change.
