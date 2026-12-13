@@ -1,0 +1,56 @@
+<!doctype html><html lang=de-CH><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Termin verschieben · SportClubEvo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#102039;background:radial-gradient(ellipse at 5% 0,#e5ceb5,transparent 65%),#f8f5ef;min-height:100vh;font:15px/1.5 "Segoe UI",Arial,sans-serif}main{max-width:1140px;margin:auto;padding:32px 4% 60px;box-sizing:content-box}header,.row,.buttons,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line{justify-content:space-between}header{padding-bottom:22px}b{font-weight:650}small,.sub{color:#516075;font-size:13px}h1{font:bold italic clamp(26px,4vw,38px)/1.15 Arial;margin:0 0 22px;letter-spacing:-1.4px}h2{font-size:18px;margin:0}article,section,dialog{border:1px solid #e7dbce;background:#fff;border-radius:20px;padding:24px;color:inherit}article{background:linear-gradient(105deg,#fffbf6,white);margin-bottom:16px}img{width:36px;height:39px;object-fit:contain}.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}button,select{font:inherit;font-size:14px;font-weight:600;background:white;border:1px solid #deD5ca;color:inherit;border-radius:11px;cursor:pointer;min-height:44px;padding:8px 14px}button:hover,select:hover{border-color:#a54819}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1461a6;outline-offset:2px}.buttons{background:#f8f5f0;gap:2px;padding:4px;border-radius:14px}.buttons button{background:none;flex:auto;border:0;padding:6px}.buttons button[aria-pressed=true],.primary{color:white;background:linear-gradient(115deg,#963b10,#af501c)}.primary{width:100%;border:none;padding:13px}p{margin:10px 0 16px}.tag,.good{color:#116750;background:#e7f5ed;border-radius:9px;padding:4px 9px;font-size:12px;font-weight:650}.tag{background:#fbecdc;color:#8b400f}.pick{display:block;width:100%;text-align:left;margin-top:12px;padding:15px 16px;border-radius:14px;font-weight:400}.pick[aria-pressed=true]{border-color:#a64b18;box-shadow:inset 0 0 0 1px #a64b18;background:#fffbf6}.pick b{font-size:16px}.pick .sub{display:block;margin-top:6px}.line{gap:5px}label{display:flex;align-items:center;gap:7px;min-height:44px;font-size:14px}input{width:18px;height:18px;accent-color:#a44919}.check{padding:12px 0;border-bottom:1px solid #eee6de;font-size:14px}.ok{color:#116750}.note{background:#faf5ed;padding:14px;border-radius:12px;font-size:14px;margin:16px 0}.accent{color:#9a4314}.time{font-size:27px;font-weight:650;letter-spacing:-.8px}#expand{display:block;margin-top:10px}dialog{max-width:min(440px,94%)}dialog::backdrop{background:#15203466}footer{padding-top:16px}#detail{scroll-margin:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main{padding:20px 4%}article,section{padding:16px}.time{font-size:23px}.pick{padding:12px}h2{font-size:16px}img{width:27px}.row{gap:8px}}
+</style>
+<main><header><b>SportClub<span class=accent>Evo</span>　 /　 Spielbetrieb</b><small>Interaktiver Entwurf · Beispieldaten · 13.12.2026</small></header>
+<h1>TERMIN VERSCHIEBEN</h1>
+<article class=line><div><div class=row><img alt="FC Allschwil" src="../../../public/images/logos/fc-allschwil.png"><img id=away alt="FC Therwil" src="../../../public/images/logos/preview/fc-therwil.svg"><h2 id=title></h2></div><div id=original class=sub style="margin-top:10px"></div></div>
+<select aria-label=Aktivität id=kind><option>Heimspiel · SFV</option><option>Freundschaftsspiel</option><option>Training</option><option>Turnier</option><option>Vereinsanlass</option></select></article>
+<div class=grid><section><div class=line><h2>Passende Termine</h2><select id=days aria-label=Suchzeitraum><option value=2>± 2 Tage</option><option value=7>± 7 Tage</option><option value=14>± 14 Tage</option></select></div>
+<p class=sub id=windowText></p><div class=buttons id=range><button data-m=0>Gleiche Zeit</button><button data-m=30>± 30 Min.</button><button data-m=60>± 1 Std.</button><button data-m=120>± 2 Std.</button></div>
+<div class=line><label><input id=all type=checkbox checked>Alle Eingeladenen</label><label><input id=alt type=checkbox>Andere Anlage zulassen</label></div>
+<div id=results aria-live=polite></div><div id=hint class=note></div><small>Pro Tag die beste Startzeit · 15-Minuten-Schritte · Zürich</small></section>
+<section id=detail tabindex="-1" aria-live=polite></section></div><footer><small>Freie Zeit in SCE bedeutet keine Zusage. Keine privaten Kalender verbunden. Diese Demo ändert keine Buchungen und versendet nichts.</small></footer></main>
+<dialog id=review><h2 id=heading></h2><div id=summary></div><form method=dialog><button class=primary>Zurück zu den Vorschlägen</button></form></dialog>
+<script>
+const $=s=>document.getElementById(s),fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),day=d=>new Date(Date.UTC(2026,11,16+d)).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'long',timeZone:'UTC'});
+let radius=120,kind,start,duration,venue,choices,selected;
+function init(){kind=$('kind').selectedIndex;start=kind===3?600:1110;duration=[90,90,90,240,90][kind];venue=kind===4?'Clubhaus':'Platz 1';$('away').hidden=kind>1;$('title').textContent=['FC Allschwil – FC Therwil','FC Allschwil – FC Therwil','Training · Junioren U14','Juniorenturnier · U14','Vorstandssitzung'][kind];$('original').textContent='Bisher · Mi., 16. Dezember 2026 · '+fmt(start)+'–'+fmt(start+duration)+' · '+venue;render()}
+function find(r,limit,alternate,everyone){
+let list=[];
+for(let d=Math.max(-2,-limit);d<=limit;d++){
+for(let delta=-r;delta<=r;delta+=15)for(let a=0;a<=+alternate;a++){
+if(!d&&!delta&&!a)continue;
+let t=start+delta,end=t+duration;
+let overlaps=(lo,hi,before=0,after=0)=>t-before<hi&&end+after>lo;
+if(t-45<420||end+30>1320)continue;
+if(!a&&(d===0||d===-2||d===-1&&overlaps(0,start+30,30)||d===2&&overlaps(0,start,30)))continue;
+if(a&&d===0)continue;
+if(d===1&&overlaps(0,start-45,45)||d===-2&&overlaps(0,1440))continue;
+if(d===-1&&overlaps(start+duration+60,1440))continue;
+let busy=d===2&&overlaps(0,start+60)?2:d===-1?1:0;
+if(everyone&&busy)continue;
+list.push({d,t,end,a,delta,busy,place:a?(kind===4?'Sitzungszimmer':'Platz 2'):venue,rank:busy*10000+a*250+Math.abs(delta)*3+Math.abs(d)*20+(d<0?1:0)})}}
+return list.sort((x,y)=>x.rank-y.rank).filter((x,i,l)=>i===l.findIndex(y=>x.d===y.d))}
+function render(){
+const n=+$('days').value,a=$('alt').checked,e=$('all').checked;
+$('windowText').textContent='Start '+fmt(start-radius)+'–'+fmt(start+radius)+' · Dauer '+duration+' Min. · '+day(-2)+' bis '+day(n);
+document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===radius));
+choices=find(radius,n,a,e);
+$('results').innerHTML=choices.map((x,i)=>'<button class=pick data-i="'+i+'"><span class=line><b>'+day(x.d)+' · '+fmt(x.t)+'</b>'+(i===0?'<span class=good>Empfohlen</span>':'')+'</span><span class=sub>'+x.place+' · '+(x.delta?Math.abs(x.delta)+' Min. '+(x.delta>0?'später':'früher'):'Gleiche Uhrzeit')+' · '+(x.busy?x.busy+' verhindert':'Keine Überschneidung')+'</span></button>').join('')||'Keine gemeinsame Zeit gefunden.';
+let earlier=choices.find(x=>x.d===2&&x.delta===60&& !x.a);
+let more=find(radius,7,a,e).find(x=>x.d>n&&!x.delta&&!x.busy);
+$('hint').innerHTML=(earlier?'<b>Freitag · 19:30 statt 19:00</b><br>30 Minuten später entfallen zwei Terminkonflikte in SCE.<br><br>':'')+(more?'Mehr Auswahl zur selben Uhrzeit? Auch am '+day(more.d)+' um '+fmt(more.t)+' passt es in SCE. <button id=expand>7 Tage prüfen</button>':'Die bisherige Anlage ist am Mittwoch gesperrt. '+(kind===2?'Nur dieses Training wird geprüft.':'Die ursprüngliche Buchung bleibt erhalten.'));
+if($('expand'))$('expand').onclick=()=>{$('days').value=7;render()};
+show(0)}
+function show(i){selected=choices[i];let x=selected;document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));if(!x){$('detail').textContent='Suchzeitraum erweitern';return}
+const total=[18,18,16,24,8][kind],row=(name,value)=>'<div class="line check"><span>'+name+'</span><b class=ok>'+value+'</b></div>';
+$('detail').innerHTML='<div class=line><h2>'+day(x.d)+'</h2><span class=tag>'+x.place+'</span></div><div class=time>'+fmt(x.t)+' – '+fmt(x.end)+'</div><p class=sub>'+(x.d>0?(x.d===1?'1 Tag danach':x.d+' Tage danach'):(x.d===-1?'1 Tag vorher':-x.d+' Tage vorher'))+' · '+(x.delta?'Start '+fmt(x.t)+' statt '+fmt(start):'Uhrzeit bleibt gleich')+'</p>'+
+row(kind===4?'Sitzungsleitung':kind===3?'Turnierleitung':'Trainer & Staff','Keine Kollision')+row('Eingeladene in SCE',(total-x.busy)+' von '+total+' ohne Konflikt')+row(x.place+' inkl. Aufbau',fmt(x.t-30)+' – '+fmt(x.end+15))+(kind===4?'':row(kind===2?'Garderobe 1':kind===3?'Garderoben 1–4':'Garderoben 1 & 2',fmt(x.t-45)+' – '+fmt(x.end+30)))+
+'<div class=note>'+(x.busy?'<b>'+x.busy+' optionale Personen verhindert.</b> ':'')+['<b>SFV-Spiel</b> · Gegner und Schiedsrichter noch offen. Erst die offizielle Bestätigung ändert den Spielplan.','Termin mit FC Therwil und Schiedsrichter abstimmen.','Nur diese Einheit. Alle weiteren Trainings bleiben unverändert.','Gastteams noch offen. Der Ablauf bleibt zusammen.','Alle Teilnehmenden erneut um Rückmeldung bitten.'][kind]+'</div><button class=primary id=check>'+(kind===0?'Vorschlag prüfen':'Änderung prüfen')+'　→</button>';
+$('check').onclick=()=>{$('heading').textContent=kind===0?'Terminvorschlag · Vorschau':'Änderung · Vorschau';$('summary').innerHTML='<p>'+$('title').textContent+'</p><p class=sub>'+$('original').textContent+'</p><b>Neu · '+day(x.d)+' · '+fmt(x.t)+'–'+fmt(x.end)+' · '+x.place+'</b><p>'+(kind===0?'Freigabe ausstehend. Der bestehende Spieltermin bleibt gültig.':'Vor dem Speichern alle Belegungen erneut prüfen und neue Zusagen einholen.')+'</p><small>Simulation · Kein Versand und keine Änderung.</small><p></p>';$('review').showModal()}}
+$('results').onclick=e=>{let b=e.target.closest('button');if(b){show(+b.dataset.i);if(innerWidth<=820){$('detail').scrollIntoView();$('detail').focus({preventScroll:true})}}};
+$('range').onclick=e=>{if(e.target.dataset.m!==undefined){radius=+e.target.dataset.m;render()}};
+for(let id of ['all','alt','days'])$(id).onchange=render;$('kind').onchange=init;init()
+</script></html>
