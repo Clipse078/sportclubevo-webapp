@@ -1,4 +1,4 @@
-.box{background:white;border:1px solid #e4ddd3;border-radius:20px;overflow:hidden;font-size:14px;min-width:0;color:#19304a;margin:0 auto 24px;max-width:1080px;overflow-wrap:anywhere}
+.box{background:white;border:1px solid #e4ddd3;border-radius:20px;overflow:hidden;font-size:14px;min-width:0;color:#19304a;margin:0 auto 12px;max-width:1080px;overflow-wrap:anywhere}
 .box>header,.bar,.person{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .box>header,.bar{justify-content:space-between}
 .box>header{background:linear-gradient(115deg,#fbf6ef,white);padding:22px;border-bottom:1px solid #e4ddd3}
@@ -11,7 +11,7 @@
 .box ol{display:flex;gap:8px;font-weight:600;list-style:none;padding:0;font-size:13px;color:#566479}
 .box li{flex:1;border-bottom:3px solid #eee8df;padding:6px 0}
 .box [aria-current]{color:#944413;border-color:#a34a19}
-.box .drop{display:flex;width:calc(100% - 44px);align-items:center;justify-content:center;flex-direction:column;background:#fcf9f5;border:1px dashed #b48b69;border-radius:16px;min-height:172px;padding:16px;font-weight:400;color:#536276}
+.box .drop{display:flex;width:calc(100% - 44px);align-items:center;justify-content:center;flex-direction:column;background:#fcf9f5;border:1px dashed #b48b69;border-radius:16px;min-height:158px;padding:16px;font-weight:400;color:#536276}
 .drop strong{font-size:1rem;color:#19304a}
 .drop svg{color:#9a491a}
 .box .drop:is(:hover,[data-over=true]){background:#f2e5d6}

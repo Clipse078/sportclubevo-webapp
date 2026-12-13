@@ -38,7 +38,7 @@ Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app
 
 ## Chalk placement
 
-Place the illustration as a sibling between panels, outside any card with overflow clipping. Its own space moves with the page. A single inline instance suppresses the shared background on that page. The 38% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
+Place the illustration as a sibling between panels, outside any card with overflow clipping. Centre it horizontally and size it to the available width, with a height-responsive cap of 512–736 CSS pixels. Allow at least 12px between the panel and the padded SVG frame. Its own space moves with the page. A single inline instance suppresses the shared background on that page. The 38% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
 
 ```tsx
 <div className="sce-chalk-play" aria-hidden="true" />

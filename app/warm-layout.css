@@ -60,7 +60,7 @@
 
   /* A full, standalone play between sections or after a short workflow. */
   .sce-warm-layout .sce-chalk-play {
-    width: min(94%, 32rem);
+    width: min(100%, clamp(32rem, 76svh, 46rem));
     aspect-ratio: 728 / 300;
     margin-inline: auto;
     flex: none;
@@ -71,8 +71,8 @@
     .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::after {
     content: "";
     flex: 1 0 0px;
-    width: min(84%, 38rem);
-    max-height: 15rem;
+    width: min(96%, 46rem);
+    max-height: 19rem;
     margin-inline: auto;
     opacity: .28;
   }
