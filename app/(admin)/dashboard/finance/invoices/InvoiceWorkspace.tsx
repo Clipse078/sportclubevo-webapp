@@ -1,4 +1,5 @@
 "use client";
+import { ageingBand, ageingBands } from "./ageing";
 import { Receivables } from "./Receivables";
 import { ProductCatalogue } from "./ProductCatalogue";
 import type { Product } from "@/lib/finance/invoicing/pricing";
@@ -169,7 +170,7 @@ export function InvoiceWorkspace({
         );
   const visible = rows.filter(
     (r) =>
-      (!filter ||
+      (!filter || ageingBand(r,day) === filter ||
         (filter === "Offen"
           ? r.status === "OPEN"
           : filter === "Überfällig"
@@ -979,6 +980,7 @@ export function InvoiceWorkspace({
                     "Erstellt",
                     "Versendet",
                     "Überfällig",
+                    ...ageingBands,
                     "Bezahlt",
                     "Storniert",
                     "Versand prüfen",

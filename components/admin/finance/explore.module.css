@@ -185,3 +185,4 @@
 }
 .ranking button > i[data-delta="true"] {position:relative}
 .ranking button > i[data-delta="true"]::after {content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.switcher{max-width:100%;flex-wrap:wrap}.ranking button>span{min-width:0;overflow-wrap:anywhere}.explorer button,.report button{min-height:40px}@media(max-width:480px){.switcher button,.report button{min-height:44px}.ranking button{grid-template-columns:minmax(0,1fr) auto}}

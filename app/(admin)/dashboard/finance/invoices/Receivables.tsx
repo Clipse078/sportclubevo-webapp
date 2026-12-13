@@ -1,4 +1,5 @@
 "use client";
+import { ageingBand, ageingBands } from "./ageing";
 import { useState } from "react";
 import { BankLinks } from "./BankLinks";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -45,11 +46,17 @@ export function Receivables({
     bankOnly || params?.has("externalReference") ? "Bankabgleich" : "",
   );
   const [review, set] = useState<{ file: File; data: Result } | null>(null);
+  const [issuesOnly, filterIssues] = useState(false);
   const [busy, wait] = useState(false);
   const [message, tell] = useState("");
   const [query, search] = useState("");
   const open = rows.filter((r) => r.status === "OPEN");
   const late = open.filter((r) => r.dueOn < day);
+  const ageing = ageingBands.map(label => {
+    const invoices = late.filter(row=>ageingBand(row,day)===label);
+    return {label, count:invoices.length, amount:invoices.reduce((n,row)=>n+row.amountMinor,0)};
+  });
+  const overdueTotal = ageing.reduce((n,x)=>n+x.amount,0);
   const paid = rows.filter((r) => r.status === "PAID");
   const cards = [
     ["Offen", open, Wallet],
@@ -80,8 +87,11 @@ export function Receivables({
   async function upload(file: File, token = "preview") {
     wait(true);
     set(null);
+    filterIssues(false);
     tell("");
     try {
+      if (!file.name.toLowerCase().endsWith(".xml") || !file.size)
+        throw Error("Bitte eine XML-Datei mit Buchungen auswählen. PDF, CSV und ZIP werden nicht unterstützt.");
       if (file.size > 4194304)
         throw Error("Bitte eine XML-Datei bis 4 MB wählen.");
       const response = await fetch("/dashboard/finance/invoices/reconcile", {
@@ -96,7 +106,7 @@ export function Receivables({
       const data = await response.json();
       if (!response.ok) throw Error(data.error);
       if (data.applied) {
-        tell(data.applied + " Zahlungen verbucht. Siehe Zahlungshistorie.");
+        tell(data.applied + " Zahlungen verbucht. Verlauf unter Rechnungen → Zahlungshistorie.");
         select?.("");
         router.refresh();
       } else set({ file, data });
@@ -130,6 +140,16 @@ export function Receivables({
           </button>
         ))}
       </div>
+      {late.length>0 && <div className={s.age}>
+        <h2>Überfällige Beträge</h2>
+        <div>{ageing.map(({label,count,amount})=>
+          <button type="button" key={label} disabled={!count}
+            aria-pressed={filter===label} onClick={()=>select?.(filter===label ? "" : label)}>
+            <span>{label} · {count}</span>
+            <strong>{money(amount)}</strong>
+            <i aria-hidden><i style={{width:100*amount/Math.max(1,overdueTotal)+"%"}}/></i>
+          </button>)}</div>
+      </div>}
       <div className={s.bar}>
         <p>
           {late.length
@@ -188,18 +208,31 @@ export function Receivables({
       </>}
       {panel === "Bankabgleich" && (
         <div className={s.card}>
-          <h2>Bankabgleich</h2>
+          <h2>Automatischer Bankabgleich</h2>
           <BankLinks key={tenantId} tenantId={tenantId} />
-          <h2>Kontoauszug importieren</h2>
-          <p>
-            camt.053 oder camt.054 · XML bis 4 MB. Nur vollständige
-            CHF-Zahlungen mit passendem Konto und eindeutiger Referenz werden
-            zur Buchung vorgeschlagen.
-          </p>
+          <h2>Zahlungen per Datei abgleichen</h2>
+          <ol className={s.steps}>
+            <li><strong>Auszug herunterladen</strong><p>Vereinskonto und Zeitraum im E-Banking auswählen. XML mit Buchungsdetails herunterladen.</p></li>
+            <li><strong>Vorschau prüfen</strong><p>SCE vergleicht Konto, Referenz und Betrag mit offenen Rechnungen.</p></li>
+            <li><strong>Treffer bestätigen</strong><p>Erst nach Ihrer Bestätigung markiert SCE passende Rechnungen als bezahlt.</p></li>
+          </ol>
+          <details className={s.guide}>
+            <summary>Wo finde ich die Datei bei Raiffeisen?</summary>
+            <p>Im E-Banking «Zahlungen» → «Datentransfer» → «Download Kontodaten» öffnen. Vereinskonto und Zeitraum wählen, «XML (ISO)» mit Buchungsdetails auswählen und herunterladen.</p>
+            <a href="https://www.raiffeisen.ch/rch/de/hilfe-und-kontakt/e-banking/camt-dateien-herunterladen.html" target="_blank" rel="noopener noreferrer">Anleitung von Raiffeisen öffnen ↗</a>
+          </details>
           <label className={s.drop}>
-            <Upload size={18} /> Kontoauszug wählen
+            <Upload size={18} /> XML wählen oder hier ablegen
             <input
               type="file"
+              aria-label="Kontoauszug wählen"
+              onDrop={(event)=>{
+                event.preventDefault();
+                if (busy) return;
+                const files=event.dataTransfer.files;
+                if (files.length!==1) { set(null); tell("Bitte genau eine XML-Datei auswählen."); return; }
+                void upload(files[0]);
+              }}
               accept=".xml"
               disabled={busy}
               onChange={(e) => {
@@ -209,6 +242,7 @@ export function Receivables({
               }}
             />
           </label>
+          <small>camt.053 oder camt.054 · XML bis 4 MB · Nur vollständige CHF-Zahlungen. Der Dateiimport aktiviert keinen automatischen Abruf.</small>
           <div role="status">{busy ? "Bitte warten …" : message}</div>
           {review && (
             <>
@@ -219,8 +253,13 @@ export function Receivables({
                 {review.file.name} · {review.data.lines.length - ready.length}{" "}
                 nicht zugeordnet
               </p>
+              {review.data.lines.length>ready.length && (
+                <button type="button" aria-pressed={issuesOnly} onClick={()=>filterIssues(!issuesOnly)}>
+                  {issuesOnly ? "Alle Buchungen anzeigen" : "Nur Abweichungen anzeigen"}
+                </button>
+              )}
               <div className={s.scroll}>
-                {review.data.lines.map((l, i) => (
+                {review.data.lines.map((l, i) => issuesOnly && !l.reason ? null : (
                   <div key={i} className={s.receipt}>
                     <div>
                       <strong>{l.number || "Position " + (i + 1)}</strong>
@@ -237,7 +276,8 @@ export function Receivables({
                   </div>
                 ))}
               </div>
-              {ready.length > 0 && (
+              <button type="button" disabled={busy} onClick={()=>{set(null);tell("");}}>Vorschau verwerfen</button>
+              {ready.length > 0 && !issuesOnly && (
                 <button
                   className={s.primary}
                   onClick={() => upload(review.file, review.data.token)}

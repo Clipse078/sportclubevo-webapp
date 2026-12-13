@@ -601,3 +601,30 @@
 }
 
 .bankLink .receipt>strong{white-space:nowrap;flex-shrink:0}.bankLink .receipt{align-items:baseline}.bankLinks [role=status]:empty{display:none}@media(max-width:460px){.bankLink .receipt:has(>strong){display:grid;grid-template-columns:1fr}.bankLink .receipt>strong{font-size:19px;white-space:normal;overflow-wrap:normal}}
+.age{margin:16px 0;padding:16px;border:1px solid var(--edge);border-radius:18px;background:var(--surface)}
+.age>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.root .age button{display:grid;text-align:left;justify-content:stretch;gap:5px;padding:12px;min-width:0;font-variant-numeric:tabular-nums}
+.age span{font-weight:500;color:var(--text-2)}
+.age strong{font-size:16px}
+.age i{display:block;height:5px;background:var(--surface-2);border-radius:5px}
+.age i i{background:linear-gradient(90deg,#994214,#d68148)}
+.age button:nth-child(n+3) i i{background:#a53e30}
+.root .age button:disabled{opacity:1;color:var(--muted);background:var(--surface-2)}
+.root :is(button,select,a,input):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.root .drop{min-height:84px;background:linear-gradient(120deg,var(--surface-2),var(--surface));text-align:center}
+.root .drop:hover{border-style:solid}
+.root .scroll{overscroll-behavior:contain}
+.root .receipt>*{min-width:0}
+.root .bankLinks select{max-width:100%}
+@media(max-width:760px){.age>div{grid-template-columns:repeat(2,minmax(0,1fr))}.age{padding:12px}.root .age button{padding:9px}.age strong{font-size:14px}.root .actions button{min-height:44px}.root .bar>div{min-width:0}}
+
+.issuerDetails summary{font-weight:600;cursor:pointer;padding:12px 0}.issuerDetails strong{font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:step;list-style:none;padding:0;margin:0}
+.steps li{position:relative;padding-left:38px}
+.steps li:before{counter-increment:step;content:counter(step);position:absolute;top:0;left:0;width:28px;height:28px;display:grid;place-items:center;background:#f5e7d7;color:#84360f;border-radius:50%;font-weight:700}
+.steps strong{display:block;margin-bottom:4px}
+.guide{border-radius:14px;background:var(--surface-2);padding:14px 16px;min-width:0}
+.guide summary{cursor:pointer;font-weight:600}
+.guide p,.guide .actions{margin-top:10px}
+.guide a{display:inline-block;color:var(--brand);text-decoration:underline;margin-top:8px}
+@media(max-width:760px){.steps{grid-template-columns:1fr;gap:14px}.guide{padding:12px}.guide .actions button{width:100%}}

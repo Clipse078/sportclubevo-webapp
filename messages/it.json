@@ -435,6 +435,8 @@
   },
   "Finance": {
     "financeHub": {
+      "paymentMonths": "Pagamenti previsti per mese",
+      "undated": "Senza data",
       "invoices": "Fatture",
       "banking": "Banca",
       "planning": "Pianificazione",

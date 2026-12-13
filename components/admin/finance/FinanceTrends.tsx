@@ -26,11 +26,11 @@ const months = (locale: string, key: string, short = false) =>
 export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const t = useTranslations("Finance.overview.charts");
   const [choice, pick] = useState("");
-  const [income, change] = useState(true);
+  const [income, change] = useState(data.rows.some(r=>r.income));
   const money = (n: number) =>
     formatFinanceManagementMoneyMinor(n, currency, locale);
   const { series, rows } = data;
-  const selected = series.find((x) => x.key === choice) ?? series.at(-1);
+  const selected = series.find((x) => x.key === choice) ?? [...series].reverse().find(x=>x.current) ?? series.at(-1);
   const amounts = series.flatMap(({ current }) =>
     current ? [current.incomeMinor, current.expenseMinor] : [],
   );
@@ -47,7 +47,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
     items,
     actual: items.reduce((n, x) => n + x.actual, 0),
     budget:
-      items[0].budget === null
+      items.some(x=>x.budget === null)
         ? null
         : items.reduce((n, x) => n + (x.budget ?? 0), 0),
   })).sort((a, b) => b.actual - a.actual);
@@ -77,7 +77,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
               <ChartColumnIncreasing size={18} aria-hidden />
               {t("trend")}
             </h2>
-            <small>{year}</small>
+            <small>{year} · {currency}</small>
           </header>
           <div className={s.key}>
             <span>{t("income")}</span>
@@ -106,7 +106,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
             >
               <div
                 className={s.columns}
-                style={{ minWidth: series.length * 27 }}
+                style={{ minWidth: series.length * 36 }}
               >
                 {series.map(({ key, current }) => (
                   <button
@@ -164,6 +164,10 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
                 <div key={key}>
                   <small>{[t("income"), t("expenses"), t("net")][i]}</small>
                   <b>{selected.current ? money(selected.current[key]) : "–"}</b>
+                  {selected.current && selected.previous && (
+                    <small>Δ {selected.current[key] > selected.previous[key] ? "+" : ""}
+                      {money(selected.current[key]-selected.previous[key])}</small>
+                  )}
                   {selected.previous && (
                     <small>
                       {t("prior")} {money(selected.previous[key])}
@@ -197,7 +201,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
           </div>
           <div className={s.total}>
             <small>{t("actual")}</small>
-            <strong>{money(total)}</strong>
+            <strong>{categories.length ? money(total) : "—"}</strong>
           </div>
           {share && !hasPlan && (
             <div className={s.strip} aria-hidden>

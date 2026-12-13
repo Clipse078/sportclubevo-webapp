@@ -912,6 +912,8 @@
 
   "Finance": {
     "financeHub": {
+      "paymentMonths": "Erwartete Zahlungen nach Monat",
+      "undated": "Ohne Datum",
       "invoices": "Rechnungen",
       "banking": "Banking",
       "planning": "Finanzplanung",

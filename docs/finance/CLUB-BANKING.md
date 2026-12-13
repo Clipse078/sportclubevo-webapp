@@ -34,3 +34,9 @@ Disabled by default. No shared migration, real consent, bank request or deployme
 5. Monitor QA performance and payload sizes. The current implementation is a candidate integration and has not passed external technical validation. Never add credentials or real statements to this repository.
 
 See [the pilot brief and acceptance matrix](BLINK-PILOT.md) for the initial access request and proposed UBS/BKB checks.
+
+## Tenant setup · 13 December 2026
+
+The invoice issuer account only supplies payment instructions. Automatic statement access requires separate account-information consent. A finance administrator reviews the named bank, email disclosure, matching behaviour and read-only scope before leaving SCE. Only approve the intended club account with the bank. Never ask for credentials or codes in SCE. After return verify permission and first sync. If revocation fails, retry and verify at the bank.
+
+When direct access is unavailable, use [Raiffeisen's download instructions](https://www.raiffeisen.ch/rch/de/hilfe-und-kontakt/e-banking/camt-dateien-herunterladen.html) for XML with details. Preview and check exceptions before confirming matches. Import neither connects the bank nor initiates payments. [EBICS](https://www.raiffeisen.ch/rch/de/unternehmen/zahlungsverkehr/standards-und-schnittstellen/ebics.html) needs a bank agreement and separate integration. Do not advertise automatic Raiffeisen connectivity without confirmation. Test consent, cancellation, duplicate credits and revocation with synthetic data before enabling a live provider.

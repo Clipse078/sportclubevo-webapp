@@ -39,3 +39,19 @@ Put the existing tree first. Show “5 aktive Einnahmenkonten in 3 Gruppen” fo
 The main tabs group existing routes by task. Invoices and Banking require finance administration. Planning links to the comparison for reporting users with an editor available, otherwise to the first permitted planning workspace. The comparison uses the current finance year's annual management P&L model and its permissions. Signed differences mean forecast minus approved budget. Higher expenses reduce results. Missing amounts remain distinct from zero. Account links open the report investigation. Settings retains access to the existing structure editor with search and scoped filters. Expenses currently covers commitments and approvals only.
 
 Local sample component review at 1180 and 390 CSS pixels: no page overflow, collapsing leaves two sections. The preview uses a sample year, standalone shell and inert account links. Tests verify report link targets separately. No live banking, tenant data, authenticated browser walkthrough or owner acceptance. Next: verify real-role navigation, year selection and completeness before rating all seven pages.
+
+## Seven-tab review · 13 December 2026
+
+Local component assessments out of ten, based on information hierarchy, visual legibility, actionable controls and mobile layout. These subjective estimates exclude live sign-off and are not full-page acceptance.
+
+| Area | Desktop | Mobile | Change and remaining check |
+|---|---:|---:|---|
+| Übersicht | 9.3 | 9.1 | Prior-year differences, latest available month and no-data handling. Verify sparse years and wide amounts in the full shell. |
+| Rechnungen | 9.4 | 9.2 | Four ageing bands filter outstanding invoices. Verify a large club run and recipient selection in authenticated Preview. |
+| Banking | 9.1 | 9.0 | Guided import, exceptions and consent review. Live provider and revocation validation outstanding. |
+| Finanzplanung | 9.5 | 9.4 | Tenant year selection and compact mobile totals. Verify editor transitions and focus in the authenticated app. |
+| Ausgaben | 9.2 | 9.1 | Selected-year active commitments by expected month with undated amounts and separate currencies. Verify approval roles and real data. |
+| Berichte | 9.3 | 9.1 | Include unassigned accounts, reset comparisons on measure change. Check report totals against exports. |
+| Einstellungen | 9.2 | 9.0 | Account inspection and suggested next financial year from latest closing date. Verify saving in isolated UAT. |
+
+Local evidence: 255 tests in 34 files passed, 19 edited TypeScript files checked, no diagnostics. Chrome component fixtures at 320, 390, 768 and 1180 CSS pixels had no document overflow. Exercised month selection, category toggle, invoice age/history, file error, year link, folding, approval and active filters, report investigation and settings edit/cancel. Standalone preview uses simulated routing, bank calls and data. No live permission, email, shared data change, deployment or full build. Next step is authenticated role-based validation with an isolated test tenant.

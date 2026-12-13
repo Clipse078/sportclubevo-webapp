@@ -449,6 +449,8 @@
   },
   "Finance": {
     "financeHub": {
+      "paymentMonths": "Expected payments by month",
+      "undated": "Undated",
       "invoices": "Invoices",
       "banking": "Banking",
       "planning": "Planning",

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import s from "./planning.module.css";
 import {useEffect} from "react";
@@ -47,6 +47,8 @@ export function FinanceWorkspaceTabs({
   ariaLabel,
 }: FinanceWorkspaceTabsProps) {
   const path = usePathname();
+  const year = useSearchParams()?.get("yearId");
+  const period = year ? "?yearId=" + encodeURIComponent(year) : "";
   const t = useTranslations("Finance.financeHub");
   useEffect(()=>{
     const tab=document.querySelector<HTMLElement>('[data-testid="finance-workspace-tabs"] [role="tab"][aria-selected="true"]')
@@ -67,6 +69,11 @@ export function FinanceWorkspaceTabs({
     labels: { ...labels, invoices:t("invoices"), banking:t("banking"),
       planning:t("planning"), commitments:t("expenses"), settings:t("settings") },
   });
+  if (period) {
+    for (const key of ["planning","commitments","reporting"] as const) {
+      if (config.tabs.some(tab=>tab.key===key)) config.tabRoutes[key]+=period;
+    }
+  }
   const section = config.resolveActiveTabFromPathname(path, config.tabs.map(x=>x.key));
   const secondary = section === "planning"
     ? [...(showReporting ? [["planning", t("comparison")]] : []), ...config.editors]
@@ -85,7 +92,7 @@ export function FinanceWorkspaceTabs({
       {secondary.length > 1 && (
         <nav className={s.subnav} aria-label={t(section === "planning" ? "planning" : "settings")}>
           {secondary.map(([key,label]) => (
-            <Link key={key} href={"/dashboard/finance/"+key}
+            <Link key={key} href={"/dashboard/finance/"+key+(section==="planning" ? period : "")}
               aria-current={path.split("/")[3] === key ? "page" : undefined}>{label}</Link>
           ))}
         </nav>

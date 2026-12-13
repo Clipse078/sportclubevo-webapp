@@ -1,3 +1,4 @@
+import {commitmentPeriods, type CommitmentPeriod} from "../commitment/commitment-periods";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import {
@@ -65,6 +66,7 @@ export type FinanceCommitmentWorkspaceSnapshot = {
     activeCount: number;
     activeAmountMinor: number | null;
     activeAmountCurrency: string | null;
+    periods?: CommitmentPeriod[];
   };
   years: { id: string; name: string; startDateIso: string; endDateIso: string }[];
   selectedYearId: string | null;
@@ -307,7 +309,7 @@ export async function loadFinanceCommitmentWorkspaceSnapshot(
       },
     }),
     db.financeCommitment.groupBy({
-      by: ["currency"],
+      by: ["currency", "expectedPaymentDate"],
       where: {
         tenantId: ctx.tenantId,
         lifecycleStatus: "ACTIVE",
@@ -321,8 +323,9 @@ export async function loadFinanceCommitmentWorkspaceSnapshot(
   const activeCount=activeAgg.reduce((total,group)=>total+group._count._all,0);
   let activeAmountMinor: number | null = null;
   let activeAmountCurrency: string | null = null;
-  if (activeAgg.length === 1) {
-    activeAmountMinor = activeAgg[0]?._sum.amountMinor ?? 0;
+  const periods = commitmentPeriods(activeAgg);
+  if (activeAgg.length && new Set(activeAgg.map(row=>row.currency)).size === 1) {
+    activeAmountMinor = periods.reduce((n,p)=>n+p.amountMinor,0);
     activeAmountCurrency = activeAgg[0]?.currency ?? null;
   }
 
@@ -342,6 +345,7 @@ export async function loadFinanceCommitmentWorkspaceSnapshot(
       activeCount,
       activeAmountMinor,
       activeAmountCurrency,
+      periods,
     },
     years,
     selectedYearId,

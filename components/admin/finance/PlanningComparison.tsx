@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChevronRight, ArrowUpRight, CalendarDays } from "lucide-react";
@@ -11,15 +12,35 @@ import s from "./planning.module.css";
 type Measures = Pick<Model["managementResult"], "approvedBudget" | "actual" | "currentForecast">;
 const columns = ["approvedBudget", "actual", "currentForecast"] as const;
 
-export function PlanningComparison({ model, locale }: { model: Model; locale: string }) {
+const narrow = "(max-width: 800px)";
+function subscribeWidth(update:()=>void) {
+  const query = window.matchMedia?.(narrow);
+  query?.addEventListener("change",update);
+  return ()=>query?.removeEventListener("change",update);
+}
+
+function YearPicker({years, current}: {years: {id:string;name:string}[]; current:string}) {
+  const router=useRouter();
+  const t=useTranslations("Finance.financeHub");
+  return <select aria-label={t("year")} value={current} onChange={e=>router.push("/dashboard/finance/planning?yearId="+encodeURIComponent(e.target.value))}>
+    {!current && <option value="" disabled>{t("year")}</option>}
+    {years.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}
+  </select>;
+}
+
+export function PlanningComparison({ model, locale, years=[] }: { model: Model; locale: string; years?: {id:string;name:string}[] }) {
   const t = useTranslations("Finance");
-  const [folded, fold] = useState<Set<string>>(new Set());
+  const mobile = useSyncExternalStore(subscribeWidth,()=>window.matchMedia?.(narrow).matches ?? false,()=>false);
+  const [selection, fold] = useState<Set<string> | null>(null);
+  const folded = selection ?? new Set(mobile ? ["INCOME","EXPENSE"] : []);
   const currency = model.baseCurrency;
+  const year = years.length>1 || (!model.financeYearId && years.length) ? <YearPicker years={years} current={model.financeYearId}/> : model.financeYearName;
   if (!currency || !model.financeYearId || model.availability === "NO_STRUCTURE")
-    return <p className={s.panel}>{t("financeHub.unavailable")}</p>;
+    return <section className={s.panel}><header className={s.toolbar}>{year}<p>{t("financeHub.unavailable")}</p></header></section>;
   const fmt = getFinanceMoneyPresentationFormatters(currency, locale);
+  const divisor = iso4217MinorUnitsPerMajor(currency);
   const format = (n: number) => (fmt.fractionalMajorNumber ?? fmt.wholeMajorNumber)
-    .format(n / iso4217MinorUnitsPerMajor(currency));
+    .format(n / divisor);
   const headings = [t("nav.budget"), t("nav.actuals"), t("nav.forecast"), t("financeHub.delta")];
   const values = (row: Measures) => {
     const [budget, actual, forecast] = columns.map(k =>
@@ -66,7 +87,7 @@ export function PlanningComparison({ model, locale }: { model: Model; locale: st
   }
   return <section className={s.panel}>
     <header className={s.toolbar}>
-      <div><h2><CalendarDays size={18} aria-hidden/>{model.financeYearName}</h2>
+      <div><h2><CalendarDays size={18} aria-hidden/>{year}</h2>
         <small>{t("financeHub.amounts")} {currency} · {t("financeHub.delta")}</small></div>
       {!!groups.length && <button type="button" onClick={()=>fold(new Set(folded.size ? [] : groups))}>
         {t(folded.size ? "financeHub.expand" : "financeHub.collapse")}</button>}

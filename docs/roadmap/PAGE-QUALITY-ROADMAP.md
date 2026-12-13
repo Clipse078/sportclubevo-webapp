@@ -286,3 +286,5 @@ The six Finance workspaces now share overview navigation and interactive breakdo
 [Finance display review](../finance/FINANCE-DISPLAY-REVIEW.md) recommends prioritising the editable tree in Finanzstruktur. Validate before rating a redesign.
 
 13 December 2026 · [Finance navigation and comparison](../finance/FINANCE-DISPLAY-REVIEW.md#first-implementation--13-december-2026). 36 focused tests passed. Changed-file TypeScript diagnostics clean across 25 files. Full project exceeded 6 GB heap. Standalone planning preview reviewed at 1180 and 390 px. Authenticated QA pending.
+
+13 December 2026 · [Seven-tab review](../finance/FINANCE-DISPLAY-REVIEW.md#seven-tab-review--13-december-2026). Local components and targeted tests passed. Authenticated desktop and phone checks pending. No live bank connection.

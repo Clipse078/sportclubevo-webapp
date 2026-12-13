@@ -256,6 +256,12 @@ export function BankSetup({
               </div>
             </>
           )}
+          {!editing && saved && <details className={s.issuerDetails}>
+            <summary>Kontodaten prüfen</summary>
+            <strong>{displayIban(saved.iban)}</strong>
+            <p>{saved.bank && saved.bank+" · "}{isQrIban(saved.iban) ? "QR-IBAN" : "IBAN"}</p>
+            <p>Für QR-Rechnungen. Der Abruf von Kontoauszügen wird separat unter Banking eingerichtet.</p>
+          </details>}
           <InvoiceHeader
             draft={draft}
             appearance={appearance}

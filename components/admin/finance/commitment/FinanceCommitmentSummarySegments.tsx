@@ -1,8 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Clock3, FileEdit, CircleDot } from "lucide-react";
+import type { CommitmentPeriod } from "@/lib/finance/commitment/commitment-periods";
+import { formatFinanceMoneyMinor } from "@/lib/finance/presentation/finance-money-presentation";
+import style from "../planning.module.css";
 import { cn } from "@/lib/cn";
 import {
   FINANCE_SUMMARY_STRIP_GRID_CLASS,
@@ -12,6 +16,8 @@ import {
 type TranslateFn = (key: string) => string;
 
 export type FinanceCommitmentSummarySegmentsProps = {
+  periods?:CommitmentPeriod[];
+  locale?:string;
   yearId?: string|null;
   pendingCount: number;
   activeCount: number;
@@ -29,7 +35,7 @@ function Segment({
   accent,
   href,
   linkLabel,
-  dataAttr,peak,
+  dataAttr,
 }: {
   icon: ReactNode;
   label: string;
@@ -37,7 +43,7 @@ function Segment({
   accent?: "attention" | "default";
   href?: string;
   linkLabel?: string;
-  peak:number;
+
   dataAttr?: string;
 }) {
   const inner = (
@@ -66,9 +72,7 @@ function Segment({
         </div>
         <div className="text-lg font-semibold tabular-nums leading-none tracking-tight text-[var(--foreground)]">
           {count}
-          <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-[var(--surface-2)]">
-            <span className="block h-full rounded-full" style={{width:100*count/peak+"%",background:dataAttr==="active"?"#187765":dataAttr==="pending"?"var(--sce-primary)":"#697d96"}}/>
-          </span>
+
         </div>
       </div>
     </div>
@@ -89,7 +93,7 @@ function Segment({
         className={className}
         data-finance-commitment-summary-segment={dataAttr}
         data-finance-commitment-approval-inbox-link={dataAttr === "pending" && linkLabel ? true : undefined}
-        aria-label={linkLabel ?? label}
+        aria-label={(linkLabel ?? label) + " · " + count}
         title={linkLabel}
       >
         {inner}
@@ -105,6 +109,8 @@ function Segment({
 }
 
 export function FinanceCommitmentSummarySegments({
+  periods=[],
+  locale="de-CH",
   yearId,
   pendingCount,
   activeCount,
@@ -114,18 +120,20 @@ export function FinanceCommitmentSummarySegments({
   activeAmountFormatted,
   t,
 }: FinanceCommitmentSummarySegmentsProps) {
-  const peak=Math.max(1,pendingCount,activeCount,draftCount)
+  const hub = useTranslations("Finance.financeHub");
+  const month = new Intl.DateTimeFormat(locale,{year:"numeric",month:"short",timeZone:"UTC"});
+  const currencies = Array.from(new Set(periods.map(p=>p.currency)));
   const filters=(lifecycle:string)=>"/dashboard/finance/commitments?"+new URLSearchParams({lifecycle,...(yearId?{yearId}:{}),...(lifecycle==="SUBMITTED"?{approval:"PENDING"}:{})}).toString()
   const pendingHref =
-    canApprove && pendingCount > 0 ? "/dashboard/finance/commitments/approvals" : undefined;
+    canApprove && pendingCount > 0 ? "/dashboard/finance/commitments/approvals" + (yearId ? "?yearId=" + encodeURIComponent(yearId) : "") : undefined;
 
   return (
     <div
-      className={cn(FINANCE_SUMMARY_STRIP_SURFACE_CLASS, "py-0")}
+      className={cn(FINANCE_SUMMARY_STRIP_SURFACE_CLASS, style.expenses)}
       data-finance-commitment-status-summary
     >
       <div className={FINANCE_SUMMARY_STRIP_GRID_CLASS}>
-        <Segment peak={peak}
+        <Segment
           dataAttr="pending"
           icon={<Clock3 className="h-3.5 w-3.5" strokeWidth={2} />}
           label={t("summaryPending")}
@@ -134,19 +142,33 @@ export function FinanceCommitmentSummarySegments({
           href={pendingHref??filters("SUBMITTED")}
           linkLabel={pendingHref ? t("summaryPendingOpenApprovals") : undefined}
         />
-        <Segment peak={peak}
+        <Segment
           href={filters("ACTIVE")} dataAttr="active"
           icon={<CircleDot className="h-3.5 w-3.5" strokeWidth={2} />}
           label={t("summaryActive")}
           count={activeCount}
         />
-        <Segment peak={peak}
+        <Segment
           href={filters("DRAFT")} dataAttr="drafts"
           icon={<FileEdit className="h-3.5 w-3.5" strokeWidth={2} />}
           label={t("summaryDrafts")}
           count={draftCount}
         />
       </div>
+      {currencies.map(currency=>{
+        const items=periods.filter(p=>p.currency===currency);
+        const max=Math.max(1,...items.map(p=>Math.abs(p.amountMinor)));
+        return <details key={currency} className={style.months}>
+          <summary>{hub("paymentMonths")} · {currency}
+            {currencies.length>1 && <b>{formatFinanceMoneyMinor(items.reduce((n,p)=>n+p.amountMinor,0),currency,locale)}</b>}
+          </summary>
+          {items.map(p=><div key={p.month??"missing"}>
+            <span>{p.month ? month.format(new Date(p.month+"-01T00:00:00Z")) : hub("undated")} · {p.count}</span>
+            <i aria-hidden><i style={{width:100*Math.abs(p.amountMinor)/max+"%"}}/></i>
+            <strong>{formatFinanceMoneyMinor(p.amountMinor,currency,locale)}</strong>
+          </div>)}
+        </details>;
+      })}
       {activeAmountLabel && activeAmountFormatted ? (
         <p className="border-t border-[var(--sce-surface-border-subtle)]/80 px-4 py-2 text-xs text-[var(--muted)] sm:px-5">
           <span className="font-semibold tabular-nums text-[var(--foreground)]">

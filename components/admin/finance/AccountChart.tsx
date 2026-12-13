@@ -115,7 +115,7 @@ export function AccountChart({
               : t(income ? "income" : "expense")}
           </small>
           <strong>{fmt(total)}</strong>
-          <small>{t("count", { n: sorted.length })}</small>
+          <small>{t("count", { n: sorted.length })}{useDelta && sorted.length < rows.filter(r=>r.income===income).length ? " / "+rows.filter(r=>r.income===income).length : ""}</small>
           <div className={s.chosen}>
             <b>{item.name}</b>
             {item.context && <small>{item.context}</small>}
@@ -184,6 +184,7 @@ export function ReportChart({
   open: (id: string) => void;
 }) {
   const t = useTranslations("Finance.explore");
+  const hub = useTranslations("Finance.financeHub");
   const keys = (
     ["currentForecast", "approvedBudget", "actual"] as const
   ).filter(
@@ -195,6 +196,7 @@ export function ReportChart({
   const rows: RecordLine[] = [];
   function walk(nodes: SerializedManagementPnlTreeNode[], path: string) {
     for (const n of nodes) {
+      if (n.kind === "unassigned_residual") walk(n.accounts,hub("unassigned"));
       if (n.kind === "reporting_group")
         walk(n.children, [path, n.name].filter(Boolean).join(" / "));
       if (n.kind === "account" && n[key].availability === "AVAILABLE")
@@ -233,6 +235,7 @@ export function ReportChart({
       )}
       <AccountChart
         kind="reports"
+        key={key}
         rows={rows}
         currency={model.baseCurrency}
         locale={locale}

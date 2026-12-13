@@ -1,3 +1,4 @@
+import { listFinanceYears } from "@/lib/finance/services/finance-year-service";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
@@ -11,13 +12,16 @@ import { loadFinanceManagementPnlReadModel } from "@/lib/finance/services/financ
 import { prisma } from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
-export default async function PlanningPage() {
+export default async function PlanningPage({searchParams}:{searchParams:Promise<{yearId?:string}>}) {
   const workspace = await loadFinanceWorkspaceContext();
   if (!workspace.showReportingNav || !(workspace.showBudgetNav || workspace.showActualsNav || workspace.showForecastNav))
     redirect("/dashboard/finance");
   const t = await getTranslations("Finance");
+  const {yearId} = await searchParams;
+  const years = (await listFinanceYears(prisma,workspace.ctx)).map(({id,name})=>({id,name}));
+  if(yearId && !years.some(y=>y.id===yearId)) redirect("/dashboard/finance/planning");
   const model = await loadFinanceManagementPnlReadModel(prisma,workspace.ctx,{
-    financeYearId:null,actualGrain:"ANNUAL_FULL_YEAR",
+    financeYearId:yearId || null,actualGrain:"ANNUAL_FULL_YEAR",
   });
   return <PageShell>
     <SceWorkspaceChrome className={styles.overview}
@@ -25,7 +29,7 @@ export default async function PlanningPage() {
         {label:t("breadcrumbs.finance"),href:"/dashboard/finance"},{label:t("financeHub.planning")}]}
       header={{title:t("financeHub.planning")}}
       contextTabs={<FinanceSectionNav workspace={workspace}/>}>
-      <PlanningComparison model={serializeFinanceManagementPnlReadModel(model)} locale={workspace.formattingLocale}/>
+      <PlanningComparison key={model.financeYearId} years={years} model={serializeFinanceManagementPnlReadModel(model)} locale={workspace.formattingLocale}/>
     </SceWorkspaceChrome>
   </PageShell>;
 }

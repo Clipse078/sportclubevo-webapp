@@ -13,10 +13,9 @@ import {
   isFinanceCapabilityImplemented,
 } from "@/lib/finance/capability-registry";
 import {
-  listFinanceYears,
   listFinanceYearsForSettings,
 } from "@/lib/finance/services/finance-year-service";
-import { formatFinanceYearDateInputValue } from "@/lib/finance/setup/finance-year-date-input";
+import { formatFinanceYearDateInputValue, nextFinanceYearDates } from "@/lib/finance/setup/finance-year-date-input";
 import { prisma } from "@/lib/db/prisma";
 import { loadFinanceCommitmentApprovalPolicyReadModel } from "@/lib/finance/services/finance-commitment-approval-policy-service";
 
@@ -39,9 +38,6 @@ export default async function FinanceSettingsPage() {
         invoiceAppearance(workspace.tenant),
       ])
     : null;
-  const years = workspace.canAdmin
-    ? await listFinanceYears(prisma, workspace.ctx)
-    : [];
   const existingYears = workspace.canAdmin
     ? (await listFinanceYearsForSettings(prisma, workspace.ctx)).map(
         (year) => ({
@@ -57,7 +53,7 @@ export default async function FinanceSettingsPage() {
   const canCompleteSetup =
     workspace.canAdmin &&
     Boolean(config?.baseCurrency) &&
-    years.length > 0 &&
+    existingYears.length > 0 &&
     config?.setupStatus !== "CONFIGURED";
 
   const capabilityRows = FINANCE_SYSTEM_CAPABILITY_KEYS.map((capability) => ({
@@ -67,10 +63,7 @@ export default async function FinanceSettingsPage() {
       isFinanceCapabilityImplemented(capability) && workspace.canAdmin,
   }));
 
-  const newYearDraftDefaults = {
-    startDate: "2026-01-01",
-    endDate: "2026-12-31",
-  };
+  const newYearDraftDefaults = nextFinanceYearDates(existingYears);
 
   const approvalPolicy = workspace.canAdmin
     ? await loadFinanceCommitmentApprovalPolicyReadModel(prisma, workspace.ctx)

@@ -11,6 +11,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
   const [data, set] = useState<Awaited<ReturnType<typeof bankOverview>> | null>(
     null,
   );
+  const [confirming, confirmBank] = useState(false);
   const [bank, choose] = useState("");
   const [busy, wait] = useState(false);
   const [notice, tell] = useState("");
@@ -35,6 +36,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
       )
     )
       return;
+    confirmBank(false);
     wait(true);
     tell("");
     try {
@@ -62,8 +64,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
       {data &&
         (!data.banks.length ? (
           <p>
-            Direkter Bankabruf noch nicht freigeschaltet. Kontoauszüge können
-            unten geprüft werden.
+            Der automatische Abruf ist noch nicht freigeschaltet. Mit einer Datei aus Ihrem E-Banking können Sie Zahlungen schon jetzt prüfen.
           </p>
         ) : (
           <>
@@ -138,7 +139,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
                     disabled={busy}
                     onClick={() => run("stop", l.id)}
                   >
-                    Trennen
+                    {l.state === "STOPPED" ? "Trennung erneut versuchen" : "Trennen"}
                   </button>
                 </div>
               </div>
@@ -147,7 +148,8 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
               <select
                 aria-label="Bank wählen"
                 value={bank}
-                onChange={(e) => choose(e.target.value)}
+                disabled={busy}
+                onChange={(e) => {confirmBank(false); choose(e.target.value);}}
               >
                 <option value="">Bank wählen</option>
                 {data.banks.map((p) => (
@@ -165,19 +167,23 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
               <button
                 type="button"
                 className={s.primary}
-                disabled={!bank || busy}
-                onClick={() => run("connect", bank)}
+                disabled={!bank || busy || confirming}
+                onClick={() => confirmBank(true)}
               >
                 <Landmark size={16} />
-                Bank verbinden
+                Verbindung prüfen
               </button>
             </div>
-            <p>
-              Nur Vereinskonten im E-Banking freigeben. SIX bLink erhält Ihre
-              Anmelde-E-Mail zur Identifikation. Nach der Aktivierung liest SCE
-              Kontoauszüge automatisch und verbucht eindeutige
-              CHF-Vollzahlungen. Keine Zahlungsaufträge.
-            </p>
+            {confirming ? <div className={s.guide}>
+              <h2>{data.banks.find(p=>p.id===bank)?.name} verbinden</h2>
+              <p>SIX bLink erhält Ihre SCE-Anmelde-E-Mail. Melden Sie sich nur bei Ihrer Bank an und geben Sie ausschliesslich das gewünschte Vereinskonto zum Lesen frei.</p>
+              <p>SCE liest Auszüge und markiert eindeutig zugeordnete CHF-Vollzahlungen automatisch als bezahlt. SCE darf keine Überweisungen auslösen.</p>
+              <p>Nach der Rückkehr hier «Freigabe prüfen und Abruf starten» wählen. Den Abruf können Sie hier trennen.</p>
+              <div className={s.actions}>
+                <button type="button" disabled={busy} onClick={()=>confirmBank(false)}>Abbrechen</button>
+                <button type="button" className={s.primary} disabled={busy} onClick={()=>run("connect",bank)}>Weiter zur Bank</button>
+              </div>
+            </div> : <p>Ihre Bank fehlt? Verwenden Sie den Dateiimport. Geben Sie in SCE nie Bankpasswörter oder Sicherheitscodes ein.</p>}
           </>
         ))}
     </section>
