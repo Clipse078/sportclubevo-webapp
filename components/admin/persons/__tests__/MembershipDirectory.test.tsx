@@ -14,6 +14,8 @@ vi.mock("@/lib/server/request-cache", () => ({getTenantClubCrestUrlCached: async
 vi.mock("@/components/ui/page", () => ({PageShell: ({children}: React.PropsWithChildren) => children}));
 vi.mock("@/components/ui/patterns", () => ({ListPagePattern: ({children}: React.PropsWithChildren) => children}));
 
+vi.mock("@/lib/people/member-import-service", () => ({importAccess: async () => false}));
+
 beforeEach(() => vi.clearAllMocks());
 
 it("does not load personal records without people permission", async () => {
@@ -39,4 +41,16 @@ it("scopes memberships and people, bounds pages and preserves search", async () 
   expect(query.select).not.toHaveProperty("notes");
   expect(screen.getByRole("link",{name:/Alex Meier/})).toHaveAttribute("href","/dashboard/persons/p");
   expect(screen.getByText("Zurück")).toHaveAttribute("href","/dashboard/mitglieder?q=Alex+Meier&status=ENDED&page=1");
+});
+
+it("preserves membership type independently of status on the next page", async () => {
+  db.access.mockResolvedValue({kind:"granted"});
+  db.count.mockResolvedValue(65);
+  db.findMany.mockResolvedValue([]);
+  render(await MitgliederPage({searchParams:Promise.resolve({status:"ACTIVE",type:"PASSIVE_MEMBER"})}));
+  expect(db.findMany.mock.calls[0][0].where).toMatchObject({
+    tenantId:"club-a",status:"ACTIVE",membershipType:"PASSIVE_MEMBER"
+  });
+  expect(screen.getByLabelText("Mitgliedschaftsart")).toHaveValue("PASSIVE_MEMBER");
+  expect(screen.getByText("Weiter")).toHaveAttribute("href","/dashboard/mitglieder?status=ACTIVE&type=PASSIVE_MEMBER&page=2");
 });

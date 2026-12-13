@@ -18,7 +18,7 @@ import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-type Params = { import?:string; q?: string; status?: string; page?: string };
+type Params = { import?:string; q?: string; status?: string; type?: string; page?: string };
 const pageSize = 30;
 
 export default async function MitgliederPage({searchParams}: {searchParams: Promise<Params>}) {
@@ -49,8 +49,11 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
 async function directory(tenantId: string, displayName: string, params: Params) {
   const query = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
   const status = params.status === "ACTIVE" || params.status === "INACTIVE" || params.status === "ENDED" ? params.status : undefined;
+  const type = params.type;
+  const membershipType = type === "ACTIVE_MEMBER" || type === "PASSIVE_MEMBER" ||
+    type === "HONORARY_MEMBER" || type === "OTHER" ? type : undefined;
   const where: Prisma.PersonMembershipWhereInput = {
-    tenantId, person: { tenantId }, status,
+    tenantId, person: { tenantId }, status, membershipType,
     AND: query ? query.split(/\s+/).map(part => {
       const term = { contains: part, mode: "insensitive" as const };
       return { OR: [{ memberNumber: term }, { person: { firstName: term } }, { person: { lastName: term } }] };
@@ -68,5 +71,5 @@ async function directory(tenantId: string, displayName: string, params: Params) 
       person: { select: {id:true, firstName:true, lastName:true, imageUrl:true} } },
   });
   return <MembershipDirectory club={buildClubIdentity({id:tenantId,displayName,logoUrl})}
-    entries={entries} count={count} status={status} query={query} pages={pages} page={page} />;
+    entries={entries} count={count} status={status} type={membershipType} query={query} pages={pages} page={page} />;
 }

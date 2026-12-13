@@ -16,28 +16,29 @@ type Entry = {
   person: { id: string; firstName: string; lastName: string; imageUrl: string | null };
 };
 
-export default function MembershipDirectory({ entries, club, query, status, page, pages, count }: {
+export default function MembershipDirectory({ entries, club, query, status, type, page, pages, count }: {
   entries: Entry[];
   club: ClubIdentity;
   query: string;
   status?: PersonMembershipStatus;
+  type?: PersonMembershipType;
   page: number;
   pages: number;
   count: number;
 }) {
   const href = (number: number) => "/dashboard/mitglieder?" + new URLSearchParams({
-    ...(query ? { q: query } : {}), ...(status ? { status } : {}), page: String(number),
+    ...(query ? { q: query } : {}), ...(status ? { status } : {}), ...(type ? { type } : {}), page: String(number),
   });
   return (
-    <section className="min-w-0 space-y-4" aria-label="Mitgliedschaften">
+    <section className="mx-auto w-full min-w-0 max-w-[75rem] space-y-4" aria-label="Mitgliedschaften">
       <div className="flex flex-wrap items-center gap-3">
         <ClubCrest identity={club} density="board" decorative />
         <h2 className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">{club.displayName}</h2>
         <span className="sce-count-badge">{count} {count === 1 ? "Mitgliedschaft" : "Mitgliedschaften"}</span>
       </div>
-      <form key={JSON.stringify([query,status])} action="/dashboard/mitglieder" method="get"
-        className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <label className="sce-page-search col-span-2 min-w-0 sm:col-span-1">
+      <form key={JSON.stringify([query,status,type])} action="/dashboard/mitglieder" method="get"
+        className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+        <label className="sce-page-search min-w-0 sm:col-span-3 lg:col-span-1">
           <Search aria-hidden size={16} />
           <input type="search" name="q" maxLength={100} defaultValue={query} placeholder="Name oder Mitgliedsnummer" aria-label="Name oder Mitgliedsnummer" />
         </label>
@@ -46,9 +47,14 @@ export default function MembershipDirectory({ entries, club, query, status, page
           <option value="">Alle Status</option>
           {Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
         </select>
+        <select name="type" aria-label="Mitgliedschaftsart" defaultValue={type ?? ""}
+          className="min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm">
+          <option value="">Alle Mitgliedsarten</option>
+          {Object.entries(types).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
         <button className="fca-button-primary min-h-11" type="submit">Suchen</button>
       </form>
-      {query || status ? <Link className="sce-link-primary inline-flex min-h-11 items-center text-sm" href="/dashboard/mitglieder">Filter zurücksetzen</Link> : null}
+      {query || status || type ? <Link className="sce-link-primary inline-flex min-h-11 items-center text-sm" href="/dashboard/mitglieder">Filter zurücksetzen</Link> : null}
       {entries.length ? (
         <ul className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
           {entries.map(({id, person, membershipType, memberNumber, status: state}) => {
@@ -69,7 +75,7 @@ export default function MembershipDirectory({ entries, club, query, status, page
           })}
         </ul>
       ) : <p className="sce-gradient-paper rounded-2xl border border-[var(--border)] p-6 text-center text-sm">
-        {query || status ? "Keine passenden Mitgliedschaften gefunden." : "Noch keine Mitgliedschaften erfasst."}
+        {query || status || type ? "Keine passenden Mitgliedschaften gefunden." : "Noch keine Mitgliedschaften erfasst."}
       </p>}
       {pages > 1 && <nav aria-label="Seiten" className="flex items-center justify-between text-sm">
         {page > 1 && <Link className="sce-link-primary py-3" href={href(page-1)}>Zurück</Link>}
