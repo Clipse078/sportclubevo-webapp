@@ -54,6 +54,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
 ): Promise<FinanceOverviewDecisionIntelligenceReadModel> {
   const management = await loadFinanceManagementOverviewReadModel(db, ctx, {
     financeYearId: input.financeYearId,
+    includeTrends: input.includeTrends,
     actualGrain: input.actualGrain,
     actualYtdCutoffDate: input.actualYtdCutoffDate,
   });

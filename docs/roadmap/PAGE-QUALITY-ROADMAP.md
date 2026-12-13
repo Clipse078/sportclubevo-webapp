@@ -264,3 +264,11 @@ Verify each workflow functionally as well as visually. Reproduce failures, imple
 Updated /dashboard/finance separately from the invoice register. The approved budget and forecast share a zero baseline for result, income or expenses. Actual results retain their own reporting cutoff. Compare favourable and unfavourable drivers by absolute change on a shared scale. Show timing coverage as a ring only for a reported ratio. Keep authorised links and the existing event timeline. No new financial calculations or data writes.
 
 Local checks: 212 tests across 22 suites, scoped TypeScript, lint and design checks. Chromium with synthetic data at 320, 390, 768 and 1280 px covered all three measures, an opposite-sign result and hidden budget. Next check authenticated Preview with club data and permissions, including populated event timelines. Live verification and sign-off pending.
+
+### Finance overview charts · 2026-12-13
+
+Select a month to inspect posted income, expenses and result. Compare the equivalent period only if one tenant year matches the prior dates and has entries. Gaps mean no postings. The latest partial month uses the dashboard cutoff. One optional previous-year read supplements existing authorised figures. Expand reporting groups for account shares and spending against the approved annual budget. These are accounting groups, not department allocations.
+
+The forecast breakdown includes only definite future movements contained in a single month. Overallocated schedules suppress this breakdown. A bank balance projection still requires verified opening balances and the separate FIN-09 workflow.
+
+Local checks: 215 passing tests, scoped TypeScript, ESLint, design checks and synthetic browser fixtures at 320, 390, 768 and 1280 px. Verified monthly selection, category expansion, over-budget display and hidden actuals. Next: validate populated schedules and aligned real fiscal periods with read-only Preview data. No deployment or live sign-off.

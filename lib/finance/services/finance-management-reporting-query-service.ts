@@ -1,3 +1,4 @@
+import {buildTrends, comparableYear, priorDate} from "../reporting/overview-trends";
 import type { PrismaClient } from "@prisma/client";
 import { resolveBudgetSelectedYearId } from "@/lib/finance/budget/resolve-budget-selected-year";
 import {
@@ -42,6 +43,7 @@ type Db = Pick<
 
 export type LoadFinanceManagementReportingInput = {
   financeYearId: string | null;
+  includeTrends?: boolean;
   actualGrain?: "ANNUAL_FULL_YEAR" | "YTD";
   actualYtdCutoffDate?: Date | null;
 };
@@ -58,6 +60,8 @@ type ReportingStructureContext = {
   baseCurrency: string;
   groups: Awaited<ReturnType<Db["financialReportingGroup"]["findMany"]>>;
   accounts: Awaited<ReturnType<Db["financialAccount"]["findMany"]>>;
+  year: {id:string;startDate:Date;endDate:Date};
+  previousId?: string;
   hasStructure: boolean;
 };
 
@@ -118,6 +122,8 @@ async function loadReportingStructureContext(
       baseCurrency,
       groups,
       accounts,
+      year,
+      previousId: years.length > 1 ? comparableYear(year, years)?.id : undefined,
       hasStructure,
     },
   };
@@ -210,6 +216,7 @@ async function loadCanonicalMeasures(
     : null;
 
   return {
+    actualEntries,
     sourceVisibility,
     approvedMeasure,
     forecastMeasure,
@@ -292,7 +299,7 @@ export async function loadFinanceManagementOverviewReadModel(
 
   const measures = await loadCanonicalMeasures(db, ctx, context.financeYearId, input);
 
-  return buildFinanceManagementOverviewReadModel({
+  const overview=buildFinanceManagementOverviewReadModel({
     tenantId: ctx.tenantId,
     financeYearId: context.financeYearId,
     financeYearName: context.financeYearName,
@@ -306,6 +313,14 @@ export async function loadFinanceManagementOverviewReadModel(
     forecastMeasure: measures.forecastMeasure,
     sourceVisibility: measures.sourceVisibility,
   });
+  if(input.includeTrends && measures.sourceVisibility.actual && overview.actual.availability==="AVAILABLE"){
+    const previous=context.previousId ? await db.financeActualEntry.findMany({
+      where:{tenantId:ctx.tenantId,financeYearId:context.previousId,effectiveDate:{lte:priorDate(overview.actualCutoffDate??context.year.endDate)}},
+      select:{financialAccountId:true,amountMinor:true,effectiveDate:true}
+    }):[]
+    overview.trends=buildTrends({year:context.year,cutoff:overview.actualCutoffDate,accounts:context.accounts,groups:context.groups,entries:measures.actualEntries,previous,budget:overview.approvedBudget.availability==="AVAILABLE"?measures.approvedMeasure?.valuesByAccountId??null:null})
+  }
+  return overview;
 }
 
 export async function loadFinanceManagementPnlReadModel(

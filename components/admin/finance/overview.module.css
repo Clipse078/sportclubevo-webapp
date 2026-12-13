@@ -64,7 +64,13 @@
 .overview [data-finance-overview-panel] {
   max-width: none;
 }
-.overview [data-finance-overview-panel] > :is(section, div) {
+.overview
+  [data-finance-overview-panel]
+  > :where(
+    section,
+    div[data-finance-reporting-state],
+    div[data-finance-overview-state]
+  ) {
   background: var(--paper);
   border-radius: 20px;
   border: 1px solid var(--line);
@@ -313,23 +319,93 @@
     width: 100%;
   }
 }
-.overview{width:100%;margin:0 auto}
-.overview [role=tab]{display:inline-flex;align-items:center}
-.overview [role=tablist]{min-width:0;max-width:100%;scrollbar-width:thin}
-.overview h1{font-size:clamp(26px,3vw,36px)}
-.overview [data-finance-overview-section=drivers]>div:first-child{align-items:center}
-.overview [data-finance-overview-section=drivers]>div:nth-child(2){column-gap:36px}
-.overview [data-finance-overview-section=financial-conclusion]{row-gap:8px}
-.overview [data-finance-overview-panel] [data-finance-overview-conclusion]{background:var(--surface-2);border-radius:8px;padding:4px 9px;width:fit-content}
-.overview [data-finance-overview-panel] h2 svg{flex-shrink:0}
-.overview [data-finance-overview-section=expected-movement] h2{align-items:baseline}
-.overview [data-finance-overview-panel] [data-finance-attention] a{white-space:normal;height:auto}
-@media(max-width:640px){.overview [data-meeting-workspace-detail-header]>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto}
-.overview [data-meeting-workspace-detail-header]>div:first-child>*{width:auto;min-width:0}
-.overview .invoices svg:last-child{display:none}
-.overview [data-finance-overview-panel] h2{font-size:15px}
-.overview [data-finance-overview-section=financial-conclusion] .figures{margin-top:8px}
-.overview [data-finance-overview-section=drivers]>div:first-child{align-items:start}
-.overview [data-finance-overview-section=drivers] a{width:auto}
-.overview [data-finance-overview-section=expected-movement]>div:first-child{gap:12px}
+.overview {
+  width: 100%;
+  margin: 0 auto;
+}
+.overview [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+}
+.overview [role="tablist"] {
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+.overview h1 {
+  font-size: clamp(26px, 3vw, 36px);
+}
+.overview [data-finance-overview-section="drivers"] > div:first-child {
+  align-items: center;
+}
+.overview [data-finance-overview-section="drivers"] > div:nth-child(2) {
+  column-gap: 36px;
+}
+.overview [data-finance-overview-section="financial-conclusion"] {
+  row-gap: 8px;
+}
+.overview [data-finance-overview-panel] [data-finance-overview-conclusion] {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 4px 9px;
+  width: fit-content;
+}
+.overview [data-finance-overview-panel] h2 svg {
+  flex-shrink: 0;
+}
+.overview [data-finance-overview-section="expected-movement"] h2 {
+  align-items: baseline;
+}
+.overview [data-finance-overview-panel] [data-finance-attention] a {
+  white-space: normal;
+  height: auto;
+}
+@media (max-width: 640px) {
+  .overview [data-meeting-workspace-detail-header] > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .overview [data-meeting-workspace-detail-header] > div:first-child > * {
+    width: auto;
+    min-width: 0;
+  }
+  .overview .invoices svg:last-child {
+    display: none;
+  }
+  .overview [data-finance-overview-panel] h2 {
+    font-size: 15px;
+  }
+  .overview [data-finance-overview-section="financial-conclusion"] .figures {
+    margin-top: 8px;
+  }
+  .overview [data-finance-overview-section="drivers"] > div:first-child {
+    align-items: start;
+  }
+  .overview [data-finance-overview-section="drivers"] a {
+    width: auto;
+  }
+  .overview
+    [data-finance-overview-section="expected-movement"]
+    > div:first-child {
+    gap: 12px;
+  }
+}
+@media (min-width: 850px) {
+  .overview
+    [data-finance-overview-panel]
+    > [data-finance-overview-section="attention"] {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-block: 10px;
+  }
+  .overview [data-finance-overview-section="attention"] ul {
+    flex: 1;
+  }
+  .overview [data-finance-attention] {
+    padding: 4px 0;
+  }
+  .overview [data-finance-attention] p {
+    font-size: 13px;
+  }
 }

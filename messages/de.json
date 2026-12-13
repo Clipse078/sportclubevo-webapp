@@ -1256,6 +1256,21 @@
       "reportingForecastTitle": "Aktuelle Prognose",
       "reportingForecastResultDelta": "Prognose-Ergebnis vs. genehmigtes Budget",
       "openForecast": "Prognose öffnen",
+      "charts": {
+        "trend": "Monatsverlauf",
+        "income": "Einnahmen",
+        "expenses": "Ausgaben",
+        "through": "Bis",
+        "missing": "Keine Buchungen",
+        "prior": "Vorjahr",
+        "net": "Ergebnis",
+        "groups": "Nach Berichtsgruppe",
+        "actual": "Ist gesamt",
+        "usage": "Auslastung · Genehmigtes Jahresbudget",
+        "noPlan": "Kein positives Budget",
+        "planned": "Geplante Bewegungen pro Monat",
+        "limited": "Nur eindeutig einem künftigen Monat zugeordnete Beträge. Offene Zeiträume und nicht terminierte Beträge bleiben ausgenommen."
+      },
       "decision": {
         "compareIncome": "Einnahmen",
         "compareExpense": "Ausgaben",

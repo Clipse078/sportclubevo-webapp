@@ -23,6 +23,7 @@ export default async function FinanceOverviewPage() {
     workspace.ctx,
     {
       financeYearId: null,
+      includeTrends:true,
       forecastingCapabilityEnabled: workspace.enabledCapabilities.has("FORECASTING"),
       reportingCapabilityEnabled: workspace.enabledCapabilities.has("REPORTING"),
       canBudgetManage: workspace.canBudgetManage,

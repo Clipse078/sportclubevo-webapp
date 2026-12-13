@@ -793,6 +793,21 @@
       "reportingForecastTitle": "Current forecast",
       "reportingForecastResultDelta": "Forecast result vs approved budget",
       "openForecast": "Open forecast",
+      "charts": {
+        "trend": "Monthly activity",
+        "income": "Income",
+        "expenses": "Expenses",
+        "through": "Through",
+        "missing": "No entries",
+        "prior": "Prior year",
+        "net": "Result",
+        "groups": "By reporting group",
+        "actual": "Actual total",
+        "usage": "Used · Approved annual budget",
+        "noPlan": "No positive budget",
+        "planned": "Planned movements by month",
+        "limited": "Only amounts assigned to a single future month. Ambiguous periods and unscheduled amounts are excluded."
+      },
       "decision": {
         "compareIncome": "Income",
         "compareExpense": "Expenses",

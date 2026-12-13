@@ -10,6 +10,7 @@ export type FinanceManagementMeasureAvailability =
   | "NOT_VISIBLE";
 
 export type FinanceManagementOverviewReadModel = {
+  trends?: import("./overview-trends").Trends;
   tenantId: string;
   financeYearId: string;
   financeYearName: string;

@@ -1,0 +1,75 @@
+import { it, expect } from "vitest";
+import {
+  buildTrends,
+  comparableYear,
+  priorDate,
+} from "../reporting/overview-trends";
+const date = (s: string) => new Date(s + "T00:00:00Z");
+const year = {
+  id: "y",
+  startDate: date("2025-07-01"),
+  endDate: date("2026-06-30"),
+};
+const entry = (s: string, amountMinor: number, financialAccountId = "a") => ({
+  financialAccountId,
+  effectiveDate: date(s),
+  amountMinor,
+});
+const input = {
+  year,
+  cutoff: date("2025-09-15"),
+  accounts: [
+    {
+      id: "a",
+      reportingGroupId: "g",
+      name: "Fees",
+      canonicalSemantic: "INCOME",
+    },
+    {
+      id: "b",
+      reportingGroupId: "g",
+      name: "Rent",
+      canonicalSemantic: "EXPENSE",
+    },
+  ],
+  groups: [{ id: "g", name: "Club" }],
+  entries: [
+    entry("2025-07-12", 400),
+    entry("2025-09-15", 200, "b"),
+    entry("2025-09-16", 500),
+  ],
+  previous: [entry("2024-07-12", 300), entry("2024-09-16", 200)],
+  budget: null,
+};
+it("matches the same fiscal window, excludes later entries and preserves missing months", () => {
+  const { series, rows } = buildTrends(input);
+  expect(
+    series.map((x) => [x.key, x.current?.resultMinor, x.previous?.resultMinor]),
+  ).toEqual([
+    ["2025-07", 400, 300],
+    ["2025-08", undefined, undefined],
+    ["2025-09", -200, undefined],
+  ]);
+  expect(rows.map((x) => x.budget)).toEqual([null, null]);
+});
+it("uses approved amounts and preserves credits", () => {
+  const result = buildTrends({
+    ...input,
+    budget: new Map([["b", 1200]]),
+    entries: [...input.entries, entry("2025-07-14", -75)],
+  });
+  expect(result.rows.map((x) => [x.actual, x.budget])).toEqual([
+    [325, 0],
+    [200, 1200],
+  ]);
+});
+it("only accepts one aligned prior fiscal year", () => {
+  const prev = {
+    id: "prev",
+    startDate: date("2024-07-01"),
+    endDate: date("2025-06-30"),
+  };
+  expect(comparableYear(year, [year, prev])).toEqual(prev);
+  expect(comparableYear(year, [prev, prev])).toBeNull();
+  expect(priorDate(date("2024-02-29"))).toEqual(date("2023-02-28"));
+});

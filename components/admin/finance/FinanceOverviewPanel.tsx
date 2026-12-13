@@ -1,5 +1,6 @@
 "use client";
 
+import { FinanceTrends, ScheduledBars } from "./FinanceTrends";
 import { ChartNoAxesCombined, CalendarDays, CircleAlert, ChartColumn, CalendarRange } from "lucide-react";
 import styles from "./overview.module.css";
 import Link from "next/link";
@@ -506,6 +507,10 @@ export function FinanceOverviewPanel({
             </section>
           ) : null}
 
+          {management.trends && management.actual.availability === "AVAILABLE" && currency && (
+            <FinanceTrends data={management.trends} currency={currency} locale={formattingLocale} year={management.financeYearName} cutoff={actualCutoffIso}/>
+          )}
+
           {(drivers.favourable.length > 0 || drivers.unfavourable.length > 0) &&
           management.currentForecast.availability === "AVAILABLE" &&
           management.approvedBudget.availability === "AVAILABLE" ? (
@@ -643,6 +648,7 @@ export function FinanceOverviewPanel({
               {expectedMovement.availability === "PARTIAL_OR_FULL_TIMING" &&
               expectedMovement.visualModel ? (
                 <div className="mt-3 min-w-0 overflow-x-hidden" data-finance-overview-event-timeline>
+                  {currency && <ScheduledBars visual={expectedMovement.visualModel} currency={currency} locale={formattingLocale}/>}
                   <FinanceOverviewExpectedEventTimeline
                     visual={expectedMovement.visualModel}
                     baseCurrency={currency}
