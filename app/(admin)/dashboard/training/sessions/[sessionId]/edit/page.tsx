@@ -73,7 +73,7 @@ export default async function TrainingSessionEditPage({ params }: Props) {
   const tPlanning = await getPlanningTranslations("PlanningEditor.operational");
   const { sessionId } = await params;
 
-  let trainingSession;
+  let trainingSession: Awaited<ReturnType<typeof getTrainingSession>>;
   try {
     trainingSession = await getTrainingSession(tenantContext.id, sessionId);
   } catch (err) {
@@ -112,20 +112,30 @@ export default async function TrainingSessionEditPage({ params }: Props) {
 
   const canEditTeamPublication = checkPermission(session, PERMISSIONS.TEAMS_MANAGE);
 
-  const [seriesAllocations, sessionAllocations, facilities, participantRoster, teamSeasonPublication, initialSuggestions] =
+  // Start release checks as soon as the scoped team resolves, independently of the planner.
+  const publication = prisma.teamSeason.findFirst({
+    where: { id: trainingSession.teamSeasonId, team: { tenantId: tenantContext.id } },
+    select: { teamId: true, trainingWebsiteVisible: true, infoboardVisible: true },
+  }).then(async (team) => {
+    const access = team && session.user?.id
+      ? await resolvePlayerReleaseAccess({
+          userId: session.user.id,
+          tenantId: tenantContext.id,
+          tenantKey: tenantContext.key,
+          teamId: team.teamId,
+          teamSeasonId: trainingSession.teamSeasonId,
+        })
+      : null;
+    return { teamSeasonPublication: team, releaseAccess: access };
+  });
+
+  const [seriesAllocations, sessionAllocations, facilities, participantRoster, { teamSeasonPublication, releaseAccess }, initialSuggestions] =
     await Promise.all([
       listAllocationsByTrainingSeries(tenantContext.id, trainingSession.trainingSeriesId),
       listAllocationsByTrainingSession(tenantContext.id, sessionId),
       getFacilitiesForTenant(tenantContext.id),
       getTrainingSessionParticipantRoster(tenantContext.id, sessionId),
-      prisma.teamSeason.findFirst({
-        where: { id: trainingSession.teamSeasonId, team: { tenantId: tenantContext.id } },
-        select: {
-          teamId: true,
-          trainingWebsiteVisible: true,
-          infoboardVisible: true,
-        },
-      }),
+      publication,
       canManage && (!session.user.effectiveUserId || session.user.effectiveUserId===session.user.id)
         ? trainingSource(tenantContext.id,sessionId).then(source=>trainingSuggestions(tenantContext.id,source,2)).catch(()=>null)
         : null,
@@ -158,17 +168,6 @@ export default async function TrainingSessionEditPage({ params }: Props) {
     teamSeasonId: trainingSession.teamSeasonId,
     timezone,
   });
-
-  const releaseAccess =
-    session.user?.id && teamSeasonPublication
-      ? await resolvePlayerReleaseAccess({
-          userId: session.user.id,
-          tenantId: tenantContext.id,
-          tenantKey: tenantContext.key,
-          teamId: teamSeasonPublication.teamId,
-          teamSeasonId: trainingSession.teamSeasonId,
-        })
-      : null;
 
   const trainingReleaseScopeLabel = `Training · ${trainingSession.teamName}`;
   const trainingReleaseContext = teamSeasonPublication

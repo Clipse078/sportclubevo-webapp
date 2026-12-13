@@ -174,3 +174,7 @@ Approved 01 and 05 applied to shared resource identities, planning selectors, se
 ### Narrow training layout · 13 December 2026
 
 [Protected Preview](https://sportclubevo-webapp-stage-5sn1sb2yx-mds-projects-462da62c.vercel.app/dashboard/training/new) 7a3208a42 supersedes c6934aef8. Pitch and facility names wrap. The step strip fits whole tabs to the available panel width. 77 focused tests passed. Signed-in Chromium verified two full steps at 320 px, three at 390 and five at 1440 and 3440 on the resource step. No clipped venue names or page overflow in the synthetic fixture. Verified assignment display, venue and dressing-room icons, cancel and draft selection by touch or keyboard. API writes blocked during browser interactions. Picker opening 84–118 ms. First editor DOMContentLoaded 6474 ms, subsequent samples 589–801 ms. Investigate first request independently. No production change. Physical devices and manual sign-off pending.
+
+### SCE Preview workflow · 13 December 2026
+
+For comparable SCE verification runs, publish one protected Frankfurt Vercel Preview by default. The user authorises reusing the dedicated staff_preview_app connection to sce_staff_preview as per-deployment build and runtime variables without a repeat prompt. Keep secrets out of source and logs. This applies only to isolated synthetic QA. Leave shared STAGE, production, external distribution and project-wide settings unchanged.

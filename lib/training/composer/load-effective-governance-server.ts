@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
@@ -9,7 +9,7 @@ import { SCE_ACTIVITY_DEFAULT_PUBLICATION_AUTHORITY } from "@/lib/sce/activity-g
 export async function loadTrainingEffectiveGovernanceForSession(input: {
   tenantId: string;
 }): Promise<SceActivityEffectiveGovernance | null> {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user?.id) return null;
 
   const personId = await resolvePersonIdForUser(input.tenantId, session.user.id);

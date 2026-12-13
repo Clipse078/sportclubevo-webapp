@@ -32,7 +32,15 @@ describe("SCE-PERF-01 request-scoped RBAC cache", () => {
       join(process.cwd(), "lib/permissions/require-permission.ts"),
       "utf8",
     );
-    expect(requireAny).toContain("getRequestEffectivePermissions");
+    const resolveAny = readFileSync(
+      join(process.cwd(), "lib/permissions/resolve-request-any-permission.ts"),
+      "utf8",
+    );
+    expect(requireAny).toContain("await resolveRequestAnyPermission(");
+    expect(resolveAny).toContain("await getRequestEffectivePermissions(");
+    expect(resolveAny).not.toContain("createEffectivePermissionResolver(prisma)");
+    const release = readFileSync(join(process.cwd(), "lib/match-squad/player-release-auth.ts"), "utf8");
+    expect(release).toContain("getRequestEffectivePermissions(input.userId, input.tenantId)");
     expect(requireOne).toContain("getRequestEffectivePermissions");
     expect(requireAny).not.toContain("createEffectivePermissionResolver(prisma)");
     expect(requireOne).not.toContain("createEffectivePermissionResolver(prisma)");

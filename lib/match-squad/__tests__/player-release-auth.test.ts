@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   teamFindFirst: vi.fn(),
   teamSeasonFindFirst: vi.fn(),
   trainerFindFirst: vi.fn(),
-  hasPermission: vi.fn(),
+  getEffectivePermissions: vi.fn(),
   isSuperAdmin: vi.fn(),
   isClubAdmin: vi.fn(),
   resolvePersonId: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock("@/lib/db/prisma", () => ({
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({
-    hasPermission: mocks.hasPermission,
+    getEffectivePermissions: mocks.getEffectivePermissions,
   }),
 }));
 
@@ -41,7 +41,7 @@ describe("resolvePlayerReleaseAccess", () => {
     mocks.isSuperAdmin.mockResolvedValue(false);
     mocks.isClubAdmin.mockResolvedValue(false);
     mocks.resolvePersonId.mockResolvedValue("person-trainer");
-    mocks.hasPermission.mockResolvedValue(false);
+    mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [] });
     mocks.trainerFindFirst.mockResolvedValue(null);
   });
 
@@ -69,9 +69,7 @@ describe("resolvePlayerReleaseAccess", () => {
   });
 
   it("allows teams.manage override", async () => {
-    mocks.hasPermission.mockImplementation(({ permission }: { permission: string }) =>
-      Promise.resolve(permission === PERMISSIONS.TEAMS_MANAGE),
-    );
+    mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [PERMISSIONS.TEAMS_MANAGE] });
     const access = await resolvePlayerReleaseAccess({
       userId: "admin",
       tenantId: "tenant-a",
@@ -80,5 +78,22 @@ describe("resolvePlayerReleaseAccess", () => {
       teamSeasonId: "ts-1",
     });
     expect(access?.canManageSource).toBe(true);
+  });
+  const input = { userId: "viewer", tenantId: "tenant-a", tenantKey: "fca", teamId: "team-1", teamSeasonId: "ts-1" };
+
+  it("uses one tenant snapshot and keeps platform keys out of the management decision", async () => {
+    mocks.getEffectivePermissions.mockResolvedValue({
+      platform: [PERMISSIONS.TEAMS_MANAGE], tenant: [PERMISSIONS.EVENTS_VIEW],
+    });
+    expect(await resolvePlayerReleaseAccess(input)).toMatchObject({ canManageSource: false, canViewSource: true });
+    expect(mocks.getEffectivePermissions).toHaveBeenCalledExactlyOnceWith({ userId: "viewer", tenantId: "tenant-a" });
+    mocks.getEffectivePermissions.mockResolvedValue({ platform: [], tenant: [] });
+    expect(await resolvePlayerReleaseAccess(input)).toBeNull();
+  });
+
+  it("rejects a mismatched team season before looking up permissions", async () => {
+    mocks.teamSeasonFindFirst.mockResolvedValueOnce(null);
+    expect(await resolvePlayerReleaseAccess(input)).toBeNull();
+    expect(mocks.getEffectivePermissions).not.toHaveBeenCalled();
   });
 });

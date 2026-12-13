@@ -17,7 +17,7 @@ import { loadTrainingEffectiveGovernanceForSession } from "@/lib/training/compos
 import { getTrainingComposerDraftForCreatorResume } from "@/lib/training/composer/training-composer-draft-access.server";
 import type { TrainingComposerDraftPayload } from "@/lib/training/composer/training-composer-draft-types";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { SCE_ACTIVITY_DEFAULT_PUBLICATION_AUTHORITY } from "@/lib/sce/activity-governance/types";
 
 type SearchParams = Promise<{ draftId?: string }>;
@@ -41,11 +41,12 @@ export default async function NewTrainingSeriesPage({
 
   const policy = createPlanningAuthorizationPolicy(prisma);
 
-  const [teamSeasons, facilities, writableTeamIds, operationalDurationPolicy] = await Promise.all([
+  const [teamSeasons, facilities, writableTeamIds, operationalDurationPolicy, effectiveGovernance] = await Promise.all([
     findTeamSeasonsForTenant(tenantId),
     getFacilitiesForTenant(tenantId),
     policy.getWritableTeamIds({ userId, tenantId }, "training"),
     getTenantOperationalDurationPolicy(tenantId),
+    loadTrainingEffectiveGovernanceForSession({ tenantId }),
   ]);
 
   const defaultTrainingDurationMinutes = operationalDurationPolicy.TRAINING.durationMinutes;
@@ -79,15 +80,13 @@ export default async function NewTrainingSeriesPage({
   const pitchHallFacilityGroups = facilityGroupsForTypes(["FULL_PITCH", "HALF_PITCH"]);
   const dressingRoomFacilityGroups = facilityGroupsForTypes(["DRESSING_ROOM"]);
 
-  const effectiveGovernance = await loadTrainingEffectiveGovernanceForSession({ tenantId });
-
   const params = (await searchParams) ?? {};
   const draftId = params.draftId?.trim() || null;
   let reviewerComment: string | null = null;
   let initialResumeDraft: { draftId: string; payload: TrainingComposerDraftPayload } | null = null;
 
   if (draftId) {
-    const authSession = await auth();
+    const authSession = await getRequestAuthSession();
     const personId =
       authSession?.user?.id != null
         ? await resolvePersonIdForUser(tenantId, authSession.user.id)

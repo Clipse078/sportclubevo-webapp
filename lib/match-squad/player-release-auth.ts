@@ -2,6 +2,7 @@
  * MATCH_SQUAD_PLAYER_AVAILABILITY-01C — Spielerfreigabe authorization.
  */
 
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
@@ -57,30 +58,17 @@ export async function resolvePlayerReleaseAccess(input: {
   });
   if (!teamSeason) return null;
 
-  const effectiveResolver = createEffectivePermissionResolver(prisma);
-  const [isSuperAdmin, isClubAdmin, personId, hasEventsView, hasEventsManage, hasTeamsManage] =
-    await Promise.all([
-      isPlatformSuperAdmin(input.userId),
-      isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-      resolvePersonIdForUser(input.userId, input.tenantId),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.EVENTS_VIEW,
-      }),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.EVENTS_MANAGE,
-      }),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.TEAMS_MANAGE,
-      }),
-    ]);
-
-  const isSourceTrainer = await resolveTrainerOnTeamSeason(personId, input.teamSeasonId);
+  // Reuse the route check only for the same user and tenant in this render.
+  const [isSuperAdmin, isClubAdmin, isSourceTrainer, permissions] = await Promise.all([
+    isPlatformSuperAdmin(input.userId),
+    isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
+    resolvePersonIdForUser(input.userId, input.tenantId)
+      .then(personId => resolveTrainerOnTeamSeason(personId, input.teamSeasonId)),
+    getRequestEffectivePermissions(input.userId, input.tenantId),
+  ]);
+  const hasEventsView = permissions.tenant.includes(PERMISSIONS.EVENTS_VIEW);
+  const hasEventsManage = permissions.tenant.includes(PERMISSIONS.EVENTS_MANAGE);
+  const hasTeamsManage = permissions.tenant.includes(PERMISSIONS.TEAMS_MANAGE);
   const canViewAsTarget =
     isSuperAdmin ||
     isClubAdmin ||
