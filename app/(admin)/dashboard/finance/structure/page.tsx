@@ -1,3 +1,4 @@
+import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -69,6 +70,7 @@ export default async function FinanceStructurePage() {
           />
         }
       >
+        <FinanceActivity workspace={workspace} yearId={null}/>
         <FinanceStructureBuilderPanel
           tree={snapshot.tree}
           isEmpty={snapshot.isEmpty}

@@ -1,3 +1,4 @@
+import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
@@ -118,6 +119,7 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
           />
         }
       >
+        <FinanceActivity workspace={workspace} yearId={model.financeYearId}/>
         <FinanceReportingInvestigationWorkspace
           model={serialized}
           formattingLocale={workspace.formattingLocale}

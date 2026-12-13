@@ -1,4 +1,6 @@
 "use client";
+import {useSeason} from "./SeasonProvider";
+import {seasonSlice} from "@/lib/finance/finance-season";
 import { useId, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronDown, Check } from "lucide-react";
 import s from "./trends.module.css";
@@ -17,6 +19,9 @@ export function FinancePeriod({keys,start,end,locale,cutoff,update}:Props){
  const w=translations[locale.slice(0,2)]??translations.en;
  const a=keys.indexOf(start), b=keys.indexOf(end), size=b-a+1;
  const last=keys.length-1;
+ const season=seasonSlice(keys,useSeason());
+ const seasonal=season&&season.start===start&&season.end===end;
+ const seasonText=({de:"Saison",fr:"Saison",it:"Stagione"} as Record<string,string>)[locale.slice(0,2)]??"Season";
  const month=(key:string)=>new Intl.DateTimeFormat(locale,{month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(key+"-01T00:00:00Z"));
  const finish=cutoff?.slice(0,7)===end?new Intl.DateTimeFormat(locale,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(cutoff+"T00:00:00Z")):month(end);
  const title=start===end?(finish===month(end)?finish:w[5]+" "+finish):month(start)+" – "+finish;
@@ -24,10 +29,11 @@ export function FinancePeriod({keys,start,end,locale,cutoff,update}:Props){
  const move=(offset:number)=>{edit(null);update(keys[a+offset],keys[b+offset])};
  return <div className={s.controls} onKeyDown={e=>{if(draft&&e.key==="Escape"){e.preventDefault();close()}}}>
    <div className={s.presets}>
-    {[1,3,6,12].filter(n=>n<keys.length).map(n=><button key={n} type="button" aria-pressed={size===n&&b===last}
+    {season&&<button type="button" aria-pressed={!!seasonal} title={month(season.start)+" – "+month(season.end)} onClick={()=>{edit(null);update(season.start,season.end)}}>{seasonText} {season.name}</button>}
+    {[1,3,6,12].filter(n=>n<keys.length&&!(season&&keys[last+1-n]===season.start&&keys[last]===season.end)).map(n=><button key={n} type="button" aria-pressed={!seasonal&&size===n&&b===last}
       title={month(keys[last+1-n])+" – "+month(keys[last])}
-      onClick={()=>{edit(null);update(keys[last+1-n],keys[last])}}>{n===1?new Intl.DateTimeFormat(locale,{month:"long",timeZone:"UTC"}).format(new Date(keys[last]+"-01T00:00:00Z")):n+" "+w[2]}</button>)}
-    <button type="button" aria-pressed={size===keys.length} onClick={()=>{edit(null);update("","")}}>{w[3]} {keys.length} {w[2]}</button>
+      onClick={()=>{edit(null);update(keys[last+1-n],keys[last])}}>{n===1?new Intl.DateTimeFormat(locale,{month:"long",year:keys.length>12?"numeric":undefined,timeZone:"UTC"}).format(new Date(keys[last]+"-01T00:00:00Z")):n+" "+w[2]}</button>)}
+    {(!season||season.start!==keys[0]||season.end!==keys[last])&&<button type="button" aria-pressed={size===keys.length} onClick={()=>{edit(null);update("","")}}>{w[3]} {keys.length} {w[2]}</button>}
    </div>
    <div className={s.navigator}>
      <button type="button" aria-label={w[8]} title={w[8]} disabled={a<size} onClick={()=>move(-size)}><ChevronLeft size={17}/></button>

@@ -1,4 +1,6 @@
 "use client";
+import {useSeason} from "./SeasonProvider";
+import {seasonSlice} from "@/lib/finance/finance-season";
 import { FinancePeriod } from "./FinancePeriod";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -34,11 +36,12 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const [income, change] = useState(data.rows.some(r=>r.income));
   const money = (n: number) =>
     formatFinanceManagementMoneyMinor(n, currency, locale);
-  const [range, setRange] = useState(["",""]);
+  const [range, setRange] = useState<string[]|null>(null);
   const keys = data.series.map(x=>x.key);
   const first = keys[0], last = keys.at(-1) ?? "";
-  const start = keys.includes(range[0]) ? range[0] : first;
-  const end = keys.includes(range[1]) && range[1]>=start ? range[1] : last;
+  const season=seasonSlice(keys,useSeason());
+  const start = range ? (keys.includes(range[0]) ? range[0] : first) : season?.start??first;
+  const end = range ? (keys.includes(range[1]) && range[1]>=start ? range[1] : last) : season?.end??last;
   const update = (a:string,b:string) => { setRange([a,b]); pick(""); };
   const { series, rows } = trendWindow(data,start,end);
   const values = series.flatMap(x=>x.current ?? []);

@@ -153,7 +153,7 @@ export function FinanceActualsWorkspacePanel({
     const mode = next.mode ?? comparisonMode;
     const modeParam = measurementModeToSearchParam(mode);
     if (modeParam) params.set("mode", modeParam);
-    else params.delete("mode");
+    else params.set("mode","full");
 
     if (mode === "MONTH") {
       const start =
@@ -331,6 +331,7 @@ export function FinanceActualsWorkspacePanel({
     );
   }
 
+  const monthKeys=periodSlicer?.months.map(m=>m.startDateIso.slice(0,7))??[];
   const monthRangeStart = measurementPeriod?.periodStartIndex ?? 0;
   const monthRangeEnd = measurementPeriod?.periodEndIndex ?? monthRangeStart;
   const quarterSelectedIndex = measurementPeriod?.periodIndex ?? 0;
@@ -383,22 +384,20 @@ export function FinanceActualsWorkspacePanel({
             ]}
             aria-label={t("comparisonModeAria")}
           />
-          {comparisonMode === "MONTH" && periodSlicer && measurementPeriod ? (
+          {periodSlicer && monthKeys.length>1 && (comparisonMode==="MONTH" || comparisonMode==="FULL_YEAR") ? (
             <FinanceMonthPeriodSlicer
               options={periodSlicer.months}
-              startIndex={monthRangeStart}
-              endIndex={monthRangeEnd}
+              locale={formattingLocale}
+              startIndex={comparisonMode==="MONTH"?monthRangeStart:0}
+              endIndex={comparisonMode==="MONTH"?monthRangeEnd:monthKeys.length-1}
               disabled={pending}
               ariaLabel={t("monthSlicerAria")}
-              selectedRangeAriaLabel={t("monthSlicerSelectedRange", { period: periodLabel })}
-              onRangeChange={(startIndex, endIndex) =>
-                pushContext({
-                  yearId: selectedYearId ?? undefined,
-                  mode: "MONTH",
-                  periodStartIndex: startIndex,
-                  periodEndIndex: endIndex,
-                })
-              }
+              selectedRangeAriaLabel={t("monthSlicerSelectedRange",{period:periodLabel})}
+              onRangeChange={(startIndex,endIndex)=>pushContext({
+                yearId:selectedYearId??undefined,
+                mode:startIndex===0 && endIndex===monthKeys.length-1?"FULL_YEAR":"MONTH",
+                periodStartIndex:startIndex,periodEndIndex:endIndex
+              })}
             />
           ) : null}
           {comparisonMode === "QUARTER" && periodSlicer && measurementPeriod ? (

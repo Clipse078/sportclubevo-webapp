@@ -48,7 +48,7 @@ p.panel{padding:24px}
 .expenses{display:flex;flex-direction:column;padding:0;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
 .expenses>p{order:-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;padding:16px 20px;background:linear-gradient(110deg,#b66f2415,transparent);font-size:14px}
 .expenses>p span:first-child{font-size:clamp(21px,3vw,28px);font-weight:650;letter-spacing:-.03em}
-.expenses>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.expenses>div:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 .expenses [data-finance-commitment-summary-segment]{display:block;padding:15px 18px;border-top:1px solid var(--border)}
 .expenses a:hover{background:var(--surface-2)}
 .expenses [data-finance-commitment-summary-segment]>div{display:flex;align-items:center;gap:12px}
@@ -57,7 +57,7 @@ p.panel{padding:24px}
 .expenses [data-finance-commitment-summary-segment]>div>div>div:last-child{font-size:18px;font-weight:650}
 .expenses svg{width:18px;height:18px}
 .expenses a>div:after{content:"›";font-size:18px;color:var(--sce-primary)}
-@media(max-width:760px){.expenses>div{grid-template-columns:1fr}.expenses>p{gap:4px;flex-direction:column}.expenses>p span{margin:0}}
+@media(max-width:760px){.expenses>div:first-child{grid-template-columns:1fr}.expenses>p{gap:4px;flex-direction:column}.expenses>p span{margin:0}}
 .toolbar select{padding:8px 12px;font:inherit;color:inherit;background:var(--surface);border-radius:10px;max-width:100%;border:1px solid var(--border)}
 .toolbar h2{min-width:0}.toolbar>div{max-width:100%}
 .matrix button,.matrix a{min-height:32px}

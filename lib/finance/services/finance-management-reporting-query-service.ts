@@ -661,3 +661,18 @@ function requireFinanceReportingAccess(ctx: FinanceAuthContext): void {
     );
   }
 }
+
+// Only aggregate authorised actuals. Annual baselines and published reports are independent.
+export async function loadPeriodActivity(db:Db,ctx:FinanceAuthContext,yearId:string|null) {
+  if(!canViewFinanceActualMeasures(ctx)) return null;
+  const structure=await loadReportingStructureContext(db,ctx,yearId);
+  if(!structure.ok || !structure.context.hasStructure) return null;
+  const {year,financeYearId,financeYearName,baseCurrency,accounts,groups}=structure.context;
+  const entries=await db.financeActualEntry.findMany({
+    where:{tenantId:ctx.tenantId,financeYearId},
+    select:{financialAccountId:true,amountMinor:true,effectiveDate:true},
+  });
+  const data=buildTrends({year,accounts,groups,entries,previous:[],budget:null,cutoff:null});
+  if(!data.series.length) return null;
+  return {id:financeYearId,year:financeYearName,currency:baseCurrency,data};
+}

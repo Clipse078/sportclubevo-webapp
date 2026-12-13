@@ -1,3 +1,4 @@
+import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -73,6 +74,7 @@ export default async function FinanceBudgetPage({ searchParams }: PageProps) {
           />
         }
       >
+        <FinanceActivity workspace={workspace} yearId={selectedYearId}/>
         <FinanceBudgetWorkspacePanel
           years={years.map((y) => ({ id: y.id, name: y.name }))}
           snapshot={snapshot}

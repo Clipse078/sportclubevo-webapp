@@ -9,9 +9,11 @@ import type {
   FinanceMonthSlicerOption,
   FinanceQuarterSlicerOption,
 } from "@/lib/finance/actual/finance-measurement-period-slicer";
-import { resolveNextMonthRangeSelection } from "@/lib/finance/actual/finance-measurement-period-slicer";
+import { FinancePeriod } from "./FinancePeriod";
+import s from "./trends.module.css";
 
 type MonthSlicerProps = {
+  locale?: string;
   options: FinanceMonthSlicerOption[];
   startIndex: number;
   endIndex: number;
@@ -49,6 +51,7 @@ function slicerButtonClass(selected: boolean, inRange: boolean): string {
 }
 
 export function FinanceMonthPeriodSlicer({
+  locale="de-CH",
   options,
   startIndex,
   endIndex,
@@ -57,41 +60,15 @@ export function FinanceMonthPeriodSlicer({
   selectedRangeAriaLabel,
   disabled = false,
 }: MonthSlicerProps) {
+  const keys=options.map(m=>m.startDateIso.slice(0,7));
+  if (!keys.length) return null;
   return (
-    <div
-      className={SLICER_SCROLL_CLASS}
-      data-finance-month-slicer
-      {...{ [SCE_FORM_CONTROL_MICRO_UX_MARKERS.SEGMENTED_CONTROL]: "true" }}
-    >
-      <div role="group" aria-label={ariaLabel} className={SLICER_ROW_CLASS}>
-        <span className="sr-only">{selectedRangeAriaLabel}</span>
-        {options.map((option) => {
-          const inRange = option.index >= startIndex && option.index <= endIndex;
-          const isEdge = option.index === startIndex || option.index === endIndex;
-          return (
-            <button
-              key={option.index}
-              type="button"
-              disabled={disabled}
-              aria-pressed={inRange}
-              aria-current={isEdge && inRange ? "true" : undefined}
-              data-finance-month-index={option.index}
-              onClick={() => {
-                const next = resolveNextMonthRangeSelection({
-                  currentStart: startIndex,
-                  currentEnd: endIndex,
-                  clickedIndex: option.index,
-                });
-                onRangeChange(next.startIndex, next.endIndex);
-              }}
-              className={slicerButtonClass(isEdge && inRange, inRange && !isEdge)}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <fieldset disabled={disabled} className={s.period} aria-label={ariaLabel} data-finance-month-slicer>
+      <span className="sr-only">{selectedRangeAriaLabel}</span>
+      <FinancePeriod key={keys[0]} keys={keys} locale={locale} cutoff={null}
+        start={keys[startIndex]} end={keys[endIndex]}
+        update={(a,b)=>onRangeChange(a?keys.indexOf(a):0,b?keys.indexOf(b):keys.length-1)}/>
+    </fieldset>
   );
 }
 

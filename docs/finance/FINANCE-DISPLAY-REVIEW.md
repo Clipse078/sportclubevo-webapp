@@ -79,3 +79,5 @@ Aggregate per-account monthly amounts on the server from the same eligible rows 
 ### Local verification
 
 Chrome at 320, 390 and 1180 CSS pixels. July through 13 December 2026 gives CHF 90,400. October through cutoff gives CHF 42,000, previous three months CHF 48,400. December alone gives CHF 5,000. November through cutoff gives CHF 14,000. Increasing income by 50% changes the latter to CHF 51,500. Reset restores CHF 14,000. Checked reversed endpoints, Escape, plan filtering and no horizontal page overflow. Further evaluation should include a screen reader, a full fiscal year with translated labels and two authenticated Preview users.
+
+See [dynamic season and tab semantics](FINANCE-PERIOD-ROADMAP.md) for the current defaults. The season label follows the club-local date. Manual periods and explicit historic years remain available.

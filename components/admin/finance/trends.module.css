@@ -357,3 +357,33 @@
 .total,.net strong,.readout strong{animation:appear .24s ease-out}
 @keyframes appear{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+
+.basis{font-size:13px;font-weight:600;color:var(--text-2);padding-inline:4px}
+.period{min-width:0;width:100%;box-sizing:border-box;line-height:1.4;color:var(--foreground)}
+.period .controls button{margin:0;min-width:0;width:auto;background-color:transparent;border:0;box-shadow:none}
+.period .navigator button{min-width:44px}
+.period .navigator button[aria-expanded]{border-inline:1px solid var(--border)}
+.period .controls select{min-height:44px;color:var(--foreground);background:var(--surface)}
+@container(max-width:900px){.basis{width:100%}}
+
+.activity{border-radius:20px;background:var(--surface);border:1px solid var(--border);padding:clamp(12px,2vw,22px);min-width:0;margin-bottom:16px;container-type:inline-size;font-variant-numeric:tabular-nums}
+.activity .period{padding:0;border:none}
+.activity small{display:block;color:var(--text-2);font-size:12px;font-weight:400}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;border-top:1px solid var(--border);margin:14px 0;padding-top:14px;align-items:center;overflow-wrap:anywhere}
+.kpis strong{font-size:clamp(16px,2vw,21px);letter-spacing:-.025em}
+.kpis [data-change=gain]{color:#106953}
+.kpis [data-change=loss]{color:#ac382d}
+.kpis summary{display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:var(--surface-2);font-size:14px;padding:0 14px;cursor:pointer}
+.kpis summary svg{color:var(--sce-primary)}
+.kpis details[open]{grid-column:1/-1}
+.breakdown{max-height:280px;overflow:auto}
+.breakdown>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:10px 4px;font-size:14px}
+.breakdown i{grid-column:1/-1;height:4px;border-radius:6px;background:#be602a}
+.breakdown i[data-income=true]{background:#187765}
+@container(max-width:700px){.kpis{grid-template-columns:1fr}.kpis>div{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.kpis details{grid-column:1/-1}}
+
+@container(max-width:600px){
+  .presets:has(button:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .presets:has(button:nth-child(5):last-child) button:first-child{grid-column:1/-1}
+  .period .presets button{font-size:13px;line-height:1.25;padding:6px;min-height:44px;overflow-wrap:anywhere}
+}

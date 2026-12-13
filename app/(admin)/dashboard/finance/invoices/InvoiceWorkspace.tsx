@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
 import { Receivables } from "./Receivables";
 import { ProductCatalogue } from "./ProductCatalogue";
@@ -170,7 +171,9 @@ export function InvoiceWorkspace({
       : people.filter(
           (p) => p.key.startsWith(category + ":") && matches(p.name, p.email),
         );
-  const visible = rows.filter(
+  const windowed = useFinanceRange(rows.map(r=>r.issuedOn),"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
+  const issued = rows.filter(r=>windowed.contains(r.issuedOn));
+  const visible = issued.filter(
     (r) =>
       (!filter || ageingBand(r,day) === filter ||
         (filter === "Offen"
@@ -928,9 +931,11 @@ export function InvoiceWorkspace({
         )}
         {screen === "list" && (
           <>
+            {windowed.control}
+            {windowed.active&&rows.some(r=>r.status==="OPEN"&&!windowed.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. Alle Monate auswählen, um sie zu sehen.</p>}
             <Receivables
               key={tenantId}
-              rows={rows}
+              rows={issued}
               day={day}
               tenantId={tenantId}
               filter={filter}

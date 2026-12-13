@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
 import { useState } from "react";
 import { BankLinks } from "./BankLinks";
@@ -83,7 +84,9 @@ export function Receivables({
         .includes(query.trim().toLowerCase()),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
-  const ready = review?.data.lines.filter((l) => !l.reason) ?? [];
+  const period=useFinanceRange(review?.data.lines.map(l=>l.date)??[],"de-CH","Buchungsdatum");
+  const shown=(review?.data.lines??[]).filter(l=>!l.date||period.contains(l.date));
+  const ready=shown.filter(l=>!l.reason);
   async function upload(file: File, token = "preview") {
     wait(true);
     set(null);
@@ -246,20 +249,22 @@ export function Receivables({
           <div role="status">{busy ? "Bitte warten …" : message}</div>
           {review && (
             <>
+              {period.control}
+              {period.active&&<p>Undatierte Positionen bleiben sichtbar. Für den Import alle Monate auswählen.</p>}
               <h2>
                 {ready.length} Treffer · {sum(ready)}
               </h2>
               <p>
-                {review.file.name} · {review.data.lines.length - ready.length}{" "}
+                {review.file.name} · {shown.length - ready.length}{" "}
                 nicht zugeordnet
               </p>
-              {review.data.lines.length>ready.length && (
+              {shown.length>ready.length && (
                 <button type="button" aria-pressed={issuesOnly} onClick={()=>filterIssues(!issuesOnly)}>
                   {issuesOnly ? "Alle Buchungen anzeigen" : "Nur Abweichungen anzeigen"}
                 </button>
               )}
               <div className={s.scroll}>
-                {review.data.lines.map((l, i) => issuesOnly && !l.reason ? null : (
+                {shown.map((l, i) => issuesOnly && !l.reason ? null : (
                   <div key={i} className={s.receipt}>
                     <div>
                       <strong>{l.number || "Position " + (i + 1)}</strong>
@@ -277,7 +282,7 @@ export function Receivables({
                 ))}
               </div>
               <button type="button" disabled={busy} onClick={()=>{set(null);tell("");}}>Vorschau verwerfen</button>
-              {ready.length > 0 && !issuesOnly && (
+              {ready.length > 0 && !period.active && !issuesOnly && (
                 <button
                   className={s.primary}
                   onClick={() => upload(review.file, review.data.token)}

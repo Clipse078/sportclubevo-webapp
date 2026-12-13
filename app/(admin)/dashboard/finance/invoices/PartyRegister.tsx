@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import {useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
@@ -69,11 +70,13 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const bill=current?.bills.find(b=>b.id===billId);
  const profile=source ? people.find(p=>p.key===source) : (current?.contact&&!current.key.startsWith("party:")?current.contact:undefined);
  const list=items.filter(p=>supplier ? p.master?.supplier : p.invoices.length||p.master?.customer||p.contact&&!p.key.startsWith("party:"));
- const records=(p:Item):Entry[]=>supplier?p.bills:p.invoices;
+ const period=useFinanceRange((supplier?data.bills:rows).map(r=>r.issuedOn),"de-CH","Rechnungsdatum",()=>more(30),true);
+ const records=(p:Item):Entry[]=>(supplier?p.bills:p.invoices).filter(r=>period.contains(r.issuedOn));
  const late=(r:Entry)=>open(r)&&r.dueOn<day;
  const due=(p:Item)=>records(p).filter(open);
- const eligible=list.filter(p=>filter==="archive"?p.master?.archived:!p.master?.archived);
- const active=list.filter(p=>!p.master?.archived);
+ const scoped=period.active?list.filter(p=>records(p).length):list;
+ const eligible=scoped.filter(p=>filter==="archive"?p.master?.archived:!p.master?.archived);
+ const active=scoped.filter(p=>!p.master?.archived);
  const all=active.flatMap(records);
  const metrics=[
    ["all",supplier?"Lieferanten":"Debitoren",String(active.length)],
@@ -84,7 +87,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const deadlines=new Map(eligible.map(p=>[p.key,due(p).map(x=>x.dueOn).sort()[0]]));
  const nextDue=(p:Item)=>deadlines.get(p.key);
  const visible=eligible.filter(p=>{
-    const entries=supplier?p.bills:p.invoices;
+    const entries=(supplier?p.bills:p.invoices).filter(r=>period.contains(r.issuedOn));
     return (filter==="open"?due(p).length:filter==="late"?records(p).some(late):filter==="approve"?p.bills.some(b=>b.status==="PENDING"):true)
       && [p.name,p.email,...entries.flatMap(x=>[x.number,x.title])].join(" ").toLowerCase().includes(search.toLowerCase().trim());
  }).sort((a,b)=>(nextDue(a)??"z").localeCompare(nextDue(b)??"z")||a.name.localeCompare(b.name,"de"));
@@ -138,6 +141,8 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   </header>
   {message&&<p role="status">{message}</p>}
   {!mode&&!current&&<>
+    {period.control}
+    {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. Alle Monate auswählen, um sie zu sehen.</p>}
     <div className={s.metrics}>{metrics.map(([id,title,val])=><button key={id} type="button" aria-pressed={filter===id}
       onClick={()=>{setFilter(filter===id?"all":id);more(30)}}>
       <span>{id==="all"?(supplier?<Building2/>:<Users/>):id==="late"?<Clock3/>:<FileText/>}{title}</span><b>{val}</b>
@@ -156,6 +161,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
     </div>
   </>}
   {!mode&&current&&<>
+    {period.active&&<p>Kontaktdetails · Alle Zeiträume</p>}
     {canIssue&&!configured&&<Link href={base}>Zahlungskonto für Rechnungen einrichten</Link>}
     {party&&<p>{[party.street,party.houseNumber,party.postalCode,party.city,party.countryCode].filter(Boolean).join(" ")}</p>}
     {(supplier?[true,false]:[false,true]).map(incoming=>{

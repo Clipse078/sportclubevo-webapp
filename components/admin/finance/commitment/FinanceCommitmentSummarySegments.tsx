@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -122,6 +123,7 @@ export function FinanceCommitmentSummarySegments({
 }: FinanceCommitmentSummarySegmentsProps) {
   const hub = useTranslations("Finance.financeHub");
   const month = new Intl.DateTimeFormat(locale,{year:"numeric",month:"short",timeZone:"UTC"});
+  const period=useFinanceRange(periods.map(p=>p.month),locale,hub("paymentMonths"));
   const currencies = Array.from(new Set(periods.map(p=>p.currency)));
   const filters=(lifecycle:string)=>"/dashboard/finance/commitments?"+new URLSearchParams({lifecycle,...(yearId?{yearId}:{}),...(lifecycle==="SUBMITTED"?{approval:"PENDING"}:{})}).toString()
   const pendingHref =
@@ -155,15 +157,16 @@ export function FinanceCommitmentSummarySegments({
           count={draftCount}
         />
       </div>
+      {period.control}
       {currencies.map(currency=>{
-        const items=periods.filter(p=>p.currency===currency);
+        const items=periods.filter(p=>p.currency===currency&&(!p.month||period.contains(p.month)));
         const max=Math.max(1,...items.map(p=>Math.abs(p.amountMinor)));
         return <details key={currency} className={style.months}>
           <summary>{hub("paymentMonths")} · {currency}
-            {currencies.length>1 && <b>{formatFinanceMoneyMinor(items.reduce((n,p)=>n+p.amountMinor,0),currency,locale)}</b>}
+            {(period.active||currencies.length>1) && <b>{formatFinanceMoneyMinor(items.filter(p=>!period.active||p.month).reduce((n,p)=>n+p.amountMinor,0),currency,locale)}</b>}
           </summary>
           {items.map(p=><div key={p.month??"missing"}>
-            <span>{p.month ? month.format(new Date(p.month+"-01T00:00:00Z")) : hub("undated")} · {p.count}</span>
+            <span>{p.month ? month.format(new Date(p.month+"-01T00:00:00Z")) : hub("undated")+(period.active?" · separat":"")} · {p.count}</span>
             <i aria-hidden><i style={{width:100*Math.abs(p.amountMinor)/max+"%"}}/></i>
             <strong>{formatFinanceMoneyMinor(p.amountMinor,currency,locale)}</strong>
           </div>)}

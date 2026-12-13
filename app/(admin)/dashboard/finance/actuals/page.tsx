@@ -1,3 +1,4 @@
+import {currentFinanceSeason} from "@/lib/finance/server/current-finance-season";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -38,6 +39,7 @@ export default async function FinanceActualsPage({ searchParams }: PageProps) {
 
   const { years, snapshot } = await loadActualsWorkspaceSnapshot(prisma, workspace.ctx, {
     requestedYearId: params.yearId ?? null,
+    defaultSeason: !params.mode&&!params.periodStart&&!params.periodIndex&&!params.periodEnd?(await currentFinanceSeason()).season:null,
     measurementMode,
     requestedPeriodStartIndex: periodParams.periodStartIndex,
     requestedPeriodEndIndex: periodParams.periodEndIndex,

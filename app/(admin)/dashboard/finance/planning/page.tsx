@@ -1,3 +1,4 @@
+import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import { listFinanceYears } from "@/lib/finance/services/finance-year-service";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
@@ -29,7 +30,8 @@ export default async function PlanningPage({searchParams}:{searchParams:Promise<
         {label:t("breadcrumbs.finance"),href:"/dashboard/finance"},{label:t("financeHub.planning")}]}
       header={{title:t("financeHub.planning")}}
       contextTabs={<FinanceSectionNav workspace={workspace}/>}>
-      <PlanningComparison key={model.financeYearId} years={years} model={serializeFinanceManagementPnlReadModel(model)} locale={workspace.formattingLocale}/>
+      <FinanceActivity workspace={workspace} yearId={model.financeYearId}/>
+        <PlanningComparison key={model.financeYearId} years={years} model={serializeFinanceManagementPnlReadModel(model)} locale={workspace.formattingLocale}/>
     </SceWorkspaceChrome>
   </PageShell>;
 }

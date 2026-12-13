@@ -1,3 +1,4 @@
+import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -103,7 +104,8 @@ export default async function FinanceForecastPage({ searchParams }: PageProps) {
             }}
             ariaLabel={t("forecast.subNav.aria")}
           />
-          <FinanceForecastWorkspacePanel
+          <FinanceActivity workspace={workspace} yearId={selectedYearId}/>
+        <FinanceForecastWorkspacePanel
           key={snapshot?.versionId ?? selectedYearId ?? "finance-forecast-workspace"}
           years={years.map((y) => ({ id: y.id, name: y.name }))}
           snapshot={snapshot}

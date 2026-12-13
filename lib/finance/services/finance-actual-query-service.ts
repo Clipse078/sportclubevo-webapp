@@ -1,3 +1,4 @@
+import {seasonSlice,type SeasonWindow} from "../finance-season";
 import type { PrismaClient } from "@prisma/client";
 import { buildActualVarianceReadModel } from "@/lib/finance/actual/actual-variance-read-model";
 import {
@@ -92,6 +93,7 @@ export async function loadActualsWorkspaceSnapshot(
   input: {
     requestedYearId: string | null;
     comparisonMode?: BudgetComparisonMode;
+    defaultSeason?: SeasonWindow|null;
     measurementMode?: FinanceMeasurementMode;
     requestedPeriodIndex?: number | null;
     requestedPeriodStartIndex?: number | null;
@@ -105,10 +107,10 @@ export async function loadActualsWorkspaceSnapshot(
 }> {
   requireFinanceActualView(ctx);
 
-  const measurementMode: FinanceMeasurementMode =
+  let measurementMode: FinanceMeasurementMode =
     input.measurementMode ?? input.comparisonMode ?? "FULL_YEAR";
 
-  const comparisonMode: BudgetComparisonMode = measurementMode;
+  let comparisonMode: BudgetComparisonMode = measurementMode;
 
   const [config, years] = await Promise.all([
     db.financeConfiguration.findUnique({
@@ -176,20 +178,27 @@ export async function loadActualsWorkspaceSnapshot(
   const yearPeriod = { startDate: year.startDate, endDate: year.endDate };
   const formattingLocale = input.formattingLocale ?? "de-CH";
 
+  const months = buildFinanceMonthSlicerOptions(yearPeriod, formattingLocale);
+  const keys=months.map(m=>m.startDateIso.slice(0,7));
+  const season=seasonSlice(keys,input.defaultSeason??null);
+  if(season && (season.start!==keys[0]||season.end!==keys.at(-1))){
+    measurementMode="MONTH";
+    comparisonMode="MONTH";
+  }
   const measurementPeriod = resolveFinanceMeasurementPeriod({
     financeYearId: selectedYearId,
     financeYearName: year.name,
     year: yearPeriod,
     mode: measurementMode,
     requestedPeriodIndex: input.requestedPeriodIndex,
-    requestedPeriodStartIndex: input.requestedPeriodStartIndex,
-    requestedPeriodEndIndex: input.requestedPeriodEndIndex,
+    requestedPeriodStartIndex: season?keys.indexOf(season.start):input.requestedPeriodStartIndex,
+    requestedPeriodEndIndex: season?keys.indexOf(season.end):input.requestedPeriodEndIndex,
     referenceDate: input.referenceDate,
     locale: formattingLocale,
   });
 
   const periodSlicer = {
-    months: buildFinanceMonthSlicerOptions(yearPeriod, formattingLocale),
+    months,
     quarters: buildFinanceQuarterSlicerOptions(yearPeriod, formattingLocale),
   };
 

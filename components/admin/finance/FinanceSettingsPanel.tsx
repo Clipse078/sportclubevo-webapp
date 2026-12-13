@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -369,6 +370,8 @@ export function FinanceSettingsPanel({
   const [createOpen, setCreateOpen] = useState(false);
   const [editRow, setEditRow] = useState<FinanceYearSettingsRow | null>(null);
 
+  const period=useFinanceRange(existingYears.flatMap(y=>[y.startDate,y.endDate]),locale,({de:"Geschäftsjahre",fr:"Exercices",it:"Esercizi"} as Record<string,string>)[locale.slice(0,2)]??"Financial years");
+  const shownYears=existingYears.filter(y=>!period.active||y.startDate.slice(0,7)<=period.end&&y.endDate.slice(0,7)>=period.start);
   const capabilityState = new Map(
     capabilityRows.map((row) => [row.capability, row] as const),
   );
@@ -384,9 +387,11 @@ export function FinanceSettingsPanel({
         <h2 className="text-sm font-semibold">{t("settings.financeYearTitle")}</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">{t("settings.financeYearHelp")}</p>
 
+        {period.control}
+        {period.active&&!shownYears.length&&<p>Keine Geschäftsjahre in diesem Zeitraum.</p>}
         {existingYears.length > 0 ? (
           <ul className="mt-4 min-w-0 divide-y divide-[var(--sce-color-border-subtle)]" data-finance-year-list>
-            {existingYears.map((row) => (
+            {shownYears.map((row) => (
               <li
                 key={row.id}
                 className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
