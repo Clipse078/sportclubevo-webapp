@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from "react";
 import { normalizeTimeInput } from "@/lib/sce/activity-datetime/sce-activity-datetime";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "defaultValue" | "onChange"> & {
@@ -22,6 +22,7 @@ export function SceClockField({
   withDate = false, value, defaultValue, onChange, name, required, disabled,
   readOnly, id, className, "data-testid": testId, ...props
 }: Props & { withDate?: boolean }) {
+  const errorId = useId();
   const initial = value ?? defaultValue ?? "";
   const [draft, setDraft] = useState(initial);
   const [previous, setPrevious] = useState(value);
@@ -68,11 +69,16 @@ export function SceClockField({
   const field = <input {...props}
     id={withDate ? undefined : id}
     ref={input}
-    className={className}
+    className={[className, "tabular-nums min-w-0", invalid && "border-red-600"].filter(Boolean).join(" ")}
     type="text" inputMode="numeric" autoComplete="off" placeholder="HH:MM"
     data-testid={withDate && testId ? testId+"-time" : testId}
     aria-label={withDate ? (props["aria-label"] ?? "Uhrzeit")+" (24 h)" : props["aria-label"]}
     aria-invalid={invalid || props["aria-invalid"]}
+    aria-describedby={[props["aria-describedby"], invalid && errorId].filter(Boolean).join(" ") || undefined}
+    onFocus={event => {
+      props.onFocus?.(event);
+      if (!readOnly && !event.defaultPrevented && clock) event.currentTarget.select();
+    }}
     title="24 Stunden · 00:00–23:59"
     pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
     required={required || !!date} disabled={disabled} readOnly={readOnly}
@@ -80,14 +86,18 @@ export function SceClockField({
       const raw=e.target.value;
       update(date,/^\d{4}$/.test(raw) && clockValue(raw) ? clockValue(raw) : raw);
     }}
-    onKeyDown={e=>{if (e.key==="Enter" && clock) update(date,clock);}}
-    onBlur={()=>{
+    onKeyDown={event=>{
+      props.onKeyDown?.(event);
+      if (!event.defaultPrevented && event.key==="Enter" && clock) update(date,clock);
+    }}
+    onBlur={event=>{
+      props.onBlur?.(event);
       setTouched(true);
       if (clock) update(date,clock);
     }}
   />;
   const hidden = name ? <input type="hidden" name={name} disabled={disabled} value={canonical}/> : null;
-  const error = invalid ? <span role="alert" className="block text-xs text-red-700">00:00–23:59</span> : null;
+  const error = invalid ? <span id={errorId} role="alert" className="block text-xs text-red-700">Uhrzeit zwischen 00:00 und 23:59 eingeben.</span> : null;
   if (!withDate) return <>{field}{hidden}{error}</>;
   return <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     <input type="date" id={id} data-testid={testId} className={className}

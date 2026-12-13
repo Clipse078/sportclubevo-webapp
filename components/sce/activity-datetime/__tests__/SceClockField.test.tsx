@@ -44,4 +44,19 @@ describe("24-hour clock", () => {
     rerender(<SceClockField value="20:45" onChange={update}/>);
     expect(field.value).toBe("20:45");
   });
+
+  it("selects the existing time and explains invalid entries",()=>{
+    render(<SceClockField defaultValue="18:30" aria-describedby="hint"/>);
+    const field=screen.getByRole("textbox") as HTMLInputElement;
+    fireEvent.focus(field);
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(5);
+    fireEvent.change(field,{target:{value:"24:10"}});
+    fireEvent.blur(field);
+    const alert=screen.getByRole("alert");
+    expect(field.getAttribute("aria-describedby")).toBe("hint "+alert.id);
+    fireEvent.change(field,{target:{value:"2030"}});
+    expect(field.getAttribute("aria-describedby")).toBe("hint");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
