@@ -23,7 +23,7 @@ const overviewPanel = readFileSync(
 const budgetPanel = readFileSync(
   join(process.cwd(), "components/admin/finance/FinanceBudgetWorkspacePanel.tsx"),
   "utf8",
-);
+).replace(/\r\n/g, "\n");
 
 describe("FIN-03B-R3 canonical finance result presentation (helper)", () => {
   it("1 positive result maps to SUCCESS tone", () => {

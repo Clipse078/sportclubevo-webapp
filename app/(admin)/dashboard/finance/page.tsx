@@ -1,3 +1,5 @@
+import { ReceiptText, ArrowUpRight } from "lucide-react";
+import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -33,14 +35,19 @@ export default async function FinanceOverviewPage() {
   return (
     <PageShell>
       <SceWorkspaceChrome
+        className={styles.overview}
         breadcrumbs={[
           { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
           { label: t("breadcrumbs.finance") },
         ]}
         header={{
-          eyebrow: t("workspace.eyebrow"),
+
           title: t("workspace.title"),
-          description: t("workspace.description"),
+          primaryAction: workspace.canAdmin ? (
+            <Link href="/dashboard/finance/invoices" data-icon-tone="inherit" className={styles.invoices}>
+              <ReceiptText size={17} aria-hidden /> {t("overview.decision.invoicesLink")} <ArrowUpRight size={16} aria-hidden />
+            </Link>
+          ) : undefined,
         }}
         contextTabs={
           <FinanceWorkspaceTabs
@@ -65,11 +72,6 @@ export default async function FinanceOverviewPage() {
           />
         }
       >
-        {workspace.canAdmin && (
-          <Link href="/dashboard/finance/invoices" className="sce-link-primary mb-4 inline-flex min-h-11 items-center">
-            Rechnungen und QR-Zahlteile
-          </Link>
-        )}
         <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
@@ -97,6 +99,11 @@ export default async function FinanceOverviewPage() {
             noBaselineTitle: t("overview.reportingNoBaselineTitle"),
             noBaselineBody: t("overview.reportingNoBaselineBody"),
             openBudget: t("overview.openBudget"),
+            compareIncome: t("overview.decision.compareIncome"),
+            compareExpense: t("overview.decision.compareExpense"),
+            compareResult: t("overview.decision.compareResult"),
+            approvedLabel: t("overview.decision.approvedLabel"),
+            forecastLabel: t("nav.forecast"),
             outlookTitle: t("overview.decision.outlookTitle"),
             expectedResult: t("overview.decision.expectedResult"),
             varianceAgainstApprovedBudget: t("overview.decision.varianceAgainstApprovedBudget"),

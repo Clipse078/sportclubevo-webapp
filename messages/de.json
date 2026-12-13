@@ -1257,6 +1257,11 @@
       "reportingForecastResultDelta": "Prognose-Ergebnis vs. genehmigtes Budget",
       "openForecast": "Prognose öffnen",
       "decision": {
+        "compareIncome": "Einnahmen",
+        "compareExpense": "Ausgaben",
+        "compareResult": "Ergebnis",
+        "approvedLabel": "Genehmigtes Budget",
+        "invoicesLink": "Rechnungen",
         "outlookTitle": "Finanzieller Ausblick",
         "expectedResult": "Erwartetes Ergebnis",
         "varianceAgainstApprovedBudget": "gegenüber genehmigtem Budget",

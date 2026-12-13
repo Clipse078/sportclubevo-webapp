@@ -794,6 +794,11 @@
       "reportingForecastResultDelta": "Forecast result vs approved budget",
       "openForecast": "Open forecast",
       "decision": {
+        "compareIncome": "Income",
+        "compareExpense": "Expenses",
+        "compareResult": "Result",
+        "approvedLabel": "Approved budget",
+        "invoicesLink": "Invoices",
         "outlookTitle": "Financial outlook",
         "expectedResult": "Expected result",
         "varianceAgainstApprovedBudget": "against approved budget",

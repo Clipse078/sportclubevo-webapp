@@ -258,3 +258,9 @@ Verify each workflow functionally as well as visually. Reproduce failures, imple
 3. Added balance filters, eligible reminders, history and reviewed statement matching. Local evidence includes nine invoice tests with synthetic transactions, scoped type checks, design rules and desktop/mobile browser fixtures. See [club invoicing](../finance/CLUB-INVOICING.md).
 4. Next verify migrations and access in isolated Preview, then check anonymised bank files, 800-member UX, approved test inboxes and club sign-off before rollout.
 5. Proposed separately: partial payments, credits and bank connectivity. No deployment or manual acceptance recorded for this change.
+
+### Finance overview · 2026-12-13 · local
+
+Updated /dashboard/finance separately from the invoice register. The approved budget and forecast share a zero baseline for result, income or expenses. Actual results retain their own reporting cutoff. Compare favourable and unfavourable drivers by absolute change on a shared scale. Show timing coverage as a ring only for a reported ratio. Keep authorised links and the existing event timeline. No new financial calculations or data writes.
+
+Local checks: 212 tests across 22 suites, scoped TypeScript, lint and design checks. Chromium with synthetic data at 320, 390, 768 and 1280 px covered all three measures, an opposite-sign result and hidden budget. Next check authenticated Preview with club data and permissions, including populated event timelines. Live verification and sign-off pending.

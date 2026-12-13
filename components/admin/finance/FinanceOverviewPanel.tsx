@@ -1,7 +1,9 @@
 "use client";
 
+import { ChartNoAxesCombined, CalendarDays, CircleAlert, ChartColumn, CalendarRange } from "lucide-react";
+import styles from "./overview.module.css";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { FinanceOverviewExpectedEventTimeline } from "@/components/admin/finance/overview/FinanceOverviewExpectedEventTimeline";
 import {
@@ -44,6 +46,11 @@ type FinanceOverviewPanelLabels = {
   noBaselineTitle: string;
   noBaselineBody: string;
   openBudget: string;
+  compareIncome: string;
+  compareExpense: string;
+  compareResult: string;
+  approvedLabel: string;
+  forecastLabel: string;
   outlookTitle: string;
   expectedResult: string;
   varianceAgainstApprovedBudget: string;
@@ -249,6 +256,22 @@ export function FinanceOverviewPanel({
       ? favorabilityLabel(labels, varianceSlice.favorability)
       : null;
 
+  const measures = [
+    ["resultMinor", labels.compareResult],
+    ["incomeMinor", labels.compareIncome],
+    ["expenseMinor", labels.compareExpense],
+  ] as const;
+  const [measure, choose] = useState<(typeof measures)[number][0]>("resultMinor");
+  const peak = Math.max(1, ...[...drivers.favourable,...drivers.unfavourable].map(d=>Math.abs(d.comparison.rawDeltaMinor ?? 0)));
+  const budget = management.approvedBudget.availability === "AVAILABLE"
+    ? management.approvedBudget.summary?.[measure] : null;
+  const forecast = management.currentForecast.availability === "AVAILABLE"
+    ? (measure==="resultMinor"?conclusion.forecastResultMinor:management.currentForecast.summary?.[measure]) : null;
+  const comparison = budget != null && forecast != null && currency
+    ? [{label:labels.approvedLabel, value:budget}, {label:labels.forecastLabel, value:forecast}] : [];
+  const low = Math.min(0, ...comparison.map(entry => entry.value));
+  const span = Math.max(0, ...comparison.map(entry => entry.value)) - low || 1;
+
   const actualGrain = management.actual.grain;
   const actualCutoffIso = management.actualCutoffDateIso;
   const actualCutoffLabel =
@@ -328,7 +351,7 @@ export function FinanceOverviewPanel({
             aria-labelledby="finance-overview-outlook-heading"
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-              {labels.outlookTitle}
+              <ChartNoAxesCombined size={18} aria-hidden /> {labels.outlookTitle}
             </p>
             <h2
               id="finance-overview-outlook-heading"
@@ -338,7 +361,7 @@ export function FinanceOverviewPanel({
               {conclusionHeadline(labels, conclusion.kind)}
             </h2>
 
-            <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className={styles.figures}>
               <div className="min-w-0">
                 <p className="text-xs text-[var(--muted)]">{labels.expectedResult}</p>
                 <p
@@ -385,10 +408,28 @@ export function FinanceOverviewPanel({
                 ) : null}
               </div>
 
+              {comparison.length > 0 && (
+                <div className={styles.plot}>
+                  <div className={styles.switcher}>
+                    {measures.map(([key,label])=><button key={key} type="button" aria-pressed={measure===key} onClick={()=>choose(key)}>{label}</button>)}
+                  </div>
+                <dl aria-live="polite" className={styles.comparison}>
+                  {comparison.map(({label,value})=>(
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{formatFinanceManagementMoneyMinor(value,currency,formattingLocale)}</dd>
+                      <dd aria-hidden className={styles.track}>
+                        <span style={{left: ((Math.min(0,value)-low)/span)*100+"%", width: (Math.abs(value)/span)*100+"%"}}/>
+                        <i style={{left: (-low/span)*100+"%"}}/>
+                      </dd>
+                    </div>
+                  ))}
+                </dl></div>
+              )}
               {management.actual.availability !== "NOT_VISIBLE" ? (
-                <div className="min-w-0 shrink-0 sm:text-right">
+                <div className={styles.actual}>
                   <p className="text-xs text-[var(--muted)]">
-                    {actualGrain === "YTD" && actualCutoffLabel
+                    <CalendarDays size={16} aria-hidden /> {actualGrain === "YTD" && actualCutoffLabel
                       ? labels.actualYtdThrough.replace("{date}", actualCutoffLabel)
                       : labels.actualLabel}
                   </p>
@@ -416,7 +457,7 @@ export function FinanceOverviewPanel({
                 id="finance-overview-attention-heading"
                 className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]"
               >
-                {labels.attentionTitle}
+                <CircleAlert size={17} aria-hidden /> {labels.attentionTitle}
               </h2>
               <ul className="flex flex-col">
                 {attentionItems.slice(0, 3).map((item) => (
@@ -475,7 +516,7 @@ export function FinanceOverviewPanel({
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <h2 id="finance-overview-drivers-heading" className="text-sm font-semibold text-[var(--foreground)]">
-                  {labels.driversTitle}
+                  <ChartColumn size={18} aria-hidden /> {labels.driversTitle}
                 </h2>
                 {capabilities.canOpenReports ? (
                   <Link
@@ -486,7 +527,7 @@ export function FinanceOverviewPanel({
                   </Link>
                 ) : null}
               </div>
-              <div className={cn("mt-3 grid max-w-2xl gap-4", driverColumns)}>
+              <div className={cn("mt-3 grid gap-4", driverColumns)}>
                 {drivers.favourable.length > 0 ? (
                   <div data-finance-driver-group="favourable">
                     <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
@@ -498,6 +539,7 @@ export function FinanceOverviewPanel({
                           key={driver.id}
                           className="flex items-baseline justify-between gap-4 text-sm"
                           data-finance-driver-id={driver.id}
+                          style={{"--extent": Math.abs(driver.comparison.rawDeltaMinor ?? 0)/peak*100+"%"} as React.CSSProperties}
                         >
                           <span className="min-w-0 truncate text-[var(--foreground)]">{driver.name}</span>
                           <span
@@ -527,6 +569,7 @@ export function FinanceOverviewPanel({
                           key={driver.id}
                           className="flex items-baseline justify-between gap-4 text-sm"
                           data-finance-driver-id={driver.id}
+                          style={{"--extent": Math.abs(driver.comparison.rawDeltaMinor ?? 0)/peak*100+"%"} as React.CSSProperties}
                         >
                           <span className="min-w-0 truncate text-[var(--foreground)]">{driver.name}</span>
                           <span
@@ -558,7 +601,7 @@ export function FinanceOverviewPanel({
               <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
                 <div className="flex min-w-0 items-baseline gap-2">
                   <h2 id="finance-overview-movement-heading" className="text-base font-semibold text-[var(--foreground)]">
-                    {labels.expectedMovementTitle}
+                    <CalendarRange size={18} aria-hidden /> {labels.expectedMovementTitle}
                   </h2>
                   <span
                     className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[var(--sce-surface-border-subtle)] text-[10px] font-semibold leading-none text-[var(--muted)]"
@@ -571,6 +614,9 @@ export function FinanceOverviewPanel({
                 </div>
                 {formatCoveragePercent(expectedMovement.timingCoverage) ? (
                   <p className="text-xs text-[var(--muted)] sm:shrink-0" data-finance-timing-coverage>
+                    {expectedMovement.timingCoverage?.kind === "RATIO" && (
+                      <span aria-hidden className={styles.ring} style={{"--filled": Math.max(0,Math.min(100,expectedMovement.timingCoverage.timedCoverageBasisPoints/100))+"%"} as React.CSSProperties}/>
+                    )}
                     {labels.timingCoverageShort.replace(
                       "{percent}",
                       formatCoveragePercent(expectedMovement.timingCoverage)!,
