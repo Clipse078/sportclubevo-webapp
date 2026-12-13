@@ -12,6 +12,7 @@ import {
 type TranslateFn = (key: string) => string;
 
 export type FinanceCommitmentSummarySegmentsProps = {
+  yearId?: string|null;
   pendingCount: number;
   activeCount: number;
   draftCount: number;
@@ -28,7 +29,7 @@ function Segment({
   accent,
   href,
   linkLabel,
-  dataAttr,
+  dataAttr,peak,
 }: {
   icon: ReactNode;
   label: string;
@@ -36,6 +37,7 @@ function Segment({
   accent?: "attention" | "default";
   href?: string;
   linkLabel?: string;
+  peak:number;
   dataAttr?: string;
 }) {
   const inner = (
@@ -64,6 +66,9 @@ function Segment({
         </div>
         <div className="text-lg font-semibold tabular-nums leading-none tracking-tight text-[var(--foreground)]">
           {count}
+          <span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-[var(--surface-2)]">
+            <span className="block h-full rounded-full" style={{width:100*count/peak+"%",background:dataAttr==="active"?"#187765":dataAttr==="pending"?"var(--sce-primary)":"#697d96"}}/>
+          </span>
         </div>
       </div>
     </div>
@@ -83,7 +88,7 @@ function Segment({
         href={href}
         className={className}
         data-finance-commitment-summary-segment={dataAttr}
-        data-finance-commitment-approval-inbox-link={dataAttr === "pending" ? true : undefined}
+        data-finance-commitment-approval-inbox-link={dataAttr === "pending" && linkLabel ? true : undefined}
         aria-label={linkLabel ?? label}
         title={linkLabel}
       >
@@ -100,6 +105,7 @@ function Segment({
 }
 
 export function FinanceCommitmentSummarySegments({
+  yearId,
   pendingCount,
   activeCount,
   draftCount,
@@ -108,6 +114,8 @@ export function FinanceCommitmentSummarySegments({
   activeAmountFormatted,
   t,
 }: FinanceCommitmentSummarySegmentsProps) {
+  const peak=Math.max(1,pendingCount,activeCount,draftCount)
+  const filters=(lifecycle:string)=>"/dashboard/finance/commitments?"+new URLSearchParams({lifecycle,...(yearId?{yearId}:{}),...(lifecycle==="SUBMITTED"?{approval:"PENDING"}:{})}).toString()
   const pendingHref =
     canApprove && pendingCount > 0 ? "/dashboard/finance/commitments/approvals" : undefined;
 
@@ -117,23 +125,23 @@ export function FinanceCommitmentSummarySegments({
       data-finance-commitment-status-summary
     >
       <div className={FINANCE_SUMMARY_STRIP_GRID_CLASS}>
-        <Segment
+        <Segment peak={peak}
           dataAttr="pending"
           icon={<Clock3 className="h-3.5 w-3.5" strokeWidth={2} />}
           label={t("summaryPending")}
           count={pendingCount}
           accent={pendingCount > 0 ? "attention" : "default"}
-          href={pendingHref}
+          href={pendingHref??filters("SUBMITTED")}
           linkLabel={pendingHref ? t("summaryPendingOpenApprovals") : undefined}
         />
-        <Segment
-          dataAttr="active"
+        <Segment peak={peak}
+          href={filters("ACTIVE")} dataAttr="active"
           icon={<CircleDot className="h-3.5 w-3.5" strokeWidth={2} />}
           label={t("summaryActive")}
           count={activeCount}
         />
-        <Segment
-          dataAttr="drafts"
+        <Segment peak={peak}
+          href={filters("DRAFT")} dataAttr="drafts"
           icon={<FileEdit className="h-3.5 w-3.5" strokeWidth={2} />}
           label={t("summaryDrafts")}
           count={draftCount}

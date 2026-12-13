@@ -409,3 +409,19 @@
     font-size: 13px;
   }
 }
+
+.overview [data-finance-commitment-status-summary] {
+  background: linear-gradient(120deg, #fff8ef, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  overflow: hidden;
+}
+.overview [data-finance-commitment-summary-segment] {
+  border-radius: 12px;
+  padding: 14px;
+}
+.overview [data-finance-commitment-status-summary] > p {
+  padding-top: 14px;
+  font-size: 14px;
+}

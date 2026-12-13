@@ -1,3 +1,4 @@
+import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
@@ -83,13 +84,13 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
   return (
     <PageShell>
       <SceWorkspaceChrome
+        className={financeStyles.overview}
         breadcrumbs={[
           { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
           { label: t("breadcrumbs.finance"), href: "/dashboard/finance" },
           { label: t("breadcrumbs.reporting") },
         ]}
         header={{
-          eyebrow: t("reporting.pnl.eyebrow"),
           title: t("reporting.pnl.pageTitle"),
           description: t("reporting.investigation.pageDescription"),
         }}

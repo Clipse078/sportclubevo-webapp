@@ -581,3 +581,23 @@
     max-width: 118px;
   }
 }
+
+.bankLinks,
+.bankLink {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.bankLink {
+  background: linear-gradient(120deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 16px;
+}
+.bankLink summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bankLink .receipt>strong{white-space:nowrap;flex-shrink:0}.bankLink .receipt{align-items:baseline}.bankLinks [role=status]:empty{display:none}@media(max-width:460px){.bankLink .receipt:has(>strong){display:grid;grid-template-columns:1fr}.bankLink .receipt>strong{font-size:19px;white-space:normal;overflow-wrap:normal}}

@@ -1,4 +1,5 @@
 "use client";
+import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -444,6 +445,8 @@ export function FinanceActualsWorkspacePanel({
         </p>
       ) : null}
 
+      <AccountChart kind="actuals" scope={periodLabel} currency={baseCurrency} locale={formattingLocale}
+        rows={periodic ? periodic.accounts.map(r=>({id:r.accountId,name:r.accountName,income:r.canonicalSemantic==="INCOME",value:r.periodActualMinor})):comparisonRows.map(r=>({id:r.accountId,name:r.accountName,income:r.canonicalSemantic==="INCOME",value:r.metrics.hasActual?r.metrics.actualMinor:null}))}/>
       {snapshot.managementSignals.length > 0 ? (
         <div
           className="flex flex-col gap-1.5"

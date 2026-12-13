@@ -115,3 +115,7 @@ Finance administrators upload a UTF-8 XML file (4 MiB, 2,500 positions maximum).
 Review matches and exceptions before posting. Require booked CHF credit, bank transaction identifier, consistent entry total, exact invoice account, reference and full amount. Ambiguous, duplicate, reversed or incomplete positions stay unposted. A different settlement IBAN for QR payments needs manual review. Recheck the file and current matches on confirmation. Record paid status and a tenant/account/transaction keyed event atomically. Do not persist raw statements. No direct polling, automatic email, partial allocations or automatic reversal handling.
 
 Pilot checklist: use anonymised samples from each target bank, including collective entries, QR-IBAN differences and overlapping files. Compare balances and history, verify duplicate rejection, then verify reminder exclusions in an isolated tenant. No live bank connection or mail delivery tested.
+
+## Optional bank connections
+
+See [Club banking](./CLUB-BANKING.md) for the disabled-by-default SIX adapter, separate automatic matching policy and pilot gates. Existing uploads keep manual confirmation.

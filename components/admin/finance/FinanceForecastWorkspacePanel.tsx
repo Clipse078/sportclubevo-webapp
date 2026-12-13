@@ -1,4 +1,5 @@
 "use client";
+import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
   useCallback,
@@ -540,6 +541,9 @@ function ForecastEditableSection(props: {
 
   return (
     <div className={FINANCE_FORECAST_TABLES_STACK_CLASS} data-finance-forecast-editable>
+      <AccountChart kind="forecast" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
+        reference={props.t("budgetColumn")}
+        rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!,reference:r.approvedBudgetMinor}))}/>
       <FinanceWorkspaceDisclosure
         title={props.t("accountColumn")}
         summary={props.t("clarity.accountsSummary", { count: accountCount })}

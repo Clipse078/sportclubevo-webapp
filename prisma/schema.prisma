@@ -12968,3 +12968,35 @@ model ClubInvoiceRun {
   @@index([status, updatedAt])
   @@index([tenantId, createdAt])
 }
+
+model ClubBankLink {
+  id String @id
+  tenantId String
+  actorId String
+  provider String
+  bank String
+  permission String
+  state String
+  createdAt DateTime @default(now())
+  syncedAt DateTime?
+  attemptedAt DateTime?
+  statements ClubBankStatement[]
+  @@unique([tenantId,provider,actorId])
+  @@unique([tenantId,id])
+}
+
+model ClubBankStatement {
+  tenantId String
+  linkId String
+  digest String
+  account String
+  suffix String
+  asOf String
+  balance BigInt?
+  applied Int
+  exceptions Json
+  createdAt DateTime @default(now())
+  link ClubBankLink @relation(fields:[tenantId,linkId],references:[tenantId,id],onDelete:Cascade)
+  @@id([tenantId,linkId,digest,account])
+  @@index([tenantId,linkId,account,asOf])
+}

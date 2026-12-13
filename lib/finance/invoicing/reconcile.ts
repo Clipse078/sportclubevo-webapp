@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { authorize, InvoiceError } from "./service";
 import { today } from "./model";
@@ -25,7 +25,7 @@ function invalid(): never {
     "Bitte einen gültigen camt.053- oder camt.054-Auszug hochladen.",
   );
 }
-export function credits(xml: string) {
+export function parseBankFile(xml: string) {
   if (xml.length > 4194304 || /<!|__proto__|<constructor/i.test(xml)) invalid();
   let depth = 0;
   for (const [tag] of xml.matchAll(/<[^>]*>/g)) {
@@ -46,6 +46,7 @@ export function credits(xml: string) {
       str(doc["@_xmlns"]),
     )?.[1];
   if (!format) invalid();
+  const accounts = new Map<string, { balance: number | null; date: string }>();
   const lines = [];
   for (const statement of many(
     format === "053"
@@ -53,6 +54,33 @@ export function credits(xml: string) {
       : obj(doc.BkToCstmrDbtCdtNtfctn).Ntfctn,
   )) {
     const account = compact(obj(obj(statement.Acct).Id).IBAN);
+    const closing = many(statement.Bal).filter(
+      (b) => str(obj(obj(b.Tp).CdOrPrtry).Cd) === "CLBD",
+    );
+    const bal = closing[0];
+    const raw = bal ? str(obj(bal.Amt)["#text"]) : "";
+    const day = bal
+      ? str(obj(bal.Dt).Dt) || str(obj(bal.Dt).DtTm).slice(0, 10)
+      : "";
+    const direction = bal ? str(bal.CdtDbtInd) : "";
+    const valid =
+      closing.length === 1 &&
+      str(obj(bal.Amt)["@_Ccy"]) === "CHF" &&
+      /^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(raw) &&
+      ["DBIT", "CRDT"].includes(direction) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+      day <= today() &&
+      Number.isFinite(Date.parse(day)) &&
+      new Date(day).toISOString().slice(0, 10) === day;
+    if (accounts.has(account))
+      accounts.set(account, { balance: null, date: "" });
+    else
+      accounts.set(account, {
+        balance: valid
+          ? (direction === "DBIT" ? -1 : 1) * amount(bal.Amt)
+          : null,
+        date: valid ? day : "",
+      });
     for (const e of many(statement.Ntry)) {
       const booking = obj(e.BookgDt);
       const date = str(booking.Dt) || str(booking.DtTm).slice(0, 10);
@@ -120,6 +148,10 @@ export function credits(xml: string) {
       }
     }
   }
+  return { lines, accounts, format };
+}
+export function credits(xml: string) {
+  const { lines } = parseBankFile(xml);
   if (!lines.length) invalid();
   return lines;
 }
@@ -131,8 +163,21 @@ export async function reconcile(
   confirm: string,
 ) {
   authorize(ctx);
+  return db.$transaction(
+    (tx) => matchEntries(tx, ctx, credits(xml), { xml, confirm }),
+    { timeout: 15000 },
+  );
+}
+
+export async function matchEntries(
+  db: Prisma.TransactionClient,
+  ctx: FinanceAuthContext,
+  entries: ReturnType<typeof credits>,
+  manual?: { xml: string; confirm: string },
+) {
+  authorize(ctx);
   const { tenantId, userId } = ctx;
-  const records = credits(xml).map((x) => ({
+  const records = entries.map((x) => ({
     ...x,
     key: "bank-" + hash(tenantId, x.account, x.id),
   }));
@@ -207,21 +252,21 @@ export async function reconcile(
     },
   );
   const ids = matches.map((x) => x.invoiceId);
-  const token = hash(tenantId, userId, hash(xml), matches);
+  const token = hash(tenantId, userId, hash(manual?.xml ?? ""), matches);
   const stale = "Daten geändert. Datei erneut prüfen.";
-  if (confirm !== "preview") {
-    if (!ids.length || token !== confirm) throw new InvoiceError(stale);
-    await db.$transaction(
-      async (tx) => {
-        const result = await tx.clubInvoice.updateMany({
-          where: { tenantId, id: { in: ids }, status: "OPEN", dispatch: null },
-          data: { status: "PAID" },
-        });
-        if (result.count !== ids.length) throw new InvoiceError(stale);
-        await tx.clubInvoiceEvent.createMany({ data: matches });
-      },
-      { timeout: 15000 },
-    );
+  const preview = manual?.confirm === "preview";
+  if (!preview) {
+    if (manual && (!ids.length || token !== manual.confirm))
+      throw new InvoiceError(stale);
+    if (ids.length) {
+      const tx = db;
+      const result = await tx.clubInvoice.updateMany({
+        where: { tenantId, id: { in: ids }, status: "OPEN", dispatch: null },
+        data: { status: "PAID" },
+      });
+      if (result.count !== ids.length) throw new InvoiceError(stale);
+      await tx.clubInvoiceEvent.createMany({ data: matches });
+    }
   }
-  return { token, lines, applied: confirm === "preview" ? 0 : ids.length };
+  return { token, lines, applied: preview ? 0 : ids.length };
 }

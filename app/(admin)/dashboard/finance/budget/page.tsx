@@ -1,3 +1,4 @@
+import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
@@ -38,13 +39,13 @@ export default async function FinanceBudgetPage({ searchParams }: PageProps) {
   return (
     <PageShell>
       <SceWorkspaceChrome
+        className={financeStyles.overview}
         breadcrumbs={[
           { label: t("breadcrumbs.dashboard"), href: "/dashboard" },
           { label: t("breadcrumbs.finance"), href: "/dashboard/finance" },
           { label: t("breadcrumbs.budget") },
         ]}
         header={{
-          eyebrow: t("workspace.eyebrow"),
           title: t("budget.pageTitle"),
           description: t("budget.pageDescription"),
         }}

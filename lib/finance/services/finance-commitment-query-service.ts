@@ -281,7 +281,7 @@ export async function loadFinanceCommitmentWorkspaceSnapshot(
     search: input.search,
   });
 
-  const [totalCount, rows, draftCount, submittedPendingCount, activeCount, activeAgg] =
+  const [totalCount, rows, draftCount, submittedPendingCount, activeAgg] =
     await Promise.all([
     db.financeCommitment.count({ where }),
     db.financeCommitment.findMany({
@@ -306,13 +306,6 @@ export async function loadFinanceCommitmentWorkspaceSnapshot(
         ...(selectedYearId ? { financeYearId: selectedYearId } : {}),
       },
     }),
-    db.financeCommitment.count({
-      where: {
-        tenantId: ctx.tenantId,
-        lifecycleStatus: "ACTIVE",
-        ...(selectedYearId ? { financeYearId: selectedYearId } : {}),
-      },
-    }),
     db.financeCommitment.groupBy({
       by: ["currency"],
       where: {
@@ -320,10 +313,12 @@ export async function loadFinanceCommitmentWorkspaceSnapshot(
         lifecycleStatus: "ACTIVE",
         ...(selectedYearId ? { financeYearId: selectedYearId } : {}),
       },
+      _count: { _all: true },
       _sum: { amountMinor: true },
     }),
   ]);
 
+  const activeCount=activeAgg.reduce((total,group)=>total+group._count._all,0);
   let activeAmountMinor: number | null = null;
   let activeAmountCurrency: string | null = null;
   if (activeAgg.length === 1) {
@@ -379,24 +374,12 @@ export async function getFinanceCommitmentDetail(
     throw new FinanceDomainError("FINANCE_NOT_FOUND", "Commitment not found.", 404);
   }
 
-  const [_account, costCenter, _responsible, approvalDecisions, approvalDecidedBy] =
+  const [costCenter, approvalDecisions, approvalDecidedBy] =
     await Promise.all([
-    row.financialAccountId
-      ? db.financialAccount.findUnique({
-          where: { id: row.financialAccountId },
-          select: { name: true },
-        })
-      : Promise.resolve(null),
     row.costCenterId
       ? db.financeCostCenter.findUnique({
           where: { id: row.costCenterId },
           select: { name: true },
-        })
-      : Promise.resolve(null),
-    row.responsibleUserId
-      ? db.user.findUnique({
-          where: { id: row.responsibleUserId },
-          select: { firstName: true, lastName: true },
         })
       : Promise.resolve(null),
     db.financeCommitmentApprovalDecision.findMany({

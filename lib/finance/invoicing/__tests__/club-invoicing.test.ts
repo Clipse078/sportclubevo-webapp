@@ -1,3 +1,4 @@
+import { receiveStatement } from "../bank-statement";
 import { reconcile } from "../reconcile";
 import { productList, addProduct } from "../pricing";
 import { saveProducts } from "../service";
@@ -142,6 +143,12 @@ it(
       ),
     );
     const port = 40000 + Math.floor(Math.random() * 10000);
+    await pg.exec(
+      readFileSync(
+        "prisma/migrations/20261213153000_club_bank_links/migration.sql",
+        "utf8",
+      ),
+    );
     const server = new PGLiteSocketServer({ db: pg, port, host: "127.0.0.1" });
     await server.start();
     const db = new PrismaClient({
@@ -449,6 +456,38 @@ it(
           .find((r) => r.id === created[0].id)
           ?.events.some((e) => e.kind === "Bankzahlung"),
       ).toBe(true);
+      const link = await db.clubBankLink.create({
+        data: {
+          id: "test-link",
+          tenantId: ctx.tenantId,
+          provider: "mock",
+          bank: "Test",
+          actorId: ctx.userId,
+          permission: "test",
+          state: "ACTIVE",
+        },
+      });
+      const feed = report(
+        entry(created[1].reference, "TX2") + entry("RF99UNKNOWN", "TX3"),
+      ).replace(
+        "</Acct>",
+        `</Acct><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="CHF">435.75</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>${today()}</Dt></Dt></Bal>`,
+      );
+      await expect(
+        receiveStatement(db, other, link.id, feed),
+      ).rejects.toThrow();
+      expect(await receiveStatement(db, ctx, link.id, feed)).toBe(1);
+      expect(await receiveStatement(db, ctx, link.id, feed)).toBe(0);
+      const stored = await db.clubBankStatement.findFirstOrThrow({
+        where: { linkId: link.id },
+      });
+      expect(stored.balance).toBe(BigInt(43575));
+      expect(stored.exceptions).toHaveLength(1);
+      await db.clubBankLink.update({
+        where: { id: link.id },
+        data: { state: "STOPPED" },
+      });
+      await expect(receiveStatement(db, ctx, link.id, feed)).rejects.toThrow();
       const size = process.env.SCE_TEST_LARGE_RUN === "1" ? 800 : 11;
       await pg.exec(`
       INSERT INTO "Person" ("id","tenantId","isActive","firstName","lastName","street","houseNumber","postalCode","city","country")

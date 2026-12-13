@@ -1,4 +1,5 @@
 "use client";
+import { ReportChart } from "@/components/admin/finance/AccountChart";
 
 import { useCallback, useState, type ComponentProps } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -191,6 +192,7 @@ export function FinanceReportingInvestigationWorkspace({
           distributionLabels={publicationDistributionLabels}
         />
       ) : null}
+      <ReportChart model={model} locale={formattingLocale} open={accountId=>void openInvestigation({accountId,groupId:null})}/>
       <FinanceManagementPnlPanel
         model={model}
         formattingLocale={formattingLocale}

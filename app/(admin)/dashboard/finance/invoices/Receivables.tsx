@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { BankLinks } from "./BankLinks";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   Landmark,
   History,
@@ -37,7 +38,10 @@ export function Receivables({
   tenantId: string;
 }) {
   const router = useRouter();
-  const [panel, show] = useState("");
+  const params = useSearchParams();
+  const [panel, show] = useState(
+    params?.has("externalReference") ? "Bankabgleich" : "",
+  );
   const [review, set] = useState<{ file: File; data: Result } | null>(null);
   const [busy, wait] = useState(false);
   const [message, tell] = useState("");
@@ -181,6 +185,8 @@ export function Receivables({
       {panel === "Bankabgleich" && (
         <div className={s.card}>
           <h2>Bankabgleich</h2>
+          <BankLinks key={tenantId} tenantId={tenantId} />
+          <h2>Kontoauszug importieren</h2>
           <p>
             camt.053 oder camt.054 · XML bis 4 MB. Nur vollständige
             CHF-Zahlungen mit passendem Konto und eindeutiger Referenz werden

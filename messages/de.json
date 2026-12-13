@@ -911,6 +911,25 @@
   },
 
   "Finance": {
+    "explore": {
+      "structure": "Konten nach Gruppe",
+      "reports": "Erfolgsrechnung nach Konto",
+      "budget": "Budgetverteilung",
+      "actuals": "Gebuchte Beträge",
+      "forecast": "Prognose nach Konto",
+      "active": "Aktive Konten",
+      "income": "Einnahmen",
+      "expense": "Ausgaben",
+      "delta": "Abweichung",
+      "count": "{n} Positionen",
+      "details": "Konto untersuchen",
+      "less": "Weniger anzeigen",
+      "all": "Alle {n} anzeigen",
+      "approvedBudget": "Budget",
+      "currentForecast": "Prognose",
+      "actual": "Ist",
+      "draft": "Entwurf"
+    },
     "breadcrumbs": {
       "dashboard": "Dashboard",
       "finance": "Finanzen",

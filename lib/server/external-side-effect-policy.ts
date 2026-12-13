@@ -10,6 +10,7 @@ export const EXTERNAL_SIDE_EFFECT_PROVIDERS = [
   "website-revalidation",
   "cron",
   "stripe",
+  "club-banking",
   "billing-inbound-imap",
   "web-push",
 ] as const;

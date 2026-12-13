@@ -1,4 +1,5 @@
 "use client";
+import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
   useCallback,
@@ -506,15 +507,16 @@ function BudgetWorkspaceEditor(props: {
     [props.readOnly, dirtyAccountCount, inFlightSaveCount, lineErrors],
   );
 
+  const { onPersistencePhaseChange } = props;
   useEffect(() => {
-    props.onPersistencePhaseChange(persistencePhase);
-  }, [persistencePhase, props.onPersistencePhaseChange]);
+    onPersistencePhaseChange(persistencePhase);
+  }, [persistencePhase, onPersistencePhaseChange]);
 
   useEffect(
     () => () => {
-      props.onPersistencePhaseChange("hidden");
+      onPersistencePhaseChange("hidden");
     },
-    [props.onPersistencePhaseChange],
+    [onPersistencePhaseChange],
   );
   const localTotals = useMemo(
     () => budgetTotalsFromDraft(props.snapshot.rows, draftAmounts),
@@ -612,6 +614,9 @@ function BudgetWorkspaceEditor(props: {
 
   return (
     <>
+      <AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
+
+        rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!}))}/>
       {props.snapshot.approvedBaseline && props.snapshot.status === "WORKING_REVISION" ? (
         <section className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-surface="baseline">
           <h2 className="text-base font-semibold">{t("governanceBaselineTitle")}</h2>

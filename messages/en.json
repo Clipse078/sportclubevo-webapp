@@ -448,6 +448,25 @@
     "matchAwaySide": "Away"
   },
   "Finance": {
+    "explore": {
+      "structure": "Accounts by group",
+      "reports": "Profit and loss by account",
+      "budget": "Budget allocation",
+      "actuals": "Posted amounts",
+      "forecast": "Forecast by account",
+      "active": "Active accounts",
+      "income": "Income",
+      "expense": "Expenses",
+      "delta": "Variance",
+      "count": "{n} items",
+      "details": "Investigate account",
+      "less": "Show less",
+      "all": "Show all {n}",
+      "approvedBudget": "Budget",
+      "currentForecast": "Forecast",
+      "actual": "Actual",
+      "draft": "Draft"
+    },
     "breadcrumbs": {
       "dashboard": "Dashboard",
       "finance": "Finance",

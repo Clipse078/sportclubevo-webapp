@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {NextIntlClientProvider} from "next-intl";
+import de from "@/messages/de.json";
 import { render, screen } from "@testing-library/react";
 import { FinanceReportingInvestigationWorkspace } from "@/components/admin/finance/reporting/FinanceReportingInvestigationWorkspace";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -238,7 +240,7 @@ describe("FIN-06B-R1 reporting publish entry point", () => {
     );
 
     render(
-      <FinanceReportingInvestigationWorkspace
+      <NextIntlClientProvider locale="de" messages={de} timeZone="Europe/Zurich"><FinanceReportingInvestigationWorkspace
         model={model}
         formattingLocale="de-CH"
         canConfigureStructure={false}
@@ -247,7 +249,7 @@ describe("FIN-06B-R1 reporting publish entry point", () => {
         publicationInspectionLabels={publicationInspectionLabels}
         pnlLabels={pnlLabels}
         detailLabels={{} as never}
-      />,
+      /></NextIntlClientProvider>,
     );
 
     expect(screen.getByRole("button", { name: "Veröffentlichen" })).toBeTruthy();
@@ -260,7 +262,7 @@ describe("FIN-06B-R1 reporting publish entry point", () => {
     );
 
     render(
-      <FinanceReportingInvestigationWorkspace
+      <NextIntlClientProvider locale="de" messages={de} timeZone="Europe/Zurich"><FinanceReportingInvestigationWorkspace
         model={model}
         formattingLocale="de-CH"
         canConfigureStructure={false}
@@ -269,7 +271,7 @@ describe("FIN-06B-R1 reporting publish entry point", () => {
         publicationInspectionLabels={publicationInspectionLabels}
         pnlLabels={pnlLabels}
         detailLabels={{} as never}
-      />,
+      /></NextIntlClientProvider>,
     );
 
     expect(screen.queryByRole("button", { name: "Veröffentlichen" })).toBeNull();

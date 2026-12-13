@@ -1,4 +1,5 @@
 "use client";
+import { StructureChart } from "@/components/admin/finance/AccountChart";
 
 import { useMemo, useState, useTransition, useId } from "react";
 import { useRouter } from "next/navigation";
@@ -250,6 +251,7 @@ export function FinanceStructureBuilderPanel({
 
   return (
     <div className={cn(FINANCE_WORKSPACE_STACK_CLASS, "gap-6")} data-finance-structure-panel>
+      <StructureChart tree={tree} />
       {!canMutate ? (
         <p className="text-sm text-[var(--muted)]" data-testid="structure-view-only-hint">
           {ts("viewOnlyHint")}

@@ -272,3 +272,9 @@ Select a month to inspect posted income, expenses and result. Compare the equiva
 The forecast breakdown includes only definite future movements contained in a single month. Overallocated schedules suppress this breakdown. A bank balance projection still requires verified opening balances and the separate FIN-09 workflow.
 
 Local checks: 215 passing tests, scoped TypeScript, ESLint, design checks and synthetic browser fixtures at 320, 390, 768 and 1280 px. Verified monthly selection, category expansion, over-budget display and hidden actuals. Next: validate populated schedules and aligned real fiscal periods with read-only Preview data. No deployment or live sign-off.
+
+### Finance workspaces and bank connections · 2026-12-13 · local
+
+The six Finance workspaces now share overview navigation and interactive breakdowns using their current snapshots. Structure groups active accounts. Reports switch among authorised measures and open account investigation. Budget and forecast charts follow current draft values. Actuals use the selected period. Commitments reuse the currency aggregation for active counts, skip two redundant detail reads and link counts to status filters or the approval inbox. Existing editors and approval boundaries stay in their own workspaces.
+
+[Club banking](../finance/CLUB-BANKING.md) documents the bexio comparison and the gated SIX adapter. No live bank access or shared migrations. Local suite after chart integration passed 1,590 tests. Final targeted rerun passed 240 tests including two simulated bank providers and a disposable database. Scoped types, lint, design checks, desktop and mobile component fixtures passed. These are component checks, not authenticated end-to-end or production validation. Next validate all six routes in Preview with real role restrictions and complete SIX QA before enabling a bank.

@@ -87,7 +87,7 @@ describe("FIN-01B-R3 finance capability presentation", () => {
 
   it("separates capability availability from tenant enabled state in settings rows", () => {
     const settingsPage = read("app/(admin)/dashboard/finance/settings/page.tsx");
-    expect(settingsPage).toContain("configurable: isFinanceCapabilityImplemented");
+    expect(settingsPage).toMatch(/configurable:\s*isFinanceCapabilityImplemented\(capability\)\s*&&\s*workspace\.canAdmin/);
     expect(settingsPage).toContain("enabled: workspace.enabledCapabilities");
     const panel = read("components/admin/finance/FinanceSettingsPanel.tsx");
     expect(panel).toContain("capabilityNotAvailable");

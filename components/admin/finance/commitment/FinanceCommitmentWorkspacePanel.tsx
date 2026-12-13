@@ -659,6 +659,7 @@ export function FinanceCommitmentWorkspacePanel({
       </div>
 
       <FinanceCommitmentSummarySegments
+        yearId={selectedYearId}
         pendingCount={snapshot.summary.submittedPendingCount}
         activeCount={snapshot.summary.activeCount}
         draftCount={snapshot.summary.draftCount}

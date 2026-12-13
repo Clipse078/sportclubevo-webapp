@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".next",
   "crons": [
+    { "path": "/api/cron/club-bank-sync", "schedule": "*/15 * * * *" },
     {
       "path": "/api/cron/club-invoice-runs",
       "schedule": "* * * * *"
