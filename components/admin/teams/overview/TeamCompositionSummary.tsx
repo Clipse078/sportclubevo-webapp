@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { UserRound, Users } from "lucide-react";
+import { UserRound, ChevronRight } from "lucide-react";
 import { SectionCard } from "@/components/ui/page";
 
 type Props = {
+  players?: React.ReactNode;
+  coaches?: React.ReactNode;
+  seasonLabel?: string;
   teamId: string;
   playerCount: number;
   trainerCount: number;
@@ -14,16 +17,17 @@ type CountItemProps = {
   value: number;
   href: string;
   icon: React.ReactNode;
+  children?: React.ReactNode;
 };
 
-function CountItem({ label, value, href, icon }: CountItemProps) {
+function CountItem({ label, value, href, icon, children }: CountItemProps) {
   return (
     <Link
       href={href}
-      className="flex min-w-0 items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/40 px-3 py-2.5 transition-colors hover:bg-[var(--surface-2)]"
+      className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-4 py-3 transition-colors hover:bg-[var(--surface-2)]"
       aria-label={`${label}: ${value} — Details öffnen`}
     >
-      <div className="text-[var(--muted)]">{icon}</div>
+      <div className="text-[var(--sce-primary)]">{icon}</div>
       <div className="min-w-0">
         <p className="text-xs font-medium text-[var(--muted)]">{label}</p>
         <p
@@ -33,21 +37,24 @@ function CountItem({ label, value, href, icon }: CountItemProps) {
           {value}
         </p>
       </div>
+      <div className="ml-auto flex -space-x-1.5 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-white" aria-hidden="true">{children}</div>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--muted)]" />
     </Link>
   );
 }
 
 export default function TeamCompositionSummary({
   teamId,
+  players, coaches, seasonLabel,
   playerCount,
   trainerCount,
 }: Props) {
   const basePath = `/dashboard/teams/${teamId}`;
 
   return (
-    <SectionCard title="Team" description="Zusammensetzung der aktuellen Saison.">
+    <SectionCard title="Team" description={seasonLabel ? "Aktive Personen · " + seasonLabel : "Zusammensetzung der aktuellen Saison."}>
       <div
-        className="grid gap-3 sm:grid-cols-2"
+        className="grid gap-2"
         data-testid="team-composition-summary"
       >
         <CountItem
@@ -55,13 +62,13 @@ export default function TeamCompositionSummary({
           value={playerCount}
           href={`${basePath}/kader`}
           icon={<ProductDomainSceIcon name="people" size={16} />}
-        />
+        >{players}</CountItem>
         <CountItem
           label="Trainer"
           value={trainerCount}
           href={`${basePath}/trainerteam`}
           icon={<UserRound className="h-4 w-4" />}
-        />
+        >{coaches}</CountItem>
       </div>
     </SectionCard>
   );

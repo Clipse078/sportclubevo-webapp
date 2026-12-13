@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import TeamCockpitNav, {
   buildTeamBasePath,
@@ -96,7 +96,10 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
     mockedUsePathname.mockReturnValue(`${BASE_PATH}/anwesenheit`);
     render(<TeamCockpitNav teamId={TEAM_ID} canManage canDelete />);
 
-    expect(screen.getByTestId("team-cockpit-nav-mehr")).toBeInTheDocument();
+    const menu = screen.getByTestId("team-cockpit-nav-mehr");
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("team-cockpit-nav-anwesenheit")).toHaveTextContent(
       "Anwesenheit",
     );

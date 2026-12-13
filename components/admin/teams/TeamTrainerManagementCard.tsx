@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, UserMinus } from "lucide-react";
+import { useRosterFilter } from "./roster/useRosterFilter";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -96,7 +97,8 @@ export default function TeamTrainerManagementCard({
 }: Props) {
   const router = useRouter();
   const activeMembers = teamSeason.trainerTeamMembers.filter((m) => m.status === "ACTIVE");
-  const trainerCount = activeMembers.length;
+  const trainerCount = teamSeason.trainerTeamMembers.length;
+  const roster = useRosterFilter(teamSeason.trainerTeamMembers, STATUS_OPTIONS, "Trainer");
 
   const saisonLabel = useMemo(() => {
     return getCanonicalSeasonLabel(teamSeason.season.startDate) ?? teamSeason.season.name;
@@ -315,11 +317,7 @@ export default function TeamTrainerManagementCard({
   return (
     <section
       id={sectionId}
-      className={
-        sectionId
-          ? "scroll-mt-20 target:ring-2 target:ring-inset target:ring-[var(--sce-primary)]"
-          : undefined
-      }
+      className="min-w-0 scroll-mt-20 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-sm target:ring-2 target:ring-inset target:ring-[var(--sce-primary)] sm:p-6"
       data-testid="team-trainer-section"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -327,13 +325,13 @@ export default function TeamTrainerManagementCard({
           <h3 className="text-base font-semibold text-[var(--foreground)]">
             Trainerteam · {saisonLabel}
           </h3>
-          <p className="mt-0.5 text-sm text-[var(--muted)]">{trainerCount} Trainer</p>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">{trainerCount} Trainer · {activeMembers.length} aktiv</p>
         </div>
 
         {canManage && seasonMutable && trainerCount > 0 ? (
           <Button
-            variant="secondary"
-            size="sm"
+            variant="primary"
+            className="min-h-11 max-w-full whitespace-normal rounded-xl"
             iconLeft={<Plus className="h-3.5 w-3.5" />}
             onClick={() => setAddSheetOpen(true)}
             data-testid="team-trainer-add-button"
@@ -544,7 +542,7 @@ export default function TeamTrainerManagementCard({
             <Button
               variant="primary"
               size="sm"
-              className="mt-3"
+              className="mt-3 min-h-11 rounded-xl"
               iconLeft={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setAddSheetOpen(true)}
               data-testid="team-trainer-empty-add-button"
@@ -555,39 +553,43 @@ export default function TeamTrainerManagementCard({
         </div>
       ) : (
         <div className="mt-4 divide-y divide-[var(--border)]" data-testid="team-trainer-list">
-          {teamSeason.trainerTeamMembers.map((member) => (
+          {roster.controls}
+          {roster.results.map((member) => (
             <div
               key={member.id}
-              className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:[&>div:last-child]:shrink-0 [&>div:last-child]:max-sm:pl-1"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="md" />
+                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="sm" />
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}
-                    className="truncate text-sm font-semibold text-[var(--foreground)] hover:text-[var(--blue)]"
+                    className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"
                   >
                     {getPersonName(member.person)}
                   </Link>
-                  <p className="truncate text-xs text-[var(--muted)]">
+                  <p className="mt-1 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
                     {member.roleLabel ?? "Keine Rolle hinterlegt"}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:ml-auto">
                 <AdminStatusPill
-                  label={member.status}
+                  label={roster.statusLabel(member.status)}
                   tone={member.status === "ACTIVE" ? "success" : "muted"}
                 />
                 {canManage && seasonMutable ? (
                   <Button
-                    variant="secondary"
-                    size="sm"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 hover:text-[var(--sce-danger)]"
+                    title="Aus dieser Saison entfernen"
                     loading={removingMemberId === member.id}
+                    aria-label={getPersonName(member.person) + " entfernen"}
                     onClick={() => setRemoveTarget(member)}
                   >
-                    Entfernen
+                    <UserMinus aria-hidden className="size-4" />
                   </Button>
                 ) : null}
               </div>

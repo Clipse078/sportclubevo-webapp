@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Plus, Share2, X } from "lucide-react";
+import { Check, Plus, Share2, UserMinus, X } from "lucide-react";
+import { useRosterFilter } from "./roster/useRosterFilter";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -135,7 +136,8 @@ export default function TeamSquadManagementCard({
   const releasableMembers = teamSeason.playerSquadMembers.filter((m) =>
     ["ACTIVE", "INJURED", "ABSENT"].includes(m.status),
   );
-  const playerCount = activeMembers.length;
+  const playerCount = teamSeason.playerSquadMembers.length;
+  const roster = useRosterFilter(teamSeason.playerSquadMembers, STATUS_OPTIONS, "Spieler");
 
   const saisonLabel = useMemo(() => {
     return getCanonicalSeasonLabel(teamSeason.season.startDate) ?? teamSeason.season.name;
@@ -399,11 +401,7 @@ export default function TeamSquadManagementCard({
   return (
     <section
       id={sectionId}
-      className={
-        sectionId
-          ? "scroll-mt-20 target:ring-2 target:ring-inset target:ring-[var(--sce-primary)]"
-          : undefined
-      }
+      className="min-w-0 scroll-mt-20 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-sm target:ring-2 target:ring-inset target:ring-[var(--sce-primary)] sm:p-6"
       data-testid="team-squad-section"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -411,14 +409,14 @@ export default function TeamSquadManagementCard({
           <h3 className="text-base font-semibold text-[var(--foreground)]">
             Kader · {saisonLabel}
           </h3>
-          <p className="mt-0.5 text-sm text-[var(--muted)]">{playerCount} Spieler</p>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">{playerCount} Spieler · {activeMembers.length} aktiv</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {canManage && seasonMutable && releasableMembers.length > 0 ? (
             <Button
               variant={releaseSelectMode ? "primary" : "secondary"}
-              size="sm"
+              className="min-h-11 max-w-full whitespace-normal rounded-xl"
               iconLeft={<Share2 className="h-3.5 w-3.5" />}
               onClick={() => {
                 if (releaseSelectMode) {
@@ -435,8 +433,8 @@ export default function TeamSquadManagementCard({
           ) : null}
           {canManage && seasonMutable && playerCount > 0 ? (
             <Button
-              variant="secondary"
-              size="sm"
+              variant="primary"
+              className="min-h-11 max-w-full whitespace-normal rounded-xl"
               iconLeft={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setAddSheetOpen(true)}
               data-testid="team-squad-add-button"
@@ -710,7 +708,7 @@ export default function TeamSquadManagementCard({
             <Button
               variant="primary"
               size="sm"
-              className="mt-3"
+              className="mt-3 min-h-11 rounded-xl"
               iconLeft={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setAddSheetOpen(true)}
               data-testid="team-squad-empty-add-button"
@@ -721,19 +719,20 @@ export default function TeamSquadManagementCard({
         </div>
       ) : (
         <div className="mt-4 divide-y divide-[var(--border)]" data-testid="team-squad-list">
-          {teamSeason.playerSquadMembers.map((member) => {
+          {roster.controls}
+          {roster.results.map((member) => {
             const releasable = ["ACTIVE", "INJURED", "ABSENT"].includes(member.status);
             const releaseSelected = selectedReleasePersonIds.has(member.person.id);
             return (
             <div
               key={member.id}
-              className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:[&>div:last-child]:shrink-0 [&>div:last-child]:max-sm:pl-1"
             >
               <div className="flex min-w-0 items-center gap-3">
                 {releaseSelectMode && releasable ? (
                   <button
                     type="button"
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded border ${
+                    className={`flex size-11 shrink-0 items-center justify-center rounded border ${
                       releaseSelected
                         ? "border-[var(--sce-primary)] bg-[var(--sce-primary)] text-white"
                         : "border-[var(--border)] bg-[var(--surface)]"
@@ -753,19 +752,19 @@ export default function TeamSquadManagementCard({
                     {releaseSelected ? <Check className="h-4 w-4" aria-hidden /> : null}
                   </button>
                 ) : null}
-                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="md" />
+                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="sm" />
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}
-                    className="truncate text-sm font-semibold text-[var(--foreground)] hover:text-[var(--blue)]"
+                    className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"
                   >
                     {getPersonName(member.person)}
                   </Link>
-                  <p className="truncate text-xs text-[var(--muted)]">
+                  <p className="mt-1 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
                     {[
                       getBirthYear(member.person.dateOfBirth)?.toString() ?? null,
                       member.positionLabel ?? null,
-                      member.shirtNumber ? `Nr. ${member.shirtNumber}` : null,
+                      member.shirtNumber != null ? `Nr. ${member.shirtNumber}` : null,
                     ]
                       .filter(Boolean)
                       .join(" · ") || "Keine Zusatzdaten"}
@@ -773,9 +772,9 @@ export default function TeamSquadManagementCard({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:ml-auto">
                 <AdminStatusPill
-                  label={member.status}
+                  label={roster.statusLabel(member.status)}
                   tone={member.status === "ACTIVE" ? "success" : "muted"}
                 />
                 {member.isCaptain ? (
@@ -790,12 +789,15 @@ export default function TeamSquadManagementCard({
                 ) : null}
                 {canManage && seasonMutable ? (
                   <Button
-                    variant="secondary"
-                    size="sm"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 hover:text-[var(--sce-danger)]"
+                    title="Aus dieser Saison entfernen"
                     loading={removingMemberId === member.id}
+                    aria-label={getPersonName(member.person) + " entfernen"}
                     onClick={() => setRemoveTarget(member)}
                   >
-                    Entfernen
+                    <UserMinus aria-hidden className="size-4" />
                   </Button>
                 ) : null}
               </div>
@@ -807,7 +809,7 @@ export default function TeamSquadManagementCard({
 
       {releaseSelectMode ? (
         <div
-          className="sticky bottom-3 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm"
+          className="sticky bottom-20 md:bottom-3 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm"
           data-testid="team-squad-release-action-bar"
         >
           <p className="text-sm font-medium text-[var(--text-1)]">

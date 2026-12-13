@@ -5,6 +5,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { TeamHistoricalSeasonRosters } from "../TeamRosterSeasonSection";
 import TeamSquadManagementCard from "@/components/admin/teams/TeamSquadManagementCard";
 import TeamTrainerRosterSection from "@/components/admin/teams/TeamTrainerRosterSection";
 
@@ -424,5 +425,54 @@ describe("TeamTrainerRosterSection assignment-only remediation", () => {
     expect(screen.getByText(/noch nicht im Trainerteam 2026\/2027/)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("team-trainer-assignment-only-add-coach-1"));
     expect(screen.getByRole("dialog")).toHaveTextContent("Trainer hinzufügen");
+  });
+});
+
+const sampleMember = {
+  id: "member-1", status: "INJURED", shirtNumber: 7, positionLabel: "Mittelfeld",
+  isCaptain: false, isViceCaptain: false, isWebsiteVisible: false, sortOrder: 0, remarks: null,
+  person: { id: "p1", firstName: "Léo", lastName: "Muster", displayName: null, email: null, phone: null },
+};
+
+describe("Season roster directory", () => {
+  it("keeps injured players visible with no active players and hides management for readers", () => {
+    render(<TeamSquadManagementCard teamId="t1" canManage={false}
+      teamSeason={{ ...teamSeason, playerSquadMembers: [sampleMember] }} />);
+    expect(screen.getByText("1 Spieler · 0 aktiv")).toBeInTheDocument();
+    expect(screen.getByText("Verletzt")).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /entfernen|hinzufügen/i })).toBeNull();
+  });
+
+  it("combines accent-insensitive search, number and status and restores all entries", () => {
+    const members = Array.from({ length: 6 }, (_, i) => ({
+      ...sampleMember, id: String(i), shirtNumber: i + 1,
+      person: { ...sampleMember.person, id: "p" + i },
+    }));
+    render(<TeamSquadManagementCard teamId="t1" canManage
+      teamSeason={{ ...teamSeason, playerSquadMembers: members }} />);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "leo #2" } });
+    expect(screen.getByText("1 von 6")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Spielerstatus"), { target: { value: "ACTIVE" } });
+    expect(screen.getByText("Keine Treffer")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Filter zurücksetzen"));
+    expect(screen.getAllByText("Verletzt")).toHaveLength(6);
+    fireEvent.click(screen.getAllByRole("button", { name: "Léo Muster entfernen" })[0]);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Léo Muster");
+  });
+
+  it("shows inactive coaches and isolates other seasons by assignment id", () => {
+    const seasons = ["A", "B"].map((id) => ({
+      ...teamSeason, id, websiteVisible: false, infoboardVisible: false, status: "ARCHIVED",
+      displayName: "Team " + id,
+      trainerTeamMembers: [{ ...sampleMember, status: "INACTIVE", roleLabel: "Coach " + id }],
+    }));
+    render(<TeamHistoricalSeasonRosters teamId="t1" teamAgeGroup={null} canManage seasons={seasons} mode="trainer" />);
+    fireEvent.click(screen.getByText(/Weitere Saisons/));
+    expect(screen.getByText("Coach A")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "B" } });
+    expect(screen.getByText("Coach B")).toBeInTheDocument();
+    expect(screen.queryByText("Coach A")).toBeNull();
+    expect(screen.queryByRole("button", { name: /entfernen|hinzufügen/i })).toBeNull();
   });
 });

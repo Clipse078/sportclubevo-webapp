@@ -75,6 +75,7 @@ type Props = {
   latestResult: TeamCockpitResult | null;
   standings: TeamCockpitStandings | null;
   trainingSchedule: TeamTrainingScheduleEntry[];
+  composition?: Pick<React.ComponentProps<typeof TeamCompositionSummary>, 'players' | 'coaches' | 'seasonLabel'>;
   playerCount: number;
   trainerCount: number;
   formatConfig: TenantFormatConfig;
@@ -95,6 +96,7 @@ export default function TeamCockpitOverviewContent({
   latestResult,
   standings,
   trainingSchedule,
+  composition,
   playerCount,
   trainerCount,
   formatConfig,
@@ -106,6 +108,16 @@ export default function TeamCockpitOverviewContent({
 }: Props) {
   return (
     <div className="space-y-6" data-testid="team-cockpit-overview-content">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <TeamTrainingSummary entries={trainingSchedule} />
+        <TeamCompositionSummary
+          teamId={team.id}
+          {...composition}
+          playerCount={playerCount}
+          trainerCount={trainerCount}
+        />
+      </div>
+
       <TeamPhotoSection
         teamId={team.id}
         teamDisplayName={team.shortName ?? team.name}
@@ -127,15 +139,6 @@ export default function TeamCockpitOverviewContent({
         standings={standings}
         formatConfig={formatConfig}
       />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <TeamTrainingSummary entries={trainingSchedule} />
-        <TeamCompositionSummary
-          teamId={team.id}
-          playerCount={playerCount}
-          trainerCount={trainerCount}
-        />
-      </div>
 
       <TeamOverviewOperationalLinks teamId={team.id} />
 

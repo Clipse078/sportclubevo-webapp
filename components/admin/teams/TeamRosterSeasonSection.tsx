@@ -17,6 +17,7 @@ type SquadMember = {
   person: {
     id: string;
     firstName: string;
+    imageUrl?: string | null;
     lastName: string;
     displayName: string | null;
     email: string | null;
@@ -35,6 +36,7 @@ type TrainerMember = {
   person: {
     id: string;
     firstName: string;
+    imageUrl?: string | null;
     lastName: string;
     displayName: string | null;
     email: string | null;
@@ -156,33 +158,39 @@ export function TeamHistoricalSeasonRosters({
   seasons,
   mode = "all",
 }: HistoricalSeasonsProps) {
-  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState("");
+  const entry = seasons.find((item) => item.id === selected) ?? seasons[0];
 
-  if (seasons.length === 0) {
+  if (!entry) {
     return null;
   }
 
   return (
-    <details
-      className="rounded-lg border border-[var(--border)] bg-[var(--surface)]"
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-[var(--foreground)] marker:content-none [&::-webkit-details-marker]:hidden">
+    <details className="min-w-0 rounded-2xl border border-[var(--border)] bg-white">
+      <summary className="cursor-pointer px-4 py-4 text-sm font-semibold marker:text-[var(--sce-primary)]">
         Weitere Saisons ({seasons.length})
       </summary>
-      <div className="space-y-8 border-t border-[var(--border)] px-4 py-4">
-        {seasons.map((entry) => (
-          <TeamRosterSeasonSection
-            key={entry.id}
-            teamId={teamId}
-            teamAgeGroup={teamAgeGroup}
-            canManage={canManage}
-            canManagePeople={canManagePeople}
-            entry={entry}
-            mode={mode}
-          />
-        ))}
+      <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-2)] p-3 sm:p-5">
+        {seasons.length > 1 && (
+          <label className="flex flex-wrap items-center gap-3 text-sm font-medium">
+            Saison auswählen
+            <select className="min-h-11 max-w-full rounded-xl border border-[var(--border-strong)] bg-white px-3 text-base"
+              value={entry.id} onChange={(event) => setSelected(event.target.value)}>
+              {seasons.map((item) => (
+                <option key={item.id} value={item.id}>{item.season.name} · {item.displayName}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <TeamRosterSeasonSection
+          key={entry.id}
+          teamId={teamId}
+          teamAgeGroup={teamAgeGroup}
+          canManage={canManage}
+          canManagePeople={canManagePeople}
+          entry={entry}
+          mode={mode}
+        />
       </div>
     </details>
   );

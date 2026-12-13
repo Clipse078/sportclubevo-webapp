@@ -65,3 +65,11 @@ Review one route at a time. Capture the build revision, environment, role, ultra
 Use the shared centred chalk background for sign-in and recovery. Keep the desktop headline on two lines. Below 64rem wide and from 42rem high, centre the play above the card at 16% opacity so the single-column form leaves the illustration visible. Keep input backgrounds opaque. Centre “Powered by” and the [copper and black Tulip Digital wordmark](../../public/images/branding/tulip-digital-logo-copper-black-tulip.png) at 148px wide beneath the authentication card, including recovery. Reserve the [white-lettered version](../../public/images/branding/tulip-digital-logo-copper-filled.png) for dark backgrounds.
 
 Use one surface per dashboard feed. Compact news pairs 80 × 64 px thumbnails with a headline and date. Keep the excerpt on the full news view. Let activity titles use the available width, with wrapping metadata below. Inset footer links share the row padding.
+
+## Required usability review on every page
+
+Identify the user's most frequent task and the information needed for it. Compare the current path with a simpler alternative. Bring common actions forward, remove redundant steps and keep destructive controls separate and clearly labelled. Test realistic long names, images and fallbacks, keyboard focus, touch targets and zoom. Include empty, populated, filtered, loading, error and restricted-access cases where relevant.
+
+Score each reviewed page and state against the five criteria above, improve the weakest part and repeat the check. Target 9.5/10 for each. Never average away a failing state. Record untested cases explicitly with the next verification step.
+
+In team rosters distinguish all assignments from active participants. Keep very short lists uncluttered. From five assignments show search and status filters with a reset. Keep roster changes scoped to the chosen team season.

@@ -41,3 +41,7 @@ Pair each person identity in the webapp with `components/shared/PersonAvatar.tsx
 Read docs/roadmap/SCE-BACKLOG.md alongside the release and page quality roadmaps. Record incoming product requests, open decisions, verification environment and remaining follow-up there. Never include personal import records or credentials.
 
 For SCE page changes, read docs/design/SCE-WEBAPP-STYLE-GUIDE.md. Apply the Finance reference as each route is reviewed and record signed-in checks separately from sample renders.
+
+## UI review for every SCE page
+
+Follow [the webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md) for every UI change. Review the actual workflow and alternatives, optimise, then render and rate again on phone, desktop and ultrawide. Target 9.5/10 per page and state. Document remaining gaps and distinguish local fixtures from deployed checks.
