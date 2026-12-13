@@ -80,6 +80,22 @@ describe("MatchSquadSection", () => {
     mockFetch.mockReset();
   });
 
+  it("separates selected players' substitution reminders from candidate notes", async () => {
+    const selected = player({ personId: "p2", selected: true, planningNote: "Maximal 60 Minuten" });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify(squadPayload({
+        selected: [selected], selectedPersonIds: ["p2"],
+        remaining: [player({ planningNote: "Nur zweite Halbzeit" })],
+      })),
+    });
+    render(<MatchSquadSection matchId="match-1" />);
+    const plan = await screen.findByLabelText("Einsatz- und Wechselplanung");
+    expect(plan).toHaveTextContent("Maximal 60 Minuten");
+    expect(plan).not.toHaveTextContent("Nur zweite Halbzeit");
+    expect(screen.getByText(/Nur zweite Halbzeit/)).toBeVisible();
+  });
+
   it("uses single-column player lists for selected and remaining sections", async () => {
     mockFetch.mockResolvedValue({
       ok: true,

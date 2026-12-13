@@ -51,11 +51,15 @@ export async function buildActivitySquadApiPayload(input: {
   userId: string;
   tenant: { id: string; key: string };
   accessCanEdit: boolean;
+  includePlanningNotes?: boolean;
   availabilityCollection?: MatchAvailabilityCollectionMetaView | null;
 }): Promise<ActivitySquadApiPayload> {
   const extensions = await resolveActivitySquadApiExtensions(input);
+  const squad = input.includePlanningNotes && extensions.canEdit
+    ? await (await import("./planning-notes")).withPlanningNotes(input.squad, input.tenant.id)
+    : input.squad;
   return {
-    ...input.squad,
+    ...squad,
     ...extensions,
     availabilityCollection: input.availabilityCollection ?? undefined,
   };

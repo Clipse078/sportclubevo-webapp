@@ -3086,6 +3086,7 @@ model PlayerSquadMember {
   isWebsiteVisible Boolean           @default(true)
   sortOrder        Int               @default(0)
   remarks          String?
+  showInMatchPlan  Boolean           @default(false)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 

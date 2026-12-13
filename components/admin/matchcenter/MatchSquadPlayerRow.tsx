@@ -68,6 +68,12 @@ export default function MatchSquadPlayerRow({
           >
             {player.displayName}
           </p>
+          {action === "add" && player.planningNote && (
+            <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[var(--foreground)] [overflow-wrap:anywhere]">
+              <span className="font-semibold text-[var(--sce-color-accent-primary)]">Einsatzhinweis · </span>
+              {player.planningNote}
+            </p>
+          )}
           {player.rosterIneligibleLabel ? (
             <p className="mt-0.5 text-xs text-[var(--muted)]">{player.rosterIneligibleLabel}</p>
           ) : null}

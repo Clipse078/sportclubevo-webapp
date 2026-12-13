@@ -6,15 +6,15 @@ import { rosterEligibilityErrorMessage } from "./roster-eligibility-presentation
 
 const version = z.string().datetime();
 const number = z.number().int().min(1).max(99).nullable();
-const remarks = z.string().trim().max(500).optional();
+const noteFields = { remarks: z.string().trim().max(500).optional(), showInMatchPlan: z.boolean().optional() };
 const destination = { version, targetId: z.string().trim().min(1), shirtNumber: number };
 export const squadChange = z.discriminatedUnion("action", [
   z.object({
-    action: z.literal("edit"), version, shirtNumber: number, remarks,
+    action: z.literal("edit"), version, shirtNumber: number, ...noteFields,
     positionLabel: z.string().trim().max(80),
     status: z.enum(["ACTIVE", "ABSENT", "INJURED", "INACTIVE"]),
   }).strict(),
-  z.object({ action: z.literal("transfer"), ...destination, remarks }).strict(),
+  z.object({ action: z.literal("transfer"), ...destination, ...noteFields }).strict(),
   z.object({ action: z.literal("copy"), ...destination }).strict(),
 ]);
 
@@ -93,18 +93,19 @@ export async function changeSquad(scope: Scope, change: z.infer<typeof squadChan
       };
       if (change.action === "edit") {
         await tx.playerSquadMember.update({ where: { id: squadMemberId }, data: {
-          ...data, ...(change.remarks !== undefined ? { remarks: change.remarks || null } : {}),
+          ...data, ...(change.remarks !== undefined ? { remarks: change.remarks || null, showInMatchPlan: !!change.remarks && change.showInMatchPlan === true } : {}),
         } });
       } else {
         await tx.playerSquadMember.create({
           data: {
             ...data, teamSeasonId: targetId, personId: source.personId, isWebsiteVisible: false,
+            showInMatchPlan: change.action === "transfer" && !!change.remarks && change.showInMatchPlan === true,
             remarks: change.action === "transfer" ? change.remarks || null : null,
           },
         });
         if (change.action === "transfer") {
           await tx.playerSquadMember.update({
-            where: { id: squadMemberId }, data: { status: "ARCHIVED", isWebsiteVisible: false },
+            where: { id: squadMemberId }, data: { status: "ARCHIVED", isWebsiteVisible: false, showInMatchPlan: false },
           });
         }
       }

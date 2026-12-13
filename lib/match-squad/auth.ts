@@ -20,6 +20,7 @@ export type MatchSquadAccess = {
   teamSeasonId: string;
   canView: boolean;
   canEdit: boolean;
+  canViewPlanningNotes?: boolean;
 };
 
 export async function resolveMatchSquadAccess(input: {
@@ -106,6 +107,7 @@ export async function resolveMatchSquadAccess(input: {
     teamSeasonId: input.teamSeasonId,
     canView,
     canEdit,
+    canViewPlanningNotes: hasTeamsManage || isActiveTrainerOnTeamSeason,
   };
 }
 

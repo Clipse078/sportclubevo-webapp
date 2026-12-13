@@ -6,6 +6,7 @@ import TeamTrainerManagementCard from "@/components/admin/teams/TeamTrainerManag
 
 type SquadMember = {
   version?: string;
+  showInMatchPlan?: boolean;
   id: string;
   status: string;
   shirtNumber: number | null;

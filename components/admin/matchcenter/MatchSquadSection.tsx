@@ -203,6 +203,7 @@ export default function MatchSquadSection({
   const filterPlayers = (rows: MatchSquadPlayerPresentation[]) =>
     rows.filter((row) => playerMatchesAvailabilityFilter(row, availabilityFilter));
 
+  const planning = optimisticSelected.filter(player => player.planningNote);
   const filteredSelected = filterPlayers(optimisticSelected);
   const filteredRemaining = filterPlayers(optimisticRemaining);
   const canManageAvailability = Boolean(data?.canManageAvailability);
@@ -316,6 +317,23 @@ export default function MatchSquadSection({
 
       {!loading && data ? (
         <div className="space-y-8">
+          {planning.length > 0 && (
+            <aside aria-label="Einsatz- und Wechselplanung" className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+              <h3 className="text-sm font-semibold">Einsatz- und Wechselplanung</h3>
+              <ul className="mt-2 divide-y divide-[var(--border)]">
+                {planning.map(player => (
+                  <li key={player.personId} className="grid min-w-0 gap-1 py-2 text-sm [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4">
+                    <span className="font-medium">
+                      {player.shirtNumber != null && <span className="mr-2 text-[var(--sce-color-accent-primary)]">#{player.shirtNumber}</span>}
+                      {player.displayName}
+                    </span>
+                    <span className="whitespace-pre-wrap">{player.planningNote}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-[var(--muted)]">Interne Hinweise für das gesamte Aufgebot. Wechsel werden nicht automatisch ausgelöst.</p>
+            </aside>
+          )}
           <section aria-labelledby="match-squad-selected-heading">
             <h3
               id="match-squad-selected-heading"

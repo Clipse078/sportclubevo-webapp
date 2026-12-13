@@ -341,6 +341,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
               isWebsiteVisible: true,
               sortOrder: true,
               remarks: true,
+              showInMatchPlan: true,
               person: {
                 select: {
                   id: true,

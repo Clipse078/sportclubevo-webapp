@@ -24,6 +24,8 @@ All 20 preflight tests passed. Signed in as a synthetic manager and five team vi
 
 ## Kader and next milestones · 13 December 2026
 
+Match planning · A manager may explicitly share a squad or transfer remark with team managers and active trainer memberships in the destination match squad. Default off, never auto-share historical notes, reset on reactivation, transfer out and season copy. Show the note at candidate selection and in the substitution reminder list for selected players. Keep it informational and out of public lineups. No automatic substitutions. Apply the opt-in migration before deployment. Isolated QA database only, no shared STAGE changes.
+
 Teamwechsel · Optional internal note, up to 500 characters, starts blank and resets on destination changes. Store only on the destination squad entry. Managers can view, update and clear it in Kader. Keep original notes on the source and exclude them from season copies. Playing-time instructions are informational. Local verification covered 29 focused tests, scoped types and lint, Chromium 320/390/1440/3440 with simulated saves and an isolated database round trip for source retention, destination notes, clearing and season copies. Signed-in Preview verification pending.
 
 Local implementation on codex/sce-dashboard-live-data. Managers edit the current player’s position, availability and optional shirt number (1–99 in the new editor). Teamwechsel creates a same-season entry and archives the source. Saisonwechsel copies to an existing active roster in a later season without modifying the source. Both preserve position and availability, require confirmation and default the destination to private. Leave captaincy and remarks behind. Temporary releases remain separate.

@@ -52,6 +52,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
         userId: resolved.userId,
         tenant: resolved.tenant,
         accessCanEdit: resolved.access.canEdit,
+        includePlanningNotes: resolved.access.canViewPlanningNotes === true,
         availabilityCollection,
       }),
     );
@@ -94,6 +95,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         userId: resolved.userId,
         tenant: resolved.tenant,
         accessCanEdit: resolved.access.canEdit,
+        includePlanningNotes: resolved.access.canViewPlanningNotes === true,
       }),
     );
   } catch (error) {
@@ -104,6 +106,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
         userId: resolved.userId,
         tenant: resolved.tenant,
         accessCanEdit: resolved.access.canEdit,
+        includePlanningNotes: resolved.access.canViewPlanningNotes === true,
       });
       return NextResponse.json(
         { error: error.message, code: error.code, squad: squadPayload },

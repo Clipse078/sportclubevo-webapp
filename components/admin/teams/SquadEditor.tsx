@@ -27,6 +27,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
   const [shirt, setShirt] = useState(member.shirtNumber?.toString() ?? "");
   const [position, setPosition] = useState(member.positionLabel ?? "");
   const [note, setNote] = useState(member.remarks ?? "");
+  const [shareNote, setShareNote] = useState(!!member.showInMatchPlan);
+  const [shareTransfer, setShareTransfer] = useState(false);
   const [transferNote, setTransferNote] = useState("");
   const [targetId, setTarget] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -48,8 +50,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
         body: JSON.stringify({
           action, version: member.version, shirtNumber: shirt ? Number(shirt) : null,
           ...(editing ? { status, positionLabel: position } : { targetId }),
-          ...(action === "transfer" ? { remarks: transferNote.trim() } : {}),
-          ...(editing && note !== (member.remarks ?? "") ? { remarks: note.trim() } : {}),
+          ...(action === "transfer" ? { remarks: transferNote.trim(), showInMatchPlan: shareTransfer } : {}),
+          ...(editing && (note !== (member.remarks ?? "") || shareNote !== !!member.showInMatchPlan) ? { remarks: note.trim(), showInMatchPlan: shareNote } : {}),
         }),
       });
       const result = await response.json();
@@ -84,7 +86,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
         <label>Aktion
           <select value={action} className={field} onChange={e => {
             setAction(e.target.value as keyof typeof actions);
-            setTarget(""); setTransferNote(""); setConfirmed(false); setError("");
+            setTarget(""); setTransferNote(""); setShareTransfer(false); setConfirmed(false); setError("");
           }}>
             <option value="edit">Kaderdaten</option>
             <option value="transfer" disabled={member.status === "INACTIVE"}>Teamwechsel</option>
@@ -105,7 +107,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
             {" "}Position und Status werden übernommen. Die Website-Freigabe bleibt im Zielkader aus.
           </p>
           {options.length ? <label>Zielkader
-            <select className={field} value={targetId} onChange={e => { setTarget(e.target.value); setTransferNote(""); setConfirmed(false); setError(""); }}>
+            <select className={field} value={targetId} onChange={e => { setTarget(e.target.value); setTransferNote(""); setShareTransfer(false); setConfirmed(false); setError(""); }}>
               <option value="">Team und Saison wählen</option>
               {options.map(t => <option value={t.id} key={t.id}>{t.label}</option>)}
             </select>
@@ -124,14 +126,23 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
                 placeholder="z. B. Maximal 60 Minuten einsetzen."
                 value={editing ? note : transferNote}
                 onChange={e => {
-                  if (editing) setNote(e.target.value);
-                  else { setTransferNote(e.target.value); setConfirmed(false); }
+                  if (editing) { setNote(e.target.value); if (!e.target.value.trim()) setShareNote(false); }
+                  else { setTransferNote(e.target.value); if (!e.target.value.trim()) setShareTransfer(false); setConfirmed(false); }
                 }} />
             </label>
             <div id="squad-remark-help" className="mt-1 flex justify-between gap-2 text-xs leading-5 text-[var(--muted)]">
               <span>Interner Hinweis für die Kaderverwaltung. Keine medizinischen Details eintragen.</span>
               <span className="shrink-0 tabular-nums">{(editing ? note : transferNote).length}/500</span>
             </div>
+            {!!(editing ? note : transferNote).trim() && (
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+                <SceCheckbox checked={editing ? shareNote : shareTransfer} onChange={e => {
+                  if (editing) setShareNote(e.target.checked);
+                  else { setShareTransfer(e.target.checked); setConfirmed(false); }
+                }} />
+                Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen
+              </label>
+            )}
           </div>
         )}
         {!editing && target && <label className="flex min-h-11 items-center gap-3 [overflow-wrap:anywhere]">

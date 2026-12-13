@@ -23,6 +23,9 @@ describe("squad changes", () => {
   it("keeps transfer remarks optional, trimmed and out of season copies", () => {
     const move = { action: "transfer", version: edit.version, shirtNumber: null, targetId: "b" };
     expect(squadChange.parse({ ...move, remarks: "  Maximal 60 Minuten  " })).toMatchObject({ remarks: "Maximal 60 Minuten" });
+    expect(squadChange.parse({ ...move, remarks: "60 min", showInMatchPlan: true })).toMatchObject({ showInMatchPlan: true });
+    expect(squadChange.safeParse({ ...move, showInMatchPlan: "true" }).success).toBe(false);
+    expect(squadChange.safeParse({ ...move, action: "copy", showInMatchPlan: true }).success).toBe(false);
     expect(squadChange.parse({ ...move, remarks: "   " })).toMatchObject({ remarks: "" });
     expect(squadChange.safeParse({ ...move, remarks: "a".repeat(501) }).success).toBe(false);
     expect(squadChange.safeParse({ ...move, action: "copy", remarks: "private" }).success).toBe(false);

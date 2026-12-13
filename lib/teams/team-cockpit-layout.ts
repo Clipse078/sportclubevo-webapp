@@ -71,7 +71,7 @@ export async function requireTeamCockpitAccess(
     ...team,
     teamSeasons: team.teamSeasons.map(season => ({
       ...season,
-      playerSquadMembers: season.playerSquadMembers.map(member => ({ ...member, remarks: null })),
+      playerSquadMembers: season.playerSquadMembers.map(member => ({ ...member, remarks: null, showInMatchPlan: false })),
     })),
   };
 

@@ -282,6 +282,7 @@ export async function addPlayerToTeamSeason(
           isWebsiteVisible: input.isWebsiteVisible ?? true,
           sortOrder: input.sortOrder ?? 0,
           remarks: input.remarks ?? null,
+          showInMatchPlan: false,
         },
         select: PLAYER_SQUAD_MEMBER_SELECT,
       });

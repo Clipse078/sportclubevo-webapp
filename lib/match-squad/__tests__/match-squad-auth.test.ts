@@ -61,6 +61,7 @@ describe("resolveMatchSquadAccess", () => {
 
     expect(access?.canEdit).toBe(true);
     expect(access?.canView).toBe(true);
+    expect(access?.canViewPlanningNotes).toBe(true);
   });
 
   it("denies unrelated user without permissions", async () => {
@@ -86,5 +87,6 @@ describe("resolveMatchSquadAccess", () => {
       teamSeasonId: "ts-1",
     });
     expect(access?.canEdit).toBe(true);
+    expect(access?.canViewPlanningNotes).toBe(false);
   });
 });

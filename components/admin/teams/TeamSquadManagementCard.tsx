@@ -33,6 +33,7 @@ import type { RosterPersonOnboardingContext } from "@/lib/teams/roster-onboardin
 
 export type SquadMember = {
   version?: string;
+  showInMatchPlan?: boolean;
   id: string;
   status: string;
   shirtNumber: number | null;

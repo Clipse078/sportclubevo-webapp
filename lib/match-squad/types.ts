@@ -19,6 +19,7 @@ export type MatchSquadExternalReleasePresentation = {
 };
 
 export type MatchSquadPlayerPresentation = {
+  planningNote?: string;
   imageUrl?: string | null;
   personId: string;
   displayName: string;
