@@ -65,7 +65,9 @@ export function SceClockField({
     }
   }
 
-  const invalid = touched && !!time && !clock;
+  // Show complete errors before blur so the next target stays under the pointer.
+  const complete = time.replace(":", "").length >= 4;
+  const invalid = (complete || touched) && !!time && !clock;
   const field = <input {...props}
     id={withDate ? undefined : id}
     ref={input}

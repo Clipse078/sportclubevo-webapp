@@ -52,8 +52,9 @@ describe("24-hour clock", () => {
     expect(field.selectionStart).toBe(0);
     expect(field.selectionEnd).toBe(5);
     fireEvent.change(field,{target:{value:"24:10"}});
-    fireEvent.blur(field);
     const alert=screen.getByRole("alert");
+    fireEvent.blur(field);
+    expect(screen.getByRole("alert")).toBe(alert);
     expect(field.getAttribute("aria-describedby")).toBe("hint "+alert.id);
     fireEvent.change(field,{target:{value:"2030"}});
     expect(field.getAttribute("aria-describedby")).toBe("hint");
