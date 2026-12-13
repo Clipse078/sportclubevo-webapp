@@ -32,3 +32,5 @@ Disabled by default. No shared migration, real consent, bank request or deployme
 3. Enable SCE_BLINK_ENABLED only with the exact value true in the intended environment. The scheduler also requires CRON_SECRET. Acceptance side-effect controls apply to club-banking and cron. The production SIX host is blocked outside Vercel production.
 4. Pilot with two different consented banks, multiple accounts and another tenant. Test cancellation, denial, lost permissions, account selection, same-day overlapping statements, negative balances, corrections, duplicate statement variants, timeouts, pagination, revocation and reconnect. Validate posting references against actual bank formats. Confirm invoice status, reminder exclusions and payment history agree. Obtain bank and club acceptance before any live rollout.
 5. Monitor QA performance and payload sizes. The current implementation is a candidate integration and has not passed external technical validation. Never add credentials or real statements to this repository.
+
+See [the pilot brief and acceptance matrix](BLINK-PILOT.md) for the initial access request and proposed UBS/BKB checks.
