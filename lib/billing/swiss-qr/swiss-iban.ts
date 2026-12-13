@@ -40,7 +40,9 @@ export function validateChLiIbanShape(iban: string): string {
   if (!CH_LI_IBAN_PATTERN.test(normalized)) {
     throw new SwissIbanError("IBAN entspricht nicht dem CH/LI-Format.");
   }
-  if (ibanMod97(normalized) !== 1) {
+  // The modulo alone also accepts 00, 01 and 99 in place of 97, 98 and 02.
+  const checkDigits = Number(normalized.slice(2, 4));
+  if (checkDigits < 2 || checkDigits > 98 || ibanMod97(normalized) !== 1) {
     throw new SwissIbanError("IBAN-Prüfziffer ungültig.");
   }
   return normalized;

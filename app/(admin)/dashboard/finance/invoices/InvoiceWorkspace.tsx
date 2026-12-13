@@ -34,6 +34,7 @@ import {
   debtorSchema,
   eligible,
   includedTax,
+  issuerSchema,
   labels,
   money,
   termsSchema,
@@ -256,7 +257,7 @@ export function InvoiceWorkspace({
   function review() {
     window.scrollTo(0, 0);
     fail("");
-    if (!account) {
+    if (!account || !issuerSchema.safeParse(account).success) {
       go("profile");
       return;
     }

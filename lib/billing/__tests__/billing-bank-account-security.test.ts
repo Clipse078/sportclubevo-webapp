@@ -10,7 +10,7 @@ const sampleAccount: BillingBankAccountRecord = {
   bankName: null,
   currency: "CHF",
   iban: "CH9300762011623852957",
-  qrIban: "CH0030049000000000049",
+  qrIban: "CH9730049000000000049",
   referenceStrategy: "NON",
   qrrReferencePrefix: null,
   creditorName: "Issuer",

@@ -1,6 +1,6 @@
 import { BankSetup } from "../invoices/BankSetup";
 import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
-import { issuerSchema } from "@/lib/finance/invoicing/model";
+import { storedIssuerSchema } from "@/lib/finance/invoicing/model";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -117,7 +117,7 @@ export default async function FinanceSettingsPage() {
             key={workspace.ctx.tenantId}
             tenantId={workspace.ctx.tenantId}
             name={workspace.tenant.name}
-            initial={bank[0] ? issuerSchema.parse(bank[0].issuer) : null}
+            initial={bank[0] ? storedIssuerSchema.parse(bank[0].issuer) : null}
             appearance={bank[1]}
           />
         )}

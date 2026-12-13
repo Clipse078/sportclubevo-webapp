@@ -15,6 +15,7 @@ import type {
 import {
   debtorSchema,
   issuerSchema,
+  storedIssuerSchema,
   termsSchema,
   eligible,
   today,
@@ -52,7 +53,7 @@ export async function saveIssuer(
           skipDuplicates: true,
         })
       : await db.clubInvoiceProfile.updateMany({
-          where: { tenantId, issuer: { equals: issuerSchema.parse(previous) } },
+          where: { tenantId, issuer: { equals: storedIssuerSchema.parse(previous) } },
           data: { issuer, updatedBy },
         });
   assert(

@@ -27,7 +27,15 @@ Choose Einzelrechnung for one recipient or Sammellauf for independent invoices p
 - Eigene Positionen supports one to five editable rows. Add or delete a row, set a description, positive CHF unit price and integer quantity. The title is descriptive and never creates another charge. Rows are shared across a batch. Member tariffs remain a separate mode with up to three additions and a possible discount.
 - Before issue, review the club identity, account, due date, unit prices, line totals and overall amount. Stored originals remain unchanged. Longer invoices need a separate pagination design to preserve the payment section.
 - Keep the header warm beige with a small unboxed crest. Tenant colours control the invoice label and fine divider. Pale colours darken for legibility without modifying saved values. Align amounts on the right.
-- Local evidence includes a four-contact browser fixture with mocked issuance and a disposable two-recipient database batch with distinct references, CHF 220 per invoice and zero duplicates on retry. Synthetic PDFs with and without crests, two account types and a five-line VAT case decoded locally. External validation and authenticated Preview are pending.
+- Local evidence includes a four-contact browser fixture with mocked issuance and a disposable two-recipient database batch with distinct references, CHF 220 per invoice and zero duplicates on retry. Synthetic PDFs with and without crests, two account types and a five-line VAT case decoded locally. See the shared QR validation evidence below. Authenticated Preview is pending.
+
+## Shared QR validation · 13 December 2026
+
+A tenant enters a receiving account once. No SIX login, upload or external validation request occurs at onboarding, on a bank change or per invoice. SCE validates CH/LI format and check digits on save and issue, derives the reference type from the account and validates the generated bill locally. The administrator checks account ownership against bank documents. Never upload tenant details to the portal.
+
+SCE maintainers use synthetic regression samples for the shared engine under [QR governance](../billing/QR-04A-SIX-COMPLIANCE-GOVERNANCE.md). Rerun external checks for relevant engine, payment layout and standard changes. No automatic changes to stored accounts. An existing invalid issuer must be corrected before new issuance.
+
+SIX portal QR;2.3;CH returned ValidatedOk on both current club fixtures, each CHF 190.00. [SCOR text](https://validation.iso-payments.ch/qrrechnung/validation/viewresult/14293196), [SCOR image](https://validation.iso-payments.ch/qrrechnung/validation/viewresult/14293197), [QRR text](https://validation.iso-payments.ch/qrrechnung/validation/viewresult/14293200), [QRR image](https://validation.iso-payments.ch/qrrechnung/validation/viewresult/14293201). Initial QRR reports 14293198 and 14293199 rejected check digits 00. The shared validator now also requires check digits in the range 02–98. Only synthetic fixtures were corrected. No certification, print, bank-app or production readiness claim follows from these portal checks.
 
 ## Bankdaten & Design · 13 December 2026
 

@@ -31,7 +31,7 @@ const { NATIVE_BILLING_AUDIT_ACTIONS } = await import("../native-billing-audit")
 const { nativeBillingErrorResponse } = await import("../native-billing-api-errors");
 
 const NORMAL_IBAN = "CH9300762011623852957";
-const QR_IBAN = "CH0030049000000000049";
+const QR_IBAN = "CH9730049000000000049";
 
 const baseAccount = {
   id: "ba-delete",

@@ -263,7 +263,7 @@ describe("native billing bank account API masking", () => {
           legalEntityKey: "issuer",
           label: "Main",
           iban: "CH9300762011623852957",
-          qrIban: "CH0030049000000000049",
+          qrIban: "CH9730049000000000049",
           referenceStrategy: "QRR",
           qrrReferencePrefix: "",
           creditorName: "Issuer",

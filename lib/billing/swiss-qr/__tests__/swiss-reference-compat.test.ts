@@ -5,7 +5,7 @@ import {
 } from "../swiss-reference-compat";
 
 const NORMAL_IBAN = "CH9300762011623852957";
-const QR_IBAN = "CH0030049000000000049";
+const QR_IBAN = "CH9730049000000000049";
 
 describe("swiss reference / account compatibility", () => {
   it("QR-IBAN + QRR passes", () => {

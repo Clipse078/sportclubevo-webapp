@@ -4,7 +4,7 @@ This is the current page-by-page work plan alongside the [v1 product roadmap](01
 
 ## Single invoices and batches · 13 December 2026
 
-[Invoice creator](../finance/CLUB-INVOICING.md) now separates the title from editable positions, calculates one invoice per selected contact and uses a quieter header. Local creator browser fixture passed at 320, 390, 768 and 1024 px. 36 invoice and Swiss QR tests passed. A local 800-person browser fixture at four widths removed a 100-member team, undid the change and reached 80 mocked requests containing 800 unique contacts. No real membership fees issued. Vercel access and a matching deployment are missing. SIX portal requires login. Do not carry forward the earlier portal pass to these outputs. Next verify tenant settings and a branded PDF on Preview, submit fresh synthetic SCOR and QRR samples and retain the portal reports. Cross-bank checks remain separate.
+[Invoice creator](../finance/CLUB-INVOICING.md) now separates the title from editable positions, calculates one invoice per selected contact and uses a quieter header. Local creator browser fixture passed at 320, 390, 768 and 1024 px. 36 invoice and Swiss QR tests passed. A local 800-person browser fixture at four widths removed a 100-member team, undid the change and reached 80 mocked requests containing 800 unique contacts. No real membership fees issued. Vercel access and a matching deployment are missing. Fresh synthetic club SCOR and QRR payloads and QR images passed SIX QR 2.3 after correcting the checksum edge case. See the linked invoice specification for reports. 102 focused tests passed. Next verify tenant settings and a branded PDF on Preview. Cross-bank checks remain separate.
 
 ## Club account and invoice branding · 13 December 2026
 

@@ -13,7 +13,7 @@ import {
 const NORMAL_IBAN_ENDS_X = "CH530076201162385295X";
 const QR_IBAN_ENDS_X = "CH843004900000000000X";
 const NORMAL_IBAN_NUMERIC = "CH9300762011623852957";
-const QR_IBAN_NUMERIC = "CH0030049000000000049";
+const QR_IBAN_NUMERIC = "CH9730049000000000049";
 
 describe("validateChLiIbanShape (SIX CH/LI alphanumeric account)", () => {
   it("accepts valid CH IBAN whose 12-character account portion ends in X", () => {
@@ -82,4 +82,8 @@ describe("validateChLiIbanShape (SIX CH/LI alphanumeric account)", () => {
       }),
     ).not.toThrow();
   });
+});
+
+it("rejects the modulo-equivalent 00 check digits rejected by SIX", () => {
+  expect(() => validateChLiIbanShape("CH0030049000000000049")).toThrow(/Prüfziffer/);
 });

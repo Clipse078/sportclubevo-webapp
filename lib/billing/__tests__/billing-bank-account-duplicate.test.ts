@@ -17,7 +17,7 @@ const { assertBillingBankAccountNotDuplicate, BILLING_BANK_ACCOUNT_DUPLICATE_MES
 const { nativeBillingErrorResponse } = await import("../native-billing-api-errors");
 
 const NORMAL_IBAN = "CH9300762011623852957";
-const QR_IBAN = "CH0030049000000000049";
+const QR_IBAN = "CH9730049000000000049";
 
 describe("billing bank account duplicate protection", () => {
   beforeEach(() => {

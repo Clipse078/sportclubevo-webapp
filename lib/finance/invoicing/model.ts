@@ -37,6 +37,8 @@ export const issuerSchema = address.extend({
     .trim()
     .regex(/^(CHE-\d{3}\.\d{3}\.\d{3} (MWST|TVA|IVA))?$/),
 });
+// Read legacy accounts for correction only. New saves and issuance require issuerSchema.
+export const storedIssuerSchema = issuerSchema.extend({ iban: z.string().max(36) });
 export const debtorSchema = address.extend({
   key: z.string().regex(/^(member|sponsor):[\w-]+$|^manual$/),
   email: z.string().trim().email().max(254).or(z.literal("")),

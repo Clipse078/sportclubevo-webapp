@@ -5,7 +5,7 @@ import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
 import { contacts, ledger } from "@/lib/finance/invoicing/service";
-import { issuerSchema, today } from "@/lib/finance/invoicing/model";
+import { storedIssuerSchema, today } from "@/lib/finance/invoicing/model";
 import { InvoiceWorkspace } from "./InvoiceWorkspace";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export default async function ClubInvoicesPage() {
         tenantId={ctx.tenantId}
         name={tenant.name}
         tariffs={catalog.parse(profile?.tariffs ?? [])}
-        initial={profile ? issuerSchema.parse(profile.issuer) : null}
+        initial={profile ? storedIssuerSchema.parse(profile.issuer) : null}
         appearance={appearance}
         people={people}
         rows={rows}

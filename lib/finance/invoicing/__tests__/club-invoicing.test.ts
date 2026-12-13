@@ -73,7 +73,7 @@ it("validates cents, VAT, accounts and reminder boundaries", () => {
     eligible({ ...row, remindedOn: "2026-12-02" }, "remind", "2026-12-02"),
   ).toBe(false);
 });
-it.each(["CH9300762011623852957", "CH0030049000000000049"])(
+it.each(["CH9300762011623852957", "CH9730049000000000049"])(
   "renders SIX payment data %s",
   async (iban) => {
     const logo = await loadTenantPublicationLogo(
