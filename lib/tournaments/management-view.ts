@@ -249,6 +249,7 @@ export function resolveTournamentOperationalLine(
 
   const start = new Date(tournament.startAt);
   const timeLabel = new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone,

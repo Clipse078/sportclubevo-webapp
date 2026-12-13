@@ -18,6 +18,7 @@
  * plans.
  */
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw } from "lucide-react";
@@ -156,10 +157,9 @@ export function WeekplannerActivityTimeOverrideEditor({
       <div className="mt-1.5 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-0.5 text-[11px] text-[var(--text-2)]">
           Start
-          <input
-            type="time"
+          <SceClockField
             value={startInput}
-            onChange={(e) => setStartInput(e.target.value)}
+            onChange={(clockText) => setStartInput(clockText)}
             disabled={isPending}
             className="h-8 rounded-md border border-[var(--border)] bg-white px-2 text-[12px] text-[var(--foreground)]"
             data-testid={`weekplanner-time-override-start-${activityId}`}
@@ -167,10 +167,9 @@ export function WeekplannerActivityTimeOverrideEditor({
         </label>
         <label className="flex flex-col gap-0.5 text-[11px] text-[var(--text-2)]">
           Ende
-          <input
-            type="time"
+          <SceClockField
             value={endInput}
-            onChange={(e) => setEndInput(e.target.value)}
+            onChange={(clockText) => setEndInput(clockText)}
             disabled={isPending}
             className="h-8 rounded-md border border-[var(--border)] bg-white px-2 text-[12px] text-[var(--foreground)]"
             data-testid={`weekplanner-time-override-end-${activityId}`}

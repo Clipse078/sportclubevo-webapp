@@ -51,6 +51,7 @@ export function formatTurniereRecordTimeOnly(
   timeZone: string,
 ): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone,
@@ -78,6 +79,7 @@ export function resolveTurniereRecordLastChangedLabel(
   timeZone: string,
 ): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     dateStyle: "medium",
     timeStyle: "short",
     timeZone,

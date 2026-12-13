@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useId, useMemo, useRef, useState } from "react";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import type { PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
@@ -253,19 +254,17 @@ export default function PlanningHubManipulationEditDialog({
           <label className="block text-xs font-semibold text-[var(--muted)]" htmlFor={`${formId}-end`}>
             Reserviert bis
           </label>
-          <input
+          <SceClockField
             id={`${formId}-start`}
-            type="time"
             className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
             value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
+            onChange={(clockText) => setStartTime(clockText)}
           />
-          <input
+          <SceClockField
             id={`${formId}-end`}
-            type="time"
             className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
             value={endTime}
-            onChange={(event) => setEndTime(event.target.value)}
+            onChange={(clockText) => setEndTime(clockText)}
           />
         </div>
 

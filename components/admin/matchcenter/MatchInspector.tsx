@@ -46,6 +46,7 @@ import { cn } from "@/lib/cn";
 
 function formatDateTime(date: Date, locale: string, timezone: string): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     weekday: "long",
     day: "2-digit",
     month: "long",
@@ -58,6 +59,7 @@ function formatDateTime(date: Date, locale: string, timezone: string): string {
 
 function formatTime(date: Date, locale: string, timezone: string): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,

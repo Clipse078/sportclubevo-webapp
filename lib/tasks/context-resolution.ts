@@ -42,6 +42,7 @@ function formatCompactDateTime(
     timeZone,
   }).format(value);
   const time = new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone,

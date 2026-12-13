@@ -154,3 +154,7 @@ Local visual sample at 12 widths from 320 to 5120 px shows one or two lines per 
 - The synthetic user was redirected from Mitglieder. Timings there are excluded. No personal data or real club transactions used. These small samples do not establish production percentiles.
 - Local follow-up outside both builds reuses the existing per-request session, overlaps independent shell, dashboard and directory work, batches tenant-filtered player lookups and loads availability alongside the authorised roster. Preserves current permissions. Updated outdated route test paths and pinned the release fixture clock within its validity dates. Scoped TypeScript, 144 squad and 21 dashboard checks passed.
 - Next benchmark the combined changes in Frankfurt, profile dashboard data and background route prefetch, and repeat with authorised directory access and realistic rosters. Proposed 9.5/10 performance goals at p75 on representative devices are <200 ms for loaded tab changes, <1.5 s to a useful dashboard and <2 s to an interactive roster. Validate with a larger sample and production observations before scoring the whole application.
+
+## 24-hour clock · 13 December 2026
+
+Local follow-up to 533a896cb. Shared numeric clock entry across 65 input locations and explicit 24-hour display for locale-sensitive formatters. Scoped types, field lint, 45 tests and local Chromium field checks in en-US and de-CH at 320/390/1440/3440 passed. Full signed-in page review and Preview publication pending. No database or environment changes.

@@ -1,4 +1,5 @@
-﻿import { EventSource, EventType } from "@prisma/client";
+﻿import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
+import { EventSource, EventType } from "@prisma/client";
 import Link from "next/link";
 import {
   createPlannerEntryAction,
@@ -182,9 +183,8 @@ export default function PlannerEntryCreateForm({
           <label className="fca-label" htmlFor="planner-start">
             Start
           </label>
-          <input
-            id="planner-start"
-            type="datetime-local"
+          <SceClockField
+            id="planner-start" withDate
             name="startAt"
             required
             defaultValue={defaults?.startAt ?? ""}
@@ -196,9 +196,8 @@ export default function PlannerEntryCreateForm({
           <label className="fca-label" htmlFor="planner-end">
             Ende
           </label>
-          <input
-            id="planner-end"
-            type="datetime-local"
+          <SceClockField
+            id="planner-end" withDate
             name="endAt"
             defaultValue={defaults?.endAt ?? ""}
             className="fca-input mt-2 w-full"

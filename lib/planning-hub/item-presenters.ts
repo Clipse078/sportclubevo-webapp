@@ -64,7 +64,7 @@ export function weekplannerTimeColumnLabel(
       timeZone,
     );
   }
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   return `${fmt.format(item.startAt)}–${fmt.format(item.endAt)}`;
 }
 
@@ -80,7 +80,7 @@ export function weekplannerTimingDetail(
       timeZone,
     );
   }
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   return `${fmt.format(item.startAt)}–${fmt.format(item.endAt)}`;
 }
 
@@ -92,7 +92,7 @@ export function weekplannerAccessibleName(
   const time =
     item.type === "VERANSTALTUNG" && item.allDay
       ? "Ganztägig"
-      : `${new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(item.startAt)} bis ${new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(item.endAt)}`;
+      : `${new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone }).format(item.startAt)} bis ${new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone }).format(item.endAt)}`;
   const resources = weekplannerResourceSummary(item, 5);
   const type = weekplannerActivityTypeLabel(item.type);
   const label = weekplannerPrimaryLabel(item);

@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -258,10 +259,9 @@ export default function MeetingForm({
           </div>
           <div>
             <label className={labelClass}>Datum & Uhrzeit *</label>
-            <input
-              type="datetime-local"
+            <SceClockField withDate
               value={meetingDate}
-              onChange={(e) => setMeetingDate(e.target.value)}
+              onChange={(clockText) => setMeetingDate(clockText)}
               className={fieldClass}
               required
             />

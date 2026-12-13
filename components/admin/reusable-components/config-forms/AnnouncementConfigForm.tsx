@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 type Props = {
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
@@ -62,18 +63,16 @@ export default function AnnouncementConfigForm({ config, onChange }: Props) {
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Sichtbar ab">
-          <input
-            type="datetime-local"
+          <SceClockField withDate
             value={(config.publishFrom as string) ?? ""}
-            onChange={(e) => set("publishFrom", e.target.value || null)}
+            onChange={(clockText) => set("publishFrom", clockText || null)}
             className="fca-input"
           />
         </Field>
         <Field label="Sichtbar bis">
-          <input
-            type="datetime-local"
+          <SceClockField withDate
             value={(config.publishUntil as string) ?? ""}
-            onChange={(e) => set("publishUntil", e.target.value || null)}
+            onChange={(clockText) => set("publishUntil", clockText || null)}
             className="fca-input"
           />
         </Field>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useCollaborationMutation } from "@/lib/collaboration/client/use-collaboration-mutation";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -727,10 +728,9 @@ export default function TurniereTournamentRecordWorkspace({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2">
                 <span className="fca-label">Start</span>
-                <input
-                  type="datetime-local"
+                <SceClockField withDate
                   value={startAt}
-                  onChange={(e) => setStartAt(e.target.value)}
+                  onChange={(clockText) => setStartAt(clockText)}
                   disabled={!isEditable || saving}
                   className="fca-input"
                   required
@@ -740,10 +740,9 @@ export default function TurniereTournamentRecordWorkspace({
 
               <label className="block space-y-2">
                 <span className="fca-label">Ende</span>
-                <input
-                  type="datetime-local"
+                <SceClockField withDate
                   value={endAt}
-                  onChange={(e) => setEndAt(e.target.value)}
+                  onChange={(clockText) => setEndAt(clockText)}
                   disabled={!isEditable || saving}
                   className="fca-input"
                   aria-label="Ende"
@@ -752,10 +751,9 @@ export default function TurniereTournamentRecordWorkspace({
 
               <label className="block space-y-2">
                 <span className="fca-label">Treffpunkt</span>
-                <input
-                  type="datetime-local"
+                <SceClockField withDate
                   value={meetingTime}
-                  onChange={(e) => setMeetingTime(e.target.value)}
+                  onChange={(clockText) => setMeetingTime(clockText)}
                   disabled={!isEditable || saving}
                   className="fca-input"
                 />

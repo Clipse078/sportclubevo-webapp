@@ -20,6 +20,7 @@ export function localToUtcIso(date: string, time: string, tz: string): string | 
   try {
     const local = `${date}T${time}:00`;
     const formatter = new Intl.DateTimeFormat("en-CA", {
+      hourCycle: "h23",
       timeZone: tz,
       year: "numeric",
       month: "2-digit",

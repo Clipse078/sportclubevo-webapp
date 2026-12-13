@@ -77,3 +77,7 @@ Identify the user's most frequent task and the information needed for it. Compar
 Score each reviewed page and state against the five criteria above, improve the weakest part and repeat the check. Target 9.5/10 for each. Never average away a failing state. Record untested cases explicitly with the next verification step.
 
 In team rosters distinguish all assignments from active participants. Keep very short lists uncluttered. From five assignments show search and status filters with a reset. Keep roster changes scoped to the chosen team season.
+
+## 24-hour time · 13 December 2026
+
+Use 00:00–23:59 throughout SCE regardless of device language. Keep date localisation and the intended time zone. Use hourCycle h23 on locale-sensitive formatters. For time entry use SceClockField (withDate for combined inputs) or the existing SceActivityTimeInput. Native time and datetime-local controls can display AM/PM. Test midnight, noon, 23:59, invalid values and compact numeric entry in en-US and de-CH.

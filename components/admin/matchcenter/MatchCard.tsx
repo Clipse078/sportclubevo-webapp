@@ -44,6 +44,7 @@ export type MatchCardDensity = "comfortable" | "compact";
 
 function formatMatchKickoff(date: Date, locale: string, timezone: string): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,

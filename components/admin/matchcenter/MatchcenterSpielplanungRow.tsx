@@ -38,6 +38,7 @@ const STATUS_VARIANTS: Record<string, BadgeVariant> = {
 
 function formatMatchDate(value: Date, locale: string, timezone: string): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
@@ -174,6 +175,7 @@ export default function MatchcenterSpielplanungRow({
               <Clock3 className="h-3.5 w-3.5" />
               Treffpunkt{" "}
               {new Intl.DateTimeFormat(locale, {
+                hourCycle: "h23",
                 hour: "2-digit",
                 minute: "2-digit",
                 timeZone: timezone,

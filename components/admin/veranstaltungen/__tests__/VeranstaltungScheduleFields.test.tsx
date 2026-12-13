@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -79,7 +80,7 @@ describe("VeranstaltungScheduleFields — Ganztägig switch (SCE-EVENTS-01B)", (
       <VeranstaltungScheduleFields values={baseValues} onChange={onChange} />,
     );
 
-    expect(document.querySelectorAll('input[type="time"]')).toHaveLength(2);
+    expect(document.querySelectorAll('input[inputmode="numeric"][placeholder="HH:MM"]')).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("switch", { name: "Ganztägig" }));
     expect(onChange).toHaveBeenCalledWith({ allDay: true });
@@ -93,12 +94,12 @@ describe("VeranstaltungScheduleFields — Ganztägig switch (SCE-EVENTS-01B)", (
       </NextIntlClientProvider>,
     );
 
-    expect(document.querySelectorAll('input[type="time"]')).toHaveLength(0);
+    expect(document.querySelectorAll('input[inputmode="numeric"][placeholder="HH:MM"]')).toHaveLength(0);
     expect(screen.getByRole("switch", { name: "Ganztägig" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    expect(screen.getAllByLabelText(/^Ende$/).some((el) => el.getAttribute("type") === "date")).toBe(
+    expect(screen.getAllByLabelText(/^Ende$/).some((el) => el.getAttribute("placeholder") === "TT.MM.JJJJ")).toBe(
       true,
     );
   });
@@ -146,7 +147,18 @@ describe("VeranstaltungScheduleFields — Ganztägig switch (SCE-EVENTS-01B)", (
     }) as typeof fetch;
 
     mockSearchParams = "";
-    const { unmount: unmountCreate } = renderWithIntl(<VeranstaltungCreateForm />);
+    const { unmount: unmountCreate } = renderWithIntl(<VeranstaltungCreateForm
+      pitchHallFacilityGroups={[]}
+      dressingRoomFacilityGroups={[]}
+      effectiveGovernance={{
+        activityType: "CLUB_EVENT",
+        personId: "person-test",
+        mayCreate: true,
+        publicationAuthority: "DIRECT_PUBLISH",
+        approvalStrategy: "ANY_ONE",
+        validatorPersonIds: [],
+      }}
+    />);
     expect(
       await screen.findByRole("switch", { name: "Ganztägig", hidden: true }),
     ).toHaveAttribute("aria-checked", "false");

@@ -22,6 +22,7 @@ type Props = {
 function formatDateTime(iso: string | null, locale: string, timeZone: string): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     timeZone,
     day: "2-digit",
     month: "2-digit",

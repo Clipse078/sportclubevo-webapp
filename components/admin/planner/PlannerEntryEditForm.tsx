@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { EventSource, EventType } from "@prisma/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -447,12 +448,11 @@ export default function PlannerEntryEditForm({
                     {formatPlannerEditScheduleLine(startAt, null)}
                   </ReadOnlyValue>
                 ) : (
-                  <input
-                    type="datetime-local"
+                  <SceClockField withDate
                     name="startAt"
                     required
                     value={startAt}
-                    onChange={(e) => setStartAt(e.target.value)}
+                    onChange={(clockText) => setStartAt(clockText)}
                     className="fca-input mt-1.5 w-full"
                     data-testid="planner-edit-start-at"
                   />
@@ -464,10 +464,9 @@ export default function PlannerEntryEditForm({
                 {showMatchOperationalEnd ? (
                   <div className="mt-1.5 space-y-2">
                     {canManage ? (
-                      <input
-                        type="datetime-local"
+                      <SceClockField withDate
                         value={operationalEndLocal}
-                        onChange={(e) => setOperationalEndLocal(e.target.value)}
+                        onChange={(clockText) => setOperationalEndLocal(clockText)}
                         className="fca-input w-full"
                         data-testid="planner-edit-operational-end-at"
                         disabled={operationalSaving}
@@ -524,11 +523,10 @@ export default function PlannerEntryEditForm({
                   </ReadOnlyValue>
                 ) : (
                   <>
-                    <input
-                      type="datetime-local"
+                    <SceClockField withDate
                       name="endAt"
                       value={endAt}
-                      onChange={(e) => setEndAt(e.target.value)}
+                      onChange={(clockText) => setEndAt(clockText)}
                       className={cn(
                         "fca-input mt-1.5 w-full",
                         endTimeWarning &&

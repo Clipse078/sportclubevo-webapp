@@ -1,4 +1,5 @@
 "use client";
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CommunicationSceIcon, DocumentsSceIcon, FacilitySceIcon, MemberSceIcon, NewsSceIcon, NotificationsSceIcon, OrgUnitSceIcon, PeopleSceIcon, RequirementsSceIcon, RolesAccessSceIcon, SeasonSceIcon, TasksSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
 
@@ -996,11 +997,10 @@ function WorkflowPanel({
       {canPublish && (
         <div className="mt-3 flex items-center gap-2">
           <Clock className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" />
-          <input
-            type="datetime-local"
+          <SceClockField withDate
             className="fca-input flex-1 text-xs"
             value={scheduledAt}
-            onChange={(e) => setScheduledAt(e.target.value)}
+            onChange={(clockText) => setScheduledAt(clockText)}
           />
           <button
             type="button"

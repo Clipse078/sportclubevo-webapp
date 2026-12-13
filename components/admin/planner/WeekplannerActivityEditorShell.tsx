@@ -1,4 +1,5 @@
 "use client";
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { AlertCircle, Check, Loader2 } from "lucide-react";
@@ -204,11 +205,10 @@ export function WeekplannerDateTimeFields({
         </label>
         <label className="block space-y-1" htmlFor={`${formId}-start`}>
           <span className="fca-label">Beginn</span>
-          <input
+          <SceClockField
             id={`${formId}-start`}
-            type="time"
             value={startTime}
-            onChange={(e) => onStartChange(e.target.value)}
+            onChange={(clockText) => onStartChange(clockText)}
             readOnly={startReadOnly}
             className={cn("fca-input", startReadOnly && "bg-[var(--surface-2)]")}
             data-testid={startTestId}
@@ -216,11 +216,10 @@ export function WeekplannerDateTimeFields({
         </label>
         <label className="block space-y-1" htmlFor={`${formId}-end`}>
           <span className="fca-label">Ende</span>
-          <input
+          <SceClockField
             id={`${formId}-end`}
-            type="time"
             value={endTime}
-            onChange={(e) => onEndChange(e.target.value)}
+            onChange={(clockText) => onEndChange(clockText)}
             readOnly={endReadOnly}
             className={cn("fca-input", endReadOnly && "bg-[var(--surface-2)]")}
             data-testid={endTestId}

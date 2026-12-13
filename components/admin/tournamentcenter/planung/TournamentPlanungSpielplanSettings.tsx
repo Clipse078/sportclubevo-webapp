@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type {
@@ -481,13 +482,12 @@ export default function TournamentPlanungSpielplanSettings({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-[var(--muted)]">Startzeit</span>
-                <input
-                  type="time"
+                <SceClockField
                   className="fca-input w-full"
                   value={breakDraft.startLocalTime}
                   data-testid="planung-break-start"
-                  onChange={(e) =>
-                    setBreakDraft((d) => ({ ...d, startLocalTime: e.target.value }))
+                  onChange={(clockText) =>
+                    setBreakDraft((d) => ({ ...d, startLocalTime: clockText }))
                   }
                 />
               </label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import Link from "next/link";
 import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -250,11 +251,11 @@ function TimeQuickEdit({ row, disabled }: { row: CockpitRow; disabled: boolean }
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
               <span className="fca-label">Start</span>
-              <input type="time" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="fca-input" />
+              <SceClockField value={startsAt} onChange={(clockText) => setStartsAt(clockText)} className="fca-input" />
             </label>
             <label className="space-y-1">
               <span className="fca-label">Ende</span>
-              <input type="time" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="fca-input" />
+              <SceClockField value={endsAt} onChange={(clockText) => setEndsAt(clockText)} className="fca-input" />
             </label>
           </div>
           <button type="button" onClick={handleSave} disabled={isPending} className="fca-button-primary w-full text-xs">

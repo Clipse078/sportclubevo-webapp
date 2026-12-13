@@ -9,6 +9,7 @@ type Props = {
 function formatDateTime(value: Date | null, locale: string, timezone: string): string {
   if (!value) return "Nicht hinterlegt";
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
@@ -22,6 +23,7 @@ function formatDateTime(value: Date | null, locale: string, timezone: string): s
 function formatTime(value: Date | null, locale: string, timezone: string): string {
   if (!value) return "Nicht hinterlegt";
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,

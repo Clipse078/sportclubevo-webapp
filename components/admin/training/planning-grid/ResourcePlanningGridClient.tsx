@@ -67,7 +67,7 @@ function buildPlanningHref(
 }
 
 function formatTimeRange(startAt: string, endAt: string, locale: string, timezone: string): string {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone: timezone });
   return `${fmt.format(new Date(startAt))}–${fmt.format(new Date(endAt))}`;
 }
 

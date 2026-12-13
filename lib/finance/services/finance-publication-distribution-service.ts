@@ -561,7 +561,7 @@ export async function createFinancePublicationDistribution(
   const senderDisplayName = actor ? `${actor.firstName} ${actor.lastName}`.trim() : null;
 
   const publishedAtLabel = versionRow.publishedAt
-    ? new Intl.DateTimeFormat(input.localeCode, { dateStyle: "medium", timeStyle: "short" }).format(
+    ? new Intl.DateTimeFormat(input.localeCode, { hourCycle: "h23", dateStyle: "medium", timeStyle: "short" }).format(
         versionRow.publishedAt,
       )
     : "—";

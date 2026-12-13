@@ -1,4 +1,5 @@
 "use client";
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
@@ -448,10 +449,9 @@ export default function WebsitePageForm({
             </p>
           </div>
           <div className="sce-detail-section-body space-y-1.5">
-            <input
-              type="datetime-local"
+            <SceClockField withDate
               value={scheduledAtInput}
-              onChange={(e) => setScheduledAtInput(e.target.value)}
+              onChange={(clockText) => setScheduledAtInput(clockText)}
               className="fca-input text-xs"
             />
             <p className="text-[10px] text-[var(--muted)]">

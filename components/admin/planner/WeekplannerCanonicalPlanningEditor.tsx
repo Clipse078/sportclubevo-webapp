@@ -43,6 +43,7 @@
  * the "Schließen" button or by another card's editor opening.
  */
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useToast } from "@/hooks/use-toast";
 import { useId, useMemo, useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
@@ -86,6 +87,7 @@ function localToUtcIso(date: string, time: string, tz: string): string | null {
   try {
     const local = `${date}T${time}:00`;
     const formatter = new Intl.DateTimeFormat("en-CA", {
+      hourCycle: "h23",
       timeZone: tz,
       year: "numeric",
       month: "2-digit",
@@ -248,11 +250,11 @@ function TrainingEditor({
         </label>
         <label className="block space-y-1">
           <span className="fca-label">Start</span>
-          <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="fca-input" id={`${formId}-start`} />
+          <SceClockField value={startTime} onChange={(clockText) => setStartTime(clockText)} className="fca-input" id={`${formId}-start`} />
         </label>
         <label className="block space-y-1">
           <span className="fca-label">Ende</span>
-          <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="fca-input" id={`${formId}-end`} />
+          <SceClockField value={endTime} onChange={(clockText) => setEndTime(clockText)} className="fca-input" id={`${formId}-end`} />
         </label>
       </div>
 

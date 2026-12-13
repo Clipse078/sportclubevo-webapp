@@ -508,6 +508,7 @@ export function formatSpieleKickoffTime(
   timezone: string,
 ): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,
@@ -700,6 +701,7 @@ export function formatSpieleEndTime(
 ): string | null {
   if (!date) return null;
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,

@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { TrainingMoveSuggestions } from "@/components/admin/training/TrainingMoves";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SchedulerDraftChange } from "@/lib/planning-hub/scheduler-draft";
@@ -170,19 +171,17 @@ export default function PlanningHubActivityScheduleEditDialog({
           <label className="block text-xs font-semibold text-[var(--muted)]" htmlFor={`${formId}-end`}>
             Ende
           </label>
-          <input
+          <SceClockField
             id={`${formId}-start`}
-            type="time"
             className="min-w-0 w-full rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
             value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
+            onChange={(clockText) => setStartTime(clockText)}
           />
-          <input
+          <SceClockField
             id={`${formId}-end`}
-            type="time"
             className="min-w-0 w-full rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
             value={endTime}
-            onChange={(event) => setEndTime(event.target.value)}
+            onChange={(clockText) => setEndTime(clockText)}
           />
         </div>
       </form>

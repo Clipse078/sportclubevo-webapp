@@ -1,4 +1,5 @@
 "use client";
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { Fragment, useState, useEffect, useCallback } from "react";
@@ -1026,11 +1027,10 @@ export default function HomepageSectionList() {
             </p>
             <div className="mb-4">
               <label className="fca-label mb-1 block">Datum und Uhrzeit</label>
-              <input
-                type="datetime-local"
+              <SceClockField withDate
                 className="fca-input"
                 value={scheduleDate}
-                onChange={(e) => setScheduleDate(e.target.value)}
+                onChange={(clockText) => setScheduleDate(clockText)}
                 disabled={schedulePending}
               />
             </div>

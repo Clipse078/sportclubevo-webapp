@@ -173,6 +173,7 @@ export function FinanceProjectionWorkspaceSection({
       parts.push(
         t("generatedAt", {
           date: new Intl.DateTimeFormat(formattingLocale, {
+            hourCycle: "h23",
             day: "2-digit",
             month: "2-digit",
             year: "numeric",

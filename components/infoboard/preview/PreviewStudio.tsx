@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SCE_FORM_CONTROL_MICRO_UX_MARKERS } from "@/lib/design-system/sce-form-control-micro-ux";
@@ -287,11 +288,10 @@ export function PreviewStudio({
 
         <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
           Zeit
-          <input
+          <SceClockField
             aria-label="Zeit"
-            type="time"
             value={time}
-            onChange={(event) => applyMoment(date, event.target.value)}
+            onChange={(clockText) => applyMoment(date, clockText)}
             className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
           />
         </label>

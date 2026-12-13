@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useMemo, useState } from "react";
 import {
   formatDueDateInputValue,
@@ -92,8 +93,7 @@ export function TaskReminderFields({
               defaultValue={c1.date}
               disabled={disabled}
             />
-            <input
-              type="time"
+            <SceClockField
               name={`${p}reminder1Time`}
               className="fca-input w-28 text-sm"
               defaultValue={c1.time}
@@ -128,8 +128,7 @@ export function TaskReminderFields({
               defaultValue={c2.date}
               disabled={disabled}
             />
-            <input
-              type="time"
+            <SceClockField
               name={`${p}reminder2Time`}
               className="fca-input w-28 text-sm"
               defaultValue={c2.time}
@@ -169,8 +168,7 @@ export function TaskDeadlineFields({
           disabled={disabled}
           data-testid="task-deadline-date"
         />
-        <input
-          type="time"
+        <SceClockField
           name={dueTimeName}
           className="fca-input w-28 text-sm"
           defaultValue={formatDueTimeInputValue(dueAt, timeZone)}

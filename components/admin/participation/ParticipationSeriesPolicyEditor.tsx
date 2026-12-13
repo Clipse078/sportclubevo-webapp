@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useTransition } from "react";
 import { TaskReminderFields } from "@/components/admin/aufgaben/TaskReminderFields";
 
@@ -100,8 +101,7 @@ export function ParticipationSeriesPolicyEditor({
 
       <label className="block space-y-1">
         <span className="text-sm text-[var(--text-2)]">Uhrzeit (lokal)</span>
-        <input
-          type="time"
+        <SceClockField
           name="participationResponseDueLocalTime"
           className="fca-input w-full text-sm"
           disabled={disabled || pending}

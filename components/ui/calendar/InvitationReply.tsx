@@ -1,4 +1,5 @@
 "use client";
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
@@ -49,7 +50,7 @@ export function InvitationReply({ receipt, initial, view }: { receipt:string; in
         </fieldset>
         {choice==="PROPOSE" && <div className="space-y-2">
           <label className="block text-sm font-semibold">Neuer Beginn · {view.timeZone}
-            <input type="datetime-local" required disabled={pending} className={workspaceInputClass} value={local} onChange={e=>{setLocal(e.target.value);setResult(null);}}/>
+            <SceClockField withDate required disabled={pending} className={workspaceInputClass} value={local} onChange={clockText=>{setLocal(clockText);setResult(null);}}/>
           </label>
           <p className="text-sm">Dein Vorschlag wird mit «Vielleicht» gespeichert. Der Termin bleibt unverändert.</p>
         </div>}

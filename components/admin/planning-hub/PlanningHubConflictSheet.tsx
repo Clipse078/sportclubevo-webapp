@@ -30,13 +30,13 @@ function formatWhen(incident: PlanningConflictIncident, locale: string, timeZone
     month: "long",
     timeZone,
   }).format(new Date(`${incident.dayKey}T12:00:00.000Z`));
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   const time = `${fmt.format(incident.startAt)}–${fmt.format(incident.endAt)}`;
   return `${day}, ${time}`;
 }
 
 function formatItemTime(item: WeekplannerItem, locale: string, timeZone: string): string {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   return `${fmt.format(item.startAt)}–${fmt.format(item.endAt)}`;
 }
 
@@ -68,6 +68,7 @@ export default function PlanningHubConflictSheet({
   const kindLabel =
     incident.resourceKind === "PITCH_HALL" ? "Spielfeldkonflikt" : "Garderobenkonflikt";
   const overlapFmt = new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,

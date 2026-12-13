@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useState, useTransition } from "react";
 import type { ClubMeldungStatus } from "@prisma/client";
 import { CLUB_MELDUNG_STATUS_LABELS } from "@/lib/club-meldungen/copy";
@@ -188,11 +189,10 @@ export default function ClubMeldungHandlerPanel({
         </label>
         <label className="text-xs font-medium text-slate-600">
           Wiedervorlage / Follow-up
-          <input
-            type="datetime-local"
+          <SceClockField withDate
             className="mt-1 w-full rounded border border-slate-200 px-2 py-1 text-sm"
             value={followUpAt}
-            onChange={(event) => setFollowUpAt(event.target.value)}
+            onChange={(clockText) => setFollowUpAt(clockText)}
           />
         </label>
       </div>

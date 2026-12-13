@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 type Props = {
   tenantTimezone: string;
   scheduledAtLocal: string;
@@ -38,11 +39,10 @@ export default function CommunicationScheduleFields({
         <div className="space-y-2">
           <label className="block text-sm">
             <span className="mb-1 block font-medium">Geplant für (Vereinszeit)</span>
-            <input
-              type="datetime-local"
+            <SceClockField withDate
               className="w-full max-w-xs rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2"
               value={scheduledAtLocal}
-              onChange={(e) => onScheduledAtLocalChange(e.target.value)}
+              onChange={(clockText) => onScheduledAtLocalChange(clockText)}
             />
           </label>
           <p className="text-xs text-[var(--text-2)]">

@@ -29,6 +29,7 @@ export function formatTournamentDatePresentation(
   });
 
   const timeFmt = new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone,

@@ -140,6 +140,7 @@ function serializeFormSnapshot(input: {
 function formatUpdatedAt(iso: string, locale: string): string {
   try {
     return new Intl.DateTimeFormat(locale, {
+      hourCycle: "h23",
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));

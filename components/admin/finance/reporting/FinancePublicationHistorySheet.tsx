@@ -43,6 +43,7 @@ function formatPublishedAt(iso: string | null, locale: string): string {
   if (!iso) return "—";
   try {
     return new Intl.DateTimeFormat(locale, {
+      hourCycle: "h23",
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));

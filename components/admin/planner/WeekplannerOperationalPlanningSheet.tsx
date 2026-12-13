@@ -7,6 +7,7 @@
  * overrides (time + resources) without mutating canonical entities.
  */
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useId, useMemo, useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -153,7 +154,7 @@ const OCCUPANCY_PRESETS = [0, 30, 45, 60] as const;
 
 function formatOccupancyPreview(startAt: string, endAt: string, beforeMinutes: number, afterMinutes: number, locale: string, timeZone: string): string {
   const window = computeResourceOccupancyWindow(startAt, endAt, beforeMinutes, afterMinutes);
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   return `${fmt.format(window.effectiveStartAt)} – ${fmt.format(window.effectiveEndAt)}`;
 }
 
@@ -485,21 +486,19 @@ function TrainingOperationalEditor({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1" htmlFor={`${formId}-start`}>
               <span className="fca-label">Beginn</span>
-              <input
+              <SceClockField
                 id={`${formId}-start`}
-                type="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(clockText) => setStartTime(clockText)}
                 className="fca-input"
               />
             </label>
             <label className="block space-y-1" htmlFor={`${formId}-end`}>
               <span className="fca-label">Ende</span>
-              <input
+              <SceClockField
                 id={`${formId}-end`}
-                type="time"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                onChange={(clockText) => setEndTime(clockText)}
                 className="fca-input"
               />
             </label>
@@ -756,11 +755,11 @@ function MatchOperationalEditor({
             </label>
             <label className="block space-y-1" htmlFor={`${formId}-start`}>
               <span className="fca-label">Beginn</span>
-              <input id={`${formId}-start`} type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="fca-input" data-testid="weekplanner-match-operational-start" />
+              <SceClockField id={`${formId}-start`} value={startTime} onChange={(clockText) => setStartTime(clockText)} className="fca-input" data-testid="weekplanner-match-operational-start" />
             </label>
             <label className="block space-y-1" htmlFor={`${formId}-end`}>
               <span className="fca-label">Ende</span>
-              <input id={`${formId}-end`} type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="fca-input" data-testid="weekplanner-match-operational-end" />
+              <SceClockField id={`${formId}-end`} value={endTime} onChange={(clockText) => setEndTime(clockText)} className="fca-input" data-testid="weekplanner-match-operational-end" />
             </label>
           </div>
           {!timesValid && endTime ? (
@@ -953,11 +952,11 @@ function TournamentOperationalEditor({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1" htmlFor={`${formId}-start`}>
               <span className="fca-label">Beginn</span>
-              <input id={`${formId}-start`} type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="fca-input" />
+              <SceClockField id={`${formId}-start`} value={startTime} onChange={(clockText) => setStartTime(clockText)} className="fca-input" />
             </label>
             <label className="block space-y-1" htmlFor={`${formId}-end`}>
               <span className="fca-label">Ende</span>
-              <input id={`${formId}-end`} type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="fca-input" />
+              <SceClockField id={`${formId}-end`} value={endTime} onChange={(clockText) => setEndTime(clockText)} className="fca-input" />
             </label>
           </div>
         </div>

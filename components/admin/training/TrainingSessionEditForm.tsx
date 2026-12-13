@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { TrainingMoveSuggestions, type SuggestionResult } from "@/components/admin/training/TrainingMoves";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -188,10 +189,9 @@ export default function TrainingSessionEditForm({
 
         <label className="block min-w-0 w-full max-w-40 space-y-1">
           <span className="text-xs font-medium text-[var(--text-2)]">{t("fieldStart")}</span>
-          <input
-            type="time"
+          <SceClockField
             value={startTime}
-            onChange={(e) => setStartTime(e.target.value)}
+            onChange={(clockText) => setStartTime(clockText)}
             disabled={!canManage || submitted || saving}
             data-testid="training-session-edit-start-time"
             className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
@@ -200,10 +200,9 @@ export default function TrainingSessionEditForm({
 
         <label className="block min-w-0 w-full max-w-40 space-y-1">
           <span className="text-xs font-medium text-[var(--text-2)]">{t("fieldEnd")}</span>
-          <input
-            type="time"
+          <SceClockField
             value={endTime}
-            onChange={(e) => setEndTime(e.target.value)}
+            onChange={(clockText) => setEndTime(clockText)}
             disabled={!canManage || submitted || saving}
             data-testid="training-session-edit-end-time"
             className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}

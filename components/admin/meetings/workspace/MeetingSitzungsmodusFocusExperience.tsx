@@ -66,6 +66,7 @@ function formatMeetingScheduleLine(meeting: MeetingLiveData, fmtCfg: TenantForma
       ? new Date(start.getTime() + meeting.plannedDurationMin * 60_000)
       : null;
   const timeFmt = new Intl.DateTimeFormat(fmtCfg.locale ?? "de-CH", {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: fmtCfg.timezone ?? "Europe/Zurich",

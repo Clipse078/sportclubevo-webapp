@@ -89,7 +89,7 @@ export function formatAggregateInspectionTimeRange(
   locale: string,
   timeZone: string,
 ): string {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   return `${fmt.format(window.startAt)}–${fmt.format(window.endAt)}`;
 }
 

@@ -147,6 +147,7 @@ export function formatDateShort(date: Date | string, cfg: TenantFormatConfig): s
 export function formatDateTime(date: Date | string, cfg: TenantFormatConfig): string {
   try {
     return new Intl.DateTimeFormat(locale(cfg), {
+      hourCycle: "h23",
       dateStyle: "long",
       timeStyle: "short",
       timeZone: timezone(cfg),
@@ -172,6 +173,7 @@ export function formatDateTimeCompact(date: Date | string, cfg: TenantFormatConf
 export function formatTime(date: Date | string, cfg: TenantFormatConfig): string {
   try {
     return new Intl.DateTimeFormat(locale(cfg), {
+      hourCycle: "h23",
       hour: "2-digit",
       minute: "2-digit",
       timeZone: timezone(cfg),

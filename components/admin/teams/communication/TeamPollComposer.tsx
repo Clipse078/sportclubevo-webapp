@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useId, useState, useTransition } from "react";
 import { Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -140,23 +141,21 @@ export function TeamPollComposer({ mode, disabled, onSend, onSent }: Props) {
             ))
           : dateOptions.map((opt, index) => (
               <div key={index} className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="datetime-local"
+                <SceClockField withDate
                   value={opt.startAt}
-                  onChange={(e) => {
+                  onChange={(clockText) => {
                     const next = [...dateOptions];
-                    next[index] = { ...next[index]!, startAt: e.target.value };
+                    next[index] = { ...next[index]!, startAt: clockText };
                     setDateOptions(next);
                   }}
                   className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
                   data-testid={`team-date-poll-start-${index}`}
                 />
-                <input
-                  type="datetime-local"
+                <SceClockField withDate
                   value={opt.endAt}
-                  onChange={(e) => {
+                  onChange={(clockText) => {
                     const next = [...dateOptions];
-                    next[index] = { ...next[index]!, endAt: e.target.value };
+                    next[index] = { ...next[index]!, endAt: clockText };
                     setDateOptions(next);
                   }}
                   className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
@@ -239,10 +238,9 @@ export function TeamPollComposer({ mode, disabled, onSend, onSent }: Props) {
         </label>
         <label className="flex items-center gap-2">
           <span className="text-xs text-[var(--text-2)]">Frist</span>
-          <input
-            type="datetime-local"
+          <SceClockField withDate
             value={deadlineAt}
-            onChange={(e) => setDeadlineAt(e.target.value)}
+            onChange={(clockText) => setDeadlineAt(clockText)}
             className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-sm"
             data-testid="team-poll-deadline-input"
           />

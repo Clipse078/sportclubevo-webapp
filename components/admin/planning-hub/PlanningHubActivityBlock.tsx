@@ -82,7 +82,7 @@ type PlanningHubActivityBlockProps = {
 };
 
 function formatTimeRange(start: Date, end: Date, locale: string, timeZone: string): string {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone });
+  const fmt = new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
   return (
     formatSportingActivityTimeRange({
       startLabel: fmt.format(start),

@@ -1,5 +1,6 @@
 "use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useId, useState, useTransition } from "react";
 import { Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -149,23 +150,21 @@ export function TeamRequestComposer({ disabled, onSend, onSent }: Props) {
               ) : null}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input
-                type="datetime-local"
+              <SceClockField withDate
                 value={slot.startAt}
-                onChange={(e) =>
+                onChange={(clockText) =>
                   setSlots((prev) =>
-                    prev.map((row, i) => (i === index ? { ...row, startAt: e.target.value } : row)),
+                    prev.map((row, i) => (i === index ? { ...row, startAt: clockText } : row)),
                   )
                 }
                 className="rounded-lg border border-[var(--border)] px-2 py-2 text-xs"
                 data-testid={`team-request-slot-start-${index}`}
               />
-              <input
-                type="datetime-local"
+              <SceClockField withDate
                 value={slot.endAt}
-                onChange={(e) =>
+                onChange={(clockText) =>
                   setSlots((prev) =>
-                    prev.map((row, i) => (i === index ? { ...row, endAt: e.target.value } : row)),
+                    prev.map((row, i) => (i === index ? { ...row, endAt: clockText } : row)),
                   )
                 }
                 className="rounded-lg border border-[var(--border)] px-2 py-2 text-xs"
@@ -189,10 +188,9 @@ export function TeamRequestComposer({ disabled, onSend, onSent }: Props) {
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="space-y-1 text-xs text-[var(--text-2)]">
           Frist (optional)
-          <input
-            type="datetime-local"
+          <SceClockField withDate
             value={deadlineAt}
-            onChange={(e) => setDeadlineAt(e.target.value)}
+            onChange={(clockText) => setDeadlineAt(clockText)}
             className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
             data-testid="team-request-deadline-input"
           />

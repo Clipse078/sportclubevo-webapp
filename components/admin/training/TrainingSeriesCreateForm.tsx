@@ -70,6 +70,7 @@
  * direct submission isn't available rather than pretending to queue it.
  */
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FocusEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -666,10 +667,9 @@ export default function TrainingSeriesCreateForm({
             </label>
             <label className={cn("block space-y-1", TRAINING_FORM_TIME_FIELD_WIDTH_CLASS)}>
               <span className="fca-label">Start</span>
-              <input
-                type="time"
+              <SceClockField
                 value={startsAt}
-                onChange={(e) => handleStartsAtChange(e.target.value)}
+                onChange={(clockText) => handleStartsAtChange(clockText)}
                 className={TRAINING_FORM_COMPACT_TIME_INPUT_CLASS}
                 required
                 data-testid="training-create-starts-at"
@@ -677,10 +677,9 @@ export default function TrainingSeriesCreateForm({
             </label>
             <label className={cn("block space-y-1", TRAINING_FORM_TIME_FIELD_WIDTH_CLASS)}>
               <span className="fca-label">Ende</span>
-              <input
-                type="time"
+              <SceClockField
                 value={endsAt}
-                onChange={(e) => handleEndsAtChange(e.target.value)}
+                onChange={(clockText) => handleEndsAtChange(clockText)}
                 className={TRAINING_FORM_COMPACT_TIME_INPUT_CLASS}
                 required
                 data-testid="training-create-ends-at"

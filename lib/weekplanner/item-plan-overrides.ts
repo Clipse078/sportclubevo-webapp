@@ -1,7 +1,7 @@
 import type { WeekplannerItem } from "@/lib/weekplanner/types";
 
 function formatTime(value: Date, locale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(value);
+  return new Intl.DateTimeFormat(locale, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone }).format(value);
 }
 
 function formatTimeRange(startAt: Date, endAt: Date, locale: string, timeZone: string): string {

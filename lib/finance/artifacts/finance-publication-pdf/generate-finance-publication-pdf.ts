@@ -112,7 +112,7 @@ type LayoutContext = {
 function formatDateTime(isoOrDate: string | Date, locale: string): string {
   const date = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+    return new Intl.DateTimeFormat(locale, { hourCycle: "h23", dateStyle: "medium", timeStyle: "short" }).format(
       date,
     );
   } catch {

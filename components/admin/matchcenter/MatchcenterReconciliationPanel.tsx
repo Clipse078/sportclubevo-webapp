@@ -16,6 +16,7 @@ function formatKickoff(
   timezone: string,
 ): string {
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     weekday: "short",
     day: "2-digit",
     month: "2-digit",

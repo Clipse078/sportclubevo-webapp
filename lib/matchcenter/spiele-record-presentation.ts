@@ -48,6 +48,7 @@ export function resolveSpieleRecordLastChangedLabel(
   }
 
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: timezone,
@@ -76,6 +77,7 @@ export function formatSpieleRecordTime(
 ): string {
   if (!value) return "—";
   return new Intl.DateTimeFormat(locale, {
+    hourCycle: "h23",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: timezone,

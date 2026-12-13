@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
@@ -369,10 +370,9 @@ export default function MatchEventCreateForm() {
 
           <label className="block space-y-2">
             <span className="fca-label">Start</span>
-            <input
-              type="datetime-local"
+            <SceClockField withDate
               value={startAt}
-              onChange={(event) => setStartAt(event.target.value)}
+              onChange={(clockText) => setStartAt(clockText)}
               className="fca-input"
               required
             />
@@ -380,20 +380,18 @@ export default function MatchEventCreateForm() {
 
           <label className="block space-y-2">
             <span className="fca-label">Ende</span>
-            <input
-              type="datetime-local"
+            <SceClockField withDate
               value={endAt}
-              onChange={(event) => setEndAt(event.target.value)}
+              onChange={(clockText) => setEndAt(clockText)}
               className="fca-input"
             />
           </label>
 
           <label className="block space-y-2">
             <span className="fca-label">Treffpunkt Zeit</span>
-            <input
-              type="datetime-local"
+            <SceClockField withDate
               value={meetingTime}
-              onChange={(event) => setMeetingTime(event.target.value)}
+              onChange={(clockText) => setMeetingTime(clockText)}
               className="fca-input"
             />
           </label>
