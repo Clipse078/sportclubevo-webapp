@@ -288,3 +288,18 @@ describe("runDeploymentPreflight", () => {
     });
   });
 });
+
+describe("isolated Staff Preview", () => {
+  const DATABASE_URL = "postgresql://u:p@branch.neon.tech/sce_staff_preview";
+  const pin = getDatabaseFingerprintFromEffectivePrismaSource({ NODE_ENV: "production", DATABASE_URL })!;
+  const isolated = { ...VALID_PREVIEW_ENV, DATABASE_URL, DIRECT_URL: DATABASE_URL,
+    SCE_DATA_ENVIRONMENT: "PREVIEW", SCE_DATA_DATABASE_FINGERPRINT: pin, SCE_ISOLATED_PREVIEW_FINGERPRINT: pin };
+  it("accepts only a separately pinned Preview target", () => {
+    expect(runDeploymentPreflight(isolated).pass).toBe(true);
+    for (const invalid of [{ STAGE_DB_URL: STAGE_DATABASE_URL }, { DIRECT_URL: STAGE_DATABASE_URL },
+      { SCE_ISOLATED_PREVIEW_FINGERPRINT: "wrong" }, { VERCEL_ENV: "production" },
+      { SCE_ISOLATED_PREVIEW_FINGERPRINT: "" }, { SCE_DATA_DATABASE_FINGERPRINT: "wrong" }]) {
+      expect(runDeploymentPreflight({ ...isolated, ...invalid }).pass).toBe(false);
+    }
+  });
+});

@@ -4,6 +4,8 @@ Engineering reference for the current SportClubEvo deployment architecture.
 
 ## Environment contract
 
+- Isolated Staff QA uses Vercel Preview only. Set SCE_DATA_ENVIRONMENT=PREVIEW and both SCE_ISOLATED_PREVIEW_FINGERPRINT and SCE_DATA_DATABASE_FINGERPRINT to the verified isolated database fingerprint. Require an empty STAGE_DB_URL and the same DIRECT_URL as DATABASE_URL, with a dedicated sce_*_preview database. Verify the branch independently before deploying. Never apply these overrides at project level.
+
 - Deployment and data environments are separate canonical values. Deployment
   is one of `PRODUCTION`, `STAGE`, `PREVIEW`, `ACCEPTANCE`, or `LOCAL`; billing
   data uses the same set and is configured by `SCE_DATA_ENVIRONMENT`.

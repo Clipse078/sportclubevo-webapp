@@ -141,8 +141,21 @@ export function runDeploymentPreflight(
   }
 
   // ── (4) Canonical deployment/data identity ───────────────────────────────
+  const isolatedPin = safeReadOptional(processEnv.SCE_ISOLATED_PREVIEW_FINGERPRINT);
+  const identity = resolveRuntimeIdentity(processEnv);
+  const isolatedPreview = !!isolatedPin &&
+    processEnv.VERCEL_ENV === "preview" &&
+    identity.deploymentEnvironment === "PREVIEW" &&
+    identity.dataEnvironment === "PREVIEW" &&
+    identity.databaseFingerprint === isolatedPin &&
+    !!rawDatabaseUrl &&
+    /^postgres(ql)?:\/\/[^/]+\/sce_[a-z0-9_]+_preview(?:\?|$)/i.test(rawDatabaseUrl) &&
+    (!processEnv.DIRECT_URL || processEnv.DIRECT_URL === rawDatabaseUrl) &&
+    !processEnv.STAGE_DB_URL?.trim();
+  if (isolatedPin && !isolatedPreview) {
+    addViolation(error("ISOLATED_PREVIEW_INVALID", "Isolated Preview requires a pinned Preview database and no shared STAGE reference."));
+  }
   if (isDeployedContext) {
-    const identity = resolveRuntimeIdentity(processEnv);
     if (identity.dataEnvironment === "UNKNOWN") {
       addViolation(
         error(
@@ -167,13 +180,13 @@ export function runDeploymentPreflight(
       );
     }
     if (
-      identity.deploymentEnvironment === "PREVIEW" &&
+      identity.deploymentEnvironment === "PREVIEW" && !isolatedPreview &&
       identity.dataEnvironment !== "STAGE"
     ) {
       addViolation(
         error(
           "PREVIEW_DATA_ENVIRONMENT_NOT_STAGE",
-          "PR Preview billing must explicitly use SCE_DATA_ENVIRONMENT=STAGE.",
+          "Standard PR Preview billing must explicitly use SCE_DATA_ENVIRONMENT=STAGE.",
         ),
       );
     }
