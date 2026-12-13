@@ -367,3 +367,47 @@
 .person span {
   min-width: 0;
 }
+
+.run {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.run .bar > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.run progress {
+  appearance: none;
+  border: none;
+  border-radius: 20px;
+  background: #eee7de;
+  overflow: hidden;
+  height: 7px;
+  width: 100%;
+  display: block;
+}
+.run progress::-webkit-progress-bar {
+  background: #eee7de;
+}
+.run progress::-webkit-progress-value {
+  border-radius: 20px;
+  background: linear-gradient(90deg, var(--brand), #da9355);
+}
+.run progress::-moz-progress-bar {
+  background: var(--brand);
+  border-radius: 20px;
+}
+.run span[data-paused] {
+  padding: 4px 10px;
+  background: #f4eee6;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.run span[data-paused="true"] {
+  background: #fce7d6;
+  color: #86390f;
+}

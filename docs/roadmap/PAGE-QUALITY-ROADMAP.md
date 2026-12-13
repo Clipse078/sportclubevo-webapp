@@ -2,6 +2,12 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Membership tariffs and background invoice runs · 13 December 2026
+
+The [club billing workflow](../finance/CLUB-INVOICING.md) now supports multi-team tariffs under one membership fee. A desktop/mobile fixture with mocked submission grouped 300 Kinderfussball, 300 Junioren and 200 Senioren into CHF 150,000 at illustrative prices. Actual club pricing remains unset.
+
+An independent opt-in PGlite run generated 800 synthetic invoice PDFs at CHF 220 with 800 distinct references, CHF 176,000 total and a simulated permission interruption after ten. Resume, replay of the first chunk, stop, isolation and payload cleanup passed. Local suite duration 475 seconds. This exercised the worker directly without hosted scheduling. Scoped type, lint and design checks passed. Apply the pending migration and verify cron delivery, real permissions, reopening after browser close and tenant branding in a deployment before live use. No shared data or mail changed.
+
 ## Single invoices and batches · 13 December 2026
 
 [Invoice creator](../finance/CLUB-INVOICING.md) now separates the title from editable positions, calculates one invoice per selected contact and uses a quieter header. Local creator browser fixture passed at 320, 390, 768 and 1024 px. 36 invoice and Swiss QR tests passed. A local 800-person browser fixture at four widths removed a 100-member team, undid the change and reached 80 mocked requests containing 800 unique contacts. No real membership fees issued. Vercel access and a matching deployment are missing. Fresh synthetic club SCOR and QRR payloads and QR images passed SIX QR 2.3 after correcting the checksum edge case. See the linked invoice specification for reports. 102 focused tests passed. Next verify tenant settings and a branded PDF on Preview. Cross-bank checks remain separate.

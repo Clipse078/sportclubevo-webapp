@@ -5,6 +5,10 @@
   "outputDirectory": ".next",
   "crons": [
     {
+      "path": "/api/cron/club-invoice-runs",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/sfv-sync",
       "schedule": "*/30 * * * *"
     },

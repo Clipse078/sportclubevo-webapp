@@ -30,7 +30,9 @@ const tariff = z
     min: age,
     max: age,
     team: z.string().max(100),
+    additionalTeams: z.array(z.string().min(1).max(100)).max(99).optional(),
   })
+  .refine((t) => !t.additionalTeams?.length || Boolean(t.team))
   .refine((t) => t.discount < t.amountMinor && (t.min ?? 0) <= (t.max ?? 130));
 export const catalog = tariff
   .array()
@@ -101,7 +103,11 @@ export function quote(
     const candidates = rules.filter(
       (t) =>
         (!t.category || person.categories?.includes(t.category)) &&
-        (!t.team || person.teams?.some((team) => team.id === t.team)),
+        (!t.team ||
+          person.teams?.some(
+            (team) =>
+              team.id === t.team || t.additionalTeams?.includes(team.id),
+          )),
     );
     if (
       person.age == null &&

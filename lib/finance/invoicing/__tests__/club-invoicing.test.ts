@@ -1,3 +1,5 @@
+import { queueRun, controlRun, listRuns, processNext } from "../runs";
+import { fallback } from "../theme";
 import { changeGroup, matchesGroup } from "../groups";
 import { loadTenantPublicationLogo } from "@/lib/finance/artifacts/finance-publication-pdf/publication-pdf-images";
 import { ageOn, quote, catalog } from "../pricing";
@@ -108,39 +110,47 @@ it.each(["CH9300762011623852957", "CH9730049000000000049"])(
     expect(Buffer.from(result.pdf).subarray(0, 4).toString()).toBe("%PDF");
   },
 );
-it("runs migration, issue, retries, isolation, private dispatch, reminders and settlement in disposable Postgres", async () => {
-  const pg = await PGlite.create();
-  await pg.exec(
-    readFileSync(
-      "prisma/migrations/20261212235000_club_receivables/migration.sql",
-      "utf8",
-    ),
-  );
-  await pg.exec(
-    readFileSync(
-      "prisma/migrations/20261213003000_club_tariffs/migration.sql",
-      "utf8",
-    ),
-  );
-  const port = 40000 + Math.floor(Math.random() * 10000);
-  const server = new PGLiteSocketServer({ db: pg, port, host: "127.0.0.1" });
-  await server.start();
-  const db = new PrismaClient({
-    adapter: new PrismaPg({
-      host: "127.0.0.1",
-      port,
-      user: "postgres",
-      database: "postgres",
-      max: 1,
-    }),
-  });
-  try {
-    const ctx = {
-      tenantId: "club",
-      userId: "manager",
-      permissionKeys: new Set(["finance.view", "finance.admin"]),
-    };
-    await pg.exec(`
+it(
+  "runs migration, issue, retries, isolation, private dispatch, reminders and settlement in disposable Postgres",
+  async () => {
+    const pg = await PGlite.create();
+    await pg.exec(
+      readFileSync(
+        "prisma/migrations/20261212235000_club_receivables/migration.sql",
+        "utf8",
+      ),
+    );
+    await pg.exec(
+      readFileSync(
+        "prisma/migrations/20261213003000_club_tariffs/migration.sql",
+        "utf8",
+      ),
+    );
+    await pg.exec(
+      readFileSync(
+        "prisma/migrations/20261213020000_club_invoice_runs/migration.sql",
+        "utf8",
+      ),
+    );
+    const port = 40000 + Math.floor(Math.random() * 10000);
+    const server = new PGLiteSocketServer({ db: pg, port, host: "127.0.0.1" });
+    await server.start();
+    const db = new PrismaClient({
+      adapter: new PrismaPg({
+        host: "127.0.0.1",
+        port,
+        user: "postgres",
+        database: "postgres",
+        max: 1,
+      }),
+    });
+    try {
+      const ctx = {
+        tenantId: "club",
+        userId: "manager",
+        permissionKeys: new Set(["finance.view", "finance.admin"]),
+      };
+      await pg.exec(`
       CREATE TYPE "PersonMembershipStatus" AS ENUM ('ACTIVE','ENDED');
       CREATE TYPE "SponsorOrganisationStatus" AS ENUM ('ACTIVE','INACTIVE');
       CREATE TABLE "Person" ("id" text primary key, "tenantId" text, "isActive" boolean, "firstName" text, "lastName" text, email text, "imageUrl" text, street text, "houseNumber" text, "postalCode" text, city text, country text);
@@ -153,27 +163,27 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
       INSERT INTO "SponsorOrganisation" VALUES ('s','club','Test AG','ACTIVE'),('x','other','Other AG','ACTIVE');
       INSERT INTO "SponsorContact" VALUES ('c','club','s',true,true,'accounts@example.invalid');
     `);
-    await pg.exec(`
+      await pg.exec(`
       CREATE TYPE "PersonMembershipType" AS ENUM ('ACTIVE_MEMBER','PASSIVE_MEMBER','HONORARY_MEMBER','OTHER');
       ALTER TABLE "PersonMembership" ADD "id" text DEFAULT gen_random_uuid()::text;
       ALTER TABLE "PersonMembership" ADD "membershipType" "PersonMembershipType" DEFAULT 'ACTIVE_MEMBER';
       ALTER TABLE "Person" ADD "dateOfBirth" timestamp DEFAULT '2014-09-01';
     `);
-    expect(await contacts(db, ctx)).toEqual([]);
-    const authorized = {
-      ...ctx,
-      permissionKeys: new Set([
-        ...ctx.permissionKeys,
-        "people.view",
-        "sponsoring.view",
-      ]),
-    };
-    const recipients = await contacts(db, authorized);
-    expect(recipients).toMatchObject([
-      { key: "member:m" },
-      { key: "sponsor:s", email: "accounts@example.invalid" },
-    ]);
-    await pg.exec(`
+      expect(await contacts(db, ctx)).toEqual([]);
+      const authorized = {
+        ...ctx,
+        permissionKeys: new Set([
+          ...ctx.permissionKeys,
+          "people.view",
+          "sponsoring.view",
+        ]),
+      };
+      const recipients = await contacts(db, authorized);
+      expect(recipients).toMatchObject([
+        { key: "member:m" },
+        { key: "sponsor:s", email: "accounts@example.invalid" },
+      ]);
+      await pg.exec(`
       CREATE TYPE "PlayerSquadStatus" AS ENUM ('ACTIVE');
       CREATE TYPE "TeamSeasonStatus" AS ENUM ('ACTIVE');
       CREATE TABLE "Team" (id text primary key,"tenantId" text,name text);
@@ -185,181 +195,257 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
       INSERT INTO "TeamSeason" VALUES ('ts','t','now','ACTIVE'),('us','u','now','ACTIVE');
       INSERT INTO "PlayerSquadMember" VALUES ('one','m','ts','ACTIVE'),('two','m','us','ACTIVE');
     `);
-    expect(recipients[0].teams).toEqual([]);
-    const teamCtx = {
-      ...authorized,
-      permissionKeys: new Set([...authorized.permissionKeys, "teams.view"]),
-    };
-    expect((await contacts(db, teamCtx))[0].teams).toEqual([
-      { id: "t", name: "U16" },
-    ]);
-    const other = { ...ctx, tenantId: "other" };
-    const send = vi.fn(async () => ({
-      provider: "resend" as const,
-      from: "club@example.invalid",
-      messageId: "accepted",
-    }));
-    const design = {
-      ...issuer,
-      primary: "#0055bb",
-      secondary: "#338899",
-      bank: "Musterbank",
-    };
-    await expect(
-      saveIssuer(db, { ...ctx, permissionKeys: new Set() }, design, null),
-    ).rejects.toThrow();
-    await expect(
-      saveIssuer(db, ctx, { ...design, primary: "invalid" }, null),
-    ).rejects.toThrow();
-    await saveIssuer(db, ctx, design, null);
-    await expect(saveIssuer(db, ctx, issuer, null)).rejects.toThrow();
-    await expect(saveIssuer(db, other, issuer, design)).rejects.toThrow();
-    await saveIssuer(db, ctx, issuer, design);
-    await expect(saveIssuer(db, ctx, design, design)).rejects.toThrow();
+      expect(recipients[0].teams).toEqual([]);
+      const teamCtx = {
+        ...authorized,
+        permissionKeys: new Set([...authorized.permissionKeys, "teams.view"]),
+      };
+      expect((await contacts(db, teamCtx))[0].teams).toEqual([
+        { id: "t", name: "U16" },
+      ]);
+      const other = { ...ctx, tenantId: "other" };
+      const send = vi.fn(async () => ({
+        provider: "resend" as const,
+        from: "club@example.invalid",
+        messageId: "accepted",
+      }));
+      const design = {
+        ...issuer,
+        primary: "#0055bb",
+        secondary: "#338899",
+        bank: "Musterbank",
+      };
+      await expect(
+        saveIssuer(db, { ...ctx, permissionKeys: new Set() }, design, null),
+      ).rejects.toThrow();
+      await expect(
+        saveIssuer(db, ctx, { ...design, primary: "invalid" }, null),
+      ).rejects.toThrow();
+      await saveIssuer(db, ctx, design, null);
+      await expect(saveIssuer(db, ctx, issuer, null)).rejects.toThrow();
+      await expect(saveIssuer(db, other, issuer, design)).rejects.toThrow();
+      await saveIssuer(db, ctx, issuer, design);
+      await expect(saveIssuer(db, ctx, design, design)).rejects.toThrow();
 
-    const run = {
-      terms,
-      issuer,
-      debtors: [
-        debtor,
-        { ...debtor, name: "Max Test", email: "max@example.invalid" },
-      ],
-    };
-    await expect(
-      issue(db, { ...ctx, permissionKeys: new Set() }, run),
-    ).rejects.toThrow();
-    expect(await issue(db, ctx, run)).toHaveLength(2);
-    expect(await issue(db, ctx, run)).toHaveLength(0);
-    expect(await ledger(db, other)).toHaveLength(0);
-    const [a, b] = await ledger(db, ctx);
-    await expect(operate(db, other, a.id, "send", send)).rejects.toThrow();
-    await operate(db, ctx, a.id, "send", send);
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: a.email,
-        attachments: [
-          expect.objectContaining({ contentType: "application/pdf" }),
+      const run = {
+        terms,
+        issuer,
+        debtors: [
+          debtor,
+          { ...debtor, name: "Max Test", email: "max@example.invalid" },
         ],
-      }),
-    );
-    await expect(operate(db, ctx, a.id, "send", send)).rejects.toThrow();
-    await db.clubInvoice.update({
-      where: { id: a.id },
-      data: { issuedOn: "2020-01-01", dueOn: "2020-02-01" },
-    });
-    await operate(db, ctx, a.id, "remind", send);
-    await expect(operate(db, ctx, a.id, "remind", send)).rejects.toThrow();
-    await operate(db, ctx, a.id, "paid", send);
-    await expect(operate(db, ctx, a.id, "remind", send)).rejects.toThrow();
-    expect(send).toHaveBeenCalledTimes(2);
-    await expect(
-      issue(db, ctx, {
-        ...run,
-        debtors: [{ ...debtor, key: "member:foreign" }],
-      }),
-    ).rejects.toThrow();
-    await expect(
-      issue(db, ctx, { ...run, terms: { ...terms, amountMinor: 900 } }),
-    ).rejects.toThrow();
-    await operate(db, ctx, b.id, "void", send);
-    expect(await ledger(db, ctx)).toMatchObject([
-      { status: "PAID", remindedOn: today() },
-      { status: "VOID" },
-    ]);
-    const batch = await issue(db, authorized, {
-      issuer,
-      terms: { ...terms, batch: "Season 2027" },
-      debtors: [
-        recipients[0],
+      };
+      await expect(
+        issue(db, { ...ctx, permissionKeys: new Set() }, run),
+      ).rejects.toThrow();
+      expect(await issue(db, ctx, run)).toHaveLength(2);
+      expect(await issue(db, ctx, run)).toHaveLength(0);
+      expect(await ledger(db, other)).toHaveLength(0);
+      const [a, b] = await ledger(db, ctx);
+      await expect(operate(db, other, a.id, "send", send)).rejects.toThrow();
+      await operate(db, ctx, a.id, "send", send);
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: a.email,
+          attachments: [
+            expect.objectContaining({ contentType: "application/pdf" }),
+          ],
+        }),
+      );
+      await expect(operate(db, ctx, a.id, "send", send)).rejects.toThrow();
+      await db.clubInvoice.update({
+        where: { id: a.id },
+        data: { issuedOn: "2020-01-01", dueOn: "2020-02-01" },
+      });
+      await operate(db, ctx, a.id, "remind", send);
+      await expect(operate(db, ctx, a.id, "remind", send)).rejects.toThrow();
+      await operate(db, ctx, a.id, "paid", send);
+      await expect(operate(db, ctx, a.id, "remind", send)).rejects.toThrow();
+      expect(send).toHaveBeenCalledTimes(2);
+      await expect(
+        issue(db, ctx, {
+          ...run,
+          debtors: [{ ...debtor, key: "member:foreign" }],
+        }),
+      ).rejects.toThrow();
+      await expect(
+        issue(db, ctx, { ...run, terms: { ...terms, amountMinor: 900 } }),
+      ).rejects.toThrow();
+      await operate(db, ctx, b.id, "void", send);
+      expect(await ledger(db, ctx)).toMatchObject([
+        { status: "PAID", remindedOn: today() },
+        { status: "VOID" },
+      ]);
+      const batch = await issue(db, authorized, {
+        issuer,
+        terms: { ...terms, batch: "Season 2027" },
+        debtors: [
+          recipients[0],
+          {
+            ...recipients[1],
+            street: "Parkweg",
+            postalCode: "4000",
+            city: "Basel",
+          },
+        ],
+      });
+      expect(batch).toHaveLength(2);
+      const tariffs = catalog.parse([
         {
-          ...recipients[1],
-          street: "Parkweg",
-          postalCode: "4000",
-          city: "Basel",
+          name: "Junioren",
+          category: "ACTIVE_MEMBER",
+          team: "",
+          min: 0,
+          max: 99,
+          amountMinor: 18000,
+          discount: 3000,
         },
-      ],
-    });
-    expect(batch).toHaveLength(2);
-    const tariffs = catalog.parse([
-      {
-        name: "Junioren",
-        category: "ACTIVE_MEMBER",
-        team: "",
-        min: 0,
-        max: 99,
-        amountMinor: 18000,
-        discount: 3000,
-      },
-    ]);
-    await db.clubInvoiceProfile.update({
-      where: { tenantId: "club" },
-      data: { tariffs },
-    });
-    const options = {
-      automatic: true,
-      extras: [{ name: "Shirt", amountMinor: 2000, quantity: 2 }],
-    };
-    const member = recipients[0];
-    const reviewed = quote(member, terms, options, tariffs, true);
-    expect(reviewed.amountMinor).toBe(19000);
-    const enhanced = {
-      terms: { ...terms, batch: "Junioren" },
-      issuer,
-      debtors: [member],
-      pricing: {
-        ...options,
-        review: [{ key: member.key, family: true, lines: reviewed.lines }],
-      },
-    };
-    expect(await issue(db, authorized, enhanced)).toHaveLength(1);
-    expect(await issue(db, authorized, enhanced)).toHaveLength(0);
-    expect((await ledger(db, ctx))[0].amountMinor).toBe(19000);
-    reviewed.lines[0].amountMinor = 1;
-    await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Preis/);
-    const [third] = await issue(db, ctx, {
-      ...run,
-      terms: { ...terms, batch: "second" },
-      debtors: [debtor],
-    });
-    const c = (await ledger(db, ctx)).find((r) => r.number === third)!;
-    const uncertain = vi.fn(async () => {
-      throw new Error("timeout");
-    });
-    await expect(operate(db, ctx, c.id, "send", uncertain)).rejects.toThrow();
-    await expect(operate(db, ctx, c.id, "send", uncertain)).rejects.toThrow();
-    expect(uncertain).toHaveBeenCalledTimes(1);
-    const positions = [
-      { name: "Beitrag", amountMinor: 18000, quantity: 1 },
-      { name: "Shirt", amountMinor: 2000, quantity: 2 },
-    ];
-    const itemized = {
-      ...run,
-      terms: { ...terms, batch: "positions", amountMinor: 22000 },
-      pricing: {
-        automatic: false,
-        itemized: true,
-        extras: positions,
-        review: run.debtors.map((p) => ({
-          key: p.key,
-          family: false,
-          lines: positions,
-        })),
-      },
-    };
-    const issued = await issue(db, ctx, itemized);
-    expect(issued).toHaveLength(2);
-    const created = (await ledger(db, ctx)).filter((row) =>
-      issued.includes(row.number),
-    );
-    expect(created.map((row) => row.amountMinor)).toEqual([22000, 22000]);
-    expect(new Set(created.map((row) => row.reference)).size).toBe(2);
-    expect(await issue(db, ctx, itemized)).toHaveLength(0);
-  } finally {
-    await db.$disconnect();
-    await server.stop();
-    await pg.close();
-  }
-}, 30000);
+      ]);
+      await db.clubInvoiceProfile.update({
+        where: { tenantId: "club" },
+        data: { tariffs },
+      });
+      const options = {
+        automatic: true,
+        extras: [{ name: "Shirt", amountMinor: 2000, quantity: 2 }],
+      };
+      const member = recipients[0];
+      const reviewed = quote(member, terms, options, tariffs, true);
+      expect(reviewed.amountMinor).toBe(19000);
+      const enhanced = {
+        terms: { ...terms, batch: "Junioren" },
+        issuer,
+        debtors: [member],
+        pricing: {
+          ...options,
+          review: [{ key: member.key, family: true, lines: reviewed.lines }],
+        },
+      };
+      expect(await issue(db, authorized, enhanced)).toHaveLength(1);
+      expect(await issue(db, authorized, enhanced)).toHaveLength(0);
+      expect((await ledger(db, ctx))[0].amountMinor).toBe(19000);
+      reviewed.lines[0].amountMinor = 1;
+      await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Preis/);
+      const [third] = await issue(db, ctx, {
+        ...run,
+        terms: { ...terms, batch: "second" },
+        debtors: [debtor],
+      });
+      const c = (await ledger(db, ctx)).find((r) => r.number === third)!;
+      const uncertain = vi.fn(async () => {
+        throw new Error("timeout");
+      });
+      await expect(operate(db, ctx, c.id, "send", uncertain)).rejects.toThrow();
+      await expect(operate(db, ctx, c.id, "send", uncertain)).rejects.toThrow();
+      expect(uncertain).toHaveBeenCalledTimes(1);
+      const positions = [
+        { name: "Beitrag", amountMinor: 18000, quantity: 1 },
+        { name: "Shirt", amountMinor: 2000, quantity: 2 },
+      ];
+      const itemized = {
+        ...run,
+        terms: { ...terms, batch: "positions", amountMinor: 22000 },
+        pricing: {
+          automatic: false,
+          itemized: true,
+          extras: positions,
+          review: run.debtors.map((p) => ({
+            key: p.key,
+            family: false,
+            lines: positions,
+          })),
+        },
+      };
+      const issued = await issue(db, ctx, itemized);
+      expect(issued).toHaveLength(2);
+      const created = (await ledger(db, ctx)).filter((row) =>
+        issued.includes(row.number),
+      );
+      expect(created.map((row) => row.amountMinor)).toEqual([22000, 22000]);
+      expect(new Set(created.map((row) => row.reference)).size).toBe(2);
+      expect(await issue(db, ctx, itemized)).toHaveLength(0);
+      const size = process.env.SCE_TEST_LARGE_RUN === "1" ? 800 : 11;
+      await pg.exec(`
+      INSERT INTO "Person" ("id","tenantId","isActive","firstName","lastName","street","houseNumber","postalCode","city","country")
+      SELECT 'q'||i,'club',true,'Test','Person'||i,'Sportweg','1','4051','Basel','CH' FROM generate_series(1,${size}) i;
+      INSERT INTO "PersonMembership" ("personId","tenantId","status","startsAt")
+      SELECT 'q'||i,'club','ACTIVE','2020-01-01' FROM generate_series(1,${size}) i;
+    `);
+      const members = Array.from({ length: size }, (_, i) => ({
+        ...debtor,
+        key: "member:q" + (i + 1),
+        name: "Test Person" + (i + 1),
+      }));
+      const queued = {
+        ...itemized,
+        terms: { ...itemized.terms, batch: "annual" },
+        debtors: members,
+        pricing: {
+          ...itemized.pricing,
+          review: members.map((p) => ({
+            key: p.key,
+            family: false,
+            lines: positions,
+          })),
+        },
+      };
+      const allow = async () => new Set(authorized.permissionKeys);
+      await queueRun(db, authorized, queued, fallback);
+      await expect(queueRun(db, authorized, queued, fallback)).rejects.toThrow(
+        /bereits/,
+      );
+      expect(await listRuns(db, other)).toHaveLength(0);
+      expect(await processNext(db, allow)).toBe("advanced");
+      expect((await listRuns(db, authorized))[0]).toMatchObject({
+        processed: 10,
+        issued: 10,
+        status: "queued",
+      });
+      expect(await processNext(db, async () => new Set<string>())).toBe(
+        "paused",
+      );
+      const [paused] = await listRuns(db, authorized);
+      expect(paused.processed).toBe(10);
+      await expect(
+        controlRun(db, other, paused.id, paused.version, "retry"),
+      ).rejects.toThrow();
+      await controlRun(db, authorized, paused.id, paused.version, "retry");
+      await expect(
+        controlRun(db, authorized, paused.id, paused.version, "stop"),
+      ).rejects.toThrow();
+      for (let i = 10; i < size; i += 10)
+        expect(await processNext(db, allow)).toBe("advanced");
+      expect(await processNext(db, allow)).toBe("idle");
+      expect((await listRuns(db, authorized))[0]).toMatchObject({
+        status: "done",
+        processed: size,
+        issued: size,
+      });
+      expect((await db.clubInvoiceRun.findFirstOrThrow()).payload).toEqual({});
+      const annual = await db.clubInvoice.findMany({
+        where: { tenantId: "club", batch: "annual" },
+        select: { reference: true, amountMinor: true },
+      });
+      expect(new Set(annual.map((p) => p.reference)).size).toBe(size);
+      expect(annual.reduce((sum, p) => sum + p.amountMinor, 0)).toBe(
+        size * 22000,
+      );
+      await queueRun(db, authorized, queued, fallback);
+      await processNext(db, allow);
+      const [replay] = await listRuns(db, authorized);
+      expect(replay.issued).toBe(0);
+      await processNext(db, async () => new Set<string>());
+      const [stop] = await listRuns(db, authorized);
+      await controlRun(db, authorized, stop.id, stop.version, "stop");
+      expect(await processNext(db, allow)).toBe("idle");
+    } finally {
+      await db.$disconnect();
+      await server.stop();
+      await pg.close();
+    }
+  },
+  process.env.SCE_TEST_LARGE_RUN === "1" ? 600000 : 60000,
+);
 
 it("prices on the birthday, rejects missing ages, ambiguous and unmatched teams", () => {
   const birth = new Date("2010-10-01");
@@ -447,4 +533,39 @@ it("selects all 800 beyond the page, preserves edits on overlap and removes filt
   expect(changeGroup(rest, subset, true)).toHaveLength(800);
   expect(changeGroup(rest, [people[0]], false)).toHaveLength(699);
   expect(all).toHaveLength(800);
+});
+
+it("charges one membership fee per person across multiple squads and blocks conflicting tariffs", () => {
+  const rules = catalog.parse(
+    ["Kinderfussball", "Junioren", "Senioren"].map((name, i) => ({
+      name,
+      amountMinor: (i + 1) * 10000,
+      team: String(i),
+      additionalTeams: [String(i) + "b"],
+      category: "",
+      min: null,
+      max: null,
+      discount: 0,
+    })),
+  );
+  const price = (...ids: string[]) =>
+    quote(
+      {
+        ...debtor,
+        key: "member:test",
+        teams: ids.map((id) => ({ id, name: id })),
+      },
+      { ...terms, title: "Mitgliederbeitrag" },
+      { automatic: true, extras: [] },
+      rules,
+      false,
+    );
+  for (const [i, r] of rules.entries())
+    expect(price(String(i), i + "b")).toEqual({
+      error: "",
+      amountMinor: r.amountMinor,
+      lines: [{ name: r.name, amountMinor: r.amountMinor, quantity: 1 }],
+    });
+  expect(price("1b", "2").error).toContain("Mehrere");
+  expect(price("x").error).toContain("Kein");
 });

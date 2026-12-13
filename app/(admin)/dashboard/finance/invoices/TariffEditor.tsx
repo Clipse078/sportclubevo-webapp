@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { Plus, Trash2 } from "lucide-react";
 import {
   kinds,
@@ -63,7 +64,41 @@ export function Tariffs({
         Genau ein Tarif je Mitglied. Massgebend sind das Alter am Rechnungstag
         und die aktiven Kader. Familienrabatt pro Person bestätigen.
       </p>
+      <div className={styles.actions}>
+        {["Kinderfussball", "Junioren", "Senioren"]
+          .filter(
+            (name) =>
+              !rules.some(
+                (r) => r.name.trim().toLowerCase() === name.toLowerCase(),
+              ),
+          )
+          .map((name) => (
+            <button
+              key={name}
+              disabled={rules.length >= 40}
+              onClick={() =>
+                setRules([
+                  ...rules,
+                  {
+                    name,
+                    category: "",
+                    team: "",
+                    min: null,
+                    max: null,
+                    amountMinor: 0,
+                    discount: 0,
+                  },
+                ])
+              }
+            >
+              <Plus size={16} />
+              {name}
+            </button>
+          ))}
+      </div>
       {rules.map((r, i) => {
+        const assigned = r.team ? [r.team, ...(r.additionalTeams ?? [])] : [];
+
         const patch = (v: Partial<Tariff>) =>
           setRules(rules.map((old, j) => (j === i ? { ...old, ...v } : old)));
         return (
@@ -78,7 +113,8 @@ export function Tariffs({
             <summary className={styles.person}>
               {r.name || "Neuer Tarif"} ·{" "}
               {r.category ? kinds[r.category] : "Alle Kategorien"} ·{" "}
-              {money(r.amountMinor)}
+              {assigned.length ? assigned.length + " Teams · " : ""}
+              {r.amountMinor > 0 ? money(r.amountMinor) : "Beitrag festlegen"}
             </summary>
             <div className={styles.grid}>
               <label>
@@ -105,23 +141,41 @@ export function Tariffs({
                   ))}
                 </select>
               </label>
-              <label>
-                Team
-                <select
-                  value={r.team}
-                  onChange={(e) => patch({ team: e.target.value })}
-                >
-                  <option value="">Alle Teams</option>
-                  {r.team && !teams.has(r.team) && (
-                    <option value={r.team}>Team nicht verfügbar</option>
+              <details>
+                <summary>
+                  Teams ·{" "}
+                  {assigned.length
+                    ? assigned
+                        .map((id) => teams.get(id) ?? "Nicht verfügbar")
+                        .join(", ")
+                    : "Alle Teams"}
+                </summary>
+                <p>
+                  Eine Übereinstimmung genügt. Ohne Auswahl gilt der Tarif
+                  unabhängig vom Team.
+                </p>
+                <div className={styles.scroll}>
+                  {Array.from(new Set([...teams.keys(), ...assigned])).map(
+                    (id) => (
+                      <label className={styles.person} key={id}>
+                        <SceCheckbox
+                          checked={assigned.includes(id)}
+                          onChange={() => {
+                            const next = assigned.includes(id)
+                              ? assigned.filter((t) => t !== id)
+                              : [...assigned, id];
+                            patch({
+                              team: next[0] ?? "",
+                              additionalTeams: next.slice(1),
+                            });
+                          }}
+                        />
+                        {teams.get(id) ?? "Team nicht verfügbar"}
+                      </label>
+                    ),
                   )}
-                  {Array.from(teams, ([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                </div>
+              </details>
               {(["min", "max"] as const).map((key) => (
                 <label key={key}>
                   {key === "min" ? "Alter ab" : "Alter bis"}

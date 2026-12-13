@@ -1,4 +1,6 @@
 "use client";
+import { RunStatus } from "./RunStatus";
+import type { RunSummary } from "@/lib/finance/invoicing/runs";
 import { GroupPicker, Paged } from "./GroupPicker";
 import { BankSetup, InvoiceHeader } from "./BankSetup";
 import {
@@ -49,6 +51,7 @@ import { runInvoiceCommand } from "./actions";
 import styles from "./invoices.module.css";
 
 type Props = {
+  runs?: RunSummary[];
   tenantId: string;
   name: string;
   tariffs?: Tariff[];
@@ -117,6 +120,7 @@ export function InvoiceWorkspace({
   name,
   initial,
   appearance = fallback,
+  runs = [],
   tariffs = [],
   people,
   rows,
@@ -182,6 +186,43 @@ export function InvoiceWorkspace({
   };
   const quotes = selected.map((p) =>
     quote(p, terms, pricing, saved, automatic && !!p.family),
+  );
+  const breakdown = new Map<string, { count: number; amount: number }>();
+  if (automatic)
+    for (const q of quotes) {
+      if (q.error) continue;
+      const key = q.lines[0].name;
+      const entry = breakdown.get(key) ?? { count: 0, amount: 0 };
+      breakdown.set(key, {
+        count: entry.count + 1,
+        amount: entry.amount + q.amountMinor,
+      });
+    }
+  const tariffSummary = automatic && selected.length > 0 && (
+    <div className={styles.groupBar}>
+      <h2>{terms.title || "Mitgliederbeitrag"} · Tarifübersicht</h2>
+      {dirty ? (
+        <p>Für die Berechnung bitte Tarife speichern.</p>
+      ) : (
+        <>
+          {[...breakdown.entries()].map(([name, entry]) => (
+            <div className={styles.bar} key={name}>
+              <span>
+                {name} · {entry.count}
+              </span>
+              <strong>{money(entry.amount)}</strong>
+            </div>
+          ))}
+          {quotes.some((q) => q.error) && (
+            <p role="alert">
+              {quotes.filter((q) => q.error).length} ohne eindeutigen Preis.
+              Bitte vor der Erstellung prüfen.
+            </p>
+          )}
+          <small>Inklusive bestätigter Rabatte und Zusatzpositionen.</small>
+        </>
+      )}
+    </div>
   );
   const total = quotes.reduce((sum, q) => sum + q.amountMinor, 0);
   const runTerms = { ...terms, amountMinor: quotes[0]?.amountMinor ?? 0 };
@@ -265,6 +306,10 @@ export function InvoiceWorkspace({
       return fail(
         "Vereinslogo nicht verfügbar. Bitte Vereinsprofil prüfen und Seite neu laden.",
       );
+    if (selected.length > 1000)
+      return fail(
+        "Maximal 1’000 Empfänger pro Lauf. Bitte Auswahl eingrenzen.",
+      );
     if (!selected.length || invalid.length)
       return fail("Empfänger auswählen und markierte Adressen prüfen.");
     if (automatic && dirty) return fail("Bitte Tarife zuerst speichern.");
@@ -293,45 +338,33 @@ export function InvoiceWorkspace({
     let count = 0;
     try {
       if (screen === "review") {
-        for (let i = 0; i < selected.length; i += 10) {
-          progress(
-            i +
-              " / " +
-              selected.length +
-              " geprüft · " +
-              count +
-              " neu · " +
-              (i - count) +
-              " bereits vorhanden",
-          );
-          const res = await runInvoiceCommand(tenantId, {
-            kind: "issue",
-            issuer,
-            terms: runTerms,
-            pricing: {
-              ...pricing,
-              review: selected.slice(i, i + 10).map((p, j) => ({
-                key: p.key,
-                family: automatic && !!p.family,
-                lines: quotes[i + j].lines,
-              })),
-            },
-            debtors: selected.slice(i, i + 10),
-          });
-          if (res.error)
-            return fail(
-              count +
-                " neu erstellt. " +
-                res.error +
-                " Lauf nach Korrektur fortsetzen.",
-            );
-          count += res.count ?? 0;
-        }
+        const background = selected.length > 10;
+        const res = await runInvoiceCommand(tenantId, {
+          kind: background ? "queue" : "issue",
+          issuer,
+          terms: runTerms,
+          pricing: {
+            ...pricing,
+            review: selected.map((p, i) => ({
+              key: p.key,
+              family: automatic && !!p.family,
+              lines: quotes[i].lines,
+            })),
+          },
+          debtors: selected.map((p) => debtorSchema.parse(p)),
+        });
+        if (res.error) return fail(res.error);
+        count = res.count ?? 0;
         notice(
-          count +
-            " neu erstellt · " +
-            (selected.length - count) +
-            " bereits vorhanden. Kein E-Mail-Versand.",
+          background
+            ? terms.batch +
+                " · " +
+                selected.length +
+                " Rechnungen vorgemerkt. Sie können die Seite schliessen."
+            : count +
+                " neu erstellt · " +
+                (selected.length - count) +
+                " bereits vorhanden. Kein E-Mail-Versand.",
         );
         setSelected([]);
         setPositions([{ name: "", amountMinor: 0, quantity: 1 }]);
@@ -561,7 +594,11 @@ export function InvoiceWorkspace({
                   </button>
                   <button
                     aria-pressed={automatic}
-                    onClick={() => setAutomatic(true)}
+                    onClick={() => {
+                      setAutomatic(true);
+                      if (!terms.title.trim())
+                        setTerms({ ...terms, title: "Mitgliederbeitrag" });
+                    }}
                   >
                     Mitgliedertarife
                   </button>
@@ -687,6 +724,7 @@ export function InvoiceWorkspace({
                   {invalid.length} unvollständig · Rechnungsadressen ergänzen
                 </p>
               )}
+              {tariffSummary}
               {batchMode && selected.length > 0 && (
                 <div className={styles.bar}>
                   <p>
@@ -724,7 +762,9 @@ export function InvoiceWorkspace({
                       {p.name || "Kontakt"} ·{" "}
                       {invalid.includes(p)
                         ? "Adresse prüfen"
-                        : quotes[i].error || money(quotes[i].amountMinor)}{" "}
+                        : quotes[i].error ||
+                          (automatic ? quotes[i].lines[0].name + " · " : "") +
+                            money(quotes[i].amountMinor)}{" "}
                       {automatic && p.family ? " · Familienrabatt" : ""}
                     </button>
                   );
@@ -775,6 +815,7 @@ export function InvoiceWorkspace({
               {selected.length === 1 ? "Rechnung" : "Rechnungen"} ·{" "}
               {money(total)}
             </h2>
+            {tariffSummary}
             <InvoiceHeader name={name} appearance={appearance} draft={issuer} />
             {batchMode && (
               <p>
@@ -840,17 +881,29 @@ export function InvoiceWorkspace({
               {selected.length === 1
                 ? "Die Rechnung wird verbindlich erstellt."
                 : "Die Rechnungen werden verbindlich erstellt."}{" "}
-              Der Versand erfolgt separat. Diese Seite bis zum Abschluss offen
-              lassen.
+              Der Versand erfolgt separat.{" "}
+              {selected.length > 10
+                ? "Nach der Bestätigung läuft die Erstellung im Hintergrund."
+                : "Diese Seite bis zum Abschluss offen lassen."}
             </p>
             <button className={styles.primary} onClick={execute}>
               <Check size={16} />
-              Jetzt erstellen
+              {selected.length > 10 ? "Lauf starten" : "Jetzt erstellen"}
             </button>
           </div>
         )}
         {screen === "list" && (
           <>
+            <RunStatus
+              key={runs.map((r) => r.id + ":" + r.version).join(",")}
+              initial={runs}
+              tenantId={tenantId}
+              open={(batch) => {
+                reset();
+                setFilter("");
+                search(batch.trim().toLowerCase().replace(/\s+/g, " "));
+              }}
+            />
             <div className={styles.metrics}>
               {[
                 ["Offen", open],

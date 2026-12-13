@@ -53,7 +53,10 @@ export async function saveIssuer(
           skipDuplicates: true,
         })
       : await db.clubInvoiceProfile.updateMany({
-          where: { tenantId, issuer: { equals: storedIssuerSchema.parse(previous) } },
+          where: {
+            tenantId,
+            issuer: { equals: storedIssuerSchema.parse(previous) },
+          },
           data: { issuer, updatedBy },
         });
   assert(
@@ -244,6 +247,7 @@ export async function issue(
     issuer: unknown;
   },
   appearance?: Appearance,
+  checkpoint?: { id: string; version: number; end: number; total: number },
 ) {
   authorize(ctx);
   const { tenantId, userId: actorId } = ctx;
@@ -268,6 +272,22 @@ export async function issue(
   const year = issuedOn.slice(0, 4);
   return db.$transaction(
     async (tx) => {
+      if (checkpoint) {
+        const claimed = await tx.clubInvoiceRun.updateMany({
+          where: {
+            id: checkpoint.id,
+            tenantId,
+            actorId,
+            version: checkpoint.version,
+            status: "queued",
+            processed: checkpoint.end - debtors.length,
+            total: checkpoint.total,
+            activeKey: batch,
+          },
+          data: { version: { increment: 1 } },
+        });
+        assert(claimed.count === 1, "Lauf wurde bereits verarbeitet.");
+      }
       // Lock only this club's profile during annual number allocation.
       await tx.$queryRaw`SELECT "tenantId" FROM "ClubInvoiceProfile" WHERE "tenantId"=${tenantId} FOR UPDATE`;
       const profile = await tx.clubInvoiceProfile.findUnique({
@@ -389,6 +409,18 @@ export async function issue(
           select: { id: true },
         });
         numbers.push(number);
+      }
+      if (checkpoint) {
+        await tx.clubInvoiceRun.update({
+          where: { id: checkpoint.id, tenantId },
+          data: {
+            processed: checkpoint.end,
+            issued: { increment: numbers.length },
+            ...(checkpoint.end === checkpoint.total
+              ? { status: "done", activeKey: null, payload: {} }
+              : {}),
+          },
+        });
       }
       return numbers;
     },

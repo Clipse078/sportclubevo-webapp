@@ -1,4 +1,6 @@
 "use server";
+import { controlRun, queueRun, listRuns } from "@/lib/finance/invoicing/runs";
+import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 
 import {
   catalog,
@@ -29,12 +31,13 @@ type Command =
   | { kind: "profile"; issuer: Issuer; previous: Issuer | null }
   | { kind: "tariffs"; rules: Tariff[]; previous: Tariff[] }
   | {
-      kind: "issue";
+      kind: "issue" | "queue";
       pricing: Reviewed;
       issuer: Issuer;
       terms: Terms;
       debtors: Debtor[];
     }
+  | { kind: "control"; action: "stop" | "retry"; id: string; version: number }
   | { kind: "operate"; id: string; action: Operation };
 
 export async function runInvoiceCommand(tenantId: string, command: Command) {
@@ -61,12 +64,33 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
       await saveIssuer(prisma, ctx, command.issuer, command.previous);
       return { count: 1 };
     }
-    if (command.kind === "issue" && command.pricing) {
+    if (command.kind === "control") {
+      await controlRun(
+        prisma,
+        ctx,
+        z.string().uuid().parse(command.id),
+        z.number().int().parse(command.version),
+        z.enum(["stop", "retry"]).parse(command.action),
+      );
+      return { count: 1 };
+    }
+    if (
+      (command.kind === "issue" || command.kind === "queue") &&
+      command.pricing
+    ) {
       const appearance = await invoiceAppearance(tenant);
       if (appearance.unavailable)
         throw new InvoiceError(
           "Vereinslogo nicht verfügbar. Bitte Logo prüfen und erneut versuchen.",
         );
+      if (command.kind === "queue") {
+        if (!isExternalSideEffectConfigured("cron", ["CRON_SECRET"]))
+          throw new InvoiceError(
+            "Hintergrundverarbeitung ist noch nicht eingerichtet.",
+          );
+        await queueRun(prisma, ctx, command, appearance);
+        return { count: 0 };
+      }
       return { count: (await issue(prisma, ctx, command, appearance)).length };
     }
     if (command.kind !== "operate") throw new InvoiceError("Aktion unbekannt.");
@@ -96,4 +120,10 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
             : "Aktion nicht bestätigt. Verlauf prüfen und Seite neu laden.",
     };
   }
+}
+
+export async function readInvoiceRuns(tenantId: string) {
+  const { ctx } = await invoiceContext();
+  if (ctx.tenantId !== tenantId) throw new Error("Verein gewechselt.");
+  return listRuns(prisma, ctx);
 }
