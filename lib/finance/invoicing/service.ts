@@ -107,7 +107,8 @@ export async function contacts(
   const showTeams = permissionKeys.has(PERMISSIONS.TEAMS_VIEW);
   const members = ids("member:");
   const sponsors = ids("sponsor:");
-  const [people, clubs] = await Promise.all([
+  const custom = ids("party:");
+  const [people, clubs, saved] = await Promise.all([
     permissionKeys.has(PERMISSIONS.PEOPLE_VIEW) && (!members || members.length)
       ? db.person.findMany({
           where: {
@@ -156,7 +157,12 @@ export async function contacts(
           orderBy: { name: "asc" },
         })
       : [],
+    !keys || keys.length ? db.clubFinanceParty.findMany({
+      where:{tenantId,...(keys ? {OR:[{source:{in:keys}},{id:{in:custom ?? []}}]} : {})},
+      select:{id:true,name:true,email:true,source:true,customer:true,archived:true,address:true},
+    }) : [],
   ]);
+  const bySource=new Map(saved.filter(p=>p.source).map(p=>[p.source,p]));
   const teamsByPerson = new Map<string, { id: string; name: string }[]>();
   if (showTeams && people.length) {
     const squads = await db.playerSquadMember.findMany({
@@ -180,7 +186,7 @@ export async function contacts(
       teamsByPerson.set(squad.personId, list);
     }
   }
-  return [
+  const sourceContacts:Contact[] = [
     ...people.map((p) => ({
       key: "member:" + p.id,
       name: [p.firstName, p.lastName].join(" "),
@@ -210,6 +216,17 @@ export async function contacts(
       postalCode: "",
       city: "",
       countryCode: "CH",
+    })),
+  ];
+  return [
+    ...sourceContacts.filter(original=>!bySource.get(original.key)?.archived).map(original=>{
+      const p=bySource.get(original.key);
+      if(!p || p.archived || !p.customer)return original;
+      return {...original,...(p.address as object),email:p.email};
+    }),
+    ...saved.filter(p=>!p.source&&p.customer&&!p.archived).map(p=>({
+      key:"party:"+p.id,name:p.name,email:p.email,
+      ...(p.address as Pick<Contact,"street"|"houseNumber"|"postalCode"|"city"|"countryCode">),
     })),
   ];
 }
@@ -328,6 +345,12 @@ export async function issue(
           !rules.some((t) => t.team),
         "Teamrechte für diese Tarife fehlen.",
       );
+      for (const d of debtors) {
+        if(!d.key.startsWith("party:")) continue;
+        const partyId=d.key.slice(6);
+        const active=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "ClubFinanceParty" WHERE "tenantId"=${tenantId} AND id=${partyId} AND customer AND NOT archived FOR SHARE`;
+        assert(active.length===1,"Debitor nicht mehr aktiv.");
+      }
       const last = await tx.clubInvoice.findFirst({
         where: { tenantId, number: { startsWith: year + "-" } },
         orderBy: { number: "desc" },

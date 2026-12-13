@@ -47,7 +47,9 @@ export function FinanceWorkspaceTabs({
   ariaLabel,
 }: FinanceWorkspaceTabsProps) {
   const path = usePathname();
-  const year = useSearchParams()?.get("yearId");
+  const params=useSearchParams();
+  const register=params?.get("register");
+  const year = params?.get("yearId");
   const period = year ? "?yearId=" + encodeURIComponent(year) : "";
   const t = useTranslations("Finance.financeHub");
   useEffect(()=>{
@@ -89,6 +91,14 @@ export function FinanceWorkspaceTabs({
         testId="finance-workspace-tabs"
         idPrefix="finance-tab"
       />
+      {showInvoices && (section==="invoices" || section==="commitments") && (
+        <nav className={s.subnav} aria-label="Nebenbücher">
+          {section==="commitments" && <Link href={"/dashboard/finance/commitments"+period} aria-current="page">{labels.commitments}</Link>}
+          {section==="invoices" && <Link href="/dashboard/finance/invoices" aria-current={!register?"page":undefined}>Rechnungen</Link>}
+          <Link href="/dashboard/finance/invoices?register=customers" aria-current={register==="customers"?"page":undefined}>Debitoren</Link>
+          <Link href="/dashboard/finance/invoices?register=suppliers" aria-current={register==="suppliers"?"page":undefined}>Kreditoren</Link>
+        </nav>
+      )}
       {secondary.length > 1 && (
         <nav className={s.subnav} aria-label={t(section === "planning" ? "planning" : "settings")}>
           {secondary.map(([key,label]) => (

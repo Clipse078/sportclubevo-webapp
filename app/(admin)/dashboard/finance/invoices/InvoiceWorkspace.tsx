@@ -55,6 +55,7 @@ import { runInvoiceCommand } from "./actions";
 import styles from "./invoices.module.css";
 
 type Props = {
+  recipient?:Contact;
   runs?: RunSummary[];
   tenantId: string;
   name: string;
@@ -121,6 +122,7 @@ const sum = (rows: Row[]) =>
   rows.reduce((total, r) => total + r.amountMinor, 0);
 const manual: Contact = { ...blank, key: "manual", email: "" };
 export function InvoiceWorkspace({
+  recipient,
   tenantId,
   name,
   initial,
@@ -134,7 +136,7 @@ export function InvoiceWorkspace({
 }: Props) {
   const router = useRouter();
   const [screen, go] = useState<"list" | "profile" | "new" | "review">(
-    initial ? "list" : "profile",
+    initial ? (recipient ? "new" : "list") : "profile",
   );
   const [account, setAccount] = useState(initial);
   const [issuer, setIssuer] = useState<Issuer>(
@@ -149,8 +151,8 @@ export function InvoiceWorkspace({
     dueOn: new Date(Date.parse(day) + 30 * 86400000).toISOString().slice(0, 10),
   });
   const [batchMode, setBatchMode] = useState(false);
-  const [selected, setSelected] = useState<Contact[]>([]);
-  const [category, setCategory] = useState("member");
+  const [selected, setSelected] = useState<Contact[]>(recipient?[recipient]:[]);
+  const [category, setCategory] = useState(recipient?.key.split(":")[0] ?? "member");
   const [query, search] = useState("");
   const [filter, setFilter] = useState("");
   const [picked, pick] = useState<string[]>([]);
@@ -659,8 +661,8 @@ export function InvoiceWorkspace({
             <div className={styles.card}>
               <h2>3 · Empfänger</h2>
               <div className={styles.actions}>
-                {["Mitglieder", "Sponsoren", "Andere"].map((title, i) => {
-                  const key = ["member", "sponsor", "manual"][i];
+                {["Mitglieder", "Sponsoren", "Debitoren", "Andere"].map((title, i) => {
+                  const key = ["member", "sponsor", "party", "manual"][i];
                   return (
                     <button
                       key={key}

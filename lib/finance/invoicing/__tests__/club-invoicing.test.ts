@@ -1,3 +1,4 @@
+import {registerData,updateRegister} from "../register";
 import {pilotRecommended,reviewPilot,setPilotRequest} from "../bank-onboarding";
 import { receiveStatement } from "../bank-statement";
 import { reconcile } from "../reconcile";
@@ -162,6 +163,8 @@ it(
       }),
     });
     try {
+      await pg.exec('CREATE TABLE "Tenant" ("id" text primary key); INSERT INTO "Tenant" VALUES (\'club\'),(\'other\');');
+      await pg.exec(readFileSync("prisma/migrations/20261213201000_club_finance_parties/migration.sql","utf8"));
       const ctx = {
         tenantId: "club",
         userId: "manager",
@@ -221,7 +224,6 @@ it(
         { id: "t", name: "U16" },
       ]);
       const other = { ...ctx, tenantId: "other" };
-      await pg.exec('CREATE TABLE "Tenant" ("id" text PRIMARY KEY); INSERT INTO "Tenant" VALUES ($$club$$),($$other$$);');
       await pg.exec(readFileSync("prisma/migrations/20261213183000_bank_onboarding/migration.sql","utf8"));
       expect(pilotRecommended("fc-allschwil",null)).toBe(true);
       expect(pilotRecommended("other",null)).toBe(false);
@@ -597,6 +599,50 @@ it(
       for (let i = 10; i < size; i += 10)
         expect(await processNext(db, allow)).toBe("advanced");
       expect(await processNext(db, allow)).toBe("idle");
+      {
+      const party={...debtor,name:"Beispiel Digital",customer:true,supplier:true};
+      const create={op:"save",record:party};
+      const id=await updateRegister(db,ctx,create);
+      expect((await registerData(db,other)).parties).toHaveLength(0);
+      await expect(updateRegister(db,ctx,{...create,record:{...party,name:" beispiel  digital "}})).rejects.toThrow();
+      await expect(registerData(db,{...ctx,permissionKeys:new Set()})).rejects.toThrow();
+      const save={op:"save",id,version:1,record:{...party,name:"Beispiel Digital AG"}};
+      await updateRegister(db,ctx,save);
+      await expect(updateRegister(db,ctx,save)).rejects.toThrow();
+      const entryBill={op:"bill",id,version:2,number:"INV 01",title:"Hosting",currency:"CHF",issuedOn:"2026-01-01",dueOn:"2026-01-30",amountMinor:10000,evidence:"Dokument 123"};
+      await expect(updateRegister(db,other,entryBill)).rejects.toThrow();
+      await expect(updateRegister(db,ctx,{...entryBill,amountMinor:-1})).rejects.toThrow();
+      await updateRegister(db,ctx,entryBill);
+      await expect(updateRegister(db,ctx,{...entryBill,version:3,number:"inv01"})).rejects.toThrow();
+      const [bill]=(await registerData(db,ctx)).bills;
+      const approval={op:"approve",id:bill.id};
+      const manager={...ctx,permissionKeys:new Set([...ctx.permissionKeys,"finance.commitment.approve"])};
+      const reviewer={...manager,userId:"approver"};
+      const payment={op:"paid",id:bill.id,paidOn:"2026-02-01",note:"Bank receipt"};
+      await expect(updateRegister(db,ctx,payment)).rejects.toThrow();
+      await expect(updateRegister(db,manager,approval)).rejects.toThrow();
+      await expect(updateRegister(db,{...ctx,userId:"second"},approval)).rejects.toThrow();
+      const archive={op:"archive",id,version:3,archived:true};
+      await expect(updateRegister(db,ctx,archive)).rejects.toThrow();
+      await updateRegister(db,reviewer,approval);
+      await expect(updateRegister(db,other,payment)).rejects.toThrow();
+      await updateRegister(db,ctx,payment);
+      await expect(updateRegister(db,ctx,payment)).rejects.toThrow();
+      expect((await registerData(db,ctx)).bills[0]).toMatchObject({status:"PAID",note:"Bank receipt"});
+      await updateRegister(db,ctx,archive);
+      expect(await contacts(db,ctx,["party:"+id])).toHaveLength(0);
+      await updateRegister(db,ctx,{...archive,version:4,archived:false});
+      const [person]=await contacts(db,ctx,["party:"+id]);
+      expect(person.name).toBe("Beispiel Digital AG");
+      await issue(db,ctx,{issuer,terms:{...terms,batch:"register"},debtors:[person]});
+      expect((await ledger(db,ctx)).find(r=>r.target===person.key)?.amountMinor).toBe(18000);
+      await expect(updateRegister(db,ctx,{...archive,version:5})).rejects.toThrow();
+      await updateRegister(db,ctx,{...entryBill,version:5,number:"INV 02",currency:"EUR"});
+      const secondBill=(await registerData(db,ctx)).bills.find(x=>x.number==="INV 02")!;
+      await updateRegister(db,ctx,{op:"void",id:secondBill.id,status:"PENDING",note:"Double entry"});
+      expect((await registerData(db,ctx)).bills.filter(b=>b.status==="VOID")).toHaveLength(1);
+      }
+
       expect((await listRuns(db, authorized))[0]).toMatchObject({
         status: "done",
         processed: size,

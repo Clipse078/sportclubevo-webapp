@@ -41,7 +41,7 @@ export const issuerSchema = address.extend({
 // Read legacy accounts for correction only. New saves and issuance require issuerSchema.
 export const storedIssuerSchema = issuerSchema.extend({ iban: z.string().max(36) });
 export const debtorSchema = address.extend({
-  key: z.string().regex(/^(member|sponsor):[\w-]+$|^manual$/),
+  key: z.string().regex(/^(member|sponsor|party):[\w-]+$|^manual$/),
   email: z.string().trim().email().max(254).or(z.literal("")),
 });
 export const termsSchema = z.object({

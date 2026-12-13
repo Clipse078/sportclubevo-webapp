@@ -1174,6 +1174,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  financeParties ClubFinanceParty[]
   bankOnboarding ClubBankOnboarding[]
   id        String       @id @default(cuid())
   key       String       @unique
@@ -13014,4 +13015,53 @@ model ClubBankOnboarding {
 
   @@id([tenantId, bank])
   @@index([state, updatedAt])
+}
+
+model ClubFinanceParty {
+  id String @default(cuid())
+  tenantId String
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
+  identity String
+  source String?
+  name String
+  email String
+  address Json
+  customer Boolean
+  supplier Boolean
+  archived Boolean @default(false)
+  version Int @default(1)
+  updatedBy String
+  updatedAt DateTime @updatedAt
+  bills ClubSupplierBill[]
+  @@id([tenantId,id])
+  @@unique([tenantId,identity])
+  @@unique([tenantId,source])
+}
+
+model ClubSupplierBill {
+  id String @default(cuid())
+  tenantId String
+  partyId String
+  party ClubFinanceParty @relation(fields:[tenantId,partyId],references:[tenantId,id],onDelete:Restrict)
+  supplierName String
+  number String
+  normalized String
+  title String
+  issuedOn String
+  dueOn String
+  amountMinor Int
+  currency String
+  evidence String
+  status String @default("PENDING")
+  createdBy String
+  createdAt DateTime @default(now())
+  approvedBy String?
+  approvedAt DateTime?
+  closedBy String?
+  closedAt DateTime?
+  paidOn String?
+  note String?
+  @@id([tenantId,id])
+  @@unique([tenantId,partyId,normalized])
+  @@index([tenantId,status,dueOn])
 }

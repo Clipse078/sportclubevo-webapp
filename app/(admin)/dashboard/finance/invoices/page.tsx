@@ -1,3 +1,5 @@
+import { PartyRegister } from "./PartyRegister";
+import { registerData } from "@/lib/finance/invoicing/register";
 import { listRuns } from "@/lib/finance/invoicing/runs";
 import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
 import { catalog, productList } from "@/lib/finance/invoicing/pricing";
@@ -11,20 +13,25 @@ import { InvoiceWorkspace } from "./InvoiceWorkspace";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClubInvoicesPage() {
+export default async function ClubInvoicesPage({searchParams}:{searchParams:Promise<{register?:string;recipient?:string}>}) {
   const { ctx, tenant } = await invoiceContext();
+  const {register,recipient}=await searchParams;
+  const mode=register==="customers"||register==="suppliers" ? register : null;
   const [profile, people, rows, appearance, runs] = await Promise.all([
     prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
     contacts(prisma, ctx),
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
-    listRuns(prisma, ctx),
+    mode ? [] : listRuns(prisma, ctx),
   ]);
   return (
     <PageShell>
       <FinanceSectionNav />
+      {mode ? <PartyRegister key={ctx.tenantId+mode} initial={await registerData(prisma,ctx)}
+        role={mode} tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile}/> :
       <InvoiceWorkspace
-        key={ctx.tenantId}
+        recipient={people.find(p=>p.key===recipient)}
+        key={ctx.tenantId+(recipient??"")}
         tenantId={ctx.tenantId}
         name={tenant.name}
         products={productList.parse(profile?.products ?? [])}
@@ -35,7 +42,7 @@ export default async function ClubInvoicesPage() {
         rows={rows}
         runs={runs}
         day={today()}
-      />
+      />}
     </PageShell>
   );
 }

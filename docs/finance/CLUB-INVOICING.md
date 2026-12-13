@@ -139,3 +139,9 @@ FC Allschwil receives monthly invoices from Tulip Digital. Record Tulip once as 
 Proposed workflow: Ausgaben → Lieferanten and Eingangsrechnungen. Each monthly invoice records supplier, invoice number, issue and due dates, currency, amount, supporting document, approval and settlement history. A recurring commitment predicts the cost. Link each bill and payment to the corresponding period and obligation to avoid counting the same expense twice. Flag duplicate supplier invoice numbers for review. Extend Rechnungen with the customer ledger. Incoming QR credits already support customer reconciliation. Outgoing statement matching, a supplier ledger and payment initiation are outside this change.
 
 The existing commitment stores partyName and allows external bill evidence only. See [supplier bill evidence](SCE-FINANCE-07E-SUPPLIER-BILL-EVIDENCE-PROPOSAL.md). No supplier data was created.
+
+## Implemented locally · 13 December 2026
+
+Supersedes the supplier register proposal above. Finance → Rechnungen or Verpflichtungen → Debitoren / Kreditoren uses /dashboard/finance/invoices?register=customers or ?register=suppliers. Both require invoice administration. Apply 20261213201000_club_finance_parties before rollout. Reuse member/sponsor keys or create an independent billing contact. Archiving blocks new recipient selection. A contact may have both roles. Manual historical invoices remain separate. Search by name, email or invoice number. Filter by open, overdue or awaiting approval.
+
+Record each CHF/EUR supplier invoice once per supplier and number, with optional evidence reference. A different invoice administrator with commitment approval rights must approve before a full external payment can be documented. Voids require a reason. This records no bank transfer or budget posting. No automatic recurrence, uploaded documents, outgoing statement matching or obligation linkage yet. Test with two staff identities on an isolated Preview before release.

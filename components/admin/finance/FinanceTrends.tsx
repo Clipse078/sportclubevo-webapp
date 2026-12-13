@@ -23,6 +23,10 @@ const months = (locale: string, key: string, short = false) =>
     timeZone: "UTC",
   }).format(new Date(key + "-01T00:00:00Z"));
 
+export function changeTone(delta:number,expense:boolean) {
+  return !delta ? undefined : (delta>0)!==expense ? "gain" : "loss";
+}
+
 export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const t = useTranslations("Finance.overview.charts");
   const [choice, pick] = useState("");
@@ -163,13 +167,13 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
               (key, i) => (
                 <div key={key}>
                   <small>{[t("income"), t("expenses"), t("net")][i]}</small>
-                  <b>{selected.current ? money(selected.current[key]) : "–"}</b>
+                  <b data-change={selected.current && selected.current[key]<0 ? "loss" : undefined}>{selected.current ? money(selected.current[key]) : "–"}</b>
                   {selected.current && selected.previous && (
-                    <small>Δ {selected.current[key] > selected.previous[key] ? "+" : ""}
+                    <small data-change={changeTone(selected.current[key]-selected.previous[key],key==="expenseMinor")}>Δ {selected.current[key] > selected.previous[key] ? "+" : ""}
                       {money(selected.current[key]-selected.previous[key])}</small>
                   )}
                   {selected.previous && (
-                    <small>
+                    <small data-change={selected.previous[key]<0 ? "loss" : undefined}>
                       {t("prior")} {money(selected.previous[key])}
                     </small>
                   )}
