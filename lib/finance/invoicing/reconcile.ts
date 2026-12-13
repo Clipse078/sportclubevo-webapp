@@ -1,3 +1,4 @@
+import { matchCredits } from "./receivables";
 import { createHash } from "node:crypto";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import type { Prisma, PrismaClient } from "@prisma/client";
@@ -185,6 +186,7 @@ export async function matchEntries(
     where: { tenantId, reference: { in: records.map((x) => x.reference) } },
     select: {
       id: true,
+      tenantId: true,
       reference: true,
       number: true,
       status: true,
@@ -194,7 +196,6 @@ export async function matchEntries(
       snapshot: true,
     },
   });
-  const index = new Map(invoices.map((x) => [x.reference, x]));
   const seen = new Set(
     (
       await db.clubInvoiceEvent.findMany({
@@ -203,54 +204,35 @@ export async function matchEntries(
       })
     ).map((x) => x.id),
   );
-  const counts = new Map<string, number>();
-  for (const r of records)
-    for (const k of [r.key, r.reference])
-      counts.set(k, (counts.get(k) || 0) + 1);
-  const matches: {
-    id: string;
-    tenantId: string;
-    actorId: string;
-    invoiceId: string;
-    kind: string;
-    detail: string;
-  }[] = [];
-  const lines = records.map(
-    ({ date, key, reference, account, amountMinor, reason }) => {
-      const row = index.get(reference);
-      if (!reason) {
-        if (seen.has(key)) reason = "Bereits verbucht";
-        else if (!row) reason = "Keine passende Rechnung";
-        else if (counts.get(key) !== 1 || counts.get(reference) !== 1)
-          reason = "Mehrfach im Auszug";
-        else if (
-          !account ||
-          compact(obj(obj(row.snapshot).issuer).iban) !== account
-        )
-          reason = "Konto abweichend";
-        else if (row.status !== "OPEN" || row.dispatch)
-          reason = "Rechnung nicht verfügbar";
-        else if (date < row.issuedOn) reason = "Vor Rechnungsdatum";
-        else if (amountMinor !== row.amountMinor) reason = "Betrag abweichend";
-        else
-          matches.push({
-            id: key,
-            tenantId,
-            actorId: userId,
-            invoiceId: row.id,
-            kind: "Bankzahlung",
-            detail: date,
-          });
-      }
-      return {
-        date,
-        number: row?.number,
-        reference: reference.slice(0, 40),
-        amountMinor,
-        reason,
-      };
-    },
+  const decisions = matchCredits(
+    tenantId,
+    records,
+    invoices.map((row) => ({
+      ...row,
+      issuerId: row.tenantId,
+      account: compact(obj(obj(row.snapshot).issuer).iban),
+    })),
+    seen,
   );
+  const matches = decisions.flatMap(({ row, reason, key, date }) =>
+    row && !reason
+      ? [{
+          id: key,
+          tenantId,
+          actorId: userId,
+          invoiceId: row.id,
+          kind: "Bankzahlung",
+          detail: date,
+        }]
+      : [],
+  );
+  const lines = decisions.map(({ row, date, reference, amountMinor, reason }) => ({
+    date,
+    number: row?.number,
+    reference: reference.slice(0, 40),
+    amountMinor,
+    reason,
+  }));
   const ids = matches.map((x) => x.invoiceId);
   const token = hash(tenantId, userId, hash(manual?.xml ?? ""), matches);
   const stale = "Daten geändert. Datei erneut prüfen.";

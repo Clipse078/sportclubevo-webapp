@@ -281,4 +281,6 @@ The six Finance workspaces now share overview navigation and interactive breakdo
 
 ### 13 December 2026 · Shared receivables
 
-[One invoicing and reminder engine](../finance/CLUB-INVOICING.md#shared-receivables-roadmap) for SCE clubs and future Tulip Digital Admin. [Pilot](../finance/BLINK-PILOT.md) now targets FC Allschwil / Raiffeisen and Tulip Digital / UBS. Next: synthetic two-issuer reconciliation and reminder suppression tests. SIX eligibility and bank access pending.
+[One invoicing and reminder engine](../finance/CLUB-INVOICING.md#shared-receivables-roadmap) for SCE clubs and future Tulip Digital Admin. [Pilot](../finance/BLINK-PILOT.md) now targets FC Allschwil / Raiffeisen and Tulip Digital / UBS. Synthetic two-issuer reconciliation and reminder suppression passed locally. Next: separate statement parsing from the SCE adapter. SIX eligibility and bank access pending.
+
+[Finance display review](../finance/FINANCE-DISPLAY-REVIEW.md) recommends prioritising the editable tree in Finanzstruktur. Validate before rating a redesign.

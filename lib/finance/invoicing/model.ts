@@ -1,3 +1,4 @@
+import { canRemind } from "./receivables";
 import { z } from "zod";
 import { validateChLiIbanShape } from "@/lib/billing/swiss-qr/swiss-iban";
 
@@ -117,12 +118,7 @@ export function eligible(
   if (action === "paid" || action === "void") return true;
   if (!row.email) return false;
   if (action === "send") return !row.sent;
-  return (
-    action === "remind" &&
-    row.sent &&
-    row.dueOn < day &&
-    (!row.remindedOn || row.remindedOn < day)
-  );
+  return action === "remind" && canRemind(row, day);
 }
 export const labels = {
   send: "Versenden",

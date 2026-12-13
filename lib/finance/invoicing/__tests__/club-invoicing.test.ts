@@ -417,6 +417,39 @@ it(
       expect(
         (await reconcile(db, other, xml, "preview")).lines[0].reason,
       ).toBeTruthy();
+      // Simulate a second issuer using the same reference, amount and bank ID.
+      const source = await db.clubInvoice.findUniqueOrThrow({
+        where: { id: created[0].id },
+      });
+      const businessIban = "CH5604835012345678009";
+      const business = await db.clubInvoice.create({
+        data: {
+          ...source,
+          id: "business-invoice",
+          tenantId: other.tenantId,
+          snapshot: { ...snapshot, issuer: { ...issuer, iban: businessIban } },
+          sentAt: new Date(),
+          issuedOn: "2019-12-01",
+          dueOn: "2020-01-01",
+        },
+      });
+      const businessFile = xml.replace(issuer.iban, businessIban);
+      const work = await reconcile(db, other, businessFile, "preview");
+      expect(work.lines[0].reason).toBe("");
+      expect((await reconcile(db, ctx, businessFile, "preview")).lines[0].reason)
+        .toBe("Konto abweichend");
+      expect((await reconcile(db, other, xml, "preview")).lines[0].reason)
+        .toBe("Konto abweichend");
+      await expect(reconcile(db, other, businessFile, preview.token)).rejects.toThrow();
+      expect((await reconcile(db, other, businessFile, work.token)).applied).toBe(1);
+      expect((await reconcile(db, other, businessFile, "preview")).lines[0].reason)
+        .toBe("Bereits verbucht");
+      const blocked = vi.fn(async () => { throw new Error("Unexpected mail"); });
+      await expect(operate(db, other, business.id, "remind", blocked))
+        .rejects.toThrow(/Aktion/);
+      expect(blocked).not.toHaveBeenCalled();
+      expect(await db.clubInvoice.findUnique({ where: { id: source.id } }))
+        .toMatchObject({ status: "OPEN" });
       for (const bad of [
         report(item + item),
         xml.replace("220.00", "219"),
@@ -440,6 +473,8 @@ it(
         (await reconcile(db, ctx, notification, "preview")).lines[0].reason,
       ).toBe("");
       expect((await reconcile(db, ctx, xml, preview.token)).applied).toBe(1);
+      expect((await reconcile(db, ctx, notification, "preview")).lines[0].reason)
+        .toBe("Bereits verbucht");
       await expect(reconcile(db, ctx, xml, preview.token)).rejects.toThrow();
       expect(
         (
