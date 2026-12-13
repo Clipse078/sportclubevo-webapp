@@ -2,6 +2,10 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Single invoices and batches · 13 December 2026
+
+[Invoice creator](../finance/CLUB-INVOICING.md) now separates the title from editable positions, calculates one invoice per selected contact and uses a quieter header. Local creator browser fixture passed at 320, 390, 768 and 1024 px. 36 invoice and Swiss QR tests passed. A local 800-person browser fixture at four widths removed a 100-member team, undid the change and reached 80 mocked requests containing 800 unique contacts. No real membership fees issued. Vercel access and a matching deployment are missing. SIX portal requires login. Do not carry forward the earlier portal pass to these outputs. Next verify tenant settings and a branded PDF on Preview, submit fresh synthetic SCOR and QRR samples and retain the portal reports. Cross-bank checks remain separate.
+
 ## Club account and invoice branding · 13 December 2026
 
 Added one shared [bank and invoice design form](../finance/CLUB-INVOICING.md) to Finance settings and invoices. Local Chromium fixture at 390, 768, 1024 and 1440 px covered validation, colour entry, review and a mocked save. Disposable database tests covered permissions, tenant boundaries and conflicting edits. Both branded QR reference variants decoded locally. Scoped TypeScript, lint and design governance passed. Next check real club crest delivery in authenticated Preview and validate both PDFs externally with SIX before release. No live account edits or mail.

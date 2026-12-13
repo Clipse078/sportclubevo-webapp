@@ -1,3 +1,4 @@
+import { changeGroup, matchesGroup } from "../groups";
 import { loadTenantPublicationLogo } from "@/lib/finance/artifacts/finance-publication-pdf/publication-pdf-images";
 import { ageOn, quote, catalog } from "../pricing";
 import { expect, it, vi } from "vitest";
@@ -327,6 +328,32 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
     await expect(operate(db, ctx, c.id, "send", uncertain)).rejects.toThrow();
     await expect(operate(db, ctx, c.id, "send", uncertain)).rejects.toThrow();
     expect(uncertain).toHaveBeenCalledTimes(1);
+    const positions = [
+      { name: "Beitrag", amountMinor: 18000, quantity: 1 },
+      { name: "Shirt", amountMinor: 2000, quantity: 2 },
+    ];
+    const itemized = {
+      ...run,
+      terms: { ...terms, batch: "positions", amountMinor: 22000 },
+      pricing: {
+        automatic: false,
+        itemized: true,
+        extras: positions,
+        review: run.debtors.map((p) => ({
+          key: p.key,
+          family: false,
+          lines: positions,
+        })),
+      },
+    };
+    const issued = await issue(db, ctx, itemized);
+    expect(issued).toHaveLength(2);
+    const created = (await ledger(db, ctx)).filter((row) =>
+      issued.includes(row.number),
+    );
+    expect(created.map((row) => row.amountMinor)).toEqual([22000, 22000]);
+    expect(new Set(created.map((row) => row.reference)).size).toBe(2);
+    expect(await issue(db, ctx, itemized)).toHaveLength(0);
   } finally {
     await db.$disconnect();
     await server.stop();
@@ -376,4 +403,48 @@ it("prices on the birthday, rejects missing ages, ambiguous and unmatched teams"
       false,
     ).amountMinor,
   ).toBe(18303);
+});
+
+it("prices editable positions without duplicating the invoice title or trusting the supplied total", () => {
+  const items = Array.from({ length: 5 }, (_, i) => ({
+    name: "Beitrag " + i,
+    quantity: 2,
+    amountMinor: 500,
+  }));
+  const price = (extras: typeof items) =>
+    quote(
+      debtor,
+      terms,
+      { itemized: true, automatic: false, extras },
+      [],
+      false,
+    );
+  expect(price(items)).toMatchObject({
+    amountMinor: 5000,
+    lines: items,
+    error: "",
+  });
+  expect(price(items.slice(1)).amountMinor).toBe(4000);
+  expect(price([]).error).toBeTruthy();
+  expect(price([...items, items[0]]).error).toBeTruthy();
+});
+
+it("selects all 800 beyond the page, preserves edits on overlap and removes filtered groups only", () => {
+  const people = Array.from({ length: 800 }, (_, i) => ({
+    ...debtor,
+    key: "member:" + i,
+    categories: [i % 2 ? "ACTIVE_MEMBER" : "PASSIVE_MEMBER"],
+    teams: [{ id: String(i % 8), name: "Team" }],
+  }));
+  const edited = { ...people[0], city: "Muttenz", family: true };
+  const all = changeGroup([edited], people, true);
+  expect(all).toHaveLength(800);
+  expect(all[0]).toBe(edited);
+  const subset = people.filter((p) => matchesGroup(p, "ACTIVE_MEMBER", "3"));
+  expect(subset).toHaveLength(100);
+  const rest = changeGroup(all, subset, false);
+  expect(rest).toHaveLength(700);
+  expect(changeGroup(rest, subset, true)).toHaveLength(800);
+  expect(changeGroup(rest, [people[0]], false)).toHaveLength(699);
+  expect(all).toHaveLength(800);
 });

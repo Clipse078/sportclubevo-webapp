@@ -256,31 +256,12 @@ export function BankSetup({
               </div>
             </>
           )}
-          <div
-            className={s.preview}
-            style={{
-              backgroundColor: palette.tint,
-              borderTopColor: palette.primary,
-              borderBottomColor: palette.secondary,
-            }}
-          >
-            {appearance.logo && (
-              <span
-                role="img"
-                aria-label={"Logo " + name}
-                style={{ backgroundImage: "url(" + appearance.logo + ")" }}
-              />
-            )}
-            <div>
-              <strong>{draft.name || name}</strong>
-              <div>
-                {draft.street} {draft.houseNumber} {draft.postalCode}{" "}
-                {draft.city} {draft.countryCode}
-              </div>
-              {draft.vatId}
-            </div>
-            <b>RECHNUNG</b>
-          </div>
+          <InvoiceHeader
+            draft={draft}
+            appearance={appearance}
+            name={name}
+            palette={palette}
+          />
           {appearance.unavailable ? (
             <p role="alert">
               Vereinslogo nicht verfügbar. Bitte vor der Rechnungsstellung im
@@ -347,5 +328,44 @@ export function BankSetup({
         </div>
       </fieldset>
     </section>
+  );
+}
+
+export function InvoiceHeader({
+  draft,
+  appearance,
+  name,
+  palette = colors(draft, appearance),
+}: {
+  draft: Issuer;
+  appearance: Appearance;
+  name: string;
+  palette?: ReturnType<typeof colors>;
+}) {
+  return (
+    <div
+      className={s.preview}
+      style={{
+        backgroundColor: palette.tint,
+        borderBottomColor: palette.divider,
+      }}
+    >
+      {appearance.logo && (
+        <span
+          role="img"
+          aria-label={"Logo " + name}
+          style={{ backgroundImage: "url(" + appearance.logo + ")" }}
+        />
+      )}
+      <div>
+        <strong>{draft.name || name}</strong>
+        <div>
+          {draft.street} {draft.houseNumber} {draft.postalCode} {draft.city}{" "}
+          {draft.countryCode}
+        </div>
+        {draft.vatId}
+      </div>
+      <b style={{ color: palette.heading }}>RECHNUNG</b>
+    </div>
   );
 }

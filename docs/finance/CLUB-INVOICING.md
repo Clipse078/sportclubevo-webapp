@@ -6,6 +6,29 @@ A club finance administrator can bill one person, a sponsor organisation or a gr
 
 The Finance overview links to `/dashboard/finance/invoices`. The old `/vereinsleitung/finanzen/rechnungen` demo redirects there. The current interface and PDF are German. A finance administrator enters the club's legal bank details, checks a batch, issues one immutable original per debtor, reviews the PDFs and separately confirms mailing. No cron job sends reminders.
 
+## Membership fees at 800 members
+
+Use a consistent run name for the fee period. In Sammellauf, start with active members. Filter by membership type and current team (where permitted), then add all matches or remove selected matches. Repeat for another group. Actions cover all matching pages, even when the list shows only 25. Search and filters leave other selections intact. The last group change can be undone before another selection/edit. Clearing the whole selection is separate.
+
+Review missing addresses, tariff conflicts, PDF-only contacts and previously billed recipients. To add just the remaining members to a run, start with an empty selection and filter to Ohne Rechnung in diesem Lauf. Counts reflect the loaded ledger and include cancelled records. The server checks duplicates again. A person on two teams counts once. Each recipient still receives an individual reference and any mailing is a separate action.
+
+| Research | Implementation decision |
+| --- | --- |
+| [Webling recurring membership fees](https://support.webling.ch/hc/de/articles/30853199449501-Mitgliederechnungen-j%C3%A4hrlich-halbj%C3%A4hrlich-und-Quartalsweise) and [Hello Club multi-member transactions](https://help.helloclub.com/en/articles/2039745-creating-transactions-for-multiple-members) | Use group filters plus individual exceptions. Avoid treating all members as a single tariff. |
+| [PatternFly bulk selection](https://v4-archive.patternfly.org/v4/design-guidelines/usage-and-behavior/bulk-selection/) and [Carbon data tables](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines) | Show match, selected and outside-filter counts. Keep actions beside the filter. Paginate independently from selection. |
+| [Stripe idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Retain the existing SCE tenant, run and recipient uniqueness constraint and compare original invoice details on retry. No Stripe dependency. |
+
+Issuance remains a browser-driven sequence of ten-recipient transactions. Keep the page open. After interruption inspect the register and reuse the same run name and unchanged inputs. No background job, durable draft or automatic email. A full 800-PDF performance test and access-controlled Preview remain open.
+
+## Single invoices and batches · 13 December 2026
+
+Choose Einzelrechnung for one recipient or Sammellauf for independent invoices per recipient. Select members, sponsors or a manual contact. Batch selection applies to filtered results. Review remains separate from issuing and mailing. The run name and recipient protect against duplicate issuance on retry.
+
+- Eigene Positionen supports one to five editable rows. Add or delete a row, set a description, positive CHF unit price and integer quantity. The title is descriptive and never creates another charge. Rows are shared across a batch. Member tariffs remain a separate mode with up to three additions and a possible discount.
+- Before issue, review the club identity, account, due date, unit prices, line totals and overall amount. Stored originals remain unchanged. Longer invoices need a separate pagination design to preserve the payment section.
+- Keep the header warm beige with a small unboxed crest. Tenant colours control the invoice label and fine divider. Pale colours darken for legibility without modifying saved values. Align amounts on the right.
+- Local evidence includes a four-contact browser fixture with mocked issuance and a disposable two-recipient database batch with distinct references, CHF 220 per invoice and zero duplicates on retry. Synthetic PDFs with and without crests, two account types and a five-line VAT case decoded locally. External validation and authenticated Preview are pending.
+
 ## Bankdaten & Design · 13 December 2026
 
 Finance administrators can set one receiving account per club at /dashboard/finance/settings or from the invoice workspace. Review the account holder, address, optional bank label, optional VAT ID and CH/LI payment account before saving. The bank label is for administrators. A valid checksum does not confirm account ownership. Stale saves must reload. The issuer JSON supports legacy profiles without new fields and does not replace tariff rules.
@@ -19,7 +42,7 @@ Under **Rechnung erstellen**, choose a uniform price for mixed recipients or **M
 - A rule may restrict membership category, inclusive age range and team. All populated conditions must match. Age is calculated from the calendar birthday on the Zurich issue date. Active memberships qualify. Team matching uses active player squads in the active season for the same tenant. Team pricing requires team view permission beyond member access.
 - Each selected member needs exactly one match. Missing required ages, overlapping rules, no match or an invalid total block issue. Resolve the source data, change rules or separate the run. No fallback price is inferred.
 - Configure a fixed CHF family discount below the contribution. Explicitly confirm eligibility by opening the selected person for this run. This remains one invoice per member. The system does not infer household membership, financial responsibility or permission to send to a guardian from relationship data. Household caps, combined family bills and shared payer routing remain deferred.
-- Add up to three run-wide positions with integer quantities, unit prices in CHF and one shared tax treatment per invoice. A tariff plus a discount and three additions yields at most five rows. If rates differ, use separate runs. Check names, addresses, line totals and tax before issue.
+- In tariff mode add up to three run-wide positions with integer quantities, unit prices in CHF and one shared tax treatment per invoice. A tariff plus a discount and three additions yields at most five rows. If rates differ, use separate runs. Check names, addresses, line totals and tax before issue.
 - At issuance the server loads permitted contacts, locks the profile, prices each debtor again and checks the lines against review. Changed amounts or labels block the affected chunk. Stored lines drive the PDF, invoice total, register and QR amount. The first release's existing PDFs remain intact.
 
 Apply the separate migration `prisma/migrations/20261213003000_club_tariffs/migration.sql` after the original invoice migration. The test fixture uses disposable PostgreSQL. Before release verify concurrent tariff edits, a real season rollover, pricing permissions and both invoice styles on STAGE.

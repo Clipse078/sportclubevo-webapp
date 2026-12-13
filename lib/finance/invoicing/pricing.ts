@@ -47,12 +47,17 @@ export const extrasSchema = z
       quantity: z.number().int().min(1).max(999),
     }),
   )
-  .max(3);
+  .max(5);
 export type Extra = z.infer<typeof extrasSchema>[number];
-export type Pricing = { automatic: boolean; extras: Extra[] };
+export type Pricing = {
+  itemized?: boolean;
+  automatic: boolean;
+  extras: Extra[];
+};
 export type Line = { name: string; amountMinor: number; quantity: number };
 export const pricingSchema = z.object({
   automatic: z.boolean(),
+  itemized: z.boolean().optional(),
   extras: extrasSchema,
   review: z
     .array(
@@ -122,13 +127,19 @@ export function quote(
         quantity: 1,
       });
     }
-  } else
+  } else if (!options.itemized)
     lines.push({
       name: terms.title,
       amountMinor: terms.amountMinor,
       quantity: 1,
     });
+  if (options.automatic && options.itemized)
+    return invalid("Tarifmodus prüfen");
+  if (options.automatic && options.extras.length > 3)
+    return invalid("Maximal drei Zusatzpositionen");
   lines.push(...options.extras);
+  if (!lines.length || lines.length > 5)
+    return invalid("Eine bis fünf Positionen erforderlich");
   const amountMinor = lines.reduce(
     (sum, l) => sum + l.amountMinor * l.quantity,
     0,

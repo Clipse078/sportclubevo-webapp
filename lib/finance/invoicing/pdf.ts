@@ -64,7 +64,7 @@ export async function renderClubInvoice(
       parseInt(hex.slice(3, 5), 16) / 255,
       parseInt(hex.slice(5), 16) / 255,
     );
-  const accent = color(palette.primary);
+  const accent = color(palette.heading);
   function line(
     value: string,
     x: number,
@@ -89,55 +89,28 @@ export async function renderClubInvoice(
     height: 107,
     color: color(palette.tint),
   });
-  page.drawRectangle({
-    x: 0,
-    y: 836,
-    width: 595.276,
-    height: 5.89,
-    color: accent,
-  });
-  page.drawRectangle({
-    x: 0,
-    y: 735,
-    width: 595.276,
-    height: 2,
-    color: color(palette.secondary),
-  });
-  const x = appearance.logo ? 116 : 42;
+  const x = appearance.logo ? 96 : 42;
   if (appearance.logo) {
     const crest = await pdf.embedPng(appearance.logo);
-    const { width, height } = crest.scaleToFit(58, 58);
-    page.drawRectangle({
-      x: 38,
-      y: 751,
-      width: 66,
-      height: 66,
-      color: rgb(1, 1, 1),
-    });
+    const { width, height } = crest.scaleToFit(42, 46);
     page.drawImage(crest, {
-      x: 71 - width / 2,
-      y: 784 - height / 2,
+      x: 63 - width / 2,
+      y: 789 - height / 2,
       width,
       height,
     });
   }
   line(issuer.name, x, 795, 18, 425 - x, true);
-  line(
-    [issuer.street, issuer.houseNumber].filter(Boolean).join(" "),
-    x,
-    777,
-    10,
-    425 - x,
+  const street = [issuer.street, issuer.houseNumber].filter(Boolean).join(" ");
+  const locality = [issuer.postalCode, issuer.city, issuer.countryCode].join(
+    " ",
   );
-  line(
-    [issuer.postalCode, issuer.city, issuer.countryCode].join(" "),
-    x,
-    763,
-    10,
-    425 - x,
-  );
-  if (issuer.vatId) line(issuer.vatId, x, 749, 9, 425 - x);
-  line("RECHNUNG", 446, 795, 13, 108, true, ink);
+  const address = street + " " + locality;
+  const split = normal.widthOfTextAtSize(address, 10) > 425 - x;
+  line(split ? street : address, x, 773, 10, 425 - x);
+  if (split) line(locality, x, 760, 10, 425 - x);
+  if (issuer.vatId) line(issuer.vatId, x, split ? 747 : 757, 9, 425 - x);
+  line("RECHNUNG", 446, 795, 13, 108, true, accent);
   line(number, 446, 773, 12, 110);
   line("Rechnungsdatum", 42, 692, 10, 180);
   line(dateLabel(issued), 42, 673, 12, 180, true);
@@ -157,18 +130,23 @@ export async function renderClubInvoice(
   page.drawLine({
     start: { x: 42, y: 517 },
     end: { x: 552, y: 517 },
-    thickness: 1,
-    color: accent,
+    thickness: 0.8,
+    color: color(palette.divider),
   });
+  function amount(minor: number, y: number, size: number) {
+    const value = money(minor);
+    const width = bold.widthOfTextAtSize(value, size);
+    line(value, 552 - width, y, size, width, true);
+  }
   const offset = (snapshot.lines?.length ?? 0) * 18;
   snapshot.lines?.forEach((item, i) => {
     const y = 498 - i * 18;
     line(item.name, 42, y, 10, 245);
     line(item.quantity + " x " + money(item.amountMinor), 295, y, 9, 100);
-    line(money(item.amountMinor * item.quantity), 410, y, 10, 140, true);
+    amount(item.amountMinor * item.quantity, y, 10);
   });
   line("Total", 42, 484 - offset, 15, 240, true);
-  line(money(terms.amountMinor), 399, 484 - offset, 17, 154, true);
+  amount(terms.amountMinor, 484 - offset, 17);
   if (terms.rate !== "none")
     line(
       "Inkl. " +

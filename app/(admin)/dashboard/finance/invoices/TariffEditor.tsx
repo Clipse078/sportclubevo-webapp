@@ -196,22 +196,42 @@ export function Tariffs({
 export function Extras({
   items,
   change,
+  automatic,
 }: {
   items: Extra[];
-  change: (next: Extra[]) => void;
+  change: (items: Extra[]) => void;
+  automatic: boolean;
 }) {
+  const limit = automatic ? 3 : 5;
+  const complete =
+    items.length > 0 &&
+    items.every(
+      (i) =>
+        i.name.trim() &&
+        i.quantity >= 1 &&
+        i.quantity <= 999 &&
+        Number.isInteger(i.quantity) &&
+        i.amountMinor > 0,
+    );
+  const total = items.reduce((sum, i) => sum + i.amountMinor * i.quantity, 0);
   return (
     <>
+      <p>
+        {automatic
+          ? "Der Mitgliedertarif wird individuell berechnet. Zusatzpositionen gelten für alle ausgewählten Mitglieder."
+          : "Die Positionen gelten für jede Rechnung. Preise in CHF inklusive allfälliger MWST."}
+      </p>
       {items.map((item, i) => {
         const patch = (v: Partial<Extra>) =>
           change(items.map((row, j) => (i === j ? { ...row, ...v } : row)));
         return (
-          <div key={i + "-" + items.length} className={styles.grid}>
+          <div className={styles.position} key={items.length + "-" + i}>
             <label>
-              Zusatzposition {i + 1}
+              Position {i + 1}
               <input
-                value={item.name}
                 maxLength={44}
+                placeholder={i ? "z. B. Trainingsshirt" : "z. B. Jahresbeitrag"}
+                value={item.name}
                 onChange={(e) => patch({ name: e.target.value })}
               />
             </label>
@@ -221,6 +241,7 @@ export function Extras({
                 type="number"
                 min={1}
                 max={999}
+                step={1}
                 value={item.quantity || ""}
                 onChange={(e) => patch({ quantity: Number(e.target.value) })}
               />
@@ -230,23 +251,38 @@ export function Extras({
               value={item.amountMinor}
               update={(amountMinor) => patch({ amountMinor })}
             />
-            <button onClick={() => change(items.filter((_, j) => j !== i))}>
-              <Trash2 size={15} />
-              Position entfernen
+            <strong>
+              {item.amountMinor > 0 &&
+              item.quantity > 0 &&
+              Number.isInteger(item.quantity)
+                ? money(item.amountMinor * item.quantity)
+                : "–"}
+            </strong>
+            <button
+              aria-label={"Position " + (i + 1) + " löschen"}
+              onClick={() => change(items.filter((_, j) => i !== j))}
+            >
+              <Trash2 size={16} />
             </button>
           </div>
         );
       })}
-      {items.length < 3 && (
+      <div className={styles.bar}>
         <button
+          disabled={items.length >= limit}
           onClick={() =>
             change([...items, { name: "", amountMinor: 0, quantity: 1 }])
           }
         >
           <Plus size={16} />
-          Position für alle hinzufügen
+          {automatic ? "Zusatzposition" : "Position"} hinzufügen ·{" "}
+          {items.length}/{limit}
         </button>
-      )}
+        <strong aria-live="polite">
+          {automatic ? "Zusätze" : "Total"} pro Rechnung ·{" "}
+          {complete ? money(total) : items.length ? "–" : money(0)}
+        </strong>
+      </div>
     </>
   );
 }

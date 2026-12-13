@@ -1,6 +1,11 @@
 "use client";
-import { BankSetup } from "./BankSetup";
-import { fallback, type Appearance } from "@/lib/finance/invoicing/theme";
+import { GroupPicker, Paged } from "./GroupPicker";
+import { BankSetup, InvoiceHeader } from "./BankSetup";
+import {
+  displayIban,
+  fallback,
+  type Appearance,
+} from "@/lib/finance/invoicing/theme";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -31,7 +36,6 @@ import {
   includedTax,
   labels,
   money,
-  rappen,
   termsSchema,
   type Contact,
   type Debtor,
@@ -133,7 +137,7 @@ export function InvoiceWorkspace({
     rate: "none",
     dueOn: new Date(Date.parse(day) + 30 * 86400000).toISOString().slice(0, 10),
   });
-  const [amount, setAmount] = useState("");
+  const [batchMode, setBatchMode] = useState(false);
   const [selected, setSelected] = useState<Contact[]>([]);
   const [category, setCategory] = useState("member");
   const [query, search] = useState("");
@@ -162,20 +166,24 @@ export function InvoiceWorkspace({
   const [saved, setSaved] = useState(tariffs);
   const [rules, setRules] = useState(tariffs);
   const [automatic, setAutomatic] = useState(false);
-  const [extras, setExtras] = useState<Extra[]>([]);
+  const [positions, setPositions] = useState<Extra[]>([
+    { name: "", amountMinor: 0, quantity: 1 },
+  ]);
+  const [supplements, setSupplements] = useState<Extra[]>([]);
+  const extras = automatic ? supplements : positions;
+  const setExtras = automatic ? setSupplements : setPositions;
   const dirty = JSON.stringify(saved) !== JSON.stringify(rules);
   const normalized = extrasSchema.safeParse(extras);
   const pricing = {
     automatic,
+    itemized: !automatic,
     extras: normalized.success ? normalized.data : extras,
   };
   const quotes = selected.map((p) =>
     quote(p, terms, pricing, saved, automatic && !!p.family),
   );
   const total = quotes.reduce((sum, q) => sum + q.amountMinor, 0);
-  const runTerms = automatic
-    ? { ...terms, amountMinor: quotes[0]?.amountMinor ?? 0 }
-    : terms;
+  const runTerms = { ...terms, amountMinor: quotes[0]?.amountMinor ?? 0 };
   async function saveRates() {
     const parsed = catalog.safeParse(rules);
     fail("");
@@ -207,6 +215,25 @@ export function InvoiceWorkspace({
     }
   }
   const invalid = selected.filter((p) => !debtorSchema.safeParse(p).success);
+  const problems = new Set(invalid.map((p) => p.key));
+  quotes.forEach((q, i) => {
+    if (q.error) problems.add(selected[i].key);
+  });
+  const billed = new Set(
+    rows
+      .filter(
+        (r) =>
+          r.batch.toLowerCase().replace(/\s+/g, " ") ===
+          terms.batch.trim().toLowerCase().replace(/\s+/g, " "),
+      )
+      .map((r) => r.target),
+  );
+  const [problemsOnly, focusProblems] = useState(false);
+  const indices = new Map(selected.map((p, i) => [p.key, i]));
+  const inspect =
+    problemsOnly && problems.size
+      ? selected.filter((p) => problems.has(p.key))
+      : selected;
   const open = rows.filter((r) => r.status === "OPEN");
   const overdue = open.filter((r) => r.dueOn < day);
   const reset = () => {
@@ -221,7 +248,9 @@ export function InvoiceWorkspace({
     setSelected(
       selected.some((s) => s.key === p.key)
         ? selected.filter((s) => s.key !== p.key)
-        : [...selected, p],
+        : batchMode
+          ? [...selected, p]
+          : [p],
     );
   };
   function review() {
@@ -231,12 +260,16 @@ export function InvoiceWorkspace({
       go("profile");
       return;
     }
+    if (appearance.unavailable)
+      return fail(
+        "Vereinslogo nicht verfügbar. Bitte Vereinsprofil prüfen und Seite neu laden.",
+      );
     if (!selected.length || invalid.length)
       return fail("Empfänger auswählen und markierte Adressen prüfen.");
     if (automatic && dirty) return fail("Bitte Tarife zuerst speichern.");
-    if (!normalized.success)
+    if (!normalized.success || (!automatic && !extras.length))
       return fail(
-        "Zusatzpositionen prüfen: Name, Menge und Einzelpreis sind erforderlich.",
+        "Positionen prüfen: Name, Menge und Einzelpreis sind erforderlich.",
       );
     const problem = quotes.findIndex((q) => q.error);
     if (problem !== -1)
@@ -260,7 +293,16 @@ export function InvoiceWorkspace({
     try {
       if (screen === "review") {
         for (let i = 0; i < selected.length; i += 10) {
-          progress(i + " / " + selected.length + " erstellt oder geprüft");
+          progress(
+            i +
+              " / " +
+              selected.length +
+              " geprüft · " +
+              count +
+              " neu · " +
+              (i - count) +
+              " bereits vorhanden",
+          );
           const res = await runInvoiceCommand(tenantId, {
             kind: "issue",
             issuer,
@@ -291,6 +333,13 @@ export function InvoiceWorkspace({
             " bereits vorhanden. Kein E-Mail-Versand.",
         );
         setSelected([]);
+        setPositions([{ name: "", amountMinor: 0, quantity: 1 }]);
+        setSupplements([]);
+        setTerms({ ...terms, batch: "", title: "", service: "", rate: "none" });
+        setAutomatic(false);
+        setBatchMode(false);
+        setCategory("member");
+        setEdit("");
         setLimit(25);
         search(terms.batch.trim().replace(/\s+/g, " "));
         setFilter("");
@@ -410,21 +459,31 @@ export function InvoiceWorkspace({
         {screen === "new" && (
           <>
             <div className={styles.card}>
-              <h2>1 · Rechnungsdetails</h2>
-              <div className={styles.actions}>
-                <button
-                  aria-pressed={!automatic}
-                  onClick={() => setAutomatic(false)}
-                >
-                  Einheitlicher Betrag
-                </button>
-                <button
-                  aria-pressed={automatic}
-                  onClick={() => setAutomatic(true)}
-                >
-                  Mitgliedertarife
-                </button>
+              <div className={styles.bar}>
+                <h2>1 · Rechnungsdetails</h2>
+                <div className={styles.actions}>
+                  <button
+                    aria-pressed={!batchMode}
+                    disabled={selected.length > 1}
+                    onClick={() => setBatchMode(false)}
+                  >
+                    <FileText size={16} />
+                    Einzelrechnung
+                  </button>
+                  <button
+                    aria-pressed={batchMode}
+                    onClick={() => setBatchMode(true)}
+                  >
+                    <Users size={16} />
+                    Sammellauf
+                  </button>
+                </div>
               </div>
+              <p>
+                {batchMode
+                  ? "Jeder ausgewählte Kontakt erhält eine eigene Rechnung mit eigener QR-Referenz."
+                  : "Eine Rechnung für ein Mitglied, einen Sponsor oder einen anderen Kontakt."}
+              </p>
               <div className={styles.grid}>
                 <label>
                   Rechnungslauf
@@ -437,7 +496,7 @@ export function InvoiceWorkspace({
                   />
                 </label>
                 <label>
-                  Leistung
+                  Rechnungstitel
                   <input
                     placeholder="Mitgliederbeitrag"
                     value={terms.title}
@@ -456,23 +515,7 @@ export function InvoiceWorkspace({
                     }
                   />
                 </label>
-                {!automatic && (
-                  <label>
-                    Bruttobetrag pro Rechnung (CHF)
-                    <input
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={amount}
-                      onChange={(e) => {
-                        setAmount(e.target.value);
-                        setTerms({
-                          ...terms,
-                          amountMinor: rappen(e.target.value),
-                        });
-                      }}
-                    />
-                  </label>
-                )}
+
                 <label>
                   MWST
                   <select
@@ -504,6 +547,25 @@ export function InvoiceWorkspace({
                   />
                 </label>
               </div>
+            </div>
+            <div className={styles.card}>
+              <div className={styles.bar}>
+                <h2>2 · Positionen</h2>
+                <div className={styles.actions}>
+                  <button
+                    aria-pressed={!automatic}
+                    onClick={() => setAutomatic(false)}
+                  >
+                    Eigene Positionen
+                  </button>
+                  <button
+                    aria-pressed={automatic}
+                    onClick={() => setAutomatic(true)}
+                  >
+                    Mitgliedertarife
+                  </button>
+                </div>
+              </div>
               {automatic && (
                 <Tariffs
                   rules={rules}
@@ -513,14 +575,19 @@ export function InvoiceWorkspace({
                   save={saveRates}
                 />
               )}
-              <Extras items={extras} change={setExtras} />
+              <Extras
+                key={String(automatic)}
+                items={extras}
+                automatic={automatic}
+                change={setExtras}
+              />
               <small>
                 Pro Lauf und Empfänger wird nur eine Rechnung erstellt. Für eine
                 neue Forderung einen neuen Lauf wählen.
               </small>
             </div>
             <div className={styles.card}>
-              <h2>2 · Empfänger</h2>
+              <h2>3 · Empfänger</h2>
               <div className={styles.actions}>
                 {["Mitglieder", "Sponsoren", "Andere"].map((title, i) => {
                   const key = ["member", "sponsor", "manual"][i];
@@ -539,55 +606,62 @@ export function InvoiceWorkspace({
                   );
                 })}
               </div>
-              {category !== "manual" && (
-                <div className={styles.bar}>
-                  <input
-                    type="search"
-                    aria-label="Empfänger suchen"
-                    placeholder="Name oder E-Mail"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
-                  />
-                  <button
-                    disabled={!candidates.length}
-                    onClick={() =>
-                      setSelected([
-                        ...new Map(
-                          [...candidates, ...selected].map((p) => [p.key, p]),
-                        ).values(),
-                      ])
-                    }
-                  >
-                    <Users size={16} />
-                    Alle {candidates.length} auswählen
-                  </button>
-                </div>
+              {batchMode && category !== "manual" ? (
+                <GroupPicker
+                  key={category}
+                  members={category === "member"}
+                  people={people.filter((p) =>
+                    p.key.startsWith(category + ":"),
+                  )}
+                  selected={selected}
+                  billed={billed}
+                  problems={problems}
+                  change={(v) => {
+                    setSelected(v);
+                    setEdit("");
+                    fail("");
+                  }}
+                />
+              ) : (
+                <>
+                  {category !== "manual" && (
+                    <div className={styles.bar}>
+                      <input
+                        type="search"
+                        aria-label="Empfänger suchen"
+                        placeholder="Name oder E-Mail"
+                        value={query}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                    </div>
+                  )}
+                  <div className={styles.scroll}>
+                    {candidates.slice(0, limit).map((p) => (
+                      <label key={p.key} className={styles.person}>
+                        <SceCheckbox
+                          checked={selected.some((s) => s.key === p.key)}
+                          onChange={() => {
+                            toggle(p);
+                            if (p.key === "manual") setEdit(p.key);
+                          }}
+                        />
+                        <PersonAvatar
+                          name={p.name || "Kontakt"}
+                          imageUrl={p.imageUrl}
+                          size={32}
+                        />
+                        {p.name || "Manueller Kontakt"}
+                      </label>
+                    ))}
+                    {!candidates.length && <p>Keine verfügbaren Kontakte.</p>}
+                    {candidates.length > limit && (
+                      <button onClick={() => setLimit(limit + 50)}>
+                        Weitere anzeigen
+                      </button>
+                    )}
+                  </div>
+                </>
               )}
-              <div className={styles.scroll}>
-                {candidates.slice(0, limit).map((p) => (
-                  <label key={p.key} className={styles.person}>
-                    <SceCheckbox
-                      checked={selected.some((s) => s.key === p.key)}
-                      onChange={() => {
-                        toggle(p);
-                        if (p.key === "manual") setEdit(p.key);
-                      }}
-                    />
-                    <PersonAvatar
-                      name={p.name || "Kontakt"}
-                      imageUrl={p.imageUrl}
-                      size={32}
-                    />
-                    {p.name || "Manueller Kontakt"}
-                  </label>
-                ))}
-                {!candidates.length && <p>Keine verfügbaren Kontakte.</p>}
-                {candidates.length > limit && (
-                  <button onClick={() => setLimit(limit + 50)}>
-                    Weitere anzeigen
-                  </button>
-                )}
-              </div>
               <div className={styles.bar}>
                 <h2>
                   {selected.length} ausgewählt · {money(total)}
@@ -612,26 +686,49 @@ export function InvoiceWorkspace({
                   {invalid.length} unvollständig · Rechnungsadressen ergänzen
                 </p>
               )}
-              <div className={styles.scroll}>
-                {selected.map((p, i) => (
-                  <button
-                    key={p.key}
-                    className={styles.contact}
-                    onClick={() => setEdit(p.key)}
-                  >
-                    <PersonAvatar
-                      name={p.name || "Kontakt"}
-                      imageUrl={p.imageUrl}
-                      size={28}
-                    />
-                    {p.name || "Kontakt"} ·{" "}
-                    {invalid.includes(p)
-                      ? "Adresse prüfen"
-                      : quotes[i].error || money(quotes[i].amountMinor)}{" "}
-                    {automatic && p.family ? " · Familienrabatt" : ""}
-                  </button>
-                ))}
-              </div>
+              {batchMode && selected.length > 0 && (
+                <div className={styles.bar}>
+                  <p>
+                    {selected.filter((p) => !p.email).length} nur PDF ·{" "}
+                    {selected.filter((p) => billed.has(p.key)).length} im Lauf
+                    erfasst · {problems.size} zu prüfen
+                  </p>
+                  {problems.size > 0 && (
+                    <button
+                      aria-pressed={problemsOnly}
+                      onClick={() => focusProblems(!problemsOnly)}
+                    >
+                      {problemsOnly ? "Ganze Auswahl" : "Nur Prüfbedarf"}
+                    </button>
+                  )}
+                </div>
+              )}
+              <Paged
+                label="Auswahl"
+                key={String(problemsOnly)}
+                people={inspect}
+                render={(p) => {
+                  const i = indices.get(p.key)!;
+                  return (
+                    <button
+                      key={p.key}
+                      className={styles.contact}
+                      onClick={() => setEdit(p.key)}
+                    >
+                      <PersonAvatar
+                        name={p.name || "Kontakt"}
+                        imageUrl={p.imageUrl}
+                        size={28}
+                      />
+                      {p.name || "Kontakt"} ·{" "}
+                      {invalid.includes(p)
+                        ? "Adresse prüfen"
+                        : quotes[i].error || money(quotes[i].amountMinor)}{" "}
+                      {automatic && p.family ? " · Familienrabatt" : ""}
+                    </button>
+                  );
+                }}
+              />
               {updating && (
                 <div className={styles.note}>
                   <h2>Rechnungsadresse für diesen Lauf</h2>
@@ -665,7 +762,7 @@ export function InvoiceWorkspace({
                 </div>
               )}
               <button className={styles.primary} onClick={review}>
-                Lauf prüfen
+                {batchMode ? "Lauf prüfen" : "Rechnung prüfen"}
               </button>
             </div>
           </>
@@ -673,11 +770,21 @@ export function InvoiceWorkspace({
         {screen === "review" && (
           <div className={styles.card}>
             <h2>
-              {terms.batch} · {selected.length} Rechnungen · {money(total)}
+              {terms.batch} · {selected.length}{" "}
+              {selected.length === 1 ? "Rechnung" : "Rechnungen"} ·{" "}
+              {money(total)}
             </h2>
-            <p>
-              {issuer.name} · {issuer.iban}
-            </p>
+            <InvoiceHeader name={name} appearance={appearance} draft={issuer} />
+            {batchMode && (
+              <p>
+                {selected.filter((p) => !p.email).length} nur PDF ·{" "}
+                {selected.filter((p) => billed.has(p.key)).length} bereits
+                erfasst · {Math.ceil(selected.length / 10)}{" "}
+                Verarbeitungsschritte. Bereits erfasste Beträge sind im Total
+                enthalten.
+              </p>
+            )}
+            <p>Zahlungskonto · {displayIban(issuer.iban)}</p>
             <p>
               {terms.title} · {terms.service} · fällig am{" "}
               {dateLabel(terms.dueOn)}
@@ -695,8 +802,10 @@ export function InvoiceWorkspace({
                     ),
                   )}
             </p>
-            <div className={selected.length > 6 ? styles.scroll : undefined}>
-              {selected.map((p, i) => (
+            <Paged
+              label="Rechnungen"
+              people={selected}
+              render={(p, i) => (
                 <div key={p.key} className={styles.review}>
                   <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
                   <div>
@@ -710,7 +819,10 @@ export function InvoiceWorkspace({
                       <small className={styles.charge} key={n}>
                         <span>
                           {item.name}{" "}
-                          {item.quantity > 1 ? "× " + item.quantity : ""}
+                          {" · " +
+                            item.quantity +
+                            " × " +
+                            money(item.amountMinor)}
                         </span>
                         <span>{money(item.quantity * item.amountMinor)}</span>
                       </small>
@@ -721,11 +833,14 @@ export function InvoiceWorkspace({
                     </strong>
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            />
             <p>
-              Die Rechnungen werden verbindlich erstellt. Der Versand erfolgt
-              separat. Diese Seite bis zum Abschluss offen lassen.
+              {selected.length === 1
+                ? "Die Rechnung wird verbindlich erstellt."
+                : "Die Rechnungen werden verbindlich erstellt."}{" "}
+              Der Versand erfolgt separat. Diese Seite bis zum Abschluss offen
+              lassen.
             </p>
             <button className={styles.primary} onClick={execute}>
               <Check size={16} />
