@@ -15,7 +15,7 @@
 
 import {
   fireEvent,
-  render,
+  render as renderComponent,
   screen,
   waitFor,
   within,
@@ -31,6 +31,19 @@ import MatchcenterDetailOperational, {
   type MatchcenterDetailOperationalProps,
   computeAllocationWarning,
 } from "@/components/admin/matchcenter/MatchcenterDetailOperational";
+
+import { NextIntlClientProvider } from "next-intl";
+import messages from "@/messages/de.json";
+
+function render(ui: React.ReactElement) {
+  return renderComponent(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+}
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -109,6 +122,17 @@ describe("MatchcenterDetailOperational", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setupDefaultFetch();
+  });
+
+  it("uses a dark warning on a light surface for missing home facilities", () => {
+    render(<MatchcenterDetailOperational {...createProps({
+      layout: "record",
+      suppressPublicationUI: true,
+      currentPitchCode: null,
+    })} />);
+    const warning = screen.getByTestId("infoboard-allocation-warning-text");
+    expect(warning).toHaveTextContent("Platz");
+    expect(warning).toHaveClass("text-amber-900", "bg-amber-50");
   });
 
   it("does not render the Teamzuordnung section", async () => {
@@ -404,7 +428,7 @@ describe("MatchcenterDetailOperational — canonical pitch/dressing-room options
     const select = await screen.findByTestId("pitch-assignment-select");
     const options = within(select).getAllByRole("option").map((o) => o.textContent);
     expect(options).toEqual(
-      expect.arrayContaining(["Stadion", "Kunstrasen 2"]),
+      expect.arrayContaining([expect.stringMatching(/^Stadion( — |$)/), expect.stringMatching(/^Kunstrasen 2( — |$)/)]),
     );
   });
 
@@ -419,7 +443,7 @@ describe("MatchcenterDetailOperational — canonical pitch/dressing-room options
     );
 
     const select = await screen.findByTestId("pitch-assignment-select");
-    expect(within(select).getByText("Hauptplatz (umbenannt)")).toBeInTheDocument();
+    expect(within(select).getByText(/^Hauptplatz \(umbenannt\)( — |$)/)).toBeInTheDocument();
   });
 
   it("an archived pitch resource absent from pitchOptions is excluded from new choices", async () => {
@@ -434,7 +458,7 @@ describe("MatchcenterDetailOperational — canonical pitch/dressing-room options
 
     const select = await screen.findByTestId("pitch-assignment-select");
     const options = within(select).getAllByRole("option").map((o) => o.textContent);
-    expect(options).not.toContain("Stadion");
+    expect(options.some((text) => text?.startsWith("Stadion"))).toBe(false);
   });
 
   it("an existing allocation referencing an archived/renamed-away pitch remains readable via a historical fallback option", async () => {
@@ -456,7 +480,7 @@ describe("MatchcenterDetailOperational — canonical pitch/dressing-room options
     // The historical code remains selected/selectable instead of being
     // silently cleared to "— Kein Spielfeld zugeordnet —".
     expect(select.value).toBe("STADION_OLD");
-    expect(within(select).getByText("STADION_OLD")).toBeInTheDocument();
+    expect(within(select).getByText(/^STADION_OLD( — |$)/)).toBeInTheDocument();
   });
 
   it("renders home/away dressing-room options from the canonical dressingRoomOptions list", async () => {
@@ -476,8 +500,8 @@ describe("MatchcenterDetailOperational — canonical pitch/dressing-room options
     const homeSelect = await screen.findByTestId("home-dressing-room-select");
     const awaySelect = await screen.findByTestId("away-dressing-room-select");
 
-    expect(within(homeSelect).getByText("Garderobe E1")).toBeInTheDocument();
-    expect(within(awaySelect).getByText("Garderobe E2")).toBeInTheDocument();
+    expect(within(homeSelect).getByText(/^Garderobe E1( — |$)/)).toBeInTheDocument();
+    expect(within(awaySelect).getByText(/^Garderobe E2( — |$)/)).toBeInTheDocument();
   });
 
   it("a historical away dressing-room allocation is not silently cleared when absent from dressingRoomOptions", async () => {
@@ -540,7 +564,7 @@ describe("MatchcenterDetailOperational — RESOURCE-AVAILABILITY-UX-01 availabil
     return availabilityCalls;
   }
 
-  it("annotates the pitch select's options with live Frei/Belegt status for a HOME match", async () => {
+  it("annotates the pitch select's options with live free status and the occupying event for a HOME match", async () => {
     installAvailabilityFetchMock();
 
     render(
@@ -559,7 +583,7 @@ describe("MatchcenterDetailOperational — RESOURCE-AVAILABILITY-UX-01 availabil
     await waitFor(() => {
       const optionTexts = within(select).getAllByRole("option").map((o) => o.textContent);
       expect(optionTexts.some((t) => t?.includes("Stadion") && t?.includes("Frei"))).toBe(true);
-      expect(optionTexts.some((t) => t?.includes("Kunstrasen 2") && t?.includes("Belegt") && t?.includes("Training E2"))).toBe(true);
+      expect(optionTexts.some((t) => t?.includes("Kunstrasen 2") && t?.includes("Training E2") && !t.includes("Frei"))).toBe(true);
     });
   });
 

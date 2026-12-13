@@ -152,6 +152,31 @@ describe("SpieleMatchRecordWorkspace", () => {
     );
   });
 
+  it("keeps separate home and opponent crests and falls back only on the failing side", () => {
+    const match = createMatch();
+    renderWorkspace(
+      <SpieleMatchRecordWorkspace
+        match={{ ...match, away: { ...match.away, externalLogoUrl: "/opponent.png" } }}
+        tenantLogoUrl="/home.png"
+        locale="de-CH"
+        timezone="Europe/Zurich"
+        canManageMappings={false}
+        canDelete={false}
+        pitchOptions={[]}
+        dressingRoomOptions={[]}
+        isProtectedSource
+        wochenplanerHref="/dashboard/planner"
+      />,
+    );
+    const hero = screen.getByTestId("matchcenter-detail-hero");
+    const opponent = hero.querySelector('img[src="/opponent.png"]');
+    expect(opponent).toBeInTheDocument();
+    fireEvent.error(opponent!);
+    expect(hero.querySelector('img[src="/home.png"]')).toBeInTheDocument();
+    expect(hero.querySelector('img[src="/opponent.png"]')).toBeNull();
+    expect(hero.querySelector("svg")).toBeInTheDocument();
+  });
+
   it("shows away context instead of home preparation section", () => {
     renderWorkspace(
       <SpieleMatchRecordWorkspace

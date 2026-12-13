@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-function renderMatchNav(tab = "uebersicht") {
+function renderMatchNav(tab = "uebersicht", clientOnlyTabs = false) {
   vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams(`tab=${tab}`) as ReturnType<
     typeof useSearchParams
   >);
@@ -33,6 +33,7 @@ function renderMatchNav(tab = "uebersicht") {
     matchSquadAvailable: true,
   });
 
+  config.clientOnlyTabs = clientOnlyTabs;
   return render(
     <SceContextDirtyGuardProvider>
       <SceContextTabProvider config={config}>
@@ -98,6 +99,18 @@ describe("SCE-UI-ROLLOUT-01B — SceContextTabs", () => {
     renderMatchNav("uebersicht");
     fireEvent.keyDown(screen.getByRole("tablist"), { key: "End" });
     expect(push).toHaveBeenCalledWith("/dashboard/matchcenter/m1?tab=kommunikation");
+  });
+
+  it("switches opted-in match panels through browser history with no route request", () => {
+    const history = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+    try {
+      renderMatchNav("uebersicht", true);
+      fireEvent.click(screen.getByTestId("ctx-nav-aufgebot"));
+      expect(history).toHaveBeenCalledWith(null, "", "/dashboard/matchcenter/m1?tab=aufgebot");
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      history.mockRestore();
+    }
   });
 
   it("uses roving tabindex on tabs", () => {

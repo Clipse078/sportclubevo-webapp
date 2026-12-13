@@ -21,6 +21,8 @@ export type ContextTabDefinition<TTabId extends ContextTabId = ContextTabId> = {
 export type ContextTabNavigationConfig<TTabId extends ContextTabId = ContextTabId> = {
   /** Domain identifier for diagnostics/tests (not used for rendering). */
   contextKind: string;
+  /** Only for same-page panels whose content does not depend on server tab parameters. */
+  clientOnlyTabs?: boolean;
   defaultTab: TTabId;
   tabs: ContextTabDefinition<TTabId>[];
   /** Optional legacy `?tab=` normalization before resolving visible tabs. */

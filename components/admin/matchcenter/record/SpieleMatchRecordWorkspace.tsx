@@ -351,12 +351,14 @@ export default function SpieleMatchRecordWorkspace({
   const isHome = match.homeAway?.trim().toUpperCase() === "HOME";
   const isAway = match.homeAway?.trim().toUpperCase() === "AWAY";
 
-  const activityNavConfig = buildActivityTabNavigationConfig({
-    kind: "MATCH",
-    matchSquadAvailable: Boolean(matchSquadSection),
-    participationAvailable:
-      match.status !== "CANCELLED" || Boolean(participantsSection),
-  });
+  const activityNavConfig = {
+    ...buildActivityTabNavigationConfig({
+      kind: "MATCH",
+      matchSquadAvailable: Boolean(matchSquadSection),
+      participationAvailable: match.status !== "CANCELLED" || Boolean(participantsSection),
+    }),
+    clientOnlyTabs: true,
+  };
 
   return (
     <>

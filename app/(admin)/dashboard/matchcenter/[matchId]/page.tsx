@@ -124,10 +124,30 @@ export default async function MatchcenterDetailPage({
   // already persisted on this match (even archived/renamed-away) is merged
   // back in via withRequiredCodes() so existing allocations remain readable
   // and are never silently cleared.
-  const [activePitchOptions, activeDressingRoomOptions, facilities] = await Promise.all([
+  const requiredPitchCodes = [match.operational.pitchCode];
+  const requiredRoomCodes = [
+    match.operational.homeDressingRoomCode,
+    match.operational.awayDressingRoomCode,
+  ];
+
+  const historicalCodes = [...requiredPitchCodes, ...requiredRoomCodes].filter(
+    (code): code is string => Boolean(code),
+  );
+  const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
+  const [activePitchOptions, activeDressingRoomOptions, facilities, historicalNamesByCode, tenantClubCrestUrl, integratedMatchSquadWorkspace] = await Promise.all([
     getActiveResourceOptionsForTenant(tenantId, "PITCH_HALL"),
     getActiveResourceOptionsForTenant(tenantId, "DRESSING_ROOM"),
     getFacilitiesForTenant(tenantId),
+    getFacilityResourcesByCodesForTenant(historicalCodes, tenantId),
+    getTenantClubCrestUrlCached(tenantId),
+    userId
+      ? resolveIntegratedMatchSquadWorkspace({
+          tenantId: tenantContext.id,
+          tenantKey: tenantContext.key,
+          userId,
+          matchEventId: match.id,
+        })
+      : { available: false as const },
   ]);
 
   function buildFacilityGroups(group: "PITCH_HALL" | "DRESSING_ROOM"): FacilityGroup[] {
@@ -154,19 +174,6 @@ export default async function MatchcenterDetailPage({
   const pitchHallFacilityGroups = buildFacilityGroups("PITCH_HALL");
   const dressingRoomFacilityGroups = buildFacilityGroups("DRESSING_ROOM");
 
-  const requiredPitchCodes = [match.operational.pitchCode];
-  const requiredRoomCodes = [
-    match.operational.homeDressingRoomCode,
-    match.operational.awayDressingRoomCode,
-  ];
-
-  const historicalCodes = [...requiredPitchCodes, ...requiredRoomCodes].filter(
-    (code): code is string => Boolean(code),
-  );
-  const historicalNamesByCode = await getFacilityResourcesByCodesForTenant(
-    historicalCodes,
-    tenantId,
-  );
 
   const pitchOptions = withRequiredCodes(
     activePitchOptions,
@@ -181,17 +188,6 @@ export default async function MatchcenterDetailPage({
 
   const locale = tenantContext.locale ?? "de-CH";
   const timeZone = tenantContext.timezone ?? "Europe/Zurich";
-  const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantId);
-  const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
-  const integratedMatchSquadWorkspace = userId
-    ? await resolveIntegratedMatchSquadWorkspace({
-        tenantId: tenantContext.id,
-        tenantKey: tenantContext.key,
-        userId,
-        matchEventId: match.id,
-      })
-    : { available: false as const };
-
   const showTeilnehmerDetailedPlayerRoster = shouldRenderMatchTeilnehmerDetailedPlayerRoster({
     eventKind: "MATCH",
     integratedMatchSquadWorkspaceAvailable: integratedMatchSquadWorkspace.available,

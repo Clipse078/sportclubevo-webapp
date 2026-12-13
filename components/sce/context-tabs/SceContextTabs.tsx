@@ -94,13 +94,15 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
   const overflowActive = overflowTabs.some((tab) => tab.key === activeTab);
 
   function handleTabClick(event: React.MouseEvent, tabKey: TTabId) {
-    if (localNavigation) {
+    const clientOnly = config.clientOnlyTabs && !config.tabRoutes;
+    if (clientOnly && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return;
+    if (localNavigation || clientOnly) {
       event.preventDefault();
     }
     if (tabKey === activeTab) {
       return;
     }
-    if (dirtyNav?.isDirty || localNavigation) {
+    if (dirtyNav?.isDirty || localNavigation || clientOnly) {
       event.preventDefault();
       navigateToTab(tabKey);
     }
@@ -229,6 +231,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
             <Link
               key={tab.key}
               href={href}
+              prefetch={config.clientOnlyTabs ? false : undefined}
               role="tab"
               id={tabDomId}
               tabIndex={isActive ? 0 : -1}
@@ -316,6 +319,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
                   <Link
                     key={tab.key}
                     href={href}
+                    prefetch={config.clientOnlyTabs ? false : undefined}
                     role="menuitem"
                     data-testid={`${testId}-${tab.key}`}
                     onClick={(event) => {

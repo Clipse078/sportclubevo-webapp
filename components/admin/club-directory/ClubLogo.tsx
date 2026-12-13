@@ -1,5 +1,7 @@
+"use client";
+
+import { useState } from "react";
 import { Shield } from "lucide-react";
-import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { cn } from "@/lib/cn";
 
 type ClubLogoProps = {
@@ -57,11 +59,14 @@ export function ClubLogo({
   const sizeClass = SIZE_CLASSES[size];
   const iconSizeClass = ICON_SIZE_CLASSES[size];
 
-  if (logoUrl) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (logoUrl && failedUrl !== logoUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- external, tenant-supplied crest URLs (Vercel Blob or provider CDN), not a static local asset.
       <img
+        key={logoUrl}
         src={logoUrl}
+        onError={() => setFailedUrl(logoUrl)}
         alt={decorative ? "" : `Logo ${name}`}
         aria-hidden={decorative ? true : undefined}
         className={cn(
@@ -74,18 +79,27 @@ export function ClubLogo({
     );
   }
 
+  const initials = name.trim().split(/\s+/).filter((word) => !/^(fc|sc|sv|ac|cf)$/i.test(word)).slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase();
   return (
     <div
       className={cn(
         sizeClass,
-        "flex shrink-0 items-center justify-center",
+        "relative flex shrink-0 items-center justify-center",
         !bare && "rounded-lg border border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]",
-        bare && "text-[var(--border-strong)]",
+        bare && "text-[var(--text-2)]",
         className,
       )}
       aria-hidden="true"
     >
-      <ProductDomainSceIcon name="roles-access" size={16} className={iconSizeClass} />
+      <Shield
+        strokeWidth={1.4}
+        className={bare ? "size-3/4 fill-[var(--surface)]" : iconSizeClass}
+      />
+      {bare && initials && (
+        <span className={cn("absolute font-bold leading-none", size === "lg" || size === "xl" ? "text-xs" : "text-[0.5625rem]")}>
+          {initials}
+        </span>
+      )}
     </div>
   );
 }

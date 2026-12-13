@@ -151,9 +151,14 @@ function useContextDetailTabState<TTabId extends ContextTabId>(
       if (!options?.skipDirtyConfirm && dirtyNav && !dirtyNav.confirmNavigationIfDirty()) {
         return;
       }
-      router.push(hrefForTab(tabKey));
+      const href = hrefForTab(tabKey);
+      if (config.clientOnlyTabs && !config.tabRoutes) {
+        window.history.pushState(null, "", href);
+        return;
+      }
+      router.push(href);
     },
-    [activeTab, dirtyNav, hrefForTab, router],
+    [activeTab, config.clientOnlyTabs, config.tabRoutes, dirtyNav, hrefForTab, router],
   );
 
   return {
