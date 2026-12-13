@@ -105,3 +105,8 @@ Local Chrome samples with 18 players and 6 coaches at 11 widths from 320 to 5120
 Use two equal name columns below crests, explicit date and score or kickoff, one competition and the live standings record. Group attendance with roster links. Keep publishing under Sichtbarkeit, editing under Team verwalten, and one task creation entry when collapsed. Use a permission-aware section picker below 1280 px.
 
 Local visual sample at 12 widths from 320 to 5120 px shows one or two lines per sample name. Fixture uses crest fallbacks, isolated settings and no live task panel. 224 tests passed. Scoped type checks passed before final location spacing. Lint had ten unused-code warnings. Check final Preview with real crests, tasks and roles before sign-off.
+
+### 2026-12-13 · Match planning verification
+- Isolated [Preview df6b321b5](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/GL4FMh5hgcG86KJvEhfeCvSEmevH) with synthetic data. Manager enabled a roster note, selected the player after refreshing the initial conflict, then deselected and withdrew sharing. Viewer payload omitted the note before and after selection. Browser checks at 390, 1440 and 3440 px. Local transfer/copy checks also covered 320 px.
+- First save previously compared the empty view's epoch version to the newly created draft. Use the returned timestamp only for the creating request. Existing drafts retain the supplied version check. Local regression suite passed (64 tests), scoped types and lint clean.
+- Next verify the first save on a fresh synthetic match and reject stale writes on a replacement Preview. Manual sign-off pending. Production unchanged.

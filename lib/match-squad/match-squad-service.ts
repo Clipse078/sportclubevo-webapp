@@ -402,7 +402,7 @@ async function getOrCreateDraftActivitySquad(
   tenantId: string,
   eventId: string,
   activityKind: ActivitySquadEventKind,
-): Promise<{ id: string; updatedAt: Date; teamSeasonId: string }> {
+): Promise<{ id: string; updatedAt: Date; teamSeasonId: string; justCreated?: boolean }> {
   const context = await resolveActivitySquadEventContext(tenantId, eventId, activityKind);
 
   const existing = await prisma.matchSquad.findUnique({
@@ -434,14 +434,15 @@ async function getOrCreateDraftActivitySquad(
     select: { id: true, updatedAt: true, teamSeasonId: true },
   });
 
-  return created;
+  return { ...created, justCreated: true };
 }
 
 export async function getOrCreateDraftMatchSquad(
   tenantId: string,
   eventId: string,
 ): Promise<{ id: string; updatedAt: Date; teamSeasonId: string }> {
-  return getOrCreateDraftActivitySquad(tenantId, eventId, "MATCH");
+  const { id, updatedAt, teamSeasonId } = await getOrCreateDraftActivitySquad(tenantId, eventId, "MATCH");
+  return { id, updatedAt, teamSeasonId };
 }
 
 async function buildActivitySquadViewModel(
@@ -656,7 +657,11 @@ async function setActivitySquadMembers(input: {
         throw new MatchSquadValidationError("Ungültige Version.");
       }
       const lock = await tx.matchSquad.updateMany({
-        where: { id: squad.id, updatedAt: expected },
+        // Only the request creating the draft can resolve the empty-view version.
+        where: {
+          id: squad.id,
+          updatedAt: squad.justCreated && expected.getTime() === 0 ? squad.updatedAt : expected,
+        },
         data: { updatedAt: new Date() },
       });
       if (lock.count !== 1) {

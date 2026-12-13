@@ -269,6 +269,18 @@ describe("match-squad-service", () => {
     });
   });
 
+  it("locks the first save against the draft it just created", async () => {
+    mocks.personFindFirst.mockResolvedValue({ id: "p1" });
+    const view = await buildMatchSquadViewModel(TENANT, EVENT);
+    await setMatchSquadMembers({
+      tenantId: TENANT, eventId: EVENT, actorUserId: "user-1",
+      desiredPersonIds: ["p1"], expectedVersion: view.version,
+    });
+    expect(mocks.matchSquadUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "squad-1", updatedAt: new Date("2026-10-10T12:00:00.000Z") },
+    }));
+  });
+
   it("setMatchSquadMembers returns conflict when expectedVersion is stale", async () => {
     mocks.personFindFirst.mockResolvedValue({ id: "p1" });
     mocks.matchSquadFindUnique.mockResolvedValue({
