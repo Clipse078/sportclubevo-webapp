@@ -67,3 +67,11 @@ All Teams filter choices responded. Junioren E1 returned one of 28 teams and res
 Moved training and roster links above photo and settings. Added active portraits and initials, assignment totals, German statuses, search and filters. Fixed false empty states when no assignment was active. Other seasons display one roster at a time. The second review prioritised adding people over row removal and increased touch areas. Existing confirmation and permissions remain in place.
 
 Local Chrome samples with 18 players and 6 coaches at 11 widths from 320 to 5120 px showed no page overflow. Provisional roster component score 9.5/10 for populated examples. Full page scores pending. 111 tests across 14 files passed, including archived coaches, injured players, filtering and the expanded Mehr menu. Scoped lint and changed application file diagnostics passed. Next verify the complete routes and roles in Preview. No shared writes or deployment.
+
+### 2026-12-13 · Team overview usability review
+
+[FC Allschwil Preview f84a66101](https://sportclubevo-webapp-stage-gb07bbrj5-mds-projects-462da62c.vercel.app/dashboard/teams/cmrkh1j0v000004juw4tsumks) showed one active player and zero coaches. Both add dialogs opened and cancelled with submit disabled before selection. No record changes. No second role or historical roster on this team. Despite zero page overflow at 320–4096 px, names wrapped vertically inside the match cards and active mobile tabs were offscreen. Overview rated 5.5/10.
+
+Use two equal name columns below crests, explicit date and score or kickoff, one competition and the live standings record. Group attendance with roster links. Keep publishing under Sichtbarkeit, editing under Team verwalten, and one task creation entry when collapsed. Use a permission-aware section picker below 1280 px.
+
+Local visual sample at 12 widths from 320 to 5120 px shows one or two lines per sample name. Fixture uses crest fallbacks, isolated settings and no live task panel. 224 tests passed. Scoped type checks passed before final location spacing. Lint had ten unused-code warnings. Check final Preview with real crests, tasks and roles before sign-off.

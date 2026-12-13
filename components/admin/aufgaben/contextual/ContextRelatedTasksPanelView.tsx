@@ -168,13 +168,15 @@ export default function ContextRelatedTasksPanelView({
             {...createDialogProps}
           />
         ) : (
-          <ContextualTaskInlineCreateCard
-            ref={inlineCreateRef}
-            expanded={inlineCreateExpanded}
-            onExpandedChange={setInlineCreateExpanded}
-            panelDomId="context-related-task-inline-create-panel"
-            {...createDialogProps}
-          />
+          <div hidden={contextType === "TEAM" && !inlineCreateExpanded}>
+            <ContextualTaskInlineCreateCard
+              ref={inlineCreateRef}
+              expanded={inlineCreateExpanded}
+              onExpandedChange={setInlineCreateExpanded}
+              panelDomId="context-related-task-inline-create-panel"
+              {...createDialogProps}
+            />
+          </div>
         )
       ) : null}
 

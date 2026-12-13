@@ -111,7 +111,7 @@ export default function TeamPhotoSection({
 
   return (
     <section
-      className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
+      className="min-w-0"
       data-testid="team-photo-section"
       aria-label="Teamfoto"
     >
@@ -144,7 +144,7 @@ export default function TeamPhotoSection({
           <div>
             <p className="text-sm font-semibold text-[var(--foreground)]">Teamfoto</p>
             <p className="text-xs text-[var(--muted)]">
-              Visuelle Identität des Teams — unabhängig von der Saison.
+              Für alle Saisons.
             </p>
           </div>
 
@@ -162,7 +162,7 @@ export default function TeamPhotoSection({
 
               <Button
                 variant="secondary"
-                size="sm"
+                className="min-h-11"
                 iconLeft={
                   uploading ? (
                     <Upload className="h-3.5 w-3.5 animate-pulse" />

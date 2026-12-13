@@ -9,7 +9,6 @@ import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import TeamSportingSnapshot from "./TeamSportingSnapshot";
 import TeamTrainingSummary from "./TeamTrainingSummary";
 import TeamCompositionSummary from "./TeamCompositionSummary";
-import TeamOverviewOperationalLinks from "./TeamOverviewOperationalLinks";
 import TeamOverviewSettingsSection from "./TeamOverviewSettingsSection";
 import TeamPhotoSection from "./TeamPhotoSection";
 
@@ -107,8 +106,8 @@ export default function TeamCockpitOverviewContent({
   relatedTasksPanel,
 }: Props) {
   return (
-    <div className="space-y-6" data-testid="team-cockpit-overview-content">
-      <div className="grid gap-6 lg:grid-cols-2">
+    <div className="space-y-4" data-testid="team-cockpit-overview-content">
+      <div className="grid gap-4 lg:grid-cols-2">
         <TeamTrainingSummary entries={trainingSchedule} />
         <TeamCompositionSummary
           teamId={team.id}
@@ -118,20 +117,6 @@ export default function TeamCockpitOverviewContent({
         />
       </div>
 
-      <TeamPhotoSection
-        teamId={team.id}
-        teamDisplayName={team.shortName ?? team.name}
-        initialPhotoUrl={team.photoUrl ?? null}
-        canManagePhoto={canManagePhoto}
-      />
-
-      <TeamOverviewSettingsSection
-        initialTeam={team}
-        canManage={canManage}
-        availableOrgUnits={availableOrgUnits}
-        availableCompetitions={availableCompetitions}
-      />
-
       <TeamSportingSnapshot
         teamId={team.id}
         nextMatch={nextMatch}
@@ -140,9 +125,32 @@ export default function TeamCockpitOverviewContent({
         formatConfig={formatConfig}
       />
 
-      <TeamOverviewOperationalLinks teamId={team.id} />
-
       {relatedTasksPanel}
+
+      {(canManage || canManagePhoto || team.photoUrl) && (
+        <details className="rounded-2xl border border-[var(--border)] bg-white">
+          <summary className="cursor-pointer px-5 py-4 text-sm font-semibold marker:text-[var(--sce-primary)]">
+            {canManage || canManagePhoto ? "Team verwalten" : "Teamfoto"}
+          </summary>
+          <div className="border-t border-[var(--border)] p-4 sm:p-5">
+            {(canManagePhoto || team.photoUrl) && (
+              <TeamPhotoSection
+                teamId={team.id}
+                teamDisplayName={team.shortName ?? team.name}
+                initialPhotoUrl={team.photoUrl ?? null}
+                canManagePhoto={canManagePhoto}
+              />
+            )}
+
+            <TeamOverviewSettingsSection
+              initialTeam={team}
+              canManage={canManage}
+              availableOrgUnits={availableOrgUnits}
+              availableCompetitions={availableCompetitions}
+            />
+          </div>
+        </details>
+      )}
     </div>
   );
 }

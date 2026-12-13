@@ -22,18 +22,18 @@ export default function TeamStandingsSummary({ teamId, standings }: Props) {
       aria-label="Rangliste — Details in Rangliste"
       data-testid="team-standings-summary"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h3 className="text-base font-semibold text-[var(--foreground)]">
           Rangliste
         </h3>
-        <span className="text-xs font-medium text-[var(--blue)] group-hover:underline">
+        <span className="text-xs font-medium text-[var(--sce-primary)] group-hover:underline">
           Tabelle
         </span>
       </div>
 
       {currentRow ? (
         <>
-          <p className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+          <p className="mt-2 text-4xl font-semibold tracking-tight text-[var(--foreground)]">
             {currentRow.position}.
             {teamCount > 0 ? (
               <span className="ml-2 text-sm font-medium text-[var(--text-2)]">
@@ -43,10 +43,15 @@ export default function TeamStandingsSummary({ teamId, standings }: Props) {
           </p>
 
           <div className="space-y-1 text-sm text-[var(--text-2)]">
-            {competitionLabel ? <p className="truncate">{competitionLabel}</p> : null}
+            {competitionLabel ? <p className="[overflow-wrap:anywhere]">{competitionLabel}</p> : null}
             <p className="font-medium text-[var(--foreground)]">
               {currentRow.points} Punkte
             </p>
+          </div>
+          <div className="mt-auto grid grid-cols-3 gap-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-2)]">
+            {[["Siege", currentRow.won], ["Remis", currentRow.drawn], ["Verloren", currentRow.lost]].map(([label, count]) => (
+              <div key={label} className="text-center">{label}<strong className="mt-1 block text-base tabular-nums text-[var(--foreground)]">{count ?? "–"}</strong></div>
+            ))}
           </div>
         </>
       ) : (

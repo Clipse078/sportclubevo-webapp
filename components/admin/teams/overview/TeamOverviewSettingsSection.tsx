@@ -143,11 +143,12 @@ export default function TeamOverviewSettingsSection({
 
   return (
     <div className="space-y-4" data-testid="team-overview-settings">
-      <div className="flex justify-end">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+        <span className="text-sm font-semibold">Teamdaten</span>
         {isEditingSettings ? (
           <Button
             variant="secondary"
-            size="sm"
+            className="min-h-11"
             iconLeft={<X className="h-3.5 w-3.5" />}
             onClick={() => setIsEditingSettings(false)}
           >
@@ -156,7 +157,7 @@ export default function TeamOverviewSettingsSection({
         ) : (
           <Button
             variant="secondary"
-            size="sm"
+            className="min-h-11"
             iconLeft={<Pencil className="h-3.5 w-3.5" />}
             onClick={() => setIsEditingSettings(true)}
             data-testid="team-settings-edit-button"

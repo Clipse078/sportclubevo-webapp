@@ -23,11 +23,11 @@ export default function TeamNextMatchSummary({
       aria-label="Nächstes Spiel — Details in Nächste Spiele"
       data-testid="team-next-match-summary"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h3 className="text-base font-semibold text-[var(--foreground)]">
           Nächstes Spiel
         </h3>
-        <span className="text-xs font-medium text-[var(--blue)] group-hover:underline">
+        <span className="text-xs font-medium text-[var(--sce-primary)] group-hover:underline">
           Alle Spiele
         </span>
       </div>
@@ -36,6 +36,7 @@ export default function TeamNextMatchSummary({
         <SceMatchCard
           model={match.scePresentation}
           density="COMPACT"
+          surface="team-summary"
           fmtCfg={formatConfig}
           linkToDetail={false}
           testId="team-next-match-sce-card"

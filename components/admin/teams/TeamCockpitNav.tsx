@@ -1,13 +1,32 @@
 "use client";
 
 import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
-import { SceContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
+import { SceContextTabProvider, useContextDetailTab } from "@/lib/context-tabs/use-context-detail-tab";
 import {
   buildTeamBasePath,
   buildTeamCockpitTabNavigationConfig,
   isTabActive,
   type TeamCockpitTabId,
 } from "@/lib/teams/team-cockpit-tab-config";
+
+function TeamSectionPicker() {
+  const { activeTab, visibleTabs, navigateToTab } = useContextDetailTab<TeamCockpitTabId>();
+  return (
+    <label className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-3 xl:hidden">
+      <span className="text-sm font-medium text-[var(--text-2)]">Teambereich</span>
+      <select
+        value={activeTab}
+        onChange={(event) => {
+          const tab = visibleTabs.find((item) => item.key === event.target.value);
+          if (tab) navigateToTab(tab.key);
+        }}
+        className="min-h-12 min-w-0 flex-1 bg-transparent text-base font-semibold text-[var(--sce-primary)]"
+      >
+        {visibleTabs.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label>
+  );
+}
 
 type Props = {
   teamId: string;
@@ -27,12 +46,15 @@ export default function TeamCockpitNav({ teamId, canManage, canDelete }: Props) 
 
   return (
     <SceContextTabProvider config={config}>
-      <SceContextTabs<TeamCockpitTabId>
-        config={config}
-        ariaLabel="Team Cockpit"
-        testId="team-cockpit-nav"
-        idPrefix="team-cockpit-tab"
-      />
+      <TeamSectionPicker />
+      <div className="hidden xl:block">
+        <SceContextTabs<TeamCockpitTabId>
+          config={config}
+          ariaLabel="Team Cockpit"
+          testId="team-cockpit-nav"
+          idPrefix="team-cockpit-tab"
+        />
+      </div>
     </SceContextTabProvider>
   );
 }

@@ -1,3 +1,4 @@
+import TeamOverviewOperationalLinks from "./TeamOverviewOperationalLinks";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { UserRound, ChevronRight } from "lucide-react";
@@ -24,7 +25,7 @@ function CountItem({ label, value, href, icon, children }: CountItemProps) {
   return (
     <Link
       href={href}
-      className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-4 py-3 transition-colors hover:bg-[var(--surface-2)]"
+      className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-3 py-3 transition-colors hover:bg-[var(--surface-2)]"
       aria-label={`${label}: ${value} — Details öffnen`}
     >
       <div className="text-[var(--sce-primary)]">{icon}</div>
@@ -37,7 +38,7 @@ function CountItem({ label, value, href, icon, children }: CountItemProps) {
           {value}
         </p>
       </div>
-      <div className="ml-auto flex -space-x-1.5 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-white" aria-hidden="true">{children}</div>
+      <div className="ml-auto flex -space-x-2 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-white" aria-hidden="true">{children}</div>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--muted)]" />
     </Link>
   );
@@ -52,9 +53,9 @@ export default function TeamCompositionSummary({
   const basePath = `/dashboard/teams/${teamId}`;
 
   return (
-    <SectionCard title="Team" description={seasonLabel ? "Aktive Personen · " + seasonLabel : "Zusammensetzung der aktuellen Saison."}>
+    <SectionCard title="Team" description={seasonLabel ? "Aktive Personen · " + seasonLabel.replace(/^Season /, "Saison ") : "Zusammensetzung der aktuellen Saison."}>
       <div
-        className="grid gap-2"
+        className="grid gap-2 sm:grid-cols-2"
         data-testid="team-composition-summary"
       >
         <CountItem
@@ -70,6 +71,7 @@ export default function TeamCompositionSummary({
           icon={<UserRound className="h-4 w-4" />}
         >{coaches}</CountItem>
       </div>
+      <TeamOverviewOperationalLinks teamId={teamId} />
     </SectionCard>
   );
 }

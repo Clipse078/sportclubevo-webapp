@@ -29,6 +29,16 @@ beforeEach(() => {
 });
 
 describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
+  it("shows the selected mobile section and respects management permissions", () => {
+    mockedUsePathname.mockReturnValue(BASE_PATH + "/kader");
+    render(<TeamCockpitNav teamId={TEAM_ID} canManage={false} canDelete={false} />);
+    const picker = screen.getByRole("combobox", { name: "Teambereich" });
+    expect(picker).toHaveValue("kader");
+    expect(screen.queryByRole("option", { name: "Administration" })).toBeNull();
+    fireEvent.change(picker, { target: { value: "trainerteam" } });
+    expect(push).toHaveBeenCalledWith(BASE_PATH + "/trainerteam");
+  });
+
   it("marks Übersicht active only on the exact team root path", () => {
     mockedUsePathname.mockReturnValue(BASE_PATH);
     render(<TeamCockpitNav teamId={TEAM_ID} canManage canDelete />);

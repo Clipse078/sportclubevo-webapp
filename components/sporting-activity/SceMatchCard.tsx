@@ -52,7 +52,7 @@ import { SceMatchStackedFixtureIdentity } from "./SceMatchStackedFixtureIdentity
 import { SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW } from "@/lib/sporting-activity-presentation/canonical/programme-dashboard-preview-contract";
 import { SceTeamName } from "@/components/design-system/typography";
 import { sceTeamNameClassName } from "@/lib/design-system/sce-team-name-typography";
-export type SceMatchCardSurface = "standalone" | "detail-embed" | "list-row";
+export type SceMatchCardSurface = "team-summary" | "standalone" | "detail-embed" | "list-row";
 
 export type SceMatchListRowPresentation =
   | "default"
@@ -749,6 +749,44 @@ export function SceMatchCard({
     richPadding,
     className,
   );
+
+  if (surface === "team-summary") {
+    const start = new Date(model.schedule.startAt);
+    const location = model.location && formatSceActivityLocationHierarchy(model.location, { includeHostClub: false });
+    const lifecycle = model.matchLifecycle ?? model.status;
+    return (
+      <div data-testid={testId} data-sce-match-card className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--text-2)]">
+          <span className="inline-flex items-center gap-2">
+            <Calendar size={15} aria-hidden />{formatFixtureDateLine(start, fmtCfg)}
+          </span>
+          {showStatus && lifecycle?.label && <SceMatchCardStatus status={lifecycle} testId="sce-match-status" />}
+        </div>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-x-1 gap-y-2 py-1">
+          <ClubCrest identity={model.fixture.home} density="management" decorative />
+          <SceMatchScorePresentation model={model} density={density}
+            kickoffLabel={model.schedule.allDay ? undefined : formatFixtureTime(start, fmtCfg)} />
+          <ClubCrest identity={model.fixture.away} density="management" decorative />
+          <div className="col-span-3 grid w-full grid-cols-2 gap-3 text-center text-sm font-semibold leading-snug">
+            {[model.fixture.home, model.fixture.away].map((side, index) => (
+              <span key={index} className="min-w-0 text-balance [overflow-wrap:anywhere]">{side.displayName}</span>
+            ))}
+          </div>
+        </div>
+        <div className="mt-auto space-y-1.5 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-2)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {showCompetition && model.competition?.label && <span className="min-w-0 [overflow-wrap:anywhere]">{model.competition.label}</span>}
+            <SceMatchContextBadges badges={model.contextBadges ?? []} />
+          </div>
+          {showLocation && location && (
+            <p data-testid="sce-match-location" className="flex gap-1.5 [overflow-wrap:anywhere]">
+              <MapPin size={14} className="shrink-0" aria-hidden />{location}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   let content: ReactNode;
 

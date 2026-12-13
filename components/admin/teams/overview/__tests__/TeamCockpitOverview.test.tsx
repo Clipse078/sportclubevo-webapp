@@ -283,6 +283,9 @@ describe("TEAM-COCKPIT-PREMIUM-01E — sporting snapshot", () => {
       "href",
       `/dashboard/teams/${TEAM_ID}/rangliste`,
     );
+    expect(screen.getByText("Siege")).toBeInTheDocument();
+    expect(screen.getByText("Remis")).toBeInTheDocument();
+    expect(screen.getByText("Verloren")).toBeInTheDocument();
     expect(screen.getByText(/3\./)).toBeInTheDocument();
     expect(screen.getByText(/von 12 Teams/)).toBeInTheDocument();
     expect(screen.getByText("18 Punkte")).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, ExternalLink } from "lucide-react";
+import { Clock, ExternalLink, MapPin } from "lucide-react";
 import type { TeamTrainingScheduleEntry } from "@/lib/teams/team-training-schedule";
 import { SectionCard } from "@/components/ui/page";
 
@@ -20,9 +20,9 @@ export default function TeamTrainingSummary({
         trainingCenterHref ? (
           <Link
             href={trainingCenterHref}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--blue)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--sce-primary)] hover:underline"
           >
-            TrainingCenter
+            Trainingsplan
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
         ) : null
@@ -46,10 +46,13 @@ export default function TeamTrainingSummary({
                 </p>
                 <p className="mt-0.5 text-sm text-[var(--text-2)]">
                   {entry.startsAt}–{entry.endsAt}
-                  {entry.locationLabel ? (
-                    <span className="text-[var(--foreground)]"> · {entry.locationLabel}</span>
-                  ) : null}
                 </p>
+                {entry.locationLabel && (
+                  <p className="mt-2 flex items-start gap-1.5 text-sm text-[var(--text-2)]">
+                    <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <span className="[overflow-wrap:anywhere]">{entry.locationLabel}</span>
+                  </p>
+                )}
               </div>
             </div>
           ))}

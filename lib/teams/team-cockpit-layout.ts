@@ -88,9 +88,9 @@ export function buildTeamCockpitMetaLine(team: TeamCockpitTeam): string {
   const competitionLabel = formatTeamCompetitionDisplayLabel(team.competition);
 
   return [
-    team.shortName && team.shortName !== displayTitle ? team.shortName : null,
-    categoryLabel,
-    activeSeason?.season.name ??
+    team.shortName && !displayTitle.includes(team.shortName) ? team.shortName : null,
+    displayTitle.includes(categoryLabel) ? null : categoryLabel,
+    activeSeason?.season.name.replace(/^Season /, "Saison ") ??
       (team.teamSeasons.length > 0
         ? "Keine Saison im aktuellen Geschäftsjahr"
         : "Keine Saison"),

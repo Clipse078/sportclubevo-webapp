@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import TeamCockpitNav from "@/components/admin/teams/TeamCockpitNav";
 import TeamCockpitVisibilityBar from "@/components/admin/teams/TeamCockpitVisibilityBar";
 import {
@@ -34,7 +32,6 @@ export default async function TeamCockpitLayout({
   return (
     <PageShell fullWidth>
       <DetailPagePattern
-        eyebrow="Teams"
         title={displayTitle}
         description={buildTeamCockpitMetaLine(team)}
         headerBadge={
@@ -47,28 +44,19 @@ export default async function TeamCockpitLayout({
           { label: displayTitle },
         ]}
         headerActions={
-          <Link
-            href="/dashboard/teams"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Zurück zu Teams
-          </Link>
+          <TeamCockpitVisibilityBar
+            teamId={team.id}
+            websiteVisible={team.websiteVisible}
+            infoboardVisible={team.infoboardVisible}
+            canManage={canManage}
+          />
         }
         summary={
-          <div className="space-y-4">
-            <TeamCockpitVisibilityBar
-              teamId={team.id}
-              websiteVisible={team.websiteVisible}
-              infoboardVisible={team.infoboardVisible}
-              canManage={canManage}
-            />
-            <TeamCockpitNav
-              teamId={team.id}
-              canManage={canManage}
-              canDelete={canDelete}
-            />
-          </div>
+          <TeamCockpitNav
+            teamId={team.id}
+            canManage={canManage}
+            canDelete={canDelete}
+          />
         }
       >
         {children}

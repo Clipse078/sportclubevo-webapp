@@ -30,9 +30,9 @@ function VisibilityToggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-      <span className="text-[var(--muted)]">{icon}</span>
-      <span className="text-sm font-medium text-[var(--foreground)]">{label}</span>
+    <div className="flex items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-2 sm:px-3">
+      <span className="hidden text-[var(--muted)] sm:inline">{icon}</span>
+      <span className="text-xs font-medium text-[var(--foreground)] sm:text-sm">{label}</span>
       <button
         type="button"
         role="switch"

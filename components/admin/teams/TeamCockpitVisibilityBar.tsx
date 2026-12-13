@@ -20,16 +20,19 @@ export default function TeamCockpitVisibilityBar({
   canManage,
 }: Props) {
   return (
-    <div
-      className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 lg:flex-row lg:items-center lg:justify-between"
+    <details
+      className="max-w-full rounded-xl border border-[var(--border)] bg-white"
       data-testid="team-cockpit-header-bar"
     >
-      <TeamVisibilityControls
-        teamId={teamId}
-        websiteVisible={websiteVisible}
-        infoboardVisible={infoboardVisible}
-        canManage={canManage}
-      />
-    </div>
+      <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold marker:text-[var(--sce-primary)]">Sichtbarkeit</summary>
+      <div className="px-2 pb-2">
+        <TeamVisibilityControls
+          teamId={teamId}
+          websiteVisible={websiteVisible}
+          infoboardVisible={infoboardVisible}
+          canManage={canManage}
+        />
+      </div>
+    </details>
   );
 }

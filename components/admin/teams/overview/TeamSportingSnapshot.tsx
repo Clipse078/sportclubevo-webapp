@@ -27,9 +27,9 @@ export default function TeamSportingSnapshot({
     <section
       aria-label="Sportlicher Überblick"
       data-testid="team-sporting-snapshot"
-      className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm"
+      className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm"
     >
-      <div className="grid divide-y divide-[var(--border)] md:grid-cols-3 md:divide-x md:divide-y-0">
+      <div className="grid divide-y divide-[var(--border)] lg:grid-cols-[1fr_1fr_0.72fr] lg:divide-x lg:divide-y-0">
         <TeamNextMatchSummary
           teamId={teamId}
           match={nextMatch}
