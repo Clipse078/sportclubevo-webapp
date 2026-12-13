@@ -6,6 +6,14 @@ A club finance administrator can bill one person, a sponsor organisation or a gr
 
 The Finance overview links to `/dashboard/finance/invoices`. The old `/vereinsleitung/finanzen/rechnungen` demo redirects there. The current interface and PDF are German. A finance administrator enters the club's legal bank details, checks a batch, issues one immutable original per debtor, reviews the PDFs and separately confirms mailing. No cron job sends reminders.
 
+## Product catalogue · 13 December 2026
+
+Under Neue Rechnung → Positionen → Produktkatalog, finance admins can manage up to 200 fixed-price products for their own club. Search by name or filter by category. Enter the gross unit price in CHF. The invoice-level VAT setting applies to all lines. A separate built-in Mitgliederbeitrag entry opens the club's membership tariff rules. It never has a fixed catalogue price.
+
+- Add a product to an individual invoice or a batch. The first fixed product fills an empty title. Adding fills an untouched blank line or appends one unit. Name, quantity and price can be edited for this invoice run. The five-line limit remains. Tariff mode allows up to three additions alongside a contribution and possible discount.
+- Prices are copied at insertion. Changes and confirmed removals apply only to future insertions. They cannot reprice a draft line, queued run, original PDF or reminder. Concurrent catalogue saves compare the previous list within the current tenant. A stale edit must reload. No sample prices are seeded.
+- Apply 20261213030000_club_invoice_products after the earlier club billing migrations. Existing clubs start with an empty fixed-price list. The product list is independent of tariffs and receiving-account fields.
+
 ## Membership fees at 800 members
 
 Use a consistent run name for the fee period. In Sammellauf, start with active members. Filter by membership type and current team (where permitted), then add all matches or remove selected matches. Repeat for another group. Actions cover all matching pages, even when the list shows only 25. Search and filters leave other selections intact. The last group change can be undone before another selection/edit. Clearing the whole selection is separate.
@@ -92,7 +100,7 @@ Apply the separate migration `prisma/migrations/20261213003000_club_tariffs/migr
 
 ## Release checks
 
-1. Review and apply the club_receivables, club_tariffs and club_invoice_runs migrations in order in an approved environment before exposing the page. Regenerate Prisma. The local run used disposable PostgreSQL only.
+1. Review and apply the club_receivables, club_tariffs, club_invoice_runs and club_invoice_products migrations in order in an approved environment before exposing the page. Regenerate Prisma. The local run used disposable PostgreSQL only.
 2. Check two signed-in clubs, a restricted role, a second browser tab after club switching, an inaccessible PDF ID and actual account and address data. Validate bookkeeping, data retention, backup/restore and access policy before processing live records.
 3. The shared numeric formatting change affects future platform PDFs too and changes the QR compliance fingerprint. Revalidate both account types and both invoice products through the [SIX QR-bill validation resources](https://www.six-group.com/de/products-services/banking-services/payment-standardization/standards/qr-bill.html). Verify a printed copy and independent bank scanner. Internal payload decoding alone cannot validate every print or bank rule.
 4. Test only approved inboxes for sender authentication, crest, PDF readability and provider events. Check failed sends and duplicate prevention. No live verification or publication has been performed.

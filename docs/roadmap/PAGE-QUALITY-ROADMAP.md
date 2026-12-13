@@ -2,6 +2,10 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Club product catalogue · 13 December 2026
+
+[Invoice products](../finance/CLUB-INVOICING.md) are available inside Positionen alongside per-member tariffs. Nine local invoice tests passed, including isolated Postgres checks for tenant boundaries, stale writes and changes to the product list. Browser fixtures at 320, 390 and 1024 px covered catalogue editing, removal and independent line pricing. A mocked submission included a camp supplement alongside one tariff for each of 800 synthetic members. Scoped types, lint and design governance passed. No shared migration, deployment or mail. Next verify the migrated catalogue across two authenticated clubs and a reopened invoice creator in Preview.
+
 ## Membership tariffs and background invoice runs · 13 December 2026
 
 The [club billing workflow](../finance/CLUB-INVOICING.md) now supports multi-team tariffs under one membership fee. A desktop/mobile fixture with mocked submission grouped 300 Kinderfussball, 300 Junioren and 200 Senioren into CHF 150,000 at illustrative prices. Actual club pricing remains unset.

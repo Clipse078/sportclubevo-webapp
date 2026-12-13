@@ -411,3 +411,66 @@
   background: #fce7d6;
   color: #86390f;
 }
+
+.catalogue,
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.catalogue {
+  padding: 16px;
+  background: linear-gradient(115deg, #f6f0e7, #fcfaf7);
+  border-radius: 14px;
+}
+.product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--edge);
+  padding: 12px 0;
+}
+.product:first-child {
+  padding-top: 0;
+}
+.product strong {
+  font-variant-numeric: tabular-nums;
+}
+.product .actions strong {
+  margin-right: 6px;
+}
+@media (max-width: 560px) {
+  .product .actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .product .actions strong {
+    margin-right: auto;
+  }
+  .catalogue {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .catalogue .addLabel {
+    display: none;
+  }
+  .catalogue button[aria-label] {
+    min-width: 42px;
+  }
+  .catalogue > .bar {
+    gap: 6px;
+  }
+  .catalogue > .bar button {
+    padding-inline: 9px;
+  }
+  .catalogue .product .actions {
+    flex-wrap: nowrap;
+  }
+  .catalogue .product .actions strong {
+    min-width: 0;
+  }
+}

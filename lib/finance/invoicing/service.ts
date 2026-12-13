@@ -1,3 +1,4 @@
+import { productList } from "./pricing";
 import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
@@ -36,6 +37,27 @@ export function authorize(ctx: FinanceAuthContext) {
   requireFinanceView(ctx);
   requireFinanceAdmin(ctx);
 }
+export async function saveProducts(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+  raw: unknown,
+  previous: unknown,
+) {
+  authorize(ctx);
+  const products = productList.parse(raw);
+  const result = await db.clubInvoiceProfile.updateMany({
+    where: {
+      tenantId: ctx.tenantId,
+      products: { equals: productList.parse(previous) },
+    },
+    data: { products, updatedBy: ctx.userId },
+  });
+  if (!result.count)
+    throw new InvoiceError(
+      "Katalog geändert oder Bankdaten fehlen. Seite neu laden und nochmals prüfen.",
+    );
+}
+
 export async function saveIssuer(
   db: PrismaClient,
   ctx: FinanceAuthContext,

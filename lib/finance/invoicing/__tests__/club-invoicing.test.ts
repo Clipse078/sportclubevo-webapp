@@ -1,3 +1,5 @@
+import { productList, addProduct } from "../pricing";
+import { saveProducts } from "../service";
 import { queueRun, controlRun, listRuns, processNext } from "../runs";
 import { fallback } from "../theme";
 import { changeGroup, matchesGroup } from "../groups";
@@ -132,6 +134,12 @@ it(
         "utf8",
       ),
     );
+    await pg.exec(
+      readFileSync(
+        "prisma/migrations/20261213030000_club_invoice_products/migration.sql",
+        "utf8",
+      ),
+    );
     const port = 40000 + Math.floor(Math.random() * 10000);
     const server = new PGLiteSocketServer({ db: pg, port, host: "127.0.0.1" });
     await server.start();
@@ -225,6 +233,32 @@ it(
       await expect(saveIssuer(db, ctx, issuer, null)).rejects.toThrow();
       await expect(saveIssuer(db, other, issuer, design)).rejects.toThrow();
       await saveIssuer(db, ctx, issuer, design);
+      const products = productList.parse([
+        { category: "Ausrüstung", name: "Trikot", amountMinor: 6500 },
+      ]);
+      await expect(
+        saveProducts(db, { ...ctx, permissionKeys: new Set() }, products, []),
+      ).rejects.toThrow();
+      await saveIssuer(db, other, issuer, null);
+      await saveProducts(db, ctx, products, []);
+      expect(
+        (
+          await db.clubInvoiceProfile.findUniqueOrThrow({
+            where: { tenantId: "other" },
+          })
+        ).products,
+      ).toEqual([]);
+      await expect(saveProducts(db, ctx, [], [])).rejects.toThrow(/Katalog/);
+      const revised = [{ ...products[0], amountMinor: 7000 }];
+      await saveProducts(db, ctx, revised, products);
+      expect(
+        (
+          await db.clubInvoiceProfile.findUniqueOrThrow({
+            where: { tenantId: "club" },
+          })
+        ).products,
+      ).toEqual(revised);
+      await saveProducts(db, ctx, [], revised);
       await expect(saveIssuer(db, ctx, design, design)).rejects.toThrow();
 
       const run = {
@@ -568,4 +602,28 @@ it("charges one membership fee per person across multiple squads and blocks conf
     });
   expect(price("1b", "2").error).toContain("Mehrere");
   expect(price("x").error).toContain("Kein");
+});
+
+it("copies catalogue prices into draft positions and respects the PDF limits", () => {
+  const p = productList.parse([
+    { category: "Trainingslager", name: "Sommerlager", amountMinor: 35000 },
+  ])[0];
+  const line = addProduct(
+    [{ name: "", amountMinor: 0, quantity: 1 }],
+    p,
+    false,
+  )!;
+  p.amountMinor = 48000;
+  expect(line).toEqual([
+    { name: "Sommerlager", amountMinor: 35000, quantity: 1 },
+  ]);
+  expect(addProduct(Array(3).fill(line[0]), p, true)).toBeNull();
+  expect(addProduct(Array(5).fill(line[0]), p, false)).toBeNull();
+  expect(
+    productList.safeParse([p, { ...p, name: "sommerlager " }]).success,
+  ).toBe(false);
+  expect(
+    productList.safeParse([{ ...p, name: "Mitgliederbeitrag" }]).success,
+  ).toBe(false);
+  expect(productList.safeParse([{ ...p, amountMinor: 0 }]).success).toBe(false);
 });

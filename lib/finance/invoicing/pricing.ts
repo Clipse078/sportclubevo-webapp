@@ -153,3 +153,42 @@ export function quote(
   if (!cents.safeParse(amountMinor).success) return invalid("Betrag prüfen");
   return { lines, amountMinor, error: "" };
 }
+
+export const productCategories = [
+  "Sponsoring",
+  "Trainingslager",
+  "Ausrüstung",
+  "Vereinsleistungen",
+  "Weitere",
+] as const;
+export const productList = z
+  .array(
+    z.object({ name, amountMinor: cents, category: z.enum(productCategories) }),
+  )
+  .max(200)
+  .refine((rows) => {
+    const names = rows.map((p) => p.name.toLowerCase().replace(/\s+/g, " "));
+    return (
+      !names.includes("mitgliederbeitrag") &&
+      new Set(names).size === rows.length
+    );
+  });
+export type Product = z.infer<typeof productList>[number];
+
+export function addProduct(
+  items: Extra[],
+  product: Product,
+  automatic: boolean,
+): Extra[] | null {
+  const row = {
+    name: product.name,
+    amountMinor: product.amountMinor,
+    quantity: 1,
+  };
+  const blank = items.findIndex(
+    (p) => !p.name.trim() && p.amountMinor === 0 && p.quantity === 1,
+  );
+  if (blank !== -1) return items.map((p, i) => (i === blank ? row : p));
+  if (items.length >= (automatic ? 3 : 5)) return null;
+  return [...items, row];
+}

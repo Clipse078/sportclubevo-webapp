@@ -1,4 +1,6 @@
 "use client";
+import { ProductCatalogue } from "./ProductCatalogue";
+import type { Product } from "@/lib/finance/invoicing/pricing";
 import { RunStatus } from "./RunStatus";
 import type { RunSummary } from "@/lib/finance/invoicing/runs";
 import { GroupPicker, Paged } from "./GroupPicker";
@@ -55,6 +57,7 @@ type Props = {
   tenantId: string;
   name: string;
   tariffs?: Tariff[];
+  products?: Product[];
   appearance?: Appearance;
   initial: Issuer | null;
   people: Contact[];
@@ -122,6 +125,7 @@ export function InvoiceWorkspace({
   appearance = fallback,
   runs = [],
   tariffs = [],
+  products: initialProducts = [],
   people,
   rows,
   day,
@@ -169,6 +173,13 @@ export function InvoiceWorkspace({
   );
   const chosen = visible.filter((r) => picked.includes(r.id));
   const [saved, setSaved] = useState(tariffs);
+  const [products, setProducts] = useState(initialProducts);
+  const [lineVersion, resetLines] = useState(0);
+  const [customTitle, setCustomTitle] = useState(false);
+  function membership() {
+    setAutomatic(true);
+    if (!customTitle) setTerms({ ...terms, title: "Mitgliederbeitrag" });
+  }
   const [rules, setRules] = useState(tariffs);
   const [automatic, setAutomatic] = useState(false);
   const [positions, setPositions] = useState<Extra[]>([
@@ -371,6 +382,7 @@ export function InvoiceWorkspace({
         setSupplements([]);
         setTerms({ ...terms, batch: "", title: "", service: "", rate: "none" });
         setAutomatic(false);
+        setCustomTitle(false);
         setBatchMode(false);
         setCategory("member");
         setEdit("");
@@ -534,9 +546,10 @@ export function InvoiceWorkspace({
                   <input
                     placeholder="Mitgliederbeitrag"
                     value={terms.title}
-                    onChange={(e) =>
-                      setTerms({ ...terms, title: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setCustomTitle(Boolean(e.target.value.trim()));
+                      setTerms({ ...terms, title: e.target.value });
+                    }}
                   />
                 </label>
                 <label>
@@ -588,22 +601,34 @@ export function InvoiceWorkspace({
                 <div className={styles.actions}>
                   <button
                     aria-pressed={!automatic}
-                    onClick={() => setAutomatic(false)}
+                    onClick={() => {
+                      if (automatic && !customTitle)
+                        setTerms({ ...terms, title: positions[0]?.name ?? "" });
+                      setAutomatic(false);
+                    }}
                   >
                     Eigene Positionen
                   </button>
-                  <button
-                    aria-pressed={automatic}
-                    onClick={() => {
-                      setAutomatic(true);
-                      if (!terms.title.trim())
-                        setTerms({ ...terms, title: "Mitgliederbeitrag" });
-                    }}
-                  >
+                  <button aria-pressed={automatic} onClick={membership}>
                     Mitgliedertarife
                   </button>
                 </div>
               </div>
+              <ProductCatalogue
+                tenantId={tenantId}
+                products={products}
+                change={setProducts}
+                items={extras}
+                automatic={automatic}
+                tariffs={saved.length}
+                membership={membership}
+                insert={(next, title) => {
+                  setExtras(next);
+                  resetLines((v) => v + 1);
+                  if (!automatic && !terms.title.trim())
+                    setTerms({ ...terms, title });
+                }}
+              />
               {automatic && (
                 <Tariffs
                   rules={rules}
@@ -614,7 +639,7 @@ export function InvoiceWorkspace({
                 />
               )}
               <Extras
-                key={String(automatic)}
+                key={String(automatic) + lineVersion}
                 items={extras}
                 automatic={automatic}
                 change={setExtras}

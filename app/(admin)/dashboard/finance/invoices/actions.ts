@@ -4,6 +4,7 @@ import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effec
 
 import {
   catalog,
+  type Product,
   type Tariff,
   type Reviewed,
 } from "@/lib/finance/invoicing/pricing";
@@ -18,6 +19,7 @@ import {
   InvoiceError,
   issue,
   operate,
+  saveProducts,
   saveIssuer,
 } from "@/lib/finance/invoicing/service";
 import {
@@ -28,6 +30,7 @@ import {
 } from "@/lib/finance/invoicing/model";
 
 type Command =
+  | { kind: "products"; products: Product[]; previous: Product[] }
   | { kind: "profile"; issuer: Issuer; previous: Issuer | null }
   | { kind: "tariffs"; rules: Tariff[]; previous: Tariff[] }
   | {
@@ -59,6 +62,10 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
           "Vereinsdaten fehlen oder Tarife wurden geändert. Bitte neu laden.",
         );
       return { count: updated.count };
+    }
+    if (command.kind === "products") {
+      await saveProducts(prisma, ctx, command.products, command.previous);
+      return { count: 1 };
     }
     if (command.kind === "profile") {
       await saveIssuer(prisma, ctx, command.issuer, command.previous);
