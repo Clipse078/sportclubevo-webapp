@@ -36,3 +36,5 @@ The selector works at month precision. If a season starts mid-month, the month c
 ## Local evidence
 
 340 tests across 40 files passed. TypeScript diagnostics covered 25 edited source files before the last test additions. Local Chrome component checks used 320, 390 and 1180 px. The season fixture verified 30 June and 1 July 2031 plus an August override. Local fixtures do not establish authenticated Preview results or live tenant settings.
+
+13 December 2026 · The register server action passed a disposable Postgres test with simulated session and permission providers. It rejected self-approval, changed tenant context, revoked access and repeat approvals or payment records. The reviewer could reload a paid bill with the correct audit identities. The test file passed targeted TypeScript diagnostics. Two authenticated Preview sessions remain pending.
