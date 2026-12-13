@@ -628,3 +628,11 @@
 .guide p,.guide .actions{margin-top:10px}
 .guide a{display:inline-block;color:var(--brand);text-decoration:underline;margin-top:8px}
 @media(max-width:760px){.steps{grid-template-columns:1fr;gap:14px}.guide{padding:12px}.guide .actions button{width:100%}}
+.pilot{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:clamp(16px,3vw,26px);background:linear-gradient(110deg,#f9efe1,var(--surface));border:1px solid var(--edge);border-radius:18px;margin:16px 0}
+.pilot>div:first-child{flex:1 1 360px;min-width:0}
+.pilot h2,.pilot strong{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pilot svg{flex:none;color:var(--brand)}
+.pilot strong{color:#11624f;font-size:14px}
+.pilot a{color:var(--brand);font-weight:600;padding:12px 6px}
+.pilot a:hover{text-decoration:underline}
+@media(max-width:540px){.pilot .actions{width:100%;flex-direction:column-reverse}.pilot button{width:100%}}

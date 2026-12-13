@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { request } from "node:https";
 import {
   providers,
+  providersForTenant,
   startPermission,
   statements,
   permissionValid,
@@ -124,4 +125,15 @@ it("paginates independently using the correct permission and rejects unsafe reso
     ),
   ).toBe(true);
   expect(() => statementIds({ statements: [{ id: "../a" }] })).toThrow();
+});
+
+it("limits the Raiffeisen pilot to centrally selected tenants",()=>{
+  setup([]);
+  const p={...first,name:"Raiffeisen",institution:"raiffeisen"};
+  vi.stubEnv("SCE_BLINK_PROVIDERS",JSON.stringify([p]));
+  expect(providersForTenant("club")).toEqual([]);
+  vi.stubEnv("SCE_BLINK_PROVIDERS",JSON.stringify([{...p,tenantIds:["club"]}]));
+  expect(providersForTenant("club")).toHaveLength(1);
+  expect(providersForTenant("other")).toEqual([]);
+  expect(request).not.toHaveBeenCalled();
 });

@@ -1,3 +1,4 @@
+import { BankPilot } from "../invoices/BankPilot";
 import { PageShell } from "@/components/ui/page";
 import { FinanceSectionNav } from "@/components/admin/finance/FinanceSectionNav";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
@@ -15,6 +16,7 @@ export default async function BankingPage() {
     <FinanceSectionNav />
     <section className={styles.root}>
       <h1>{t("banking")}</h1>
+      <BankPilot key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
       <Receivables key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
     </section>
   </PageShell>;

@@ -1,3 +1,4 @@
+import {BankRequests} from "./BankRequests";
 import { PageShell, SectionCard } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { auth } from "@/auth";
@@ -33,6 +34,7 @@ export default async function PlatformDashboardPage() {
           späteren Shell-Slices.
         </p>
       </SectionCard>
+      {session?.user?.id && <BankRequests userId={session.user.id}/>}
       </ListPagePattern>
     </PageShell>
   );

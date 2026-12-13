@@ -210,7 +210,7 @@ export function Receivables({
         <div className={s.card}>
           <h2>Automatischer Bankabgleich</h2>
           <BankLinks key={tenantId} tenantId={tenantId} />
-          <h2>Zahlungen per Datei abgleichen</h2>
+          <h2 id="auszug" style={{scrollMarginTop:120}}>Zahlungen per Datei abgleichen</h2>
           <ol className={s.steps}>
             <li><strong>Auszug herunterladen</strong><p>Vereinskonto und Zeitraum im E-Banking auswählen. XML mit Buchungsdetails herunterladen.</p></li>
             <li><strong>Vorschau prüfen</strong><p>SCE vergleicht Konto, Referenz und Betrag mit offenen Rechnungen.</p></li>

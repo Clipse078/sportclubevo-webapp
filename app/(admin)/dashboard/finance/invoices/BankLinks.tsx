@@ -62,7 +62,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
           : notice || (!data ? "Banken werden geladen …" : "")}
       </div>
       {data &&
-        (!data.banks.length ? (
+        (!data.banks.length && !data.links.length ? (
           <p>
             Der automatische Abruf ist noch nicht freigeschaltet. Mit einer Datei aus Ihrem E-Banking können Sie Zahlungen schon jetzt prüfen.
           </p>
@@ -122,7 +122,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
                   </details>
                 )}
                 <div className={s.actions}>
-                  {l.own && l.state !== "STOPPED" && (
+                  {l.own && data.banks.some(p=>p.id===l.provider) && l.state !== "STOPPED" && (
                     <button
                       type="button"
                       disabled={busy}
@@ -144,7 +144,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
                 </div>
               </div>
             ))}
-            <div className={s.bar}>
+            {data.banks.length>0 && <div className={s.bar}>
               <select
                 aria-label="Bank wählen"
                 value={bank}
@@ -173,7 +173,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
                 <Landmark size={16} />
                 Verbindung prüfen
               </button>
-            </div>
+            </div>}
             {confirming ? <div className={s.guide}>
               <h2>{data.banks.find(p=>p.id===bank)?.name} verbinden</h2>
               <p>SIX bLink erhält Ihre SCE-Anmelde-E-Mail. Melden Sie sich nur bei Ihrer Bank an und geben Sie ausschliesslich das gewünschte Vereinskonto zum Lesen frei.</p>

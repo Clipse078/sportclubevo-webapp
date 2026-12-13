@@ -7,6 +7,8 @@ const provider = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
   name: z.string().min(1),
   origin: z.string().url(),
+  institution: z.string().min(1).optional(),
+  tenantIds: z.array(z.string().min(1)).optional(),
 });
 export function providers() {
   if (
@@ -27,6 +29,18 @@ export function providers() {
   if (new Set(banks.map((b) => b.id)).size !== banks.length)
     throw Error("Provider configuration");
   return banks;
+}
+// New pilots stay closed until the operator enables specific tenant IDs.
+export function unrestricted(p:z.infer<typeof provider>){
+  return !p.tenantIds && !p.institution && !/raiffeisen/i.test(p.name+" "+p.id+" "+p.origin);
+}
+export function allowsTenant(p: z.infer<typeof provider>, tenantId: string) {
+  if (!tenantId) return false;
+  if (p.tenantIds) return p.tenantIds.includes(tenantId);
+  return unrestricted(p);
+}
+export function providersForTenant(tenantId:string) {
+  return providers().filter(p=>allowsTenant(p,tenantId));
 }
 function bank(id: string) {
   const value = providers().find((b) => b.id === id);

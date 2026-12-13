@@ -131,3 +131,11 @@ See [Club banking](./CLUB-BANKING.md) for the disabled-by-default SIX adapter, s
 - Acceptance fixture: two issuers share a reference and amount. A UBS payment clears only the Tulip invoice, survives reimport and cancels its queued reminder. A Raiffeisen credit repeated across camt.053 and camt.054 posts once only to the club. Verify separate customer histories and sender identities with a test mail sink.
 
 First extraction: receivables.ts now owns CHF matching decisions and reminder eligibility. SCE retains parsing, authenticated tenant queries, transactional posting and dispatch. Local Vitest passed 12 tests including disposable Postgres with two simulated issuers, identical references, amount and bank ID, different accounts, cross-format replay and blocked reminder after settlement. This does not test Tulip Admin, live bank feeds or scheduled cancellation.
+
+## Open proposal · supplier and customer records · 13 December 2026
+
+FC Allschwil receives monthly invoices from Tulip Digital. Record Tulip once as an organisation with a supplier role scoped to the club. Reuse existing members and sponsor organisations for customers. A party can have both roles. Keep payables and receivables separate with stable IDs, historical invoice snapshots and no automatic netting. Do not create a duplicate simply because a new invoice arrives.
+
+Proposed workflow: Ausgaben → Lieferanten and Eingangsrechnungen. Each monthly invoice records supplier, invoice number, issue and due dates, currency, amount, supporting document, approval and settlement history. A recurring commitment predicts the cost. Link each bill and payment to the corresponding period and obligation to avoid counting the same expense twice. Flag duplicate supplier invoice numbers for review. Extend Rechnungen with the customer ledger. Incoming QR credits already support customer reconciliation. Outgoing statement matching, a supplier ledger and payment initiation are outside this change.
+
+The existing commitment stores partyName and allows external bill evidence only. See [supplier bill evidence](SCE-FINANCE-07E-SUPPLIER-BILL-EVIDENCE-PROPOSAL.md). No supplier data was created.

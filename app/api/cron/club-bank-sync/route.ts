@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db/prisma";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { syncBank } from "@/lib/finance/invoicing/bank-sync";
-import { providers } from "@/lib/finance/invoicing/blink";
+import { providers, unrestricted } from "@/lib/finance/invoicing/blink";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export async function GET(req: Request) {
@@ -11,10 +11,12 @@ export async function GET(req: Request) {
     req.headers.get("authorization") !== "Bearer " + process.env.CRON_SECRET
   )
     return Response.json({ error: "Unauthorized" }, { status: 401 });
-  if (!providers().length) return Response.json({ enabled: false });
+  const banks=providers();
+  if (!banks.length) return Response.json({ enabled: false });
   const links = await prisma.clubBankLink.findMany({
     where: {
       state: { in: ["ACTIVE", "RETRY"] },
+      AND: [{OR:banks.map(p=>({provider:p.id,...(!unrestricted(p) ? {tenantId:{in:p.tenantIds ?? []}} : {})}))}],
       OR: [
         { attemptedAt: null },
         { attemptedAt: { lt: new Date(Date.now() - 6 * 3600000) } },

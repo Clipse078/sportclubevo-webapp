@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
 import {
   providers,
+  providersForTenant,
   startPermission,
   revoke,
 } from "@/lib/finance/invoicing/blink";
@@ -25,8 +26,8 @@ async function session(tenantId: string) {
 }
 export async function bankOverview(tenantId: string) {
   const ctx = await session(tenantId);
-  const banks = providers().map(({ id, name }) => ({ id, name }));
-  if (!banks.length) return { banks, links: [] };
+  const banks = providersForTenant(tenantId).map(({ id, name }) => ({ id, name }));
+  if (!providers().length) return { banks, links: [] };
   const links = await prisma.clubBankLink.findMany({
     where: { tenantId },
     orderBy: { createdAt: "desc" },
@@ -92,6 +93,7 @@ export async function changeBank(
     return { message: "Bankverbindung nicht verfügbar." };
   try {
     if (action === "connect") {
+      if (!providersForTenant(tenantId).some(p=>p.id===id)) return {message:"Bank für diesen Verein nicht freigeschaltet."};
       const user = await prisma.user.findUniqueOrThrow({
         where: { id: ctx.userId },
         select: { email: true },

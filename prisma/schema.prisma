@@ -1174,6 +1174,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  bankOnboarding ClubBankOnboarding[]
   id        String       @id @default(cuid())
   key       String       @unique
   name      String
@@ -12999,4 +13000,18 @@ model ClubBankStatement {
   link ClubBankLink @relation(fields:[tenantId,linkId],references:[tenantId,id],onDelete:Cascade)
   @@id([tenantId,linkId,digest,account])
   @@index([tenantId,linkId,account,asOf])
+}
+
+model ClubBankOnboarding {
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId    String
+  bank        String
+  state       String
+  requestedBy String
+  reviewedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@id([tenantId, bank])
+  @@index([state, updatedAt])
 }

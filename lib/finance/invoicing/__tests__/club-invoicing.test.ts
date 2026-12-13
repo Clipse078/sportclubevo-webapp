@@ -1,3 +1,4 @@
+import {pilotRecommended,reviewPilot,setPilotRequest} from "../bank-onboarding";
 import { receiveStatement } from "../bank-statement";
 import { reconcile } from "../reconcile";
 import { productList, addProduct } from "../pricing";
@@ -220,6 +221,27 @@ it(
         { id: "t", name: "U16" },
       ]);
       const other = { ...ctx, tenantId: "other" };
+      await pg.exec('CREATE TABLE "Tenant" ("id" text PRIMARY KEY); INSERT INTO "Tenant" VALUES ($$club$$),($$other$$);');
+      await pg.exec(readFileSync("prisma/migrations/20261213183000_bank_onboarding/migration.sql","utf8"));
+      expect(pilotRecommended("fc-allschwil",null)).toBe(true);
+      expect(pilotRecommended("other",null)).toBe(false);
+      expect(pilotRecommended("fc-allschwil",{bank:"Another bank"})).toBe(false);
+      await setPilotRequest(db,ctx,true);
+      await setPilotRequest(db,ctx,true);
+      expect(await db.clubBankOnboarding.count()).toBe(1);
+      expect(await db.clubBankOnboarding.count({where:{tenantId:other.tenantId}})).toBe(0);
+      const request=await db.clubBankOnboarding.findFirstOrThrow();
+      const operator={...db,userRole:{findFirst:async()=>({id:"super"})}} as unknown as PrismaClient;
+      const denied={...db,userRole:{findFirst:async()=>null}} as unknown as PrismaClient;
+      await expect(reviewPilot(denied,"someone","club","REQUESTED",request.updatedAt.toISOString())).rejects.toThrow();
+      expect(await reviewPilot(operator,"operator","club","REQUESTED",request.updatedAt.toISOString())).toBe(true);
+      await setPilotRequest(db,ctx,true);
+      const reviewedRequest=await db.clubBankOnboarding.findFirstOrThrow();
+      expect(reviewedRequest.state).toBe("REVIEW");
+      await setPilotRequest(db,ctx,false);
+      expect(await reviewPilot(operator,"operator","club","REVIEW",reviewedRequest.updatedAt.toISOString())).toBe(false);
+      expect(await db.clubBankLink.count()).toBe(0);
+
       const send = vi.fn(async () => ({
         provider: "resend" as const,
         from: "club@example.invalid",

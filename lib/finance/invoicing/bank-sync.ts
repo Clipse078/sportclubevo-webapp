@@ -1,7 +1,7 @@
 import type { PrismaClient, ClubBankLink } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { authorize } from "./service";
-import { permissionValid, statements } from "./blink";
+import { permissionValid, statements, providersForTenant } from "./blink";
 import { receiveStatement } from "./bank-statement";
 import { today } from "./model";
 
@@ -14,6 +14,7 @@ export async function syncBank(
   authorize(ctx);
   if (
     link.tenantId !== ctx.tenantId ||
+    !providersForTenant(ctx.tenantId).some(p=>p.id===link.provider) ||
     link.actorId !== ctx.userId ||
     !["ACTIVE", "PENDING", "RETRY"].includes(link.state)
   )
