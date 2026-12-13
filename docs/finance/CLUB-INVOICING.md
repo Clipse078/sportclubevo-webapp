@@ -119,3 +119,13 @@ Pilot checklist: use anonymised samples from each target bank, including collect
 ## Optional bank connections
 
 See [Club banking](./CLUB-BANKING.md) for the disabled-by-default SIX adapter, separate automatic matching policy and pilot gates. Existing uploads keep manual confirmation.
+
+## Shared receivables roadmap
+
+13 December 2026 · Agreed future consumer: Tulip Digital Admin. Reuse one engine for customer invoices, Swiss QR PDFs, email delivery, bank reconciliation, payment history and reminders. [Two-bank pilot](BLINK-PILOT.md). This is a design decision. No Tulip Admin runtime or live bank connection is included here.
+
+- Keep club members, team tariffs and sponsor selection in SCE. Tulip Admin supplies business customers and services. Platform subscription billing remains independent.
+- Extract product-independent logic from lib/finance/invoicing incrementally. Start with bank-statement.ts and reconcile.ts behind tests. Resolve product and issuer from authenticated access before loading accounts or invoices. Keep credentials, consents, numbering, branding, senders, files, payment records and audit history separate per issuer.
+- Both manual files and connected accounts feed the same booked-credit checks. Verify account ownership, reference, currency and outstanding amount. Record exact unique matches once. Route ambiguous, partial, reversed and excess credits to review. Never infer payment from balance changes.
+- Show outstanding, overdue, paid and review states with dated bank status. Preview reminders with the issuer's branding, confirm sending and log delivery. Recheck outstanding amounts and unresolved payments immediately before dispatch. Suppress paid, cancelled, disputed and duplicate sends. Hold unattended reminders on stale sync. Scheduling is deferred.
+- Acceptance fixture: two issuers share a reference and amount. A UBS payment clears only the Tulip invoice, survives reimport and cancels its queued reminder. A Raiffeisen credit repeated across camt.053 and camt.054 posts once only to the club. Verify separate customer histories and sender identities with a test mail sink.
