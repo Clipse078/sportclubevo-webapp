@@ -105,6 +105,42 @@
         "functional": "vitest lib/sponsoring/__tests__/sponsor-authorization-manage.test.ts covers the governed page",
         "responsive": "vitest app/api/sponsoring/__tests__/sponsor-organisations-route.test.ts viewport 375 768 1280"
       }
+    },
+    "app/(admin)/dashboard/finance/planning/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "Authenticated Playwright Preview dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd (752b76f3f) screenshot release-planning390.png reviewed for layout and controls, 2026-12-14.",
+        "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action.",
+        "functional": "Playwright protected Preview with temporary synthetic QA administrator, open reports and return to the no-year state. Populated expansion tested separately in local fixtures. No live transactions.",
+        "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to open reports and return to the no-year state. Populated expansion tested separately in local fixtures. No full WCAG audit."
+      }
+    },
+    "app/(admin)/dashboard/finance/invoices/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "Authenticated Playwright Preview dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd (752b76f3f) screenshot release-invoices390.png reviewed for layout and controls, 2026-12-14.",
+        "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action.",
+        "functional": "Playwright protected Preview with temporary synthetic QA administrator, return from initial setup, reopen bank settings and confirm the IBAN field. No live transactions.",
+        "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to return from initial setup, reopen bank settings and confirm the IBAN field. No full WCAG audit."
+      }
+    },
+    "app/(admin)/dashboard/finance/banking/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "Authenticated Playwright Preview dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd (752b76f3f) screenshot release-banking390.png reviewed for layout and controls, 2026-12-14.",
+        "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action.",
+        "functional": "Playwright protected Preview with temporary synthetic QA administrator, open the Raiffeisen disclosure and reveal the request button without submitting. No live transactions.",
+        "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to open the Raiffeisen disclosure and reveal the request button without submitting. No full WCAG audit."
+      }
     }
   }
 }

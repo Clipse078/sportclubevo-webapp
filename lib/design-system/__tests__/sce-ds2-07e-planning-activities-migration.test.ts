@@ -57,12 +57,12 @@ describe("SCE-DS2-07E planning activities migration", () => {
   it("accounts for every assigned route and moves it to canonical DS2-07G", () => {
     expect(SCE_DS2_07E_ASSIGNED_SOURCES).toHaveLength(27);
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07E"]).toBe(0);
-    expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(3);
-    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(230);
+    expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(6);
+    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(232);
     expect(SCE_DS2_07B_SUMMARY.architecture.PARTIAL).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.architecture.LEGACY).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07F"]).toBe(0);
-    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(227);
+    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(226);
 
     for (const sourceFile of SCE_DS2_07E_ASSIGNED_SOURCES) {
       const entry = SCE_DS2_07B_ROUTE_REGISTRY.find((item) => item.sourceFile === sourceFile);

@@ -2757,21 +2757,21 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "intercept": false,
     "parallelSlot": null,
     "architecture": "CANONICAL",
-    "migrationStatus": "IMPLEMENTED",
+    "migrationStatus": "VERIFIED",
     "migrationPackage": "DS2-07G",
     "priority": "Low",
-    "visualVerificationStatus": "PENDING",
-    "accessibilityVerificationStatus": "PENDING",
-    "functionalVerificationStatus": "PENDING",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
     "exceptionId": null,
     "exceptionRationale": null,
     "redirectDestination": null,
     "introducedAfterBaseline": true,
     "verificationEvidence": {
-      "visual": null,
-      "accessibility": null,
-      "functional": null,
-      "responsive": null
+      "visual": "Authenticated Playwright Preview dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd (752b76f3f) screenshot release-banking390.png reviewed for layout and controls, 2026-12-14.",
+      "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to open the Raiffeisen disclosure and reveal the request button without submitting. No full WCAG audit.",
+      "functional": "Playwright protected Preview with temporary synthetic QA administrator, open the Raiffeisen disclosure and reveal the request button without submitting. No live transactions.",
+      "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action."
     }
   },
   {
@@ -3054,21 +3054,21 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "intercept": false,
     "parallelSlot": null,
     "architecture": "CANONICAL",
-    "migrationStatus": "IMPLEMENTED",
+    "migrationStatus": "VERIFIED",
     "migrationPackage": "DS2-07G",
     "priority": "Low",
-    "visualVerificationStatus": "PENDING",
-    "accessibilityVerificationStatus": "PENDING",
-    "functionalVerificationStatus": "PENDING",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
     "exceptionId": null,
     "exceptionRationale": null,
     "redirectDestination": null,
     "introducedAfterBaseline": true,
     "verificationEvidence": {
-      "visual": null,
-      "accessibility": null,
-      "functional": null,
-      "responsive": null
+      "visual": "Authenticated Playwright Preview dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd (752b76f3f) screenshot release-invoices390.png reviewed for layout and controls, 2026-12-14.",
+      "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to return from initial setup, reopen bank settings and confirm the IBAN field. No full WCAG audit.",
+      "functional": "Playwright protected Preview with temporary synthetic QA administrator, return from initial setup, reopen bank settings and confirm the IBAN field. No live transactions.",
+      "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action."
     }
   },
   {
@@ -3120,21 +3120,21 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "intercept": false,
     "parallelSlot": null,
     "architecture": "CANONICAL",
-    "migrationStatus": "IMPLEMENTED",
+    "migrationStatus": "VERIFIED",
     "migrationPackage": "DS2-07G",
     "priority": "Low",
-    "visualVerificationStatus": "PENDING",
-    "accessibilityVerificationStatus": "PENDING",
-    "functionalVerificationStatus": "PENDING",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
     "exceptionId": null,
     "exceptionRationale": null,
     "redirectDestination": null,
     "introducedAfterBaseline": true,
     "verificationEvidence": {
-      "visual": null,
-      "accessibility": null,
-      "functional": null,
-      "responsive": null
+      "visual": "Authenticated Playwright Preview dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd (752b76f3f) screenshot release-planning390.png reviewed for layout and controls, 2026-12-14.",
+      "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to open reports and return to the no-year state. Populated expansion tested separately in local fixtures. No full WCAG audit.",
+      "functional": "Playwright protected Preview with temporary synthetic QA administrator, open reports and return to the no-year state. Populated expansion tested separately in local fixtures. No live transactions.",
+      "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action."
     }
   },
   {
@@ -9897,12 +9897,12 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "migrationStatus": {
     "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
-    "IMPLEMENTED": 229,
-    "VERIFIED": 3,
+    "IMPLEMENTED": 226,
+    "VERIFIED": 6,
     "EXCEPTION": 73
   },
-  "verifiedAuthenticatedVisualCount": 3,
-  "verifiedAuthenticatedVisualPercent": 1.3,
+  "verifiedAuthenticatedVisualCount": 6,
+  "verifiedAuthenticatedVisualPercent": 2.6,
   "architecturalCanonicalCount": 232,
   "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
@@ -9917,9 +9917,9 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07D": 0,
     "DS2-07E": 0,
     "DS2-07F": 0,
-    "DS2-07G": 229
+    "DS2-07G": 226
   },
   "introducedAfterBaselineCount": 3,
-  "blockingCount": 3,
+  "blockingCount": 0,
   "trackedDebtCount": 0
 };

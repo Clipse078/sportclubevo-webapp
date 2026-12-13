@@ -45,11 +45,11 @@ Architectural canonical adoption: **232 / 232 (100%)**.
 | --- | ---: |
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
-| IMPLEMENTED | 229 |
-| VERIFIED | 3 |
+| IMPLEMENTED | 226 |
+| VERIFIED | 6 |
 | EXCEPTION | 73 |
 
-Verified authenticated visual pages: **3 / 232 (1.3%)**.
+Verified authenticated visual pages: **6 / 232 (2.6%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -63,7 +63,7 @@ Unassigned authenticated visual routes: **0**.
 | DS2-07D | 0 | Communication and website CMS |
 | DS2-07E | 0 | Planning, matches, training, tournaments and events |
 | DS2-07F | 0 | Vereinsleitung and remaining workspaces |
-| DS2-07G | 229 | Authenticated visual/accessibility verification and closure |
+| DS2-07G | 226 | Authenticated visual/accessibility verification and closure |
 
 Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and partial pages stay on DS2-07C–F. Existing tracked debt does not fail CI.
 
@@ -204,7 +204,6 @@ None.
 | `/dashboard/events/trainings/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/events/trainings/new/page.tsx` |
 | `/dashboard/finance` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/page.tsx` |
 | `/dashboard/finance/actuals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/actuals/page.tsx` |
-| `/dashboard/finance/banking` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/banking/page.tsx` |
 | `/dashboard/finance/budget` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/budget/page.tsx` |
 | `/dashboard/finance/commitments` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/page.tsx` |
 | `/dashboard/finance/commitments/approvals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/approvals/page.tsx` |
@@ -212,8 +211,6 @@ None.
 | `/dashboard/finance/forecast/scenarios` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/scenarios/page.tsx` |
 | `/dashboard/finance/forecast/scenarios/[scenarioId]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/scenarios/[scenarioId]/page.tsx` |
 | `/dashboard/finance/forecast/timing` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/timing/page.tsx` |
-| `/dashboard/finance/invoices` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/invoices/page.tsx` |
-| `/dashboard/finance/planning` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/planning/page.tsx` |
 | `/dashboard/finance/publishing` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/publishing/page.tsx` |
 | `/dashboard/finance/reports` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/reports/page.tsx` |
 | `/dashboard/finance/settings` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/settings/page.tsx` |
@@ -369,14 +366,8 @@ New routes introduced since the previous baseline: **3**.
 
 ## CI
 
-Blocking violations: **3**. Tracked existing debt: **0**.
+Blocking violations: **0**. Tracked existing debt: **0**.
 
 Blocking codes cover unregistered pages, duplicate URLs, missing lifecycle reconciliation, non-canonical new authenticated pages, missing verification evidence, redirect aliases marked verified, and invalid package assignments. Tracked debt is reported and does not fail the job.
-
-### Blocking violations
-
-- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/finance/banking/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
-- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/finance/invoices/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
-- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/finance/planning/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
 
 Regenerate with `node scripts/sce-ds2-06-route-inventory-scan.mjs`. Check with `node scripts/sce-ds2-07b-route-governance-check.mjs`.

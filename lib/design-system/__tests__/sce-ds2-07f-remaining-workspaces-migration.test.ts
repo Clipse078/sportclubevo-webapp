@@ -75,15 +75,24 @@ describe("SCE-DS2-07F remaining workspaces migration", () => {
   it("accounts for every assigned route and moves it to canonical DS2-07G", () => {
     expect(SCE_DS2_07F_ASSIGNED_SOURCES).toHaveLength(45);
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07F"]).toBe(0);
-    expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(3);
-    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(230);
+    expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(6);
+    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(232);
     expect(SCE_DS2_07B_SUMMARY.architecture.PARTIAL).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.architecture.LEGACY).toBe(0);
-    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(227);
+    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(226);
 
     for (const sourceFile of SCE_DS2_07F_ASSIGNED_SOURCES) {
       const entry = SCE_DS2_07B_ROUTE_REGISTRY.find((item) => item.sourceFile === sourceFile);
       expect(entry, sourceFile).toBeDefined();
+      if (sourceFile === "app/(admin)/vereinsleitung/finanzen/rechnungen/page.tsx") {
+        expect(entry?.routeKind).toBe("REDIRECT_ALIAS");
+        expect(entry?.migrationStatus).toBe("EXCEPTION");
+        expect(readFileSync(join(ROOT, sourceFile), "utf8")).toContain('redirect("/dashboard/finance/invoices")');
+        const destination = SCE_DS2_07B_ROUTE_REGISTRY.find((item) => item.urlPattern === "/dashboard/finance/invoices");
+        expect(destination?.architecture).toBe("CANONICAL");
+        expect(destination?.migrationStatus).toBe("VERIFIED");
+        continue;
+      }
       expect(entry?.architecture, sourceFile).toBe("CANONICAL");
       expect(entry?.migrationStatus, sourceFile).toBe("IMPLEMENTED");
       expect(entry?.migrationPackage, sourceFile).toBe("DS2-07G");
