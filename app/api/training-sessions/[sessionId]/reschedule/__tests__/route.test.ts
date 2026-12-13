@@ -1,226 +1,51 @@
-/**
- * app/api/training-sessions/[sessionId]/reschedule/__tests__/route.test.ts
- *
- * API regression tests for the TrainingSession single-occurrence reschedule
- * route (TRAININGCENTER-02).
- *
- * PATCH / DELETE /api/training-sessions/:sessionId/reschedule
- */
-
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {beforeEach,expect,it,vi} from "vitest";
+import {GET,PATCH,DELETE} from "../route";
 
-const mocks = vi.hoisted(() => ({
-  requireApiAnyPermission: vi.fn(),
-  rescheduleTrainingSession: vi.fn(),
-  resetTrainingSessionSchedule: vi.fn(),
-}));
+const mocks=vi.hoisted(()=>({auth:vi.fn(),source:vi.fn(),create:vi.fn(),availability:vi.fn()}));
+vi.mock("@/lib/permissions/require-api-any-permission",()=>({requireApiAnyPermission:mocks.auth}));
+vi.mock("@/lib/training/training-availability",()=>({MoveError:class extends Error{},trainingSource:mocks.source,trainingAvailability:mocks.availability}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{trainingMoveRequest:{create:mocks.create}}}));
+vi.mock("@/lib/dashboard/read-model/invalidate-audience",()=>({notifyPersonalDashboardForTrainingSession:vi.fn()}));
 
-vi.mock("@/lib/permissions/require-api-any-permission", () => ({
-  requireApiAnyPermission: mocks.requireApiAnyPermission,
-}));
-
-vi.mock("@/lib/training/session-reschedule-service", () => ({
-  rescheduleTrainingSession: mocks.rescheduleTrainingSession,
-  resetTrainingSessionSchedule: mocks.resetTrainingSessionSchedule,
-}));
-
-vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
-
-vi.mock("@/lib/collaboration/training/training-activity-snapshot", () => ({
-  loadTrainingActivitySnapshot: vi.fn().mockResolvedValue(null),
-}));
-vi.mock("@/lib/collaboration/training/training-mutation-collaboration", () => ({
-  buildTrainingMutationCollaborationImpact: vi
-    .fn()
-    .mockResolvedValue({ impact: null, cycleBaseline: null }),
-}));
-vi.mock("@/lib/collaboration/resolve-tenant-key", () => ({
-  resolveTenantKeyForCollaboration: vi.fn().mockResolvedValue("tenant-key"),
-}));
-
-import { PATCH, DELETE } from "../route";
-import {
-  TrainingSessionInvalidTransitionError,
-  TrainingSessionNotFoundError,
-  TrainingSessionRescheduleValidationError,
-} from "@/lib/training/errors";
-
-const TENANT_A = "tenant-a";
-const SESSION_ID = "session-01";
-
-function makeAuthOk(tenantId = TENANT_A) {
-  return {
-    ok: true as const,
-    status: 200,
-    error: null,
-    session: { user: { id: "user-1", activeTenantId: tenantId } },
-  };
+const params={params:Promise.resolve({sessionId:"session"})};
+const proposed={date:"2031-12-19",startsAt:"18:30",endsAt:"20:00",tenantId:"fake",requesterId:"fake",status:"APPROVED"};
+function req(method:string,data?:unknown){
+  return new NextRequest("http://localhost/api/training-sessions/session/reschedule",{method,body:JSON.stringify(data)});
 }
-
-function makeAuthForbidden() {
-  return { ok: false as const, status: 403, error: "Forbidden", session: null };
-}
-
-function makeSessionDto(overrides: Record<string, unknown> = {}) {
-  return {
-    id: SESSION_ID,
-    tenantId: TENANT_A,
-    trainingSeriesId: "series-01",
-    trainingSeriesTitle: "F2 Tuesday Training",
-    teamSeasonId: "ts-01",
-    teamName: "F2",
-    date: "2026-08-05",
-    weekday: "WEDNESDAY",
-    startAt: "2026-08-05T16:00:00.000Z",
-    endAt: "2026-08-05T17:00:00.000Z",
-    timezone: "Europe/Zurich",
-    status: "SCHEDULED",
-    originalDate: "2026-08-04",
-    originalStartAt: "2026-08-04T15:00:00.000Z",
-    originalEndAt: "2026-08-04T16:00:00.000Z",
-    isRescheduled: true,
-    createdAt: "2026-07-01T00:00:00.000Z",
-    updatedAt: "2026-07-01T00:00:00.000Z",
-    ...overrides,
-  };
-}
-
-function makeRequest(body: unknown): NextRequest {
-  return new NextRequest(`http://localhost/api/training-sessions/${SESSION_ID}/reschedule`, {
-    method: "PATCH",
-    body: JSON.stringify(body),
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-function makeDeleteRequest(): NextRequest {
-  return new NextRequest(`http://localhost/api/training-sessions/${SESSION_ID}/reschedule`, {
-    method: "DELETE",
-  });
-}
-
-function makeParams(sessionId = SESSION_ID) {
-  return { params: Promise.resolve({ sessionId }) };
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  mocks.requireApiAnyPermission.mockResolvedValue(makeAuthOk());
+beforeEach(()=>{
+ vi.resetAllMocks();
+ mocks.auth.mockResolvedValue({ok:true,session:{user:{id:"actor",activeTenantId:"club"}}});
+ mocks.source.mockResolvedValue({id:"session",startAt:new Date("2031-12-16T17:30Z"),endAt:new Date("2031-12-16T19:00Z"),
+  start:new Date("2031-12-17T17:30Z"),end:new Date("2031-12-17T19:00Z"),timezone:"Europe/Zurich",teamSeason:{displayName:"U14"}});
+ mocks.availability.mockResolvedValue({busy:[],people:18,resources:["Platz 1"],after:0});
 });
-
-describe("PATCH /api/training-sessions/[sessionId]/reschedule", () => {
-  it("reschedules a session with date + time", async () => {
-    mocks.rescheduleTrainingSession.mockResolvedValue(makeSessionDto());
-
-    const res = await PATCH(makeRequest({ date: "2026-08-05", startsAt: "18:00", endsAt: "19:00" }), makeParams());
-    const json = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(json.session.isRescheduled).toBe(true);
-    expect(mocks.rescheduleTrainingSession).toHaveBeenCalledWith(TENANT_A, SESSION_ID, {
-      startsAt: "18:00",
-      endsAt: "19:00",
-      date: "2026-08-05",
-    });
-  });
-
-  it("passes null date when omitted (time-only reschedule)", async () => {
-    mocks.rescheduleTrainingSession.mockResolvedValue(makeSessionDto());
-
-    await PATCH(makeRequest({ startsAt: "18:00", endsAt: "19:00" }), makeParams());
-
-    expect(mocks.rescheduleTrainingSession).toHaveBeenCalledWith(TENANT_A, SESSION_ID, {
-      startsAt: "18:00",
-      endsAt: "19:00",
-      date: null,
-    });
-  });
-
-  it("rejects an unauthenticated/unauthorized request", async () => {
-    mocks.requireApiAnyPermission.mockResolvedValue(makeAuthForbidden());
-
-    const res = await PATCH(makeRequest({ startsAt: "18:00", endsAt: "19:00" }), makeParams());
-
-    expect(res.status).toBe(403);
-    expect(mocks.rescheduleTrainingSession).not.toHaveBeenCalled();
-  });
-
-  it("rejects a missing body", async () => {
-    const req = new NextRequest(`http://localhost/api/training-sessions/${SESSION_ID}/reschedule`, {
-      method: "PATCH",
-    });
-
-    const res = await PATCH(req, makeParams());
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects a body missing startsAt/endsAt", async () => {
-    const res = await PATCH(makeRequest({ date: "2026-08-05" }), makeParams());
-    expect(res.status).toBe(400);
-    expect(mocks.rescheduleTrainingSession).not.toHaveBeenCalled();
-  });
-
-  it("maps TrainingSessionNotFoundError to 404", async () => {
-    mocks.rescheduleTrainingSession.mockRejectedValue(new TrainingSessionNotFoundError(SESSION_ID));
-
-    const res = await PATCH(makeRequest({ startsAt: "18:00", endsAt: "19:00" }), makeParams());
-    expect(res.status).toBe(404);
-  });
-
-  it("maps TrainingSessionInvalidTransitionError to 422", async () => {
-    mocks.rescheduleTrainingSession.mockRejectedValue(
-      new TrainingSessionInvalidTransitionError("invalid transition"),
-    );
-
-    const res = await PATCH(makeRequest({ startsAt: "18:00", endsAt: "19:00" }), makeParams());
-    expect(res.status).toBe(422);
-  });
-
-  it("maps TrainingSessionRescheduleValidationError to 400", async () => {
-    mocks.rescheduleTrainingSession.mockRejectedValue(
-      new TrainingSessionRescheduleValidationError("invalid input"),
-    );
-
-    const res = await PATCH(makeRequest({ startsAt: "18:00", endsAt: "19:00" }), makeParams());
-    expect(res.status).toBe(400);
-  });
-
-  it("never trusts a tenantId from the request body — always uses the session's tenant", async () => {
-    mocks.rescheduleTrainingSession.mockResolvedValue(makeSessionDto());
-
-    await PATCH(
-      makeRequest({ startsAt: "18:00", endsAt: "19:00", tenantId: "attacker-tenant" }),
-      makeParams(),
-    );
-
-    expect(mocks.rescheduleTrainingSession).toHaveBeenCalledWith(TENANT_A, SESSION_ID, expect.anything());
-  });
+it.each(["PATCH","GET","DELETE"])("requires permission for %s",async method=>{
+ mocks.auth.mockResolvedValue({ok:false,status:403,error:"Forbidden"});
+ expect((await PATCH(req(method),params)).status).toBe(403);
+ expect(mocks.source).not.toHaveBeenCalled();
 });
-
-describe("DELETE /api/training-sessions/[sessionId]/reschedule", () => {
-  it("clears the override", async () => {
-    mocks.resetTrainingSessionSchedule.mockResolvedValue(makeSessionDto({ isRescheduled: false }));
-
-    const res = await DELETE(makeDeleteRequest(), makeParams());
-    const json = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(json.session.isRescheduled).toBe(false);
-    expect(mocks.resetTrainingSessionSchedule).toHaveBeenCalledWith(TENANT_A, SESSION_ID);
-  });
-
-  it("rejects an unauthorized request", async () => {
-    mocks.requireApiAnyPermission.mockResolvedValue(makeAuthForbidden());
-
-    const res = await DELETE(makeDeleteRequest(), makeParams());
-    expect(res.status).toBe(403);
-  });
-
-  it("maps TrainingSessionNotFoundError to 404", async () => {
-    mocks.resetTrainingSessionSchedule.mockRejectedValue(new TrainingSessionNotFoundError(SESSION_ID));
-
-    const res = await DELETE(makeDeleteRequest(), makeParams());
-    expect(res.status).toBe(404);
-  });
+it("uses only authenticated scope and requests a pending change",async()=>{
+ expect((await PATCH(req("PATCH",proposed),params)).status).toBe(202);
+ expect(mocks.source).toHaveBeenCalledWith("club","session");
+ const data=mocks.create.mock.calls[0][0].data;
+ expect(data).toMatchObject({tenantId:"club",requesterId:"actor",targetStart:new Date("2031-12-19T17:30Z")});
+ expect(data.status).toBeUndefined();
+});
+it("requests a reset without granting it",async()=>{
+ expect((await DELETE(req("DELETE"),params)).status).toBe(202);
+ expect(mocks.create.mock.calls[0][0].data.targetStart).toEqual(new Date("2031-12-16T17:30Z"));
+});
+it.each([null,{}, {startsAt:"11:00"}, {...proposed,endsAt:"10:00"}, {...proposed,date:"2031-02-30"}])("rejects malformed input %j",async data=>{
+ expect((await PATCH(req("PATCH",data),params)).status).toBeGreaterThanOrEqual(400);
+ expect(mocks.create).not.toHaveBeenCalled();
+});
+it("prevents duplicate requests",async()=>{
+ mocks.create.mockRejectedValue({code:"P2002"});
+ expect((await PATCH(req("PATCH",proposed),params)).status).toBe(409);
+});
+it("offers alternatives without writing",async()=>{
+ const result=await GET(req("GET"),params);
+ expect((await result.json()).slots).toHaveLength(84);
+ expect(mocks.create).not.toHaveBeenCalled();
 });

@@ -4,6 +4,14 @@ Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAG
 
 Start each handoff here. Record incoming requests during work, keep older decisions linked, and distinguish proposed priorities from approved scope. Move an item to accepted only with revision, environment and owner sign-off. Record local, simulated, Preview, STAGE and live evidence separately. Keep real member details, credentials and bank data out of docs and fixtures.
 
+## Training rescheduling · Local implementation · 13 December 2026
+
+The owner requires Spielbetrieb approval for every reschedule. This supersedes direct save in the [design proposal](proposals/SMART-RESCHEDULING.md). First coverage is single standard training occurrences including manual edits and resets. Pending requests retain the original booking. No provisional facility hold. Requester can withdraw and a distinct coordinator reviews from Trainings → Verschiebungsanfragen. Training management permission is required to request. Decisions require planning.allocations.manage and a tenant-wide active pilot_spielbetrieb_koordinatorin or spielbetrieb_koordinator_<tenantId> role. Do not assume a tenant already has an eligible second account. History shows the latest 100 decisions.
+
+Bounded server search checks scheduled teams, shared active rosters and Staff, squad assignments and planner resource occupancy with buffers. No inference about private availability. Recheck at approval, reject competing approvals and stale training versions. Check concurrent unrelated facility edits against a real database before release. Other activity types, alternative-plan activation, coordinator notifications, participant updates and external calendars still need separate integration. Keep existing official match authority.
+
+Local checks only. 245 tests passed across 26 suites. Chromium component fixtures at 320, 390, 1440 and 3440 px passed filters, selection, queue expansion and simulated approval. Local 30-run five-day search with 1,000 synthetic intervals measured 4.5 ms median and 6.4 ms p95 in isolation. This excludes data loading. Next apply 20261213193000_training_move_requests on isolated QA only after authorisation, verify role provisioning, two real identities, rollback, duplicate reservations, end-to-end latency and signed-in UI. No migration run, deployment or owner acceptance.
+
 ## Spielbetrieb · 13 December 2026
 
 Urgent proposal · [Smart rescheduling](proposals/SMART-RESCHEDULING.md). Preserve start time where possible, check everyone and all resource buffers. Local synthetic prototype only. Next deliver read-only alternatives for individual training sessions. No Preview or live changes.

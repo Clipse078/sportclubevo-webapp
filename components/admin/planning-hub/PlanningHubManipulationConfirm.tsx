@@ -17,6 +17,7 @@ import type { WeekplannerResourceRef } from "@/lib/weekplanner/types";
 import PlanningHubManipulationModalShell from "./PlanningHubManipulationModalShell";
 
 type Props = {
+  standard?: boolean;
   draft: SchedulerDraftChange;
   locale: string;
   timezone: string;
@@ -48,6 +49,7 @@ function resourceShortLabel(
 
 export default function PlanningHubManipulationConfirm({
   draft,
+  standard,
   locale,
   timezone,
   resourceCategory,
@@ -104,7 +106,7 @@ export default function PlanningHubManipulationConfirm({
             disabled={saving}
             data-testid="planning-hub-manipulation-confirm-apply"
           >
-            {isActivityDraft ? "Termin verschieben" : "Änderung übernehmen"}
+            {isActivityDraft && standard && draft.item.type==="TRAINING" ? "Verschiebung anfragen" : isActivityDraft ? "Termin verschieben" : "Änderung übernehmen"}
           </button>
         </>
       }

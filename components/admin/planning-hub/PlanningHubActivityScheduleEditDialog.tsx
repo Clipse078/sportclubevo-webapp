@@ -1,5 +1,6 @@
 "use client";
 
+import { TrainingMoveSuggestions } from "@/components/admin/training/TrainingMoves";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SchedulerDraftChange } from "@/lib/planning-hub/scheduler-draft";
 import type { ManipulationConflictPreview } from "@/lib/planning-hub/manipulation-projection";
@@ -13,6 +14,7 @@ import type { PlanningResourceGroup } from "@/lib/planning-hub/resource-timeline
 import type { WeekplannerResourceRef } from "@/lib/weekplanner/types";
 
 type Props = {
+  standard?: boolean;
   item: WeekplannerItem;
   locale: string;
   timezone: string;
@@ -30,13 +32,13 @@ type Props = {
 
 export default function PlanningHubActivityScheduleEditDialog({
   item,
+  standard,
   locale,
   timezone,
   presentation = "modal",
   resourceCategory,
   planningResourceGroups,
   onClose,
-  onSubmitDraft,
   onApplyDraft,
   applySaving,
   applyError,
@@ -56,6 +58,7 @@ export default function PlanningHubActivityScheduleEditDialog({
   }, []);
 
   const draft = useMemo((): SchedulerDraftChange | null => {
+    if (!date || !startTime || !endTime) return null;
     const proposedStart = zonedTimeToUtc(date, startTime, timezone);
     const proposedEnd = zonedTimeToUtc(date, endTime, timezone);
     if (proposedEnd.getTime() <= proposedStart.getTime()) return null;
@@ -73,7 +76,7 @@ export default function PlanningHubActivityScheduleEditDialog({
 
   if (confirmDraft && conflictPreview) {
     return (
-      <PlanningHubManipulationConfirm
+      <PlanningHubManipulationConfirm standard={standard}
         draft={confirmDraft}
         locale={locale}
         timezone={timezone}
@@ -111,7 +114,7 @@ export default function PlanningHubActivityScheduleEditDialog({
             Termin ändern
           </p>
           <p className="mt-0.5 text-xs text-[var(--text-2)]">
-            Sporttermin (Trainingszeit / Spielzeit / Turnierzeit) — Reservierungen folgen mit Puffer.
+            {standard && item.type==="TRAINING" ? "Training verschieben · Freigabe erforderlich" : "Sporttermin ändern · Reservierungen folgen mit Puffer."}
           </p>
         </>
       }
@@ -147,6 +150,7 @@ export default function PlanningHubActivityScheduleEditDialog({
           setConfirmDraft(draft);
         }}
       >
+        {standard && item.type==="TRAINING" && <TrainingMoveSuggestions key={item.trainingSessionId} sessionId={item.trainingSessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
         <label className="block text-xs font-semibold text-[var(--muted)]" htmlFor={`${formId}-date`}>
           Datum
         </label>
@@ -169,14 +173,14 @@ export default function PlanningHubActivityScheduleEditDialog({
           <input
             id={`${formId}-start`}
             type="time"
-            className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
+            className="min-w-0 w-full rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
             value={startTime}
             onChange={(event) => setStartTime(event.target.value)}
           />
           <input
             id={`${formId}-end`}
             type="time"
-            className="rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
+            className="min-w-0 w-full rounded-md border border-[var(--border)] px-2 py-1.5 text-sm"
             value={endTime}
             onChange={(event) => setEndTime(event.target.value)}
           />

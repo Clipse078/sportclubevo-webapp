@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/hooks/use-toast";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -113,6 +114,7 @@ function TrainingOperationalPanel({
 
   const [scheduleOpen, setScheduleOpen] = useState(focus === "schedule");
   const router = useRouter();
+  const { toast } = useToast();
   const formId = `liste-training-schedule-${item.id}`;
   const initDate = initialEditorDate(item, timezone);
   const [date, setDate] = useState(initDate);
@@ -135,6 +137,7 @@ function TrainingOperationalPanel({
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(data?.error ?? "Zeitänderung fehlgeschlagen.");
       }
+        if (res.status === 202) toast.success("Anfrage beim Spielbetrieb eingereicht. Der bisherige Termin bleibt gültig.");
       router.refresh();
       onSaved();
     } catch (err) {

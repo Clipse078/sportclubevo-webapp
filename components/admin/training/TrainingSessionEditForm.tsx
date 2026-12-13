@@ -1,5 +1,6 @@
 "use client";
 
+import { TrainingMoveSuggestions } from "@/components/admin/training/TrainingMoves";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Save } from "lucide-react";
@@ -125,9 +126,9 @@ export default function TrainingSessionEditForm({
         throw new Error(data?.error ?? t("saveError"));
       }
 
-      applyMutationCollaboration(data, cycleRequested);
+      if (res.status !== 202) applyMutationCollaboration(data, cycleRequested);
 
-      toast.success(t("saveSuccess"));
+      toast.success("Angefragt · Der bisherige Termin bleibt bis zur Freigabe gültig.");
       router.refresh();
     } catch (err) {
       toast.danger(err instanceof Error ? err.message : t("saveError"), {
@@ -155,6 +156,7 @@ export default function TrainingSessionEditForm({
         endTimeLabel={endTime}
         scheduleLine={scheduleLine}
       />
+      {canManage && <TrainingMoveSuggestions key={sessionId} sessionId={sessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
       <div className="space-y-0.5">
         <h2
           id="training-session-edit-datetime-heading"
@@ -224,7 +226,7 @@ export default function TrainingSessionEditForm({
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || !date || (date===effectiveDate && startTime===effectiveStartTime && endTime===effectiveEndTime)}
             data-testid="training-session-edit-save"
             className="fca-button-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm"
           >
@@ -236,7 +238,7 @@ export default function TrainingSessionEditForm({
             ) : (
               <>
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("saveChanges")}
+                {"Verschiebung anfragen"}
               </>
             )}
           </button>

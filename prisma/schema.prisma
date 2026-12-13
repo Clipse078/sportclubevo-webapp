@@ -13094,3 +13094,23 @@ model ClubSupplierBill {
   @@unique([tenantId,partyId,normalized])
   @@index([tenantId,status,dueOn])
 }
+
+model TrainingMoveRequest {
+  id String @id @default(cuid())
+  tenantId String
+  sessionId String
+  requesterId String
+  requestedAt DateTime @default(now())
+  originalStart DateTime
+  originalEnd DateTime
+  sessionVersion DateTime
+  targetStart DateTime
+  targetEnd DateTime
+  timezone String
+  summary String
+  status String @default("PENDING")
+  decidedBy String?
+  decidedAt DateTime?
+  @@index([tenantId, status, requestedAt])
+  @@index([tenantId, sessionId])
+}

@@ -1,3 +1,4 @@
+import { TrainingMoveQueue } from "@/components/admin/training/TrainingMoves";
 import { notFound, redirect } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
@@ -256,6 +257,7 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
         </>
       }
     >
+      {(canManage || hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) && <TrainingMoveQueue />}
       <TrainingManagementWorkspace
         hidePlanningPageHeader
         composerDrafts={composerDrafts}

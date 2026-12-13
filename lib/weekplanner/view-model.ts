@@ -43,9 +43,10 @@ export function buildWeekplannerWeek(input: {
   previousParam: string;
   nextParam: string;
   timeZone?: string;
+  skipConflictAnnotation?: boolean;
 }): WeekplannerWeek {
   const timeZone = input.timeZone ?? WEEKPLANNER_DEFAULT_TIMEZONE;
-  const annotated = annotateWeekplannerConflicts(input.items);
+  const annotated = input.skipConflictAnnotation ? input.items : annotateWeekplannerConflicts(input.items);
 
   const byDay = new Map<string, WeekplannerItem[]>();
   for (const item of annotated) {

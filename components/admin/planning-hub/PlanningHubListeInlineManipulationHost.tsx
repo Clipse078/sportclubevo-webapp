@@ -73,6 +73,7 @@ export default function PlanningHubListeInlineManipulationHost({
     return (
       <div className="mb-2">
         <PlanningHubActivityScheduleEditDialog
+          standard={manipulation.standardSchedule}
           presentation="inline"
           item={scheduleItem}
           locale={locale}

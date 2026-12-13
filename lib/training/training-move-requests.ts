@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { notifyPersonalDashboardForTrainingSession } from "@/lib/dashboard/read-model/invalidate-audience";
+import { isoToLocalDate } from "@/lib/planning-hub/planner-time";
+import { wallClock, conflict } from "./activity-availability";
+import { MoveError, trainingAvailability, trainingSource } from "./training-availability";
+
+type Source=Awaited<ReturnType<typeof trainingSource>>;
+export function moveFailure(err:unknown){
+  if(err instanceof MoveError)return NextResponse.json({error:err.message},{status:409});
+  if(err && typeof err==="object"&&"code" in err&&err.code==="P2002"){
+    return NextResponse.json({error:"Für dieses Training ist bereits eine Anfrage offen."},{status:409});
+  }
+  throw err;
+}
+
+export async function coordinator(tenantId:string,userId:string) {
+  // Tenant-wide coordinator assignment only. Allocation rights alone also belong to other roles.
+  return !!await prisma.userRole.findFirst({where:{tenantId,userId,orgUnitId:null,
+    role:{tenantId,isArchived:false,key:{in:["pilot_spielbetrieb_koordinatorin","spielbetrieb_koordinator_"+tenantId]}}},
+    select:{id:true}});
+}
+
+async function check(tenantId:string,s:Source,start:Date,end:Date) {
+  if(!Number.isFinite(+start)||!(end>start)||start.getUTCFullYear()>9999||start<=new Date())
+    throw new MoveError("Bitte einen gültigen zukünftigen Termin wählen.");
+  if(+start===+s.start&&+end===+s.end)throw new MoveError("Bitte einen anderen Termin wählen.");
+  const data=await trainingAvailability(tenantId,s,isoToLocalDate(start,s.timezone),0);
+  if(+start<=data.after)throw new MoveError("Der Termin muss nach dem Rückmeldeschluss liegen.");
+  const reason=conflict(data.busy,+start,+end);
+  if(reason)throw new MoveError(({room:"Garderobe",pitch:"Platz oder Halle",team:"Team",people:"Kader oder Staff"})[reason]+" bereits belegt. Bitte einen anderen Termin wählen.");
+  return data.resources;
+}
+
+export async function requestMove(tenantId:string,requesterId:string,s:Source,data:Record<string,unknown>|null){
+  let targetStart=s.startAt,targetEnd=s.endAt;
+  if(data){
+    const {date,startsAt,endsAt}=data;
+    if(typeof date!=="string"||typeof startsAt!=="string"||typeof endsAt!=="string")
+      throw new MoveError("Datum und Uhrzeit fehlen.");
+    const resolve=wallClock(s.timezone);
+    targetStart=new Date(resolve(date,startsAt));
+    targetEnd=new Date(resolve(date,endsAt));
+  }
+  const resources=await check(tenantId,s,targetStart,targetEnd);
+  return prisma.trainingMoveRequest.create({data:{tenantId,sessionId:s.id,requesterId,
+    originalStart:s.start,originalEnd:s.end,sessionVersion:s.updatedAt,targetStart,targetEnd,
+    timezone:s.timezone,summary:[s.teamSeason.displayName,...resources].join(" · ")}});
+}
+
+export async function decideMove(tenantId:string,actor:string,id:string,decision:string){
+  if(!["APPROVED","REJECTED","WITHDRAWN"].includes(decision))throw new MoveError("Ungültige Entscheidung.");
+  const candidate=await prisma.trainingMoveRequest.findFirst({where:{id,tenantId,status:"PENDING"}});
+  if(!candidate)throw new MoveError("Anfrage nicht mehr offen.");
+  if(decision==="WITHDRAWN"?candidate.requesterId!==actor:candidate.requesterId===actor||!await coordinator(tenantId,actor))
+    throw new MoveError("Nur eine andere Spielbetrieb-Koordination kann entscheiden.");
+  // Perform pooled planner reads before entering a short write transaction.
+  const latestApproval=()=>prisma.trainingMoveRequest.count({where:{tenantId,status:"APPROVED"}});
+  const before=decision==="APPROVED"?await latestApproval():0;
+  const source=decision==="APPROVED"?await trainingSource(tenantId,candidate.sessionId):null;
+  if(source){
+    if(+source.updatedAt!==+candidate.sessionVersion||+source.start!==+candidate.originalStart||+source.end!==+candidate.originalEnd)
+      throw new MoveError("Training wurde geändert. Bitte neu anfragen.");
+    const resources=await check(tenantId,source,candidate.targetStart,candidate.targetEnd);
+    if([source.teamSeason.displayName,...resources].join(" · ")!==candidate.summary)
+      throw new MoveError("Belegung geändert. Bitte neu anfragen.");
+  }
+  const sessionId=await prisma.$transaction(async tx=>{
+    // Serialise coordinator decisions per tenant, including two requests competing for one slot.
+    await tx.$queryRaw`SELECT id FROM "Tenant" WHERE id=${tenantId} FOR UPDATE`;
+    const r=await tx.trainingMoveRequest.findFirst({where:{id,tenantId,status:"PENDING"}});
+    if(!r)throw new MoveError("Anfrage nicht mehr offen.");
+    if(source){
+      if(await tx.trainingMoveRequest.count({where:{tenantId,status:"APPROVED"}})!==before)
+        throw new MoveError("Eine andere Verschiebung wurde bewilligt. Bitte erneut prüfen.");
+      const s=source;
+      const reset=+r.targetStart===+s.startAt&&+r.targetEnd===+s.endAt;
+      const date=new Date(isoToLocalDate(r.targetStart,s.timezone)+"T00:00:00Z");
+      const result=await tx.trainingSession.updateMany({where:{id:s.id,tenantId,status:"SCHEDULED",updatedAt:s.updatedAt},
+        data:{overrideDate:reset||+date===+s.date?null:date,overrideStartAt:reset?null:r.targetStart,overrideEndAt:reset?null:r.targetEnd}});
+      if(result.count!==1)throw new MoveError("Training wurde inzwischen geändert.");
+    }
+    const updated=await tx.trainingMoveRequest.updateMany({where:{id,tenantId,status:"PENDING"},
+      data:{status:decision,decidedBy:actor,decidedAt:new Date()}});
+    if(updated.count!==1)throw new MoveError("Anfrage bereits bearbeitet.");
+    return r.sessionId;
+  },{timeout:15000});
+  if(decision==="APPROVED")void notifyPersonalDashboardForTrainingSession(tenantId,sessionId);
+}

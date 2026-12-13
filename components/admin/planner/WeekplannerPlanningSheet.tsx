@@ -19,6 +19,7 @@
  *   - No duplicate planning records; no new availability engine.
  */
 
+import { useToast } from "@/hooks/use-toast";
 import { useEffect, useId, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
@@ -116,6 +117,7 @@ function TrainingEditorContent({
 }) {
   const canEditSchedule = domainEditAccess.canManageTrainings;
   const router = useRouter();
+  const { toast } = useToast();
   const formId = useId();
 
   const initDate = isoToLocalDate(item.canonicalStartAt, timezone);
@@ -169,6 +171,7 @@ function TrainingEditorContent({
       const sessionId = item.trainingSessionId;
 
       if (timeChanged && canEditSchedule) {
+        if (pitchChanged || roomChanged) throw new Error("Bitte die Verschiebung separat anfragen.");
         const res = await fetch(`/api/training-sessions/${sessionId}/reschedule`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -178,6 +181,7 @@ function TrainingEditorContent({
           const data = (await res.json().catch(() => null)) as { error?: string } | null;
           throw new Error(data?.error ?? "Zeitänderung fehlgeschlagen.");
         }
+        if (res.status === 202) toast.success("Anfrage beim Spielbetrieb eingereicht. Der bisherige Termin bleibt gültig.");
       }
 
       if (pitchChanged || roomChanged) {

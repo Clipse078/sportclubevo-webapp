@@ -1175,6 +1175,7 @@ export async function getWeekplannerWeek(
   tenantId: string,
   window: WeekplannerWindow,
   planId?: string,
+  availabilityZone?: string,
 ): Promise<WeekplannerWeek> {
   return runWithWeekQueryProfile(async () => {
     resetWeekQueryProfileQueryCounter();
@@ -1375,6 +1376,8 @@ export async function getWeekplannerWeek(
       "week_transform",
       async () =>
         buildWeekplannerWeek({
+          timeZone: availabilityZone,
+          skipConflictAnnotation: !!availabilityZone,
           items,
           days: window.days,
           weekNumberLabel: formatWeekNumberLabel(window.days),

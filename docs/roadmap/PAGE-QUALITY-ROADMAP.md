@@ -299,3 +299,7 @@ The six Finance workspaces now share overview navigation and interactive breakdo
 13 December 2026 · [Period controls and research](../finance/FINANCE-DISPLAY-REVIEW.md#time-range-selectors--13-december-2026). Both registers prioritise the earliest open due date, with filter reset and overdue cues. Local synthetic approval simulation, register navigation and period changes passed at 320/390/1180 px. 22 focused tests passed, final five changed TS files clean. Vercel access denied, branch local only. Next verify isolated migration and persistence in two authorised Preview sessions. No shared data changed.
 
 13 December 2026 · [Finance periods and season roadmap](../finance/FINANCE-PERIOD-ROADMAP.md). Dynamic club season, month controls, separate annual context and date filters implemented locally. 340 tests passed. Next verify the linked season and two authorised users on an isolated Preview.
+
+## Training moves · 13 December 2026
+
+Local component review at 320, 390, 1440 and 3440 px. Second pass added pinned original time, grouped history controls and status badges. Visual estimate 9/10 for fixtures. Target 9.5 pending signed-in workflow, large queue review and measured server response. Scoped type and lint checks clean. See SCE-BACKLOG.md.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/hooks/use-toast";
 import {
   createContext,
   useCallback,
@@ -190,6 +191,7 @@ export type PlanningHubManipulationContextValue = {
       targetRef: WeekplannerResourceRef | null,
     ) => ManipulationConflictPreview;
   };
+  standardSchedule: boolean;
   inlineScheduleEdit: WeekplannerItem | null;
   inlineScheduleResourceCategory: PlanningHubUrlState["resourceCategory"];
   inlineSchedulePlanningResourceGroups: ReturnType<typeof buildPlanningResourceGroupsFromFacilityGroups>;
@@ -249,6 +251,7 @@ export function PlanningHubManipulationProvider({
   children,
 }: ProviderProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [pointerSession, setPointerSession] = useState<ActivePointerSession | null>(null);
   const [previewDraft, setPreviewDraft] = useState<SchedulerDraftChange | null>(null);
   const [confirmationDraft, setConfirmationDraft] = useState<SchedulerDraftChange | null>(null);
@@ -1009,8 +1012,12 @@ export function PlanningHubManipulationProvider({
           throw new Error("Planungsänderung konnte nicht gespeichert werden.");
         }
 
-        await fetch("/api/planning-hub/planner-revalidate", { method: "POST" });
-        onManipulationApplied?.(draft);
+        if (isStandardplan && draft.item.type === "TRAINING" && isActivityTimeDraft(draft)) {
+          toast.success("Anfrage beim Spielbetrieb eingereicht. Der bisherige Termin bleibt gültig.");
+        } else {
+          await fetch("/api/planning-hub/planner-revalidate", { method: "POST" });
+          onManipulationApplied?.(draft);
+        }
         router.refresh();
         setConfirmationDraft(null);
         setPreviewDraft(null);
@@ -1039,6 +1046,7 @@ export function PlanningHubManipulationProvider({
       allItems,
       resolveResourceRef,
       recoverFromRejectedMutation,
+      toast,
       onManipulationApplied,
       router,
     ],
@@ -1110,6 +1118,7 @@ export function PlanningHubManipulationProvider({
     openActivityScheduleEditorForConflict,
     manipulationEditorPresentation,
     inlineResourceEdit,
+    standardSchedule: isStandardplan,
     inlineScheduleEdit: manipulationEditorPresentation === "inline" ? scheduleEditItem : null,
     inlineScheduleResourceCategory: urlState.resourceCategory,
     inlineSchedulePlanningResourceGroups: planningResourceGroups,
@@ -1127,6 +1136,7 @@ export function PlanningHubManipulationProvider({
       {children}
       {scheduleEditItem && manipulationEditorPresentation === "modal" && (
         <PlanningHubActivityScheduleEditDialog
+          standard={isStandardplan}
           item={scheduleEditItem}
           locale={locale}
           timezone={timezone}
@@ -1169,7 +1179,7 @@ export function PlanningHubManipulationProvider({
         />
       )}
       {confirmationDraft && conflictPreview && (
-        <PlanningHubManipulationConfirm
+        <PlanningHubManipulationConfirm standard={isStandardplan}
           draft={confirmationDraft}
           locale={locale}
           timezone={timezone}

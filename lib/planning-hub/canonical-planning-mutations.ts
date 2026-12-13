@@ -274,6 +274,7 @@ export async function applyStandardPlanSchedulerDraft(
 
   if (item.type === "TRAINING") {
     if (timeChanged(draft) && !isResourceOccupancyDraft(draft)) {
+      if (resourceChanged(draft)) throw new Error("Bitte die Verschiebung separat anfragen.");
       await applyTrainingTime(item.trainingSessionId, draft.proposedStart, draft.proposedEnd, timeZone);
       mutationKinds.push("activity_time");
     }
