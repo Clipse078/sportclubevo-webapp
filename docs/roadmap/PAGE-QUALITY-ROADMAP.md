@@ -2,6 +2,10 @@
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
+## Club account and invoice branding · 13 December 2026
+
+Added one shared [bank and invoice design form](../finance/CLUB-INVOICING.md) to Finance settings and invoices. Local Chromium fixture at 390, 768, 1024 and 1440 px covered validation, colour entry, review and a mocked save. Disposable database tests covered permissions, tenant boundaries and conflicting edits. Both branded QR reference variants decoded locally. Scoped TypeScript, lint and design governance passed. Next check real club crest delivery in authenticated Preview and validate both PDFs externally with SIX before release. No live account edits or mail.
+
 ## Club invoicing phase 2 · 13 December 2026
 
 From `7cfaca9ac`, added [membership tariffs and itemised CHF invoices](../finance/CLUB-INVOICING.md). Fixed family reductions require explicit eligibility confirmation per person. Recalculate each invoice from current data before issuing and reject changed prices. No shared migration, live invoice or delivery.

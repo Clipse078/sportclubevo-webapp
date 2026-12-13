@@ -11,9 +11,14 @@ import { resolveTenantEmailSender } from "@/lib/communication/email-sender-servi
 import { tenantMessageHtml } from "@/lib/email/load-email-brand";
 import { sendOutboundEmail } from "@/lib/email/outbound-email-transport";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
-import { InvoiceError, issue, operate } from "@/lib/finance/invoicing/service";
+import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
 import {
-  issuerSchema,
+  InvoiceError,
+  issue,
+  operate,
+  saveIssuer,
+} from "@/lib/finance/invoicing/service";
+import {
   type Issuer,
   type Terms,
   type Debtor,
@@ -21,7 +26,7 @@ import {
 } from "@/lib/finance/invoicing/model";
 
 type Command =
-  | { kind: "profile"; issuer: Issuer }
+  | { kind: "profile"; issuer: Issuer; previous: Issuer | null }
   | { kind: "tariffs"; rules: Tariff[]; previous: Tariff[] }
   | {
       kind: "issue";
@@ -33,7 +38,7 @@ type Command =
   | { kind: "operate"; id: string; action: Operation };
 
 export async function runInvoiceCommand(tenantId: string, command: Command) {
-  const { ctx } = await invoiceContext();
+  const { ctx, tenant } = await invoiceContext();
   if (ctx.tenantId !== tenantId)
     return { error: "Verein gewechselt. Seite neu laden." };
   try {
@@ -53,17 +58,17 @@ export async function runInvoiceCommand(tenantId: string, command: Command) {
       return { count: updated.count };
     }
     if (command.kind === "profile") {
-      const issuer = issuerSchema.parse(command.issuer);
-      const values = { issuer, updatedBy: ctx.userId };
-      await prisma.clubInvoiceProfile.upsert({
-        where: { tenantId },
-        create: { tenantId, ...values },
-        update: values,
-      });
+      await saveIssuer(prisma, ctx, command.issuer, command.previous);
       return { count: 1 };
     }
-    if (command.kind === "issue" && command.pricing)
-      return { count: (await issue(prisma, ctx, command)).length };
+    if (command.kind === "issue" && command.pricing) {
+      const appearance = await invoiceAppearance(tenant);
+      if (appearance.unavailable)
+        throw new InvoiceError(
+          "Vereinslogo nicht verfügbar. Bitte Logo prüfen und erneut versuchen.",
+        );
+      return { count: (await issue(prisma, ctx, command, appearance)).length };
+    }
     if (command.kind !== "operate") throw new InvoiceError("Aktion unbekannt.");
     const action = z
       .enum(["send", "remind", "paid", "void"])

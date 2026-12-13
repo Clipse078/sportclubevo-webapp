@@ -1,3 +1,4 @@
+import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
@@ -33,6 +34,31 @@ function assert(value: unknown, message: string): asserts value {
 export function authorize(ctx: FinanceAuthContext) {
   requireFinanceView(ctx);
   requireFinanceAdmin(ctx);
+}
+export async function saveIssuer(
+  db: PrismaClient,
+  ctx: FinanceAuthContext,
+  raw: unknown,
+  previous: unknown,
+) {
+  authorize(ctx);
+  const { tenantId, userId: updatedBy } = ctx;
+  const issuer = issuerSchema.parse(raw);
+  // Compare the previously displayed account, preserving concurrent tariff edits.
+  const result =
+    previous === null
+      ? await db.clubInvoiceProfile.createMany({
+          data: [{ tenantId, issuer, updatedBy }],
+          skipDuplicates: true,
+        })
+      : await db.clubInvoiceProfile.updateMany({
+          where: { tenantId, issuer: { equals: issuerSchema.parse(previous) } },
+          data: { issuer, updatedBy },
+        });
+  assert(
+    result.count === 1,
+    "Bankdaten wurden inzwischen geändert. Bitte neu laden und erneut prüfen.",
+  );
 }
 export async function contacts(
   db: PrismaClient,
@@ -216,6 +242,7 @@ export async function issue(
     debtors: unknown;
     issuer: unknown;
   },
+  appearance?: Appearance,
 ) {
   authorize(ctx);
   const { tenantId, userId: actorId } = ctx;
@@ -335,6 +362,7 @@ export async function issue(
           id,
           number,
           issuedOn,
+          appearance,
         ).catch(() => {
           throw new InvoiceError(
             "QR-Daten oder Textlänge prüfen: " + debtor.name,

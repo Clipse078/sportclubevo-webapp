@@ -1,4 +1,6 @@
 "use client";
+import { BankSetup } from "./BankSetup";
+import { fallback, type Appearance } from "@/lib/finance/invoicing/theme";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -27,7 +29,6 @@ import {
   debtorSchema,
   eligible,
   includedTax,
-  issuerSchema,
   labels,
   money,
   rappen,
@@ -46,6 +47,7 @@ type Props = {
   tenantId: string;
   name: string;
   tariffs?: Tariff[];
+  appearance?: Appearance;
   initial: Issuer | null;
   people: Contact[];
   rows: Row[];
@@ -109,6 +111,7 @@ export function InvoiceWorkspace({
   tenantId,
   name,
   initial,
+  appearance = fallback,
   tariffs = [],
   people,
   rows,
@@ -118,6 +121,7 @@ export function InvoiceWorkspace({
   const [screen, go] = useState<"list" | "profile" | "new" | "review">(
     initial ? "list" : "profile",
   );
+  const [account, setAccount] = useState(initial);
   const [issuer, setIssuer] = useState<Issuer>(
     initial ?? { ...blank, name, iban: "", vatId: "" },
   );
@@ -223,7 +227,7 @@ export function InvoiceWorkspace({
   function review() {
     window.scrollTo(0, 0);
     fail("");
-    if (!initial) {
+    if (!account) {
       go("profile");
       return;
     }
@@ -242,7 +246,7 @@ export function InvoiceWorkspace({
         "Lauf, Leistung, Zeitraum, positiven CHF-Betrag und Fälligkeit prüfen.",
       );
     if (terms.rate !== "none" && !issuer.vatId)
-      return fail("Zuerst die MWST-Nummer in den Vereinsdaten hinterlegen.");
+      return fail("Zuerst die MWST-Nummer in den Bankdaten hinterlegen.");
     go("review");
     window.scrollTo(0, 0);
   }
@@ -254,27 +258,7 @@ export function InvoiceWorkspace({
     progress("Wird verarbeitet …");
     let count = 0;
     try {
-      if (screen === "profile") {
-        const parsed = issuerSchema.safeParse(issuer);
-        if (!parsed.success)
-          return fail(
-            "Vereinsdaten prüfen: " +
-              parsed.error.issues
-                .map(
-                  (i) =>
-                    fields[i.path[0] as keyof typeof fields] ??
-                    (i.path[0] === "iban" ? "IBAN" : "MWST-Nr."),
-                )
-                .join(", "),
-          );
-        const res = await runInvoiceCommand(tenantId, {
-          kind: "profile",
-          issuer: parsed.data,
-        });
-        if (res.error) return fail(res.error);
-        setIssuer(parsed.data);
-        notice("Vereinsdaten gespeichert.");
-      } else if (screen === "review") {
+      if (screen === "review") {
         for (let i = 0; i < selected.length; i += 10) {
           progress(i + " / " + selected.length + " erstellt oder geprüft");
           const res = await runInvoiceCommand(tenantId, {
@@ -347,7 +331,7 @@ export function InvoiceWorkspace({
           <small>{name} · CHF</small>
           <h1>
             {screen === "profile"
-              ? "Rechnungssteller"
+              ? "Bankdaten & Design"
               : screen === "list"
                 ? "Rechnungen"
                 : screen === "new"
@@ -365,7 +349,7 @@ export function InvoiceWorkspace({
               }}
             >
               <Settings2 size={16} />
-              Vereinsdaten
+              Bankdaten
             </button>
             <button
               className={styles.primary}
@@ -384,7 +368,7 @@ export function InvoiceWorkspace({
             disabled={!!busy}
             onClick={() => {
               reset();
-              if (screen === "profile" && initial) setIssuer(initial);
+
               go(screen === "review" ? "new" : "list");
             }}
           >
@@ -410,41 +394,18 @@ export function InvoiceWorkspace({
       )}
       <fieldset disabled={!!busy}>
         {screen === "profile" && (
-          <div className={styles.card}>
-            <h2>Vereinsadresse und Zahlungskonto</h2>
-            <p>
-              Kontoinhaber gemäss Bankangaben. Änderungen gelten nur für neue
-              Rechnungen.
-            </p>
-            <Address
-              value={issuer}
-              change={(patch) => setIssuer({ ...issuer, ...patch })}
-            />
-            <div className={styles.grid}>
-              <label>
-                IBAN oder QR-IBAN (CH / LI)
-                <input
-                  value={issuer.iban}
-                  onChange={(e) =>
-                    setIssuer({ ...issuer, iban: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                MWST-Nr. (optional)
-                <input
-                  placeholder="CHE-123.456.789 MWST"
-                  value={issuer.vatId}
-                  onChange={(e) =>
-                    setIssuer({ ...issuer, vatId: e.target.value })
-                  }
-                />
-              </label>
-            </div>
-            <button className={styles.primary} onClick={execute}>
-              Vereinsdaten speichern
-            </button>
-          </div>
+          <BankSetup
+            tenantId={tenantId}
+            name={name}
+            initial={account}
+            appearance={appearance}
+            onSaved={(v) => {
+              setAccount(v);
+              setIssuer(v);
+              notice("Bankdaten und Design gespeichert.");
+              go("list");
+            }}
+          />
         )}
         {screen === "new" && (
           <>

@@ -1,3 +1,4 @@
+import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
 import { catalog } from "@/lib/finance/invoicing/pricing";
 import Link from "next/link";
 import { PageShell } from "@/components/ui/page";
@@ -11,10 +12,11 @@ export const dynamic = "force-dynamic";
 
 export default async function ClubInvoicesPage() {
   const { ctx, tenant } = await invoiceContext();
-  const [profile, people, rows] = await Promise.all([
+  const [profile, people, rows, appearance] = await Promise.all([
     prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
     contacts(prisma, ctx),
     ledger(prisma, ctx),
+    invoiceAppearance(tenant),
   ]);
   return (
     <PageShell>
@@ -27,6 +29,7 @@ export default async function ClubInvoicesPage() {
         name={tenant.name}
         tariffs={catalog.parse(profile?.tariffs ?? [])}
         initial={profile ? issuerSchema.parse(profile.issuer) : null}
+        appearance={appearance}
         people={people}
         rows={rows}
         day={today()}

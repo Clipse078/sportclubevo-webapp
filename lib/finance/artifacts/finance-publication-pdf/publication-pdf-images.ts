@@ -80,7 +80,9 @@ export async function loadScePublicationMark(
   return { image: embedded, widthPt, heightPt };
 }
 
-async function readLocalPublicAsset(relativePath: string): Promise<Uint8Array | null> {
+async function readLocalPublicAsset(
+  relativePath: string,
+): Promise<Uint8Array | null> {
   const normalized = relativePath.replace(/^\/+/, "");
   if (normalized.includes("..")) return null;
   try {
@@ -118,6 +120,7 @@ async function fetchTrustedLogoBytes(url: string): Promise<Uint8Array | null> {
 
 export async function loadTenantPublicationLogo(
   logoUrl: string | null | undefined,
+  normalizeForInvoice = false,
 ): Promise<{ bytes: Uint8Array; mime: PublicationPdfImageMime } | null> {
   const trimmed = logoUrl?.trim();
   if (!trimmed) return null;
@@ -136,6 +139,16 @@ export async function loadTenantPublicationLogo(
   const detected = await fileTypeFromBuffer(bytes);
   if (!detected || !isAllowedLogoUploadMimeType(detected.mime)) {
     return null;
+  }
+  if (normalizeForInvoice) {
+    if (bytes.byteLength > MAX_LOGO_BYTES) return null;
+    const { default: sharp } = await import("sharp");
+    const png = await sharp(bytes, { limitInputPixels: 16000000 })
+      .rotate()
+      .resize(240, 240, { fit: "inside", withoutEnlargement: true })
+      .png()
+      .toBuffer();
+    return { bytes: png, mime: "image/png" };
   }
   if (detected.mime === "image/png") {
     return { bytes, mime: "image/png" };

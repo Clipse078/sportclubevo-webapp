@@ -1,3 +1,4 @@
+import { colors, fallback, type Appearance } from "./theme";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { runSwissQrCompliance } from "@/lib/billing/swiss-qr-compliance/run-swiss-qr-compliance";
 import { isQrIban } from "@/lib/billing/swiss-qr/swiss-iban";
@@ -15,6 +16,7 @@ export async function renderClubInvoice(
   id: string,
   number: string,
   issued: string,
+  appearance: Appearance = fallback,
 ) {
   const { issuer, debtor, terms } = snapshot;
   const qr = isQrIban(issuer.iban);
@@ -55,7 +57,14 @@ export async function renderClubInvoice(
     }
   }
   const ink = rgb(0.09, 0.16, 0.24),
-    accent = rgb(0.61, 0.27, 0.09);
+    palette = colors(issuer, appearance);
+  const color = (hex: string) =>
+    rgb(
+      parseInt(hex.slice(1, 3), 16) / 255,
+      parseInt(hex.slice(3, 5), 16) / 255,
+      parseInt(hex.slice(5), 16) / 255,
+    );
+  const accent = color(palette.primary);
   function line(
     value: string,
     x: number,
@@ -78,26 +87,57 @@ export async function renderClubInvoice(
     y: 735,
     width: 595.276,
     height: 107,
-    color: rgb(0.97, 0.95, 0.92),
+    color: color(palette.tint),
   });
-  line(issuer.name, 42, 795, 18, 350, true);
+  page.drawRectangle({
+    x: 0,
+    y: 836,
+    width: 595.276,
+    height: 5.89,
+    color: accent,
+  });
+  page.drawRectangle({
+    x: 0,
+    y: 735,
+    width: 595.276,
+    height: 2,
+    color: color(palette.secondary),
+  });
+  const x = appearance.logo ? 116 : 42;
+  if (appearance.logo) {
+    const crest = await pdf.embedPng(appearance.logo);
+    const { width, height } = crest.scaleToFit(58, 58);
+    page.drawRectangle({
+      x: 38,
+      y: 751,
+      width: 66,
+      height: 66,
+      color: rgb(1, 1, 1),
+    });
+    page.drawImage(crest, {
+      x: 71 - width / 2,
+      y: 784 - height / 2,
+      width,
+      height,
+    });
+  }
+  line(issuer.name, x, 795, 18, 425 - x, true);
   line(
-    [
-      issuer.street,
-      issuer.houseNumber,
-      issuer.postalCode,
-      issuer.city,
-      issuer.countryCode,
-    ]
-      .filter(Boolean)
-      .join(" "),
-    42,
-    773,
+    [issuer.street, issuer.houseNumber].filter(Boolean).join(" "),
+    x,
+    777,
     10,
-    385,
+    425 - x,
   );
-  if (issuer.vatId) line(issuer.vatId, 42, 754, 9, 350);
-  line("RECHNUNG", 446, 795, 13, 108, true, accent);
+  line(
+    [issuer.postalCode, issuer.city, issuer.countryCode].join(" "),
+    x,
+    763,
+    10,
+    425 - x,
+  );
+  if (issuer.vatId) line(issuer.vatId, x, 749, 9, 425 - x);
+  line("RECHNUNG", 446, 795, 13, 108, true, ink);
   line(number, 446, 773, 12, 110);
   line("Rechnungsdatum", 42, 692, 10, 180);
   line(dateLabel(issued), 42, 673, 12, 180, true);

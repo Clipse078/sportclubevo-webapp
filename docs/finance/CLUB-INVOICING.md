@@ -6,6 +6,12 @@ A club finance administrator can bill one person, a sponsor organisation or a gr
 
 The Finance overview links to `/dashboard/finance/invoices`. The old `/vereinsleitung/finanzen/rechnungen` demo redirects there. The current interface and PDF are German. A finance administrator enters the club's legal bank details, checks a batch, issues one immutable original per debtor, reviews the PDFs and separately confirms mailing. No cron job sends reminders.
 
+## Bankdaten & Design · 13 December 2026
+
+Finance administrators can set one receiving account per club at /dashboard/finance/settings or from the invoice workspace. Review the account holder, address, optional bank label, optional VAT ID and CH/LI payment account before saving. The bank label is for administrators. A valid checksum does not confirm account ownership. Stale saves must reload. The issuer JSON supports legacy profiles without new fields and does not replace tariff rules.
+
+The header preview uses the club crest and club colours. Override either colour by picker or six-digit HEX, or restore inheritance. Only the upper invoice design changes. The server resolves the current crest when issuing and embeds it in the stored PDF. No crest means a text header. A configured crest that cannot be loaded from a trusted source blocks issuance until corrected. Original downloads, mail attachments and reminders keep the stored PDF. Changes apply to future invoices only.
+
 ## Phase 2 · Member pricing and itemised invoices · 13 December 2026
 
 Under **Rechnung erstellen**, choose a uniform price for mixed recipients or **Mitgliedertarife** for a members-only run. Finance admins can save up to 40 named tariffs per club. Saving compares the previously loaded list with the current stored list to avoid overwriting another administrator's edits. Tariff changes never rewrite issued documents.

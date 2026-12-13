@@ -1,3 +1,4 @@
+import { loadTenantPublicationLogo } from "@/lib/finance/artifacts/finance-publication-pdf/publication-pdf-images";
 import { ageOn, quote, catalog } from "../pricing";
 import { expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -20,7 +21,7 @@ import {
   today,
   type Snapshot,
 } from "../model";
-import { contacts, issue, ledger, operate } from "../service";
+import { contacts, issue, ledger, operate, saveIssuer } from "../service";
 
 const address = {
   name: "FC Beispiel",
@@ -74,12 +75,25 @@ it("validates cents, VAT, accounts and reminder boundaries", () => {
 it.each(["CH9300762011623852957", "CH0030049000000000049"])(
   "renders SIX payment data %s",
   async (iban) => {
+    const logo = await loadTenantPublicationLogo(
+      "/images/logos/fc-allschwil.png",
+      true,
+    );
+    expect(logo?.mime).toBe("image/png");
     const result = await renderClubInvoice(
       { ...snapshot, issuer: { ...issuer, iban } },
       "club",
       "invoice-1234",
       "2026-000001",
       "2026-12-01",
+      {
+        logo:
+          "data:image/png;base64," +
+          Buffer.from(logo!.bytes).toString("base64"),
+        primary: "#0044ba",
+        secondary: "#ffffff",
+        unavailable: false,
+      },
     );
     const [image] = extractPdfEmbeddedRgbQrCandidates(result.pdf);
     assertDecodedPayloadMatchesCanonical(
@@ -184,9 +198,24 @@ it("runs migration, issue, retries, isolation, private dispatch, reminders and s
       from: "club@example.invalid",
       messageId: "accepted",
     }));
-    await db.clubInvoiceProfile.create({
-      data: { tenantId: "club", issuer, updatedBy: "manager" },
-    });
+    const design = {
+      ...issuer,
+      primary: "#0055bb",
+      secondary: "#338899",
+      bank: "Musterbank",
+    };
+    await expect(
+      saveIssuer(db, { ...ctx, permissionKeys: new Set() }, design, null),
+    ).rejects.toThrow();
+    await expect(
+      saveIssuer(db, ctx, { ...design, primary: "invalid" }, null),
+    ).rejects.toThrow();
+    await saveIssuer(db, ctx, design, null);
+    await expect(saveIssuer(db, ctx, issuer, null)).rejects.toThrow();
+    await expect(saveIssuer(db, other, issuer, design)).rejects.toThrow();
+    await saveIssuer(db, ctx, issuer, design);
+    await expect(saveIssuer(db, ctx, design, design)).rejects.toThrow();
+
     const run = {
       terms,
       issuer,

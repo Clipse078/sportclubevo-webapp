@@ -16,7 +16,11 @@ export const address = z.object({
   city: text(30),
   countryCode: z.string().regex(/^[A-Z]{2}$/),
 });
+const hex = z.string().regex(/^#[a-f0-9]{6}$/i);
 export const issuerSchema = address.extend({
+  bank: text(65).optional(),
+  primary: hex.optional(),
+  secondary: hex.optional(),
   iban: z
     .string()
     .max(36)

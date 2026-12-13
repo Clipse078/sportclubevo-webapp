@@ -1,3 +1,6 @@
+import { BankSetup } from "../invoices/BankSetup";
+import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
+import { issuerSchema } from "@/lib/finance/invoicing/model";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -27,17 +30,28 @@ export default async function FinanceSettingsPage() {
     notFound();
   }
 
+  const bank = workspace.canAdmin
+    ? await Promise.all([
+        prisma.clubInvoiceProfile.findUnique({
+          where: { tenantId: workspace.ctx.tenantId },
+          select: { issuer: true },
+        }),
+        invoiceAppearance(workspace.tenant),
+      ])
+    : null;
   const years = workspace.canAdmin
     ? await listFinanceYears(prisma, workspace.ctx)
     : [];
   const existingYears = workspace.canAdmin
-    ? (await listFinanceYearsForSettings(prisma, workspace.ctx)).map((year) => ({
-        id: year.id,
-        name: year.name,
-        startDate: formatFinanceYearDateInputValue(year.startDate),
-        endDate: formatFinanceYearDateInputValue(year.endDate),
-        periodEditable: year.periodEditable,
-      }))
+    ? (await listFinanceYearsForSettings(prisma, workspace.ctx)).map(
+        (year) => ({
+          id: year.id,
+          name: year.name,
+          startDate: formatFinanceYearDateInputValue(year.startDate),
+          endDate: formatFinanceYearDateInputValue(year.endDate),
+          periodEditable: year.periodEditable,
+        }),
+      )
     : [];
   const config = workspace.snapshot.configuration;
   const canCompleteSetup =
@@ -49,7 +63,8 @@ export default async function FinanceSettingsPage() {
   const capabilityRows = FINANCE_SYSTEM_CAPABILITY_KEYS.map((capability) => ({
     capability,
     enabled: workspace.enabledCapabilities.has(capability),
-    configurable: isFinanceCapabilityImplemented(capability) && workspace.canAdmin,
+    configurable:
+      isFinanceCapabilityImplemented(capability) && workspace.canAdmin,
   }));
 
   const newYearDraftDefaults = {
@@ -97,6 +112,15 @@ export default async function FinanceSettingsPage() {
           />
         }
       >
+        {bank && (
+          <BankSetup
+            key={workspace.ctx.tenantId}
+            tenantId={workspace.ctx.tenantId}
+            name={workspace.tenant.name}
+            initial={bank[0] ? issuerSchema.parse(bank[0].issuer) : null}
+            appearance={bank[1]}
+          />
+        )}
         {workspace.canAdmin ? (
           <FinanceSettingsPanel
             baseCurrency={config?.baseCurrency ?? null}
@@ -107,13 +131,16 @@ export default async function FinanceSettingsPage() {
             commitmentApprovalPolicy={{
               enabled: approvalPolicy?.enabled ?? true,
               thresholdAmountMinor: approvalPolicy?.thresholdAmountMinor ?? 0,
-              thresholdCurrency: approvalPolicy?.thresholdCurrency ?? config?.baseCurrency ?? "",
+              thresholdCurrency:
+                approvalPolicy?.thresholdCurrency ?? config?.baseCurrency ?? "",
               baseCurrency: config?.baseCurrency ?? null,
               canManage: approvalPolicy?.canManage ?? false,
             }}
           />
         ) : (
-          <p className="text-sm text-[var(--muted)]">{t("settings.structureOnlyHint")}</p>
+          <p className="text-sm text-[var(--muted)]">
+            {t("settings.structureOnlyHint")}
+          </p>
         )}
       </SceWorkspaceChrome>
     </PageShell>
