@@ -79,6 +79,13 @@
   padding: 0 var(--sce-shell-outer-inline-padding);
 }
 
+@media (max-width: 399px) {
+  /* Reserve the full notification and profile controls on narrow phones. */
+  .sce-nav-spine-row--primary {
+    grid-template-columns: minmax(0, 1fr) 0 auto;
+  }
+}
+
 .sce-nav-spine-row--sub {
   grid-template-columns: var(--sce-nav-brand-rail-width) minmax(0, 1fr);
   width: 100%;
