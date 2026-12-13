@@ -333,6 +333,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
             select: {
               id: true,
               status: true,
+              updatedAt: true,
               shirtNumber: true,
               positionLabel: true,
               isCaptain: true,
@@ -516,6 +517,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
       },
       playerSquadMembers: (entry.playerSquadMembers ?? []).map((member) => ({
         ...member,
+        version: member.updatedAt?.toISOString(),
         person: {
           ...member.person,
           dateOfBirth: member.person.dateOfBirth?.toISOString() ?? null,

@@ -1,3 +1,4 @@
+import { squadDestinations } from "@/lib/teams/squad-change";
 import TeamRosterOverviewCard from "@/components/admin/teams/TeamRosterOverviewCard";
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 
@@ -12,6 +13,10 @@ export default async function TeamKaderPage({ params, searchParams }: Props) {
   const { tenantId, team, canManage, canManagePeople } =
     await requireTeamCockpitAccess(teamId);
 
+  const current = team.teamSeasons.find(s => s.id === team.currentTeamSeasonId);
+  const targets = canManage && team.isActive && current?.status === "ACTIVE"
+    ? await squadDestinations(tenantId, current.season.id, new Date(current.season.endDate), teamId)
+    : [];
   return (
     <TeamRosterOverviewCard
       tenantId={tenantId}
@@ -21,6 +26,7 @@ export default async function TeamKaderPage({ params, searchParams }: Props) {
       canManagePeople={canManagePeople}
       teamSeasons={team.teamSeasons}
       currentTeamSeasonId={team.currentTeamSeasonId ?? null}
+      targets={targets}
       mode="squad"
       highlightInboundPlayerReleases={query.freigegebeneSpieler === "1"}
     />

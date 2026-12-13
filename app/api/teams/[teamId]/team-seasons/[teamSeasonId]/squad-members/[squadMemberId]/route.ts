@@ -1,3 +1,4 @@
+import { changeSquad, squadChange } from "@/lib/teams/squad-change";
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -128,4 +129,18 @@ export async function DELETE(_: NextRequest, context: Context) {
       { status: 500 },
     );
   }
+}
+
+export async function PATCH(request: NextRequest, context: Context) {
+  const access = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const { user } = access.session;
+  const tenantId = user.activeTenantId;
+  const actor = user.effectiveUserId ?? user.id;
+  if (!tenantId || !actor) return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
+  const parsed = squadChange.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Bitte Angaben und Rückennummer (1–99) prüfen." }, { status: 400 });
+  const result = await changeSquad({ ...await context.params, tenantId, actor }, parsed.data);
+  if (result.status === 200) revalidatePath("/dashboard/teams", "layout");
+  return NextResponse.json(result, { status: result.status });
 }

@@ -19,6 +19,7 @@ type Props = {
   teamSeasons: TeamRosterSeasonEntry[];
   currentTeamSeasonId: string | null;
   mode?: RosterMode;
+  targets?: { id: string; label: string; sameSeason: boolean }[];
   highlightInboundPlayerReleases?: boolean;
 };
 
@@ -39,6 +40,7 @@ export default async function TeamRosterOverviewCard({
   teamSeasons,
   currentTeamSeasonId,
   mode = "all",
+  targets,
   highlightInboundPlayerReleases = false,
 }: Props) {
   const showSquad = mode === "all" || mode === "squad";
@@ -74,6 +76,7 @@ export default async function TeamRosterOverviewCard({
                 teamId={teamId}
                 canManage={canManage}
                 canManagePeople={canManagePeople}
+                targets={targets}
                 sectionId="spielerkader"
                 teamSeason={{
                   id: currentSeason.id,

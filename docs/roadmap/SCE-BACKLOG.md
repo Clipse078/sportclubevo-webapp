@@ -22,6 +22,14 @@ Local evidence · 80 tests across nine focused suites passed, scoped TypeScript 
 
 All 20 preflight tests passed. Signed in as a synthetic manager and five team viewers. Tested every combination of document reading and attendance recording on each of the five roles through deployed endpoints, including revocation, denied document uploads, another team's documents, staff mutations by viewers and a cross-tenant assignment. Corrected the synthetic player's missing player flag after the expected roster rejection. Browser review at 390, 1440 and 3440 px verified each role, filters, duplicate warning, manager-only controls and no horizontal overflow. At each width the manager added a second assignment, changed its permissions, reloaded, confirmed persistence and removed it. Five people and five roles remain. Attendance button matched granted access on desktop-class screens. Staff visual review 9.5/10 in Chromium. Physical devices, season rollover and owner sign-off pending. No live club data or credentials used for QA.
 
+## Kader and next milestones · 13 December 2026
+
+Local implementation on codex/sce-dashboard-live-data. Managers edit the current player’s position, availability and optional shirt number (1–99 in the new editor). Teamwechsel creates a same-season entry and archives the source. Saisonwechsel copies to an existing active roster in a later season without modifying the source. Both preserve position and availability, require confirmation and default the destination to private. Leave captaincy and remarks behind. Temporary releases remain separate.
+
+Local checks · 48 focused tests passed, scoped TypeScript and lint clean. Chromium with simulated saves at 320, 390, 1440 and 3440 px covered filters, editing, number validation and both confirmations. Local service connected to the isolated synthetic Staff QA database verified edits, stale versions, transfer, season copy, duplicate, wrong-season and cross-club denial, visibility and audit. No Kader deployment yet. Next verify manager and viewer permissions on the integrated page, number collisions, season rollover, historical views and existing temporary releases in isolated Preview.
+
+Proposed sequence after Kader · member import and allocation at scale, training and attendance, matches and tournaments, invitations and communication, documents, then sponsoring, governance, website and InfoBoard, administration and release review. Keep the Finance checks below in parallel. Defer Tulip Digital. Each release requires evidence from the intended revision and environment, responsive and role checks, owner UAT and explicit production approval.
+
 ## Now
 
 Follow the [Finance-based webapp style guide](../design/SCE-WEBAPP-STYLE-GUIDE.md) one page at a time. Full rollout remains open.

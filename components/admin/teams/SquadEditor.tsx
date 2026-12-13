@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/components/ui/Button";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import type { SquadMember } from "./TeamSquadManagementCard";
+
+export type Destination = { id: string; label: string; sameSeason: boolean };
+type Props = {
+  member: SquadMember;
+  name: string;
+  season: string;
+  url: string;
+  targets: Destination[];
+  onClose: () => void;
+  onSaved: (message: string) => void;
+};
+const actions = { edit: "Kaderdaten", transfer: "Teamwechsel", copy: "Saisonwechsel" };
+const field = "mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-[var(--border)] bg-white px-3 text-base sm:text-sm";
+
+export default function SquadEditor({ member, name, season, url, targets, onClose, onSaved }: Props) {
+  const [action, setAction] = useState<keyof typeof actions>("edit");
+  const [status, setStatus] = useState(member.status);
+  const [shirt, setShirt] = useState(member.shirtNumber?.toString() ?? "");
+  const [position, setPosition] = useState(member.positionLabel ?? "");
+  const [targetId, setTarget] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const options = targets.filter(t => t.sameSeason === (action === "transfer"));
+  const target = options.find(t => t.id === targetId);
+  const editing = action === "edit";
+  const invalid = !!shirt && !/^[1-9][0-9]?$/.test(shirt);
+  const allowed = !invalid && !busy && (editing || (!!target && confirmed && member.status !== "INACTIVE"));
+
+  async function save() {
+    if (!allowed) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(url, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action, version: member.version, shirtNumber: shirt ? Number(shirt) : null,
+          ...(editing ? { status, positionLabel: position } : { targetId }),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== 200) {
+        setError(result.error || "Speichern fehlgeschlagen.");
+        return;
+      }
+      onSaved(editing ? name + " · Kaderdaten gespeichert." : name + " · " + actions[action] + " abgeschlossen · " + target?.label);
+    } catch {
+      setError("Änderung nicht bestätigt. Bitte neu laden und prüfen.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet open contextualPanel title="Spielerprofil" onClose={() => { if (!busy) onClose(); }}
+      footer={<div className="flex w-full flex-wrap justify-end gap-2">
+        <Button variant="secondary" disabled={busy} className="min-h-11" onClick={onClose}>Abbrechen</Button>
+        <Button loading={busy} disabled={!allowed} className="min-h-11" onClick={save}>
+          {editing ? "Speichern" : action === "copy" ? "Übernehmen" : "Wechseln"}
+        </Button>
+      </div>}>
+      <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-5 text-sm">
+        <div className="flex items-center gap-3">
+          <PersonAvatar name={name} imageUrl={member.person.imageUrl} size={44} />
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <Link className="font-semibold hover:underline" href={"/dashboard/persons/" + member.person.id}>{name}</Link>
+            <p className="text-[var(--muted)]">{season} · {member.positionLabel || "Keine Position"}</p>
+          </div>
+        </div>
+        <label>Aktion
+          <select value={action} className={field} onChange={e => {
+            setAction(e.target.value as keyof typeof actions);
+            setTarget(""); setConfirmed(false); setError("");
+          }}>
+            <option value="edit">Kaderdaten</option>
+            <option value="transfer" disabled={member.status === "INACTIVE"}>Teamwechsel</option>
+            <option value="copy" disabled={member.status === "INACTIVE"}>Saisonwechsel</option>
+          </select>
+        </label>
+        {editing ? <>
+          <label>Verfügbarkeit
+            <select value={status} onChange={e => setStatus(e.target.value)} className={field}>
+              <option value="ACTIVE">Aktiv</option><option value="INJURED">Verletzt</option>
+              <option value="ABSENT">Abwesend</option><option value="INACTIVE">Inaktiv</option>
+            </select>
+          </label>
+          <label>Position<input value={position} maxLength={80} onChange={e => setPosition(e.target.value)} className={field} /></label>
+        </> : <>
+          <p className="rounded-xl bg-[var(--surface-2)] p-3 leading-6">
+            {action === "transfer" ? "Der bisherige Kadereintrag wird archiviert. Für einzelne Einsätze bitte die Freigabe verwenden." : "Der aktuelle Kader bleibt unverändert."}
+            {" "}Position und Status werden übernommen. Die Website-Freigabe bleibt im Zielkader aus.
+          </p>
+          {options.length ? <label>Zielkader
+            <select className={field} value={targetId} onChange={e => { setTarget(e.target.value); setConfirmed(false); setError(""); }}>
+              <option value="">Team und Saison wählen</option>
+              {options.map(t => <option value={t.id} key={t.id}>{t.label}</option>)}
+            </select>
+          </label> : <p role="status">{action === "transfer" ? "Kein weiteres aktives Team in dieser Saison." : "Noch kein aktiver Kader für eine spätere Saison vorhanden."}</p>}
+        </>}
+        <label>Rückennummer (optional)
+          <input className={field} inputMode="numeric" value={shirt} aria-invalid={invalid} onChange={e => setShirt(e.target.value)} />
+        </label>
+        {invalid && <p role="alert">Bitte eine Nummer von 1 bis 99 eingeben oder das Feld leeren.</p>}
+        {!editing && target && <label className="flex min-h-11 items-center gap-3 [overflow-wrap:anywhere]">
+          <SceCheckbox checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
+          {actions[action]} bestätigen · {target.label}
+        </label>}
+        {error && <p role="alert" className="text-[var(--sce-danger)]">{error}</p>}
+      </fieldset>
+    </Sheet>
+  );
+}

@@ -5,6 +5,7 @@ import TeamSquadManagementCard from "@/components/admin/teams/TeamSquadManagemen
 import TeamTrainerManagementCard from "@/components/admin/teams/TeamTrainerManagementCard";
 
 type SquadMember = {
+  version?: string;
   id: string;
   status: string;
   shirtNumber: number | null;

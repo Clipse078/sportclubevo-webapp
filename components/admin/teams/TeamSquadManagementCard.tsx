@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Plus, Share2, UserMinus, X } from "lucide-react";
+import SquadEditor, { type Destination } from "./SquadEditor";
+import { Check, Pencil, Plus, Share2, UserMinus, X } from "lucide-react";
 import { useRosterFilter } from "./roster/useRosterFilter";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
@@ -30,7 +31,8 @@ import {
 } from "@/lib/teams/roster-onboarding-messages";
 import type { RosterPersonOnboardingContext } from "@/lib/teams/roster-onboarding-queries";
 
-type SquadMember = {
+export type SquadMember = {
+  version?: string;
   id: string;
   status: string;
   shirtNumber: number | null;
@@ -53,6 +55,7 @@ type SquadMember = {
 };
 
 type Props = {
+  targets?: Destination[];
   teamId: string;
   canManage: boolean;
   canManagePeople?: boolean;
@@ -127,11 +130,14 @@ function formatBirthDate(dateOfBirth?: string | null) {
 export default function TeamSquadManagementCard({
   teamId,
   canManage,
+  targets,
   canManagePeople = false,
   sectionId,
   teamSeason,
 }: Props) {
   const router = useRouter();
+  const [editor, setEditor] = useState<SquadMember | null>(null);
+  const [notice, setNotice] = useState("");
   const activeMembers = teamSeason.playerSquadMembers.filter((m) => m.status === "ACTIVE");
   const releasableMembers = teamSeason.playerSquadMembers.filter((m) =>
     ["ACTIVE", "INJURED", "ABSENT"].includes(m.status),
@@ -699,6 +705,13 @@ export default function TeamSquadManagementCard({
         <p className="mt-3 text-sm font-medium text-[var(--sce-danger)]">{removeError}</p>
       ) : null}
 
+      {editor && targets && (
+        <SquadEditor member={editor} season={saisonLabel} name={getPersonName(editor.person)}
+          targets={targets} url={"/api/teams/" + teamId + "/team-seasons/" + teamSeason.id + "/squad-members/" + editor.id}
+          onClose={() => setEditor(null)}
+          onSaved={message => { setNotice(message); setEditor(null); router.refresh(); }} />
+      )}
+      {notice && <p role="status" className="mt-3 rounded-xl bg-[var(--surface-2)] p-3 text-sm">{notice}</p>}
       {playerCount === 0 ? (
         <div className="mt-4" data-testid="team-squad-empty">
           <p className="text-sm text-[var(--muted)]">
@@ -726,7 +739,7 @@ export default function TeamSquadManagementCard({
             return (
             <div
               key={member.id}
-              className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:[&>div:last-child]:shrink-0 [&>div:last-child]:max-sm:pl-1"
+              className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:[&>div:last-child]:max-w-[55%] [&>div:last-child]:max-sm:pl-1"
             >
               <div className="flex min-w-0 items-center gap-3">
                 {releaseSelectMode && releasable ? (
@@ -772,7 +785,7 @@ export default function TeamSquadManagementCard({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:ml-auto">
+              <div className="flex flex-wrap items-center gap-2 max-sm:[&>button:first-of-type]:ml-auto">
                 <AdminStatusPill
                   label={roster.statusLabel(member.status)}
                   tone={member.status === "ACTIVE" ? "success" : "muted"}
@@ -787,7 +800,13 @@ export default function TeamSquadManagementCard({
                     Vice-Captain
                   </span>
                 ) : null}
-                {canManage && seasonMutable ? (
+                {canManage && seasonMutable && targets && member.version && !releaseSelectMode && member.status !== "ARCHIVED" && (
+                  <Button variant="ghost" className="min-h-11 min-w-11" aria-label={getPersonName(member.person) + " bearbeiten"}
+                    onClick={() => { setNotice(""); setEditor(member); }}>
+                    <Pencil aria-hidden size={16} /><span className="hidden lg:inline">Bearbeiten</span>
+                  </Button>
+                )}
+                {canManage && seasonMutable && !releaseSelectMode ? (
                   <Button
                     variant="ghost"
                     size="icon"
