@@ -44,9 +44,9 @@ export function resolveMatchScoreSideEmphasis(
 
 const SCE_MATCH_SCORE_EMPHASIS_MODIFIER: Record<MatchScoreSideEmphasis, string> = {
   winner:
-    "text-[var(--sce-match-result-foreground-winner)] border-[color-mix(in_srgb,var(--sce-color-border-strong)_68%,var(--foreground)_32%)]",
+    "text-[var(--sce-match-result-foreground-winner)] border-[var(--sce-success-border)] bg-[var(--sce-success-light)] font-extrabold",
   loser:
-    "text-[var(--sce-match-result-foreground-loser)] border-[color-mix(in_srgb,var(--sce-color-border-strong)_82%,transparent)] bg-[color-mix(in_srgb,var(--sce-color-surface-standard)_88%,transparent)]",
+    "text-[var(--sce-match-result-foreground-loser)] border-[var(--sce-danger-border)] bg-[color-mix(in_srgb,var(--sce-danger)_5%,var(--sce-color-surface-standard))]",
   neutral: "text-[var(--sce-match-result-foreground)]",
 };
 

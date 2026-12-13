@@ -4,6 +4,10 @@ Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAG
 
 Start each handoff here. Record incoming requests during work, keep older decisions linked, and distinguish proposed priorities from approved scope. Move an item to accepted only with revision, environment and owner sign-off. Record local, simulated, Preview, STAGE and live evidence separately. Keep real member details, credentials and bank data out of docs and fixtures.
 
+## Team review · 13 December 2026
+
+Signed-in Preview fa53a8eaa passed the team overview check at 12 widths from 320 to 4096 px. Mobile standings navigation and task form open/close worked. No records changed. Follow-up prioritises the current squad over inbound releases, simplifies the coach empty state, stacks attendance metrics on phones and offers a date selector above three events. Switching events clears the previous response and communication form. Higher numeric scores use darker green and heavier weight, lower scores soft red and draws equal neutral styling. Local synthetic checks cover score, attendance and participation at 320, 390, 1024, 1440 and 3440 px. Ten focused tests passed. The broader run had 20 failures across four presentation and result suites, reproduced against fa53a8eaa. Reconcile club naming, venue and result markup expectations separately. Verify updated routes in authenticated Preview before sign-off.
+
 ## Now
 
 Follow the [Finance-based webapp style guide](../design/SCE-WEBAPP-STYLE-GUIDE.md) one page at a time. Full rollout remains open.

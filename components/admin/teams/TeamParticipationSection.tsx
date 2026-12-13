@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { CalendarClock } from "lucide-react";
 import { SectionCard } from "@/components/ui/page";
 import { formatParticipationSummaryLine } from "@/lib/participation/labels";
@@ -19,6 +20,10 @@ type Props = {
   canSendEventCommunication?: boolean;
   canManagePlayerRelease?: boolean;
 };
+
+function eventDate(date: string) {
+  return date.split("-").reverse().join(".");
+}
 
 function eventKey(event: UpcomingParticipationEvent): string {
   return event.eventKind === "TRAINING"
@@ -48,7 +53,9 @@ export default function TeamParticipationSection({
     initialUpcoming.events[0] ? eventKey(initialUpcoming.events[0]) : null,
   );
   const [eventData, setEventData] = useState<EventParticipationData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   const selectedEvent = useMemo(
     () => upcoming.events.find((event) => eventKey(event) === selectedEventKey) ?? null,
@@ -56,20 +63,22 @@ export default function TeamParticipationSection({
   );
 
   const loadEventData = useCallback(
-    async (event: UpcomingParticipationEvent) => {
+    async (event: UpcomingParticipationEvent, signal: AbortSignal) => {
+      setEventData(null);
+      setFailed(false);
       setLoading(true);
       try {
         const response = await fetch(
           `/api/teams/${teamId}/team-seasons/${teamSeasonId}/participation/events?${buildEventQuery(event)}`,
-          { cache: "no-store" },
+          { cache: "no-store", signal },
         );
-        if (!response.ok) {
-          return;
-        }
+        if (!response.ok) throw new Error("Participation unavailable");
         const data = (await response.json()) as EventParticipationData;
-        setEventData(data);
+        if (!signal.aborted) setEventData(data);
+      } catch {
+        if (!signal.aborted) setFailed(true);
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     },
     [teamId, teamSeasonId],
@@ -77,11 +86,13 @@ export default function TeamParticipationSection({
 
   useEffect(() => {
     if (selectedEvent) {
-      void loadEventData(selectedEvent);
+      const controller = new AbortController();
+      void loadEventData(selectedEvent, controller.signal);
+      return () => controller.abort();
     } else {
       setEventData(null);
     }
-  }, [selectedEvent, loadEventData]);
+  }, [selectedEvent, loadEventData, retry]);
 
   const summaryLine = eventData
     ? formatParticipationSummaryLine(eventData.summary)
@@ -100,43 +111,60 @@ export default function TeamParticipationSection({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 border-b border-[var(--border)] px-4 py-3">
-              {upcoming.events.map((event) => {
-                const key = eventKey(event);
-                const isSelected = key === selectedEventKey;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setSelectedEventKey(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
-                      isSelected
-                        ? "border-[var(--sce-primary)] bg-[var(--sce-primary)]/10 text-[var(--sce-primary)]"
-                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                    }`}
-                    data-testid={`team-participation-event-${key}`}
-                  >
-                    <CalendarClock className="h-3.5 w-3.5" />
-                    <span>
-                      {event.eventKindLabel} · {event.date}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
+            {upcoming.events.length > 3 ? (
+              <label className="block px-4 pt-4 text-xs font-medium text-[var(--muted)]">
+                Termin auswählen
+                <select
+                  className="mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-base text-[var(--foreground)]"
+                  value={selectedEventKey ?? ""}
+                  onChange={e => setSelectedEventKey(e.target.value)}
+                >
+                  {upcoming.events.map(event => (
+                    <option key={eventKey(event)} value={eventKey(event)}>
+                      {eventDate(event.date)} · {event.title || event.eventKindLabel}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <div className="flex flex-wrap gap-2 border-b border-[var(--border)] px-4 py-3">
+                {upcoming.events.map((event) => {
+                  const key = eventKey(event);
+                  const isSelected = key === selectedEventKey;
+                  return (
+                    <button
+                      key={key}
+                      aria-pressed={isSelected}
+                      type="button"
+                      onClick={() => setSelectedEventKey(key)}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
+                        isSelected
+                          ? "border-[var(--sce-primary)] bg-[var(--sce-primary)]/10 text-[var(--sce-primary)]"
+                          : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+                      }`}
+                      data-testid={`team-participation-event-${key}`}
+                    >
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>
+                        {event.eventKindLabel} · {eventDate(event.date)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {selectedEvent ? (
-              <div className="px-4 pb-4">
+              <div key={selectedEventKey} className="px-4 pb-4 [overflow-wrap:anywhere]">
                 <div className="mb-3">
-                  <h3 className="text-sm font-semibold text-[var(--foreground)]">
-                    {selectedEvent.title}
-                  </h3>
-                  <p className="text-xs text-[var(--muted)]">
-                    {selectedEvent.eventKindLabel} · {selectedEvent.date}
-                  </p>
+                  {upcoming.events.length <= 3 && (
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                      {selectedEvent.title}
+                    </h3>
+                  )}
                   {summaryLine ? (
                     <p
-                      className="mt-1 text-xs text-[var(--muted)]"
+                      aria-live="polite"
+                      className="mt-1 text-sm font-semibold text-[var(--foreground)]"
                       data-testid="team-participation-summary"
                     >
                       {summaryLine}
@@ -146,10 +174,15 @@ export default function TeamParticipationSection({
 
                 {loading ? (
                   <p className="text-sm text-[var(--muted)]">Lade Teilnahmen…</p>
+                ) : failed ? (
+                  <div role="alert" className="text-sm">
+                    Rückmeldungen konnten nicht geladen werden.
+                    <button type="button" className="min-h-11 px-3 font-semibold text-[var(--sce-primary)]" onClick={() => setRetry(n => n + 1)}>Erneut versuchen</button>
+                  </div>
                 ) : eventData && eventData.players.length > 0 ? (
                   <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm" data-testid="team-participation-table">
-                      <thead>
+                    <table className="w-full text-sm max-lg:block max-lg:[&_tbody]:block" data-testid="team-participation-table">
+                      <thead className="max-lg:sr-only">
                         <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/60 text-left text-[11px] uppercase tracking-[0.04em] text-[var(--muted)]">
                           <th className="px-3 py-2.5 font-medium">Spieler</th>
                           <th className="px-3 py-2.5 font-medium">Status</th>
@@ -164,19 +197,20 @@ export default function TeamParticipationSection({
                         {eventData.players.map((player) => (
                           <tr
                             key={player.personId}
-                            className="border-b border-[var(--border)]/70"
+                            className="border-b border-[var(--border)]/70 max-lg:flex max-lg:flex-col max-lg:py-2 max-lg:[&_td]:py-1.5 max-lg:[&_td]:px-0"
                             data-testid={`team-participation-player-${player.personId}`}
                           >
                             <td className="px-3 py-2.5 font-medium">
+                              <span className="mr-2 inline-flex align-middle"><PersonAvatar name={player.displayName} size={28} /></span>
                               {player.shirtNumber != null ? `#${player.shirtNumber} ` : ""}
                               {player.displayName}
                             </td>
                             <td className="px-3 py-2.5">{player.statusLabel}</td>
                             <td className="px-3 py-2.5 text-[var(--muted)]">
-                              {player.responseSourceLabel ?? "—"}
+                              <span aria-hidden className="lg:hidden">Rückmeldung · </span>{player.responseSourceLabel ?? "—"}
                             </td>
                             <td className="px-3 py-2.5 text-[var(--muted)]">
-                              {player.note ?? "—"}
+                              <span aria-hidden className="lg:hidden">Hinweis · </span>{player.note ?? "—"}
                             </td>
                             {canManagePlayerRelease && selectedEvent ? (
                               <td className="px-3 py-2.5">

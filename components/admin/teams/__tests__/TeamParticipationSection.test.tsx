@@ -137,4 +137,23 @@ describe("TEAM-COCKPIT-03A — TeamParticipationSection", () => {
     await user.click(screen.getByTestId("team-participation-event-MATCH:match-01"));
     expect(screen.getByTestId("team-participation-event-MATCH:match-01")).toBeInTheDocument();
   });
+
+  it("clears previous responses on a failed switch and retries the selected date", async () => {
+    const user = userEvent.setup();
+    const success = { ok: true, json: async () => EVENT_DATA };
+    const request = vi.fn().mockResolvedValueOnce(success).mockResolvedValueOnce({ ok: false }).mockResolvedValue(success);
+    vi.stubGlobal("fetch", request);
+    const events = [1, 2, 3, 4].map(i => ({
+      ...UPCOMING.events[0], trainingSessionId: "s" + i, date: "2026-12-1" + i,
+    }));
+    render(<TeamParticipationSection teamId="team-01" teamSeasonId="ts-01" initialUpcoming={{ ...UPCOMING, events }} />);
+    await screen.findByTestId("team-participation-player-p1");
+    await user.selectOptions(screen.getByLabelText("Termin auswählen"), "TRAINING:s3");
+    await screen.findByRole("alert");
+    expect(request.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(screen.queryByTestId("team-participation-player-p1")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    await screen.findByTestId("team-participation-player-p1");
+    expect(request.mock.calls[2][0]).toContain("trainingSessionId=s3");
+  });
 });

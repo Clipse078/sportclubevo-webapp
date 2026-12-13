@@ -325,7 +325,7 @@ export default function TeamTrainerManagementCard({
           <h3 className="text-base font-semibold text-[var(--foreground)]">
             Trainerteam · {saisonLabel}
           </h3>
-          <p className="mt-0.5 text-sm text-[var(--muted)]">{trainerCount} Trainer · {activeMembers.length} aktiv</p>
+          {trainerCount > 0 && <p className="mt-0.5 text-sm text-[var(--muted)]">{trainerCount} Trainer · {activeMembers.length} aktiv</p>}
         </div>
 
         {canManage && seasonMutable && trainerCount > 0 ? (
@@ -534,15 +534,15 @@ export default function TeamTrainerManagementCard({
       ) : null}
 
       {trainerCount === 0 ? (
-        <div className="mt-4" data-testid="team-trainer-empty">
+        <div className="mt-4 rounded-xl bg-[var(--surface-2)] p-4" data-testid="team-trainer-empty">
           <p className="text-sm text-[var(--muted)]">
-            Noch keine Trainer im Trainerteam der Saison {saisonLabel}.
+            Noch keine Trainer zugeteilt.
           </p>
           {canManage && seasonMutable ? (
             <Button
               variant="primary"
               size="sm"
-              className="mt-3 min-h-11 rounded-xl"
+              className="mt-3 min-h-11 rounded-xl max-sm:w-full"
               iconLeft={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setAddSheetOpen(true)}
               data-testid="team-trainer-empty-add-button"

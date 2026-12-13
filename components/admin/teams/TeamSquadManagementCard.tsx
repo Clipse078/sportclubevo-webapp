@@ -412,7 +412,7 @@ export default function TeamSquadManagementCard({
           <p className="mt-0.5 text-sm text-[var(--muted)]">{playerCount} Spieler · {activeMembers.length} aktiv</p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:w-full">
           {canManage && seasonMutable && releasableMembers.length > 0 ? (
             <Button
               variant={releaseSelectMode ? "primary" : "secondary"}
@@ -428,13 +428,13 @@ export default function TeamSquadManagementCard({
               }}
               data-testid="team-squad-release-select-toggle"
             >
-              Für andere Teams freigeben
+              {releaseSelectMode ? "Auswahl abbrechen" : "Für andere Teams freigeben"}
             </Button>
           ) : null}
           {canManage && seasonMutable && playerCount > 0 ? (
             <Button
               variant="primary"
-              className="min-h-11 max-w-full whitespace-normal rounded-xl"
+              className="min-h-11 max-w-full whitespace-normal rounded-xl max-sm:order-first"
               iconLeft={<Plus className="h-3.5 w-3.5" />}
               onClick={() => setAddSheetOpen(true)}
               data-testid="team-squad-add-button"
@@ -760,14 +760,14 @@ export default function TeamSquadManagementCard({
                   >
                     {getPersonName(member.person)}
                   </Link>
-                  <p className="mt-1 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
+                  <p className="mt-1 text-xs text-[var(--muted)] empty:hidden [overflow-wrap:anywhere]">
                     {[
                       getBirthYear(member.person.dateOfBirth)?.toString() ?? null,
                       member.positionLabel ?? null,
                       member.shirtNumber != null ? `Nr. ${member.shirtNumber}` : null,
                     ]
                       .filter(Boolean)
-                      .join(" · ") || "Keine Zusatzdaten"}
+                      .join(" · ")}
                   </p>
                 </div>
               </div>

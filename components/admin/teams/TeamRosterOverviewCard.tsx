@@ -70,11 +70,6 @@ export default async function TeamRosterOverviewCard({
         >
           {showSquad ? (
             <div className="space-y-6">
-              <TeamInboundPlayerReleaseSection
-                teamId={teamId}
-                teamSeasonId={currentSeason.id}
-                highlightFromDeepLink={highlightInboundPlayerReleases}
-              />
               <TeamSquadManagementCard
                 teamId={teamId}
                 canManage={canManage}
@@ -91,6 +86,12 @@ export default async function TeamRosterOverviewCard({
                   playerSquadMembers: currentSeason.playerSquadMembers ?? [],
                 }}
               />
+              <TeamInboundPlayerReleaseSection
+                teamId={teamId}
+                teamSeasonId={currentSeason.id}
+                highlightFromDeepLink={highlightInboundPlayerReleases}
+              />
+
               <TeamPlayerReleaseSection teamId={teamId} teamSeasonId={currentSeason.id} />
             </div>
           ) : null}

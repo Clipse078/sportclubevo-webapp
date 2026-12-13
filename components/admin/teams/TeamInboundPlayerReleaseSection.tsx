@@ -93,7 +93,7 @@ export default function TeamInboundPlayerReleaseSection({
   }
 
   return (
-    <div ref={sectionRef} id="freigegebene-spieler-inbound" data-testid="inbound-player-releases">
+    <div className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" ref={sectionRef} id="freigegebene-spieler-inbound" data-testid="inbound-player-releases">
       <SceWorkspaceSection
         title={countLabel ? `Freigegebene Spieler · ${countLabel}` : "Freigegebene Spieler"}
         description="Spieler, die andere Teams explizit für euer Team freigegeben haben."
