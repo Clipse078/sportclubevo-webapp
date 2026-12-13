@@ -309,3 +309,5 @@ Training moves · 794ad3a34 authenticated Preview at 320, 390, 1440 and 3440 px,
 Clock entry · 3d711389c · 9.5/10 visual estimate for the tested training clock controls. Cold page performance still needs review. See [Preview evidence](SCE-BACKLOG.md#clock-preview-verification--13-december-2026).
 
 Pitch and venue selector · 9.5/10 local visual estimate for the light component fixture only. See [results](SCE-BACKLOG.md#pitch-and-venue-selection--13-december-2026).
+
+Pitch controls · c6934aef8 · signed-in training Preview reviewed. Visual estimate 9.5/10 for icons, 9/10 for the narrowest layout. See [evidence](SCE-BACKLOG.md#pitch-preview-verification--13-december-2026).
