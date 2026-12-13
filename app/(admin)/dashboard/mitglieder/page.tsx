@@ -32,13 +32,13 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        headerActions={access && !importing ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}
+        headerActions={importing ? <Link href="/dashboard/mitglieder" className="text-sm font-semibold">Zur Mitgliederliste</Link> : access ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}
         eyebrow="Verein"
         title="Mitglieder"
-        description="Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."
+        description={importing ? undefined : "Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."}
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mitglieder" }]}
       >
-        {importing ? <MemberUpload key={tenant.id} tenantId={tenant.id} club={tenant.name} teams={teams.map(t=>({id:t.id,name:t.displayName+" · "+t.season.name}))}/> : permission.kind === "granted"
+        {importing ? <MemberUpload preview={process.env.VERCEL_ENV==="preview"} key={tenant.id} tenantId={tenant.id} club={tenant.name} teams={teams.map(t=>({id:t.id,name:t.displayName+" · "+t.season.name}))}/> : permission.kind === "granted"
           ? await directory(tenant.id, tenant.name, await searchParams)
           : <p className="text-sm">Für die Mitgliederliste benötigst du Leserechte für Personen.</p>}
       </ListPagePattern>

@@ -19,8 +19,9 @@ export async function availableTeams(db:Prisma.TransactionClient,tenantId:string
  return db.teamSeason.findMany({where:{team:{tenantId,isActive:true},season:{isActive:true},status:"ACTIVE"},
  select:{id:true,displayName:true,team:{select:{name:true,ageGroup:true}},season:{select:{name:true,startDate:true}}},orderBy:[{displayName:"asc"},{id:"asc"}]});
 }
-export type Review={issues:{row:number;reason:string}[];count:number;links:number;digest:string;done:boolean};
+export type Review={issueCount:number;unassigned:number;distribution:{name:string;count:number}[];issues:{row:number;reason:string}[];count:number;links:number;digest:string;done:boolean};
 export async function runMemberImport(tenantId:string,raw:string,confirmation:string):Promise<Review>{
+ if(confirmation && process.env.VERCEL_ENV==="preview")throw Error("Preview is read-only");
  const access=await importAccess();
  if(!access||access.tenantId!==tenantId||typeof raw!=="string"||Buffer.byteLength(raw)>750000)throw Error("Invalid import");
  const rows=JSON.parse(raw);
@@ -32,7 +33,10 @@ export async function runMemberImport(tenantId:string,raw:string,confirmation:st
    const {issues,people}=planMembers(rows.map(row=>row.map((v:string)=>v.trim())),teams.map(t=>({...t.team,id:t.id,displayName:t.displayName,startDate:t.season.startDate})),existing,numbers.map(n=>n.memberNumber??""),access.today);
    const links=people.reduce((n,p)=>n+p.squad.length,0);
    const digest=createHash("sha256").update(JSON.stringify([access,people,teams])).digest("hex");
-   const review={issues:issues.slice(0,100),count:people.length,links,digest,done:false};
+   const counts=new Map<string,number>();
+   for(const person of people)for(const id of person.squad)counts.set(id,(counts.get(id)??0)+1);
+   const distribution=teams.filter(t=>counts.has(t.id)).map(t=>({name:t.displayName+" · "+t.season.name,count:counts.get(t.id)!}));
+   const review={issueCount:issues.length,distribution,unassigned:people.filter(p=>!p.squad.length).length,issues:issues.slice(0,100),count:people.length,links,digest,done:false};
    if(issues.length||!confirmation)return review;
    if(digest!==confirmation)throw Error("Stale review");
    const records=people.map(p=>({...p,id:randomUUID()}));

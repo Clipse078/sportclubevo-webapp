@@ -1,0 +1,51 @@
+# SCE webapp style guide
+
+13 December 2026 · Approved visual direction for future page reviews. The reference is the German **Finanzen → Übersicht** screen supplied by the owner, with Rechnungen at the upper right, the financial outlook, a single attention row, a season selector and two charts. This page defines the visual target. Acceptance is recorded separately per route in the [quality roadmap](../roadmap/PAGE-QUALITY-ROADMAP.md).
+
+## Anatomy
+
+```text
+Dashboard  ›  Finanzen
+FINANZEN                                           [ Rechnungen ↗ ]
+[ Übersicht ]   Rechnungen   Banking   Finanzplanung   …
+───────────────────────────────────────────────────────────────────
+ Financial outlook   ·   short status
+ Main figure       |  Metric switch + comparison bars | Dated actual
+───────────────────────────────────────────────────────────────────
+ Attention         |  One issue and its consequence   | Repair action
+───────────────────────────────────────────────────────────────────
+ Presets             ‹  Selected dates  ›             | Period result
+───────────────────────────────────────────────────────────────────
+ Monthly trend                    | Breakdown by reporting group
+```
+
+Use this reading order on overview pages. Preserve useful space between groups. Omit irrelevant rows. A member directory needs a search and roster filters where Finance has date controls. A creation form needs its step, validation and save action. Preserve the actual tenant logo, role-aware links, account avatar and safety notices. Sample-data labels and browser overlays are outside the product.
+
+## Visual values
+
+Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app/globals.css) as the implementation source. Values below are CSS pixels. The supplied desktop capture may be zoomed.
+
+| Element | Standard |
+|---|---|
+| Canvas | Warm beige, lightest on the right. A 16% copper radial glow at top left over a 118° gradient from #E8DAC7 through #F4EDE3 at 46%, #FCF9F4 at 82%, to #F1E6D7. Keep navigation light. |
+| Tactics | Use [the existing chalk drawing](../../public/images/branding/sce-chalk-play.svg) once at lower left behind the content. Login uses 47% desktop opacity. Signed-in pages use 32% desktop and 16% mobile above bottom navigation. Allow cards to cover the drawing. Keep it inert, static, hidden in forced colours and print. |
+| Paper | White panels, fine #E4DDD3 borders, 20px outer corners. Use an ivory-to-white wash for the leading summary, #FBF8F4 for segmented tracks and #F3EEE7 for secondary surfaces. Reserve shadows for elevation or the selected segment. |
+| Type | Inter for controls, body and numbers. Barlow Semi Condensed bold italic uppercase for the page title only. Use navy #18304A and muted slate #52647A. Aim for 32–36px desktop page titles, 16–18px section labels, 14px body, 12–13px metadata and 36–42px leading figures. Use tabular digits. |
+| Primary action | One clearly labelled copper button with white type, 12px radius, 16px side padding and 10px icon gap. Reference tone #A3501A. Secondary actions have a white fill and fine border. Allow 42px height on desktop and at least 44px touch targets on phones. |
+| Tabs | Sentence case, semibold. Active module tab uses white paper with copper text. Inactive tabs sit directly on the canvas above a subtle divider. Use a solid copper active period preset and a white selected metric within a neutral track. |
+| Meaning | Signed positives #106953, negatives #AC382D, zero neutral. Keep signs and explicit text. A positive expense change can be unfavourable. Show the assessment separately. Use amber for an actionable warning, never a decorative stripe. |
+| Icons | Follow the [vector library](SCE-ICON-LIBRARY.md). Small copper line icons, usually 16–20px. Pair identities with PersonAvatar and visible names. Use authorised club and opponent crests. |
+
+## Layout and interactions
+
+- Start with PageShell, SceWorkspaceChrome or the established list pattern, and [SceContextTabs](SCE-CONTEXT-TABS-STANDARD.md). The Finance reference uses a centred 1180px workspace, 16px panel gaps and roughly 20–26px panel insets. Keep the main action level with the title.
+- Desktop summary shows the primary figure on the left, explanation in the centre and a dated secondary value on the right. Separate the last column with a fine rule. For warnings, identify the problem, state the consequence and give one repair action.
+- At tablet widths wrap controls before labels collide. On phones stack the header and summaries, preserve active-tab visibility, place filters before results, and collapse the chart pair to one column. Keep scrolling within wide tables or charts. Never truncate a monetary sign, task or validation message.
+- Make every point accessible by touch and keyboard. Include a textual summary or table, exact units and periods, visible focus, reduced-motion support, and explicit loading, empty, error, denied and success states. Missing observations are distinct from zero. Use the tenant calendar and label frozen forecast dates separately.
+- Reference implementation: [Finance overview](../../components/admin/finance/overview.module.css), [period and charts](../../components/admin/finance/trends.module.css), [member import](../../components/admin/persons/MemberUpload.tsx). Prefer existing primitives to page-wide overrides.
+
+## Rollout and acceptance
+
+Start with the authenticated shell, dashboard and Finance. Continue through members, people, teams, planning, calendar, tasks, communication, meetings, documents, sponsorship, events, website tools, InfoBoard and administration. Include account, login and recovery. Public pages, mail and PDFs have their own delivery constraints.
+
+Review one route at a time. Capture the build revision, environment, role, desktop and phone evidence. Check 320, 390, 768, 1180 and wide desktop, long German labels, keyboard navigation and tenant switching. Score hierarchy, reference fidelity, mobile usability, accessibility and workflow clarity out of ten each. Aim for an average of 9.5 or higher. Any broken action, data loss, permission leak or blocked essential interaction prevents acceptance. Keep local fixture scores provisional until a deployed review and owner sign-off.

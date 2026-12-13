@@ -33,6 +33,10 @@ it("reviews 1,000 members and 1,200 private places, rechecks scope and prevents 
  const raw=JSON.stringify(rows);
  const review=await runMemberImport("a",raw,"");
  expect(review).toMatchObject({issues:[],count:1000,links:1200,done:false});
+ expect(review.distribution).toHaveLength(40);
+ expect(review.unassigned).toBe(0);
+ vi.stubEnv("VERCEL_ENV","preview");
+ try{await expect(runMemberImport("a",raw,review.digest)).rejects.toThrow("read-only")}finally{vi.unstubAllEnvs()}
  expect(db.person.createMany).not.toHaveBeenCalled();
  await expect(runMemberImport("b",raw,review.digest)).rejects.toThrow();
  await expect(runMemberImport("a",raw,"edited")).rejects.toThrow();
