@@ -313,3 +313,5 @@ Pitch and venue selector · 9.5/10 local visual estimate for the light component
 Pitch controls · c6934aef8 · signed-in training Preview reviewed. Visual estimate 9.5/10 for icons, 9/10 for the narrowest layout. See [evidence](SCE-BACKLOG.md#pitch-preview-verification--13-december-2026).
 
 Pitch and venue controls · 7a3208a42 · 9.5/10 visual review for the tested training controls including 320 px. See [Preview results and first-load issue](SCE-BACKLOG.md#narrow-training-layout--13-december-2026).
+
+Training performance · b6d17cea7 · warm HTML responses improved in the paired QA sample. Cold navigation still below target. See [timings and scope](SCE-BACKLOG.md#training-performance--13-december-2026).
