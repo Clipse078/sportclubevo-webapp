@@ -233,14 +233,14 @@ export default function SpieleMatchRecordWorkspace({
         </div>
 
         <div
-          className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-4"
+          className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 sm:items-center sm:gap-4"
           data-testid="matchcenter-detail-hero"
         >
-          <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
-            <div className="min-w-0 text-right">
+          <div className="flex min-w-0 flex-col-reverse items-center gap-1 text-center sm:flex-row sm:justify-end sm:gap-3">
+            <div className="min-w-0 sm:text-right">
               <p
                 className={cn(
-                  "truncate text-base font-semibold sm:text-lg",
+                  "text-balance text-sm font-semibold [overflow-wrap:anywhere] sm:text-lg",
                   match.home.isOwnTeam && "font-bold text-[var(--foreground)]",
                 )}
                 data-testid="matchcenter-detail-home-team"
@@ -251,10 +251,10 @@ export default function SpieleMatchRecordWorkspace({
             <ClubLogo logoUrl={homeLogoUrl} name={homeName} size="lg" bare className="shrink-0" />
           </div>
 
-          <div className="flex flex-col items-center justify-center px-1">
+          <div className="flex min-h-12 flex-col items-center justify-center px-1">
                 {headlineResult ? (
                   <div
-                    className="rounded-xl bg-[var(--foreground)] px-4 py-2 text-xl font-bold tabular-nums text-[var(--background)] sm:px-5 sm:text-2xl"
+                    className="rounded-xl bg-[var(--foreground)] px-2 py-2 text-lg font-bold tabular-nums text-[var(--background)] sm:px-5 sm:text-2xl"
                     data-testid="matchcenter-detail-result"
                   >
                     {headlineResult}
@@ -271,12 +271,12 @@ export default function SpieleMatchRecordWorkspace({
             ) : null}
           </div>
 
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-3 sm:text-left">
             <ClubLogo logoUrl={awayLogoUrl} name={awayName} size="lg" bare className="shrink-0" />
             <div className="min-w-0">
               <p
                 className={cn(
-                  "truncate text-base font-semibold sm:text-lg",
+                  "text-balance text-sm font-semibold [overflow-wrap:anywhere] sm:text-lg",
                   match.away.isOwnTeam && "font-bold text-[var(--foreground)]",
                 )}
                 data-testid="matchcenter-detail-away-team"
@@ -292,31 +292,33 @@ export default function SpieleMatchRecordWorkspace({
           {match.location ? (
             <span className="text-[var(--text-2)]">{match.location}</span>
           ) : null}
-          {homeAwayLabel ? (
-            <span
-              className={cn(
-                "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold",
-                match.homeAway?.trim().toUpperCase() === "HOME"
-                  ? "border-sky-200 bg-sky-50 text-sky-900"
-                  : "border-slate-200 bg-slate-50 text-slate-800",
-              )}
-              data-testid="matchcenter-detail-homeaway"
-            >
-              {match.homeAway?.trim().toUpperCase() === "HOME" ? (
-                <House aria-hidden className="size-3.5" />
-              ) : (
-                <MapPin aria-hidden className="size-3.5" />
-              )}
-              {homeAwayLabel}
-            </span>
-          ) : null}
-          {shouldShowSpieleRecordHeaderReadinessPill(match.homeAway, assessment) ? (
-            <SpieleMatchRecordReadinessPill
-              assessment={assessment}
-              homeAway={match.homeAway}
-              className="normal-case"
-            />
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">
+            {homeAwayLabel ? (
+              <span
+                className={cn(
+                  "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold",
+                  match.homeAway?.trim().toUpperCase() === "HOME"
+                    ? "border-sky-200 bg-sky-50 text-sky-900"
+                    : "border-slate-200 bg-slate-50 text-slate-800",
+                )}
+                data-testid="matchcenter-detail-homeaway"
+              >
+                {match.homeAway?.trim().toUpperCase() === "HOME" ? (
+                  <House aria-hidden className="size-3.5" />
+                ) : (
+                  <MapPin aria-hidden className="size-3.5" />
+                )}
+                {homeAwayLabel}
+              </span>
+            ) : null}
+            {shouldShowSpieleRecordHeaderReadinessPill(match.homeAway, assessment) ? (
+              <SpieleMatchRecordReadinessPill
+                assessment={assessment}
+                homeAway={match.homeAway}
+                className="normal-case"
+              />
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -361,6 +363,7 @@ export default function SpieleMatchRecordWorkspace({
       <SpieleRecordWorkspaceShell
         breadcrumbs={breadcrumbs}
         header={header}
+        hideNavChrome
         testId="spiele-match-record-workspace"
       >
         <SceContextDirtyGuardProvider>

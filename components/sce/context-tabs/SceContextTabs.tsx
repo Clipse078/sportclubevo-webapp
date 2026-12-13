@@ -204,7 +204,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
           const panelDomId = `${idPrefix}panel-${tab.key}`;
           const tabAriaControls = localNavigation ? panelDomId : undefined;
 
-          const tabClassName = sceContextTabClassName(isActive);
+          const tabClassName = cn(sceContextTabClassName(isActive), fitMatch && "inline-flex min-h-11 items-center");
 
           if (localNavigation) {
             return (
