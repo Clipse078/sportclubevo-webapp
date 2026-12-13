@@ -59,6 +59,7 @@ export function buildTrends(input: {
       .map((a) => [a.id, a]),
   );
   const groups = new Map(input.groups.map((g) => [g.id, g.name]));
+  const monthly = new Map<string, Record<string, number>>();
   const totals = new Map<string, number>();
   function months(rows: Entry[], start: Date, through: Date, track: boolean) {
     const byMonth = new Map<
@@ -76,8 +77,12 @@ export function buildTrends(input: {
         amountMinor: row.amountMinor,
       });
       byMonth.set(key, lines);
-      if (track)
+      if (track) {
         totals.set(account.id, (totals.get(account.id) ?? 0) + row.amountMinor);
+        const values = monthly.get(account.id) ?? {};
+        values[key] = (values[key] ?? 0) + row.amountMinor;
+        monthly.set(account.id, values);
+      }
     }
     return new Map(
       [...byMonth].map(([key, lines]) => [
@@ -128,9 +133,22 @@ export function buildTrends(input: {
       groupId: a.reportingGroupId,
       group: groups.get(a.reportingGroupId) ?? a.name,
       income: a.canonicalSemantic === "INCOME",
+      monthly: monthly.get(a.id) ?? {},
       actual: totals.get(a.id) ?? 0,
       budget: budget ? (budget.get(a.id) ?? 0) : null,
     }));
   return { series, rows };
 }
 export type Trends = ReturnType<typeof buildTrends>;
+
+/** Restrict actuals to booked months. Never prorate the annual budget. */
+export function trendWindow(data: Trends, start: string, end: string): Trends {
+  const series = data.series.filter(x => x.key >= start && x.key <= end);
+  if (series.length === data.series.length) return data;
+  const rows = data.rows.flatMap(row => {
+    const values = series.flatMap(x => row.monthly[x.key] ?? []);
+    if (!values.length) return [];
+    return [{ ...row, actual: values.reduce((sum,n) => sum+n,0), budget: null }];
+  });
+  return {series, rows};
+}

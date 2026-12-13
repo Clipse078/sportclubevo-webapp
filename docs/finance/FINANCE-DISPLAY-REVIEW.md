@@ -55,3 +55,27 @@ Local component assessments out of ten, based on information hierarchy, visual l
 | Einstellungen | 9.2 | 9.0 | Account inspection and suggested next financial year from latest closing date. Verify saving in isolated UAT. |
 
 Local evidence: 255 tests in 34 files passed, 19 edited TypeScript files checked, no diagnostics. Chrome component fixtures at 320, 390, 768 and 1180 CSS pixels had no document overflow. Exercised month selection, category toggle, invoice age/history, file error, year link, folding, approval and active filters, report investigation and settings edit/cancel. Standalone preview uses simulated routing, bank calls and data. No live permission, email, shared data change, deployment or full build. Next step is authenticated role-based validation with an isolated test tenant.
+
+## Time-range selectors · 13 December 2026
+
+### Decision for Monatsverlauf
+
+Use the reporting year and accounting cutoff, including a visibly partial final month. The selector controls actual entries in the monthly chart, period result and reporting group drill-down. A bar selects one month for the lower comparison only. The group header keeps its own range label. This avoids quietly changing a board report when someone inspects a single bar.
+
+| Evidence | Product decision |
+| --- | --- |
+| [Power BI relative date filters](https://learn.microsoft.com/en-us/power-bi/visuals/desktop-slicer-filter-date-range) distinguishes rolling days from calendar months. | Interpret three months as three reporting month buckets through the cutoff. Never substitute 90 days or the device date. |
+| [Google Analytics](https://support.google.com/analytics/answer/13412290?hl=en-EN) pairs common presets with custom dates. | Name the latest month and show the size of the full available window. Display the selected dates even when custom controls are collapsed. |
+| [QuickBooks period comparisons](https://quickbooks.intuit.com/learn-support/en-global/help-article/report-management/compare-time-periods-reports/L1YclAy6H_ROW_en) distinguishes adjacent periods from prior-year comparisons. | Keep the prior-year delta in the month detail. The arrows move the selected period without redefining that delta. |
+| [Grafana time navigation](https://grafana.com/whats-new/2026-01-15-time-range-pan-and-zoom/) moves by a whole span. | Move by the current number of months. Disable an arrow if a complete adjacent window is unavailable. January to March should move to April to June, with no overlap. |
+| [USWDS date range tests](https://designsystem.digital.gov/components/date-range-picker/accessibility-tests/) cover editing before submission. | Keep a draft for the two month fields. Show an error for reversed endpoints and disable Apply. Cancel or Escape restores the existing period. |
+| [WAI disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) documents activation and expanded state. | Use a button, aria-expanded and aria-controls, return focus to the trigger, and use native month option lists. |
+| [WCAG target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) and [motion guidance](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) | Use 44px high selector controls, visible keyboard focus and optional transitions. Respect reduced motion. These checks do not establish full WCAG conformance. |
+
+### Financial safeguards
+
+Aggregate per-account monthly amounts on the server from the same eligible rows as the chart. Sum integer minor units in the selected window. Missing months remain gaps. A booked zero is a value. Credits stay signed. For a subset hide annual budget usage because no monthly allocation was supplied. The full window retains approved annual budget context. Simulation sliders only exist in the standalone local fixture.
+
+### Local verification
+
+Chrome at 320, 390 and 1180 CSS pixels. July through 13 December 2026 gives CHF 90,400. October through cutoff gives CHF 42,000, previous three months CHF 48,400. December alone gives CHF 5,000. November through cutoff gives CHF 14,000. Increasing income by 50% changes the latter to CHF 51,500. Reset restores CHF 14,000. Checked reversed endpoints, Escape, plan filtering and no horizontal page overflow. Further evaluation should include a screen reader, a full fiscal year with translated labels and two authenticated Preview users.

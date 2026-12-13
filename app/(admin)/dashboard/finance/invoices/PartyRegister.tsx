@@ -81,11 +81,13 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
    ["late","Überfällig",totals(all.filter(late))],
    ...(supplier?[["approve","Zur Freigabe",String(all.filter(x=>x.status==="PENDING").length)]]:[])
  ];
+ const deadlines=new Map(eligible.map(p=>[p.key,due(p).map(x=>x.dueOn).sort()[0]]));
+ const nextDue=(p:Item)=>deadlines.get(p.key);
  const visible=eligible.filter(p=>{
     const entries=supplier?p.bills:p.invoices;
     return (filter==="open"?due(p).length:filter==="late"?records(p).some(late):filter==="approve"?p.bills.some(b=>b.status==="PENDING"):true)
       && [p.name,p.email,...entries.flatMap(x=>[x.number,x.title])].join(" ").toLowerCase().includes(search.toLowerCase().trim());
- }).sort((a,b)=>Number(records(b).some(late))-Number(records(a).some(late))||a.name.localeCompare(b.name,"de"));
+ }).sort((a,b)=>(nextDue(a)??"z").localeCompare(nextDue(b)??"z")||a.name.localeCompare(b.name,"de"));
  const selectedSources=new Set(data.parties.map(p=>p.source));
  function navigate(key="",view="",id=""){
    choose(key);screen(view);selectBill(id);fail("");tell("");link("");
@@ -143,11 +145,11 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
     <div className={s.card}>
      <div className={s.tools}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder="Kontakt oder Nr." value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
       <button aria-pressed={filter==="archive"} onClick={()=>setFilter(filter==="archive"?"all":"archive")}><Archive size={15}/>Archiv</button></div>
-     <small role="status">{visible.length} Treffer</small>
+     {(filter!=="all"||search)&&<button className={s.reset} onClick={()=>{query("");setFilter("all");more(30)}}>Filter zurücksetzen</button>}<small role="status">{visible.length} Treffer · Fälligkeit zuerst</small>
      {visible.slice(0,limit).map(p=><button className={s.row} key={p.key} onClick={()=>navigate(p.key)}>
        <span className={s.avatar}>{p.name.slice(0,1).toUpperCase()}</span>
        <span><b>{p.name}</b><small>{p.key.startsWith("single:")?"Einmalrechnung · "+p.invoices[0].number:p.email||"Keine E-Mail"}</small></span>
-       <span className={s.right}><b>{totals(due(p))}</b><small data-late={records(p).some(late)}>{records(p).some(late)?"Überfällig · ":""}{due(p).length} offen</small></span>
+       <span className={s.right}><b data-late={due(p).length>0&&due(p).every(late)}>{totals(due(p))}</b><small data-late={records(p).some(late)}>{nextDue(p)?(nextDue(p)!<day?"Überfällig":"Fällig")+" · "+dateLabel(nextDue(p)!):records(p).length?"Ausgeglichen":"Keine Belege"}</small></span>
        <ChevronRight size={16}/></button>)}
      {!visible.length&&<p>Keine passenden Einträge. Suchbegriff oder Filter ändern oder einen Kontakt hinzufügen.</p>}
      {visible.length>limit&&<button onClick={()=>more(limit+50)}>Mehr anzeigen</button>}
@@ -185,7 +187,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
     })}
   </>}
 
-  {mode&&<form className={s.card} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>
+  {mode&&<form key={mode} className={s.card} onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget))}}>
   <fieldset disabled={busy}>
    {mode==="save"&&<>
     {!current&&<label>Kontakt übernehmen<select value={source} onChange={e=>link(e.target.value)}>

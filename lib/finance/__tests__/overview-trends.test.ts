@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import {
-  buildTrends,
+  buildTrends, trendWindow,
   comparableYear,
   priorDate,
 } from "../reporting/overview-trends";
@@ -72,4 +72,13 @@ it("only accepts one aligned prior fiscal year", () => {
   expect(comparableYear(year, [year, prev])).toEqual(prev);
   expect(comparableYear(year, [prev, prev])).toBeNull();
   expect(priorDate(date("2024-02-29"))).toEqual(date("2023-02-28"));
+});
+
+it("filters account balances with the chart, preserves credits and omits unallocated annual plans",()=>{
+  const data=buildTrends({...input,budget:new Map([["b",1200]]),entries:[...input.entries,entry("2025-09-04",-75)]});
+  expect(trendWindow(data,"2025-08","2025-08").rows).toEqual([]);
+  const sept=trendWindow(data,"2025-09","2025-09");
+  expect(sept.rows.map(r=>[r.actual,r.budget])).toEqual([[-75,null],[200,null]]);
+  expect(sept.series[0].current?.resultMinor).toBe(-275);
+  expect(trendWindow(data,"2025-07","2025-09")).toBe(data);
 });

@@ -1,8 +1,9 @@
 "use client";
+import { FinancePeriod } from "./FinancePeriod";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChartColumnIncreasing, ChartPie, ChevronDown } from "lucide-react";
-import type { Trends } from "@/lib/finance/reporting/overview-trends";
+import { trendWindow, type Trends } from "@/lib/finance/reporting/overview-trends";
 import type { FinanceForecastTimingVisualModel } from "@/lib/finance/forecast/finance-forecast-timing-visual-types";
 import { formatFinanceManagementMoneyMinor } from "@/lib/finance/presentation/finance-money-presentation";
 import s from "./trends.module.css";
@@ -33,7 +34,20 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const [income, change] = useState(data.rows.some(r=>r.income));
   const money = (n: number) =>
     formatFinanceManagementMoneyMinor(n, currency, locale);
-  const { series, rows } = data;
+  const [range, setRange] = useState(["",""]);
+  const keys = data.series.map(x=>x.key);
+  const first = keys[0], last = keys.at(-1) ?? "";
+  const start = keys.includes(range[0]) ? range[0] : first;
+  const end = keys.includes(range[1]) && range[1]>=start ? range[1] : last;
+  const update = (a:string,b:string) => { setRange([a,b]); pick(""); };
+  const { series, rows } = trendWindow(data,start,end);
+  const values = series.flatMap(x=>x.current ?? []);
+  const result = values.reduce((sum,x)=>sum+x.resultMinor,0);
+  const label = (key:string)=>months(locale,key,true)+" "+key.slice(0,4);
+  const words = ({
+    de:["Von","Bis","Alle","Zeitraum"], fr:["De","À","Tout","Période"],
+    it:["Da","A","Tutto","Periodo"], en:["From","To","All","Period"],
+  } as Record<string,string[]>)[locale.slice(0,2)] ?? ["From","To","All","Period"];
   const selected = series.find((x) => x.key === choice) ?? [...series].reverse().find(x=>x.current) ?? series.at(-1);
   const amounts = series.flatMap(({ current }) =>
     current ? [current.incomeMinor, current.expenseMinor] : [],
@@ -74,6 +88,12 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   if (!selected && !rows.length) return null;
   return (
     <div className={s.charts}>
+      {keys.length>1 && <div className={s.period} role="group" aria-label={words[3]}>
+        <FinancePeriod {...{keys,start,end,locale,cutoff,update}}/>
+        <div className={s.net} aria-live="polite"><small>{t("net")} · {words[3]}</small>
+          <strong data-loss={result<0} key={start+end}>{values.length?money(result):"—"}</strong>
+        </div>
+      </div>}
       {selected && (
         <section className={s.panel}>
           <header>
@@ -86,7 +106,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
           <div className={s.key}>
             <span>{t("income")}</span>
             <span>{t("expenses")}</span>
-            {cutoff && (
+            {cutoff && end===cutoff.slice(0,7) && (
               <small>
                 {t("through")}{" "}
                 {new Date(cutoff + "T00:00:00Z").toLocaleDateString(locale, {
@@ -161,7 +181,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
             </div>
           </div>
           <div className={s.readout} aria-live="polite">
-            <strong>{months(locale, selected.key)}</strong>
+            <strong key={selected.key}>{months(locale, selected.key)}</strong>
             {!selected.current && <small>{t("missing")}</small>}
             {(["incomeMinor", "expenseMinor", "resultMinor"] as const).map(
               (key, i) => (
@@ -183,13 +203,14 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
           </div>
         </section>
       )}
-      {rows.length > 0 && (
+      {data.rows.length > 0 && (
         <section className={s.panel}>
           <header>
             <h2>
               <ChartPie size={18} aria-hidden />
               {t("groups")}
             </h2>
+            {start&&<small>{label(start)}{start!==end?" – "+label(end):""}</small>}
           </header>
           <div className={s.toggle}>
             {[true, false].map((v) => (
@@ -203,7 +224,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
               </button>
             ))}
           </div>
-          <div className={s.total}>
+          <div className={s.total} aria-live="polite" key={start+end+income}>
             <small>{t("actual")}</small>
             <strong>{categories.length ? money(total) : "—"}</strong>
           </div>
