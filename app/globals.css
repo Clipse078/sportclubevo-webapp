@@ -3370,8 +3370,8 @@ html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
     bottom: 0;
     left: 0;
     width: min(48vw, 73vh, 790px);
-    aspect-ratio: 690 / 246;
-    background: url("/images/branding/sce-chalk-play.svg") bottom left / contain no-repeat;
+    aspect-ratio: 728 / 300;
+    background: url("/images/branding/sce-chalk-play.svg") center / contain no-repeat;
     opacity: .47;
     pointer-events: none;
   }

@@ -42,7 +42,7 @@ export function MemberUpload({tenantId,club,teams,preview=false}:{preview?:boole
  }
  const locked=!!review&&!review.issues.length;
  const ignored=sheet?.headers.filter((_,i)=>!selected.includes(i))??[];
- return <section className={s.box} aria-busy={busy}>
+ return <><section className={s.box} aria-busy={busy}>
    <header><div><small>{club} · Mitglieder</small><h2>Mitglieder importieren</h2></div>
    <a download="SCE-Mitglieder.csv" href={"data:text/csv;charset=utf-8,"+encodeURIComponent(template)}><Download size={16}/> CSV-Vorlage</a></header>
    {review?.done?<div role="status"><CheckCircle2/> {review.count} Mitglieder und {review.links} Kaderplätze angelegt. <button onClick={reset}>Weitere Datei</button></div>:<>
@@ -78,4 +78,6 @@ export function MemberUpload({tenantId,club,teams,preview=false}:{preview?:boole
    </>}
    {error&&<p role="alert">{error}</p>}</>}
  </section>
+ <div className="sce-chalk-play" aria-hidden="true"/>
+ </>
 }

@@ -48,28 +48,32 @@
     background:linear-gradient(105deg,#eee1d0,#fbf7f1 76%);
   }
 }
-/* Reuse the login play on the page canvas, beneath all interactive content. */
+/* The illustration owns its space. Avoid layering it underneath a card. */
 @media screen and (forced-colors: none) {
-  .sce-warm-layout[data-sce-theme="white"].sce-authenticated-app-shell .sce-app-main-with-mobile-nav {
-    position:relative;
-    isolation:isolate;
+  .sce-warm-layout .sce-chalk-play,
+  .sce-warm-layout[data-sce-theme="white"].sce-authenticated-app-shell
+    .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::after {
+    background: url("/images/branding/sce-chalk-play.svg") center / contain no-repeat;
+    pointer-events: none;
+    opacity: .38;
   }
-  .sce-warm-layout[data-sce-theme="white"].sce-authenticated-app-shell .sce-app-main-with-mobile-nav::before {
-    content:"";
-    position:fixed;
-    inset:auto auto 0 0;
-    width:min(48vw,73vh,790px);
-    aspect-ratio:690/246;
-    background:url("/images/branding/sce-chalk-play.svg") bottom left / contain no-repeat;
-    opacity:.32;
-    pointer-events:none;
-    z-index:-1;
+
+  /* A full, standalone play between sections or after a short workflow. */
+  .sce-warm-layout .sce-chalk-play {
+    width: min(94%, 32rem);
+    aspect-ratio: 728 / 300;
+    margin-inline: auto;
+    flex: none;
   }
-}
-@media screen and (max-width:767px) {
-  .sce-warm-layout[data-sce-theme="white"].sce-authenticated-app-shell .sce-app-main-with-mobile-nav::before {
-    width:84vw;
-    bottom:4rem;
-    opacity:.16;
+
+  /* Share spare space with the workspace. Never extend a dense page for decoration. */
+  .sce-warm-layout[data-sce-theme="white"].sce-authenticated-app-shell
+    .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::after {
+    content: "";
+    flex: 1 0 0px;
+    width: min(84%, 38rem);
+    max-height: 15rem;
+    margin-inline: auto;
+    opacity: .28;
   }
 }

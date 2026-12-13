@@ -28,13 +28,23 @@ Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app
 | Element | Standard |
 |---|---|
 | Canvas | Warm beige, lightest on the right. A 16% copper radial glow at top left over a 118° gradient from #E8DAC7 through #F4EDE3 at 46%, #FCF9F4 at 82%, to #F1E6D7. Keep navigation light. |
-| Tactics | Use [the existing chalk drawing](../../public/images/branding/sce-chalk-play.svg) once at lower left behind the content. Login uses 47% desktop opacity. Signed-in pages use 32% desktop and 16% mobile above bottom navigation. Allow cards to cover the drawing. Keep it inert, static, hidden in forced colours and print. |
+| Tactics | Keep the [full drawing](../../public/images/branding/sce-chalk-play.svg) intact with its 728 × 300 frame and transparent margins. Login uses 47% opacity. The signed-in layout uses spare space below content at 28%. For deliberate placement between sections or after a form, use the inline example below. |
 | Paper | White panels, fine #E4DDD3 borders, 20px outer corners. Use an ivory-to-white wash for the leading summary, #FBF8F4 for segmented tracks and #F3EEE7 for secondary surfaces. Reserve shadows for elevation or the selected segment. |
 | Type | Inter for controls, body and numbers. Barlow Semi Condensed bold italic uppercase for the page title only. Use navy #18304A and muted slate #52647A. Aim for 32–36px desktop page titles, 16–18px section labels, 14px body, 12–13px metadata and 36–42px leading figures. Use tabular digits. |
 | Primary action | One clearly labelled copper button with white type, 12px radius, 16px side padding and 10px icon gap. Reference tone #A3501A. Secondary actions have a white fill and fine border. Allow 42px height on desktop and at least 44px touch targets on phones. |
 | Tabs | Sentence case, semibold. Active module tab uses white paper with copper text. Inactive tabs sit directly on the canvas above a subtle divider. Use a solid copper active period preset and a white selected metric within a neutral track. |
 | Meaning | Signed positives #106953, negatives #AC382D, zero neutral. Keep signs and explicit text. A positive expense change can be unfavourable. Show the assessment separately. Use amber for an actionable warning, never a decorative stripe. |
 | Icons | Follow the [vector library](SCE-ICON-LIBRARY.md). Small copper line icons, usually 16–20px. Pair identities with PersonAvatar and visible names. Use authorised club and opponent crests. |
+
+## Chalk placement
+
+Place the illustration as a sibling between panels, outside any card with overflow clipping. Its own space moves with the page. A single inline instance suppresses the shared background on that page. The 38% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
+
+```tsx
+<div className="sce-chalk-play" aria-hidden="true" />
+```
+
+Verify both ends of the diagram on narrow screens. Print and forced-colour modes omit the decoration.
 
 ## Layout and interactions
 
