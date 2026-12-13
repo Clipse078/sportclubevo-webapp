@@ -183,3 +183,5 @@
   white-space: nowrap;
   flex: 0 0 auto;
 }
+.ranking button > i[data-delta="true"] {position:relative}
+.ranking button > i[data-delta="true"]::after {content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}

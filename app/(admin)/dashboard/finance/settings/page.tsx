@@ -91,6 +91,7 @@ export default async function FinanceSettingsPage() {
         }}
         contextTabs={
           <FinanceWorkspaceTabs
+            showInvoices={workspace.canAdmin}
             showStructure={workspace.canStructure}
             showReporting={workspace.showReportingNav}
             showBudget={workspace.showBudgetNav}

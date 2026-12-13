@@ -1,6 +1,6 @@
 # Finance display review · 13 December 2026
 
-Scope: German local Finance review fixture, AccountChart.tsx and FinanceStructureBuilderPanel.tsx. Expert evaluation of the supplied design, no live tenant inspection or user study. Recommendations pending visual implementation.
+Scope: German local Finance review fixture, AccountChart.tsx and FinanceStructureBuilderPanel.tsx. Expert evaluation of the supplied design, no live tenant inspection or user study. See the implementation note below for current scope.
 
 ## Structure is an editing task
 
@@ -33,3 +33,9 @@ Put the existing tree first. Show “5 aktive Einnahmenkonten in 3 Gruppen” fo
 - Treasurer usability test: find and move a contribution account, identify a CHF 500 overspend, explain the cutoff and locate unpaid invoices. Record errors and time before assigning a post-change score.
 
 [IBCS variance tables](https://www.ibcs.com/standards/?start=160) support scenario comparisons. [UK Analysis Function tables](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-tables/) specify consistent precision and aligned figures. [Bar guidance](https://analysisfunction.civilservice.gov.uk/support/communicating-analysis/introduction-to-data-visualisation-e-learning/module-5-bar-charts/) covers comparisons against a fixed value. [W3C WAI](https://www.w3.org/WAI/tutorials/images/complex/) describes accessible text and data equivalents.
+
+## First implementation · 13 December 2026
+
+The main tabs group existing routes by task. Invoices and Banking require finance administration. Planning links to the comparison for reporting users with an editor available, otherwise to the first permitted planning workspace. The comparison uses the current finance year's annual management P&L model and its permissions. Signed differences mean forecast minus approved budget. Higher expenses reduce results. Missing amounts remain distinct from zero. Account links open the report investigation. Settings retains access to the existing structure editor with search and scoped filters. Expenses currently covers commitments and approvals only.
+
+Local sample component review at 1180 and 390 CSS pixels: no page overflow, collapsing leaves two sections. The preview uses a sample year, standalone shell and inert account links. Tests verify report link targets separately. No live banking, tenant data, authenticated browser walkthrough or owner acceptance. Next: verify real-role navigation, year selection and completeness before rating all seven pages.

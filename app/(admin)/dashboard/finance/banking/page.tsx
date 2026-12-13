@@ -1,0 +1,21 @@
+import { PageShell } from "@/components/ui/page";
+import { FinanceSectionNav } from "@/components/admin/finance/FinanceSectionNav";
+import { invoiceContext } from "@/lib/finance/invoicing/access";
+import { today } from "@/lib/finance/invoicing/model";
+import { Receivables } from "../invoices/Receivables";
+import styles from "../invoices/invoices.module.css";
+import { getTranslations } from "next-intl/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function BankingPage() {
+  const { ctx } = await invoiceContext();
+  const t = await getTranslations("Finance.financeHub");
+  return <PageShell>
+    <FinanceSectionNav />
+    <section className={styles.root}>
+      <h1>{t("banking")}</h1>
+      <Receivables key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
+    </section>
+  </PageShell>;
+}

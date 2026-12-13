@@ -96,6 +96,7 @@ export default async function FinanceReportingPnlPage({ searchParams }: PageProp
         }}
         contextTabs={
           <FinanceWorkspaceTabs
+            showInvoices={workspace.canAdmin}
             showStructure={workspace.canStructure}
             showReporting={workspace.showReportingNav}
             showBudget={workspace.showBudgetNav}

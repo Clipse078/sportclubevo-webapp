@@ -30,17 +30,19 @@ export function Receivables({
   filter,
   select,
   tenantId,
+  bankOnly = false,
 }: {
   rows: Row[];
   day: string;
   filter: string;
-  select: (v: string) => void;
+  select?: (v: string) => void;
   tenantId: string;
+  bankOnly?: boolean;
 }) {
   const router = useRouter();
   const params = useSearchParams();
   const [panel, show] = useState(
-    params?.has("externalReference") ? "Bankabgleich" : "",
+    bankOnly || params?.has("externalReference") ? "Bankabgleich" : "",
   );
   const [review, set] = useState<{ file: File; data: Result } | null>(null);
   const [busy, wait] = useState(false);
@@ -95,7 +97,7 @@ export function Receivables({
       if (!response.ok) throw Error(data.error);
       if (data.applied) {
         tell(data.applied + " Zahlungen verbucht. Siehe Zahlungshistorie.");
-        select("");
+        select?.("");
         router.refresh();
       } else set({ file, data });
     } catch (e) {
@@ -110,13 +112,14 @@ export function Receivables({
   }
   return (
     <section aria-label="Zahlungsübersicht">
+      {!bankOnly && <>
       <div className={s.balances}>
         {cards.map(([label, group, Icon]) => (
           <button
             key={label}
             className={s.balance}
             aria-pressed={filter === label}
-            onClick={() => select(filter === label ? "" : label)}
+            onClick={() => select?.(filter === label ? "" : label)}
           >
             <span>
               <Icon size={17} />
@@ -182,6 +185,7 @@ export function Receivables({
           </div>
         </div>
       )}
+      </>}
       {panel === "Bankabgleich" && (
         <div className={s.card}>
           <h2>Bankabgleich</h2>

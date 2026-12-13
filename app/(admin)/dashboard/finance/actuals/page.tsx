@@ -59,6 +59,7 @@ export default async function FinanceActualsPage({ searchParams }: PageProps) {
         }}
         contextTabs={
           <FinanceWorkspaceTabs
+            showInvoices={workspace.canAdmin}
             showStructure={workspace.canStructure}
             showReporting={workspace.showReportingNav}
             showBudget={workspace.showBudgetNav}

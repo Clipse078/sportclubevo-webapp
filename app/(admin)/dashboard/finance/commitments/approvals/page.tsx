@@ -48,6 +48,7 @@ export default async function FinanceCommitmentApprovalsPage({ searchParams }: P
         }}
         contextTabs={
           <FinanceWorkspaceTabs
+            showInvoices={workspace.canAdmin}
             showStructure={workspace.canStructure}
             showReporting={workspace.showReportingNav}
             showBudget={workspace.showBudgetNav}

@@ -1,7 +1,7 @@
 import { listRuns } from "@/lib/finance/invoicing/runs";
 import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
 import { catalog, productList } from "@/lib/finance/invoicing/pricing";
-import Link from "next/link";
+import { FinanceSectionNav } from "@/components/admin/finance/FinanceSectionNav";
 import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
@@ -22,9 +22,7 @@ export default async function ClubInvoicesPage() {
   ]);
   return (
     <PageShell>
-      <Link className="sce-link-primary text-sm" href="/dashboard/finance">
-        Finanzen
-      </Link>
+      <FinanceSectionNav />
       <InvoiceWorkspace
         key={ctx.tenantId}
         tenantId={ctx.tenantId}

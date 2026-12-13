@@ -11,7 +11,7 @@ describe("FIN-01D capability-aware Finance workspace navigation", () => {
   const budgetViewerCtx = {
     tenantId: "t1",
     userId: "u1",
-    permissionKeys: new Set([
+    permissionKeys: new Set<string>([
       PERMISSIONS.FINANCE_VIEW,
       PERMISSIONS.FINANCE_BUDGET_VIEW,
     ]),
@@ -55,7 +55,7 @@ describe("FIN-01D capability-aware Finance workspace navigation", () => {
         settings: "E",
       },
     });
-    expect(tabs.tabs.some((tab) => tab.key === "budget")).toBe(false);
+    expect(tabs.tabs.some((tab) => tab.key === "planning")).toBe(false);
   });
 
   it("B: tenant BUDGETING ON with authorized user exposes Budget nav", () => {
@@ -84,11 +84,10 @@ describe("FIN-01D capability-aware Finance workspace navigation", () => {
     });
     expect(tabs.tabs.map((tab) => tab.key)).toEqual([
       "overview",
-      "structure",
-      "budget",
+      "planning",
       "settings",
     ]);
-    expect(tabs.tabRoutes.budget).toBe("/dashboard/finance/budget");
+    expect(tabs.tabRoutes.planning).toBe("/dashboard/finance/budget");
   });
 
   it("C: capability ON without finance year keeps Budget nav (setup incomplete)", () => {
@@ -127,8 +126,8 @@ describe("FIN-01D capability-aware Finance workspace navigation", () => {
         settings: "E",
       },
     });
-    expect(tabs.resolveActiveTabFromPathname("/dashboard/finance/budget", ["budget"])).toBe(
-      "budget",
+    expect(tabs.resolveActiveTabFromPathname("/dashboard/finance/budget", ["planning"])).toBe(
+      "planning",
     );
   });
 

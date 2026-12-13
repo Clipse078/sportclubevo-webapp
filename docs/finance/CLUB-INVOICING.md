@@ -122,7 +122,7 @@ See [Club banking](./CLUB-BANKING.md) for the disabled-by-default SIX adapter, s
 
 ## Shared receivables roadmap
 
-13 December 2026 · Agreed future consumer: Tulip Digital Admin. Reuse one engine for customer invoices, Swiss QR PDFs, email delivery, bank reconciliation, payment history and reminders. [Two-bank pilot](BLINK-PILOT.md). This is a design decision. No Tulip Admin runtime or live bank connection is included here.
+13 December 2026 · Potential future consumer: Tulip Digital Admin. The choice between a versioned library and an independent copy is open. Keep the implementation in SCE until Tulip needs it. Evaluate reuse for customer invoices, Swiss QR PDFs, email delivery, bank reconciliation, payment history and reminders. [Two-bank pilot](BLINK-PILOT.md). These are evaluation criteria. No Tulip Admin runtime or live bank connection is included here.
 
 - Keep club members, team tariffs and sponsor selection in SCE. Tulip Admin supplies business customers and services. Platform subscription billing remains independent.
 - Extract product-independent logic from lib/finance/invoicing incrementally. Start with bank-statement.ts and reconcile.ts behind tests. Resolve product and issuer from authenticated access before loading accounts or invoices. Keep credentials, consents, numbering, branding, senders, files, payment records and audit history separate per issuer.

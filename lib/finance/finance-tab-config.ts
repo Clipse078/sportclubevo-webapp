@@ -1,98 +1,58 @@
 import type { ContextTabNavigationConfig } from "@/lib/context-tabs/types";
 
-export type FinanceWorkspaceTabId =
-  | "overview"
-  | "structure"
-  | "reporting"
-  | "budget"
-  | "actuals"
-  | "forecast"
-  | "commitments"
-  | "settings";
+export type FinanceWorkspaceTabId = "overview" | "invoices" | "banking" | "planning" | "commitments" | "reporting" | "settings";
 
 export function buildFinanceTabNavigationConfig(input: {
   showStructure: boolean;
-  showReporting: boolean;
+  showReporting?: boolean;
   showBudget: boolean;
   showActuals: boolean;
   showForecast: boolean;
   showCommitments: boolean;
   showSettings: boolean;
+  showInvoices?: boolean;
   labels: {
-    overview: string;
-    structure: string;
-    reporting: string;
-    budget: string;
-    actuals: string;
-    forecast: string;
-    commitments: string;
-    settings: string;
+    overview: string; structure: string; reporting?: string; budget: string;
+    actuals: string; forecast: string; commitments: string; settings: string;
+    invoices?: string; banking?: string; planning?: string;
   };
-}): ContextTabNavigationConfig<FinanceWorkspaceTabId> {
-  const tabRoutes: Record<FinanceWorkspaceTabId, string> = {
-    overview: "/dashboard/finance",
-    structure: "/dashboard/finance/structure",
-    reporting: "/dashboard/finance/reports",
-    budget: "/dashboard/finance/budget",
-    actuals: "/dashboard/finance/actuals",
-    forecast: "/dashboard/finance/forecast",
-    commitments: "/dashboard/finance/commitments",
-    settings: "/dashboard/finance/settings",
-  };
-
-  const tabs: ContextTabNavigationConfig<FinanceWorkspaceTabId>["tabs"] = [
-    { key: "overview", label: input.labels.overview, placement: "primary" },
+}) {
+  const root = "/dashboard/finance";
+  const { labels } = input;
+  const editors = [
+    ...(input.showBudget ? [["budget", labels.budget]] : []),
+    ...(input.showActuals ? [["actuals", labels.actuals]] : []),
+    ...(input.showForecast ? [["forecast", labels.forecast]] : []),
   ];
-  if (input.showStructure) {
-    tabs.push({ key: "structure", label: input.labels.structure, placement: "primary" });
-  }
-  if (input.showReporting) {
-    tabs.push({ key: "reporting", label: input.labels.reporting, placement: "primary" });
-  }
-  if (input.showBudget) {
-    tabs.push({ key: "budget", label: input.labels.budget, placement: "primary" });
-  }
-  if (input.showActuals) {
-    tabs.push({ key: "actuals", label: input.labels.actuals, placement: "primary" });
-  }
-  if (input.showForecast) {
-    tabs.push({ key: "forecast", label: input.labels.forecast, placement: "primary" });
-  }
-  if (input.showCommitments) {
-    tabs.push({ key: "commitments", label: input.labels.commitments, placement: "primary" });
-  }
-  if (input.showSettings) {
-    tabs.push({ key: "settings", label: input.labels.settings, placement: "primary" });
-  }
-
-  return {
-    contextKind: "FINANCE_WORKSPACE",
-    defaultTab: "overview",
-    tabRoutes,
-    resolveActiveTabFromPathname: (pathname, visibleKeys) => {
-      if (pathname.startsWith("/dashboard/finance/structure")) {
-        return visibleKeys.includes("structure") ? "structure" : "overview";
-      }
-      if (pathname.startsWith("/dashboard/finance/reports")) {
-        return visibleKeys.includes("reporting") ? "reporting" : "overview";
-      }
-      if (pathname.startsWith("/dashboard/finance/budget")) {
-        return visibleKeys.includes("budget") ? "budget" : "overview";
-      }
-      if (pathname.startsWith("/dashboard/finance/actuals")) {
-        return visibleKeys.includes("actuals") ? "actuals" : "overview";
-      }
-      if (pathname.startsWith("/dashboard/finance/forecast")) {
-        return visibleKeys.includes("forecast") ? "forecast" : "overview";
-      }
-      if (pathname.startsWith("/dashboard/finance/commitments")) {
-        return visibleKeys.includes("commitments") ? "commitments" : "overview";
-      }
-      if (pathname.startsWith("/dashboard/finance/settings")) {
-        return visibleKeys.includes("settings") ? "settings" : "overview";
-      }
-      return visibleKeys.includes("overview") ? "overview" : null;
-    },
-    tabs,
+  const plan = input.showReporting && editors.length ? "planning" : editors[0]?.[0];
+  const tabRoutes = {
+    overview: root, invoices: root + "/invoices", banking: root + "/banking",
+    planning: plan ? root + "/" + plan : root,
+    commitments: root + "/commitments", reporting: root + "/reports",
+    settings: root + (input.showSettings ? "/settings" : "/structure"),
   };
+  const tabs: ContextTabNavigationConfig<FinanceWorkspaceTabId>["tabs"] = [];
+  function add(key: FinanceWorkspaceTabId, label: string) {
+    tabs.push({key, label, placement: "primary"});
+  }
+  add("overview", labels.overview);
+  if (input.showInvoices) {
+    add("invoices", labels.invoices ?? "Invoices");
+    add("banking", labels.banking ?? "Banking");
+  }
+  if (plan) add("planning", labels.planning ?? editors[0][1]);
+  if (input.showCommitments) add("commitments", labels.commitments);
+  if (input.showReporting) add("reporting", labels.reporting ?? "Reports");
+  if (input.showSettings || input.showStructure) add("settings", labels.settings);
+  function resolveActiveTabFromPathname(path: string, visible: readonly FinanceWorkspaceTabId[]) {
+    const part = path.split("/")[3];
+    const key: FinanceWorkspaceTabId =
+      ["budget","forecast","actuals","planning"].includes(part) ? "planning" :
+      ["settings","structure"].includes(part) ? "settings" :
+      ["reports","publishing","income_statement"].includes(part) ? "reporting" :
+      part === "banking" || part === "invoices" || part === "commitments" ? part : "overview";
+    return visible.includes(key) ? key : "overview";
+  }
+  return { contextKind: "FINANCE_WORKSPACE", defaultTab: "overview" as const,
+    tabs, tabRoutes, resolveActiveTabFromPathname, editors };
 }

@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChartBar, ArrowUpRight, ChevronDown } from "lucide-react";
-import type { FinanceStructureTreeNode } from "@/lib/finance/structure/build-structure-tree";
 import type {
   SerializedFinanceManagementPnlReadModel,
   SerializedManagementPnlTreeNode,
@@ -145,11 +144,12 @@ export function AccountChart({
               onClick={() => select(r.id)}
             >
               <span>{r.name}</span>
-              <b>{fmt(r.metric)}</b>
-              <i>
+              <b>{useDelta && r.metric>0 ? "+" : ""}{fmt(r.metric)}</b>
+              <i data-delta={useDelta} aria-hidden>
                 <i
                   style={{
-                    width: (Math.abs(r.metric) / max) * 100 + "%",
+                    width: (Math.abs(r.metric) / max) * (useDelta ? 50 : 100) + "%",
+                    marginLeft: useDelta ? (50 + Math.min(0,r.metric / max) * 50) + "%" : undefined,
                     background: (useDelta ? r.metric >= 0 === income : income)
                       ? "linear-gradient(90deg,#146958,#3c9e87)"
                       : "linear-gradient(90deg,#ad4b1d,#e39558)",
@@ -172,45 +172,6 @@ export function AccountChart({
         </button>
       )}
     </section>
-  );
-}
-export function StructureChart({ tree }: { tree: FinanceStructureTreeNode[] }) {
-  const t = useTranslations("Finance.explore");
-  const rows: RecordLine[] = [];
-  function walk(nodes: FinanceStructureTreeNode[], path: string) {
-    for (const group of nodes) {
-      if (group.type !== "group") continue;
-      const children = group.children;
-      for (const income of [true, false]) {
-        const items = children.filter(
-          (x) =>
-            x.type === "account" &&
-            x.lifecycle === "ACTIVE" &&
-            x.canonicalSemantic === (income ? "INCOME" : "EXPENSE"),
-        );
-        if (items.length)
-          rows.push({
-            id: group.id,
-            name: group.name,
-            income,
-            value: items.length,
-            context: [path, items.map((x) => x.name).join(", ")]
-              .filter(Boolean)
-              .join(" · "),
-          });
-      }
-      walk(children, [path, group.name].filter(Boolean).join(" / "));
-    }
-  }
-  walk(tree, "");
-  return (
-    <AccountChart
-      kind="structure"
-      rows={rows}
-      currency={null}
-      locale=""
-      scope={t("active")}
-    />
   );
 }
 export function ReportChart({

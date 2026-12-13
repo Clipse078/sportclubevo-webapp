@@ -434,6 +434,32 @@
     "matchAwaySide": "Visiteurs"
   },
   "Finance": {
+    "financeHub": {
+      "invoices": "Factures",
+      "banking": "Banque",
+      "planning": "Planification",
+      "expenses": "Dépenses",
+      "settings": "Paramètres",
+      "accounts": "Plan comptable",
+      "comparison": "Comparaison",
+      "result": "Résultat",
+      "delta": "Prévision − budget",
+      "missing": "Indisponible",
+      "expand": "Tout ouvrir",
+      "collapse": "Tout fermer",
+      "search": "Rechercher des comptes et groupes",
+      "empty": "Aucun résultat",
+      "all": "Tout",
+      "archive": "Archives",
+      "unassigned": "Non attribué",
+      "year": "Exercice",
+      "unavailable": "Comparaison annuelle indisponible",
+      "active": "Comptes actifs",
+      "groups": "Groupes",
+      "amounts": "Montants en",
+      "incomplete": "La comparaison nécessite un budget et une prévision.",
+      "largest": "Écart maximal"
+    },
     "breadcrumbs": { "dashboard": "Tableau de bord", "finance": "Finances", "settings": "Configuration", "structure": "Structure financière", "budget": "Budget", "actuals": "Réel", "forecast": "Prévision", "reporting": "Rapports", "publishing": "Publications" },
     "publishing": {
       "foundation": {

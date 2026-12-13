@@ -1,5 +1,5 @@
 "use client";
-import { StructureChart } from "@/components/admin/finance/AccountChart";
+import styles from "./planning.module.css";
 
 import { useMemo, useState, useTransition, useId } from "react";
 import { useRouter } from "next/navigation";
@@ -82,6 +82,7 @@ function flattenGroupOptions(
 function StructureTreeRows(props: {
   nodes: FinanceStructureTreeNode[];
   depth?: number;
+  visible: Set<FinanceStructureTreeNode>;
   canMutate: boolean;
   groupOptions: GroupOption[];
   mutationHandlers: StructureMutationHandlers;
@@ -94,7 +95,7 @@ function StructureTreeRows(props: {
       className={cn(depth > 0 && "ms-2 border-s border-[var(--border)]/80 ps-2")}
       role="group"
     >
-      {props.nodes.map((node) => {
+      {props.nodes.filter(node=>props.visible.has(node)).map((node) => {
         if (node.type === "group") {
           const archived = node.lifecycle === "ARCHIVED";
           return (
@@ -142,6 +143,7 @@ function StructureTreeRows(props: {
               {node.children.length > 0 ? (
                 <StructureTreeRows
                   nodes={node.children}
+                  visible={props.visible}
                   depth={depth + 1}
                   canMutate={props.canMutate}
                   groupOptions={props.groupOptions}
@@ -207,6 +209,20 @@ export function FinanceStructureBuilderPanel({
 }: FinanceStructureBuilderPanelProps) {
   const t = useTranslations("Finance");
   const ts = useTranslations("Finance.structure");
+  const [query,setQuery] = useState("");
+  const [scope,setScope] = useState("all");
+  const visible = new Set<FinanceStructureTreeNode>();
+  const term = query.trim().toLocaleLowerCase();
+  function scan(nodes:FinanceStructureTreeNode[], parentMatch=false) {
+    for (const node of nodes) {
+      const match = parentMatch || node.name.toLocaleLowerCase().includes(term);
+      if (node.type === "group") scan(node.children, match);
+      const inScope = scope==="all" || (scope==="archive" ? node.lifecycle==="ARCHIVED"
+        : node.type==="account" && node.lifecycle==="ACTIVE" && node.canonicalSemantic===scope);
+      if ((match && inScope) || (node.type==="group" && node.children.some(n=>visible.has(n)))) visible.add(node);
+    }
+  }
+  scan(tree);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
@@ -251,7 +267,7 @@ export function FinanceStructureBuilderPanel({
 
   return (
     <div className={cn(FINANCE_WORKSPACE_STACK_CLASS, "gap-6")} data-finance-structure-panel>
-      <StructureChart tree={tree} />
+
       {!canMutate ? (
         <p className="text-sm text-[var(--muted)]" data-testid="structure-view-only-hint">
           {ts("viewOnlyHint")}
@@ -330,6 +346,16 @@ export function FinanceStructureBuilderPanel({
               </Button>
             </div>
           ) : null}
+          <div className={styles.filters}>
+            <input type="search" aria-label={t("financeHub.search")} placeholder={t("financeHub.search")}
+              value={query} onChange={e=>setQuery(e.target.value)}/>
+            {[
+              ["all",t("financeHub.all")], ["INCOME",t("explore.income")],
+              ["EXPENSE",t("explore.expense")], ["archive",t("financeHub.archive")],
+            ].map(([id,label])=><button type="button" key={id} aria-pressed={scope===id}
+              onClick={()=>setScope(id)}>{label}</button>)}
+          </div>
+          {!visible.size && <p role="status">{t("financeHub.empty")}</p>}
           <section
             className={FINANCE_STRUCTURE_TREE_SURFACE_CLASS}
             aria-label={ts("treeAria")}
@@ -338,6 +364,7 @@ export function FinanceStructureBuilderPanel({
             <div role="tree">
               <StructureTreeRows
                 nodes={tree}
+                visible={visible}
                 canMutate={canMutate}
                 groupOptions={groupOptions}
                 mutationHandlers={mutationHandlers}

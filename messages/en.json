@@ -448,6 +448,32 @@
     "matchAwaySide": "Away"
   },
   "Finance": {
+    "financeHub": {
+      "invoices": "Invoices",
+      "banking": "Banking",
+      "planning": "Planning",
+      "expenses": "Expenses",
+      "settings": "Settings",
+      "accounts": "Chart of accounts",
+      "comparison": "Comparison",
+      "result": "Result",
+      "delta": "Forecast − budget",
+      "missing": "Unavailable",
+      "expand": "Expand all",
+      "collapse": "Collapse all",
+      "search": "Search accounts and groups",
+      "empty": "No matches",
+      "all": "All",
+      "archive": "Archive",
+      "unassigned": "Unassigned",
+      "year": "Financial year",
+      "unavailable": "Annual comparison unavailable",
+      "active": "Active accounts",
+      "groups": "Groups",
+      "amounts": "Amounts in",
+      "incomplete": "Comparison requires both a budget and a forecast.",
+      "largest": "Largest variance"
+    },
     "explore": {
       "structure": "Accounts by group",
       "reports": "Profit and loss by account",

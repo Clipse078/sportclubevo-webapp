@@ -911,6 +911,32 @@
   },
 
   "Finance": {
+    "financeHub": {
+      "invoices": "Rechnungen",
+      "banking": "Banking",
+      "planning": "Finanzplanung",
+      "expenses": "Ausgaben",
+      "settings": "Einstellungen",
+      "accounts": "Kontenplan",
+      "comparison": "Vergleich",
+      "result": "Ergebnis",
+      "delta": "Prognose − Budget",
+      "missing": "Nicht verfügbar",
+      "expand": "Alle öffnen",
+      "collapse": "Alle schliessen",
+      "search": "Konten und Gruppen suchen",
+      "empty": "Keine Treffer",
+      "all": "Alle",
+      "archive": "Archiv",
+      "unassigned": "Nicht zugeordnet",
+      "year": "Geschäftsjahr",
+      "unavailable": "Jahresvergleich noch nicht verfügbar",
+      "active": "Aktive Konten",
+      "groups": "Gruppen",
+      "amounts": "Beträge in",
+      "incomplete": "Ohne Budget oder Prognose entfällt der Vergleich.",
+      "largest": "Grösste Abweichung"
+    },
     "explore": {
       "structure": "Konten nach Gruppe",
       "reports": "Erfolgsrechnung nach Konto",
