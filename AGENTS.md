@@ -35,3 +35,7 @@ PO order for Club domain secondary nav (desktop panel + mobile explorer): **Vere
 ## Person avatars in SCE
 
 Pair each person identity in the webapp with `components/shared/PersonAvatar.tsx` and a visible name. Pass the authorized profile photo from the active tenant. Keep initials visible for missing or failed photos. Check search results, selected people, lists and detail views at mobile widths. See the person avatar section in `docs/roadmap/PAGE-QUALITY-ROADMAP.md`.
+
+## SCE project continuity
+
+Read docs/roadmap/SCE-BACKLOG.md alongside the release and page quality roadmaps. Record incoming product requests, open decisions, verification environment and remaining follow-up there. Never include personal import records or credentials.

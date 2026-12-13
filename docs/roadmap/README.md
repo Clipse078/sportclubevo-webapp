@@ -1,5 +1,7 @@
 # SportClubEvo Roadmap Documentation
 
+[Current SCE requests, evidence and blockers](SCE-BACKLOG.md)
+
 > This folder contains the complete product and engineering documentation for SportClubEvo.  
 > Start here if you are new to the project.
 

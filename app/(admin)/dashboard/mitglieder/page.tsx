@@ -1,3 +1,7 @@
+import {UploadCloud} from "lucide-react";
+import Link from "next/link";
+import {importAccess,availableTeams} from "@/lib/people/member-import-service";
+import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -14,23 +18,27 @@ import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-type Params = { q?: string; status?: string; page?: string };
+type Params = { import?:string; q?: string; status?: string; page?: string };
 const pageSize = 30;
 
 export default async function MitgliederPage({searchParams}: {searchParams: Promise<Params>}) {
   await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
+  const access=await importAccess();
+  const importing=access && (await searchParams).import==="1";
+  const teams=importing?await availableTeams(prisma,tenant.id):[];
   const permission = await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id);
   return (
     <PageShell fullWidth>
       <ListPagePattern
+        headerActions={access && !importing ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}
         eyebrow="Verein"
         title="Mitglieder"
         description="Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mitglieder" }]}
       >
-        {permission.kind === "granted"
+        {importing ? <MemberUpload key={tenant.id} tenantId={tenant.id} club={tenant.name} teams={teams.map(t=>({id:t.id,name:t.displayName+" · "+t.season.name}))}/> : permission.kind === "granted"
           ? await directory(tenant.id, tenant.name, await searchParams)
           : <p className="text-sm">Für die Mitgliederliste benötigst du Leserechte für Personen.</p>}
       </ListPagePattern>

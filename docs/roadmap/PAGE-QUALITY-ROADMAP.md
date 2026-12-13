@@ -1,5 +1,7 @@
 # SCE page quality roadmap · 12 December 2026
 
+[Current SCE requests, evidence and blockers](SCE-BACKLOG.md)
+
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
 
 ## Club product catalogue · 13 December 2026

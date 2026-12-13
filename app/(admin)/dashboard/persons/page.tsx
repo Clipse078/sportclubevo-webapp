@@ -1,3 +1,6 @@
+import {UploadCloud} from "lucide-react";
+import Link from "next/link";
+import {importAccess} from "@/lib/people/member-import-service";
 ﻿import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenantId } from "@/lib/tenants/active-tenant";
@@ -56,7 +59,8 @@ export default async function PersonsPage() {
           { label: "Dashboard", href: "/dashboard" },
           { label: "Personen" },
         ]}
-        headerActions={
+        headerActions={<>
+          {await importAccess() && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
           <PersonsPageClient
             persons={persons}
             orgUnits={orgUnitOptions}
@@ -64,7 +68,7 @@ export default async function PersonsPage() {
             activeSeason={activeSeason}
             canDelete={canDelete}
             ctaOnly
-          />
+          /></>
         }
       >
         <PersonsPageClient

@@ -1,4 +1,6 @@
-﻿import Link from "next/link";
+import {UploadCloud} from "lucide-react";
+import {importAccess} from "@/lib/people/member-import-service";
+import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
@@ -64,11 +66,12 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
           { label: "Dashboard", href: "/dashboard" },
           { label: "Teams" },
         ]}
-        headerActions={canManage &&
+        headerActions={canManage && <>
+            {await importAccess() && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
           <Link href="/dashboard/teams/register" className="fca-button-primary">
             <Plus className="h-4 w-4" />
             Neues Team
-          </Link>
+            </Link></>
         }
         stats={
           <div id="season-context">
