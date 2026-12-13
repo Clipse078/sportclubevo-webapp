@@ -158,3 +158,7 @@ Local visual sample at 12 widths from 320 to 5120 px shows one or two lines per 
 ## 24-hour clock · 13 December 2026
 
 Local follow-up to 533a896cb. Shared numeric clock entry across 65 input locations and explicit 24-hour display for locale-sensitive formatters. Scoped types, field lint, 45 tests and local Chromium field checks in en-US and de-CH at 320/390/1440/3440 passed. Full signed-in page review and Preview publication pending. No database or environment changes.
+
+### Clock Preview verification · 13 December 2026
+
+[Replacement Preview](https://sportclubevo-webapp-stage-i16zszcxj-mds-projects-462da62c.vercel.app/dashboard/training) 3d711389c supersedes e0dc56a07. Existing values select on focus. Complete invalid times show associated feedback before blur to avoid moving click targets. 46 focused tests and field lint passed. Signed-in Chromium en-US and de-CH at 320, 390, 1440 and 3440 px passed midnight, 23:59, invalid 2500, suggestion recovery, reset, approval history and overflow checks. Four-digit input 79–126 ms, editor DOMContentLoaded 677–3756 ms in these runs. At 390 px two isolated users moved 18:30–20:00 to 19:15–20:45. Original held until approval, self-approval 403, decision 200 in 294 ms, duplicate 409 and persisted after reload. Production unchanged. Physical devices, other forms and visual sign-off remain open. Pitch icon concepts awaiting selection before integration.
