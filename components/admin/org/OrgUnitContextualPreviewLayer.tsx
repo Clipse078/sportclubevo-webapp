@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveSceModalOverlayThemeAttribute } from "@/lib/ui/sce-modal-overlay-theme";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import SceOrgUnitPreviewCard from "@/components/sce/org/SceOrgUnitPreviewCard";
@@ -104,6 +105,7 @@ export default function OrgUnitContextualPreviewLayer({
         opacity: 1,
         pointerEvents: "auto",
       }}
+      data-sce-theme={resolveSceModalOverlayThemeAttribute() ?? undefined}
       data-org-contextual-preview
       data-org-contextual-preview-root
       data-org-preview-zoom-independent="true"

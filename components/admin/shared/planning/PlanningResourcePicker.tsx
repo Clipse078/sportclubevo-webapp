@@ -5,6 +5,7 @@
  * Uses UX-07R3 occupancy presentation via CompactOperationalResourceSelector.
  */
 
+import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
 import {
   CompactOperationalResourceSelector,
   type CompactOperationalResourceKind,
@@ -53,7 +54,10 @@ export function PlanningResourcePicker({
       role="region"
       aria-label={title}
     >
-      <p className="text-sm font-medium text-[var(--foreground)]">{title}</p>
+      <p className="flex items-center gap-2 text-sm font-medium text-[var(--foreground)]">
+        {kind === "pitch_hall" && <PitchGlyph variant="venue" className="shrink-0" />}
+        {title}
+      </p>
       <CompactOperationalResourceSelector
         kind={kind}
         facilityGroups={facilityGroups}

@@ -49,6 +49,9 @@
   --background:        #0a0f1e;
   --surface:           #121a2e;
   --surface-2:         #1a2236;
+  --sce-pitch-line: #73debe;
+  --sce-venue-line: #73debe;
+  --sce-venue-pin: #ffac71;
   --surface-3:         #232d44;
 
   /* Text — warm white hierarchy */
@@ -491,6 +494,9 @@
   --background:        #ffffff;
   --surface:           #ffffff;
   --surface-2:         #f8fafc;
+  --sce-pitch-line: #0a6a57;
+  --sce-venue-line: #0c6255;
+  --sce-venue-pin: #b64c13;
   --surface-3:         #f1f5f9;
   --foreground:        #0f172a;
   --text-2:            #475569;
@@ -3174,8 +3180,8 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
   --sce-copper: #a35f28;
 }
 
-html:has(.sce-login),
-html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
+/* Keep viewport edges, overscroll and short pages on the same warm canvas. */
+:is(html, body):has(.sce-auth-canvas[data-sce-theme="white"], .sce-authenticated-app-shell[data-sce-theme="white"], .sce-light-page[data-sce-theme="white"]) {
   background-color: var(--sce-sand-light);
 }
 
@@ -3354,3 +3360,12 @@ html:has(.sce-authenticated-app-shell[data-sce-theme="white"]) {
 }
 
 .sce-login .sce-login-submit { border-radius: 0.875rem; }
+
+/* A selected pitch keeps its icon and checkmark as non-colour cues. */
+[data-sce-theme="white"] .sce-pitch-choice[aria-pressed="true"] {
+  background-color: #edf7f2;
+  border-color: var(--sce-pitch-line);
+}
+
+.sce-resource-free { color: var(--sce-pitch-line); }
+.sce-resource-occupied { color: var(--sce-venue-pin); }

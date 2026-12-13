@@ -82,3 +82,7 @@ Commit the catalogue alongside its sources. Review the resulting icons in the ac
 ## Verification on 12 December 2026
 
 All six mapped SVGs from https://tulip-digital.ch/icons/copper-gradient/ matched the corresponding local Tulip sources after line-ending and outer whitespace normalization. The rebuilt catalogue matched the reference paths and Chromium screenshots at 40 px on white. SCE-specific extensions share the style. These pixel checks apply to the original Signature treatments. Other source mappings share geometry with the website and intentionally adapt colour and small-size stroke widths.
+
+## Pitch and venue selection · 13 December 2026
+
+Use components/design-system/icons/PitchGlyph.tsx for operational surfaces. Touchline (01, default) identifies a pitch. Venue (05, variant="venue") marks location selection or search once per control. Use 20 px square in pickers. Label standalone icons via title. Leave decorative icons hidden from assistive tech. Preserve hall and dressing-room icons, geographic pins and stateful diagrams showing available pitch halves. The historical master catalog is unchanged. Use the warm white shell for browser reviews. Legacy navy is a contrast regression case only.

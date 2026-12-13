@@ -5,6 +5,7 @@
  */
 
 import type { ComponentProps } from "react";
+import { ActivityChangeCollaborationProvider } from "@/components/admin/collaboration/ActivityChangeCollaborationContext";
 import { NextIntlClientProvider } from "next-intl";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,16 +93,18 @@ function renderEditor(
 ) {
   return render(
     <NextIntlClientProvider locale="de" messages={deMessages}>
-      <TrainingSessionAllocationEditor
-        sessionId="session-1"
-        initialAllocations={[]}
-        seriesAllocations={seriesPitch}
-        facilityGroups={PITCH_GROUPS}
-        canManage
-        sessionStartAt="2026-09-28T15:00:00.000Z"
-        sessionEndAt="2026-09-28T16:30:00.000Z"
-        {...props}
-      />
+      <ActivityChangeCollaborationProvider>
+        <TrainingSessionAllocationEditor
+          sessionId="session-1"
+          initialAllocations={[]}
+          seriesAllocations={seriesPitch}
+          facilityGroups={PITCH_GROUPS}
+          canManage
+          sessionStartAt="2026-09-28T15:00:00.000Z"
+          sessionEndAt="2026-09-28T16:30:00.000Z"
+          {...props}
+        />
+      </ActivityChangeCollaborationProvider>
     </NextIntlClientProvider>,
   );
 }
@@ -131,15 +134,17 @@ describe("TrainingSessionAllocationEditor — UX-03R2 semantics", () => {
   it("B — dressing-room resource uses blue semantic icon tile", () => {
     render(
       <NextIntlClientProvider locale="de" messages={deMessages}>
-        <TrainingSessionAllocationEditor
-          sessionId="session-1"
-          initialAllocations={[]}
-          seriesAllocations={seriesDressing}
-          facilityGroups={DRESSING_GROUPS}
-          canManage
-          sessionStartAt="2026-09-28T15:00:00.000Z"
-          sessionEndAt="2026-09-28T16:30:00.000Z"
-        />
+        <ActivityChangeCollaborationProvider>
+          <TrainingSessionAllocationEditor
+            sessionId="session-1"
+            initialAllocations={[]}
+            seriesAllocations={seriesDressing}
+            facilityGroups={DRESSING_GROUPS}
+            canManage
+            sessionStartAt="2026-09-28T15:00:00.000Z"
+            sessionEndAt="2026-09-28T16:30:00.000Z"
+          />
+        </ActivityChangeCollaborationProvider>
       </NextIntlClientProvider>,
     );
     const dressingRow = screen.getByTestId("training-session-allocation-name-dressing-room");

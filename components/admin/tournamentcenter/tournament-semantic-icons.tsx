@@ -134,7 +134,7 @@ export function TournamentFacilityResourceIconTile({
     <span
       className={cn(
         "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-[var(--surface-2)]",
-        isPitch && "border-emerald-500/30 text-emerald-400",
+        isPitch && "border-transparent text-emerald-800",
         isDressing && "border-[var(--blue)]/30 text-[var(--blue)]",
         !isPitch && !isDressing && "border-[var(--border)] text-[var(--text-2)]",
         className,

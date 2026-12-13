@@ -307,3 +307,5 @@ Local component review at 320, 390, 1440 and 3440 px. Second pass added pinned o
 Training moves · 794ad3a34 authenticated Preview at 320, 390, 1440 and 3440 px, 9/10 visual assessment. See [results and gaps](SCE-BACKLOG.md#training-rescheduling--isolated-preview--13-december-2026).
 
 Clock entry · 3d711389c · 9.5/10 visual estimate for the tested training clock controls. Cold page performance still needs review. See [Preview evidence](SCE-BACKLOG.md#clock-preview-verification--13-december-2026).
+
+Pitch and venue selector · 9.5/10 local visual estimate for the light component fixture only. See [results](SCE-BACKLOG.md#pitch-and-venue-selection--13-december-2026).

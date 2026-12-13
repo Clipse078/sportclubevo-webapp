@@ -6,6 +6,7 @@
  * TRAININGCENTER-EDIT-01B — per-group Serien-Standard revert isolation.
  */
 
+import { ActivityChangeCollaborationProvider } from "@/components/admin/collaboration/ActivityChangeCollaborationContext";
 import { NextIntlClientProvider } from "next-intl";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +18,9 @@ import type { FacilityGroup } from "@/components/admin/training/FacilityResource
 function renderWithIntl(ui: React.ReactElement) {
   return render(
     <NextIntlClientProvider locale="de" messages={deMessages}>
-      {ui}
+      <ActivityChangeCollaborationProvider>
+        {ui}
+      </ActivityChangeCollaborationProvider>
     </NextIntlClientProvider>,
   );
 }

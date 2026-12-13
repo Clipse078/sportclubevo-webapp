@@ -6,6 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ActivityChangeCollaborationProvider } from "@/components/admin/collaboration/ActivityChangeCollaborationContext";
 import { NextIntlClientProvider } from "next-intl";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +37,9 @@ const FACILITY_GROUPS: FacilityGroup[] = [
 function renderEditor(ui: React.ReactElement) {
   return render(
     <NextIntlClientProvider locale="de" messages={deMessages}>
-      {ui}
+      <ActivityChangeCollaborationProvider>
+        {ui}
+      </ActivityChangeCollaborationProvider>
     </NextIntlClientProvider>,
   );
 }

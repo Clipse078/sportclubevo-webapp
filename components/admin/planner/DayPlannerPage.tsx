@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
-import { CommunicationSceIcon, DocumentsSceIcon, FacilitySceIcon, MemberSceIcon, NewsSceIcon, NotificationsSceIcon, OrgUnitSceIcon, PeopleSceIcon, RequirementsSceIcon, RolesAccessSceIcon, SeasonSceIcon, TasksSceIcon, TrainingSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
+import { CommunicationSceIcon, DocumentsSceIcon, MemberSceIcon, NewsSceIcon, NotificationsSceIcon, OrgUnitSceIcon, PeopleSceIcon, RequirementsSceIcon, RolesAccessSceIcon, SeasonSceIcon, TasksSceIcon, TrainingSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
 import {
   AlertTriangle,
   ChevronLeft,
@@ -133,7 +134,7 @@ function ResourceChips({
   refs,
   emptyLabel,
   overridden }: {
-  icon: typeof MapPin;
+  icon: typeof MapPin | typeof PitchGlyph;
   refs: WeekplannerResourceRef[];
   emptyLabel?: string;
   overridden?: boolean;
@@ -301,7 +302,7 @@ function TimelineRow({
         )}
 
         <div className="mt-2 space-y-1">
-          <ResourceChips icon={FacilitySceIcon} refs={item.pitchAllocations} emptyLabel="Kein Platz zugewiesen" overridden={item.pitchOverridden} />
+          <ResourceChips icon={PitchGlyph} refs={item.pitchAllocations} emptyLabel="Kein Platz zugewiesen" overridden={item.pitchOverridden} />
           {item.type !== "TOURNAMENT" && (
             <ResourceChips
               icon={DoorOpen}

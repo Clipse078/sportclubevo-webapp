@@ -1,5 +1,6 @@
 "use client";
 
+import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
@@ -298,7 +299,8 @@ export default function PlanningHubManipulationResourceAvailabilityPicker({
 
   return (
     <div data-testid={testId}>
-      <label className="block text-xs font-semibold text-[var(--muted)]" htmlFor={`${labelId}-trigger`}>
+      <label className="flex items-center gap-2 text-xs font-semibold text-[var(--muted)]" htmlFor={`${labelId}-trigger`}>
+        {resourceKind === "PITCH_HALL" && <PitchGlyph variant="venue" />}
         Ressource
       </label>
       <button

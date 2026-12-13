@@ -10,6 +10,7 @@
  * flagged as a conflict with itself.
  */
 
+import { ActivityChangeCollaborationProvider } from "@/components/admin/collaboration/ActivityChangeCollaborationContext";
 import { NextIntlClientProvider } from "next-intl";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,7 +33,9 @@ const FACILITY_GROUPS: FacilityGroup[] = [
 function renderWithIntl(ui: React.ReactElement) {
   return render(
     <NextIntlClientProvider locale="de" messages={deMessages}>
-      {ui}
+      <ActivityChangeCollaborationProvider>
+        {ui}
+      </ActivityChangeCollaborationProvider>
     </NextIntlClientProvider>,
   );
 }
@@ -93,14 +96,10 @@ describe("TrainingSessionAllocationEditor — RESOURCE-AVAILABILITY-UX-01 availa
 
     fireEvent.click(screen.getByTestId("training-session-allocations-pitch-hall-change"));
 
-    const combobox = await screen.findByTestId("training-session-allocation-add-pitch-hall-select");
-    fireEvent.focus(combobox);
-    fireEvent.click(combobox);
-
-    const listbox = await screen.findByTestId("training-session-allocation-add-pitch-hall-listbox");
+    const grid = await screen.findByTestId("training-session-allocation-add-pitch-hall-grid");
 
     await waitFor(() => {
-      const options = within(listbox).getAllByRole("option");
+      const options = within(grid).getAllByRole("button");
       const labels = options.map((o) => o.textContent ?? "");
       expect(labels.some((t) => t.includes("Feld A ganz") && t.includes("Frei"))).toBe(true);
       expect(

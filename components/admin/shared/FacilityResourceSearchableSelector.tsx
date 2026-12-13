@@ -1,5 +1,6 @@
 "use client";
 
+import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Loader2, Plus, Search } from "lucide-react";
 import type { FacilityResourceType } from "@prisma/client";
@@ -155,10 +156,14 @@ export function FacilityResourceSearchableSelector({
     <div ref={containerRef} className="space-y-2" data-testid={testId}>
       <div className="flex max-w-xl flex-col gap-2 sm:flex-row">
         <div className="relative min-w-0 flex-1">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
-            aria-hidden
-          />
+          {facilityGroups.some(group => group.resources.some(r => r.type.endsWith("_PITCH"))) ? (
+            <PitchGlyph variant="venue" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2" />
+          ) : (
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+              aria-hidden
+            />
+          )}
           <input
             ref={inputRef}
             type="search"

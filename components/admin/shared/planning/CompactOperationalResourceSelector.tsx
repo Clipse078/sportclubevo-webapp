@@ -159,7 +159,8 @@ function ResourceChip({
         "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
         isSelected && selectedClasses,
-        isSelected && "ring-1 ring-[var(--sce-primary)]/35",
+        isPitchKind && "sce-pitch-choice",
+        isSelected && !isPitchKind && "ring-1 ring-[var(--sce-primary)]/35",
         disabled && "cursor-not-allowed opacity-60",
       )}
     >
@@ -193,11 +194,11 @@ function ResourceChip({
               isShared
                 ? "text-[var(--text-2)]"
                 : isOccupied
-                  ? "text-amber-700/90"
-                  : "text-emerald-600/90",
+                  ? "sce-resource-occupied"
+                  : "sce-resource-free",
             )}
           >
-            {availLine}
+            {isOccupied && !/^Belegt\b/i.test(availLine) ? "Belegt · " : null}{availLine}
           </span>
         ) : null}
         {pendingOccupiedConfirm && !isSelected ? (

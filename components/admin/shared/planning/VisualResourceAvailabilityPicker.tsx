@@ -20,6 +20,7 @@
  *   conflict signal. The picker renders them consistently without a second pass.
  */
 
+import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
 import { useMemo, useCallback, useState, useEffect } from "react";
 import { Check, Star, X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -845,7 +846,8 @@ function FacilitySection({
     <div className="space-y-2">
       {/* Facility header */}
       <div className="flex items-center gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+        {group.resources.some(r => r.type.endsWith("_PITCH")) && <PitchGlyph variant="venue" className="shrink-0" />}
+        <p className="min-w-0 break-words text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
           {group.facilityName}
         </p>
         {group.facilityType === "INDOOR_HALL" && (

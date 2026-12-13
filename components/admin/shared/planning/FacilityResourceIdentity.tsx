@@ -7,6 +7,7 @@
  * with fill colors for card pickers.
  */
 
+import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
 import type { FacilityResourceType } from "@prisma/client";
 import { DoorOpen, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -65,25 +66,8 @@ type IconProps = {
   title?: string;
 };
 
-/** Restrained line football pitch — currentColor, ~16–20px. */
 export function SoccerPitchLineIcon({ className, title }: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 20 14"
-      width={20}
-      height={14}
-      className={cn("shrink-0 text-current", className)}
-      aria-hidden={title ? undefined : true}
-      role={title ? "img" : undefined}
-    >
-      {title ? <title>{title}</title> : null}
-      <rect x="1" y="1" width="18" height="12" rx="1" fill="none" stroke="currentColor" strokeWidth="1.25" />
-      <line x1="10" y1="2" x2="10" y2="12" stroke="currentColor" strokeWidth="1" opacity="0.85" />
-      <circle cx="10" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.85" />
-      <rect x="2" y="4.5" width="2.5" height="5" fill="none" stroke="currentColor" strokeWidth="0.9" opacity="0.7" />
-      <rect x="15.5" y="4.5" width="2.5" height="5" fill="none" stroke="currentColor" strokeWidth="0.9" opacity="0.7" />
-    </svg>
-  );
+  return <PitchGlyph className={cn("shrink-0", className)} title={title} />;
 }
 
 export function IndoorHallLineIcon({ className, title }: IconProps) {
@@ -150,7 +134,7 @@ export function PlanningResourceSemanticIconTile({
       className={cn(
         "flex shrink-0 items-center justify-center rounded-md border bg-[var(--surface-2)]",
         compact ? "h-7 w-7" : "h-8 w-8",
-        semanticColors && isPitch && "border-emerald-500/30 text-emerald-400",
+        semanticColors && isPitch && "border-transparent text-emerald-800",
         semanticColors && isDressing && "border-[var(--blue)]/30 text-[var(--blue)]",
         (!semanticColors || (!isPitch && !isDressing)) && "border-[var(--border)] text-[var(--text-2)]",
         className,
@@ -161,7 +145,7 @@ export function PlanningResourceSemanticIconTile({
         resourceType={resourceType}
         facilityType={facilityType}
         className={cn(
-          "opacity-90",
+          visualKind !== "pitch" && "opacity-90",
           semanticColors && isPitch && RESOURCE_SEMANTIC_PITCH_ICON_CLASS,
           semanticColors && isDressing && RESOURCE_SEMANTIC_DRESSING_ICON_CLASS,
         )}

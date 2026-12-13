@@ -146,7 +146,7 @@ export default function TrainingSeriesRowContextMenu({
                   onSelect={() => setChooserPanel("edit")}
                 />
                 <MenuItem
-                  icon={<SoccerPitchLineIcon className="h-[14px] w-[18px]" />}
+                  icon={<SoccerPitchLineIcon className="h-[18px] w-[18px]" />}
                   iconClassName="text-emerald-400"
                   label="Ressourcen verwalten"
                   showChevron
@@ -163,7 +163,7 @@ export default function TrainingSeriesRowContextMenu({
                   onSelect={closeMenu}
                 />
                 <MenuItem
-                  icon={<SoccerPitchLineIcon className="h-[14px] w-[18px]" />}
+                  icon={<SoccerPitchLineIcon className="h-[18px] w-[18px]" />}
                   iconClassName="text-emerald-400"
                   label="Ressourcen verwalten"
                   href={`${buildTrainingSeriesEditHref(seriesEntries[0]!.seriesId)}#training-series-ressourcen`}
@@ -295,7 +295,7 @@ export default function TrainingSeriesRowContextMenu({
                 key={entry.seriesId}
                 icon={
                   panel === "resources" ? (
-                    <SoccerPitchLineIcon className="h-[14px] w-[18px]" />
+                    <SoccerPitchLineIcon className="h-[18px] w-[18px]" />
                   ) : (
                     <Pencil className="h-4 w-4" />
                   )
