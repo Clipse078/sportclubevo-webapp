@@ -35,9 +35,9 @@ describe("SCE-DS2-02 header navigation contract", () => {
     expect(primaryNav).not.toContain("sce-global-primary-nav-domain-icon");
   });
 
-  it("omits decorative destination icons in domain navigation panel", () => {
+  it("pairs secondary destinations with the mapped SCE icon and a text label", () => {
     const panel = readRepo("components/sce/navigation/SceDomainNavigationPanel.tsx");
-    expect(panel).not.toContain("NavDestinationSceIcon");
+    expect(panel).toMatch(/<NavDestinationSceIcon navItemKey=\{item.key\}[^>]*\/>\s*\{item.label\}/);
   });
 
   it("keeps white-edition panel surfaces on semantic chrome tokens", () => {
