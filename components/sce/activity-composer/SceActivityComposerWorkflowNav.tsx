@@ -200,7 +200,7 @@ export default function SceActivityComposerWorkflowNav<TTabId extends ContextTab
         {stripErrorMarker(String(currentLabel))}
       </p>
 
-      <nav aria-label={ariaLabel} className="min-w-0">
+      <nav aria-label={ariaLabel} className="sce-workflow-steps min-w-0">
         <div
           ref={tablistRef}
           role="tablist"
@@ -241,7 +241,7 @@ export default function SceActivityComposerWorkflowNav<TTabId extends ContextTab
             const stepButtonInner = (
               <>
                 <StepIndicator state={visualState} />
-                <span className="max-w-[7rem] text-[11px] font-semibold leading-tight sm:text-xs">
+                <span className="max-w-full [overflow-wrap:anywhere] sm:max-w-[7rem] text-[11px] font-semibold leading-tight sm:text-xs">
                   {cleanLabel}
                 </span>
               </>

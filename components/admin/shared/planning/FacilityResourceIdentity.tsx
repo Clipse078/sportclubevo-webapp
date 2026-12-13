@@ -191,11 +191,11 @@ export function FacilityResourceIdentity({
         testId={semanticResourceColors ? "facility-resource-semantic-icon-tile" : "planning-resource-semantic-icon-tile"}
       />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate font-semibold text-[var(--foreground)]", compact ? "text-xs" : "text-sm")}>
+        <p className={cn("[overflow-wrap:anywhere] font-semibold text-[var(--foreground)]", compact ? "text-xs" : "text-sm")}>
           {name}
         </p>
         {subtitle ? (
-          <p className={cn("truncate text-[var(--text-2)]", compact ? "text-[10px]" : "text-xs")}>{subtitle}</p>
+          <p className={cn("[overflow-wrap:anywhere] text-[var(--text-2)]", compact ? "text-[10px]" : "text-xs")}>{subtitle}</p>
         ) : null}
         {detail ? (
           <p className={cn("truncate text-[var(--muted)]", compact ? "text-[10px]" : "text-xs")}>{detail}</p>

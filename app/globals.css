@@ -3369,3 +3369,25 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
 
 .sce-resource-free { color: var(--sce-pitch-line); }
 .sce-resource-occupied { color: var(--sce-venue-pin); }
+
+/* Show whole steps even inside a narrow composer panel. The strip has a 0.25rem gap. */
+.sce-workflow-steps {
+  container: workflow-steps / inline-size;
+}
+@container workflow-steps (width < 29rem) {
+  .sce-workflow-steps [role="tablist"] {
+    --visible-steps: 2;
+    scroll-snap-type: x mandatory;
+  }
+  .sce-workflow-steps [role="tab"] {
+    min-width: 0;
+    flex: 1 0 calc((100% + 0.25rem) / var(--visible-steps) - 0.25rem);
+    padding-inline: 0.25rem;
+  }
+}
+@container workflow-steps (17rem <= width < 23rem) {
+  .sce-workflow-steps [role="tablist"] { --visible-steps: 3; }
+}
+@container workflow-steps (23rem <= width < 29rem) {
+  .sce-workflow-steps [role="tablist"] { --visible-steps: 4; }
+}

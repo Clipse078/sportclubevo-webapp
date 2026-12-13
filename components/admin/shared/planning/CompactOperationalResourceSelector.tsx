@@ -179,14 +179,14 @@ function ResourceChip({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-sm font-medium text-[var(--foreground)]">{resource.name}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{resource.name}</span>
           {isRecommended ? (
             <span className="shrink-0 rounded-full border border-emerald-200/80 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
               Empfohlen
             </span>
           ) : null}
         </span>
-        <span className="block truncate text-xs text-[var(--muted)]">{resource.facilityName}</span>
+        <span className="block [overflow-wrap:anywhere] text-xs text-[var(--muted)]">{resource.facilityName}</span>
         {availLine ? (
           <span
             className={cn(
