@@ -162,14 +162,16 @@ describe("TEAM-COCKPIT-03A — TeamParticipationSection", () => {
     const request = vi.fn(async (url: string, init: RequestInit) => ({
       ok: true,
       json: async () => url.endsWith("/preview")
-        ? { previewLabel: String(init.body).includes("DECLINED_ONLY") ? "0 Empfänger" : "2 Empfänger" }
+        ? (String(init.body).includes("DECLINED_ONLY")
+          ? { previewLabel: "0 Absagen", effectiveCount: 0 }
+          : { previewLabel: "2 Empfänger", effectiveCount: 2 })
         : EVENT_DATA,
     }));
     vi.stubGlobal("fetch", request);
     render(<TeamParticipationSection teamId="team-01" teamSeasonId="ts-01" initialUpcoming={UPCOMING} canSendEventCommunication />);
     await screen.findByText(/2 Empfänger/);
     await user.click(screen.getByRole("button", { name: "Nur Absagen" }));
-    await screen.findByText(/0 Empfänger/);
+    await screen.findByText(/0 Absagen/);
     expect(request.mock.calls.find(([url]) => url.endsWith("/preview"))?.[1].signal?.aborted).toBe(true);
     expect(screen.getByRole("button", { name: "Nur Absagen" })).toHaveAttribute("aria-pressed", "true");
     const input = screen.getByRole("textbox", { name: "Nachricht" });
@@ -178,8 +180,10 @@ describe("TEAM-COCKPIT-03A — TeamParticipationSection", () => {
     expect(screen.getByTestId("event-comm-send-alert")).toBeDisabled();
     expect(screen.getByTestId("event-comm-send-announcement")).toBeDisabled();
     expect(screen.getByTestId("event-comm-remind-no-response")).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "Alle Eingeladenen" }));
     await user.type(input, "Training");
+    expect(screen.getByTestId("event-comm-send-message")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Alle Eingeladenen" }));
+    await screen.findByText(/2 Empfänger/);
     expect(screen.getByTestId("event-comm-send-message")).toBeEnabled();
     expect(request.mock.calls.some(([url]) => url.endsWith("/send"))).toBe(false);
   });

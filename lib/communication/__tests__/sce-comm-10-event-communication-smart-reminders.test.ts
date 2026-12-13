@@ -257,6 +257,23 @@ describe("SCE-COMM-10 event communication & smart reminders", () => {
     );
   });
 
+  it("previews an empty group without passing an empty selector to delivery", async () => {
+    mocks.participationResponse.findMany.mockResolvedValue([]);
+    const preview = await previewEventCommunicationRecipients({
+      tenantId: "tenant-a",
+      teamId: "team-1",
+      teamSeasonId: "ts-1",
+      event: { eventKind: "MATCH", eventId: "event-match-1" },
+      preset: "DECLINED_ONLY",
+      senderUserId: "user-1",
+      viewerCanSend: true,
+    });
+    expect(preview).toMatchObject({ effectiveCount: 0, eligibleCount: 0, previewLabel: "0 Absagen" });
+    expect(preview.presets).toContainEqual(expect.objectContaining({ preset: "NOT_RESPONDED", eligibleCount: 3 }));
+    expect(mocks.resolveCommunicationRecipients).not.toHaveBeenCalled();
+    expect(mocks.createTeamCommunicationDraft).not.toHaveBeenCalled();
+  });
+
   it("rejects unauthorized event communication", async () => {
     await expect(
       previewEventCommunicationRecipients({

@@ -36,6 +36,10 @@ Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app
 | Meaning | Signed positives #106953, negatives #AC382D, zero neutral. Keep signs and explicit text. A positive expense change can be unfavourable. Show the assessment separately. Use amber for an actionable warning, never a decorative stripe. |
 | Icons | Follow the [vector library](SCE-ICON-LIBRARY.md). Small copper line icons, usually 16–20px. Pair identities with PersonAvatar and visible names. Use authorised club and opponent crests. |
 
+## Match scores
+
+Owner approved the local 2–4, 3–1 and 0–0 examples on 13 December 2026 (4bafd90d7). Use neutral grey numerals and backgrounds on both sides. Give only the higher score a slightly darker numeral and fill. Keep weight, size, border and placement equal. Draws use matching greys. Preserve home on the left, away on the right. Use the shared match score presentation and score tokens. This decision applies to scores only.
+
 ## Chalk placement
 
 Place the illustration as a sibling between panels, outside any card with overflow clipping. Centre it horizontally and size it to the available width, with a height-responsive cap of 512–736 CSS pixels. Allow at least 12px between the panel and the padded SVG frame. Its own space moves with the page. A single inline instance suppresses the shared background on that page, including the member importer. The 21% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.

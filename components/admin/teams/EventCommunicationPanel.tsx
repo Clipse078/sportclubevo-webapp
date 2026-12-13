@@ -33,7 +33,7 @@ function eventPayload(selectedEvent: UpcomingParticipationEvent) {
 
 export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, canSend }: Props) {
   const [preset, setPreset] = useState<string>("ALL_INVITEES");
-  const [previewLabel, setPreviewLabel] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ previewLabel: string; effectiveCount: number } | null>(null);
   const [bodyText, setBodyText] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -51,22 +51,24 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
       }),
     });
     if (!response.ok) throw new Error("Preview unavailable");
-    const data = (await response.json()) as { previewLabel?: string };
-    return data.previewLabel ?? null;
+    const data = (await response.json()) as { previewLabel: string; effectiveCount: number };
+    return data;
   }, [canSend, preset, selectedEvent, teamId, teamSeasonId]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void refreshPreview(controller.signal).then(label => {
-      if (!controller.signal.aborted) setPreviewLabel(label ?? null);
+    void refreshPreview(controller.signal).then(data => {
+      if (!controller.signal.aborted) setPreview(data ?? null);
     }).catch(() => {
-      if (!controller.signal.aborted) setPreviewLabel("Empfängerzahl nicht verfügbar");
+      if (!controller.signal.aborted) setPreview({ previewLabel: "Empfängerzahl nicht verfügbar", effectiveCount: 0 });
     });
     return () => controller.abort();
   }, [refreshPreview]);
 
   if (!canSend || !selectedEvent) return null;
 
+  const previewLabel = preview?.previewLabel;
+  const disableSend = pending || !bodyText.trim() || !(preview && preview.effectiveCount > 0);
   const sendCommunication = (kind: string) => {
     startTransition(async () => {
       setMessage(null);
@@ -142,7 +144,7 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
             }`}
             onClick={() => {
               if (preset !== item.id) {
-                setPreviewLabel(null);
+                setPreview(null);
                 setPreset(item.id);
               }
             }}
@@ -167,7 +169,7 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
           type="button"
           size="sm"
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
-          disabled={pending || !bodyText.trim()}
+          disabled={disableSend}
           data-testid="event-comm-send-message"
           onClick={() => sendCommunication("MESSAGE")}
         >
@@ -178,7 +180,7 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
           size="sm"
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
           variant="secondary"
-          disabled={pending || !bodyText.trim()}
+          disabled={disableSend}
           data-testid="event-comm-send-announcement"
           onClick={() => sendCommunication("ANNOUNCEMENT")}
         >
@@ -189,7 +191,7 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
           size="sm"
           className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
           variant="secondary"
-          disabled={pending || !bodyText.trim()}
+          disabled={disableSend}
           data-testid="event-comm-send-alert"
           onClick={() => sendCommunication("ALERT")}
         >

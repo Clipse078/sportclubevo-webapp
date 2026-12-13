@@ -70,6 +70,16 @@ export async function previewEventCommunicationRecipients(input: {
   });
 
   const subjectPersonIds = await listEventParticipationSubjectPersonIds({ anchor, preset });
+  // Empty presets are valid for preview. The recipient resolver requires a selector.
+  if (subjectPersonIds.length === 0) {
+    return {
+      preset,
+      eligibleCount: 0,
+      effectiveCount: 0,
+      previewLabel: eventPresetPreviewLabel(preset, 0),
+      presets: await previewEventParticipationAudiences({ anchor, presets: EVENT_AUDIENCE_PRESETS }),
+    };
+  }
   const audienceSpec = eventAudienceSpecFromPersonIds(subjectPersonIds);
   const contextRef = eventCommunicationContext(anchor.contextEventId);
 
