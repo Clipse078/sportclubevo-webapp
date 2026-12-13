@@ -58,4 +58,6 @@ Isolated local PostgreSQL with Prisma returned 1,000 unique memberships over 34 
 
 Reduced chalk contrast across the shared layouts. Clarified labels, headline, card separation and Tulip branding. Single-column sign-in uses available headroom for the play on taller screens.
 
-Local Chrome component checks covered sign-in and Teams from 320 to 5120 px, password visibility, filtering and reset with 40 sample teams. 36 focused tests and AuthShell lint passed. Preview, live sign-in and owner review remain pending. No production change.
+Local Chrome component checks covered sign-in and Teams from 320 to 5120 px, password visibility, filtering and reset with 40 sample teams. 36 focused tests and AuthShell lint passed. [Preview eecb48dda](https://sportclubevo-webapp-stage-pe3ko2oqp-mds-projects-462da62c.vercel.app/dashboard) built successfully. 59 tests and scoped lint passed on that commit. Checked login at 320–1440 px, password visibility and signed-in FC Allschwil navigation. The signed-in redirect prevented a separate ultrawide login review. Dashboard, Teams, member directory and importer had no horizontal overflow at 320, 390, 768, 1180, 1440, 1600, 2560 and 3440 px. 5120 px coverage remains local.
+
+All Teams filter choices responded. Junioren E1 returned one of 28 teams and reset restored 28. Prior season had 26 unassigned teams. Restored the active season and followed the import link back to the empty member directory. No upload or shared-data edits. Populated directory checks remain local. Owner review pending. No production change.
