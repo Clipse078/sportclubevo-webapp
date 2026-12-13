@@ -34,6 +34,32 @@ type AdminLayoutProps = {
 
 export const dynamic = "force-dynamic";
 
+function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null, workspaceContext: ReturnType<typeof resolveWorkspaceContextFromSessionUser>) {
+  // Start with the identity reads. Propagate even an early failure inside the navigation boundary.
+  return Promise.all([
+    resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
+    activeTenantId
+      ? sceHotfixLogin01TraceEnabled()
+        ? runWithSceHotfixLogin01Trace("layout-participation-nav", () =>
+            resolvePersonalParticipationNavCapability({
+              tenantId: activeTenantId,
+              userId,
+            }),
+          )
+        : resolvePersonalParticipationNavCapability({
+            tenantId: activeTenantId,
+            userId,
+          })
+      : Promise.resolve(false),
+    activeTenantId
+      ? userHasVereinsleitungWorkspaceAccess(actorUserId, activeTenantId)
+      : Promise.resolve(false),
+    activeTenantId && workspaceContext !== "platform"
+      ? getActiveSeasonForTenant(activeTenantId)
+      : Promise.resolve(null),
+  ]).then(values => ({ values }), (error: unknown) => ({ error }));
+}
+
 export default async function AdminLayout({ children }: AdminLayoutProps) {
   if (sceHotfixLogin01TraceEnabled()) {
     await initSceHotfixLogin01DashboardTrace();
@@ -60,32 +86,12 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   const workspaceContext = resolveWorkspaceContextFromSessionUser(session.user);
 
   const actorUserId = session.user.effectiveUserId ?? session.user.id;
-  const [shellNavigationPermissionKeys, ctx, linkedPersonProfile, participationNavCapable, vereinsleitungWorkspace, activeSeason] =
-    await Promise.all([
-    resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
+  const navigation = loadNavigation(session.user.id, actorUserId, activeTenantId, workspaceContext);
+  const [ctx, linkedPersonProfile] = await Promise.all([
     sceHotfixLogin01TraceEnabled()
       ? runWithSceHotfixLogin01Trace("layout-tenant", () => getActiveTenant())
       : getActiveTenant(),
     getPersonProfileByUserIdCached(session.user.id, session.user.activeTenantId ?? null),
-    activeTenantId
-      ? sceHotfixLogin01TraceEnabled()
-        ? runWithSceHotfixLogin01Trace("layout-participation-nav", () =>
-            resolvePersonalParticipationNavCapability({
-              tenantId: activeTenantId,
-              userId: session.user.id,
-            }),
-          )
-        : resolvePersonalParticipationNavCapability({
-            tenantId: activeTenantId,
-            userId: session.user.id,
-          })
-      : Promise.resolve(false),
-    activeTenantId
-      ? userHasVereinsleitungWorkspaceAccess(actorUserId, activeTenantId)
-      : Promise.resolve(false),
-    activeTenantId && workspaceContext !== "platform"
-      ? getActiveSeasonForTenant(activeTenantId)
-      : Promise.resolve(null),
   ]);
 
   if (sceHotfixLogin01TraceEnabled()) {
@@ -135,18 +141,12 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
           />
         </div>
 
-        <Suspense fallback={null}>
-          <AppShellNavigation
-            permissionKeys={shellNavigationPermissionKeys}
+        <Suspense fallback={<div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
+          <ResolvedNavigation
+            data={navigation}
             workspaceContext={workspaceContext}
             clubName={ctx?.name}
             logoUrl={ctx?.logoUrl}
-            navCapabilities={{
-              personalActionsModule: participationNavCapable,
-              vereinsleitungWorkspace,
-            }}
-            activeSeasonLabel={activeSeason?.name ?? activeSeason?.key ?? null}
-            activeSeasonKey={activeSeason?.key ?? null}
             firstName={shellIdentity.firstName}
             lastName={shellIdentity.lastName}
             email={session.user.email}
@@ -168,5 +168,25 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
         </SceApplicationPageGrid>
       </div>
     </div>
+  );
+}
+
+type NavigationProps = Pick<React.ComponentProps<typeof AppShellNavigation>,
+  "workspaceContext" | "clubName" | "logoUrl" | "firstName" | "lastName" | "email" | "imageUrl">;
+
+async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
+  data: ReturnType<typeof loadNavigation>;
+}) {
+  const result = await data;
+  if ("error" in result) throw result.error;
+  const [shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace, activeSeason] = result.values;
+  return (
+    <AppShellNavigation
+      {...identity}
+      permissionKeys={shellNavigationPermissionKeys}
+      navCapabilities={{ personalActionsModule, vereinsleitungWorkspace }}
+      activeSeasonLabel={activeSeason?.name ?? activeSeason?.key ?? null}
+      activeSeasonKey={activeSeason?.key ?? null}
+    />
   );
 }

@@ -18,8 +18,12 @@ import {
   isSportingActivityDetailHref,
 } from "@/lib/sporting-activity-detail/href";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
-import { SportingActivityDetailContent } from "./SportingActivityDetailContent";
+import dynamic from "next/dynamic";
 import { SportingActivityDetailSkeleton } from "./SportingActivityDetailSkeleton";
+
+const loadContent = () => import("./SportingActivityDetailContent").then(m => m.SportingActivityDetailContent);
+const SportingActivityDetailContent = dynamic(loadContent, { loading: SportingActivityDetailSkeleton });
+
 type SportingActivityDetailContextValue = {
   openFromHref: (href: string, trigger?: HTMLElement | null) => void;
   openFromResourceKey: (resourceKey: string, trigger?: HTMLElement | null) => void;
@@ -107,21 +111,25 @@ export function SportingActivityDetailProvider({
     setDetail(null);
 
     try {
-      const response = await fetch(fetchUrl, { signal: controller.signal });
+      // Fetch the detail UI alongside its data only when the sheet is requested.
+      const [response] = await Promise.all([
+        fetch(fetchUrl, { signal: controller.signal }),
+        loadContent(),
+      ]);
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         setErrorMessage("Diese Aktivität ist nicht mehr verfügbar.");
-        setLoading(false);
         return;
       }
       const payload = (await response.json()) as { detail: SportingActivityDetail };
-      setDetail(payload.detail);
+      if (!controller.signal.aborted) setDetail(payload.detail);
     } catch (error) {
-      if ((error as Error).name === "AbortError") {
+      if (controller.signal.aborted || (error as Error).name === "AbortError") {
         return;
       }
       setErrorMessage("Diese Aktivität ist nicht mehr verfügbar.");
     } finally {
-      setLoading(false);
+      if (fetchAbortRef.current === controller) setLoading(false);
     }
   }, [router]);
 
