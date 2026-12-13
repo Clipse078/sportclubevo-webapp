@@ -21,10 +21,10 @@ export const MATCH_SQUAD_PLAYER_ROW_GRID_CLASS =
 export const MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS = "col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1";
 
 export const MATCH_SQUAD_PLAYER_ROW_STATUS_COLUMN_CLASS =
-  "flex min-w-0 flex-wrap items-center gap-1 lg:flex-col lg:items-start";
+  "col-span-2 flex min-w-0 flex-wrap lg:col-span-1 items-center gap-1 lg:flex-col lg:items-start";
 
 export const MATCH_SQUAD_PLAYER_ROW_ACTION_COLUMN_CLASS =
-  "flex min-h-9 min-w-0 items-center justify-end max-lg:empty:hidden max-lg:[&>button]:min-h-11";
+  "flex min-h-9 min-w-0 items-center justify-end max-lg:empty:hidden [&>button]:min-h-11 [&>button]:w-full [&>button]:justify-center [&>button]:rounded-xl [&>button]:gap-1.5 max-sm:[&>button]:px-1 [&>button]:focus-visible:ring-2 [&>button]:focus-visible:ring-[var(--sce-primary)]";
 
 /** @deprecated Prefer OPERATIONAL_ACTION_ACCENT_CLASS — kept for row tests/imports. */
 export const MATCH_SQUAD_PLAYER_ROW_AUFBIETEN_CLASS = OPERATIONAL_ACTION_ACCENT_CLASS;

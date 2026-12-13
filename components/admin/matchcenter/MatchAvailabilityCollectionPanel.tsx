@@ -114,7 +114,7 @@ export default function MatchAvailabilityCollectionPanel({
                   type="button"
                   disabled={disabled}
                   onClick={() => setManageOpen(true)}
-                  className="inline-flex min-h-9 items-center rounded-md border border-[var(--primary)]/40 bg-[var(--primary)]/10 px-3 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary)]/15 disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--sce-primary)] transition-colors hover:bg-[var(--sce-primary-light)] focus-visible:ring-2 disabled:opacity-50 max-sm:w-full"
                   data-testid="match-availability-request-cta"
                 >
                   Rückmeldung anfragen

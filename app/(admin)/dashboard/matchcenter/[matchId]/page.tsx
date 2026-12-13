@@ -1,3 +1,4 @@
+import { PLANNING_EDITOR_MAX_WIDTH_CLASS } from "@/components/admin/shared/planning-editor/planning-editor-layout";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import {
@@ -238,6 +239,7 @@ export default async function MatchcenterDetailPage({
   return (
     <ToastProvider>
       <DetailPagePattern
+        className={PLANNING_EDITOR_MAX_WIDTH_CLASS}
         eyebrow="Planung"
         title={matchTitle}
         description="Spieldetail und operative Vorbereitung."

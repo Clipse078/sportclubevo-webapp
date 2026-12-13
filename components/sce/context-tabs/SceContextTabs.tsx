@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
 import type { ContextTabId, ContextTabNavigationConfig } from "@/lib/context-tabs/types";
 import {
@@ -52,8 +52,45 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
   const overflowRef = useRef<HTMLDivElement>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
 
-  const primaryTabs = listKeyboardNavigablePrimaryTabs(config);
-  const overflowTabs = listVisibleOverflowTabs(config);
+  const candidates = listKeyboardNavigablePrimaryTabs(config);
+  const secondary = listVisibleOverflowTabs(config);
+  const fitMatch = config.contextKind === "MATCH" && secondary.length > 0;
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [fitted, setFitted] = useState<number[] | null>(null);
+  const labels = candidates.map((tab) => formatTabLabel(tab.label, tab.count)).join("|");
+  const activeIndex = candidates.findIndex((tab) => tab.key === activeTab);
+
+  useEffect(() => {
+    const list = tablistRef.current;
+    const ruler = measureRef.current;
+    if (!fitMatch || !list || !ruler || typeof ResizeObserver === "undefined") return;
+    // Keep the active destination visible and reserve space for Mehr.
+    const measure = () => {
+      let free = list.clientWidth - 2;
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      const chosen: number[] = [];
+      for (const index of [activeIndex, ...Array.from(ruler.children, (_, i) => i)]) {
+        if (index < 0 || chosen.includes(index)) continue;
+        const width = Math.ceil(ruler.children[index].getBoundingClientRect().width);
+        if (width > free) continue;
+        chosen.push(index);
+        free -= width + gap;
+      }
+      setFitted(chosen);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    observer.observe(ruler);
+    measure();
+    return () => observer.disconnect();
+  }, [activeIndex, fitMatch, labels]);
+
+  const primaryTabs = fitMatch && fitted
+    ? candidates.filter((_, i) => fitted.includes(i))
+    : candidates;
+  const overflowTabs = fitMatch && fitted
+    ? [...candidates.filter((_, i) => !fitted.includes(i)), ...secondary]
+    : secondary;
   const overflowActive = overflowTabs.some((tab) => tab.key === activeTab);
 
   function handleTabClick(event: React.MouseEvent, tabKey: TTabId) {
@@ -69,31 +106,25 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
     }
   }
 
-  const focusTabAtIndex = useCallback(
-    (index: number) => {
-      const tab = primaryTabs[index];
-      if (!tab) {
-        return;
-      }
-      const tabDomId = `${idPrefix}-${tab.key}`;
-      const el = tablistRef.current?.querySelector<HTMLElement>(`#${CSS.escape(tabDomId)}`);
-      el?.focus();
-    },
-    [idPrefix, primaryTabs],
-  );
+  function focusTabAtIndex(index: number) {
+    const tab = primaryTabs[index];
+    if (!tab) {
+      return;
+    }
+    const tabDomId = `${idPrefix}-${tab.key}`;
+    const el = tablistRef.current?.querySelector<HTMLElement>(`#${CSS.escape(tabDomId)}`);
+    el?.focus();
+  }
 
-  const activateTabAtIndex = useCallback(
-    (index: number) => {
-      const tab = primaryTabs[index];
-      if (!tab || tab.key === activeTab) {
-        focusTabAtIndex(index);
-        return;
-      }
-      navigateToTab(tab.key);
+  function activateTabAtIndex(index: number) {
+    const tab = primaryTabs[index];
+    if (!tab || tab.key === activeTab) {
       focusTabAtIndex(index);
-    },
-    [activeTab, focusTabAtIndex, navigateToTab, primaryTabs],
-  );
+      return;
+    }
+    navigateToTab(tab.key);
+    focusTabAtIndex(index);
+  }
 
   useEffect(() => {
     if (!overflowOpen) {
@@ -107,6 +138,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
     function handleEscape(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") {
         setOverflowOpen(false);
+        overflowRef.current?.querySelector("button")?.focus();
       }
     }
     document.addEventListener("mousedown", handlePointerDown);
@@ -213,6 +245,17 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
         })}
       </div>
 
+      {fitMatch && (
+        <div aria-hidden="true" className="invisible absolute size-0 overflow-hidden">
+          <div ref={measureRef} className="flex w-max whitespace-nowrap">
+            {candidates.map((tab) => (
+              <span key={tab.key} className={sceContextTabClassName(tab.key === activeTab)}>
+                {formatTabLabel(tab.label, tab.count)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       {overflowTabs.length > 0 ? (
         <div
           ref={overflowRef}
@@ -220,7 +263,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
         >
           <button
             type="button"
-            className={sceContextTabOverflowSummaryClassName(overflowActive)}
+            className={cn(sceContextTabOverflowSummaryClassName(overflowActive), fitMatch && "min-h-11 rounded-xl hover:bg-[var(--surface)]")}
             data-testid={`${testId}-mehr`}
             aria-expanded={overflowOpen}
             aria-haspopup="menu"

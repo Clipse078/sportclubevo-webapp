@@ -37,12 +37,12 @@ export default function SpieleMatchRecordReadinessPill({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-emerald-200",
+          "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900",
           className,
         )}
         data-testid="spiele-record-readiness-pill"
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" aria-hidden />
         Bereit
       </span>
     );
@@ -51,12 +51,12 @@ export default function SpieleMatchRecordReadinessPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-100",
+        "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900",
         className,
       )}
       data-testid="spiele-record-readiness-pill"
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden />
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-700" aria-hidden />
       {assessment.actionCount} offen
     </span>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Lock, Radio } from "lucide-react";
+import { House, Loader2, Lock, MapPin, Radio } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MatchcenterMatchDetail } from "@/lib/matchcenter/types";
 import type { FacilityResourceOption } from "@/lib/facilities/resource-options";
@@ -287,7 +287,7 @@ export default function SpieleMatchRecordWorkspace({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-2)]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-[var(--text-2)]">
           <span data-testid="matchcenter-detail-start">{headerMetaLine}</span>
           {match.location ? (
             <span className="text-[var(--text-2)]">{match.location}</span>
@@ -295,13 +295,18 @@ export default function SpieleMatchRecordWorkspace({
           {homeAwayLabel ? (
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide",
+                "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold",
                 match.homeAway?.trim().toUpperCase() === "HOME"
-                  ? "bg-sky-500/15 text-sky-200"
-                  : "bg-[var(--surface-2)] text-[var(--muted)]",
+                  ? "border-sky-200 bg-sky-50 text-sky-900"
+                  : "border-slate-200 bg-slate-50 text-slate-800",
               )}
               data-testid="matchcenter-detail-homeaway"
             >
+              {match.homeAway?.trim().toUpperCase() === "HOME" ? (
+                <House aria-hidden className="size-3.5" />
+              ) : (
+                <MapPin aria-hidden className="size-3.5" />
+              )}
               {homeAwayLabel}
             </span>
           ) : null}

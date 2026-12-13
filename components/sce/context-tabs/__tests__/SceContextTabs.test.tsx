@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useSearchParams } from "next/navigation";
 import SceContextTabs from "../SceContextTabs";
@@ -43,6 +43,37 @@ function renderMatchNav(tab = "uebersicht") {
 }
 
 describe("SCE-UI-ROLLOUT-01B — SceContextTabs", () => {
+  it("keeps the active match tab visible and returns overflow items on resize", () => {
+    let resize = () => {};
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const { unmount } = renderMatchNav("kommunikation");
+      const list = screen.getByRole("tablist");
+      Object.defineProperty(list, "clientWidth", { configurable: true, value: 210 });
+      const ruler = list.parentElement!.querySelector('[aria-hidden="true"] > div')!;
+      for (const item of Array.from(ruler.children)) {
+        vi.spyOn(item, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 44));
+      }
+      act(() => resize());
+      expect(screen.getByRole("tab", { name: "Kommunikation" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getAllByRole("tab")).toHaveLength(2);
+      fireEvent.click(screen.getByTestId("ctx-nav-mehr"));
+      expect(screen.getByRole("menuitem", { name: "Aufgebot" })).toBeVisible();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.getByTestId("ctx-nav-mehr")).toHaveFocus();
+      Object.defineProperty(list, "clientWidth", { value: 700 });
+      act(() => resize());
+      expect(screen.getAllByRole("tab")).toHaveLength(5);
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("renders tablist with nowrap scroll contract", () => {
     const { container } = renderMatchNav();
     const tablist = container.querySelector('[role="tablist"]');
