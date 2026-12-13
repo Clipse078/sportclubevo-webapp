@@ -26,6 +26,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
   const [status, setStatus] = useState(member.status);
   const [shirt, setShirt] = useState(member.shirtNumber?.toString() ?? "");
   const [position, setPosition] = useState(member.positionLabel ?? "");
+  const [note, setNote] = useState(member.remarks ?? "");
+  const [transferNote, setTransferNote] = useState("");
   const [targetId, setTarget] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,6 +48,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
         body: JSON.stringify({
           action, version: member.version, shirtNumber: shirt ? Number(shirt) : null,
           ...(editing ? { status, positionLabel: position } : { targetId }),
+          ...(action === "transfer" ? { remarks: transferNote.trim() } : {}),
+          ...(editing && note !== (member.remarks ?? "") ? { remarks: note.trim() } : {}),
         }),
       });
       const result = await response.json();
@@ -80,7 +84,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
         <label>Aktion
           <select value={action} className={field} onChange={e => {
             setAction(e.target.value as keyof typeof actions);
-            setTarget(""); setConfirmed(false); setError("");
+            setTarget(""); setTransferNote(""); setConfirmed(false); setError("");
           }}>
             <option value="edit">Kaderdaten</option>
             <option value="transfer" disabled={member.status === "INACTIVE"}>Teamwechsel</option>
@@ -101,7 +105,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
             {" "}Position und Status werden übernommen. Die Website-Freigabe bleibt im Zielkader aus.
           </p>
           {options.length ? <label>Zielkader
-            <select className={field} value={targetId} onChange={e => { setTarget(e.target.value); setConfirmed(false); setError(""); }}>
+            <select className={field} value={targetId} onChange={e => { setTarget(e.target.value); setTransferNote(""); setConfirmed(false); setError(""); }}>
               <option value="">Team und Saison wählen</option>
               {options.map(t => <option value={t.id} key={t.id}>{t.label}</option>)}
             </select>
@@ -111,6 +115,25 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
           <input className={field} inputMode="numeric" value={shirt} aria-invalid={invalid} onChange={e => setShirt(e.target.value)} />
         </label>
         {invalid && <p role="alert">Bitte eine Nummer von 1 bis 99 eingeben oder das Feld leeren.</p>}
+        {(editing || (action === "transfer" && target)) && (
+          <div>
+            <label className="block">
+              {editing ? "Interne Bemerkung" : "Bemerkung für das neue Team"} (optional)
+              <textarea className={field + " resize-y py-2"} rows={3} maxLength={500}
+                aria-describedby="squad-remark-help"
+                placeholder="z. B. Maximal 60 Minuten einsetzen."
+                value={editing ? note : transferNote}
+                onChange={e => {
+                  if (editing) setNote(e.target.value);
+                  else { setTransferNote(e.target.value); setConfirmed(false); }
+                }} />
+            </label>
+            <div id="squad-remark-help" className="mt-1 flex justify-between gap-2 text-xs leading-5 text-[var(--muted)]">
+              <span>Interner Hinweis für die Kaderverwaltung. Keine medizinischen Details eintragen.</span>
+              <span className="shrink-0 tabular-nums">{(editing ? note : transferNote).length}/500</span>
+            </div>
+          </div>
+        )}
         {!editing && target && <label className="flex min-h-11 items-center gap-3 [overflow-wrap:anywhere]">
           <SceCheckbox checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
           {actions[action]} bestätigen · {target.label}

@@ -782,6 +782,12 @@ export default function TeamSquadManagementCard({
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  {canManage && member.remarks?.trim() && (
+                    <details className="mt-1 text-sm">
+                      <summary className="cursor-pointer py-1 font-medium text-[var(--sce-color-accent-primary)]">Interne Bemerkung</summary>
+                      <p className="whitespace-pre-wrap rounded-lg bg-[var(--surface-2)] p-3 [overflow-wrap:anywhere]">{member.remarks}</p>
+                    </details>
+                  )}
                 </div>
               </div>
 

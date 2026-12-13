@@ -20,6 +20,14 @@ describe("squad changes", () => {
       expect(squadChange.safeParse({ ...edit, ...extra }).success).toBe(false);
     }
   });
+  it("keeps transfer remarks optional, trimmed and out of season copies", () => {
+    const move = { action: "transfer", version: edit.version, shirtNumber: null, targetId: "b" };
+    expect(squadChange.parse({ ...move, remarks: "  Maximal 60 Minuten  " })).toMatchObject({ remarks: "Maximal 60 Minuten" });
+    expect(squadChange.parse({ ...move, remarks: "   " })).toMatchObject({ remarks: "" });
+    expect(squadChange.safeParse({ ...move, remarks: "a".repeat(501) }).success).toBe(false);
+    expect(squadChange.safeParse({ ...move, action: "copy", remarks: "private" }).success).toBe(false);
+    expect(squadChange.safeParse({ ...edit, remarks: "" }).success).toBe(true);
+  });
   it.each(["transfer", "copy"])("requires a destination and version for %s", action => {
     const move = { action, version: edit.version, shirtNumber: null };
     expect(squadChange.safeParse(move).success).toBe(false);

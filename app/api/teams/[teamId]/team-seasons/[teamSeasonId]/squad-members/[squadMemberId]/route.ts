@@ -66,7 +66,6 @@ export async function DELETE(_: NextRequest, context: Context) {
         isViceCaptain: existing.isViceCaptain,
         isWebsiteVisible: existing.isWebsiteVisible,
         sortOrder: existing.sortOrder,
-        remarks: existing.remarks,
       },
       metadataJson: {
         teamId: existing.teamSeason.team.id,

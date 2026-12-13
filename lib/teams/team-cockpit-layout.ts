@@ -65,13 +65,23 @@ export async function requireTeamCockpitAccess(
     notFound();
   }
 
+  const canManage = hasPermission(session, PERMISSIONS.TEAMS_MANAGE);
+  // Keep private squad notes out of the serialized data on every cockpit tab.
+  const visibleTeam = canManage ? team : {
+    ...team,
+    teamSeasons: team.teamSeasons.map(season => ({
+      ...season,
+      playerSquadMembers: season.playerSquadMembers.map(member => ({ ...member, remarks: null })),
+    })),
+  };
+
   return {
     viewerId: session.user.effectiveUserId ?? session.user.id,
     tenantId: tenant.id,
     tenantKey: tenant.key,
     tenant,
-    team,
-    canManage: hasPermission(session, PERMISSIONS.TEAMS_MANAGE),
+    team: visibleTeam,
+    canManage,
     canManagePeople: hasPermission(session, PERMISSIONS.PEOPLE_MANAGE),
     canDelete: hasPermission(session, PERMISSIONS.TEAMS_DELETE),
   };
