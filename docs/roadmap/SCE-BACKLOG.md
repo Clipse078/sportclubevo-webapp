@@ -43,3 +43,13 @@ Use short review cycles. Live checks remain read-only. Owner retains visual acce
 ## Preview review · 13 December 2026
 
 [Preview d93f24467](https://sportclubevo-webapp-stage-g7x32ux75-mds-projects-462da62c.vercel.app/login) includes the copper login credit, compact dashboard feeds with image fallback and a permission-aware import link for empty directories. Vercel build, 22 focused tests and scoped lint passed. Chrome fixtures passed at 320, 390, 768, 1024, 1440, 2560, 3440, 4096 and 5120 px including empty and populated lists. Keyboard disclosure, feed destinations and password visibility checked at 390, 1440 and 3440 px. FC Allschwil signed-in Preview passed at 320, 390, 768, 1440, 2560, 3440 and 4096 px. Two news photos and four activities rendered with no horizontal overflow. Checked all filter values, name and number submissions, reset and the import shortcut round trip. Zero memberships on Preview, so positive matches and pagination remain fixture-only. Deployed login logos and visibility toggle checked, with sizing from 320 through 1440 px. The live ultrawide login check timed out during sign-in. 5120 px verified locally only. No production promotion.
+
+## Teams and member scale review · 13 December 2026
+
+FC Allschwil Preview d93f24467 had 28 teams. Similar season labels refer to distinct keys. Keep each key and mark the active season. No shared data changes.
+
+The development Teams overview combines search, season, category, team status and publication filters. Reset keeps the season. Missing assignments are distinct from empty squads. Kaderplätze counts active, injured and absent squad entries for the selected season within the tenant. Members assigned to multiple teams count once in each squad. The existing team detail and registration workflows are unchanged.
+
+Isolated local PostgreSQL with Prisma returned 1,000 unique memberships over 34 pages of 30 (10 on the last), all 12 status/type totals, number and mixed-case searches, page bounds and a separate tenant control. Forty teams returned 30 eligible places each including 200 additional assignments. Two inactive/archived controls were excluded. Chrome sample checks covered 320, 390, 768, 1024, 1180, 1440, 1600, 2560, 3440, 4096 and 5120 px. Combined filters reduced 40 to 1 and reset restored 40. Shared tactics stay centred on scroll, omit print and defer to the inline importer drawing.
+
+59 focused tests, lint and changed application file TypeScript diagnostics passed. Full type check exhausted the default 4 GB heap. Next verify a new Preview with signed-in season switching, role-specific controls and mobile navigation. No shared-data creation or production release.

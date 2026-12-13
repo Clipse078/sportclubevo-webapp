@@ -74,6 +74,7 @@ function makeTeamRow(overrides: Record<string, unknown> = {}) {
 
 function makeCurrentSeasonMapping(overrides: Record<string, unknown> = {}) {
   return {
+    providerIsActive: true,
     externalTeamId: 123,
     externalSeasonId: 2027,
     providerLeagueId: 10,
@@ -561,4 +562,16 @@ describe("TEAM-COCKPIT-PREMIUM-01E2 — getTeamsListData competition resolution"
     expect(team.websiteVisible).toBe(true);
     expect(team.infoboardVisible).toBe(true);
   });
+});
+
+it("scopes roster counts to the selected tenant and distinguishes empty from unassigned", async () => {
+  const row = makeTeamRow();
+  mockFindMany.mockResolvedValueOnce([
+    {...row,teamSeasons:[{...row.teamSeasons[0],_count:{playerSquadMembers:0}}]},
+    {...row,id:"other",teamSeasons:[]},
+  ]);
+  const teams = await getTeamsListData("tenant-1");
+  expect(teams.map(team => team.squadCount)).toEqual([0,null]);
+  expect(mockFindMany.mock.calls[0][0].select.teamSeasons.select._count.select.playerSquadMembers.where)
+    .toEqual({person:{tenantId:"tenant-1"},status:{in:["ACTIVE","INJURED","ABSENT"]}});
 });

@@ -48,7 +48,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
               <p className="mt-6 max-w-[22rem] text-[0.9375rem] leading-[1.65] text-[var(--text-2)]">
                 Plane den Vereinsalltag, koordiniere Aufgaben und behalte die Finanzen im Blick.
               </p>
-              <div className="sce-auth-play" aria-hidden="true" />
             </div>
           </div>
 

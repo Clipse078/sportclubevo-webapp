@@ -7,7 +7,7 @@ import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { Plus } from "lucide-react";
 import TeamsOverviewGrid from "@/components/admin/teams/TeamsOverviewGrid";
-import SeasonContextSelector from "@/components/admin/shared/SeasonContextSelector";
+import { TeamSeasonPicker } from "@/components/admin/teams/TeamsOverviewGrid";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { notFound } from "next/navigation";
@@ -59,32 +59,22 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Teams"
+        eyebrow="Verein"
         title="Teams"
-        description="Alle Teams des Vereins nach Kategorie — mit Saison, Wettbewerb und Sichtbarkeit auf einen Blick."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Teams" },
         ]}
         headerActions={canManage && <>
-            {await importAccess() && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
-          <Link href="/dashboard/teams/register" className="fca-button-primary">
+            {await importAccess() && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 min-h-11 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
+          <Link href="/dashboard/teams/register" className="fca-button-primary min-h-11">
             <Plus className="h-4 w-4" />
             Neues Team
             </Link></>
         }
-        stats={
-          <div id="season-context">
-            <SeasonContextSelector
-              variant="compact"
-              title="Saison"
-              description="Teams werden innerhalb der gewählten Saison nach Kategorie geführt."
-              seasons={availableSeasons}
-              selectedSeasonKey={selectedSeasonKey}
-              basePath="/dashboard/teams"
-            />
-          </div>
-        }
+        stats={teams.length === 0 && availableSeasons.length > 0 && (
+          <TeamSeasonPicker seasons={availableSeasons} selected={selectedSeasonKey} />
+        )}
         isEmpty={teams.length === 0}
         emptyIcon={<ProductDomainSceIcon name="people" size={48} />}
         emptyHeading="Keine Teams vorhanden"
@@ -100,6 +90,9 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
         }
       >
         <TeamsOverviewGrid
+          key={selectedSeasonKey}
+          seasons={availableSeasons.map(({key,name,isActive}) => ({key,name,isActive}))}
+          selectedSeasonKey={selectedSeasonKey}
           teams={teams}
           club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
           selectedSeasonName={selectedSeason?.name}

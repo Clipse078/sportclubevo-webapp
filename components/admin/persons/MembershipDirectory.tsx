@@ -57,7 +57,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
       </form>
       {query || status || type ? <Link className="sce-link-primary inline-flex min-h-11 items-center text-sm" href="/dashboard/mitglieder">Filter zurücksetzen</Link> : null}
       {entries.length ? (
-        <ul className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+        <ul className="sce-directory-results divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
           {entries.map(({id, person, membershipType, memberNumber, status: state}) => {
             const name = [person.firstName, person.lastName].join(" ").trim();
             return (

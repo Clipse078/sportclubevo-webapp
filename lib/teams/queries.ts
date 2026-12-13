@@ -65,6 +65,13 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
         take: 1,
         select: {
           id: true,
+          _count: {
+            select: {
+              playerSquadMembers: {
+                where: { person: { tenantId }, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
+              },
+            },
+          },
           season: {
             select: {
               key: true,
@@ -176,6 +183,7 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
       infoboardVisible: team.infoboardVisible,
       displayName: resolveLongTeamName(namingInput),
       compactName: resolveCompactTeamName(namingInput),
+      squadCount: activeSeasonEntry?._count?.playerSquadMembers ?? null,
       activeSeason: activeSeasonEntry
         ? {
             seasonKey: activeSeasonEntry.season.key,

@@ -5,7 +5,8 @@ import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, ChevronRight, Link2, Link2Off, PenLine } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search, ChevronRight, Link2, Link2Off, PenLine, RotateCcw } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { SceTeamName } from "@/components/design-system/typography";
 
@@ -24,6 +25,7 @@ type TeamItem = {
   isActive: boolean;
   websiteVisible: boolean;
   infoboardVisible: boolean;
+  squadCount?: number | null;
   activeSeason: {
     seasonKey: string;
     seasonName: string;
@@ -43,7 +45,30 @@ type TeamItem = {
   } | null;
 };
 
+type Season = { key: string; name: string; isActive: boolean };
+
+const control = "min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm";
+
+export function TeamSeasonPicker({ seasons, selected }: { seasons: Season[]; selected: string }) {
+  const router = useRouter();
+  return (
+    <select className={control} aria-label="Saison" value={selected}
+      onChange={event => {
+        const params = new URLSearchParams({season: event.target.value});
+        router.push("/dashboard/teams?" + params);
+      }}>
+      {seasons.map(season => (
+        <option key={season.key} value={season.key}>
+          {season.name}{season.isActive ? " · Aktiv" : ""}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 type TeamsOverviewGridProps = {
+  seasons?: Season[];
+  selectedSeasonKey?: string;
   teams: TeamItem[];
   selectedSeasonName?: string;
   club?: ClubIdentity;
@@ -91,6 +116,7 @@ function MetaChip({
   title,
   tone = "default",
   testId,
+  showState,
 }: {
   label: string;
   active?: boolean;
@@ -98,15 +124,18 @@ function MetaChip({
   title?: string;
   tone?: "default" | "warning";
   testId?: string;
+  showState?: boolean;
 }) {
   return (
     <span
       title={title}
       data-testid={testId}
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.6875rem] font-medium leading-none ${metaChipClass(active ?? false, tone)}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-[0.6875rem] font-medium leading-none ${metaChipClass(active ?? false, tone)}`}
     >
       {icon}
       {label}
+      {active != null && showState && <span aria-hidden="true">{active ? "✓" : "–"}</span>}
+      {active != null && showState && <span className="sr-only">{active ? "sichtbar" : "ausgeblendet"}</span>}
     </span>
   );
 }
@@ -162,20 +191,24 @@ function TeamPublicationMeta({
 }) {
   return (
     <div
-      className="flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/50 px-2 py-1.5"
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
       data-testid="team-publication-meta"
     >
       <ProviderMappingBadge providerMapping={providerMapping} />
       <span className="hidden h-3 w-px bg-[var(--border)] sm:inline" aria-hidden />
       <MetaChip
+        showState
         testId="team-publication-web"
         label="Web"
+        title={websiteVisible ? "Website sichtbar" : "Website ausgeblendet"}
         active={websiteVisible}
         icon={<ProductDomainSceIcon name="website" size={12} />}
       />
       <MetaChip
+        showState
         testId="team-publication-board"
         label="Board"
+        title={infoboardVisible ? "Infoboard sichtbar" : "Infoboard ausgeblendet"}
         active={infoboardVisible}
         icon={<ProductDomainSceIcon name="infoboard" size={12} />}
       />
@@ -212,16 +245,37 @@ function TeamRowStatus({ isActive }: { isActive: boolean }) {
 export default function TeamsOverviewGrid({
   teams,
   selectedSeasonName,
+  seasons = [],
+  selectedSeasonKey = "",
   club,
 }: TeamsOverviewGridProps) {
   const [query, setQuery] = useState("");
+  const [categoryFilter, setCategory] = useState("");
+  const [status, setStatus] = useState("");
+  const [visibility, setVisibility] = useState("");
+  const categories = [...new Set(teams.map(team => team.category))];
+  const filtered = Boolean(query || categoryFilter || status || visibility);
+  function reset() {
+    setQuery("");
+    setCategory("");
+    setStatus("");
+    setVisibility("");
+  }
   const grouped = useMemo(() => {
     const map = new Map<string, TeamItem[]>();
 
     const terms = query.trim().toLowerCase().split(/\s+/);
     for (const team of teams) {
+      if (categoryFilter && team.category !== categoryFilter) continue;
+      if (status === "active" && !team.isActive) continue;
+      if (status === "inactive" && team.isActive) continue;
+      if (status === "unassigned" && team.activeSeason) continue;
+      if (status === "empty" && team.squadCount !== 0) continue;
+      if (visibility === "web" && !team.websiteVisible) continue;
+      if (visibility === "board" && !team.infoboardVisible) continue;
+      if (visibility === "internal" && (team.websiteVisible || team.infoboardVisible)) continue;
       const searchable = [team.name, team.displayName, team.compactName, team.shortName,
-        team.alternativeName, team.ageGroup, team.genderGroup, getCategoryConfig(team.category).label,
+        team.activeSeason?.shortName, team.alternativeName, team.ageGroup, team.genderGroup, getCategoryConfig(team.category).label,
         team.competition?.name, team.competition?.shortName].join(" ").toLowerCase();
       if (!terms.every(term => searchable.includes(term))) continue;
       const existing = map.get(team.category) ?? [];
@@ -235,7 +289,11 @@ export default function TeamsOverviewGrid({
       teams: items,
       activeCount: items.filter((t) => t.isActive).length,
     }));
-  }, [teams, query]);
+  }, [teams, query, categoryFilter, status, visibility]);
+
+  const squadSizes = grouped.flatMap(group => group.teams.flatMap(team =>
+    team.squadCount == null ? [] : [team.squadCount]
+  ));
 
   if (teams.length === 0) {
     return (
@@ -255,23 +313,52 @@ export default function TeamsOverviewGrid({
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8" data-testid="teams-overview-grid">
-      <div className="flex flex-wrap items-center gap-3">
-        {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
-          <ClubCrest identity={club} density="board" decorative />
-          <span className="truncate">{club.displayName}</span>
-        </div>}
-        <div className="sce-page-search min-w-0 flex-1 basis-64">
-          <Search aria-hidden size={16} />
-          <input type="search" aria-label="Teams suchen" placeholder="Team, Kürzel oder Wettbewerb" value={query} onChange={e => setQuery(e.target.value)} />
+    <div className="mx-auto w-full min-w-0 max-w-[75rem] space-y-5" data-testid="teams-overview-grid">
+      <div className="sce-gradient-paper space-y-3 rounded-2xl border border-[var(--border)] p-3 sm:p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
+            <ClubCrest identity={club} density="board" decorative />
+            <span className="truncate">{club.displayName}</span>
+          </div>}
+          <span role="status" className="sce-count-badge">
+            {grouped.reduce((sum, group) => sum + group.teams.length, 0)} von {teams.length} Teams
+          </span>
+          {squadSizes.length > 0 && <span className="text-sm text-[var(--text-2)]">
+            <strong className="tabular-nums text-[var(--foreground)]">{squadSizes.reduce((sum, n) => sum + n, 0).toLocaleString("de-CH")}</strong> Kaderplätze
+          </span>}
+          {seasons.length > 0 && <div className="w-full sm:ml-auto sm:w-64">
+            <TeamSeasonPicker seasons={seasons} selected={selectedSeasonKey} />
+          </div>}
         </div>
-        <span role="status" className="text-sm text-[var(--text-2)]">
-          {grouped.reduce((sum, group) => sum + group.teams.length, 0)} von {teams.length} Teams
-        </span>
+        <div className="grid min-w-0 gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+          <div className="sce-page-search min-h-11 min-w-0 sm:col-span-3 lg:col-span-1">
+            <Search aria-hidden size={16} />
+            <input type="search" aria-label="Teams suchen" placeholder="Team, Kürzel, Wettbewerb" value={query} onChange={e => setQuery(e.target.value)} />
+          </div>
+          <select className={control} aria-label="Kategorie" value={categoryFilter} onChange={e => setCategory(e.target.value)}>
+            <option value="">Alle Kategorien</option>
+            {categories.map(key => <option key={key} value={key}>{getCategoryConfig(key).label}</option>)}
+          </select>
+          <select className={control} aria-label="Teamstatus" value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">Alle Teams</option>
+            <option value="active">Aktive Teams</option>
+            <option value="inactive">Archivierte Teams</option>
+            <option value="unassigned">Ohne Saisonzuordnung</option>
+            <option value="empty">Ohne Kader</option>
+          </select>
+          <select className={control} aria-label="Sichtbarkeit" value={visibility} onChange={e => setVisibility(e.target.value)}>
+            <option value="">Alle Kanäle</option>
+            <option value="web">Website</option>
+            <option value="board">Infoboard</option>
+            <option value="internal">Nur intern</option>
+          </select>
+        </div>
+        {filtered && <button type="button" className="sce-link-primary inline-flex min-h-11 items-center gap-2 text-sm" onClick={reset}>
+          <RotateCcw size={15} aria-hidden />{query && !categoryFilter && !status && !visibility ? "Suche zurücksetzen" : "Filter zurücksetzen"}
+        </button>}
       </div>
       {!grouped.length && <div className="sce-gradient-paper rounded-2xl border border-[var(--border)] p-6 text-center">
         <p className="text-sm">Keine passenden Teams gefunden.</p>
-        <button type="button" className="sce-link-primary min-h-11" onClick={() => setQuery("")}>Suche zurücksetzen</button>
       </div>}
       {grouped.map(({ category, config, teams: categoryTeams, activeCount }) => (
         <section key={category} data-testid={`team-category-${category}`}>
@@ -290,7 +377,7 @@ export default function TeamsOverviewGrid({
             ) : null}
           </div>
 
-          <div className="sce-integrated-list">
+          <div className="sce-integrated-list overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
             {categoryTeams.map((team, idx) => {
               const isLast = idx === categoryTeams.length - 1;
               const displayName = team.displayName ?? team.name;
@@ -305,7 +392,7 @@ export default function TeamsOverviewGrid({
                   key={team.id}
                   href={`/dashboard/teams/${team.id}`}
                   data-testid={`team-directory-row-${team.id}`}
-                  className={`group grid grid-cols-1 gap-3 px-4 py-3.5 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-5 sm:py-3.5 ${
+                  className={`group grid grid-cols-1 gap-3 px-4 py-3.5 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-4 sm:px-5 sm:py-3.5 ${
                     !isLast ? "border-b border-[var(--border)]" : ""
                   }`}
                 >
@@ -320,7 +407,7 @@ export default function TeamsOverviewGrid({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <SceTeamName
-                          className="text-[0.9375rem] text-[var(--foreground)]"
+                          className="text-[0.9375rem] text-[var(--foreground)] [overflow-wrap:anywhere]"
                           density="STANDARD"
                           lineClamp={2}
                         >
@@ -336,6 +423,9 @@ export default function TeamsOverviewGrid({
                         ) : null}
                         <TeamRowStatus isActive={team.isActive} />
                       </div>
+                      {!team.activeSeason && selectedSeasonName && (
+                        <p className="mt-1 text-xs font-medium text-[var(--sce-primary)]">Ohne Saisonzuordnung</p>
+                      )}
                       {contextLine ? (
                         <p className="mt-0.5 text-xs text-[var(--muted)]">
                           {contextLine}
@@ -345,6 +435,7 @@ export default function TeamsOverviewGrid({
                         {team.competition
                           ? team.competition.name
                           : "Kein Wettbewerb"}
+                        {team.squadCount != null && <span className="font-semibold"> · Kader {team.squadCount}</span>}
                       </p>
                     </div>
                   </div>

@@ -11,8 +11,11 @@
  */
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import TeamsOverviewGrid from "@/components/admin/teams/TeamsOverviewGrid";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({useRouter: () => ({push})}));
 
 type TeamItem = Parameters<typeof TeamsOverviewGrid>[0]["teams"][number];
 
@@ -210,4 +213,36 @@ it("combines team and competition terms and clears an empty search", () => {
   fireEvent.change(field, {target:{value:"unbekannt"}});
   fireEvent.click(screen.getByText("Suche zurücksetzen"));
   expect(field).toHaveValue("");
+});
+
+it("combines category, publication, squad and search without treating an unassigned team as empty", () => {
+  render(<TeamsOverviewGrid selectedSeasonName="Test" teams={[
+    makeTeam({squadCount:0, websiteVisible:false, infoboardVisible:false}),
+    makeTeam({id:"other", squadCount:12, category:"SENIOREN", websiteVisible:true}),
+    makeTeam({id:"missing", activeSeason:null, squadCount:null}),
+  ]} />);
+  const choose = (name:string,value:string) => fireEvent.change(screen.getByLabelText(name),{target:{value}});
+  choose("Teamstatus","unassigned");
+  expect(screen.getByTestId("team-directory-row-missing")).toBeVisible();
+  choose("Teamstatus","empty");
+  choose("Kategorie","JUNIOREN");
+  choose("Sichtbarkeit","internal");
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"C1"}});
+  expect(screen.getByText("1 von 3 Teams")).toBeVisible();
+  expect(screen.getByText(/Kader 0/)).toBeVisible();
+  choose("Sichtbarkeit","web");
+  expect(screen.getByText("Keine passenden Teams gefunden.")).toBeVisible();
+  fireEvent.click(screen.getByText("Filter zurücksetzen"));
+  expect(screen.getByText("3 von 3 Teams")).toBeVisible();
+});
+
+it("keeps similar seasons distinct and totals assigned places instead of people", () => {
+  render(<TeamsOverviewGrid teams={[makeTeam({squadCount:18}),makeTeam({id:"t2",squadCount:12})]}
+    selectedSeasonKey="2026-27" seasons={[
+      {key:"2026-27",name:"Saison 2026/27",isActive:true},
+      {key:"2026/27",name:"Season 2026/27",isActive:false}
+    ]} />);
+  expect(screen.getByText("Kaderplätze")).toHaveTextContent("30 Kaderplätze");
+  fireEvent.change(screen.getByLabelText("Saison"), {target:{value:"2026/27"}});
+  expect(push).toHaveBeenCalledWith("/dashboard/teams?season=2026%2F27");
 });
