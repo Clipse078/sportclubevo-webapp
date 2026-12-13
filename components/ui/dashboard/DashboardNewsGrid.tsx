@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { Newspaper } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";
 
@@ -12,21 +14,23 @@ export type DashboardNewsGridProps = {
 };
 
 function CompactNewsCard({ item }: { item: CommandCenterNewsItem }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
   return (
     <Link
       href={item.href}
       className={cn(
-        "group flex min-w-0 items-center gap-3 py-4 no-underline hover:text-[var(--sce-primary)]",
+        "group/news flex min-w-0 items-center gap-3 py-4 no-underline hover:text-[var(--sce-primary)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]",
       )}
     >
       <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--surface-2)]">
-        {item.heroImageUrl ? (
+        {item.heroImageUrl && failedUrl !== item.heroImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- canonical tenant news hero media URL from server.
           <img
             src={item.heroImageUrl}
+            onError={() => setFailedUrl(item.heroImageUrl ?? undefined)}
             alt={item.heroImageAlt ?? item.title}
-            className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-[1.02]"
+            className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-200 group-hover/news:scale-[1.02]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,var(--surface-2)_0%,color-mix(in_srgb,var(--background)_88%,var(--surface-2))_100%)]">
@@ -38,7 +42,7 @@ function CompactNewsCard({ item }: { item: CommandCenterNewsItem }) {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 [overflow-wrap:anywhere]">
-        <p className="text-sm font-semibold leading-snug group-hover:text-[var(--sce-primary)]">
+        <p className="text-sm font-semibold leading-snug group-hover/news:text-[var(--sce-primary)]">
           {item.title}
         </p>
         {item.publishedAtLabel && (

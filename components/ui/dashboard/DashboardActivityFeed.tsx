@@ -38,7 +38,7 @@ export function DashboardActivityFeed({
           <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <p className="text-sm font-semibold leading-snug">{item.title}</p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-2)]">
-              {item.subtitle && <span>{item.subtitle}</span>}
+              {item.subtitle && <span>{item.subtitle} <span aria-hidden="true" className="ml-1">·</span></span>}
               <span>{item.timestamp}</span>
               {item.tag && <Badge variant={item.tagVariant ?? "default"} size="sm">{item.tag}</Badge>}
             </div>

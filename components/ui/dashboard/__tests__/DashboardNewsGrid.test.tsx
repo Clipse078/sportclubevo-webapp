@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DashboardNewsSection } from "@/components/ui/dashboard/DashboardNewsGrid";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";
@@ -48,6 +48,9 @@ describe("DashboardNewsSection footer CTA", () => {
     expect(headline.closest("a")).toHaveAttribute("href", newsItems[0].href);
     expect(headline.closest("section")).toBeNull();
     expect(screen.getByAltText("Saisonstart")).toHaveAttribute("src", newsItems[0].heroImageUrl);
+    fireEvent.error(screen.getByAltText("Saisonstart"));
+    expect(screen.queryByAltText("Saisonstart")).toBeNull();
+    expect(headline.closest("a")).toHaveAttribute("href", newsItems[0].href);
     expect(screen.getByText("08.09.2026")).toBeInTheDocument();
   });
 });

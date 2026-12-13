@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, ChevronRight, UsersRound } from "lucide-react";
+import { Search, ChevronRight, UsersRound, UploadCloud } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -85,12 +85,17 @@ export default function MembershipDirectory({ entries, club, query, status, type
             {query || status || type
               ? "Prüfe den Namen oder die Mitgliedsnummer und passe die Filter an."
               : canImport
-                ? "Wähle «Mitglieder importieren», um eine CSV-Datei zu prüfen und Teams zuzuordnen."
+                ? "Prüfe deine CSV-Datei und ordne Mitglieder den Teams deines Vereins zu."
                 : "Hier erscheinen die Mitgliedschaften deines Vereins, sobald sie erfasst sind."}
           </p>
+          {canImport && !query && !status && !type && (
+            <Link href="/dashboard/mitglieder?import=1" className="fca-button-primary mt-5 inline-flex min-h-11 items-center justify-center gap-2 text-sm">
+              <UploadCloud size={16} aria-hidden /> Mitglieder importieren
+            </Link>
+          )}
         </div>
       )}
-      {pages > 1 && <nav aria-label="Seiten" className="flex items-center justify-between text-sm">
+      {pages > 1 && <nav aria-label="Seiten" className="flex flex-wrap items-center justify-between gap-1 text-sm">
         {page > 1 && <Link className="sce-link-primary inline-flex min-h-11 items-center px-2" href={href(page-1)}>Zurück</Link>}
         <span>Seite {page} von {pages}</span>
         {page < pages && <Link className="sce-link-primary inline-flex min-h-11 items-center px-2" href={href(page+1)}>Weiter</Link>}
