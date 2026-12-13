@@ -46,6 +46,7 @@ vi.mock("@/lib/tournaments/tournament-service", () => ({
 }));
 
 vi.mock("@/lib/server/request-cache", () => ({
+  getTenantClubCrestUrlCached: vi.fn(async () => null),
   getFacilitiesForTenantCached: cacheMocks.getFacilitiesForTenantCached,
   getTenantDressingRoomOccupancyPresetsCached: cacheMocks.getTenantDressingRoomOccupancyPresetsCached,
   getTenantMatchOperationalPolicyCached: cacheMocks.getTenantMatchOperationalPolicyCached,
@@ -58,7 +59,9 @@ vi.mock("@/lib/db/prisma", () => ({
     trainingAllocation: { findMany: mocks.trainingAllocationFindMany },
     trainingSessionAllocation: { findMany: mocks.trainingSessionAllocationFindMany },
     trainingSession: { findMany: mocks.trainingSessionFindMany },
-    event: { findMany: mocks.eventFindMany },
+    externalClub: { findMany: vi.fn(async () => []) },
+    externalTeam: { findMany: vi.fn(async () => []) },
+    event: { findMany: mocks.eventFindMany, count: vi.fn(async () => 0) },
     weekplannerPlan: { findFirst: mocks.weekplannerPlanFindFirst },
     wochenplanPlan: { findFirst: mocks.wochenplanPlanFindFirst },
     tenantDressingRoomOccupancyPreset: { findUnique: mocks.tenantDressingRoomOccupancyPresetFindUnique },

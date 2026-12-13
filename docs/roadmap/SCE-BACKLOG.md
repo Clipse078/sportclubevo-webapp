@@ -4,6 +4,16 @@ Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAG
 
 Start each handoff here. Record incoming requests during work, keep older decisions linked, and distinguish proposed priorities from approved scope. Move an item to accepted only with revision, environment and owner sign-off. Record local, simulated, Preview, STAGE and live evidence separately. Keep real member details, credentials and bank data out of docs and fixtures.
 
+## Training rescheduling · Isolated Preview · 13 December 2026
+
+[Training overview](https://sportclubevo-webapp-stage-bqmi7gbsc-mds-projects-462da62c.vercel.app/dashboard/training) · [Deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/3mxbbFchQTpL937hMLit58BjaG97) · 794ad3a34 supersedes 639790414. Applied only the request table migration SQL and scoped app grant to isolated sce_staff_preview. No production or shared STAGE changes. No owner sign-off.
+
+Two synthetic accounts, separate requester and coordinator in Frankfurt. Browser widths 320/390/1440/3440. Both deployments passed submit, pending original unchanged, unauthorised approval refused, independent approval, history and replay protection. Verified 8 approvals, no self approvals, 2 declines, 4 withdrawals including late conflicts. No outstanding requests. Coverage is single standard training sessions. No provisional hold. Concurrency outside the request flow, large real teams, communications and external calendars remain open.
+
+Replacement loads suggestions in parallel without a separate browser request. Five-day API (7-person fixture, ten warm requests) 102–282 ms, median 134.5 ms. Filters 71–105 ms. Approval 228–324 ms. First paired load 6.68 s, subsequent pairs 1.49–2.60 s. Browser emulation on one machine, no physical device or full load test. Visual assessment 9/10. First-load latency still below target. Local-only follow-up widens 12-hour inputs, verified with temporary browser styling at all four widths.
+
+Focused tests 89 passing on the deployed revision. Earlier 245 count included archive copies. Broad run had 59 failures reproduced on pre-feature e2c347b2d. Local test doubles refreshed for crest, count and external-team dependencies. 262 scheduling/week-planner tests passed after repair. Six separate planning hub failures in storage, DOM environment and clipped detail theme tests remain outside the focused suite. Next profile cold route startup and coordinator list load.
+
 ## Training rescheduling · Local implementation · 13 December 2026
 
 The owner requires Spielbetrieb approval for every reschedule. This supersedes direct save in the [design proposal](proposals/SMART-RESCHEDULING.md). First coverage is single standard training occurrences including manual edits and resets. Pending requests retain the original booking. No provisional facility hold. Requester can withdraw and a distinct coordinator reviews from Trainings → Verschiebungsanfragen. Training management permission is required to request. Decisions require planning.allocations.manage and a tenant-wide active pilot_spielbetrieb_koordinatorin or spielbetrieb_koordinator_<tenantId> role. Do not assume a tenant already has an eligible second account. History shows the latest 100 decisions.

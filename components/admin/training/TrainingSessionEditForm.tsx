@@ -9,7 +9,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useCollaborationMutation } from "@/lib/collaboration/client/use-collaboration-mutation";
 import {
   TRAINING_FORM_COMPACT_TIME_INPUT_CLASS,
-  TRAINING_FORM_TIME_FIELD_WIDTH_CLASS,
   TRAINING_SESSION_EDIT_DATE_INPUT_CLASS,
   TRAINING_SESSION_EDIT_DATETIME_GRID_CLASS,
 } from "@/components/admin/training/form/training-form-layout";
@@ -187,7 +186,7 @@ export default function TrainingSessionEditForm({
           />
         </label>
 
-        <label className={cn("block min-w-0 space-y-1", TRAINING_FORM_TIME_FIELD_WIDTH_CLASS)}>
+        <label className="block min-w-0 w-full max-w-40 space-y-1">
           <span className="text-xs font-medium text-[var(--text-2)]">{t("fieldStart")}</span>
           <input
             type="time"
@@ -199,7 +198,7 @@ export default function TrainingSessionEditForm({
           />
         </label>
 
-        <label className={cn("block min-w-0 space-y-1", TRAINING_FORM_TIME_FIELD_WIDTH_CLASS)}>
+        <label className="block min-w-0 w-full max-w-40 space-y-1">
           <span className="text-xs font-medium text-[var(--text-2)]">{t("fieldEnd")}</span>
           <input
             type="time"

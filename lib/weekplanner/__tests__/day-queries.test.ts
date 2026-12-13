@@ -49,6 +49,7 @@ vi.mock("@/lib/tournaments/tournament-service", () => ({
 }));
 
 vi.mock("@/lib/server/request-cache", () => ({
+  getTenantClubCrestUrlCached: vi.fn(async () => null),
   getTenantDressingRoomOccupancyPresetsCached: cacheMocks.getTenantDressingRoomOccupancyPresetsCached,
   getTenantMatchOperationalPolicyCached: cacheMocks.getTenantMatchOperationalPolicyCached,
 }));
@@ -60,7 +61,7 @@ vi.mock("@/lib/db/prisma", () => ({
     trainingAllocation: { findMany: mocks.trainingAllocationFindMany },
     trainingSessionAllocation: { findMany: mocks.trainingSessionAllocationFindMany },
     trainingSession: { findMany: mocks.trainingSessionFindMany },
-    event: { findMany: mocks.eventFindMany },
+    event: { findMany: mocks.eventFindMany, count: vi.fn(async () => 0) },
     weekplannerPlanAllocation: { findMany: mocks.weekplannerPlanAllocationFindMany },
     weekplannerPlanActivityOverride: { findMany: mocks.weekplannerPlanActivityOverrideFindMany },
     weekplannerPlan: { findFirst: mocks.weekplannerPlanFindFirst },

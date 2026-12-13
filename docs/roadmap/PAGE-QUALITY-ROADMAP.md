@@ -303,3 +303,5 @@ The six Finance workspaces now share overview navigation and interactive breakdo
 ## Training moves · 13 December 2026
 
 Local component review at 320, 390, 1440 and 3440 px. Second pass added pinned original time, grouped history controls and status badges. Visual estimate 9/10 for fixtures. Target 9.5 pending signed-in workflow, large queue review and measured server response. Scoped type and lint checks clean. See SCE-BACKLOG.md.
+
+Training moves · 794ad3a34 authenticated Preview at 320, 390, 1440 and 3440 px, 9/10 visual assessment. See [results and gaps](SCE-BACKLOG.md#training-rescheduling--isolated-preview--13-december-2026).

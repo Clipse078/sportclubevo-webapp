@@ -40,6 +40,7 @@ vi.mock("@/lib/training/session-generation-service", () => ({
 }));
 
 vi.mock("@/lib/server/request-cache", () => ({
+  getTenantClubCrestUrlCached: vi.fn(async () => null),
   getTenantDressingRoomOccupancyPresetsCached: cacheMocks.getTenantDressingRoomOccupancyPresetsCached,
   getTenantMatchOperationalPolicyCached: cacheMocks.getTenantMatchOperationalPolicyCached,
 }));
