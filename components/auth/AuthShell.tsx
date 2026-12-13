@@ -38,7 +38,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         >
           <ScePlatformWordmark height={44} className="max-w-[236px]" />
 
-          <div className="flex flex-1 flex-col justify-center py-16">
+          <div className="flex flex-1 flex-col justify-center py-8">
             <div className="max-w-[35rem]">
               <p className="sce-login-headline text-[2.125rem] font-bold tracking-[-0.03em] text-[var(--foreground)] xl:text-[2.375rem]">
                 Dein Verein.
@@ -46,14 +46,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
                 Gemeinsam organisiert.
               </p>
               <p className="mt-6 max-w-[22rem] text-[0.9375rem] leading-[1.65] text-[var(--text-2)]">
-                Plane den Vereinsalltag, koordiniere Aufgaben und behalte Entscheidungen, Ressourcen
-                und Finanzen im Blick.
+                Plane den Vereinsalltag, koordiniere Aufgaben und behalte die Finanzen im Blick.
               </p>
+              <div className="sce-auth-play" aria-hidden="true" />
             </div>
           </div>
 
           <p className="sce-auth-credit text-[0.6875rem] tracking-wide text-[var(--muted)]">
-            © 2026 SportClubEvo
+            © {new Date().getFullYear()} SportClubEvo
           </p>
         </div>
 
@@ -63,6 +63,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
               <ScePlatformWordmark height={40} className="max-w-[190px]" />
             </div>
             {children}
+          </div>
+          <div className="mt-6 flex items-center justify-center gap-2.5 text-xs font-medium text-[var(--text-2)]">
+            Powered by
+            <Image src="/images/branding/tulip-digital-logo-copper-black-tulip.png" alt="Tulip Digital"
+              width={128} height={33} className="h-auto w-32" />
           </div>
         </div>
       </div>

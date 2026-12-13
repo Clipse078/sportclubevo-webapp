@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ScrollText } from "lucide-react";
+import { ChevronDown, ChevronRight, ScrollText } from "lucide-react";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";
 import { DashboardNewsSection } from "./DashboardNewsGrid";
 import { DashboardActivityFeed, type DashboardActivityItem } from "./DashboardActivityFeed";
@@ -45,35 +45,35 @@ export function PersonalDashboardSecondary({
         <ChevronDown className="h-4 w-4 shrink-0 text-[var(--muted)] motion-safe:transition-transform group-open:rotate-180" aria-hidden />
       </summary>
 
-      <div className="grid grid-cols-1 gap-4 p-5 lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 p-3 sm:p-4">
         {newsItems.length > 0 ? (
-          <section aria-labelledby="dashboard-secondary-news">
-            <div className="mb-2 flex items-center gap-2">
+          <section className="min-w-0 overflow-hidden px-4 sm:px-5" aria-labelledby="dashboard-secondary-news">
+            <header className="flex items-center gap-2 border-b border-[var(--border)] py-4 text-[var(--sce-primary)]">
               <ProductDomainSceIcon name="news" size={16} className="h-4 w-4 text-[var(--sce-primary)]" />
-              <h2 id="dashboard-secondary-news" className="text-sm font-semibold">
+              <h2 id="dashboard-secondary-news" className="text-base font-semibold text-[var(--foreground)]">
                 {t("newsTitle")}
               </h2>
-            </div>
+            </header>
             <DashboardNewsSection
               items={newsItems}
               variant="compact"
               maxItems={2}
               embedded
             />
-            <Link href="/dashboard/website/news" className="sce-link-primary mt-2 inline-block text-[0.8125rem]">
-              {t("newsViewAll")}
+            <Link href="/dashboard/website/news" className="sce-link-primary flex min-h-12 items-center justify-between gap-2 border-t border-[var(--border)] text-sm font-semibold">
+              {t("newsViewAll")} <ChevronRight size={16} aria-hidden />
             </Link>
           </section>
         ) : null}
 
-        <section aria-labelledby={newsItems.length ? "dashboard-secondary-activity" : "dashboard-secondary-summary"}>
+        <section className="min-w-0 overflow-hidden px-4 sm:px-5" aria-labelledby={newsItems.length ? "dashboard-secondary-activity" : "dashboard-secondary-summary"}>
           {newsItems.length > 0 && (
-            <div className="mb-2 flex items-center gap-2">
+            <header className="flex items-center gap-2 border-b border-[var(--border)] py-4 text-[var(--sce-primary)]">
               <ScrollText className="h-4 w-4 text-[var(--muted)]" aria-hidden />
-              <h2 id="dashboard-secondary-activity" className="text-sm font-semibold">
+              <h2 id="dashboard-secondary-activity" className="text-base font-semibold text-[var(--foreground)]">
                 {t("activityTitle")}
               </h2>
-            </div>
+            </header>
           )}
           <DashboardActivityFeed
             items={activityItems}
@@ -87,8 +87,8 @@ export function PersonalDashboardSecondary({
             }
           />
           {activityItems.length > 0 ? (
-            <Link href="/dashboard/logs" className="sce-link-primary mt-2 inline-block text-[0.8125rem]">
-              {t("activityViewAll")}
+            <Link href="/dashboard/logs" className="sce-link-primary flex min-h-12 items-center justify-between gap-2 border-t border-[var(--border)] text-sm font-semibold">
+              {t("activityViewAll")} <ChevronRight size={16} aria-hidden />
             </Link>
           ) : null}
         </section>

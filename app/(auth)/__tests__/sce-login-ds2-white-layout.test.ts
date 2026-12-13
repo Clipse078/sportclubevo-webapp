@@ -23,6 +23,9 @@ describe("SCE login DS2 white-first auth shell", () => {
   it("uses white-background wordmark on login", () => {
     const login = read("components/auth/AuthShell.tsx");
     expect(login).toContain("sportclubevo_logo.png");
+    expect(login).toContain("Powered by");
+    expect(login).toContain('alt="Tulip Digital"');
+    expect(login).toContain("/images/branding/tulip-digital-logo-copper-black-tulip.png");
     expect(login).not.toContain("sportclubevo_logo_alt.png");
   });
 

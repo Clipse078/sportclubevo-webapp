@@ -39,14 +39,14 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mitglieder" }]}
       >
         {importing ? <MemberUpload preview={process.env.VERCEL_ENV==="preview"} key={tenant.id} tenantId={tenant.id} club={tenant.name} teams={teams.map(t=>({id:t.id,name:t.displayName+" · "+t.season.name}))}/> : permission.kind === "granted"
-          ? await directory(tenant.id, tenant.name, await searchParams)
+          ? await directory(tenant.id, tenant.name, await searchParams, Boolean(access))
           : <p className="text-sm">Für die Mitgliederliste benötigst du Leserechte für Personen.</p>}
       </ListPagePattern>
     </PageShell>
   );
 }
 
-async function directory(tenantId: string, displayName: string, params: Params) {
+async function directory(tenantId: string, displayName: string, params: Params, canImport: boolean) {
   const query = typeof params.q === "string" ? params.q.trim().slice(0,100) : "";
   const status = params.status === "ACTIVE" || params.status === "INACTIVE" || params.status === "ENDED" ? params.status : undefined;
   const type = params.type;
@@ -71,5 +71,5 @@ async function directory(tenantId: string, displayName: string, params: Params) 
       person: { select: {id:true, firstName:true, lastName:true, imageUrl:true} } },
   });
   return <MembershipDirectory club={buildClubIdentity({id:tenantId,displayName,logoUrl})}
-    entries={entries} count={count} status={status} type={membershipType} query={query} pages={pages} page={page} />;
+    entries={entries} canImport={canImport} count={count} status={status} type={membershipType} query={query} pages={pages} page={page} />;
 }

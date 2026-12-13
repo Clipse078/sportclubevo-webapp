@@ -44,6 +44,10 @@ describe("DashboardNewsSection footer CTA", () => {
     render(<DashboardNewsSection items={newsItems} embedded variant="compact" maxItems={2} />);
 
     expect(screen.queryByRole("link", { name: /Alle News/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Saisonstart bestätigt")).toBeInTheDocument();
+    const headline = screen.getByText("Saisonstart bestätigt");
+    expect(headline.closest("a")).toHaveAttribute("href", newsItems[0].href);
+    expect(headline.closest("section")).toBeNull();
+    expect(screen.getByAltText("Saisonstart")).toHaveAttribute("src", newsItems[0].heroImageUrl);
+    expect(screen.getByText("08.09.2026")).toBeInTheDocument();
   });
 });

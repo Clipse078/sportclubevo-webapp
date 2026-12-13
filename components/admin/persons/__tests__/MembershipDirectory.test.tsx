@@ -54,3 +54,13 @@ it("preserves membership type independently of status on the next page", async (
   expect(screen.getByLabelText("Mitgliedschaftsart")).toHaveValue("PASSIVE_MEMBER");
   expect(screen.getByText("Weiter")).toHaveAttribute("href","/dashboard/mitglieder?status=ACTIVE&type=PASSIVE_MEMBER&page=2");
 });
+
+it("distinguishes no matches from an empty club and lets the user clear filters", async () => {
+  db.access.mockResolvedValue({kind:"granted"});
+  db.count.mockResolvedValue(0);
+  db.findMany.mockResolvedValue([]);
+  render(await MitgliederPage({searchParams:Promise.resolve({type:"HONORARY_MEMBER"})}));
+  expect(screen.getByRole("status")).toHaveTextContent("Keine passenden Mitgliedschaften");
+  expect(screen.getByText("Filter zurücksetzen")).toHaveAttribute("href","/dashboard/mitglieder");
+  expect(screen.queryByText(/CSV-Datei/)).toBeNull();
+});

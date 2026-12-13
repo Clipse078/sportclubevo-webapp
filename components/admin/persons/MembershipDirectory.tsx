@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, ChevronRight } from "lucide-react";
+import { Search, ChevronRight, UsersRound } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -16,7 +16,7 @@ type Entry = {
   person: { id: string; firstName: string; lastName: string; imageUrl: string | null };
 };
 
-export default function MembershipDirectory({ entries, club, query, status, type, page, pages, count }: {
+export default function MembershipDirectory({ entries, club, query, status, type, page, pages, count, canImport }: {
   entries: Entry[];
   club: ClubIdentity;
   query: string;
@@ -25,20 +25,21 @@ export default function MembershipDirectory({ entries, club, query, status, type
   page: number;
   pages: number;
   count: number;
+  canImport?: boolean;
 }) {
   const href = (number: number) => "/dashboard/mitglieder?" + new URLSearchParams({
     ...(query ? { q: query } : {}), ...(status ? { status } : {}), ...(type ? { type } : {}), page: String(number),
   });
   return (
     <section className="mx-auto w-full min-w-0 max-w-[75rem] space-y-4" aria-label="Mitgliedschaften">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <ClubCrest identity={club} density="board" decorative />
         <h2 className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">{club.displayName}</h2>
-        <span className="sce-count-badge">{count} {count === 1 ? "Mitgliedschaft" : "Mitgliedschaften"}</span>
+        <span className="sce-count-badge sm:ml-auto">{count} {count === 1 ? "Mitgliedschaft" : "Mitgliedschaften"}</span>
       </div>
       <form key={JSON.stringify([query,status,type])} action="/dashboard/mitglieder" method="get"
         className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
-        <label className="sce-page-search min-w-0 sm:col-span-3 lg:col-span-1">
+        <label className="sce-page-search min-h-11 min-w-0 sm:col-span-3 lg:col-span-1">
           <Search aria-hidden size={16} />
           <input type="search" name="q" maxLength={100} defaultValue={query} placeholder="Name oder Mitgliedsnummer" aria-label="Name oder Mitgliedsnummer" />
         </label>
@@ -65,7 +66,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
                   <AdminAvatar size="sm" name={name} imageSrc={person.imageUrl} />
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold">{name}</p>
-                    <p className="mt-1 text-xs text-[var(--text-2)]">{types[membershipType]}{memberNumber && " · Nr. " + memberNumber}</p>
+                    <p className="mt-1 text-xs text-[var(--text-2)]">{types[membershipType]}{memberNumber && <span className="block sm:inline"> Nr. {memberNumber}</span>}</p>
                   </div>
                   <span className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
                   <ChevronRight size={16} aria-hidden />
@@ -74,13 +75,25 @@ export default function MembershipDirectory({ entries, club, query, status, type
             );
           })}
         </ul>
-      ) : <p className="sce-gradient-paper rounded-2xl border border-[var(--border)] p-6 text-center text-sm">
-        {query || status || type ? "Keine passenden Mitgliedschaften gefunden." : "Noch keine Mitgliedschaften erfasst."}
-      </p>}
+      ) : (
+        <div role="status" className="sce-gradient-paper rounded-2xl border border-[var(--border)] px-5 py-9 text-center">
+          <UsersRound aria-hidden size={24} className="mx-auto mb-3 text-[var(--sce-primary)]" />
+          <p className="text-base font-semibold">
+            {query || status || type ? "Keine passenden Mitgliedschaften gefunden." : "Noch keine Mitgliedschaften erfasst."}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-2)]">
+            {query || status || type
+              ? "Prüfe den Namen oder die Mitgliedsnummer und passe die Filter an."
+              : canImport
+                ? "Wähle «Mitglieder importieren», um eine CSV-Datei zu prüfen und Teams zuzuordnen."
+                : "Hier erscheinen die Mitgliedschaften deines Vereins, sobald sie erfasst sind."}
+          </p>
+        </div>
+      )}
       {pages > 1 && <nav aria-label="Seiten" className="flex items-center justify-between text-sm">
-        {page > 1 && <Link className="sce-link-primary py-3" href={href(page-1)}>Zurück</Link>}
+        {page > 1 && <Link className="sce-link-primary inline-flex min-h-11 items-center px-2" href={href(page-1)}>Zurück</Link>}
         <span>Seite {page} von {pages}</span>
-        {page < pages && <Link className="sce-link-primary py-3" href={href(page+1)}>Weiter</Link>}
+        {page < pages && <Link className="sce-link-primary inline-flex min-h-11 items-center px-2" href={href(page+1)}>Weiter</Link>}
       </nav>}
     </section>
   );

@@ -59,3 +59,9 @@ Verify both ends of the diagram on narrow screens. Print and forced-colour modes
 Start with the authenticated shell, dashboard and Finance. Continue through members, people, teams, planning, calendar, tasks, communication, meetings, documents, sponsorship, events, website tools, InfoBoard and administration. Include account, login and recovery. Public pages, mail and PDFs have their own delivery constraints.
 
 Review one route at a time. Capture the build revision, environment, role, ultrawide, desktop and phone evidence. Include 2560 × 1080, 3440 × 1440 and 5120 × 1440 in every page review alongside 320, 390, 768, 1180 and 1600 px widths. Keep single-task forms centred with a readable maximum width. Align the complete chalk illustration to the form centre. Let short windows scroll vertically without cropping the drawing. Check horizontal overflow, long German labels, keyboard navigation and tenant switching. Score hierarchy, reference fidelity, mobile usability, accessibility and workflow clarity out of ten each. Aim for an average of 9.5 or higher. Any broken action, data loss, permission leak or blocked essential interaction prevents acceptance. Keep local fixture scores provisional until a deployed review and owner sign-off.
+
+## Sign-in and dashboard details
+
+Keep the complete chalk play below the desktop introduction, in normal flow. Centre “Powered by” and the [copper and black Tulip Digital wordmark](../../public/images/branding/tulip-digital-logo-copper-black-tulip.png) beneath the authentication card, including recovery. Reserve the [white-lettered version](../../public/images/branding/tulip-digital-logo-copper-filled.png) for dark backgrounds.
+
+Use one surface per dashboard feed. Compact news pairs 80 × 64 px thumbnails with a headline and date. Keep the excerpt on the full news view. Let activity titles use the available width, with wrapping metadata below. Inset footer links share the row padding.
