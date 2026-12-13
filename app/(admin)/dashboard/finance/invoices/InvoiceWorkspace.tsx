@@ -436,7 +436,7 @@ export function InvoiceWorkspace({
       <header className={styles.bar}>
         <div>
           <small>{name} · CHF</small>
-          <h1>
+          <h2 className="sce-type-section-title">
             {screen === "profile"
               ? "Bankdaten & Design"
               : screen === "list"
@@ -444,7 +444,7 @@ export function InvoiceWorkspace({
                 : screen === "new"
                   ? "Neue Rechnung"
                   : "Lauf prüfen"}
-          </h1>
+          </h2>
         </div>
         {screen === "list" ? (
           <div className={styles.actions}>

@@ -1,3 +1,4 @@
+import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { PartyRegister } from "./PartyRegister";
 import { registerData } from "@/lib/finance/invoicing/register";
 import { listRuns } from "@/lib/finance/invoicing/runs";
@@ -26,7 +27,7 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
   ]);
   return (
     <PageShell>
-      <FinanceSectionNav />
+      <SceWorkspaceChrome header={{title:"Rechnungsverwaltung"}} contextTabs={<FinanceSectionNav />}>
       {mode ? <PartyRegister key={ctx.tenantId+mode} initial={await registerData(prisma,ctx)}
         role={mode} tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile}/> :
       <InvoiceWorkspace
@@ -43,6 +44,7 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
         runs={runs}
         day={today()}
       />}
+    </SceWorkspaceChrome>
     </PageShell>
   );
 }

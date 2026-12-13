@@ -2103,6 +2103,29 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
+    "urlPattern": "/dashboard/finance/banking",
+    "sourceFile": "app/(admin)/dashboard/finance/banking/page.tsx",
+    "module": "finance",
+    "requiredPermissions": [
+      "finance.view"
+    ],
+    "testPersona": "Finance workspace editor",
+    "pageArchetype": "workspace-hub",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
     "urlPattern": "/dashboard/finance/budget",
     "sourceFile": "app/(admin)/dashboard/finance/budget/page.tsx",
     "module": "finance",
@@ -2296,6 +2319,52 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_finance_forecast_timing-tablet.png",
       "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_finance_forecast_timing-mobile.png"
     ],
+    "defects": []
+  },
+  {
+    "urlPattern": "/dashboard/finance/invoices",
+    "sourceFile": "app/(admin)/dashboard/finance/invoices/page.tsx",
+    "module": "finance",
+    "requiredPermissions": [
+      "finance.view"
+    ],
+    "testPersona": "Finance workspace editor",
+    "pageArchetype": "workspace-hub",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
+    "urlPattern": "/dashboard/finance/planning",
+    "sourceFile": "app/(admin)/dashboard/finance/planning/page.tsx",
+    "module": "finance",
+    "requiredPermissions": [
+      "finance.view"
+    ],
+    "testPersona": "Finance workspace editor",
+    "pageArchetype": "workspace-hub",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
     "defects": []
   },
   {
@@ -2749,7 +2818,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
       "dashboard.view"
     ],
     "testPersona": "FCA club admin (it@fcallschwil.ch)",
-    "pageArchetype": "future-module",
+    "pageArchetype": "list",
     "intercept": false,
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
@@ -5647,34 +5716,6 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
-    "urlPattern": "/vereinsleitung/finanzen/rechnungen",
-    "sourceFile": "app/(admin)/vereinsleitung/finanzen/rechnungen/page.tsx",
-    "module": "vereinsleitung",
-    "requiredPermissions": [
-      "governance.view"
-    ],
-    "testPersona": "Vereinsleitung governance editor",
-    "pageArchetype": "list",
-    "intercept": false,
-    "parallelSlot": null,
-    "architectureAdoption": "IMPLEMENTED",
-    "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
-    "accessibility": "PENDING",
-    "functional": "VERIFIED",
-    "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_finanzen_rechnungen-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_finanzen_rechnungen-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_finanzen_rechnungen-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_vereinsleitung_finanzen_rechnungen-mobile.png"
-    ],
-    "defects": []
-  },
-  {
     "urlPattern": "/vereinsleitung/initiativen/[slug]",
     "sourceFile": "app/(admin)/vereinsleitung/initiativen/[slug]/page.tsx",
     "module": "vereinsleitung",
@@ -6357,13 +6398,13 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-12T19:49:35.791Z",
-  "totalCanonicalRoutes": 230,
+  "generatedAt": "2026-12-13T23:09:38.774Z",
+  "totalCanonicalRoutes": 232,
   "verifiedAuthenticatedVisualCount": 0,
-  "pendingAuthenticatedVisualCount": 230,
+  "pendingAuthenticatedVisualCount": 232,
   "blockedCount": 0,
-  "automatedChecksPassedCount": 230,
-  "highRiskBatchSize": 42,
+  "automatedChecksPassedCount": 232,
+  "highRiskBatchSize": 45,
   "highRiskVerifiedCount": 0,
   "highRiskResponsiveVerifiedCount": 41,
   "dimensionClosureCompleteCount": 0,
@@ -6382,6 +6423,6 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
 };
 
 export const SCE_DS2_07G_STATIC_AUDIT = {
-  "entriesScanned": 230,
+  "entriesScanned": 232,
   "defects": []
 };

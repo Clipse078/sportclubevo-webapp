@@ -15,14 +15,14 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 302 |
-| Authenticated renderable pages | 237 |
-| Authenticated visual pages (completion denominator) | 230 |
-| Authenticated redirect aliases | 24 |
+| Page entries | 305 |
+| Authenticated renderable pages | 239 |
+| Authenticated visual pages (completion denominator) | 232 |
+| Authenticated redirect aliases | 25 |
 | Public renderable pages | 40 |
 | Public redirect aliases | 1 |
-| Route handlers | 719 |
-| Special Next.js framework files | 41 |
+| Route handlers | 725 |
+| Special Next.js framework files | 42 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
 
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 230 |
+| CANONICAL | 232 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **230 / 230 (100%)**.
+Architectural canonical adoption: **232 / 232 (100%)**.
 
 ## Verification
 
@@ -45,11 +45,11 @@ Architectural canonical adoption: **230 / 230 (100%)**.
 | --- | ---: |
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
-| IMPLEMENTED | 227 |
+| IMPLEMENTED | 229 |
 | VERIFIED | 3 |
-| EXCEPTION | 72 |
+| EXCEPTION | 73 |
 
-Verified authenticated visual pages: **3 / 230 (1.3%)**.
+Verified authenticated visual pages: **3 / 232 (1.3%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -63,7 +63,7 @@ Unassigned authenticated visual routes: **0**.
 | DS2-07D | 0 | Communication and website CMS |
 | DS2-07E | 0 | Planning, matches, training, tournaments and events |
 | DS2-07F | 0 | Vereinsleitung and remaining workspaces |
-| DS2-07G | 227 | Authenticated visual/accessibility verification and closure |
+| DS2-07G | 229 | Authenticated visual/accessibility verification and closure |
 
 Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and partial pages stay on DS2-07C–F. Existing tracked debt does not fail CI.
 
@@ -74,7 +74,7 @@ Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and p
 | SCE-DS2-07B-EX-PREVIEW | 18 |
 | SCE-DS2-07B-EX-PRINT | 3 |
 | SCE-DS2-07B-EX-PUBLIC | 25 |
-| SCE-DS2-07B-EX-REDIRECT | 26 |
+| SCE-DS2-07B-EX-REDIRECT | 27 |
 
 ## Redirect aliases
 
@@ -98,6 +98,7 @@ Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and p
 | `/dashboard/veranstaltungen/[eventId]` | `dynamic` | `app/(admin)/dashboard/veranstaltungen/[eventId]/page.tsx` |
 | `/dashboard/website/news/[id]` | `/dashboard/website/news/:param/edit` | `app/(admin)/dashboard/website/news/[id]/page.tsx` |
 | `/vereinsleitung/finanzen` | `dynamic` | `app/(admin)/vereinsleitung/finanzen/page.tsx` |
+| `/vereinsleitung/finanzen/rechnungen` | `/dashboard/finance/invoices` | `app/(admin)/vereinsleitung/finanzen/rechnungen/page.tsx` |
 | `/vereinsleitung/initiativen` | `dynamic` | `app/(admin)/vereinsleitung/initiativen/page.tsx` |
 | `/vereinsleitung/initiativen/backlog` | `dynamic` | `app/(admin)/vereinsleitung/initiativen/backlog/page.tsx` |
 | `/vereinsleitung/sprints` | `dynamic` | `app/(admin)/vereinsleitung/sprints/page.tsx` |
@@ -203,6 +204,7 @@ None.
 | `/dashboard/events/trainings/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/events/trainings/new/page.tsx` |
 | `/dashboard/finance` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/page.tsx` |
 | `/dashboard/finance/actuals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/actuals/page.tsx` |
+| `/dashboard/finance/banking` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/banking/page.tsx` |
 | `/dashboard/finance/budget` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/budget/page.tsx` |
 | `/dashboard/finance/commitments` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/page.tsx` |
 | `/dashboard/finance/commitments/approvals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/approvals/page.tsx` |
@@ -210,6 +212,8 @@ None.
 | `/dashboard/finance/forecast/scenarios` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/scenarios/page.tsx` |
 | `/dashboard/finance/forecast/scenarios/[scenarioId]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/scenarios/[scenarioId]/page.tsx` |
 | `/dashboard/finance/forecast/timing` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/timing/page.tsx` |
+| `/dashboard/finance/invoices` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/invoices/page.tsx` |
+| `/dashboard/finance/planning` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/planning/page.tsx` |
 | `/dashboard/finance/publishing` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/publishing/page.tsx` |
 | `/dashboard/finance/reports` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/reports/page.tsx` |
 | `/dashboard/finance/settings` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/settings/page.tsx` |
@@ -328,7 +332,6 @@ None.
 | `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/tenant/[tenantSlug]/cockpit/registrations/warteliste/page.tsx` |
 | `/vereinsleitung` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/page.tsx` |
 | `/vereinsleitung/club-entwicklung` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/club-entwicklung/page.tsx` |
-| `/vereinsleitung/finanzen/rechnungen` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/finanzen/rechnungen/page.tsx` |
 | `/vereinsleitung/initiativen/[slug]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/initiativen/[slug]/page.tsx` |
 | `/vereinsleitung/initiativen/[slug]/edit` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/initiativen/[slug]/edit/page.tsx` |
 | `/vereinsleitung/initiativen/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/vereinsleitung/initiativen/new/page.tsx` |
@@ -358,14 +361,22 @@ None.
 
 ## Changes since the baseline
 
-New routes introduced since the previous baseline: **0**.
+New routes introduced since the previous baseline: **3**.
 
-None.
+- `app/(admin)/dashboard/finance/banking/page.tsx` (`/dashboard/finance/banking`)
+- `app/(admin)/dashboard/finance/invoices/page.tsx` (`/dashboard/finance/invoices`)
+- `app/(admin)/dashboard/finance/planning/page.tsx` (`/dashboard/finance/planning`)
 
 ## CI
 
-Blocking violations: **0**. Tracked existing debt: **0**.
+Blocking violations: **3**. Tracked existing debt: **0**.
 
 Blocking codes cover unregistered pages, duplicate URLs, missing lifecycle reconciliation, non-canonical new authenticated pages, missing verification evidence, redirect aliases marked verified, and invalid package assignments. Tracked debt is reported and does not fail the job.
+
+### Blocking violations
+
+- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/finance/banking/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
+- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/finance/invoices/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
+- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/finance/planning/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
 
 Regenerate with `node scripts/sce-ds2-06-route-inventory-scan.mjs`. Check with `node scripts/sce-ds2-07b-route-governance-check.mjs`.

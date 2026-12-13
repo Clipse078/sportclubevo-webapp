@@ -1015,6 +1015,18 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "action": "none"
   },
   {
+    "route": "/dashboard/finance/banking",
+    "source": "app/(admin)/dashboard/finance/banking/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/dashboard/finance/budget",
     "source": "app/(admin)/dashboard/finance/budget/page.tsx",
     "pageArchitecture": "canonical",
@@ -1111,6 +1123,18 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "action": "redirect alias → /dashboard/finance/reports (not a visual surface)"
   },
   {
+    "route": "/dashboard/finance/invoices",
+    "source": "app/(admin)/dashboard/finance/invoices/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/dashboard/finance",
     "source": "app/(admin)/dashboard/finance/page.tsx",
     "pageArchitecture": "canonical",
@@ -1121,6 +1145,18 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "interactionsLegacy": false,
     "priority": "Low",
     "action": "none"
+  },
+  {
+    "route": "/dashboard/finance/planning",
+    "source": "app/(admin)/dashboard/finance/planning/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
   },
   {
     "route": "/dashboard/finance/publishing",
@@ -2697,14 +2733,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/vereinsleitung/finanzen/rechnungen",
     "source": "app/(admin)/vereinsleitung/finanzen/rechnungen/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "legacy",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
+    "typographyConsistent": false,
+    "colorsContrastRisk": true,
     "interactionsLegacy": false,
     "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "action": "redirect alias → /dashboard/finance/invoices (not a visual surface)"
   },
   {
     "route": "/vereinsleitung/initiativen/[slug]/edit",

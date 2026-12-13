@@ -1,5 +1,6 @@
 "use client";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
+import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import {useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
@@ -128,7 +129,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const canIssue=current&&!party?.archived&&(party?.source||!party?!!current.contact:party.customer);
  return <section className={s.root}>
   {(current||mode)&&<button className={s.back} type="button" disabled={busy} onClick={()=>navigate(mode?selected:"")}><ArrowLeft size={16}/>Zurück</button>}
-  <header><div><small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small><h1>{heading}</h1>
+  <header><div><small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small><h2 className="sce-type-section-title">{heading}</h2>
     {current&&!mode&&<p>{current.email} {party?.archived?" · Archiv":""}</p>}</div>
     {!mode&&!current&&<button className={s.primary} onClick={()=>navigate("","save")}><Plus size={17}/>Kontakt hinzufügen</button>}
     {current&&!mode&&<div className={s.tools}>
@@ -205,8 +206,8 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
        return <label key={k}>{label}<input name={k} required={k==="name"||k==="countryCode"} type={k==="email"?"email":"text"} readOnly={k==="name"&&!!profile} defaultValue={k==="name"&&profile?profile.name:party?.[k]??profile?.[k]??(k==="countryCode"?"CH":"")}/></label>
      })}
      <div className={s.tools}>
-      <label><input type="checkbox" name="customer" disabled={!!profile} defaultChecked={!!profile||(party?.customer??!supplier)}/> Debitor</label>
-      <label><input type="checkbox" name="supplier" defaultChecked={party?.supplier??supplier}/> Kreditor</label>
+      <label><SceCheckbox name="customer" disabled={!!profile} defaultChecked={!!profile||(party?.customer??!supplier)}/> Debitor</label>
+      <label><SceCheckbox name="supplier" defaultChecked={party?.supplier??supplier}/> Kreditor</label>
      </div>
     </div>
    </>}

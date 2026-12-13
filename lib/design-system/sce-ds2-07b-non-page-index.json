@@ -60,6 +60,24 @@
     "audience": "FRAMEWORK"
   },
   {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/(admin)/dashboard/finance/invoices/[id]/route.ts",
+    "urlPattern": "/dashboard/finance/invoices/[id]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/(admin)/dashboard/finance/invoices/reconcile/route.ts",
+    "urlPattern": "/dashboard/finance/invoices/reconcile",
+    "audience": "API"
+  },
+  {
+    "kind": "FRAMEWORK_FILE",
+    "sourceFile": "app/(admin)/dashboard/finance/layout.tsx",
+    "urlPattern": "/dashboard/finance",
+    "audience": "FRAMEWORK"
+  },
+  {
     "kind": "FRAMEWORK_FILE",
     "sourceFile": "app/(admin)/dashboard/layout.tsx",
     "urlPattern": "/dashboard",
@@ -1215,6 +1233,18 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/cron/billing-inbound-sync/route.ts",
     "urlPattern": "/api/cron/billing-inbound-sync",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/cron/club-bank-sync/route.ts",
+    "urlPattern": "/api/cron/club-bank-sync",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/cron/club-invoice-runs/route.ts",
+    "urlPattern": "/api/cron/club-invoice-runs",
     "audience": "API"
   },
   {
@@ -3295,6 +3325,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/staff/route.ts",
+    "urlPattern": "/api/teams/[teamId]/team-seasons/[teamSeasonId]/staff",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/trainer-members/[trainerMemberId]/route.ts",
     "urlPattern": "/api/teams/[teamId]/team-seasons/[teamSeasonId]/trainer-members/[trainerMemberId]",
     "audience": "API"
@@ -4011,6 +4047,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/training-sessions/[sessionId]/route.ts",
     "urlPattern": "/api/training-sessions/[sessionId]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/training-sessions/move-requests/route.ts",
+    "urlPattern": "/api/training-sessions/move-requests",
     "audience": "API"
   },
   {

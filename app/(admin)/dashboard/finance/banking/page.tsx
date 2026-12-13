@@ -1,3 +1,4 @@
+import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { BankPilot } from "../invoices/BankPilot";
 import { PageShell } from "@/components/ui/page";
 import { FinanceSectionNav } from "@/components/admin/finance/FinanceSectionNav";
@@ -13,11 +14,12 @@ export default async function BankingPage() {
   const { ctx } = await invoiceContext();
   const t = await getTranslations("Finance.financeHub");
   return <PageShell>
-    <FinanceSectionNav />
+    <SceWorkspaceChrome contextTabs={<FinanceSectionNav />}>
     <section className={styles.root}>
-      <h1>{t("banking")}</h1>
+      <h1 className="sce-type-page-title">{t("banking")}</h1>
       <BankPilot key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
       <Receivables key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
     </section>
-  </PageShell>;
+  </SceWorkspaceChrome>
+    </PageShell>;
 }

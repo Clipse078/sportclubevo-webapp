@@ -2713,6 +2713,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/actuals",
     "sourceFile": "app/(admin)/dashboard/finance/actuals/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2741,10 +2742,44 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/finance/banking",
+    "routeKey": "/dashboard/finance/banking",
+    "sourceFile": "app/(admin)/dashboard/finance/banking/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "finance",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "PENDING",
+    "accessibilityVerificationStatus": "PENDING",
+    "functionalVerificationStatus": "PENDING",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/dashboard/finance/budget",
     "routeKey": "/dashboard/finance/budget",
     "sourceFile": "app/(admin)/dashboard/finance/budget/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2777,6 +2812,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/commitments/approvals",
     "sourceFile": "app/(admin)/dashboard/finance/commitments/approvals/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2809,6 +2845,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/commitments",
     "sourceFile": "app/(admin)/dashboard/finance/commitments/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2841,6 +2878,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/forecast",
     "sourceFile": "app/(admin)/dashboard/finance/forecast/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2873,6 +2911,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/forecast/scenarios/[scenarioId]",
     "sourceFile": "app/(admin)/dashboard/finance/forecast/scenarios/[scenarioId]/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2905,6 +2944,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/forecast/scenarios",
     "sourceFile": "app/(admin)/dashboard/finance/forecast/scenarios/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2937,6 +2977,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/forecast/timing",
     "sourceFile": "app/(admin)/dashboard/finance/forecast/timing/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2969,6 +3010,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/income_statement",
     "sourceFile": "app/(admin)/dashboard/finance/income_statement/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -2997,10 +3039,44 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/finance/invoices",
+    "routeKey": "/dashboard/finance/invoices",
+    "sourceFile": "app/(admin)/dashboard/finance/invoices/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "finance",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "PENDING",
+    "accessibilityVerificationStatus": "PENDING",
+    "functionalVerificationStatus": "PENDING",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/dashboard/finance",
     "routeKey": "/dashboard/finance",
     "sourceFile": "app/(admin)/dashboard/finance/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -3029,10 +3105,44 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/finance/planning",
+    "routeKey": "/dashboard/finance/planning",
+    "sourceFile": "app/(admin)/dashboard/finance/planning/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "finance",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "PENDING",
+    "accessibilityVerificationStatus": "PENDING",
+    "functionalVerificationStatus": "PENDING",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/dashboard/finance/publishing",
     "routeKey": "/dashboard/finance/publishing",
     "sourceFile": "app/(admin)/dashboard/finance/publishing/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -3065,6 +3175,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/reports",
     "sourceFile": "app/(admin)/dashboard/finance/reports/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -3097,6 +3208,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/settings",
     "sourceFile": "app/(admin)/dashboard/finance/settings/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -3129,6 +3241,7 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "routeKey": "/dashboard/finance/structure",
     "sourceFile": "app/(admin)/dashboard/finance/structure/page.tsx",
     "inheritedLayouts": [
+      "app/(admin)/dashboard/finance/layout.tsx",
       "app/(admin)/dashboard/layout.tsx",
       "app/(admin)/layout.tsx",
       "app/layout.tsx"
@@ -7273,19 +7386,19 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     ],
     "module": "vereinsleitung",
     "authenticationScope": "AUTHENTICATED",
-    "routeKind": "RENDERABLE_PAGE",
+    "routeKind": "REDIRECT_ALIAS",
     "intercept": false,
     "parallelSlot": null,
-    "architecture": "CANONICAL",
-    "migrationStatus": "IMPLEMENTED",
-    "migrationPackage": "DS2-07G",
+    "architecture": "NOT_APPLICABLE",
+    "migrationStatus": "EXCEPTION",
+    "migrationPackage": null,
     "priority": "Low",
-    "visualVerificationStatus": "PENDING",
-    "accessibilityVerificationStatus": "PENDING",
-    "functionalVerificationStatus": "PENDING",
-    "exceptionId": null,
-    "exceptionRationale": null,
-    "redirectDestination": null,
+    "visualVerificationStatus": "NOT_APPLICABLE",
+    "accessibilityVerificationStatus": "NOT_APPLICABLE",
+    "functionalVerificationStatus": "NOT_APPLICABLE",
+    "exceptionId": "SCE-DS2-07B-EX-REDIRECT",
+    "exceptionRationale": "Redirect alias to /dashboard/finance/invoices. Not a visual surface and excluded from verified-page completion.",
+    "redirectDestination": "/dashboard/finance/invoices",
     "introducedAfterBaseline": false,
     "verificationEvidence": {
       "visual": null,
@@ -9767,16 +9880,16 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 302,
-  "authenticatedRenderableCount": 237,
-  "authenticatedVisualCount": 230,
-  "authenticatedRedirectCount": 24,
+  "pageCount": 305,
+  "authenticatedRenderableCount": 239,
+  "authenticatedVisualCount": 232,
+  "authenticatedRedirectCount": 25,
   "publicRenderableCount": 40,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 719,
-  "frameworkFileCount": 41,
+  "routeHandlerCount": 725,
+  "frameworkFileCount": 42,
   "architecture": {
-    "CANONICAL": 230,
+    "CANONICAL": 232,
     "PARTIAL": 0,
     "LEGACY": 0,
     "NOT_APPLICABLE": 0
@@ -9784,17 +9897,17 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "migrationStatus": {
     "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
-    "IMPLEMENTED": 227,
+    "IMPLEMENTED": 229,
     "VERIFIED": 3,
-    "EXCEPTION": 72
+    "EXCEPTION": 73
   },
   "verifiedAuthenticatedVisualCount": 3,
   "verifiedAuthenticatedVisualPercent": 1.3,
-  "architecturalCanonicalCount": 230,
+  "architecturalCanonicalCount": 232,
   "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
   "exceptionsById": {
-    "SCE-DS2-07B-EX-REDIRECT": 26,
+    "SCE-DS2-07B-EX-REDIRECT": 27,
     "SCE-DS2-07B-EX-PUBLIC": 25,
     "SCE-DS2-07B-EX-PREVIEW": 18,
     "SCE-DS2-07B-EX-PRINT": 3
@@ -9804,9 +9917,9 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07D": 0,
     "DS2-07E": 0,
     "DS2-07F": 0,
-    "DS2-07G": 227
+    "DS2-07G": 229
   },
-  "introducedAfterBaselineCount": 0,
-  "blockingCount": 0,
+  "introducedAfterBaselineCount": 3,
+  "blockingCount": 3,
   "trackedDebtCount": 0
 };
