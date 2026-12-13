@@ -196,3 +196,7 @@ Include all changes since d4eae0cfc. Preview 752b76f3f on dpl_HzgNF6e1A6tv57RheW
 5. Finance. Exercise populated planning, two-user approvals and 800-member fee batches. Complete Swiss QR validation and the Raiffeisen pilot before live automatic matching or reminders. Tulip Digital remains deferred.
 6. Communication. Check calendar add, replies, proposed times, sender identity and club branding across Outlook, Gmail and Apple Mail.
 7. Documents, sponsoring, governance, website, InfoBoard and administration. Review accessibility, visual states and performance page by page on mobile, desktop and ultrawide. Track 9.5 as a target until measured.
+
+### Release confirmed · 14 December 2026
+
+STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/9m7D4QXw7WQTZG3gcV5S7fECojq4) Ready and verified on fcallschwil.sportclubevo.com. Read-only Finance redirect reached branded login with HTTP 200 and no overflow at 390, 1440 and 3440 px. No signed-in production UAT. All 12 migrations applied with zero unfinished and unchanged user and tenant totals. Older unmatched migration history remains. Individual permission reconciliation timed out twice. Two aggregate checks confirmed 3,080/3,080 required assignments. Optimise reconciliation before next migration. Dashboard changes d47af7912 remain local.
