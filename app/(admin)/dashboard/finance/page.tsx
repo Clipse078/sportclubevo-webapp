@@ -1,3 +1,4 @@
+import {currentFinanceSeason} from "@/lib/finance/server/current-finance-season";
 import { ReceiptText, ArrowUpRight } from "lucide-react";
 import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
@@ -24,6 +25,7 @@ export default async function FinanceOverviewPage() {
     {
       financeYearId: null,
       includeTrends:true,
+      trendDay:(await currentFinanceSeason()).day,
       forecastingCapabilityEnabled: workspace.enabledCapabilities.has("FORECASTING"),
       reportingCapabilityEnabled: workspace.enabledCapabilities.has("REPORTING"),
       canBudgetManage: workspace.canBudgetManage,

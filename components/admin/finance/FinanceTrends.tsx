@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChartColumnIncreasing, ChartPie, ChevronDown } from "lucide-react";
 import { trendWindow, type Trends } from "@/lib/finance/reporting/overview-trends";
-import type { FinanceForecastTimingVisualModel } from "@/lib/finance/forecast/finance-forecast-timing-visual-types";
+
 import { formatFinanceManagementMoneyMinor } from "@/lib/finance/presentation/finance-money-presentation";
 import s from "./trends.module.css";
 
@@ -42,7 +42,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const season=seasonSlice(keys,useSeason());
   const start = range ? (keys.includes(range[0]) ? range[0] : first) : season?.start??first;
   const end = range ? (keys.includes(range[1]) && range[1]>=start ? range[1] : last) : season?.end??last;
-  const update = (a:string,b:string) => { setRange([a,b]); pick(""); };
+  const update = (a:string,b:string) => { setRange(a===season?.start && b===season?.end ? null : [a,b]); pick(""); };
   const { series, rows } = trendWindow(data,start,end);
   const values = series.flatMap(x=>x.current ?? []);
   const result = values.reduce((sum,x)=>sum+x.resultMinor,0);
@@ -94,7 +94,7 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
       {keys.length>1 && <div className={s.period} role="group" aria-label={words[3]}>
         <FinancePeriod {...{keys,start,end,locale,cutoff,update}}/>
         <div className={s.net} aria-live="polite"><small>{t("net")} · {words[3]}</small>
-          <strong data-loss={result<0} key={start+end}>{values.length?money(result):"—"}</strong>
+          <strong data-change={changeTone(result,false)} key={start+end}>{values.length?money(result):"—"}</strong>
         </div>
       </div>}
       {selected && (
@@ -190,13 +190,13 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
               (key, i) => (
                 <div key={key}>
                   <small>{[t("income"), t("expenses"), t("net")][i]}</small>
-                  <b data-change={selected.current && selected.current[key]<0 ? "loss" : undefined}>{selected.current ? money(selected.current[key]) : "–"}</b>
+                  <b data-change={changeTone(selected.current?.[key] ?? 0,false)}>{selected.current ? money(selected.current[key]) : "–"}</b>
                   {selected.current && selected.previous && (
-                    <small data-change={changeTone(selected.current[key]-selected.previous[key],key==="expenseMinor")}>Δ {selected.current[key] > selected.previous[key] ? "+" : ""}
+                    <small data-change={changeTone(selected.current[key]-selected.previous[key],false)}>Δ {selected.current[key] > selected.previous[key] ? "+" : ""}
                       {money(selected.current[key]-selected.previous[key])}</small>
                   )}
                   {selected.previous && (
-                    <small data-change={selected.previous[key]<0 ? "loss" : undefined}>
+                    <small data-change={changeTone(selected.previous[key],false)}>
                       {t("prior")} {money(selected.previous[key])}
                     </small>
                   )}
@@ -287,56 +287,5 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
         </section>
       )}
     </div>
-  );
-}
-
-export function ScheduledBars({
-  visual,
-  currency,
-  locale,
-}: {
-  visual: FinanceForecastTimingVisualModel;
-  currency: string;
-  locale: string;
-}) {
-  const t = useTranslations("Finance.overview.charts");
-  const monthly = new Map<string, [number, number]>();
-  if (visual.isOverallocated) return null;
-  for (const marker of visual.markers) {
-    const key = marker.interval.startDateIso.slice(0, 7);
-    if (
-      marker.temporalPositionAtCutoff !== "FUTURE_TIMED" ||
-      marker.interval.endDateIso.slice(0, 7) !== key
-    )
-      continue;
-    const pair = monthly.get(key) ?? [0, 0];
-    pair[marker.accountType === "INCOME" ? 0 : 1] += marker.expectedAmountMinor;
-    monthly.set(key, pair);
-  }
-  const lines = [...monthly].sort(([a], [b]) => a.localeCompare(b));
-  if (!lines.length) return null;
-  const peak = Math.max(1, ...lines.flatMap(([, pair]) => pair));
-  return (
-    <details className={s.scheduled}>
-      <summary>
-        {t("planned")}
-        <ChevronDown size={16} aria-hidden />
-      </summary>
-      <small>{t("limited")}</small>
-      {lines.map(([key, pair]) => (
-        <div key={key}>
-          <strong>{months(locale, key)}</strong>
-          {pair.map((n, i) => (
-            <div key={i}>
-              {i ? t("expenses") : t("income")} ·{" "}
-              {formatFinanceManagementMoneyMinor(n, currency, locale)}
-              <i
-                style={{ width: (n * 100) / peak + "%", background: dot(i) }}
-              />
-            </div>
-          ))}
-        </div>
-      ))}
-    </details>
   );
 }

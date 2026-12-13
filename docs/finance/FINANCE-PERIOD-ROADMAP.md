@@ -38,3 +38,11 @@ The selector works at month precision. If a season starts mid-month, the month c
 340 tests across 40 files passed. TypeScript diagnostics covered 25 edited source files before the last test additions. Local Chrome component checks used 320, 390 and 1180 px. The season fixture verified 30 June and 1 July 2031 plus an August override. Local fixtures do not establish authenticated Preview results or live tenant settings.
 
 13 December 2026 · The register server action passed a disposable Postgres test with simulated session and permission providers. It rejected self-approval, changed tenant context, revoked access and repeat approvals or payment records. The reviewer could reload a paid bill with the correct audit identities. The test file passed targeted TypeScript diagnostics. Two authenticated Preview sessions remain pending.
+
+### 13 December 2026 · Preview follow-up
+
+Preview b0bc67fce on codex/sce-dashboard-live-data served the seven-tab Finance overview in one authenticated FC Allschwil session. A hard reload reproduced a white dashboard. Shared STAGE lacks invoice and supplier tables. Both nominated accounts have Finance and approval roles. Second session and independent approval remain unverified. Keep shared data read-only.
+
+Use the warm gallery canvas on login and signed-in routes. Check the deployed pages separately from isolated samples. Overview uses the current tenant day bounded by the fiscal year, independently of the forecast snapshot. Blank months remain missing. Signed amounts and differences use green for positive, red for negative and neutral for zero.
+
+Liquidity planning shows cumulative scheduled movement after the stated cutoff. A temporary opening input enables a simulation only. No bank sync implied. Exclude undated and multi-month ranges, carry gaps forward and suppress overallocated projections. Reference guidance: [Xero](https://central.xero.com/0/article/Short-term-cash-flow), [cash calculations](https://business.gov.au/finance/cash-flow/set-up-a-cash-flow-statement), [line charts](https://www.datawrapper.de/blog/line-charts), [accessible tables](https://www.w3.org/WAI/tutorials/images/complex/).

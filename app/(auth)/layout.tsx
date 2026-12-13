@@ -12,7 +12,7 @@ type Props = {
 export default function AuthLayout({ children }: Props) {
   return (
     <div
-      className="sce-theme-white min-h-screen w-full sce-auth-canvas text-[var(--foreground)]"
+      className="sce-theme-white min-h-screen w-full sce-auth-canvas sce-warm-layout text-[var(--foreground)]"
       data-sce-theme={SCE_DS2_WHITE_EDITION.themeValue}
     >
       {children}

@@ -137,7 +137,7 @@ export function buildTrends(input: {
       actual: totals.get(a.id) ?? 0,
       budget: budget ? (budget.get(a.id) ?? 0) : null,
     }));
-  return { series, rows };
+  return { series, rows } as {series:typeof series; rows:typeof rows; throughDay?:string};
 }
 export type Trends = ReturnType<typeof buildTrends>;
 

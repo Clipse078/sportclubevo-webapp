@@ -333,7 +333,8 @@
 .net{text-align:right;align-self:flex-start;min-width:135px}
 .net small{font-size:12px;color:var(--text-2)}
 .net strong{display:block;color:#126c58;font-size:20px;letter-spacing:-.025em}
-.net strong[data-loss=true]{color:#ac382d}
+.net strong[data-change=gain]{color:#106953}
+.net strong[data-change=loss]{color:#ac382d}
 @container(max-width:900px){
 .controls{flex:1 1 100%}
 .net{width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}

@@ -1,0 +1,50 @@
+/* The same warm canvas for the real route layouts and the component gallery. */
+@media screen and (forced-colors: none) {
+  [data-sce-theme="white"].sce-warm-layout {
+    --sce-warm-canvas: radial-gradient(ellipse at 0 0, rgb(172 104 52 / 16%), transparent 49%),
+      linear-gradient(118deg,#e8dac7 0%,#f4ede3 46%,#fcf9f4 82%,#f1e6d7 100%);
+    color:#18304a;
+    --sce-app-background:#f7f3ed;
+    --sce-color-app-background:#f7f3ed;
+    --sce-app-chrome:#fffcf7;
+    --surface-2:#fbf8f4;
+    --surface-3:#f3eee7;
+    --border:#e4ddd3;
+    --sce-color-border-standard:#e4ddd3;
+    --sce-color-border-subtle:#eee8df;
+    --sce-surface-subtle:#fbf8f4;
+    --sce-surface-dense:#f3eee7;
+    --sce-primary:#a3501a;
+    --sce-color-nav-active:#924616;
+    background:var(--sce-warm-canvas);
+    font-family:var(--font-inter),Inter,system-ui,sans-serif;
+  }
+  .sce-warm-layout[data-sce-theme="white"]:is(.sce-authenticated-app-shell,.sce-auth-canvas) :is(.sce-app-main-with-mobile-nav,.sce-login) {
+    background:var(--sce-warm-canvas);
+  }
+  .sce-warm-layout[data-sce-theme="white"] .sce-topnav {
+    background:linear-gradient(105deg,#f5ebdd,#fffdf9 68%);
+  }
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-header-nav-label,.sce-global-primary-nav-item,.sce-global-primary-nav-domain-label) {
+    font-family:inherit;
+    font-size:.875rem;
+    font-weight:600;
+    letter-spacing:normal;
+    text-transform:none;
+  }
+  .sce-warm-layout[data-sce-theme="white"] [role="tablist"] [role="tab"][aria-selected="true"] {
+    color:#944413;
+    background:white;
+    border-radius:12px;
+    border-color:transparent;
+    box-shadow:none;
+  }
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-auth-paper,[data-testid="personal-dashboard-workspace"] section) {
+    background:linear-gradient(123deg,#fbf7f1,#fff 57%);
+    border:1px solid var(--border);
+    border-radius:20px;
+  }
+  .sce-warm-layout[data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] section > div:first-child:has(> h2) {
+    background:linear-gradient(105deg,#eee1d0,#fbf7f1 76%);
+  }
+}

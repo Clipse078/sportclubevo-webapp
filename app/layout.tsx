@@ -3,6 +3,7 @@ import { Inter, Barlow_Semi_Condensed } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { IconPaint } from "@/components/design-system/icons/IconPaint";
 import "./globals.css";
+import "./warm-layout.css";
 
 const inter = Inter({
   subsets: ["latin"],

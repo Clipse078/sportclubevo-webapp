@@ -82,3 +82,9 @@ it("filters account balances with the chart, preserves credits and omits unalloc
   expect(sept.series[0].current?.resultMinor).toBe(-275);
   expect(trendWindow(data,"2025-07","2025-09")).toBe(data);
 });
+
+it("keeps unbooked months empty through the rolling club day and omits tomorrow",()=>{
+ const data=buildTrends({...input,cutoff:date("2025-12-13"),entries:[entry("2025-10-24",500),entry("2025-12-14",200)]});
+ expect(data.series.at(-1)).toMatchObject({key:"2025-12",current:null});
+ expect(data.rows[0].actual).toBe(500);
+});

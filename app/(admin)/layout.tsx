@@ -118,7 +118,7 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <div
-      className={`flex min-h-screen flex-col ${SCE_AUTHENTICATED_APP_SHELL_CLASS} ${SCE_APP_SHELL_GLOBAL_NAV_CLASS}`}
+      className={`sce-warm-layout flex min-h-screen flex-col ${SCE_AUTHENTICATED_APP_SHELL_CLASS} ${SCE_APP_SHELL_GLOBAL_NAV_CLASS}`}
       style={tenantCssVars as React.CSSProperties}
       data-sce-modal-background
       {...whiteEditionTheme}

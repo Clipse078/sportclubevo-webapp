@@ -1,0 +1,24 @@
+.wrap{font-size:.8125rem;font-variant-numeric:tabular-nums;min-width:0;color:#18304a;container-type:inline-size}
+.head,.info{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:space-between}
+.head>div,.head label,.info div{display:grid;gap:4px}
+.head b{font-size:clamp(1rem,2.5cqw,1.45rem);letter-spacing:-.025em}
+.wrap [data-sign="1"]{color:#106953}.wrap [data-sign="-1"],.wrap [role=alert]{color:#ac382d}
+.wrap input{max-width:100%;width:12rem;border:1px solid #d7cbbc;background:white;padding:6px 12px;border-radius:10px;font-size:1rem}
+.wrap p{color:#52647a;margin:.6rem 0;font-size:.75rem}
+.plot{display:flex;gap:6px;margin:12px 0}
+.axis{display:flex;flex-direction:column;justify-content:space-between;height:216px;font-size:11px;color:#52647a}
+.viewport,.wrap details{overflow:auto}
+.viewport{flex:1;min-width:0;padding-inline:28px}
+.canvas{height:200px;margin:8px 0 38px;position:relative}
+.canvas svg{width:100%;height:100%;overflow:visible}
+.canvas button{position:absolute;transform:translateX(-50%);top:0;height:100%;min-width:26px;max-width:54px;font-size:11px;cursor:pointer}
+.canvas button i,.canvas button span{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.canvas button span{top:110%}
+.canvas button i{background:white;border:2px solid #087562;border-radius:100%;width:11px;height:11px}
+.canvas button[aria-pressed=true] i{background:#087562;box-shadow:0 0 0 5px #08756221}
+.canvas button[aria-pressed=true]{font-weight:700;color:#075c50;background:linear-gradient(90deg,transparent 49%,#08756230 49% 51%,transparent 51%)}
+.info{background:linear-gradient(112deg,#f6eee3,#fcf9f6);border-radius:14px;padding:14px 18px}
+.wrap summary{cursor:pointer;padding:12px 0;font-weight:600}
+.wrap table{width:100%;text-align:right;white-space:nowrap}.wrap :is(td,th){padding:6px;border-bottom:1px solid #e6dfd6}.wrap th:first-child{text-align:left}
+@container(max-width:540px){.info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:12px;overflow-wrap:anywhere}.head{gap:10px}.head label,.head input{width:100%}}
+@container(max-width:480px){.canvas button:nth-child(odd):not(:last-child) span{display:none}.canvas button:first-of-type span{display:block}.canvas button span{font-size:10px}.viewport{padding-inline:23px}.axis{font-size:10px}}

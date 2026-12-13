@@ -13,7 +13,7 @@ export default function ScePreviewLayout({ children }: ScePreviewLayoutProps) {
 
   return (
     <div
-      className="sce-light-page min-h-screen bg-[var(--background)] text-[var(--foreground)]"
+      className="sce-light-page sce-warm-layout min-h-screen bg-[var(--background)] text-[var(--foreground)]"
       {...whiteEditionTheme}
     >
       {children}

@@ -44,6 +44,7 @@ type Db = Pick<
 export type LoadFinanceManagementReportingInput = {
   financeYearId: string | null;
   includeTrends?: boolean;
+  trendDay?: string;
   actualGrain?: "ANNUAL_FULL_YEAR" | "YTD";
   actualYtdCutoffDate?: Date | null;
 };
@@ -314,11 +315,17 @@ export async function loadFinanceManagementOverviewReadModel(
     sourceVisibility: measures.sourceVisibility,
   });
   if(input.includeTrends && measures.sourceVisibility.actual && overview.actual.availability==="AVAILABLE"){
+    // Forecast snapshots stay frozen. The independent actuals series follows the tenant's calendar.
+    const today=input.trendDay ? new Date(input.trendDay+"T00:00:00Z") : null;
+    const through=today && today>=context.year.startDate
+      ? (today<context.year.endDate ? today : context.year.endDate)
+      : overview.actualCutoffDate;
     const previous=context.previousId ? await db.financeActualEntry.findMany({
-      where:{tenantId:ctx.tenantId,financeYearId:context.previousId,effectiveDate:{lte:priorDate(overview.actualCutoffDate??context.year.endDate)}},
+      where:{tenantId:ctx.tenantId,financeYearId:context.previousId,effectiveDate:{lte:priorDate(through??context.year.endDate)}},
       select:{financialAccountId:true,amountMinor:true,effectiveDate:true}
     }):[]
-    overview.trends=buildTrends({year:context.year,cutoff:overview.actualCutoffDate,accounts:context.accounts,groups:context.groups,entries:measures.actualEntries,previous,budget:overview.approvedBudget.availability==="AVAILABLE"?measures.approvedMeasure?.valuesByAccountId??null:null})
+    overview.trends=buildTrends({year:context.year,cutoff:through,accounts:context.accounts,groups:context.groups,entries:measures.actualEntries,previous,budget:overview.approvedBudget.availability==="AVAILABLE"?measures.approvedMeasure?.valuesByAccountId??null:null})
+    overview.trends.throughDay=through?.toISOString().slice(0,10);
   }
   return overview;
 }
