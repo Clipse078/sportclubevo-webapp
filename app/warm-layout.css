@@ -51,12 +51,12 @@
 /* One centred play per workspace. Inline artwork takes precedence. */
 @media screen and (forced-colors: none) {
   .sce-warm-layout .sce-chalk-play,
-  .sce-warm-layout .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
+  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
   .sce-warm-layout.sce-auth-canvas::before,
   .sce-warm-layout.sce-light-page:not(:has(.sce-chalk-play))::before {
     background: url("/images/branding/sce-chalk-play.svg") center / contain no-repeat;
     pointer-events: none;
-    opacity: .38;
+    opacity: .21;
   }
 
   /* A full, standalone play between sections or after a short workflow. */
@@ -67,13 +67,13 @@
     flex: none;
   }
 
-  .sce-warm-layout .sce-app-main-with-mobile-nav,
+  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav,
   .sce-warm-layout.sce-light-page,
   .sce-warm-layout.sce-auth-canvas {
     isolation: isolate;
   }
 
-  .sce-warm-layout .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
+  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
   .sce-warm-layout.sce-light-page:not(:has(.sce-chalk-play))::before,
   .sce-warm-layout.sce-auth-canvas::before {
     content: "";
@@ -85,14 +85,19 @@
     height: auto;
     max-height: 76svh;
     z-index: -1;
-    opacity: .32;
+    opacity: .18;
   }
 
   .sce-warm-layout[data-sce-theme="white"].sce-auth-canvas .sce-login {
-    background: transparent;
+    background: radial-gradient(ellipse 30rem 26rem at var(--sce-glow-x, 50%) 47%, rgb(255 255 255 / 64%), transparent);
+  }
+  @media (min-width: 64rem) {
+    .sce-warm-layout.sce-auth-canvas {
+      --sce-glow-x: min(75%, calc(50% + 20rem));
+    }
   }
   .sce-warm-layout[data-sce-theme="white"].sce-auth-canvas .sce-login .sce-auth-paper {
-    background: linear-gradient(123deg, rgb(255 251 246 / 76%), rgb(255 255 255 / 84%));
+    background: linear-gradient(123deg, rgb(255 251 246 / 94%), rgb(255 255 255 / 98%));
   }
   /* Let a trace of the canvas through large lists, never paint over text. */
   .sce-warm-layout[data-sce-theme="white"] .sce-app-main-with-mobile-nav
@@ -100,6 +105,19 @@
     background-color: rgb(255 255 255 / 83%);
   }
   .sce-warm-layout.sce-auth-canvas::before {
-    opacity: .17;
+    opacity: .10;
+  }
+
+  /* On a single column the card hides the entire play. Use the space above it. */
+  @media (width < 64rem) and (min-height: 42rem) {
+    .sce-warm-layout.sce-auth-canvas {
+      position: relative;
+    }
+    .sce-warm-layout.sce-auth-canvas::before {
+      position: absolute;
+      inset: 1rem 0 auto;
+      width: min(86%, calc((50svh - 16.5rem) * 2.42));
+      opacity: .16;
+    }
   }
 }

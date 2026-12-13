@@ -53,3 +53,9 @@ The development Teams overview combines search, season, category, team status an
 Isolated local PostgreSQL with Prisma returned 1,000 unique memberships over 34 pages of 30 (10 on the last), all 12 status/type totals, number and mixed-case searches, page bounds and a separate tenant control. Forty teams returned 30 eligible places each including 200 additional assignments. Two inactive/archived controls were excluded. Chrome sample checks covered 320, 390, 768, 1024, 1180, 1440, 1600, 2560, 3440, 4096 and 5120 px. Combined filters reduced 40 to 1 and reset restored 40. Shared tactics stay centred on scroll, omit print and defer to the inline importer drawing.
 
 59 focused tests, lint and changed application file TypeScript diagnostics passed. Full type check exhausted the default 4 GB heap. Next verify a new Preview with signed-in season switching, role-specific controls and mobile navigation. No shared-data creation or production release.
+
+### 2026-12-13 · Login and shared tactics refinement
+
+Reduced chalk contrast across the shared layouts. Clarified labels, headline, card separation and Tulip branding. Single-column sign-in uses available headroom for the play on taller screens.
+
+Local Chrome component checks covered sign-in and Teams from 320 to 5120 px, password visibility, filtering and reset with 40 sample teams. 36 focused tests and AuthShell lint passed. Preview, live sign-in and owner review remain pending. No production change.

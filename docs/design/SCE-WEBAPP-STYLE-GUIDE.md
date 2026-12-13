@@ -28,7 +28,7 @@ Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app
 | Element | Standard |
 |---|---|
 | Canvas | Warm beige, lightest on the right. A 16% copper radial glow at top left over a 118° gradient from #E8DAC7 through #F4EDE3 at 46%, #FCF9F4 at 82%, to #F1E6D7. Keep navigation light. |
-| Tactics | Keep the [full drawing](../../public/images/branding/sce-chalk-play.svg) intact with its 728 × 300 frame and transparent margins. Centre one fixed drawing in the viewport on short and scrolling pages. Use the smaller of 94% width, 164svh and 120rem. Use 32% opacity for workspaces and 17% on the authentication canvas. For deliberate placement between sections or after a form, use the inline example below. |
+| Tactics | Keep the [full drawing](../../public/images/branding/sce-chalk-play.svg) intact with its 728 × 300 frame and transparent margins. Centre one fixed drawing in the viewport on short and scrolling pages. Use the smaller of 94% width, 164svh and 120rem. Use 18% opacity for workspaces and 10% on the authentication canvas. For deliberate placement between sections or after a form, use the inline example below. |
 | Paper | White panels, fine #E4DDD3 borders, 20px outer corners. Use an ivory-to-white wash for the leading summary, #FBF8F4 for segmented tracks and #F3EEE7 for secondary surfaces. Reserve shadows for elevation or the selected segment. |
 | Type | Inter for controls, body and numbers. Barlow Semi Condensed bold italic uppercase for the page title only. Use navy #18304A and muted slate #52647A. Aim for 32–36px desktop page titles, 16–18px section labels, 14px body, 12–13px metadata and 36–42px leading figures. Use tabular digits. |
 | Primary action | One clearly labelled copper button with white type, 12px radius, 16px side padding and 10px icon gap. Reference tone #A3501A. Secondary actions have a white fill and fine border. Allow 42px height on desktop and at least 44px touch targets on phones. |
@@ -38,7 +38,7 @@ Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app
 
 ## Chalk placement
 
-Place the illustration as a sibling between panels, outside any card with overflow clipping. Centre it horizontally and size it to the available width, with a height-responsive cap of 512–736 CSS pixels. Allow at least 12px between the panel and the padded SVG frame. Its own space moves with the page. A single inline instance suppresses the shared background on that page, including the member importer. The 38% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
+Place the illustration as a sibling between panels, outside any card with overflow clipping. Centre it horizontally and size it to the available width, with a height-responsive cap of 512–736 CSS pixels. Allow at least 12px between the panel and the padded SVG frame. Its own space moves with the page. A single inline instance suppresses the shared background on that page, including the member importer. The 21% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
 
 ```tsx
 <div className="sce-chalk-play" aria-hidden="true" />
@@ -62,6 +62,6 @@ Review one route at a time. Capture the build revision, environment, role, ultra
 
 ## Sign-in and dashboard details
 
-Use the shared centred chalk background for sign-in and recovery. Keep input backgrounds opaque. Centre “Powered by” and the [copper and black Tulip Digital wordmark](../../public/images/branding/tulip-digital-logo-copper-black-tulip.png) beneath the authentication card, including recovery. Reserve the [white-lettered version](../../public/images/branding/tulip-digital-logo-copper-filled.png) for dark backgrounds.
+Use the shared centred chalk background for sign-in and recovery. Keep the desktop headline on two lines. Below 64rem wide and from 42rem high, centre the play above the card at 16% opacity so the single-column form leaves the illustration visible. Keep input backgrounds opaque. Centre “Powered by” and the [copper and black Tulip Digital wordmark](../../public/images/branding/tulip-digital-logo-copper-black-tulip.png) at 148px wide beneath the authentication card, including recovery. Reserve the [white-lettered version](../../public/images/branding/tulip-digital-logo-copper-filled.png) for dark backgrounds.
 
 Use one surface per dashboard feed. Compact news pairs 80 × 64 px thumbnails with a headline and date. Keep the excerpt on the full news view. Let activity titles use the available width, with wrapping metadata below. Inset footer links share the row padding.

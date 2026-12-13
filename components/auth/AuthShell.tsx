@@ -40,12 +40,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
           <div className="flex flex-1 flex-col justify-center py-8">
             <div className="max-w-[35rem]">
-              <p className="sce-login-headline text-[2.125rem] font-bold tracking-[-0.03em] text-[var(--foreground)] xl:text-[2.375rem]">
+              <p className="sce-login-headline text-[var(--foreground)]">
                 Dein Verein.
                 <br />
                 Gemeinsam organisiert.
               </p>
-              <p className="mt-6 max-w-[22rem] text-[0.9375rem] leading-[1.65] text-[var(--text-2)]">
+              <p className="mt-5 max-w-[25rem] text-balance text-base leading-[1.6] text-[var(--text-2)]">
                 Plane den Vereinsalltag, koordiniere Aufgaben und behalte die Finanzen im Blick.
               </p>
             </div>
@@ -57,16 +57,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col items-center justify-center px-4 py-8 sm:px-10 lg:py-16">
-          <div className="sce-auth-paper w-full max-w-[460px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-10 [overflow-wrap:anywhere]">
+          <div className="sce-auth-paper w-full max-w-[460px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 min-[375px]:p-6 sm:p-10 [overflow-wrap:anywhere]">
             <div className="mb-7 lg:hidden">
               <ScePlatformWordmark height={40} className="max-w-[190px]" />
             </div>
             {children}
           </div>
-          <div className="mt-6 flex items-center justify-center gap-2.5 text-xs font-medium text-[var(--text-2)]">
+          <div className="mt-6 flex items-center justify-center gap-2.5 text-[0.8125rem] font-medium text-[var(--text-2)]">
             Powered by
             <Image src="/images/branding/tulip-digital-logo-copper-black-tulip.png" alt="Tulip Digital"
-              width={128} height={33} className="h-auto w-32" />
+              width={148} height={38} className="h-auto w-[9.25rem]" />
           </div>
         </div>
       </div>
