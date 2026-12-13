@@ -42,14 +42,6 @@ export function resolveMatchScoreSideEmphasis(
   return homeWins ? "loser" : "winner";
 }
 
-const SCE_MATCH_SCORE_EMPHASIS_MODIFIER: Record<MatchScoreSideEmphasis, string> = {
-  winner:
-    "text-[var(--sce-match-result-foreground-winner)] border-[var(--sce-success-border)] bg-[var(--sce-success-light)] font-extrabold",
-  loser:
-    "text-[var(--sce-match-result-foreground-loser)] border-[var(--sce-danger-border)] bg-[color-mix(in_srgb,var(--sce-danger)_5%,var(--sce-color-surface-standard))]",
-  neutral: "text-[var(--sce-match-result-foreground)]",
-};
-
 const SCE_MATCH_SCORE_INLINE_EMPHASIS_CLASS: Record<MatchScoreSideEmphasis, string> = {
   winner: "text-[var(--sce-match-result-foreground-winner)]",
   loser: "text-[var(--sce-match-result-foreground-loser)]",
@@ -57,7 +49,12 @@ const SCE_MATCH_SCORE_INLINE_EMPHASIS_CLASS: Record<MatchScoreSideEmphasis, stri
 };
 
 export function sceMatchScoreBoxClassName(emphasis: MatchScoreSideEmphasis): string {
-  return cn(SCE_ACTIVITY_REFERENCE_LAYOUT.scoreBoxClass, SCE_MATCH_SCORE_EMPHASIS_MODIFIER[emphasis]);
+  return cn(
+    SCE_ACTIVITY_REFERENCE_LAYOUT.scoreBoxClass,
+    SCE_MATCH_SCORE_INLINE_EMPHASIS_CLASS[emphasis],
+    "border-[var(--sce-score-border)]",
+    emphasis === "winner" ? "bg-[var(--sce-score-fill-winner)]" : "bg-[var(--sce-score-fill)]",
+  );
 }
 
 export function sceMatchScoreInlineEmphasisClass(emphasis: MatchScoreSideEmphasis): string {

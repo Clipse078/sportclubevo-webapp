@@ -38,9 +38,10 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const refreshPreview = useCallback(async () => {
+  const refreshPreview = useCallback(async (signal: AbortSignal) => {
     if (!selectedEvent || !canSend) return;
     const response = await fetch(`/api/teams/${teamId}/events/communication/preview`, {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -49,13 +50,19 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
         ...eventPayload(selectedEvent),
       }),
     });
-    if (!response.ok) return;
+    if (!response.ok) throw new Error("Preview unavailable");
     const data = (await response.json()) as { previewLabel?: string };
-    setPreviewLabel(data.previewLabel ?? null);
+    return data.previewLabel ?? null;
   }, [canSend, preset, selectedEvent, teamId, teamSeasonId]);
 
   useEffect(() => {
-    void refreshPreview();
+    const controller = new AbortController();
+    void refreshPreview(controller.signal).then(label => {
+      if (!controller.signal.aborted) setPreviewLabel(label ?? null);
+    }).catch(() => {
+      if (!controller.signal.aborted) setPreviewLabel("Empfängerzahl nicht verfügbar");
+    });
+    return () => controller.abort();
   }, [refreshPreview]);
 
   if (!canSend || !selectedEvent) return null;
@@ -70,7 +77,7 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
           teamSeasonId,
           kind,
           audiencePreset: preset,
-          bodyText: bodyText.trim() || "—",
+          bodyText: bodyText.trim(),
           subject: kind === "MESSAGE" ? null : selectedEvent.title,
           ...eventPayload(selectedEvent),
         }),
@@ -115,23 +122,30 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
       data-testid="event-communication-panel"
     >
       <h4 className="text-sm font-semibold text-[var(--foreground)]">Event-Kommunikation</h4>
-      <p className="mt-1 text-xs text-[var(--muted)]">
-        Empfänger-Preset für {selectedEvent.title}
+      <p aria-live="polite" className="mt-1 text-xs text-[var(--muted)]">
+        Empfänger für {selectedEvent.title}
         {previewLabel ? ` · ${previewLabel}` : null}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div role="group" aria-label="Empfänger" className="mt-3 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap">
         {PRESETS.map((item) => (
           <button
             key={item.id}
+            aria-pressed={preset === item.id}
+            disabled={pending}
             type="button"
             data-testid={`event-comm-preset-${item.id}`}
-            className={`rounded-md border px-2 py-1 text-xs ${
+            className={`min-h-11 rounded-xl border px-2 py-1 text-xs font-medium ${
               preset === item.id
-                ? "border-[var(--accent)] bg-[var(--accent)]/10"
+                ? "border-[var(--sce-primary)] bg-[var(--sce-primary)] text-white"
                 : "border-[var(--border)]"
             }`}
-            onClick={() => setPreset(item.id)}
+            onClick={() => {
+              if (preset !== item.id) {
+                setPreviewLabel(null);
+                setPreset(item.id);
+              }
+            }}
           >
             {item.label}
           </button>
@@ -139,9 +153,10 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
       </div>
 
       <textarea
-        className="mt-3 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+        aria-label="Nachricht"
+        className="mt-3 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base sm:text-sm"
         rows={3}
-        placeholder="Nachricht (optional — Standardtext bei Erinnerung)"
+        placeholder="Nachricht schreiben …"
         value={bodyText}
         onChange={(e) => setBodyText(e.target.value)}
         data-testid="event-comm-body"
@@ -151,7 +166,8 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
         <Button
           type="button"
           size="sm"
-          disabled={pending}
+          className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
+          disabled={pending || !bodyText.trim()}
           data-testid="event-comm-send-message"
           onClick={() => sendCommunication("MESSAGE")}
         >
@@ -160,8 +176,9 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
         <Button
           type="button"
           size="sm"
+          className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
           variant="secondary"
-          disabled={pending}
+          disabled={pending || !bodyText.trim()}
           data-testid="event-comm-send-announcement"
           onClick={() => sendCommunication("ANNOUNCEMENT")}
         >
@@ -170,8 +187,9 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
         <Button
           type="button"
           size="sm"
+          className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
           variant="secondary"
-          disabled={pending}
+          disabled={pending || !bodyText.trim()}
           data-testid="event-comm-send-alert"
           onClick={() => sendCommunication("ALERT")}
         >
@@ -180,6 +198,7 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
         <Button
           type="button"
           size="sm"
+          className="h-auto min-h-11 max-w-full whitespace-normal rounded-xl py-2 max-sm:w-full"
           variant="secondary"
           disabled={pending}
           data-testid="event-comm-remind-no-response"
@@ -188,6 +207,8 @@ export function EventCommunicationPanel({ teamId, teamSeasonId, selectedEvent, c
           Ausstehende Antworten erinnern
         </Button>
       </div>
+
+      <p className="mt-2 text-xs text-[var(--muted)]">Erinnerungen gehen nur an Personen ohne Rückmeldung. Ohne Text wird die Standardnachricht verwendet.</p>
 
       {message ? (
         <p className="mt-2 text-xs text-[var(--text-2)]" data-testid="event-comm-feedback">

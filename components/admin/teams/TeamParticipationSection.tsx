@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, ChevronDown } from "lucide-react";
 import { SectionCard } from "@/components/ui/page";
 import { formatParticipationSummaryLine } from "@/lib/participation/labels";
 import type {
@@ -112,19 +112,25 @@ export default function TeamParticipationSection({
         ) : (
           <div className="space-y-4">
             {upcoming.events.length > 3 ? (
-              <label className="block px-4 pt-4 text-xs font-medium text-[var(--muted)]">
+              <label className="block max-w-xl px-4 pt-4 text-xs font-medium text-[var(--muted)]">
                 Termin auswählen
-                <select
-                  className="mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-base text-[var(--foreground)]"
-                  value={selectedEventKey ?? ""}
-                  onChange={e => setSelectedEventKey(e.target.value)}
-                >
-                  {upcoming.events.map(event => (
-                    <option key={eventKey(event)} value={eventKey(event)}>
-                      {eventDate(event.date)} · {event.title || event.eventKindLabel}
-                    </option>
-                  ))}
-                </select>
+                <span className="relative mt-1 flex min-h-12 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[var(--foreground)] focus-within:ring-2 focus-within:ring-[var(--sce-primary)]">
+                  <CalendarClock aria-hidden className="size-4 shrink-0 text-[var(--sce-primary)]" />
+                  <span aria-hidden className="flex-1 text-sm [overflow-wrap:anywhere]">
+                    {selectedEvent && <><span className="block text-xs text-[var(--muted)] sm:inline">{eventDate(selectedEvent.date)} </span>{selectedEvent.title || selectedEvent.eventKindLabel}</>}
+                  </span>
+                  <ChevronDown aria-hidden className="size-4 shrink-0" />
+                  <select aria-label="Termin auswählen" className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0 forced-colors:opacity-100"
+                    value={selectedEventKey ?? ""}
+                    onChange={e => setSelectedEventKey(e.target.value)}
+                  >
+                    {upcoming.events.map(event => (
+                      <option key={eventKey(event)} value={eventKey(event)}>
+                        {eventDate(event.date)} · {event.title || event.eventKindLabel}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               </label>
             ) : (
               <div className="flex flex-wrap gap-2 border-b border-[var(--border)] px-4 py-3">
@@ -205,11 +211,11 @@ export default function TeamParticipationSection({
                               {player.shirtNumber != null ? `#${player.shirtNumber} ` : ""}
                               {player.displayName}
                             </td>
-                            <td className="px-3 py-2.5">{player.statusLabel}</td>
-                            <td className="px-3 py-2.5 text-[var(--muted)]">
+                            <td className="px-3 py-2.5"><span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold">{player.statusLabel}</span></td>
+                            <td className={player.responseSourceLabel ? "px-3 py-2.5 text-[var(--muted)]" : "hidden px-3 py-2.5 text-[var(--muted)] lg:table-cell"}>
                               <span aria-hidden className="lg:hidden">Rückmeldung · </span>{player.responseSourceLabel ?? "—"}
                             </td>
-                            <td className="px-3 py-2.5 text-[var(--muted)]">
+                            <td className={player.note ? "px-3 py-2.5 text-[var(--muted)]" : "hidden px-3 py-2.5 text-[var(--muted)] lg:table-cell"}>
                               <span aria-hidden className="lg:hidden">Hinweis · </span>{player.note ?? "—"}
                             </td>
                             {canManagePlayerRelease && selectedEvent ? (

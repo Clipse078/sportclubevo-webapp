@@ -30,9 +30,11 @@ describe("SCE-MATCH-UX-01 — match score outcome styling", () => {
   });
 
   it("ships outcome tokens on score box classes", () => {
-    expect(sceMatchScoreBoxClassName("winner")).toContain("--sce-success-light");
-    expect(sceMatchScoreBoxClassName("loser")).toContain("--sce-danger-border");
-    expect(sceMatchScoreBoxClassName("neutral")).not.toMatch(/--sce-(success|danger)/);
+    expect(sceMatchScoreBoxClassName("winner")).toContain("--sce-score-fill-winner");
+    expect(sceMatchScoreBoxClassName("loser")).toContain("--sce-score-fill)");
+    for (const side of ["winner", "loser", "neutral"] as const) {
+      expect(sceMatchScoreBoxClassName(side)).not.toMatch(/--sce-(success|danger)/);
+    }
     expect(sceMatchScoreBoxClassName("winner")).toContain(
       "--sce-match-result-foreground-winner",
     );
