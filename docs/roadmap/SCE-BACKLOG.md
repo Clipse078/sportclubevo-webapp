@@ -186,3 +186,13 @@ For comparable SCE verification runs, publish one protected Frankfurt Vercel Pre
 ## 14 December 2026 · Full release candidate
 
 Include all changes since d4eae0cfc. Preview 752b76f3f on dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd verified Finance bank settings, Raiffeisen instructions and planning-to-reports navigation at 390, 1440 and 3440 px. No live transactions. Temporary QA grants and capabilities removed. Populated planning verified locally only. Final theme indicator scope and route contracts checked locally, 486 passed and 2 skipped. STAGE publishes to FC Allschwil. Never promote the isolated QA deployment. Confirm migrations and live alias before claiming release. Next priority is first-visit latency on dashboard and training, keeping permission and tenant boundaries intact.
+
+## 14 December 2026 · Delivery order after STAGE d3f334363
+
+1. Confirm live domain and build identity. Smoke-test logged-out entry and protected redirects. Keep authenticated UAT separate.
+2. Performance. Measure first and repeat login, dashboard and training loads on the same Frankfurt Preview setup. Dashboard translations, shortcuts and secondary reads now start together locally. 227 dashboard tests passed. Measure latency and database load before further promotion.
+3. Spielbetrieb. Extend the training request workflow to matches, tournaments and club events. Prioritise nearby dates within two hours of the original time. Check people and places, recheck conflicts on coordinator approval and leave the original reservation intact on rejection. Keep 24-hour time.
+4. Members and teams. Verify 1,000-person imports, duplicate handling, guardians, multiple team assignments, directory filters, staff permissions, squad transfers and availability notes.
+5. Finance. Exercise populated planning, two-user approvals and 800-member fee batches. Complete Swiss QR validation and the Raiffeisen pilot before live automatic matching or reminders. Tulip Digital remains deferred.
+6. Communication. Check calendar add, replies, proposed times, sender identity and club branding across Outlook, Gmail and Apple Mail.
+7. Documents, sponsoring, governance, website, InfoBoard and administration. Review accessibility, visual states and performance page by page on mobile, desktop and ultrawide. Track 9.5 as a target until measured.

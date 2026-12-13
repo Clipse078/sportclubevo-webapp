@@ -29,20 +29,18 @@ import {
 export default async function ClubDashboardQuickAccessSectionAsync(
   props: ClubDashboardSectionsBaseProps,
 ) {
-  const tSecondary = await getTranslations("PersonalDashboard.secondary");
-  const tSection = await getTranslations("PersonalDashboard.sectionStatus");
   const locale = props.fmtCfg.locale ?? "de-CH";
-
-  const quickAccessBundle = await resolvePersonalQuickAccess({
-    tenantId: props.tenantId,
-    userId: props.userId,
-    permissionKeys: props.permissionKeys,
-    locale,
-  });
-
-  const secondaryOutcome = await loadPersonalDashboardSecondarySectionOutcome(
-    toPersonalDashboardSectionContext(props),
-  );
+  const [tSecondary, tSection, quickAccessBundle, secondaryOutcome] = await Promise.all([
+    getTranslations("PersonalDashboard.secondary"),
+    getTranslations("PersonalDashboard.sectionStatus"),
+    resolvePersonalQuickAccess({
+      tenantId: props.tenantId,
+      userId: props.userId,
+      permissionKeys: props.permissionKeys,
+      locale,
+    }),
+    loadPersonalDashboardSecondarySectionOutcome(toPersonalDashboardSectionContext(props)),
+  ]);
 
   const activityTagMap: Record<
     PersonalDashboardSecondaryActivity["kind"],
