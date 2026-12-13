@@ -311,3 +311,5 @@ Clock entry · 3d711389c · 9.5/10 visual estimate for the tested training clock
 Pitch and venue selector · 9.5/10 local visual estimate for the light component fixture only. See [results](SCE-BACKLOG.md#pitch-and-venue-selection--13-december-2026).
 
 Pitch controls · c6934aef8 · signed-in training Preview reviewed. Visual estimate 9.5/10 for icons, 9/10 for the narrowest layout. See [evidence](SCE-BACKLOG.md#pitch-preview-verification--13-december-2026).
+
+Pitch and venue controls · 7a3208a42 · 9.5/10 visual review for the tested training controls including 320 px. See [Preview results and first-load issue](SCE-BACKLOG.md#narrow-training-layout--13-december-2026).
