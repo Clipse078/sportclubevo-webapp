@@ -3,7 +3,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import VereinsleitungMeetingsList from "@/components/admin/vereinsleitung/VereinsleitungMeetingsList";
-import type { MeetingListItem } from "@/lib/meetings/queries";
+import type { MeetingRow } from "../VereinsleitungMeetingsList";
 
 vi.mock("next/link", () => ({
   useLinkStatus: () => ({ pending: false }),
@@ -23,27 +23,17 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-function baseMeeting(overrides: Partial<MeetingListItem> = {}): MeetingListItem {
+function baseMeeting(overrides: Partial<MeetingRow> = {}): MeetingRow {
   return {
-    id: "m1",
     slug: "vorstand-juni",
     title: "Vorstandssitzung Juni",
-    description: null,
     meetingDate: new Date("2026-06-20T18:00:00.000Z"),
     location: "Clubhaus",
     attendeeCount: 8,
     plannedDurationMin: 90,
     status: "PLANNED",
     reviewStage: "DRAFT",
-    requiresFourEyeReview: false,
     visibilityScope: "ORGANISATION",
-    createdByUserId: "u1",
-    visibleRoleRefs: [],
-    visibleUserRefs: [],
-    visibleTeamRefs: [],
-    visibleOrgUnitRefs: [],
-    visiblePersonRefs: [],
-    visibleTargetGroupRefs: [],
     ...overrides,
   };
 }
@@ -81,4 +71,14 @@ describe("VereinsleitungMeetingsList", () => {
     const card = screen.getByTestId("vereinsleitung-meeting-card-vorstand-juni");
     expect(within(card).queryByTestId("vereinsleitung-meeting-card-edit")).toBeNull();
   });
+});
+
+it("renders every meeting in order across hydration boundaries, including the final partial batch", () => {
+  const meetings = Array.from({ length: 49 }, (_, i) => baseMeeting({ slug: "meeting-" + i }));
+  render(<VereinsleitungMeetingsList meetings={meetings} canManage />);
+  const links = screen.getAllByTestId("vereinsleitung-meeting-card-link");
+  expect(links.map(link => link.getAttribute("href"))).toEqual(
+    meetings.map(m => "/vereinsleitung/meetings/" + m.slug),
+  );
+  expect(screen.getAllByTestId("vereinsleitung-meeting-card-edit")).toHaveLength(49);
 });

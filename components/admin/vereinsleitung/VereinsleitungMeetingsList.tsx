@@ -7,13 +7,15 @@
  * The empty state MUST NOT reveal whether hidden meetings exist.
  */
 
+import { Suspense } from "react";
+import styles from "./VereinsleitungMeetingsList.module.css";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "@/components/sce/navigation/IntentLink";
 import { useLinkStatus } from "next/link";
 import { ChevronRight, Clock3, Edit, MapPin } from "lucide-react";
 import ReviewStageBadge from "@/components/admin/shared/ReviewStageBadge";
 import VisibilityScopeBadge from "@/components/admin/shared/VisibilityScopeBadge";
-import { Badge } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { SCE_CD_RECORD_ROW_CLASS } from "@/components/admin/club-development/sce-club-development-surface-styles";
 import type { MeetingListItem } from "@/lib/meetings/queries";
 import { formatMeetingLocationDisplay } from "@/lib/meetings/meeting-presence-location";
@@ -70,40 +72,72 @@ export default function VereinsleitungMeetingsList({
   timezone = "Europe/Zurich",
 }: VereinsleitungMeetingsListProps) {
   const fmtCfg: TenantFormatConfig = { locale, timezone };
+  // Keep every link in the server HTML. Browser hydration can prioritize a
+  // clicked section without waiting for every offscreen row to become active.
+  const batchSize = 8;
   return (
     <ul className="list-none space-y-2">
-      {meetings.map((meeting) => {
+      {meetings.length <= 20 ? (
+        <MeetingRows rows={meetings} fmtCfg={fmtCfg} canManage={canManage} />
+      ) : (
+        Array.from({ length: Math.ceil(meetings.length / batchSize) }, (_, index) => {
+          const start = index * batchSize;
+          return (
+            <Suspense key={meetings[start].slug} fallback={null}>
+              <MeetingRows
+                rows={meetings.slice(start, start + batchSize)}
+                fmtCfg={fmtCfg}
+                canManage={canManage}
+                longList
+              />
+            </Suspense>
+          );
+        })
+      )}
+    </ul>
+  );
+}
+
+function MeetingRows({ rows, fmtCfg, canManage, longList }: {
+  rows: MeetingRow[];
+  fmtCfg: TenantFormatConfig;
+  canManage: boolean;
+  longList?: boolean;
+}) {
+  return (
+    <>
+      {rows.map((meeting) => {
         const detailHref = `/vereinsleitung/meetings/${meeting.slug}`;
         const editHref = `/vereinsleitung/meetings/${meeting.slug}/edit`;
         const durationLabel = formatPlannedDuration(meeting.plannedDurationMin);
 
         return (
-          <li key={meeting.slug} className={meetings.length > 20 ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
+          <li key={meeting.slug} className={longList ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
             <article
               className={`group relative ${SCE_CD_RECORD_ROW_CLASS}`}
               data-testid={`vereinsleitung-meeting-card-${meeting.slug}`}
             >
               <Link
                 href={detailHref}
-                className="absolute inset-0 z-0 rounded-lg active:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
+                className={styles.link}
                 aria-label={`${meeting.title} — Sitzung öffnen`}
                 data-testid="vereinsleitung-meeting-card-link"
               >
                 <MeetingLinkFeedback />
               </Link>
 
-              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className={styles.body}>
                 <div className="min-w-0 flex-1 pr-2">
                   <h3
-                    className="break-words text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
+                    className={styles.title}
                     data-testid="vereinsleitung-meeting-card-title"
                   >
                     {meeting.title}
                   </h3>
 
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-2)]">
+                  <div className={styles.metadata}>
                     <span
-                      className="inline-flex items-center gap-1.5 tabular-nums font-medium text-[var(--foreground)]"
+                      className={styles.date}
                       data-testid={`vereinsleitung-meeting-date-${meeting.slug}`}
                     >
                       {formatDateShort(meeting.meetingDate, fmtCfg)}
@@ -125,7 +159,7 @@ export default function VereinsleitungMeetingsList({
                     ) : null}
 
                     {meeting.location ? (
-                      <span className="inline-flex max-w-full items-center gap-1 text-[var(--muted)]">
+                      <span className={styles.location}>
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         <span className="truncate">{formatMeetingLocationDisplay(meeting.location)}</span>
                       </span>
@@ -133,8 +167,8 @@ export default function VereinsleitungMeetingsList({
                   </div>
                 </div>
 
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:max-w-[50%] sm:flex-col sm:items-end">
-                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                <div className={styles.state}>
+                  <div className={styles.badges}>
                     <Badge variant={STATUS_VARIANTS[meeting.status]} size="sm">
                       {STATUS_LABELS[meeting.status]}
                     </Badge>
@@ -154,7 +188,7 @@ export default function VereinsleitungMeetingsList({
                       </Link>
                     ) : null}
                     <span
-                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--sce-primary)]"
+                      className={styles.open}
                       data-testid="vereinsleitung-meeting-card-open-label"
                       aria-hidden
                     >
@@ -168,7 +202,7 @@ export default function VereinsleitungMeetingsList({
           </li>
         );
       })}
-    </ul>
+    </>
   );
 }
 
