@@ -255,3 +255,11 @@ Contact versions, profile fills and import summary counts are written in the sam
 72 native checks pass locally. Added private-read permissions/state tests, contact-fill preservation/rollback and composite-tenant FK database cases, plus a disposable transaction that verifies the exact additive migration DDL. CI/build and deployed review are pending. The migration is prepared only; no shared database was changed.
 
 Acceptance setup: Neon acceptance project is visible; no dedicated Clubcorner target is configured. Vercel team grant remains unresolved (team authorization endpoint returned not found). User said they will enable team access; this is not yet verified. Continue independent code/CI work meanwhile. Next: CI fixes if needed, isolated acceptance binding/migrations and synthetic UAT, guardian source-contact reconciliation where explicit choices are still needed, failure-attempt history and consent/email workflow. Do not infer consent from contact values.
+
+
+### Member import — verification closure fixes
+Baseline 247c7ac: 72 native and all 53 Vitest cases passed. Exact additive migration, contact/profile fill preservation, tenant-FK, replay and late rollback checks passed against disposable PostgreSQL. Scoped lint passed. Remaining failures: two nullable timezone assignments in the source/history components; design governance rejected the raw confirmation checkbox.
+
+Corrected both timezone boundaries with UTC fallback when tenant timezone is unset. Replaced raw approval input with the canonical SwitchToggle; retained the shared switch thumb size inside import cards and updated approval/nullable-timezone tests. Local complete governance execution is blocked by absent clsx/dependencies; full verification runs in CI. No acceptance/release scores are inferred from code.
+
+Vercel connection was rechecked: no teams are visible and MD project access remains forbidden. The team ID was verified against the deployment bot comment, so it is not a guessed identifier. User has said they will enable access; completion is not yet confirmed. Do not repeatedly request the same permission or modify another project's configuration.

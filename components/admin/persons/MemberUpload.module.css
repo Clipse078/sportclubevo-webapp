@@ -39,3 +39,6 @@
 .box>details{border-top:1px solid #eee8df}
 .box summary::marker{color:#a3501a}
 @media(max-width:480px){.hints{grid-template-columns:1fr}.totals{font-size:11px;padding:10px;gap:6px}.totals b{font-size:1.15rem}.box .drop{padding:12px}}
+
+/* The shared switch thumb keeps its DS size inside the import card. */
+.box [role="switch"]{min-height:20px}

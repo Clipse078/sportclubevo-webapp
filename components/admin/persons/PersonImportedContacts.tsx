@@ -13,7 +13,7 @@ export function PersonImportedContacts({personId,canViewContact}:{personId:strin
   try{
    const response=await readPersonImportedContacts(target);if(request.current!==token)return;
    if(!response.ok){setResult({personId:target,status:"error",records:[],timezone:"UTC"});return;}
-   setResult({personId:target,status:response.available?"ready":"unavailable",records:response.records,timezone:response.timezone});
+   setResult({personId:target,status:response.available?"ready":"unavailable",records:response.records,timezone:response.timezone??"UTC"});
   }catch{if(request.current===token)setResult({personId:target,status:"error",records:[],timezone:"UTC"});}
  }
  if(!canViewContact)return null;

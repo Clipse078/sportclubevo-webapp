@@ -101,7 +101,7 @@ it("requires explicit final approval and replaces the form with committed succes
  render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await screen.findByText("Synthetic Example");
  fireEvent.click(screen.getByRole("button",{name:"Zur Bestätigung"}));await screen.findByText("Übernahme bestätigen");
  expect((screen.getByRole("button",{name:"Geprüfte Daten übernehmen"}) as HTMLButtonElement).disabled).toBe(true);
- fireEvent.click(screen.getByRole("checkbox",{name:"Ich habe Personen, Mitgliedschaften und Zuordnungen geprüft."}));
+ fireEvent.click(screen.getByRole("switch",{name:"Ich habe Personen, Mitgliedschaften und Zuordnungen geprüft."}));
  fireEvent.click(screen.getByRole("button",{name:"Geprüfte Daten übernehmen"}));await screen.findByText("Import abgeschlossen");
  expect(confirmAction).toHaveBeenLastCalledWith("tenant-a",expect.any(FormData),"a".repeat(64));
  expect(screen.queryByLabelText("Spielerexport")).toBeNull();expect(screen.getByRole("link",{name:"Zur Mitgliederliste"})).toBeTruthy();

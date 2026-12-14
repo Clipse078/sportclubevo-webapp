@@ -8,7 +8,7 @@ export function ClubcornerImportHistory({tenantId}:{tenantId:string}){
  const [entries,setEntries]=useState<ClubcornerHistoryEntry[]>([]),[cursor,setCursor]=useState<string|null>(null),[status,setStatus]=useState("idle"),[timezone,setTimezone]=useState("UTC");
  async function load(more=false){
   setStatus("loading");
-  try{const result=await readClubcornerHistory(tenantId,more&&cursor?cursor:undefined);if(!result.ok){setEntries([]);setCursor(null);setStatus("error");return;}if(!result.available){setEntries([]);setCursor(null);setStatus("unavailable");return;}setEntries(old=>more?[...old,...result.entries]:result.entries);setCursor(result.nextBefore);setTimezone(result.timezone);setStatus("ready");}
+  try{const result=await readClubcornerHistory(tenantId,more&&cursor?cursor:undefined);if(!result.ok){setEntries([]);setCursor(null);setStatus("error");return;}if(!result.available){setEntries([]);setCursor(null);setStatus("unavailable");return;}setEntries(old=>more?[...old,...result.entries]:result.entries);setCursor(result.nextBefore);setTimezone(result.timezone??"UTC");setStatus("ready");}
   catch{setEntries([]);setCursor(null);setStatus("error");}
  }
  return <section className={s.box}><header><div><h2>Abgeschlossene Importe</h2><p>Personen- und Zuordnungszahlen ohne private Kontaktwerte.</p></div><button style={{minHeight:44}} type="button" disabled={status==="loading"} onClick={()=>void load()}>Importverlauf laden</button></header>
