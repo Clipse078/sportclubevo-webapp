@@ -53,3 +53,8 @@ Focused GitHub Actions workflow uses a disposable PostgreSQL 17 service on its o
 Current blockers: local GitHub/npm DNS still fails; workstation subsequently became unavailable, leaving no selected execution environment. Vercel's connector rejected the known team scope (403); both team-ID and canonical-slug authorization requests returned team-not-found. GitHub's bot reports the *previous* e3de8ae Preview Ready, not a verification of this new checkpoint. Attachment bytes and original CSV counts remain unverified. Continue on the same feature branch/PR when execution returns; first reconcile local snapshot files with the new remote head, then inspect CI.
 
 Quality gates remain Unverified. PKG-01 and PKG-02 remain In progress. No production operations, shared migrations, real consent campaigns or completed-UAT claims.
+
+
+## CI setup correction — 14 December 2026
+
+Run 49311180521 failed during service initialization before checkout or application tests. Docker received the single-quoted health command as split arguments (`unknown shorthand flag: U`). Changed the Actions service option to a double-quoted command. All test steps in that first run were skipped; none constitute verification evidence. Replacement run pending. Local workstation returned, but direct GitHub DNS and missing dependencies still block full local checks. Existing local snapshot must be reconciled with remote 67ad7d4 before reuse.
