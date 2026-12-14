@@ -46,3 +46,9 @@ No actual invitation, reminder, confirmation email or campaign is sent by this p
 Twelve native cases cover initial pending state, purpose separation, authority scope, wording/version binding, withdrawals, missing evidence, malformed/foreign events, idempotent replay and minimal media projection.
 
 Next: persist immutable template/evidence/decision history with appropriate tenant constraints; build verified public-link/guardian workflows; integrate dedicated consent permissions and media-only projections; then Resend previews/test delivery and approved campaigns.
+
+## Exact wording version payload
+
+The template version core validates all nine independently labelled purposes and retains the exact text, including whitespace and line endings. Canonical field/purpose ordering provides a stable SHA-256 hash; every displayed text field, locale and sponsor purpose contributes to the hash. Unknown fields, preselected purposes, duplicates, missing purposes and control characters are rejected. Loaded version payloads must match the requested tenant/version and their recomputed hash. This detects inconsistent stored content; it is not a digital signature or a substitute for database immutability and authorisation.
+
+Seven additional native cases cover exact copies, deterministic ordering, every wording field, stored-record tampering, tenant/version isolation, malformed payloads and changed-wording invalidation of an earlier grant. These are synthetic test strings, not approved legal wording. No approval can be supplied through this payload. Database persistence and audited template approval remain the next implementation step.

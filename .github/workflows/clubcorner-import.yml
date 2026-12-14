@@ -61,7 +61,7 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Native import and planning checks
-        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs lib/clubcorner/detail-choices.node-check.mjs lib/clubcorner/new-guardians.node-check.mjs lib/clubcorner/role-choices.node-check.mjs lib/clubcorner/execution.node-check.mjs lib/clubcorner/contacts.node-check.mjs lib/consent/consent-core.node-check.mjs
+        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs lib/clubcorner/detail-choices.node-check.mjs lib/clubcorner/new-guardians.node-check.mjs lib/clubcorner/role-choices.node-check.mjs lib/clubcorner/execution.node-check.mjs lib/clubcorner/contacts.node-check.mjs lib/consent/consent-core.node-check.mjs lib/consent/template-version.node-check.mjs
       - run: npm ci --ignore-scripts
         id: install
       - run: npx prisma validate
