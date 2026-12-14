@@ -42,6 +42,12 @@ function getPrismaClient(): PrismaClient {
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
   const pool = new Pool({ connectionString });
+  if (process.env.VERCEL_ENV === "preview" && process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT) {
+    const started = performance.now();
+    pool.once("connect", () => {
+      console.info("[sce-startup] firstConnectionSincePool=%d", Math.round(performance.now() - started));
+    });
+  }
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
       recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);

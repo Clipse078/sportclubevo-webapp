@@ -14,9 +14,14 @@ describe("SCE-PERF-02R1 request-scoped auth session", () => {
   });
 
   it("permission gates use getRequestAuthSession instead of direct auth()", () => {
-    for (const file of ["require-any-permission.ts", "require-permission.ts"]) {
+    for (const file of ["require-any-permission.ts", "resolve-request-any-permission.ts", "require-permission.ts"]) {
       const source = readFileSync(join(process.cwd(), "lib/permissions", file), "utf8");
-      expect(source).toContain("getRequestAuthSession");
+      if (file === "require-any-permission.ts") {
+        expect(source).toContain("await resolveRequestAnyPermission(permissionKeys, tenantId)");
+      } else {
+        expect(source).toContain("await getRequestAuthSession()");
+        expect(source).toContain("await getRequestEffectivePermissions(");
+      }
       expect(source).not.toMatch(/from "@\/auth"/);
     }
   });
