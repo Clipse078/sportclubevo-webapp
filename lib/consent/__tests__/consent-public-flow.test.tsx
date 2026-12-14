@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import {afterEach,it,expect,vi} from "vitest";
+import {render,screen,within,fireEvent,cleanup} from "@testing-library/react";
+import {generateKeyPairSync} from "node:crypto";
+import {ConsentPublicFlow} from "@/components/consent/ConsentPublicFlow";
+import {ConsentDeclaration} from "@/components/consent/ConsentDeclaration";
+import {CONSENT_CATEGORIES} from "@/lib/consent/categories";
+import {createConsentTemplateVersion} from "@/lib/consent/template-version";
+import {authorityPolicyHash,type ConsentAuthorityAnswer} from "@/lib/consent/authority-policy";
+import {sealConsentReceipt,verifyConsentReceipt} from "@/lib/consent/receipt-core";
+import type {ConsentPublicFlowTransport,PublicConsentState} from "@/lib/consent/public-flow-types";
+afterEach(cleanup);
+const policy={locale:"de",title:"Synthetic authority",emailNotice:"Synthetic email notice",selfDeclaration:"Synthetic self declaration",guardianDeclaration:"Synthetic guardian declaration",intentDeclaration:"Synthetic intent declaration",reviewNotice:"Synthetic review notice",allowSelfDeclarations:true,allowGuardianDeclarations:true};
+const template=createConsentTemplateVersion({tenantId:"tenant",versionId:"v1"},{locale:"de",title:"Synthetic media",introduction:"Synthetic",controller:"Synthetic",privacyNotice:"Synthetic",withdrawalInstructions:"Synthetic",purposes:CONSENT_CATEGORIES.map(category=>({category,label:category,description:"Synthetic exact wording"}))});
+const declarationView={sessionKey:"session",expiresAt:new Date(Date.now()+600000).toISOString(),subjectName:"Sam Example",responderName:"Alex Example",policyVersionId:"p1",policyWordingHash:authorityPolicyHash(policy),wording:policy};
+function fillDeclaration(){
+ fireEvent.click(screen.getByRole("radio",{name:"Als gesetzliche Vertretung"}));
+ fireEvent.click(screen.getByRole("checkbox",{name:"Synthetic guardian declaration"}));
+ fireEvent.click(screen.getByRole("radio",{name:"Nein",exact:true}));
+ fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
+ fireEvent.click(screen.getByRole("checkbox",{name:"Synthetic intent declaration"}));
+ fireEvent.click(screen.getByRole("button",{name:"Angaben prüfen"}));
+ fireEvent.click(screen.getByRole("button",{name:"Erklärung verbindlich abgeben"}));
+}
+it("connects email, explicit declaration, independent denials and verifiable receipt",async()=>{
+ let state:PublicConsentState={stage:"EMAIL_REQUIRED"},answer:ConsentAuthorityAnswer|undefined;
+ const pair=generateKeyPairSync("ed25519");
+ const transport:ConsentPublicFlowTransport={
+  state:vi.fn(async()=>state),sendCode:vi.fn(async()=>true),verifyCode:vi.fn(async()=>{
+   state={stage:"DECLARATION",view:declarationView};return true;
+  }),
+  declare:vi.fn(async input=>{answer=input.answer;state={stage:"CHOICES",view:{sessionKey:"verified",expiresAt:declarationView.expiresAt,tenantName:"Synthetic Club",subject:{name:"Sam Example"},responder:{name:"Alex Example"},wordingHash:template.wordingHash,wording:template.wording,withdrawalOnly:false}};return {ok:true,outcome:"ACCEPTED"};}),
+  submit:vi.fn(async input=>{
+   const receipt=sealConsentReceipt({version:1,receiptId:"receipt",tenantId:"tenant",tenantName:"Synthetic Club",subjectPersonId:"sam",subjectName:"Sam Example",actorPersonId:"alex",actorName:"Alex Example",submittedAt:"2026-12-14T12:01:00.000Z",mailboxVerifiedAt:"2026-12-14T12:00:00.000Z",mailboxChallengeId:"challenge",verifiedEmail:"alex@example.invalid",requestKey:input.requestKey,template:{versionId:"v1",wordingHash:template.wordingHash,wording:template.wording},authority:{declarationId:"declaration",policyVersionId:"p1",wordingHash:authorityPolicyHash(policy),wording:policy,answer:answer!},choices:input.selections.map(selection=>({...selection})),audit:{metadataHash:null,retainUntil:null}},"synthetic",pair.privateKey);
+   expect(verifyConsentReceipt(receipt,{keyId:"synthetic",publicKey:pair.publicKey},"tenant")).toBe(true);
+   return {ok:true,receipt};
+  }),
+ };
+ render(<ConsentPublicFlow transport={transport}/>);
+ fireEvent.click(await screen.findByRole("button",{name:"Code anfordern"}));
+ fireEvent.change(await screen.findByLabelText("Bestätigungscode"),{target:{value:"123456"}});
+ fireEvent.click(screen.getByRole("button",{name:"Code prüfen"}));
+ await screen.findByRole("heading",{name:"Synthetic authority"});
+ expect(screen.getAllByRole("radio").every(input=>!(input as HTMLInputElement).checked)).toBe(true);
+ fillDeclaration();
+ await screen.findByRole("heading",{name:"Synthetic media"});
+ for(const group of screen.getAllByRole("group"))fireEvent.click(within(group).getByRole("radio",{name:"Nicht zustimmen",exact:true}));
+ fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen"}));
+ fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern"}));
+ await screen.findByRole("button",{name:"Prüfbare Bestätigung herunterladen"});
+ expect(transport.declare).toHaveBeenCalledTimes(1);expect(transport.submit).toHaveBeenCalledTimes(1);
+});
+it("uncertain representation completes into club review and never shows media controls",async()=>{
+ const submit=vi.fn(async(_input:{requestKey:string;answer:ConsentAuthorityAnswer})=>({ok:true as const,outcome:"REVIEW_REQUIRED" as const})),done=vi.fn();
+ render(<ConsentDeclaration view={declarationView} submit={submit} onComplete={done}/>);
+ fireEvent.click(within(screen.getAllByRole("group")[0]).getByRole("radio",{name:"Ich bin unsicher",exact:true}));
+ fireEvent.click(screen.getByRole("radio",{name:"Ja",exact:true}));
+ fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
+ fireEvent.click(screen.getByRole("checkbox",{name:"Synthetic intent declaration"}));
+ fireEvent.click(screen.getByRole("button",{name:"Angaben prüfen"}));
+ expect(submit).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Erklärung verbindlich abgeben"}));
+ await vi.waitFor(()=>expect(done).toHaveBeenCalledWith("REVIEW_REQUIRED"));
+ expect(submit.mock.calls[0][0].answer.authorityConfirmed).toBe(false);
+ expect(submit.mock.calls[0][0].answer.basis).toBe("UNSURE");
+ expect(screen.queryByText("WEBSITE_GROUP_PHOTOS")).toBeNull();
+});

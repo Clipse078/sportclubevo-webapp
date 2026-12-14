@@ -6,7 +6,7 @@ export type ConsentPublicHandlerDependencies={
  allowedOrigin:string;
  throttle:(request:Request,tokenHash:string)=>Promise<{allowed:boolean;retryAfterSeconds?:number}>;
  readView:(tenantId:string,token:string)=>Promise<VerifiedConsentFormView|null>;
- submit:(tenantId:string,token:string,answers:ConsentInvitationAnswers)=>Promise<{ok:true}|{ok:false;reason:"unavailable"|"retry"}>;
+ submit:(tenantId:string,token:string,answers:ConsentInvitationAnswers)=>Promise<{ok:true;receipt?:import("./receipt-core").SealedConsentReceipt}|{ok:false;reason:"unavailable"|"retry"}>;
 };
 const MAX_BODY_BYTES=16384;
 const headers={"Cache-Control":"private, no-store, max-age=0","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow"};
@@ -60,6 +60,6 @@ export async function handleConsentPublicRequest(request:Request,tenantId:string
   if(view){const data=await deps.readView(tenantId,payload.token);return data?response(200,{ok:true,view:data}):response(403,{ok:false,reason:"unavailable"});}
   const saved=await deps.submit(tenantId,payload.token,answers!);
   if(!saved||saved.ok!==true)return response(saved?.reason==="unavailable"?403:503,{ok:false,reason:saved?.reason==="unavailable"?"unavailable":"retry"});
-  return response(200,{ok:true});
+  return response(200,{ok:true,...(saved.receipt?{receipt:saved.receipt}:{})});
  }catch{return response(503,{ok:false,reason:"retry"});}
 }

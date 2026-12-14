@@ -1,7 +1,9 @@
 import type {PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash,resolveVerifiedConsentInvitation,type ConsentLinkAccessDependencies} from "./invitation-links";
-import {recordConsentSubmission,type ConsentSubmissionCommand} from "./write-service";
+import {recordConsentSubmission,type ConsentSubmissionCommand,type ConsentWriteDependencies} from "./write-service";
 export type ConsentInvitationSubmissionDependencies=Omit<ConsentLinkAccessDependencies,"db"> & {
+ storeReceipt?:ConsentWriteDependencies["storeReceipt"];
+ validateAuthority?:ConsentWriteDependencies["validateSubmissionAccess"];
  db:Pick<PrismaClient,"$transaction"|"personConsentInvitationLink"|"personConsentAuthorityEvidence"|"personConsentTemplateVersion">;
 };
 export type ConsentInvitationAnswers={requestKey:string;selections:ConsentSubmissionCommand["selections"]};
@@ -17,6 +19,7 @@ export async function submitVerifiedConsentInvitation(expectedTenantId:string,to
   requestKey:answers.requestKey,selections:answers.selections,
  },{
   db:deps.db,
+  storeReceipt:deps.storeReceipt,
   authorize:async operation=>operation==="RECORD_DECISION"?{tenantId:verified.tenantId,actorPersonId:verified.responderPersonId}:null,
   validateSubmissionAccess:async(tx,command,actor)=>{
    if(command.tenantId!==verified.tenantId||command.personId!==verified.subjectPersonId||command.templateVersionId!==verified.templateVersionId||command.wordingHash!==verified.wordingHash||command.authorityEvidenceId!==verified.authorityEvidenceId||actor.actorPersonId!==verified.responderPersonId)throw Error("Consent invitation binding mismatch");
@@ -34,6 +37,7 @@ export async function submitVerifiedConsentInvitation(expectedTenantId:string,to
    if(!(checkedAt instanceof Date)||!Number.isFinite(checkedAt.getTime())||verified.validUntil<=checkedAt)throw Error("Consent invitation verification expired");
    const proof=await tx.personConsentAuthorityEvidence.findFirst({where:{id:verified.authorityEvidenceId,tenantId:verified.tenantId,subjectPersonId:verified.subjectPersonId,actorPersonId:verified.responderPersonId,templateVersionId:verified.templateVersionId,wordingHash:verified.wordingHash,validUntil:{gt:checkedAt}},select:{id:true}});
    if(!proof)throw Error("Consent authority verification expired");
+   await deps.validateAuthority?.(tx,command,actor);
    if(verified.withdrawalOnly&&command.selections.some(selection=>selection.decision!=="WITHDRAWN"))throw Error("Consent invitation allows withdrawal only");
   },
  });

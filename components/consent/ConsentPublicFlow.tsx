@@ -1,0 +1,45 @@
+"use client";
+import {useEffect,useRef,useState,type FormEvent} from "react";
+import {Card} from "@/components/ui/Card";
+import {Button} from "@/components/ui/Button";
+import {ConsentDeclaration} from "./ConsentDeclaration";
+import {ConsentForm} from "./ConsentForm";
+import type {ConsentPublicFlowTransport,PublicConsentState} from "@/lib/consent/public-flow-types";
+import type {SealedConsentReceipt} from "@/lib/consent/receipt-core";
+import s from "./ConsentForm.module.css";
+/** Remount this component when the invitation changes; transport holds no browser-persisted identity. */
+export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransport}){
+ const [state,setState]=useState<PublicConsentState|null>(null),[code,setCode]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[receipt,setReceipt]=useState<SealedConsentReceipt|null>(null);
+ const alive=useRef(true),flight=useRef(false);
+ useEffect(()=>{alive.current=true;setState(null);setReceipt(null);setCode("");setSent(false);
+ void transport.state().then(value=>{if(alive.current)setState(value);}).catch(()=>{if(alive.current)setState({stage:"UNAVAILABLE"});});
+ return()=>{alive.current=false;};},[transport]);
+ async function email(event:FormEvent){
+  event.preventDefault();if(flight.current)return;flight.current=true;setBusy(true);setError("");
+  try{if(!sent){if(await transport.sendCode()){if(alive.current)setSent(true);}else if(alive.current)setError("Der Code konnte noch nicht versendet werden.");}
+   else if(await transport.verifyCode(code)){const next=await transport.state();if(alive.current){setCode("");setState(next);}}
+   else if(alive.current)setError("Code ungültig oder abgelaufen.");
+  }catch{if(alive.current)setError("Verbindung unterbrochen. Bitte erneut versuchen.");}
+  finally{flight.current=false;if(alive.current)setBusy(false);}
+ }
+ function download(){
+  if(!receipt)return;const blob=new Blob([JSON.stringify(receipt,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="consent-receipt.json";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+ }
+ if(receipt)return <div className={s.root}><Card className={s.sheet}><h1>Bestätigung Ihrer Entscheidungen</h1><p>{receipt.payload.subjectName}</p><p>Abgegeben von {receipt.payload.actorName} am {receipt.payload.submittedAt} (UTC).</p>
+ <p>Diese Bestätigung enthält Ihre Erklärung, die genaue Fassung und Ihre Entscheidungen. Das Plattformsiegel macht nachträgliche Änderungen prüfbar.</p><Button onClick={download}>Prüfbare Bestätigung herunterladen</Button><p>Das Plattformsiegel ist keine qualifizierte elektronische Unterschrift der antwortenden Person.</p></Card></div>;
+ if(!state)return <p role="status">Wird geladen…</p>;
+ if(state.stage==="DECLARATION")return <ConsentDeclaration view={state.view} submit={transport.declare} onComplete={outcome=>{
+  if(outcome!=="ACCEPTED"){setState({stage:outcome==="DECLINED"?"DECLINED":"REVIEW_REQUIRED"});return;}
+  void transport.state().then(next=>{if(alive.current)setState(next);}).catch(()=>{if(alive.current)setState({stage:"UNAVAILABLE"});});
+ }}/>;
+ if(state.stage==="CHOICES")return <ConsentForm state="VERIFIED" view={state.view} submit={async answers=>{
+  const result=await transport.submit(answers);if(result.ok&&alive.current)setReceipt(result.receipt);return result;
+ }}/>;
+ if(state.stage==="EMAIL_REQUIRED")return <div className={s.root}><Card className={s.sheet}><h1>E-Mail-Adresse bestätigen</h1>
+ <p>Ein Code wird an die vom Verein hinterlegte Adresse gesendet. Die E-Mail-Bestätigung allein bestätigt noch keine Vertretungsberechtigung.</p>
+ <form onSubmit={email}>{sent&&<label>Bestätigungscode<input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,""))} disabled={busy} required/></label>}
+ {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||(sent&&code.length!==6)}>{busy?"Bitte warten…":sent?"Code prüfen":"Code anfordern"}</Button>
+ {sent&&<Button type="button" disabled={busy} onClick={()=>{setCode("");setSent(false);}}>Neuen Code anfordern</Button>}</form></Card></div>;
+ return <Card><h1>{state.stage==="REVIEW_REQUIRED"?"Prüfung durch den Verein":state.stage==="DECLINED"?"Erklärung nicht bestätigt":"Link nicht verfügbar"}</h1><p>{state.stage==="REVIEW_REQUIRED"?"Ihre Angaben benötigen eine Prüfung. Bis dahin können keine neuen Medienfreigaben erteilt werden.":"Bitte wenden Sie sich bei Fragen an den Verein."}</p></Card>;
+}

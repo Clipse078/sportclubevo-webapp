@@ -11,6 +11,7 @@ export type ConsentWriteDependencies={
   * Never implement this with values supplied by a public request. */
  authorize:(operation:ConsentWriteOperation)=>Promise<ConsentWriteAccess|null>;
  /** Trusted transaction-local gate, checked before and after every submission/replay. */
+ storeReceipt?:(tx:Prisma.TransactionClient,command:ConsentSubmissionCommand,actor:ConsentWriteAccess,replayed:boolean)=>Promise<{receiptId:string}>;
  validateSubmissionAccess?:(tx:Prisma.TransactionClient,command:ConsentSubmissionCommand,actor:ConsentWriteAccess)=>Promise<void>;
 };
 export type ConsentDecisionCommand={
@@ -101,8 +102,9 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
     if(!event||event.templateVersionId!==command.templateVersionId||event.wordingHash!==command.wordingHash||event.authorityEvidenceId!==command.authorityEvidenceId||event.decision!==selection.decision)throw Error("Conflicting consent request replay");
     return {category:selection.category,decisionId:event.id,sequence:event.sequence};
    });
+   const receipt=await deps.storeReceipt?.(tx,command,auth,true);
    await deps.validateSubmissionAccess?.(tx,command,auth);
-   return {decisions:results,replayed:true};
+   return {decisions:results,replayed:true,...receipt};
   }
   const current=await template(tx,auth.tenantId,command.templateVersionId,command.wordingHash);
   if(current.status!=="APPROVED"&&!(current.status==="RETIRED"&&selections.every(s=>s.decision==="WITHDRAWN")))throw Error("Consent template does not accept decisions");
@@ -114,8 +116,9 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
    const saved=await tx.personConsentDecision.create({data:{id:randomUUID(),tenantId:auth.tenantId,personId:command.personId,category:selection.category,sequence,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,authorityEvidenceId:command.authorityEvidenceId,decision:selection.decision,requestKey:command.requestKey},select:{id:true}});
    results.push({category:selection.category,decisionId:saved.id,sequence});
   }
+  const receipt=await deps.storeReceipt?.(tx,command,auth,false);
   await deps.validateSubmissionAccess?.(tx,command,auth);
-  return {decisions:results,replayed:false};
+  return {decisions:results,replayed:false,...receipt};
  });
 }
 /** Single-purpose compatibility wrapper shares the same atomic request binding. */

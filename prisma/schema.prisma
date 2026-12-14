@@ -1174,6 +1174,8 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+ consentReceipts PersonConsentReceipt[]
+ consentReceiptAudits PersonConsentReceiptAudit[]
  consentAuthorityPolicies PersonConsentAuthorityPolicyVersion[]
  consentAuthorityDeclarations PersonConsentAuthorityDeclaration[]
  consentAuthorityReviews PersonConsentAuthorityReview[]
@@ -2543,6 +2545,7 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+ consentReceipts PersonConsentReceipt[] @relation("ConsentReceiptSubject")
  approvedAuthorityPolicies PersonConsentAuthorityPolicyVersion[] @relation("ConsentAuthorityPolicyApprover")
  authorityDeclarationReviews PersonConsentAuthorityReview[] @relation("ConsentAuthorityDeclarationReviewer")
   consentVerifiedAuthorities PersonConsentAuthorityEvidence[] @relation("ConsentAuthorityReviewer")
@@ -13201,6 +13204,7 @@ model PersonImportContactSnapshot {
 
 /// Internal consent records. Public submissions and email jobs cannot write these directly.
 model PersonConsentTemplateVersion {
+ receipts PersonConsentReceipt[]
  invitations PersonConsentInvitationLink[]
  id String @id @default(cuid())
  tenantId String
@@ -13220,6 +13224,11 @@ model PersonConsentTemplateVersion {
 }
 
 model PersonConsentAuthorityEvidence {
+ declarationId String?
+ authorityReviewId String?
+ declaration PersonConsentAuthorityDeclaration? @relation("DeclarationGeneratedAuthority", fields: [tenantId, declarationId], references: [tenantId, id], onDelete: Restrict, map: "ConsentAuthority_declaration_fkey")
+ authorityReview PersonConsentAuthorityReview? @relation("ReviewGeneratedAuthority", fields: [tenantId, authorityReviewId], references: [tenantId, id], onDelete: Restrict, map: "ConsentAuthority_review_fkey")
+ receipts PersonConsentReceipt[]
  verifiedByPersonId String?
  validUntil DateTime?
  reviewer Person? @relation("ConsentAuthorityReviewer", fields: [tenantId, verifiedByPersonId], references: [tenantId, id], onDelete: Restrict, map: "ConsentAuthority_reviewer_fkey")
@@ -13323,6 +13332,7 @@ model PersonConsentAuthorityPolicyVersion {
  @@index([tenantId, status, createdAt], map: "AuthorityPolicy_tenant_status_created_idx")
 }
 model PersonConsentAuthorityDeclaration {
+ generatedAuthorities PersonConsentAuthorityEvidence[] @relation("DeclarationGeneratedAuthority")
  id String @id @default(cuid())
  tenantId String
  invitationId String
@@ -13346,6 +13356,8 @@ model PersonConsentAuthorityDeclaration {
  @@index([tenantId, invitationId, createdAt], map: "AuthorityDeclaration_invitation_created_idx")
 }
 model PersonConsentAuthorityReview {
+ generatedAuthorities PersonConsentAuthorityEvidence[] @relation("ReviewGeneratedAuthority")
+ @@unique([tenantId, id], map: "AuthorityReview_tenant_id_key")
  id String @id @default(cuid())
  tenantId String
  declarationId String
@@ -13361,4 +13373,34 @@ model PersonConsentAuthorityReview {
  reviewer Person @relation("ConsentAuthorityDeclarationReviewer", fields: [tenantId, reviewerPersonId], references: [tenantId, id], onDelete: Restrict, map: "AuthorityReview_reviewer_fkey")
  @@unique([tenantId, declarationId, sequence], map: "AuthorityReview_sequence_key")
  @@unique([tenantId, declarationId, requestKey], map: "AuthorityReview_request_key")
+}
+
+model PersonConsentReceipt {
+ id String @id @default(cuid())
+ tenantId String
+ personId String
+ templateVersionId String
+ wordingHash String @db.VarChar(64)
+ authorityEvidenceId String
+ requestKey String @db.VarChar(180)
+ envelopeJson Json
+ createdAt DateTime @default(now())
+ tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, map: "ConsentReceipt_tenant_fkey")
+ person Person @relation("ConsentReceiptSubject", fields: [tenantId, personId], references: [tenantId, id], onDelete: Restrict, map: "ConsentReceipt_person_fkey")
+ template PersonConsentTemplateVersion @relation(fields: [tenantId, templateVersionId, wordingHash], references: [tenantId, id, wordingHash], onDelete: Restrict, map: "ConsentReceipt_template_fkey")
+ authority PersonConsentAuthorityEvidence @relation(fields: [tenantId, personId, templateVersionId, wordingHash, authorityEvidenceId], references: [tenantId, subjectPersonId, templateVersionId, wordingHash, id], onDelete: Restrict, map: "ConsentReceipt_authority_fkey")
+ audits PersonConsentReceiptAudit[]
+ @@unique([tenantId, personId, requestKey], map: "ConsentReceipt_subject_request_key")
+ @@unique([tenantId, personId, id], map: "ConsentReceipt_subject_id_key")
+}
+model PersonConsentReceiptAudit {
+ receiptId String @id
+ tenantId String
+ subjectPersonId String
+ ciphertextJson Json
+ retainUntil DateTime
+ createdAt DateTime @default(now())
+ tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, map: "ConsentReceiptAudit_tenant_fkey")
+ receipt PersonConsentReceipt @relation(fields: [tenantId, subjectPersonId, receiptId], references: [tenantId, personId, id], onDelete: Restrict, map: "ConsentReceiptAudit_receipt_fkey")
+ @@index([retainUntil], map: "ConsentReceiptAudit_retention_idx")
 }
