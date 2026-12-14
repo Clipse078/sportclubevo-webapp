@@ -13,7 +13,7 @@ import { getActiveRenderMembership } from "@/lib/permissions/active-render-membe
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import {
   PersonalDashboardCockpitGreeting,
-} from "@/components/ui/dashboard";
+} from "@/components/ui/dashboard/PersonalDashboardCockpitGreeting";
 import { getUserDashboardHeroState } from "@/lib/dashboard/dashboard-hero-image";
 import type { HeroImageTransform } from "@/lib/dashboard/dashboard-hero-position";
 import { formatTodayDate } from "@/lib/tenant-runtime/formatters";
@@ -41,8 +41,20 @@ export default async function ClubDashboardView({
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
   }
+  const sessionPromise = authenticatedSession === undefined
+    ? getRequestAuthSession()
+    : Promise.resolve(authenticatedSession);
+  // The hero belongs to the signed-in account and does not depend on tenant resolution.
+  const heroPromise = sessionPromise.then(session => {
+    const userId = session?.user?.id;
+    return userId
+      ? runWithSceHotfixLogin01Trace("hero-state", () => getUserDashboardHeroState(userId))
+      : null;
+  });
+  // Observe early failures until the profile and hero are joined below.
+  void heroPromise.catch(() => null);
   const [session, ctx] = await Promise.all([
-    authenticatedSession === undefined ? getRequestAuthSession() : authenticatedSession,
+    sessionPromise,
     getActiveTenant(),
   ]);
   if (sceHotfixLogin01TraceEnabled()) {
@@ -58,9 +70,7 @@ export default async function ClubDashboardView({
           getPersonProfileByUserIdCached(session.user!.id, tenantId),
         )
       : null,
-    session?.user?.id
-      ? runWithSceHotfixLogin01Trace("hero-state", () => getUserDashboardHeroState(session.user!.id))
-      : null,
+    heroPromise,
     getTranslations("PersonalDashboard.welcome"),
   ]);
 
