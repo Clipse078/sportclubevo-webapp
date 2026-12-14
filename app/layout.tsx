@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { Inter, Barlow_Semi_Condensed } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
+import { getTimeZone } from "next-intl/server";
+import { WorkspaceMessages } from "@/i18n/WorkspaceMessages";
 import { IconPaint } from "@/components/design-system/icons/IconPaint";
 import "./globals.css";
 import "./warm-layout.css";
@@ -33,12 +34,12 @@ type RootLayoutProps = {
   children: React.ReactNode;
 };
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
       <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>
         <IconPaint />
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <WorkspaceMessages timeZone={await getTimeZone()}>{children}</WorkspaceMessages>
       </body>
     </html>
   );
