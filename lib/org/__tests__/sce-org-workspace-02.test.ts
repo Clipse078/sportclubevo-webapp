@@ -9,7 +9,7 @@ import {
 const ROOT = process.cwd();
 
 function readSrc(relativePath: string): string {
-  return readFileSync(join(ROOT, relativePath), "utf8");
+  return readFileSync(join(ROOT, relativePath), "utf8").replaceAll("\r\n", "\n");
 }
 
 describe("SCE-ORG-WORKSPACE-02 organisation canvas workspace", () => {
