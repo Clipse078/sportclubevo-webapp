@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'lib/clubcorner/**'
+      - 'lib/consent/**'
       - 'lib/people/import-contact*.ts'
       - 'components/admin/persons/PersonImportedContacts.tsx'
       - 'components/admin/persons/PersonContactTab.tsx'
@@ -60,7 +61,7 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Native import and planning checks
-        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs lib/clubcorner/detail-choices.node-check.mjs lib/clubcorner/new-guardians.node-check.mjs lib/clubcorner/role-choices.node-check.mjs lib/clubcorner/execution.node-check.mjs lib/clubcorner/contacts.node-check.mjs
+        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs lib/clubcorner/detail-choices.node-check.mjs lib/clubcorner/new-guardians.node-check.mjs lib/clubcorner/role-choices.node-check.mjs lib/clubcorner/execution.node-check.mjs lib/clubcorner/contacts.node-check.mjs lib/consent/consent-core.node-check.mjs
       - run: npm ci --ignore-scripts
         id: install
       - run: npx prisma validate
@@ -77,7 +78,7 @@ jobs:
       - name: Composed graph PostgreSQL verification
         run: node --test lib/clubcorner/member-graph.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-      - run: npx eslint lib/people/import-contact*.ts lib/people/member-import-sources.ts components/admin/persons/PersonImportedContacts.tsx "app/(admin)/dashboard/persons/import-contact-actions.ts" "app/(admin)/dashboard/mitglieder/page.tsx" lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/ClubcornerDetailReview.tsx components/admin/persons/ClubcornerRoleReview.tsx components/admin/persons/ClubcornerImportConfirmation.tsx components/admin/persons/ClubcornerImportHistory.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
+      - run: npx eslint lib/consent/*.ts lib/people/import-contact*.ts lib/people/member-import-sources.ts components/admin/persons/PersonImportedContacts.tsx "app/(admin)/dashboard/persons/import-contact-actions.ts" "app/(admin)/dashboard/mitglieder/page.tsx" lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/ClubcornerDetailReview.tsx components/admin/persons/ClubcornerRoleReview.tsx components/admin/persons/ClubcornerImportConfirmation.tsx components/admin/persons/ClubcornerImportHistory.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - name: Typecheck import server and rendered components
         if: ${{ !cancelled() && steps.generate.outcome == 'success' }}

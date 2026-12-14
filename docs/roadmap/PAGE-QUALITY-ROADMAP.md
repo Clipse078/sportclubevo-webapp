@@ -361,3 +361,9 @@ Implemented explicit contact fill policy and protected contact-source versions. 
 
 ### Member import — null timezone and canonical approval fixes
 At 247c7ac, all 53 import UI/action tests and actual contact migration/graph PostgreSQL exercises passed. Dedicated typecheck reported two string|null timezone boundary errors; design governance reported a raw approval checkbox. Added UTC fallback for unset timezone, canonical SwitchToggle approval and nullable-timezone fixtures. The import-card rule preserves the DS switch thumb's size. Full CI/build verification is pending. Local whole-governance execution could not load clsx because the snapshot has no installed dependencies. New deployed/rendered quality and performance remain unverified.
+
+
+### Verified baseline 49d4bd3 and consent-core scope
+Import CI, route/design governance and Vercel passed after nullable-timezone and canonical-approval corrections. This confirms automated checks, not deployed visual or performance acceptance.
+
+Added a non-visual consent decision core with twelve passing native cases. Public forms, guardian verification, persistence, media dashboard, accessibility/rendered states and delivery are still planned. No legal-compliance or >=9.5 quality score is claimed. Original-source CSV figures remain unverified because local download was blocked by DNS.

@@ -263,3 +263,11 @@ Baseline 247c7ac: 72 native and all 53 Vitest cases passed. Exact additive migra
 Corrected both timezone boundaries with UTC fallback when tenant timezone is unset. Replaced raw approval input with the canonical SwitchToggle; retained the shared switch thumb size inside import cards and updated approval/nullable-timezone tests. Local complete governance execution is blocked by absent clsx/dependencies; full verification runs in CI. No acceptance/release scores are inferred from code.
 
 Vercel connection was rechecked: no teams are visible and MD project access remains forbidden. The team ID was verified against the deployment bot comment, so it is not a guessed identifier. User has said they will enable access; completion is not yet confirmed. Do not repeatedly request the same permission or modify another project's configuration.
+
+
+### Consent decision foundation and verified import baseline
+49d4bd3 passed import verification, route governance, design governance and Vercel. Baseline includes 72 native cases, 53 Vitest cases and actual migration/identity/member/contact PostgreSQL tests. Final visual/performance/UAT gates remain unverified.
+
+Reviewed the original initiative requirements: nine independent consent purposes, initially pending for FC Allschwil; no imported photo permission exists. Added an internal provider/country-neutral decision core with exact tenant/subject/version/wording/authority-evidence binding, per-purpose sequence/withdrawal handling and a minimal media projection. Twelve new native cases passed. See SCE-CONSENT-DECISION-CONTRACT.md for boundaries and official Swiss source references. This is PKG-04 foundation, not a completed consent module; no public submission endpoint, verified-authority issuer, database migration or email sending was added.
+
+Vercel connection still reports no visible teams; deployment configuration remains blocked pending the user's team grant. Original CSV byte-level verification was attempted privately: Library text retrieval is unsupported for these files and the signed download failed on host DNS. Stopped transfer recovery, removed temporary helpers and did not download or commit any source rows. Preliminary member counts remain unverified.
