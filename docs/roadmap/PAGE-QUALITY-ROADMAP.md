@@ -1,5 +1,42 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 - Dashboard startup isolation
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-81avwdogf-mds-projects-462da62c.vercel.app/dashboard) at 06286499bd29dc8a30f6b60322a1f11a36c66691 compared with [previous Preview](https://sportclubevo-webapp-stage-npqv9ogdo-mds-projects-462da62c.vercel.app/dashboard). Production unchanged. [Sanitized measurements](dashboard-06286499b.csv).
+
+The isolated path starts Prisma engine readiness alongside authentication and existing bounded pool warmup. It records the first pool event from warmup start, including scheduling time. Verbose login tracing was off for this candidate, so this comparison covers both changes. No additional database connections were configured.
+
+- Browser launch, context and tab setup took 409, 171 and 233 ms on the first candidate desktop sample. They precede navigation. Request start shifted from 2824 to 57 ms between builds. Request start to document end stayed almost flat at 2286 vs 2299 ms. The first visible improvement cannot be credited to faster server execution.
+- The first candidate process registered at process clock 7983 ms. The gap to authentication was 270 ms including scheduling. Neither is a measurement of total platform startup. The first connection took 762 ms, overlapping client initialization (329 ms) and engine readiness (289 ms). From authentication start, authentication finished at 788 ms, greeting at 921 ms and panel authorization at 972 ms. Authorization precedes panel rendering. Reused process marks are historical. Only the first desktop sample in the initial run captured a new pool.
+- Across the following 17 new-tab run samples, median greeting was 26 ms, document end 142 ms and largest contentful paint (LCP) 952 ms. These are separate clocks. Investigate streamed HTML delivery, asset scheduling and browser main-thread work before changing pool size.
+
+Chromium with cache enabled, protected Preview interception and synthetic accounts. Each block starts with a fresh context at each width, then five visits sharing that context, either in new tabs or the same tab. Reverse run checks candidate first. Width order was 1440, 390 with touch, then 3440. First context does not imply cold server. Times in ms, nearest-rank p75. Repeated setup values describe the same launch or context.
+
+| Revision | Tab | Width | First LCP | Repeat median | Repeat p75 | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| a39b85592 | new | 390 | 884 | 552 | 588 | 972 |
+| a39b85592 | new | 1440 | 6180 | 864 | 936 | 952 |
+| a39b85592 | new | 3440 | 1412 | 1064 | 1132 | 1220 |
+| a39b85592 | same | 390 | 764 | 304 | 328 | 336 |
+| a39b85592 | same | 1440 | 1884 | 400 | 420 | 468 |
+| a39b85592 | same | 3440 | 1004 | 312 | 316 | 384 |
+| 06286499b | new | 390 | 956 | 764 | 864 | 1216 |
+| 06286499b | new | 1440 | 2936 | 1040 | 1296 | 3040 |
+| 06286499b | new | 3440 | 984 | 952 | 972 | 1028 |
+| 06286499b | same | 390 | 600 | 168 | 208 | 216 |
+| 06286499b | same | 1440 | 556 | 400 | 440 | 456 |
+| 06286499b | same | 3440 | 980 | 360 | 424 | 448 |
+| 06286499b | reverse new | 390 | 764 | 628 | 636 | 1132 |
+| 06286499b | reverse new | 1440 | 3224 | 748 | 780 | 1020 |
+| 06286499b | reverse new | 3440 | 788 | 904 | 932 | 968 |
+| a39b85592 | reverse new | 390 | 532 | 528 | 760 | 1244 |
+| a39b85592 | reverse new | 1440 | 3740 | 632 | 996 | 1172 |
+| a39b85592 | reverse new | 3440 | 1112 | 832 | 1008 | 1024 |
+
+The second new-pool desktop visit took 3224 ms to LCP. Browser request start was 415 ms, document end 2303 ms and first paint 2912 ms. The registration-to-auth gap was 274 ms, first connection 734 ms, client setup 304 ms and engine readiness 286 ms. Authentication finished at 755 ms, greeting at 905 ms and panel authorization at 959 ms. Both cold visits exceed 2500 ms. Same-tab p75 stayed below 1000 ms. Desktop new-tab p75 varied from 1296 to 780 ms, so the repeat target is still open.
+
+The protected comparison sign-in returned 429 before account creation on the reverse run. A cooldown and normal retry succeeded. New-tab p75 beat the control at all three widths on this run, but regressed on desktop and mobile in the initial run. The two runs do not establish a consistent speedup. All recorded navigations passed visibility, rendering, error and horizontal overflow checks with zero observed layout shift. Mobile drawer checks passed on the last repeat. Temporary grants and accounts removed. 260 targeted checks and three startup tests passed locally. Physical devices, field INP and sustained load were outside this trial. No 9.5 sign-off.
+
 ## 14 December 2026 - Dashboard request reuse and startup trial
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-npqv9ogdo-mds-projects-462da62c.vercel.app/dashboard) at a39b855922c319123f6765a1f577d5ed5dc3293f. [36 browser observations](dashboard-a39b85592.csv). Production unchanged. Performance remains below the release target.
