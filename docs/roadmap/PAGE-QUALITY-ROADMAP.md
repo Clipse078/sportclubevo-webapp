@@ -1,5 +1,32 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 - Dashboard startup and browser cache
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-816gwg8qr-mds-projects-462da62c.vercel.app/dashboard) at 5b7ad5e4e601717f40bcd330c85cf38e954768b8. Production unchanged. Rating pending. [Browser measurements](dashboard-5b7ad5e4e.csv).
+
+The four sections now receive one cache key per render. Legacy secondary data loads just the news and activity with the same permissions. Preparing the create menu overlaps independent reads. The mobile explorer loads on demand, with pointer and focus warmup. CSS references the chalk SVG through the build so it has a versioned static URL. No shared caching of authenticated HTML, identity, permissions or personalized data.
+
+Playwright Chromium, de-CH, Europe/Zurich. Temporary synthetic login removed after each run. Protected requests used a Preview-only header with browser caching enabled. A fresh context per width, first visit then five full navigations in a new tab or the same tab. Same-tab uses normal document navigation, not hard reload or in-app routing. Order was desktop, mobile, ultrawide. Only the first document in each run encountered a potentially idle server. No controlled instance reset, network throttling, physical device or field INP. Tests were sequential, not randomized.
+
+| Revision | Navigation | Width | First LCP ms | Repeat median | Repeat p75 | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| bc73a41ca | new-tab | 390 | 920 | 960 | 1040 | 1044 |
+| bc73a41ca | new-tab | 1440 | 7004 | 920 | 956 | 1216 |
+| bc73a41ca | new-tab | 3440 | 1452 | 1052 | 1052 | 1336 |
+| 5b7ad5e4e | new-tab | 390 | 1544 | 904 | 1144 | 1200 |
+| 5b7ad5e4e | new-tab | 1440 | 3928 | 1276 | 1296 | 1312 |
+| 5b7ad5e4e | new-tab | 3440 | 1568 | 1356 | 1456 | 1504 |
+| 5b7ad5e4e | same-tab | 390 | 1316 | 364 | 368 | 380 |
+| 5b7ad5e4e | same-tab | 1440 | 3476 | 480 | 496 | 680 |
+| 5b7ad5e4e | same-tab | 3440 | 1440 | 588 | 592 | 740 |
+| bc73a41ca | same-tab | 390 | 952 | 428 | 528 | 620 |
+| bc73a41ca | same-tab | 1440 | 4552 | 512 | 552 | 848 |
+| bc73a41ca | same-tab | 3440 | 1316 | 584 | 604 | 732 |
+
+36/36 candidate pages rendered with CLS 0, no horizontal overflow and both phone drawer checks passed. Measured script transfers dropped from 424383 to 421405 bytes on first visit, with zero transferred on all 30 candidate revisits. The baseline also reused scripts. New-tab repeat p75 missed 1000 ms at every width. The earlier cache-disabled run cannot be used as a like-for-like baseline. Server first-byte timing alone misses streaming delays. Candidate desktop new-tab request started at 109 ms, headers arrived at 125 ms and response ended at 2632 ms. A pool listener installed after pool startup can measure the next connection long after a page is done, so its elapsed time cannot establish request latency.
+
+Dashboard and proxy suite 211/211 locally, including current layout and permissions tests. The broader run initially failed 15 of 628 assertions, all reproduced on the previous Preview source. One obsolete Dashboard assertion now expects a single coordinated workspace and four shared contexts. Fourteen navigation checks are still outstanding. Before promotion profile per-request database client initialization and the slowest streamed section and retest fresh visits and new tabs.
+
 ## 14 December 2026 - Dashboard stability and Matchcenter regression review
 
 [Frankfurt QA Preview](https://sportclubevo-webapp-stage-lxdai0quo-mds-projects-462da62c.vercel.app/dashboard) at bc73a41ca762dd19a08e436913161334d73a9d89. Production unchanged. Synthetic tenant only. Performance target still open.

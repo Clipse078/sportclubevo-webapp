@@ -258,3 +258,7 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 ## 14 December 2026 - Preview performance follow-up
 
 [Dashboard, Finance and Matchcenter evidence](PAGE-QUALITY-ROADMAP.md). Layout shift cleared in synthetic checks. Keep 9.5 pending for first and repeat paint, populated match interactions, cold instance attribution and device checks. No promotion.
+
+## 14 December 2026 - Dashboard delivery
+
+[Frankfurt evidence](PAGE-QUALITY-ROADMAP.md). Same-tab repeats meet the lab budget. Keep cold first paint, new-tab latency, the inherited navigation checks and device interaction verification open. No production promotion.

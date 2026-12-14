@@ -60,11 +60,13 @@ describe("SCE-VISUAL-05 — personal dashboard cockpit", () => {
     "utf8",
   );
 
-  it("streams the personal sections independently", () => {
+  it("reveals the four personal sections together without shifting programme rows", () => {
     for (const name of ["Programme", "Tasks", "Attention", "QuickAccess"]) {
       expect(clubDashboardDeferredSource).toContain("<ClubDashboard" + name + "SectionAsync");
     }
-    expect(clubDashboardDeferredSource.match(/<Suspense /g)).toHaveLength(4);
+    expect(clubDashboardDeferredSource.match(/<Suspense /g)).toHaveLength(1);
+    expect(clubDashboardDeferredSource).toContain('mode="workspace"');
+    expect(clubDashboardDeferredSource.match(/sectionContext=\{sectionContext\}/g)).toHaveLength(4);
   });
 
   it("wires the day selector to authorized programme groups", () => {
