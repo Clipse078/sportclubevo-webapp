@@ -13,6 +13,7 @@ import { describe, it, expect, vi } from "vitest";
 import AppTopNav from "@/components/admin/layout/AppTopNav";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/dashboard",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -39,7 +40,7 @@ describe("AppTopNav", () => {
     expect(screen.queryByText("⌘K")).not.toBeInTheDocument();
   });
 
-  it("does not render non-functional Bell / Help / Settings placeholder buttons", () => {
+  it("opens the notification dialog and omits Help and Settings placeholders", async () => {
     render(
       <AppTopNav
         firstName="Michael"
@@ -47,7 +48,11 @@ describe("AppTopNav", () => {
         email="michael@fc-allschwil.ch"
       />,
     );
-    expect(screen.queryByLabelText("Benachrichtigungen")).not.toBeInTheDocument();
+    const bell = screen.getByLabelText("Benachrichtigungen");
+    expect(bell).toHaveAttribute("aria-expanded", "false");
+    await userEvent.setup().click(bell);
+    expect(bell).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByRole("dialog")).toBeVisible();
     expect(screen.queryByLabelText("Hilfe")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Einstellungen")).not.toBeInTheDocument();
   });

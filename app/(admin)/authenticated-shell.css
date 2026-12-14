@@ -76,6 +76,12 @@
   background: var(--sce-warning-light);
 }
 
+/* Reserve the primary row and both borders during streamed navigation and hydration. */
+html:not([data-meeting-sitzungsmodus-focus]) [data-sce-modal-background].sce-app-shell-global-nav
+  .sce-authenticated-sticky-shell-chrome {
+  min-block-size: calc(var(--topnav-height) + 2px);
+}
+
 /* Sitzungsmodus — full-width focus: hide global nav, keep impersonation banner. */
 html[data-meeting-sitzungsmodus-focus] .sce-global-app-header,
 html[data-meeting-sitzungsmodus-focus] .sce-mobile-bottom-nav {

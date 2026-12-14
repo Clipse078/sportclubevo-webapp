@@ -62,7 +62,7 @@ vi.mock("@/lib/incident/sce-hotfix-login-01-trace", () => ({
 }));
 
 import { getActorContext } from "@/lib/visibility/get-actor-context";
-import { getMeetings, getMeetingBySlug } from "@/lib/meetings/queries";
+import { getMeetingCards, getMeetings, getMeetingBySlug } from "@/lib/meetings/queries";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { canIncludeMeetingInPersonalProgrammeForActor } from "@/lib/personal-agenda/meeting-projection-access";
 
@@ -115,6 +115,17 @@ describe("FCA VL meeting visibility parity", () => {
       platform: [],
       tenant: [PERMISSIONS.MEETINGS_VIEW, PERMISSIONS.MEETINGS_MANAGE],
     });
+  });
+
+  it("keeps card visibility while skipping protocol data and denying readers without scope", async () => {
+    const actor = await getActorContext({ id: USER_ID, roleKeys: [], permissionKeys: [] }, TENANT_ID);
+    expect(await getMeetingCards(actor)).toHaveLength(1);
+    const query = prismaMocks.meetingFindMany.mock.calls.at(-1)?.[0];
+    expect(query.select.visibleOrgUnitRefs).toBe(true);
+    expect(query.select.description).toBeUndefined();
+    expect(query.select.protocolApproverPersonIds).toBeUndefined();
+    expect(await getMeetingCards({ ...actor, permissionKeys: [] })).toEqual([]);
+    expect(await getMeetingCards({ ...actor, tenantId: undefined })).toEqual([]);
   });
 
   it("grants list, detail, and programme gate when VL org scope is person-linked only", async () => {

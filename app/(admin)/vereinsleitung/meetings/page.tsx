@@ -2,9 +2,9 @@
 import CreateMeetingTrigger from "@/components/admin/meetings/CreateMeetingTrigger";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
-import { getMeetings } from "@/lib/meetings/queries";
+import { getMeetingCards } from "@/lib/meetings/queries";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantContextFromSession } from "@/lib/tenants/context";
+import { getCurrentTenantContextByIdCached } from "@/lib/server/request-cache";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import VereinsleitungMeetingsWorkspaceClient from "@/components/admin/vereinsleitung/VereinsleitungMeetingsWorkspaceClient";
 import { PageShell } from "@/components/ui/page";
@@ -21,7 +21,7 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
   const tenantId = session.user.activeTenantId;
   const [actor, tenantContext, search] = await Promise.all([
     getActorContext(session.user, tenantId ?? undefined),
-    getTenantContextFromSession(tenantId),
+    tenantId ? getCurrentTenantContextByIdCached(tenantId) : null,
     searchParams,
   ]);
   const params = search ?? {};
@@ -29,7 +29,7 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
   const timezone = tenantContext?.timezone ?? "Europe/Zurich";
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
   const [meetings, defaults] = await Promise.all([
-    getMeetings(actor),
+    getMeetingCards(actor),
     canManage && tenantId ? getVereinsleitungMeetingCreateDefaults(tenantId) : null,
   ]);
 
