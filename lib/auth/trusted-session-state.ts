@@ -255,7 +255,6 @@ type JwtUpdateInput = {
 export async function applyTrustedJwtState(
   { token, user, trigger, session }: JwtUpdateInput,
   prisma: PrismaClient,
-  readActor?: (id: string) => Promise<ActorSecurityState | null>,
 ): Promise<JWT | null> {
   if (user) {
     const loginUser = normalizeLoginUser(user as Partial<SessionUserShape>);
@@ -285,9 +284,10 @@ export async function applyTrustedJwtState(
   token.actorUserId = canonicalActorUserId;
 
   const authenticatedAt = resolveOriginalAuthenticationTime(token);
-  const actorSecurityState = readActor
-    ? await readActor(canonicalActorUserId)
-    : await loadActorSecurityState(prisma, canonicalActorUserId);
+  const actorSecurityState = await loadActorSecurityState(
+    prisma,
+    canonicalActorUserId,
+  );
   if (
     authenticatedAt === null ||
     !isActorSessionCurrent(actorSecurityState, authenticatedAt)

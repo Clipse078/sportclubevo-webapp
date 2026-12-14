@@ -240,3 +240,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · [Meetings rendering comparison](PAGE-QUALITY-ROADMAP.md#2026-12-14--meetings-rendering-comparison). Reject c40f6d067 and 6f145cb39. Keep 908ab7a8a as development reference, 2d6ddb8bd as control. Isolate load generation from foreground paint before further changes.
 
 - Meetings performance follow-up · [isolated load](meeting-isolated-load-2026-12-14.csv). Measure first database connection on hot workers separately from cold starts. Recheck all widths including confirmed ultrawide cold and distinct synthetic accounts before scoring.
+
+- Independent meetings sessions verified. [Cold evidence](meeting-independent-2026-12-14.csv) rejects both startup trials. Next benchmark a smaller client with equivalent live authorization.

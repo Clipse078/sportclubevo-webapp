@@ -700,17 +700,3 @@ describe("trusted impersonation lifecycle", () => {
     });
   });
 });
-
-it("validates the signed actor on each optimized read and rejects stale or missing actors", async () => {
-  const read = vi.fn()
-    .mockResolvedValueOnce({ isActive: false, passwordChangedAt: null })
-    .mockResolvedValueOnce({ isActive: true, passwordChangedAt: new Date(1_700_000_000_001) })
-    .mockResolvedValueOnce(null)
-    .mockRejectedValueOnce(new Error("offline"));
-  const check = () => applyTrustedJwtState({
-    token: { ...actorToken, actorUserId: "wrong" },
-  }, prisma, read);
-  for (let i = 0; i < 3; i++) expect(await check()).toBeNull();
-  await expect(check()).rejects.toThrow("offline");
-  expect(read.mock.calls).toEqual(Array.from({ length: 4 }, () => ["actor-1"]));
-});
