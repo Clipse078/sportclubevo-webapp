@@ -236,3 +236,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · [Connection reuse and pool trial](PAGE-QUALITY-ROADMAP.md#2026-12-14--connection-reuse-and-pool-trial). Keep 2d6ddb8bd. Reverted five-connection experiment. Trace access and tenant reads separately before changing pool settings. Cold target open.
 
 - 2026-12-14 · [Shared membership trial](PAGE-QUALITY-ROADMAP.md#2026-12-14--shared-membership-and-cold-start). Keep 908ab7a8a in Preview only. Median parallel LCP improved but p75 reached 2588 ms. Separate first session initialization from browser rendering before deciding on release.
+
+- 2026-12-14 · [Meetings rendering comparison](PAGE-QUALITY-ROADMAP.md#2026-12-14--meetings-rendering-comparison). Reject c40f6d067 and 6f145cb39. Keep 908ab7a8a as development reference, 2d6ddb8bd as control. Isolate load generation from foreground paint before further changes.
