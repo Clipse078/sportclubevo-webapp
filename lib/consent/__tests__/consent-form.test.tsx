@@ -10,7 +10,7 @@ const view=(patch:Partial<VerifiedConsentFormView>={}):VerifiedConsentFormView=>
  wording:{locale:"de",title:"Medienfreigaben",introduction:"Synthetic approved introduction",controller:"Synthetic Controller",withdrawalInstructions:"Synthetic approved withdrawal",privacyNotice:"Synthetic approved privacy",purposes:CONSENT_CATEGORIES.map(category=>({category,label:category,description:"Exact approved wording: "+category}))},...patch,
 });
 function answerAll(answer="Nicht zustimmen"){
- for(const group of screen.getAllByRole("group"))fireEvent.click(within(group).getByRole("radio",{name:answer,exact:true}));
+ for(const group of CONSENT_CATEGORIES.map(category=>screen.getByRole("group",{name:category,exact:true})))fireEvent.click(within(group).getByRole("radio",{name:answer,exact:true}));
 }
 function review(){fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen",exact:true}));}
 it("hides private identities and controls before verification or when unavailable",()=>{
@@ -20,7 +20,7 @@ it("hides private identities and controls before verification or when unavailabl
 });
 it("shows nine independent exact-wording purposes with no preselected answer",()=>{
  render(<ConsentForm state="VERIFIED" view={view()} submit={vi.fn()}/>);
- expect(screen.getAllByRole("group")).toHaveLength(9);expect(screen.getAllByRole("radio")).toHaveLength(18);
+ expect(CONSENT_CATEGORIES.map(category=>screen.getByRole("group",{name:category,exact:true}))).toHaveLength(9);expect(screen.getAllByRole("radio")).toHaveLength(18);
  expect(screen.getAllByRole("radio").every(radio=>!(radio as HTMLInputElement).checked)).toBe(true);
  expect(screen.getByRole("button",{name:"Auswahl prüfen"})).toBeDisabled();
  expect(screen.getByText("Exact approved wording: SPONSOR_ADVERTISING")).toBeTruthy();
