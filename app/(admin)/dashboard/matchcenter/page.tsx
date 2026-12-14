@@ -141,15 +141,18 @@ export default async function MatchcenterPage({
   const matchcenterDatabase =
     prisma as unknown as MatchcenterQueryDatabase;
 
-  const activeSeasonRow = await prisma.season.findFirst({
-    where: { isActive: true },
-    select: {
-      id: true,
-      name: true,
-      startDate: true,
-      endDate: true,
-    },
-  });
+  const [activeSeasonRow, matchOperationalPolicy] = await Promise.all([
+    prisma.season.findFirst({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        startDate: true,
+        endDate: true,
+      },
+    }),
+    getTenantMatchOperationalPolicyCached(tenantId),
+  ]);
   const activeSeason: MatchcenterSeasonScope | null = activeSeasonRow
     ? {
         id: activeSeasonRow.id,
@@ -171,7 +174,6 @@ export default async function MatchcenterPage({
     skip: 0,
   });
 
-  const matchOperationalPolicy = await getTenantMatchOperationalPolicyCached(tenantId);
   const inlinePreparationFacilitiesPromise = canManageOperationalAllocations
     ? loadSpieleInlinePreparationFacilityGroups(tenantId)
   : null;
@@ -209,7 +211,7 @@ export default async function MatchcenterPage({
       getTeamsListDataCached(tenantId),
       getTenantClubCrestUrlCached(tenantId),
       inlinePreparationFacilitiesPromise ?? Promise.resolve(null),
-      getSpieldetailsDesignatedTeamIdForTenant(tenantId),
+      tab === "RESULTATE" ? getSpieldetailsDesignatedTeamIdForTenant(tenantId) : null,
     ]);
 
   const upcomingMatches = spielplanPage.items;
