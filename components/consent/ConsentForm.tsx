@@ -8,12 +8,8 @@ import {consentFormSelections,type ConsentFormAnswer,type ConsentFormDraft} from
 import type {ConsentTemplateWording} from "@/lib/consent/template-version";
 import type {ConsentInvitationAnswers} from "@/lib/consent/invitation-submission";
 import s from "./ConsentForm.module.css";
-export type VerifiedConsentFormView={
- /** Opaque server-generated key bound to invitation, subject, responder and verification session. */
- sessionKey:string;wordingHash:string;tenantName:string;expiresAt:string;
- subject:{name:string;imageUrl?:string|null};responder:{name:string;imageUrl?:string|null};
- wording:ConsentTemplateWording;withdrawalOnly:boolean;
-};
+import type {VerifiedConsentFormView} from "@/lib/consent/form-view";
+export type {VerifiedConsentFormView} from "@/lib/consent/form-view";
 export type ConsentFormSubmitResult={ok:true}|{ok:false;reason:"expired"|"unavailable"|"retry"};
 export type ConsentFormProps=
  | {state:"VERIFICATION_REQUIRED"|"UNAVAILABLE"}

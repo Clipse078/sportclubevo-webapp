@@ -320,3 +320,12 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Withdrawal-only mode cannot grant consent; no-change purposes are not submitted.
 - Three pure draft checks pass locally; eleven Vitest interaction cases added to import/consent CI. UI types/lint/DOM and actual deployed visual/performance acceptance pending.
 - No public route/provider/action or real delivery enabled. Next: vetted proof issuance/authority validity policy, server-derived form view and route integration, then media permission views and delivery previews.
+
+
+### Consent proof issuance and server form projection — 14 December 2026
+- ae955d1: types/lint/DDL/Prisma and governance passed; form Vitest selectors failed by including the privacy details group. First test-only fix 958660d reached 10/11 form cases; remaining zero-match getAllByRole assertion corrected in this package.
+- Internal authority issuer added under explicit consent.evidence.verify, with separately trusted verification, named reviewer, hashed proof reference, bounded stored validity, exact concurrent replay and post-verification invitation/wording rechecks.
+- New nullable reviewer/expiry columns preserve legacy records; no backfill infers authority. Public access excludes legacy/expired proofs and submission gates recheck persisted expiry.
+- Server form projection returns authorised names, tenant and exact wording only; shared view type replaces component-owned DTO. No public route/provider/delivery is enabled.
+- All 63 native consent checks pass locally. New schema/type/DOM/DDL/Prisma checks pending CI; no shared migration applied.
+- Remaining: actual reviewed identity/guardian verifier policy/provider and public route/action, tenant logo/public shell, token transport/throttling, role provisioning, media views, delivery previews and final deployed quality gates.

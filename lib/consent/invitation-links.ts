@@ -56,8 +56,8 @@ export async function resolveVerifiedConsentInvitation(expectedTenantId:string,t
  const checkedAt=clock(deps.now);
  if(!verification||verification.invitationId!==invitation.id||!(verification.validUntil instanceof Date)||!Number.isFinite(verification.validUntil.getTime())||verification.validUntil<=checkedAt||verification.validUntil.getTime()>checkedAt.getTime()+15*60*1000)return null;
  try{identifier(verification.authorityEvidenceId);}catch{return null;}
- const proof=await deps.db.personConsentAuthorityEvidence.findFirst({where:{id:verification.authorityEvidenceId,tenantId:binding.tenantId,subjectPersonId:binding.subjectPersonId,actorPersonId:binding.responderPersonId,templateVersionId:binding.templateVersionId,wordingHash:binding.wordingHash,verifiedAt:{lte:checkedAt}},select:{id:true}});
- if(!proof)return null;
+ const proof=await deps.db.personConsentAuthorityEvidence.findFirst({where:{id:verification.authorityEvidenceId,tenantId:binding.tenantId,subjectPersonId:binding.subjectPersonId,actorPersonId:binding.responderPersonId,templateVersionId:binding.templateVersionId,wordingHash:binding.wordingHash,verifiedAt:{lte:checkedAt},validUntil:{gt:checkedAt}},select:{id:true,validUntil:true}});
+ if(!proof||!proof.validUntil)return null;
  // Recheck after the external verification step: it may have taken time or raced revocation.
  const current=await deps.db.personConsentInvitationLink.findFirst({where:{id:binding.invitationId,tenantId:binding.tenantId,tokenHash,revokedAt:null,expiresAt:{gt:checkedAt}},select:{id:true}});
  if(!current)return null;
@@ -65,5 +65,5 @@ export async function resolveVerifiedConsentInvitation(expectedTenantId:string,t
  if(!template)return null;
  const version=verifyConsentTemplateVersion({tenantId:binding.tenantId,versionId:binding.templateVersionId},{tenantId:binding.tenantId,versionId:binding.templateVersionId,wording:template.wordingJson,wordingHash:binding.wordingHash});
  if(version.wording.locale!==template.locale)return null;
- return {...binding,authorityEvidenceId:proof.id,validUntil:new Date(Math.min(invitation.expiresAt.getTime(),verification.validUntil.getTime())),withdrawalOnly:template.status==="RETIRED"};
+ return {...binding,authorityEvidenceId:proof.id,validUntil:new Date(Math.min(invitation.expiresAt.getTime(),verification.validUntil.getTime(),proof.validUntil.getTime())),withdrawalOnly:template.status==="RETIRED"};
 }

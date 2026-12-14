@@ -2539,6 +2539,7 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+  consentVerifiedAuthorities PersonConsentAuthorityEvidence[] @relation("ConsentAuthorityReviewer")
   consentInvitationsAsSubject PersonConsentInvitationLink[] @relation("ConsentInvitationSubject")
   consentInvitationsAsResponder PersonConsentInvitationLink[] @relation("ConsentInvitationResponder")
   consentInvitationsAsIssuer PersonConsentInvitationLink[] @relation("ConsentInvitationIssuer")
@@ -13213,6 +13214,9 @@ model PersonConsentTemplateVersion {
 }
 
 model PersonConsentAuthorityEvidence {
+ verifiedByPersonId String?
+ validUntil DateTime?
+ reviewer Person? @relation("ConsentAuthorityReviewer", fields: [tenantId, verifiedByPersonId], references: [tenantId, id], onDelete: Restrict, map: "ConsentAuthority_reviewer_fkey")
  id String @id @default(cuid())
  tenantId String
  subjectPersonId String

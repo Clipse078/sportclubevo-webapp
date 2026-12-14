@@ -75,7 +75,7 @@ it("switching verification sessions clears answers and ignores an old pending re
  rendered.rerender(<ConsentForm state="VERIFIED" view={view({sessionKey:"synthetic-session-b",subject:{name:"Other Synthetic Child"}})} submit={submit}/>);
  await act(async()=>finish({ok:true}));
  expect(screen.getByText("Other Synthetic Child")).toBeTruthy();expect(screen.queryByText("Ihre Antworten wurden gespeichert.")).toBeNull();
- expect(screen.getAllByRole("radio",{checked:true})).toHaveLength(0);
+ expect(screen.queryAllByRole("radio",{checked:true})).toHaveLength(0);
 });
 it("withdrawal-only forms never create grants and omit explicitly unchanged purposes",async()=>{
  const submit=vi.fn().mockResolvedValue({ok:true});render(<ConsentForm state="VERIFIED" view={view({withdrawalOnly:true})} submit={submit}/>);

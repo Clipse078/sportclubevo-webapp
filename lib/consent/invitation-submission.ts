@@ -32,6 +32,8 @@ export async function submitVerifiedConsentInvitation(expectedTenantId:string,to
    if(!current)throw Error("Consent invitation access unavailable");
    const checkedAt=deps.now();
    if(!(checkedAt instanceof Date)||!Number.isFinite(checkedAt.getTime())||verified.validUntil<=checkedAt)throw Error("Consent invitation verification expired");
+   const proof=await tx.personConsentAuthorityEvidence.findFirst({where:{id:verified.authorityEvidenceId,tenantId:verified.tenantId,subjectPersonId:verified.subjectPersonId,actorPersonId:verified.responderPersonId,templateVersionId:verified.templateVersionId,wordingHash:verified.wordingHash,validUntil:{gt:checkedAt}},select:{id:true}});
+   if(!proof)throw Error("Consent authority verification expired");
    if(verified.withdrawalOnly&&command.selections.some(selection=>selection.decision!=="WITHDRAWN"))throw Error("Consent invitation allows withdrawal only");
   },
  });
