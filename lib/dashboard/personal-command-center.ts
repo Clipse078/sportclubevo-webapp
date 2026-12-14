@@ -228,7 +228,7 @@ async function loadSecondarySnapshot(args: {
 }
 
 /** Fail-soft boundary: secondary club news/activity must not break the personal dashboard. */
-async function loadSecondarySnapshotSafe(args: Parameters<typeof loadSecondarySnapshot>[0]): Promise<{
+export async function loadSecondarySnapshotSafe(args: Parameters<typeof loadSecondarySnapshot>[0]): Promise<{
   newsItems: CommandCenterNewsItem[];
   activitySources: PersonalDashboardSecondaryActivity[];
 }> {

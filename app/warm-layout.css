@@ -54,7 +54,7 @@
   .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
   .sce-warm-layout.sce-auth-canvas::before,
   .sce-warm-layout.sce-light-page:not(:has(.sce-chalk-play))::before {
-    background: url("/images/branding/sce-chalk-play.svg") center / contain no-repeat;
+    background: url("../public/images/branding/sce-chalk-play.svg") center / contain no-repeat;
     pointer-events: none;
     opacity: .21;
   }

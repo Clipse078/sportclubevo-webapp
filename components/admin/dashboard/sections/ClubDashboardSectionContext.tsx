@@ -7,6 +7,7 @@ export type ClubDashboardSectionsBaseProps = {
   tenantId: string;
   userId: string;
   tenantClubName: string;
+  sectionContext?: PersonalDashboardSectionContext;
   actor: Pick<ActorContext, "tenantId" | "userId" | "permissionKeys"> | null;
   fmtCfg: TenantFormatConfig;
   permissionKeys: PermissionKey[];
@@ -16,6 +17,7 @@ export type ClubDashboardSectionsBaseProps = {
 export function toPersonalDashboardSectionContext(
   props: ClubDashboardSectionsBaseProps,
 ): PersonalDashboardSectionContext {
+  if (props.sectionContext) return props.sectionContext;
   return {
     tenantId: props.tenantId,
     userId: props.userId,

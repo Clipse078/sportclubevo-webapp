@@ -6,12 +6,14 @@ import ClubDashboardAttentionSectionAsync from "./sections/ClubDashboardAttentio
 import ClubDashboardProgrammeSectionAsync from "./sections/ClubDashboardProgrammeSectionAsync";
 import ClubDashboardTasksSectionAsync from "./sections/ClubDashboardTasksSectionAsync";
 import ClubDashboardQuickAccessSectionAsync from "./sections/ClubDashboardQuickAccessSectionAsync";
-import type { ClubDashboardSectionsBaseProps } from "./sections/ClubDashboardSectionContext";
+import { toPersonalDashboardSectionContext, type ClubDashboardSectionsBaseProps } from "./sections/ClubDashboardSectionContext";
 
 export type ClubDashboardCommandCenterProps = ClubDashboardSectionsBaseProps;
 
 export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCenterProps) {
   finishSceHotfixLogin01DashboardTrace();
+  // React cache compares object arguments by identity. Share only within this render.
+  const sectionContext = toPersonalDashboardSectionContext(props);
 
   return (
     <div className="flex min-w-0 flex-col gap-6" data-testid="club-dashboard-command-center">
@@ -25,18 +27,18 @@ export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCe
         >
           <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
             <div className="order-2 min-w-0 xl:order-none">
-              <ClubDashboardProgrammeSectionAsync {...props} />
+              <ClubDashboardProgrammeSectionAsync {...props} sectionContext={sectionContext} />
             </div>
             <div className="order-3 min-w-0 empty:hidden xl:order-none">
-              <ClubDashboardTasksSectionAsync {...props} />
+              <ClubDashboardTasksSectionAsync {...props} sectionContext={sectionContext} />
             </div>
           </div>
           <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
             <div className="order-1 min-w-0 empty:hidden xl:order-none">
-              <ClubDashboardAttentionSectionAsync {...props} />
+              <ClubDashboardAttentionSectionAsync {...props} sectionContext={sectionContext} />
             </div>
             <div className="order-4 min-w-0 space-y-6 xl:order-none">
-              <ClubDashboardQuickAccessSectionAsync {...props} />
+              <ClubDashboardQuickAccessSectionAsync {...props} sectionContext={sectionContext} />
             </div>
           </div>
         </div>

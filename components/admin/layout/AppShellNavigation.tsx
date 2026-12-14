@@ -17,7 +17,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import GlobalNavDrawer from "@/components/admin/layout/GlobalNavDrawer";
+import dynamic from "next/dynamic";
 import {
   buildAppNavigationModelForUser,
   buildNavigationHref,
@@ -82,6 +82,10 @@ const DOMAIN_MESSAGE_KEY: Record<AppNavigationDomainId, `domains.${string}`> = {
   "platform-commercial": "domains.platformCommercial",
   "platform-operations": "domains.platformOperations",
 };
+
+const loadDrawer = () => import("@/components/admin/layout/GlobalNavDrawer");
+const GlobalNavDrawer = dynamic(loadDrawer, { ssr: false });
+const warmDrawer = () => { void loadDrawer().catch(() => undefined); };
 
 function AppShellNavigationInner({
   permissionKeys,
@@ -457,6 +461,8 @@ function AppShellNavigationInner({
           aria-expanded={globalNavDrawerOpen}
           aria-controls={globalNavDrawerId}
           data-testid="global-nav-mobile-menu"
+          onFocus={warmDrawer}
+          onPointerEnter={warmDrawer}
           onClick={openGlobalNavDrawer}
         >
           <SceIcon name="more" size={20} artwork="tulip" />
@@ -464,24 +470,26 @@ function AppShellNavigationInner({
         </button>
       </nav>
 
-      <GlobalNavDrawer
-        panelId={globalNavDrawerId}
-        open={globalNavDrawerOpen}
-        onClose={closeGlobalNavDrawer}
-        model={model}
-        active={active}
-        pathname={pathname}
-        locationSearch={searchParams}
-        resolveHref={resolveHref}
-        domainLabel={domainLabel}
-        title={t("drawerTitle")}
-        closeLabel={t("closeDrawer")}
-        searchPlaceholder={t("searchModulesPlaceholder")}
-        searchNoResultsLabel={t("searchNoResults")}
-        explorerEmptyDomainLabel={t("explorerEmptyDomain")}
-        mobileBackLabel={t("explorerBackToDomains")}
-        resetKey={globalNavExplorerResetKey}
-      />
+      {globalNavDrawerOpen ? (
+        <GlobalNavDrawer
+          panelId={globalNavDrawerId}
+          open={globalNavDrawerOpen}
+          onClose={closeGlobalNavDrawer}
+          model={model}
+          active={active}
+          pathname={pathname}
+          locationSearch={searchParams}
+          resolveHref={resolveHref}
+          domainLabel={domainLabel}
+          title={t("drawerTitle")}
+          closeLabel={t("closeDrawer")}
+          searchPlaceholder={t("searchModulesPlaceholder")}
+          searchNoResultsLabel={t("searchNoResults")}
+          explorerEmptyDomainLabel={t("explorerEmptyDomain")}
+          mobileBackLabel={t("explorerBackToDomains")}
+          resetKey={globalNavExplorerResetKey}
+        />
+      ) : null}
     </>
   );
 }

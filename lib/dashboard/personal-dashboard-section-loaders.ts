@@ -23,6 +23,7 @@ import { formatMonthParam } from "@/lib/personal-agenda/calendar-range";
 import { loadDashboardPersonalWork } from "@/lib/dashboard/personal-attention";
 import {
   getPersonalCommandCenterData,
+  loadSecondarySnapshotSafe,
   type PersonalCommandCenterData,
 } from "@/lib/dashboard/personal-command-center";
 import { personalDashboardReadModelEnabled } from "@/lib/dashboard/read-model";
@@ -165,6 +166,15 @@ export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSec
 export async function loadPersonalDashboardSecondarySection(
   ctx: PersonalDashboardSectionContext,
 ) {
+  // Legacy aggregation also fetches programme and tasks, already owned by their panels.
+  if (!personalDashboardReadModelEnabled()) {
+    return loadSecondarySnapshotSafe({
+      tenantId: ctx.tenantId,
+      actor: ctx.actor,
+      fmtCfg: ctx.fmtCfg,
+      now: new Date(),
+    });
+  }
   const core = await readPersonalDashboardCoreCached(ctx);
   return {
     newsItems: core.newsItems,
