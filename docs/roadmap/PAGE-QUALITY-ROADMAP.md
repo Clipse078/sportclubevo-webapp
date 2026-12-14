@@ -491,3 +491,20 @@ Sharing membership across guards did not reliably improve delivery. Overall medi
 Local CPU profile showed substantial parameterization graph decoding. Two-model microbenchmark first-read median 2113 vs 4413 ms under variable machine load. Cannot substitute for all 322 models and would still require full initialization. Separate full-schema alternating runs (five per version) 7.7.0 median 880 ms vs 7.10.1 990 ms. No dependency changes. Trial passed 480 tests. Reader denied at three widths, initial editor login rate limited. Fixtures cleaned.
 
 Retained Preview after cooldown passed all three widths, viewer POST 403, private editor saves 201, no restricted tasks shown, no form overflow. Editor opened in 453 / 489 / 1032 ms. QA cleanup verified. Production deployment unchanged.
+
+### 2026-12-14 · Connection reuse and pool trial
+
+Keep [2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Do not promote [f0072c798](https://sportclubevo-webapp-stage-l3npbwdk0-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Trial limited pg to five connections in this isolated Frankfurt Preview, verified by startup logs. 349 focused tests passed. Revert 332d77a35 matches 4b398682d exactly. Production ID unchanged.
+
+[84 synthetic observations](meeting-startup-2026-12-14.csv). Chromium at 390, 1440 and 3440 CSS px, 48 private meetings per list, no deliberate throttling, no device or field sign-off. All lists returned 48 rows. Fixtures removed. Navigation offsets in ms, response wait is final headers minus request start. Sequence identifies round for socket tests and visit group for pool tests. Some concurrent visits registered layout shifts. Shared test machine load affects browser timings.
+
+- 24 separate contexts, alternating fresh vs same-origin static SVG first. CDP confirmed connection reuse only for the latter. Median request start 56 → 16 ms, median response wait 120 → 127 ms. The static request itself is outside these timings. A fresh connection alone does not explain the long startup.
+- Earlier pool connection before Prisma construction failed to improve median first QA read (1592 → 1706 ms). A temporary four-connection limit shifted the cost to the second burst. No keepalive or speculative connection added.
+- Alternating deployed trials below used the static SVG and verified connection reuse. Individual tests rotated the first width. Concurrent groups navigated three contexts together using one QA identity. Each cell is LCP median / nearest-rank p75 / worst in ms.
+
+| Scenario | Retained | Five connections |
+|---|---|---|
+| Individual, 18 per revision | 694 / 832 / 2444 | 768 / 872 / 4828 |
+| Concurrent, 12 per revision | 2204 / 2816 / 4152 | 1944 / 2720 / 3872 |
+
+Trial slow visit showed session 792 ms, scope 1812 ms and list 48 ms. Scope includes actor, tenant context and search parameters. Other scope readings 197–212 ms. Association does not establish which operation caused the delay. Next split timing for membership, effective permissions, assignments and tenant context, including pool checkout wait, preserving all active checks. No score awarded.
