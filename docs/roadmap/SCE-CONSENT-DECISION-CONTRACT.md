@@ -106,3 +106,15 @@ A transaction-local access gate runs before and after both new submissions and e
 Two native transaction-gate cases and two public boundary-denial cases are added. Three real Prisma cases cover ignored forged identity fields with whole-form replay, revocation between verification and transaction, and verification expiry after multiple actual inserts. Database/type/lint checks are pending the new CI revision.
 
 This bridge remains server-internal. It does not implement an identity/guardian verifier, issue proof, expose a public route, deliver messages or settle authority-policy revocation/retention. A vetted verification provider/policy, request throttling and token transport controls remain required before enabling public forms.
+
+## Account-free consent form component
+
+ConsentForm is a reusable German form component, not an enabled public route. Only its VERIFIED state accepts a server-authorised view with subject/responder identities, tenant name, approved wording and a short-lived session key. Verification-required/unavailable/expired views contain no person details or answer controls. The view key must bind the invitation, subject, responder and verification session; changes reset draft and review state. Drafts are memory-only and are never stored in browser persistence.
+
+Nine independent purpose groups display the exact approved labels/descriptions with no defaults or bulk approval. Every purpose requires an explicit answer before review. Review precedes saving; returning to edit retains choices. A failed request retains its selection and request key for exact retry; changing an answer generates a new key. In-flight duplicate submits are blocked. Switching sessions ignores an old component's pending result. Saved receipts contain no personal identity fields.
+
+Retired-wording mode offers only withdrawal or explicit no-change per purpose; unchanged purposes are excluded from the submission and an all-unchanged draft cannot submit. Exact approved controller/privacy/withdrawal text is available in the form. This package introduces UI copy, not approved legal wording or guardian authority attestations.
+
+The component uses shared Card, Button and PersonAvatar primitives, native labelled radio groups, scoped control IDs, a readable single-column paper surface and 44px+ action/choice targets. It is designed for the existing tactics canvas rather than adding another drawing. No page/shell, logo delivery, verification provider or public action is exposed yet.
+
+Three pure draft cases pass locally. Eleven interaction cases cover no defaults, review, safe retry, changed-answer keys, expiry, session changes, withdrawal and privacy. Rendered UI/lint/type verification is pending CI; visual, keyboard, responsive and performance acceptance on actual deployment remains unverified.

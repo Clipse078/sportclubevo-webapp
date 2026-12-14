@@ -367,3 +367,12 @@ At 247c7ac, all 53 import UI/action tests and actual contact migration/graph Pos
 Import CI, route/design governance and Vercel passed after nullable-timezone and canonical-approval corrections. This confirms automated checks, not deployed visual or performance acceptance.
 
 Added a non-visual consent decision core with twelve passing native cases. Public forms, guardian verification, persistence, media dashboard, accessibility/rendered states and delivery are still planned. No legal-compliance or >=9.5 quality score is claimed. Original-source CSV figures remain unverified because local download was blocked by DNS.
+
+
+### Consent form component — acceptance pending
+- Revision: current feature/clubcorner-consent package; prior 3c0da6f CI green. New component not exposed by a public route.
+- Frequent task: answer independent media purposes for one verified subject, review, then save. Compared with a bulk switch, explicit radio choices avoid preselection and retain an independent sponsor purpose.
+- Implemented: shared white-paper primitives, avatar/name pairing only after verification, exact approved wording, 44px+ controls, keyboard-native radio groups, progress/review, expired/denied/retry/saved states, session-change draft isolation and withdrawal-only mode.
+- Added eleven DOM interaction cases, pending CI. Local pure answer checks pass.
+- No deployed screenshot, rendered width evidence, keyboard/zoom check or loading/interaction measurement obtained. Visual/UX/performance/overall scores: Unverified.
+- Required later: tenant logo/public shell and verified form route; widths 320/390/768/1180/1600/2560/3440/5120, long text/name, radio keyboard navigation, zoom/focus, image fallback, slow retry, expiry/race and realistic request timings. Do not treat DOM tests as visual acceptance.

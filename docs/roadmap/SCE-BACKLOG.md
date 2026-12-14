@@ -312,3 +312,11 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Two native transaction-gate and two public boundary-denial cases added; three real Prisma cases added for spoofed form IDs/replay, revocation before transaction and expiry after actual inserts. New revision CI pending.
 - No public endpoint or verifier provider enabled; no role grants, shared migration, real import or invitation sent.
 - Next: vetted authority verification/proof policy and actual guardian/account-free form integration, then media permissions/views and delivery previews. Vercel team access and original CSV checks remain unresolved.
+
+
+### Consent form component — 14 December 2026
+- 3c0da6f: all three CI workflows green, including linked submission race/rollback coverage.
+- Added reusable account-free ConsentForm component with verified-only identity projection, nine explicit purpose choices, exact approved wording, review, retry-key stability, memory-only drafts, session reset and private-data-free unavailable/receipt states.
+- Withdrawal-only mode cannot grant consent; no-change purposes are not submitted.
+- Three pure draft checks pass locally; eleven Vitest interaction cases added to import/consent CI. UI types/lint/DOM and actual deployed visual/performance acceptance pending.
+- No public route/provider/action or real delivery enabled. Next: vetted proof issuance/authority validity policy, server-derived form view and route integration, then media permission views and delivery previews.

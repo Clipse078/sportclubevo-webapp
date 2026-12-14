@@ -4,6 +4,7 @@ on:
     paths:
       - 'lib/clubcorner/**'
       - 'lib/consent/**'
+      - 'components/consent/**'
       - 'prisma/migrations/20261214220000_consent_invitation_links/**'
       - 'lib/permissions/permissions.ts'
       - 'prisma/migrations/20261214210000_person_consent_history/**'
@@ -64,7 +65,7 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Native import and planning checks
-        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs lib/clubcorner/detail-choices.node-check.mjs lib/clubcorner/new-guardians.node-check.mjs lib/clubcorner/role-choices.node-check.mjs lib/clubcorner/execution.node-check.mjs lib/clubcorner/contacts.node-check.mjs lib/consent/consent-core.node-check.mjs lib/consent/template-version.node-check.mjs lib/consent/write-service.node-check.mjs lib/consent/session-access.node-check.mjs lib/consent/invitation-links.node-check.mjs
+        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs lib/clubcorner/detail-choices.node-check.mjs lib/clubcorner/new-guardians.node-check.mjs lib/clubcorner/role-choices.node-check.mjs lib/clubcorner/execution.node-check.mjs lib/clubcorner/contacts.node-check.mjs lib/consent/consent-core.node-check.mjs lib/consent/template-version.node-check.mjs lib/consent/write-service.node-check.mjs lib/consent/session-access.node-check.mjs lib/consent/invitation-links.node-check.mjs lib/consent/form-answers.node-check.mjs
       - run: npm ci --ignore-scripts
         id: install
       - run: npx prisma validate
@@ -78,13 +79,13 @@ jobs:
       - name: Verify consent history DDL on disposable isolated schema
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
         run: node --test lib/consent/storage.postgres-check.mjs lib/consent/write-service.postgres-check.mjs
-      - run: npx vitest run lib/clubcorner/__tests__
+      - run: npx vitest run lib/clubcorner/__tests__ lib/consent/__tests__
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
       - name: Composed graph PostgreSQL verification
         run: node --test lib/clubcorner/member-graph.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-      - run: npx eslint lib/permissions/permissions.ts lib/consent/*.ts lib/people/import-contact*.ts lib/people/member-import-sources.ts components/admin/persons/PersonImportedContacts.tsx "app/(admin)/dashboard/persons/import-contact-actions.ts" "app/(admin)/dashboard/mitglieder/page.tsx" lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/ClubcornerDetailReview.tsx components/admin/persons/ClubcornerRoleReview.tsx components/admin/persons/ClubcornerImportConfirmation.tsx components/admin/persons/ClubcornerImportHistory.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
+      - run: npx eslint components/consent/*.tsx lib/permissions/permissions.ts lib/consent/*.ts lib/people/import-contact*.ts lib/people/member-import-sources.ts components/admin/persons/PersonImportedContacts.tsx "app/(admin)/dashboard/persons/import-contact-actions.ts" "app/(admin)/dashboard/mitglieder/page.tsx" lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/ClubcornerDetailReview.tsx components/admin/persons/ClubcornerRoleReview.tsx components/admin/persons/ClubcornerImportConfirmation.tsx components/admin/persons/ClubcornerImportHistory.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - name: Typecheck import server and rendered components
         if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
