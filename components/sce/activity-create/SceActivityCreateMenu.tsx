@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 "use client";
 
 import Link from "next/link";
@@ -5,10 +6,6 @@ import { ChevronDown, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
-import TrainingCreateForm from "@/components/admin/training/TrainingCreateForm";
-import MatchCreateForm from "@/components/admin/matchcenter/MatchCreateForm";
-import TournamentCreateForm from "@/components/admin/tournamentcenter/TournamentCreateForm";
-import VeranstaltungCreateForm from "@/components/admin/veranstaltungen/VeranstaltungCreateForm";
 import type { TrainingComposerCreateSurfaceProps } from "@/lib/training/composer/load-training-composer-create-surface-props.server";
 import type { MatchComposerCreateSurfaceProps } from "@/lib/matchcenter/composer/load-match-composer-create-surface-props.server";
 import type { TournamentComposerCreateSurfaceProps } from "@/lib/tournaments/composer/load-tournament-composer-create-surface-props.server";
@@ -21,6 +18,19 @@ import {
   SCE_ACTIVITY_CREATE_MENU_PAGE_FALLBACK_LABELS,
 } from "@/lib/sce/activity-create/activity-create-menu-config";
 import { SceActivityCreateMenuItemIcon } from "./SceActivityCreateMenuItemIcon";
+
+function LoadingForm() {
+  return (
+    <div role="status" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm shadow-sm">
+      Formular wird geladen...
+    </div>
+  );
+}
+
+const TrainingCreateForm = dynamic(() => import("@/components/admin/training/TrainingCreateForm"), { loading: LoadingForm });
+const MatchCreateForm = dynamic(() => import("@/components/admin/matchcenter/MatchCreateForm"), { loading: LoadingForm });
+const TournamentCreateForm = dynamic(() => import("@/components/admin/tournamentcenter/TournamentCreateForm"), { loading: LoadingForm });
+const VeranstaltungCreateForm = dynamic(() => import("@/components/admin/veranstaltungen/VeranstaltungCreateForm"), { loading: LoadingForm });
 
 export type { SceActivityCreatePermissions };
 
@@ -59,10 +69,6 @@ export default function SceActivityCreateMenu({
   const [clubEventOverlayOpen, setClubEventOverlayOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
-  const trainingMenuTriggerRef = useRef<HTMLButtonElement>(null);
-  const matchMenuTriggerRef = useRef<HTMLButtonElement>(null);
-  const tournamentMenuTriggerRef = useRef<HTMLButtonElement>(null);
-  const clubEventMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -132,7 +138,7 @@ export default function SceActivityCreateMenu({
 
   const handleTrainingOverlayClose = useCallback(() => {
     setTrainingOverlayOpen(false);
-    trainingMenuTriggerRef.current?.focus();
+    menuTriggerRef.current?.focus();
   }, []);
 
   const handleTrainingSuccess = useCallback(async () => {
@@ -143,7 +149,7 @@ export default function SceActivityCreateMenu({
 
   const handleMatchOverlayClose = useCallback(() => {
     setMatchOverlayOpen(false);
-    matchMenuTriggerRef.current?.focus();
+    menuTriggerRef.current?.focus();
   }, []);
 
   const handleMatchSuccess = useCallback(async () => {
@@ -154,7 +160,7 @@ export default function SceActivityCreateMenu({
 
   const handleTournamentOverlayClose = useCallback(() => {
     setTournamentOverlayOpen(false);
-    tournamentMenuTriggerRef.current?.focus();
+    menuTriggerRef.current?.focus();
   }, []);
 
   const handleTournamentSuccess = useCallback(async () => {
@@ -165,7 +171,7 @@ export default function SceActivityCreateMenu({
 
   const handleClubEventOverlayClose = useCallback(() => {
     setClubEventOverlayOpen(false);
-    clubEventMenuTriggerRef.current?.focus();
+    menuTriggerRef.current?.focus();
   }, []);
 
   const handleClubEventSuccess = useCallback(async () => {
@@ -244,7 +250,6 @@ export default function SceActivityCreateMenu({
                     key={entry.key}
                     type="button"
                     role="menuitem"
-                    ref={trainingMenuTriggerRef}
                     className={rowClass}
                     data-testid="sce-activity-create-training-overlay"
                     onClick={() => {
@@ -263,7 +268,6 @@ export default function SceActivityCreateMenu({
                     key={entry.key}
                     type="button"
                     role="menuitem"
-                    ref={matchMenuTriggerRef}
                     className={rowClass}
                     data-testid="sce-activity-create-match-overlay"
                     onClick={() => {
@@ -282,7 +286,6 @@ export default function SceActivityCreateMenu({
                     key={entry.key}
                     type="button"
                     role="menuitem"
-                    ref={tournamentMenuTriggerRef}
                     className={rowClass}
                     data-testid="sce-activity-create-tournament-overlay"
                     onClick={() => {
@@ -301,7 +304,6 @@ export default function SceActivityCreateMenu({
                     key={entry.key}
                     type="button"
                     role="menuitem"
-                    ref={clubEventMenuTriggerRef}
                     className={rowClass}
                     data-testid="sce-activity-create-club-event-overlay"
                     onClick={() => {
