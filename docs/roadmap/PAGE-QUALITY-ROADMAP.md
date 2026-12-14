@@ -417,3 +417,25 @@ Protected Preview, Chromium emulation, one viewer with meetings.view without tas
 Milliseconds except CLS. Five repeat document visits and six detail opens per width, nearest-rank p75. Feedback is click to animation frame after indicator DOM insertion. Navigation includes automation overhead through visible back link. Browser routing disabled HTTP caching. Four 5.2-second scripted sweeps per width showed 17 ms p95 intervals, worst 50 ms and zero observed long tasks. Three paired sweeps on 9337c7cb2 also reached 17 ms p95, so the earlier 33 ms ultrawide result was variable. No causal speedup claimed.
 
 9.5 remains unverified. Trace mobile first paint and shifts across cold starts, check real devices, manager creation and permitted task visibility, server query timings and field responsiveness. Production remained dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+## 2026-12-14 · Meeting entry and task permissions
+
+Protected Frankfurt Preview [92b47c149](https://sportclubevo-webapp-stage-lkxboz3pj-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) after [d15f5c25a](https://sportclubevo-webapp-stage-ipvghv8e5-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and ca11d3f82. No production or shared settings changes. Confirmed production dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+The old header shifted content from y=1 to y=56 during hydration. Reserve its primary row and borders outside focus mode. Reuse tenant metadata within the request, select just card and visibility fields, defer scheduling services and mount the editor only on expansion. Local cache import loaded 102 modules instead of 251. The final Preview did not mount a hidden editor.
+
+Chromium emulation with HTTP cache disabled by routing. Synthetic QA club with 48 private meetings, 24 agenda items and 24 actions. Each width had five fresh contexts, five repeats and six detail opens. Only the initial mobile sample had the first post-deployment server start. Other fresh contexts do not establish server cold performance. Times in ms. Nearest-rank p75.
+
+| Width | Fresh LCP median / p75 / max | Repeat LCP median / p75 / max | Detail p75 / max | Feedback max | Editor open |
+| --- | --- | --- | --- | --- | --- |
+| 390 | 876 / 952 / 6592 | 548 / 572 / 608 | 663 / 668 | 32 | 384 |
+| 1440 | 540 / 648 / 736 | 528 / 528 / 2264 | 452 / 471 | 24 | 439 |
+| 3440 | 644 / 644 / 736 | 492 / 504 / 520 | 496 / 532 | 15 | 401 |
+
+Zero observed list CLS and horizontal overflow across 30 visits. Each 5.2 s scripted scroll measured p95 17 ms, max 33 ms, zero observed long tasks. 18 detail headers opened, agenda inspected at each width. Feedback is the pending indicator frame proxy, not field INP.
+
+Same synthetic user under two successive permission sets, no invitees. Reader without tasks.view had no create control, server POST 403 and neither linked task title in the detail response. With meetings.manage and tasks.view only their own task appeared, never the unrelated assignees-only task. One visible editor on opening, one private record per width (201), 17:45 Zurich stored as 15:45 UTC on 12 April 2027. Verified removal of temporary records and permissions.
+
+384 targeted tests passed in 96 files with Node browser storage disabled for jsdom. Targeted type and lint checks passed on final changes. Ten separate AdminSidebar failures also reproduced on the unchanged ca11d3f82 archive. Keep those open. Updated the AppTopNav test to exercise the working bell and its dialog.
+
+**9.5 pending.** First mobile LCP 6772 → 6592 across two deployments. Single samples, no reliable cold win. Browser first byte 2772, document complete 5490. Vercel first cold invocation reported 437 startup and 1864 TTFB vs 508 and 1995 on d15f5c25a. Do not sum overlapping timings. One desktop repeat had first byte 22 yet document complete 2026. Next correlate protected request IDs, response streaming, server/database spans and resource delivery to isolate the long tail. Recheck physical devices and repeated cold starts before sign-off.
