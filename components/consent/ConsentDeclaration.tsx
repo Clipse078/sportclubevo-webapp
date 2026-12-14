@@ -2,6 +2,7 @@
 import {useEffect,useId,useRef,useState,type FormEvent} from "react";
 import {Card} from "@/components/ui/Card";
 import {Button} from "@/components/ui/Button";
+import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import type {ConsentAuthorityAnswer,ConsentAuthorityPolicyWording} from "@/lib/consent/authority-policy";
 import s from "./ConsentForm.module.css";
 export type ConsentDeclarationView={sessionKey:string;expiresAt:string;subjectName:string;responderName:string;policyVersionId:string;policyWordingHash:string;wording:ConsentAuthorityPolicyWording};
@@ -34,12 +35,12 @@ function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationVie
  <fieldset disabled={busy}><legend>In welcher Eigenschaft antworten Sie?</legend>
  {([["SELF","Für mich selbst"],["GUARDIAN","Als gesetzliche Vertretung"],["UNSURE","Ich bin unsicher"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-basis"} checked={basis===value} onChange={()=>{setBasis(value);setAuthority(false);changed();}}/>{label}</label>)}
  </fieldset>
- {basis&&basis!=="UNSURE"&&<label className={s.choice}><input type="checkbox" disabled={busy} checked={authority} onChange={e=>{setAuthority(e.target.checked);changed();}}/>{basis==="SELF"?view.wording.selfDeclaration:view.wording.guardianDeclaration}</label>}
+ {basis&&basis!=="UNSURE"&&<SwitchToggle id={id+"-authority"} disabled={busy} checked={authority} onChange={value=>{setAuthority(value);changed();}} label={basis==="SELF"?view.wording.selfDeclaration:view.wording.guardianDeclaration}/>}
  <fieldset disabled={busy}><legend>Besteht ein bekannter Einwand gegen Ihre Berechtigung oder diese Erklärung?</legend>
  {([["NO","Nein"],["YES","Ja"],["UNSURE","Ich bin unsicher"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-objection"} checked={objection===value} onChange={()=>{setObjection(value);changed();}}/>{label}</label>)}
  </fieldset><p className={s.copy}>{view.wording.reviewNotice}</p>
  <label htmlFor={id+"-name"}>Vollständiger Name</label><input id={id+"-name"} autoComplete="name" maxLength={180} required value={name} disabled={busy} onChange={e=>{setName(e.target.value);changed();}}/>
- <label className={s.choice}><input type="checkbox" checked={intent} disabled={busy} onChange={e=>{setIntent(e.target.checked);changed();}}/>{view.wording.intentDeclaration}</label>
+ <SwitchToggle id={id+"-intent"} checked={intent} disabled={busy} onChange={value=>{setIntent(value);changed();}} label={view.wording.intentDeclaration}/>
  {review&&<p role="status">Bitte prüfen Sie Ihre Angaben. Die Erklärung Ihrer Berechtigung erteilt noch keine Medienfreigabe.</p>}
  {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||!name.trim()||!basis||!objection||!intent}>{busy?"Wird gespeichert…":review?"Erklärung verbindlich abgeben":"Angaben prüfen"}</Button>
  </form></Card></div>;

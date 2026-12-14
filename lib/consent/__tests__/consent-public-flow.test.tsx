@@ -15,10 +15,10 @@ const template=createConsentTemplateVersion({tenantId:"tenant",versionId:"v1"},{
 const declarationView={sessionKey:"session",expiresAt:new Date(Date.now()+600000).toISOString(),subjectName:"Sam Example",responderName:"Alex Example",policyVersionId:"p1",policyWordingHash:authorityPolicyHash(policy),wording:policy};
 function fillDeclaration(){
  fireEvent.click(screen.getByRole("radio",{name:"Als gesetzliche Vertretung"}));
- fireEvent.click(screen.getByRole("checkbox",{name:"Synthetic guardian declaration"}));
+ fireEvent.click(screen.getByRole("switch",{name:"Synthetic guardian declaration"}));
  fireEvent.click(screen.getByRole("radio",{name:"Nein",exact:true}));
  fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
- fireEvent.click(screen.getByRole("checkbox",{name:"Synthetic intent declaration"}));
+ fireEvent.click(screen.getByRole("switch",{name:"Synthetic intent declaration"}));
  fireEvent.click(screen.getByRole("button",{name:"Angaben prüfen"}));
  fireEvent.click(screen.getByRole("button",{name:"Erklärung verbindlich abgeben"}));
 }
@@ -44,7 +44,7 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  expect(screen.getAllByRole("radio").every(input=>!(input as HTMLInputElement).checked)).toBe(true);
  fillDeclaration();
  await screen.findByRole("heading",{name:"Synthetic media"});
- for(const group of screen.getAllByRole("group"))fireEvent.click(within(group).getByRole("radio",{name:"Nicht zustimmen",exact:true}));
+ for(const radio of screen.getAllByRole("radio",{name:"Nicht zustimmen",exact:true}))fireEvent.click(radio);
  fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen"}));
  fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern"}));
  await screen.findByRole("button",{name:"Prüfbare Bestätigung herunterladen"});
@@ -56,7 +56,7 @@ it("uncertain representation completes into club review and never shows media co
  fireEvent.click(within(screen.getAllByRole("group")[0]).getByRole("radio",{name:"Ich bin unsicher",exact:true}));
  fireEvent.click(screen.getByRole("radio",{name:"Ja",exact:true}));
  fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
- fireEvent.click(screen.getByRole("checkbox",{name:"Synthetic intent declaration"}));
+ fireEvent.click(screen.getByRole("switch",{name:"Synthetic intent declaration"}));
  fireEvent.click(screen.getByRole("button",{name:"Angaben prüfen"}));
  expect(submit).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole("button",{name:"Erklärung verbindlich abgeben"}));
