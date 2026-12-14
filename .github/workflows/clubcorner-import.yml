@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'lib/clubcorner/**'
+      - 'lib/people/member-import-sources.ts'
+      - 'app/(admin)/dashboard/mitglieder/page.tsx'
       - 'components/admin/persons/ClubcornerUpload*'
       - 'components/admin/persons/MemberUpload*'
       - 'app/(admin)/dashboard/mitglieder/import-actions.ts'
@@ -49,7 +51,7 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Native import and planning checks
-        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs
+        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs lib/clubcorner/team-choices.node-check.mjs lib/clubcorner/import-sources.node-check.mjs
       - run: npm ci --ignore-scripts
         id: install
       - run: npx prisma validate
@@ -63,7 +65,7 @@ jobs:
       - name: Composed graph PostgreSQL verification
         run: node --test lib/clubcorner/member-graph.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-      - run: npx eslint lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
+      - run: npx eslint lib/people/member-import-sources.ts "app/(admin)/dashboard/mitglieder/page.tsx" lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - name: Typecheck identity persistence and member planning
         if: ${{ !cancelled() && steps.generate.outcome == 'success' }}

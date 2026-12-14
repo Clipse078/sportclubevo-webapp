@@ -47,15 +47,15 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   {error&&<p role="alert">{error}</p>}
   {preview&&<>
    <div className={c.metrics} role="status"><div>Personen<b>{preview.summary.members}</b></div><div>Neu<b>{preview.summary.newPeople}</b></div><div>Bestehend vorgeschlagen<b>{preview.summary.existingPeople}</b></div><div>Zu prüfen<b>{preview.summary.reviewPeople}</b></div></div>
-   <p>{preview.summary.players} Spieler/innen · {preview.summary.trainers} Trainer/innen · {preview.summary.staff} Staff · {preview.summary.functionaries} Funktionäre · {preview.summary.referees+preview.summary.miniReferees} Schiedsrichter/innen</p>
-   <p>{preview.summary.playerRows} Spielerregistrierungen · {preview.summary.uniquePassNumbers} Passnummern · {preview.summary.missingContact} Personen ohne gültige E-Mail</p>
+   <p>Spieler/innen: {preview.summary.players} · Trainer/innen: {preview.summary.trainers} · Staff: {preview.summary.staff} · Vereinsfunktionen: {preview.summary.functionaries} · Schiedsrichter/innen: {preview.summary.referees+preview.summary.miniReferees}</p>
+   <p>{preview.summary.playerRows} Spielerregistrierungen · {preview.summary.uniquePassNumbers} Passnummern · {preview.summary.missingContact} {preview.summary.missingContact===1?"Person":"Personen"} ohne gültige E-Mail</p>
    {preview.unresolvedPlayerCount>0&&<details><summary>{preview.unresolvedPlayerCount} Spielerregistrierungen ohne eindeutige Personenzuordnung</summary><p>Diese Registrierungen müssen vor einer Übernahme geklärt werden.</p><ul>{preview.unresolvedPlayers.map(p=><li key={p.passNumber}>Passnummer {p.passNumber} · Personenzuordnung prüfen</li>)}</ul>{preview.unresolvedPlayerCount>50&&<p>Erste 50 Registrierungen</p>}</details>}
    {preview.teamReview.sources.length>0&&<details open><summary>Teams zuordnen · {preview.teamReview.sourceCount} Teamangaben</summary>
     <p>Für nicht eindeutig erkannte Teams ein bestehendes Team auswählen. Die Auswahl gilt nur für diese Prüfung und ändert keine SFV-Stammdaten.</p>
     <fieldset className={s.grid} disabled={busy}>{preview.teamReview.sources.map(item=>{
      const id=JSON.stringify([item.kind,item.source]);
      const label=({player:"Spielerteam",trainer:"Trainerteam",staff:"Staff-Team"} as const)[item.kind];
-     return <label key={id}>{label} · {item.label}<small>{item.affectedPeople} Personen</small><select value={teamChoices.get(id)?.teamSeasonId??""} onChange={event=>{
+     return <label key={id}>{label} · {item.label}<small>{item.affectedPeople} {item.affectedPeople===1?"Person":"Personen"}</small><select value={teamChoices.get(id)?.teamSeasonId??""} onChange={event=>{
       const next=new Map(teamChoices);if(event.target.value)next.set(id,{kind:item.kind,source:item.source,teamSeasonId:event.target.value});else next.delete(id);setTeamChoices(next);setChoicesDirty(true);
      }}><option value="">Bitte zuordnen</option>{preview.teamReview.options.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}</select></label>;
     })}</fieldset>
@@ -72,7 +72,8 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
    <nav className={s.bar} aria-label="Seiten der Personenvorschau"><button type="button" disabled={busy||preview.page<=1} onClick={()=>void submit(preview.page-1)}><ArrowLeft size={16} aria-hidden/>Zurück</button><span>Seite {preview.page} von {preview.pages}</span><button type="button" disabled={busy||preview.page>=preview.pages} onClick={()=>void submit(preview.page+1)}>Weiter<ArrowRight size={16} aria-hidden/></button></nav>
    <p className={s.notice}>Vorschau: Es wurden keine Daten übernommen. Bestehende Personen werden anhand von Name und Geburtsdatum vorgeschlagen. Personen, Mitgliedschaften und Funktionen müssen vor einer Übernahme eindeutig zugeordnet sein.</p>
   </>}
- </section><div className="sce-chalk-play" aria-hidden="true"/></>;
+ </section></>;
 }
+
 
 

@@ -26,7 +26,7 @@ it("shows recoverable server denial and oversized-file feedback",async()=>{
  expect(screen.getByRole("alert").textContent).toContain("zu gross");expect((screen.getByRole("button",{name:"Dateien prüfen"}) as HTMLButtonElement).disabled).toBe(true);
 });
 it("switches from the existing importer to Clubcorner and back",async()=>{
- render(<MemberUpload tenantId="tenant-a" club="Synthetic Club" teams={[]} preview/>);
+ render(<MemberUpload tenantId="tenant-a" club="Synthetic Club" teams={[]} preview availableSources={["csv","clubcorner"]}/>);
  fireEvent.click(screen.getByRole("button",{name:"Clubcorner-Dateien"}));expect(screen.getByLabelText("Spielerexport")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Zur CSV-Vorlage"}));await waitFor(()=>expect(screen.getByRole("link",{name:/CSV-Vorlage/})).toBeTruthy());
 });
@@ -42,5 +42,14 @@ it("submits explicit team choices and marks changed previews for recheck",async(
  expect(screen.getByText(/Teamzuordnungen geändert/)).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));
  await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));const payload=action.mock.calls[1][1] as FormData;expect(JSON.parse(payload.get("teamChoices") as string)).toEqual([chosen]);
  await screen.findByText("Synthetic Example");expect(screen.queryByText(/Teamzuordnungen geändert/)).toBeNull();
+});
+
+
+
+it("keeps the default importer provider-neutral without a configured source",()=>{
+ render(<MemberUpload tenantId="tenant-international" club="Synthetic International Club" teams={[]} preview/>);
+ expect(screen.getByText("Mitglieder importieren")).toBeTruthy();
+ expect(screen.getByRole("link",{name:/CSV-Vorlage/})).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"Clubcorner-Dateien"})).toBeNull();
 });
 
