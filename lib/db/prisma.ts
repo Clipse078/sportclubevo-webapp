@@ -1,3 +1,4 @@
+import { PrismaClient as Reader } from "@/lib/db/reader-factory";
 ﻿import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { Pool } from "pg";
@@ -17,15 +18,12 @@ import {
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
   prismaPool?: Pool;
+  meetingReader?: PrismaClient;
 };
 let modulePrisma: PrismaClient | undefined;
 
-function getPrismaClient(): PrismaClient {
-  const existing = modulePrisma ?? globalForPrisma.prisma;
-  if (existing) {
-    return existing;
-  }
-
+function getPool(): Pool {
+  if (globalForPrisma.prismaPool) return globalForPrisma.prismaPool;
   // Vitest must never inherit a runtime DATABASE_URL. Any test that actually
   // uses the application client must first prove an explicit local test target.
   const runtimeConnection = getEffectivePrismaRuntimeConnectionSource();
@@ -41,14 +39,49 @@ function getPrismaClient(): PrismaClient {
   }
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
-  const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = new Pool({ connectionString });
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
       recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);
     });
   }
-  let client: PrismaClient = new PrismaClient({
+  globalForPrisma.prismaPool = pool;
+  return pool;
+}
+
+const previewReader = process.env.VERCEL_ENV === "preview" &&
+  process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
+const delegates = new Set([
+  "tenant", "user", "tenantMembership", "role", "permission", "userRole",
+  "rolePermission", "userPermissionOverride", "person", "personAssignment",
+  "orgUnit", "orgUnitMembership", "targetGroup", "meeting",
+]);
+const reads = new Set(["findFirst", "findMany", "findUnique"]);
+
+// Benchmark only. Pass the complete query through, including tenant and visibility
+// filters. Mutations, transactions and all other delegates retain the full client.
+function previewDelegate(model: string) {
+  return new Proxy({}, {
+    get(_, method) {
+      const reader = typeof method === "string" && reads.has(method);
+      const client = getPrismaClient(reader);
+      const delegate = Reflect.get(client, model);
+      const value = Reflect.get(delegate, method);
+      return typeof value === "function" ? value.bind(delegate) : value;
+    },
+  });
+}
+
+function getPrismaClient(read = false): PrismaClient {
+  const existing = read ? globalForPrisma.meetingReader : modulePrisma ?? globalForPrisma.prisma;
+  if (existing) {
+    return existing;
+  }
+
+  const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
+  const pool = getPool();
+  const Client = read ? Reader : PrismaClient;
+  let client: PrismaClient = new Client({
     adapter: new PrismaPg(pool),
   });
   if (sceHotfixLogin01TraceEnabled()) {
@@ -61,6 +94,7 @@ function getPrismaClient(): PrismaClient {
     // Cumulative milestones. No connection strings, query text or user data.
     const elapsed = () => Math.round(performance.now() - started);
     const clientMs = elapsed();
+    if (previewReader) console.info("[SCE-READER]", { read, compact: Client !== PrismaClient, clientMs });
     pool.once("connect", () => {
       const connectedMs = elapsed();
       pool.once("release", () => {
@@ -68,9 +102,12 @@ function getPrismaClient(): PrismaClient {
       });
     });
   }
+  if (read) {
+    globalForPrisma.meetingReader = client;
+    return client;
+  }
   modulePrisma = client;
   globalForPrisma.prisma = client;
-  globalForPrisma.prismaPool = pool;
 
   return client;
 }
@@ -90,6 +127,9 @@ export const prisma = new Proxy({} as PrismaClient, {
   get(_target, property) {
     if (sceHotfixLogin01TraceEnabled() && firstPrismaProxyAccessMs == null) {
       firstPrismaProxyAccessMs = Date.now();
+    }
+    if (previewReader && typeof property === "string" && delegates.has(property)) {
+      return previewDelegate(property);
     }
     const client = getPrismaClient();
     if (
