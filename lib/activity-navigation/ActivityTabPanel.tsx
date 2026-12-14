@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { ActivityTabKey } from "./types";
 import SceContextTabPanel from "@/lib/context-tabs/ContextTabPanel";
 
@@ -8,6 +8,8 @@ type Props = {
   tabKey: ActivityTabKey;
   activeTab: ActivityTabKey;
   children: ReactNode;
+  /** Delay the first mount only. Never discard a visited editor's draft. */
+  deferUntilActive?: boolean;
   className?: string;
   testId?: string;
 };
@@ -18,10 +20,15 @@ type Props = {
 export default function ActivityTabPanel({
   tabKey,
   activeTab,
+  deferUntilActive = false,
   children,
   className,
   testId,
 }: Props) {
+  const active = tabKey === activeTab;
+  const [visited, setVisited] = useState(!deferUntilActive || active);
+  if (active && !visited) setVisited(true);
+
   return (
     <SceContextTabPanel
       tabKey={tabKey}
@@ -30,7 +37,7 @@ export default function ActivityTabPanel({
       testId={testId}
       idPrefix="activity-tab"
     >
-      {children}
+      {visited || active ? children : null}
     </SceContextTabPanel>
   );
 }

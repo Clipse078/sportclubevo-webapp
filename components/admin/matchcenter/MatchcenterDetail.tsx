@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { MatchcenterMatchDetail } from "@/lib/matchcenter/types";
 import type { FacilityResourceOption } from "@/lib/facilities/resource-options";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
@@ -74,29 +75,35 @@ export default function MatchcenterDetail({
         tenantLogoUrl={tenantLogoUrl}
         wochenplanerHref={wochenplanerHref}
         createTaskAction={
-          <ContextualTaskCreateTriggerServer
-            contextType="MATCH"
-            contextId={match.id}
-            variant="menuItem"
-            locale={locale}
-            timeZone={timezone}
-            activation="inlinePanel"
-          />
+          <Suspense fallback={null}>
+            <ContextualTaskCreateTriggerServer
+              contextType="MATCH"
+              contextId={match.id}
+              variant="menuItem"
+              locale={locale}
+              timeZone={timezone}
+              activation="inlinePanel"
+            />
+          </Suspense>
         }
         relatedTasksPanel={
-          <ContextRelatedTasksPanel
-            contextType="MATCH"
-            contextId={match.id}
-            locale={locale}
-            timeZone={timezone}
-          />
+          <Suspense fallback={null}>
+            <ContextRelatedTasksPanel
+              contextType="MATCH"
+              contextId={match.id}
+              locale={locale}
+              timeZone={timezone}
+            />
+          </Suspense>
         }
         relatedRequirementsPanel={
-          <ContextRelatedRequirementsPanel
-            resourceType="MATCH"
-            resourceId={match.id}
-            locale={locale}
-          />
+          <Suspense fallback={null}>
+            <ContextRelatedRequirementsPanel
+              resourceType="MATCH"
+              resourceId={match.id}
+              locale={locale}
+            />
+          </Suspense>
         }
         participantsSection={participantsSection}
         matchSquadSection={matchSquadSection}

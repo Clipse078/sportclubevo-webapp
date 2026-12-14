@@ -39,6 +39,7 @@ export const dynamic = "force-dynamic";
 function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null, workspaceContext: ReturnType<typeof resolveWorkspaceContextFromSessionUser>) {
   // Start with the identity reads. Propagate even an early failure inside the navigation boundary.
   return Promise.all([
+    getPersonProfileByUserIdCached(userId, activeTenantId),
     resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
     activeTenantId
       ? sceHotfixLogin01TraceEnabled()
@@ -113,12 +114,9 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
 
   const actorUserId = session.user.effectiveUserId ?? session.user.id;
   const navigation = loadNavigation(session.user.id, actorUserId, activeTenantId, workspaceContext);
-  const [ctx, linkedPersonProfile] = await Promise.all([
-    sceHotfixLogin01TraceEnabled()
-      ? runWithSceHotfixLogin01Trace("layout-tenant", () => getActiveTenant())
-      : getActiveTenant(),
-    getPersonProfileByUserIdCached(session.user.id, session.user.activeTenantId ?? null),
-  ]);
+  const ctx = await (sceHotfixLogin01TraceEnabled()
+    ? runWithSceHotfixLogin01Trace("layout-tenant", () => getActiveTenant())
+    : getActiveTenant());
 
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Milestone("T2_TENANT");
@@ -126,22 +124,16 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
 
   const tenantCssVars = generateTenantCssVars(ctx);
 
-  // DASHBOARD-SHELL-UX-01-C2: the sidebar footer identity (directly above
-  // "Abmelden") must render the authenticated human person's name, not the
-  // raw User.firstName/lastName columns — for some bootstrapped tenant
-  // accounts those hold the club name and role label instead (e.g. "FC
-  // Allschwil" / "Club Admin"). Prefer the canonically linked Person's name
-  // (Person.userId, ADMIN-MASTERDATA-UX-01), same relationship already used
-  // for the dashboard greeting. See lib/people/identity.ts for the fallback
-  // rule.
+  // Impersonation must show the linked identity before private content appears.
+  // The navigation read shares this same request-scoped profile.
   const shellIdentity = resolveAccountIdentityName({
-    linkedPerson: linkedPersonProfile,
+    linkedPerson: session.user.isImpersonating
+      ? await getPersonProfileByUserIdCached(session.user.id, activeTenantId)
+      : null,
     sessionFirstName: session.user.firstName,
     sessionLastName: session.user.lastName,
     tenantName: ctx?.name,
   });
-  const shellImageUrl = linkedPersonProfile?.imageUrl ?? null;
-
   const whiteEditionTheme = sceWhiteEditionThemeDataAttributes();
 
   return (
@@ -173,10 +165,9 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
             workspaceContext={workspaceContext}
             clubName={ctx?.name}
             logoUrl={ctx?.logoUrl}
-            firstName={shellIdentity.firstName}
-            lastName={shellIdentity.lastName}
+            firstName={session.user.firstName ?? ""}
+            lastName={session.user.lastName ?? ""}
             email={session.user.email}
-            imageUrl={shellImageUrl}
           />
         </Suspense>
       </div>
@@ -205,10 +196,20 @@ async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
 }) {
   const result = await data;
   if ("error" in result) throw result.error;
-  const [shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace, activeSeason] = result.values;
+  const [linkedPersonProfile, shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace, activeSeason] = result.values;
+  // For ordinary sessions only navigation consumes the profile. Keep its request off the page's critical path.
+  const shellIdentity = resolveAccountIdentityName({
+    linkedPerson: linkedPersonProfile,
+    sessionFirstName: identity.firstName,
+    sessionLastName: identity.lastName,
+    tenantName: identity.clubName,
+  });
   return (
     <AppShellNavigation
       {...identity}
+      firstName={shellIdentity.firstName}
+      lastName={shellIdentity.lastName}
+      imageUrl={linkedPersonProfile?.imageUrl ?? null}
       permissionKeys={shellNavigationPermissionKeys}
       navCapabilities={{ personalActionsModule, vereinsleitungWorkspace }}
       activeSeasonLabel={activeSeason?.name ?? activeSeason?.key ?? null}
