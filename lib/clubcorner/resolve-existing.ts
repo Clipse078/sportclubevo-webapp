@@ -2,8 +2,9 @@ export type ImportIdentity = {personId:string;firstName:string;lastName:string;b
 export type ExistingIdentity = {id:string;externalPersonId?:string|null;firstName:string;lastName:string;birthDate:string};
 function key(p:Pick<ImportIdentity,"firstName"|"lastName"|"birthDate">){
  const norm=(s:string)=>s.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
- const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(p.birthDate);
- const d=m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):p.birthDate;
+ const birthDate=p.birthDate.trim();
+ const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(birthDate);
+ const d=m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):birthDate;
  if(!norm(p.firstName)||!norm(p.lastName)||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;
  const date=new Date(d+"T00:00:00Z");
  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==d)return null;
@@ -35,3 +36,5 @@ export function resolveExisting(incoming:readonly ImportIdentity[],existing:read
  for(const p of plans)if(p.action==="match")counts.set(p.targetId,(counts.get(p.targetId)??0)+1);
  return plans.map((p,i)=>((sourceCounts.get(p.personId)??0)>1||(identityCounts.get(key(incoming[i])??"")??0)>1||(p.action==="match"&&(counts.get(p.targetId)??0)>1))?{personId:p.personId,action:"review" as const,reason:"competing-source-records"}:p);
 }
+
+

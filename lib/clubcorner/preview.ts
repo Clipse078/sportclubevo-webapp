@@ -1,14 +1,15 @@
 import { parseClubcornerMembers, parseClubcornerPlayers } from "./parse-exports";
 import { reconcileClubcorner } from "./reconcile";
-import { mapAssignments, type TeamTarget, type FunctionTarget } from "./map-assignments";
+import { createAssignmentMapper, type TeamTarget, type FunctionTarget } from "./map-assignments";
 
 export function buildClubcornerPreview(input:{
   members:Uint8Array; players:Uint8Array;
   teams:readonly TeamTarget[]; functions:readonly FunctionTarget[];
 }) {
   const reconciled=reconcileClubcorner(parseClubcornerMembers(input.members),parseClubcornerPlayers(input.players));
+  const mapAssignments=createAssignmentMapper(input.teams,input.functions);
   const entries=reconciled.members.map(entry=>{
-    const mapping=mapAssignments(entry,input.teams,input.functions);
+    const mapping=mapAssignments(entry);
     const m=entry.member;
     return { ...entry, ...mapping, hasContact: Boolean(m.email||m.businessEmail||m.guardians.some(g=>g.email)) };
   });
@@ -31,3 +32,4 @@ export function buildClubcornerPreview(input:{
     // A preview alone never authorizes persistence or communication.
     executionReady:false as const};
 }
+
