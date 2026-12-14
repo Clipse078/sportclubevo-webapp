@@ -257,7 +257,7 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
         </>
       }
     >
-      {(canManage || hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) && <TrainingMoveQueue />}
+      {(canManage || hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) && <><a className="inline-flex min-h-11 items-center text-sm font-semibold" href="/dashboard/spielbetrieb/anfragen">Spielbetrieb · Alle Anfragen</a><TrainingMoveQueue /></>}
       <TrainingManagementWorkspace
         hidePlanningPageHeader
         composerDrafts={composerDrafts}

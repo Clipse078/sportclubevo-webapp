@@ -293,6 +293,8 @@ export default async function MatchcenterPage({
           />
         }
       >
+        {(canManage||hasPermission(session,PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) &&
+          <a href="/dashboard/spielbetrieb/anfragen" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--sce-primary)]">Spielbetrieb · Verschiebungsanfragen</a>}
         <SpieleManagementWorkspace
           hidePageHeader
           matches={matches}

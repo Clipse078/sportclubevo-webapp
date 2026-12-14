@@ -6,12 +6,12 @@ import { CalendarClock, ChevronRight, Check } from "lucide-react";
 import { bestDays, type Slot } from "@/lib/training/activity-availability";
 import styles from "./TrainingMoves.module.css";
 
-export type SuggestionResult={slots:Slot[];resources:string[];people:number};
+export type SuggestionResult={original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
 type Time=Pick<Slot,"date"|"startsAt"|"endsAt">;
 const day=(date:string)=>new Date(date+"T12:00Z").toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 
-export function TrainingMoveSuggestions({sessionId,value,choose,initial}:{initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
-  const [original]=useState(value);
+export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad}:{match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
+  const [fallback]=useState(value);
   const [range,setRange]=useState(2);
   const [radius,setRadius]=useState(120);
   const [retry,setRetry]=useState(0);
@@ -20,14 +20,17 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial}:{initia
   useEffect(()=>{
     if(initial && range===2 && !retry)return;
     const controller=new AbortController();
-    fetch("/api/training-sessions/"+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
+    onLoad?.(null);
+    fetch((match?"/api/matchcenter/":"/api/training-sessions/")+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
     .then(async res=>{
       const data=await res.json();
       if(!res.ok)throw new Error(data.error);
-      if(!controller.signal.aborted)setResult(data);
-    }).catch(()=>{if(!controller.signal.aborted)setError("Termine konnten nicht geladen werden.")});
+      if(!controller.signal.aborted){setResult(data);onLoad?.(data);}
+    }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Termine konnten nicht geladen werden.")});
     return ()=>controller.abort();
-  },[sessionId,range,retry,initial]);
+  },[sessionId,range,retry,initial,match,onLoad]);
+  const original=result?.original??fallback;
+  if(result?.pending)return <div className={styles.note} role="status">Anfrage offen · {day(result.pending.date)}, {result.pending.startsAt}–{result.pending.endsAt}. Bis zur Bewilligung bleibt der bisherige Termin gültig.</div>;
   const slots=bestDays(result?.slots??[],radius);
   const wider=result?.slots.find(s=>Math.abs(s.offset)>radius);
   return <section className={styles.box} aria-label="Termin finden">
@@ -37,7 +40,7 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial}:{initia
       </select></div>
     <p>Bisher · {original.date ? day(original.date) : "–"} · {original.startsAt}–{original.endsAt}</p>
     <div className={styles.tabs} aria-label="Abweichung vom Beginn" role="group">
-      {[0,30,60,120].map((m,i)=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>setRadius(m)}>{["Gleich","± 30 Min.","± 1 Std.","± 2 Std."][i]}</button>)}
+      {[0,30,60,120].map((m,i)=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>{if(match&&result)onLoad?.(result);setRadius(m)}}>{["Gleich","± 30 Min.","± 1 Std.","± 2 Std."][i]}</button>)}
     </div>
     <div aria-live="polite">
       {error?<p>{error} <button type="button" onClick={()=>{setError("");setRetry(n=>n+1)}}>Erneut prüfen</button></p>:!result?<p>Belegungen werden geprüft …</p>:<>
@@ -51,11 +54,19 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial}:{initia
         </button>
       })}
       </div>
+      {match&&slots.length>0&&<label className={styles.row}>Weitere freie Zeiten
+        <select className="max-w-full" value={value.date+" "+value.startsAt} onChange={e=>{
+          const choice=result.slots.find(s=>s.date+" "+s.startsAt===e.target.value);
+          if(choice)choose(choice);
+        }}><option value=" ">Termin auswählen</option>
+          {result.slots.filter(s=>Math.abs(s.offset)<=radius).sort((a,b)=>a.date.localeCompare(b.date)||a.startsAt.localeCompare(b.startsAt)).map(s=>
+            <option key={s.date+s.startsAt} value={s.date+" "+s.startsAt}>{day(s.date)} · {s.startsAt}–{s.endsAt}</option>)}
+        </select></label>}
       {!slots.length&&<p>Kein passender Termin. {wider?<button type="button" onClick={()=>setRadius(120)}>Mit ± 2 Std. ist {day(wider.date)} um {wider.startsAt} möglich.</button>:range===2?<button type="button" onClick={()=>{setResult(null);setRange(7)}}>7 Tage prüfen</button>:"Bitte manuell prüfen."}</p>}
 
       </>}
     </div>
-    <div className={styles.note}>Nur diese Einheit · keine Teilnahmezusage. Bis zur Freigabe gilt der bisherige Termin.</div>
+    <div className={styles.note}>{match?"Spielbetrieb prüft die Belegung erneut.":"Nur diese Einheit · keine Teilnahmezusage."} Bis zur Freigabe gilt der bisherige Termin.</div>
   </section>;
 }
 
@@ -65,39 +76,41 @@ const labels:Record<string,string>={PENDING:"Offen",REJECTED:"Abgelehnt",APPROVE
 function period(a:string,b:string,timeZone:string){
   return new Date(a).toLocaleString("de-CH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone})+"–"+new Date(b).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit",timeZone});
 }
-export function TrainingMoveQueue(){
+export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
   const router=useRouter();
   const [rows,setRows]=useState<RequestRow[]>([]);
   const [history,setHistory]=useState(false);
+  const [cursor,setCursor]=useState("");
+  const [more,setMore]=useState(false);
   const [version,setVersion]=useState(0);
   const [saving,setSaving]=useState(false);
   const [loading,setLoading]=useState(true);
   const [message,setMessage]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
-    fetch(endpoint+(history?"?history=1":""),{signal:controller.signal}).then(async res=>{
+    fetch(endpoint+"?"+(history?"history=1&":"")+(cursor?"after="+encodeURIComponent(cursor):""),{signal:controller.signal}).then(async res=>{
       if(!res.ok)throw new Error();
       const list=await res.json();
-      if(!controller.signal.aborted)setRows(list);
+      if(!controller.signal.aborted){setMore(res.headers.get("X-More")==="1");setRows(old=>cursor?[...old,...list]:list);}
     }).catch(()=>{if(!controller.signal.aborted)setMessage("Anfragen konnten nicht geladen werden.")})
     .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
     return ()=>controller.abort();
-  },[history,version]);
+  },[history,version,cursor]);
   async function decide(id:string,decision:string){
     setSaving(true);
     try{
       const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,decision})});
       if(!res.ok)throw new Error((await res.json()).error);
       setRows(prev=>prev.filter(r=>r.id!==id));
-      setMessage(labels[decision]+(decision==="APPROVED"?" · Training verschoben.":" · Termin unverändert."));
+      setMessage(labels[decision]+(decision==="APPROVED"?" · Termin verschoben.":" · Termin unverändert."));
       router.refresh();
     }catch(err){setMessage(err instanceof Error?err.message:"Entscheidung fehlgeschlagen.")}
     finally{setSaving(false)}
   }
-  return <details className={styles.box}>
-    <summary>Verschiebungsanfragen {loading?"…":history?"· Verlauf":"· "+rows.length}</summary>
+  return <details open={expanded||undefined} className={styles.box}>
+    <summary>Spielbetrieb · Verschiebungsanfragen {loading?"…":history?"· Verlauf":"· "+rows.length+(more?"+":"")}</summary>
     <div className={styles.toolbar}>{["Offen","Verlauf","Aktualisieren"].map((label,i)=><button type="button" key={label} disabled={saving} aria-pressed={i===+history}
-      onClick={()=>{setMessage("");setRows([]);setLoading(true);if(i<2)setHistory(i===1);setVersion(v=>v+1)}}>{label}</button>)}</div>
+      onClick={()=>{setCursor("");setMore(false);setMessage("");setRows([]);setLoading(true);if(i<2)setHistory(i===1);setVersion(v=>v+1)}}>{label}</button>)}</div>
     <p role="status">{message||(loading?"Lädt …":!rows.length?"Keine Anfragen.":"")}</p>
     {rows.map(r=><div key={r.id} className={styles.entry}>
       <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
@@ -107,5 +120,6 @@ export function TrainingMoveQueue(){
         <button key={d} type="button" disabled={saving} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
           {d==="APPROVED"?"Prüfen & bewilligen":d==="WITHDRAWN"?"Zurückziehen":"Ablehnen"}</button>)}</div>}
     </div>)}
+    {more&&!loading&&rows.length>0&&<button type="button" onClick={()=>{setLoading(true);setCursor(rows[rows.length-1].id)}}>Weitere Anfragen</button>}
   </details>;
 }

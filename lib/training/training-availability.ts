@@ -1,3 +1,4 @@
+import type { MatchSource } from "@/lib/matchcenter/match-move-source";
 import { prisma } from "@/lib/db/prisma";
 import { getWeekplannerWeek } from "@/lib/weekplanner/queries";
 import { collectWeekplannerOccupiedResources } from "@/lib/weekplanner/conflict-detection";
@@ -7,7 +8,7 @@ import { zonedTimeToUtc } from "./recurrence";
 import { optionsForActivity, minute, shiftDay, type Busy } from "./activity-availability";
 
 export class MoveError extends Error {}
-const members = {
+export const members = {
   trainerTeamMembers:{where:{status:"ACTIVE" as const},select:{personId:true}},
   playerSquadMembers:{where:{status:"ACTIVE" as const},select:{personId:true}},
   staffAssignments:{select:{personId:true}},
@@ -26,10 +27,13 @@ export async function trainingSource(tenantId:string,id:string) {
   if(!s) throw new MoveError("Training nicht verfügbar.");
   return {...s,start:s.overrideStartAt??s.startAt,end:s.overrideEndAt??s.endAt};
 }
-type Source=Awaited<ReturnType<typeof trainingSource>>;
+type Source=Awaited<ReturnType<typeof trainingSource>> | MatchSource;
 
 export async function trainingAvailability(tenantId:string,s:Source,center:string,radius:number) {
+  const match="match" in s?s.match:null;
   const ids=new Set(people(s.teamSeason));
+  if("called" in s)for(const p of s.called)ids.add(p.personId);
+  const excluding=match?{id:{not:match.id}}:{};
   const days=Array.from({length:radius*2+3},(_,i)=>shiftDay(center,i-radius-1));
   const original=isoToLocalDate(s.start,s.timezone);
   const from=zonedTimeToUtc(days[0],"00:00",s.timezone);
@@ -47,30 +51,43 @@ export async function trainingAvailability(tenantId:string,s:Source,center:strin
       {trainerTeamMembers:{some:{personId,status:"ACTIVE"}}},
       {staffAssignments:{some:{personId}}},
     ]},select:{id:true}}),
-    prisma.event.findMany({where:{tenantId,status:{not:"CANCELLED"},startAt:{lt:to},
+    prisma.event.findMany({where:{tenantId,...excluding,status:{not:"CANCELLED"},startAt:{lt:to},
       OR:[{endAt:{gt:from}},{endAt:null,startAt:{gte:new Date(+from-90*minute)}}],
       AND:[{OR:[{teamSeasonId:s.teamSeasonId},{teamId:s.teamSeason.teamId}]}]},
       select:{startAt:true,endAt:true}}),
-    prisma.matchSquadMember.findMany({where:{personId,matchSquad:{tenantId,event:{tenantId,
+    prisma.matchSquadMember.findMany({where:{personId,matchSquad:{tenantId,event:{tenantId,...excluding,
       status:{not:"CANCELLED"},startAt:{lt:to},OR:[{endAt:{gt:from}},{endAt:null,startAt:{gte:new Date(+from-90*minute)}}]}}},
       select:{matchSquad:{select:{event:{select:{startAt:true,endAt:true}}}}}}),
   ]);
-  const source=(sourceWeek??week).days.flatMap(d=>d.items).find(i=>i.type==="TRAINING"&&i.trainingSessionId===s.id);
-  if(!source) throw new MoveError("Belegung des Trainings konnte nicht geprüft werden.");
-  const resources=collectWeekplannerOccupiedResources(source);
+  // Away fixtures do not appear in the home facilities planner.
+  if(shared.length){
+    events.push(...await prisma.event.findMany({where:{tenantId,...excluding,
+      teamSeasonId:{in:shared.map(x=>x.id),not:s.teamSeasonId},status:{not:"CANCELLED"},
+      startAt:{lt:to},OR:[{endAt:{gt:from}},{endAt:null,startAt:{gte:new Date(+from-90*minute)}}]},
+      select:{startAt:true,endAt:true}}));
+  }
+  const source=(sourceWeek??week).days.flatMap(d=>d.items).find(i=>match?i.type==="MATCH"&&i.eventId===s.id:i.type==="TRAINING"&&i.trainingSessionId===s.id);
+  if(!source&&(!match||match.pitchCode||match.homeDressingRoomCode||match.awayDressingRoomCode))
+    throw new MoveError("Belegung im Wochenplan konnte nicht geprüft werden.");
+  if(source&&match&&(+source.startAt!==+s.start||+source.endAt!==+s.end))
+    throw new MoveError("Abweichende Belegung im Wochenplan. Bitte zuerst prüfen.");
+  const resources=source?collectWeekplannerOccupiedResources(source):[];
+  if(match&&source?.type==="MATCH"&&((match.pitchCode&&!source.pitchAllocations.length)||
+    (match.homeDressingRoomCode&&!source.dressingRoomAllocations.length)||(match.awayDressingRoomCode&&!source.awayDressingRoomAllocations.length)))
+    throw new MoveError("Platz oder Garderobe nicht eindeutig zugeordnet.");
   const teams=new Set(shared.map(t=>t.id));
   teams.add(s.teamSeasonId);
   const busy:Busy[]=[];
   for(const item of week.days.flatMap(d=>d.items)){
-    if(item.type==="TRAINING"&&item.trainingSessionId===s.id) continue;
+    if(match?item.type==="MATCH"&&item.eventId===s.id:item.type==="TRAINING"&&item.trainingSessionId===s.id) continue;
     const others=item.type==="TOURNAMENT"?item.teamSeasonIds:[item.teamSeasonId];
     if(others.some(id=>id&&teams.has(id))) busy.push({start:+item.startAt,end:+item.endAt,reason:others.includes(s.teamSeasonId)?"team":"people"});
     for(const ref of collectWeekplannerOccupiedResources(item)){
       for(const own of resources){
         if(!facilityResourcesShareConflictCapacity(own,ref))continue;
         // Expand the obstacle by the proposed booking's trailing and leading buffers.
-        busy.push({start:+ref.effectiveStartAt-(+own.effectiveEndAt-+source.endAt),
-          end:+ref.effectiveEndAt+(+source.startAt-+own.effectiveStartAt),reason:own.resourceKind==="PITCH_HALL"?"pitch":"room"});
+        busy.push({start:+ref.effectiveStartAt-(+own.effectiveEndAt-+s.end),
+          end:+ref.effectiveEndAt+(+s.start-+own.effectiveStartAt),reason:own.resourceKind==="PITCH_HALL"?"pitch":"room"});
       }
     }
   }

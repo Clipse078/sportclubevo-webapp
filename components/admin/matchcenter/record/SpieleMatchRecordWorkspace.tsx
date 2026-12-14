@@ -1,5 +1,6 @@
 "use client";
 
+import MatchMove from "../MatchMove";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { House, Loader2, Lock, MapPin, Radio } from "lucide-react";
 import type { ReactNode } from "react";
@@ -368,6 +369,8 @@ export default function SpieleMatchRecordWorkspace({
         hideNavChrome
         testId="spiele-match-record-workspace"
       >
+        {canManageMappings && !isProtectedSource && match.status==="SCHEDULED" && operationallyActionable &&
+          <MatchMove id={match.id} key={match.id}/>}
         <SceContextDirtyGuardProvider>
           <SceContextTabsBoundary
             config={activityNavConfig}

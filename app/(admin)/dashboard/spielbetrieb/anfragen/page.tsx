@@ -1,0 +1,16 @@
+import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { TrainingMoveQueue } from "@/components/admin/training/TrainingMoves";
+import Link from "next/link";
+
+export default async function Reservations(){
+  await requireAnyPermission([PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE,PERMISSIONS.TRAININGS_MANAGE,PERMISSIONS.EVENTS_MANAGE]);
+  return <div className="mx-auto w-full max-w-5xl space-y-5 py-5">
+    <nav className="flex flex-wrap gap-4 text-sm font-semibold" aria-label="Spielbetrieb">
+      <Link href="/dashboard/matchcenter">Spiele</Link><Link href="/dashboard/training">Training</Link>
+    </nav>
+    <h1 className="text-3xl font-bold">Spielbetrieb</h1>
+    <p className="text-sm">Der bisherige Termin bleibt reserviert. Erst die Freigabe durch eine andere berechtigte Person verschiebt den Termin.</p>
+    <TrainingMoveQueue expanded/>
+  </div>
+}

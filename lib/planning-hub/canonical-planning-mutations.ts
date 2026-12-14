@@ -325,6 +325,7 @@ export async function applyStandardPlanSchedulerDraft(
           validation.reason ?? "Zeitänderung für dieses Spiel ist nicht verfügbar.",
         );
       }
+      if (resourceChanged(draft)) throw new Error("Spieltermin und Platz bitte getrennt ändern.");
       await applyMatchPatch(item.eventId, {
         startAt: draft.proposedStart.toISOString(),
         endAt: draft.proposedEnd.toISOString(),

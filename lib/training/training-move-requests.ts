@@ -1,3 +1,4 @@
+import type { MatchSource } from "@/lib/matchcenter/match-move-source";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { notifyPersonalDashboardForTrainingSession } from "@/lib/dashboard/read-model/invalidate-audience";
@@ -9,7 +10,7 @@ type Source=Awaited<ReturnType<typeof trainingSource>>;
 export function moveFailure(err:unknown){
   if(err instanceof MoveError)return NextResponse.json({error:err.message},{status:409});
   if(err && typeof err==="object"&&"code" in err&&err.code==="P2002"){
-    return NextResponse.json({error:"Für dieses Training ist bereits eine Anfrage offen."},{status:409});
+    return NextResponse.json({error:"Für diesen Termin ist bereits eine Anfrage offen."},{status:409});
   }
   throw err;
 }
@@ -21,7 +22,7 @@ export async function coordinator(tenantId:string,userId:string) {
     select:{id:true}});
 }
 
-async function check(tenantId:string,s:Source,start:Date,end:Date) {
+async function check(tenantId:string,s:Source|MatchSource,start:Date,end:Date) {
   if(!Number.isFinite(+start)||!(end>start)||start.getUTCFullYear()>9999||start<=new Date())
     throw new MoveError("Bitte einen gültigen zukünftigen Termin wählen.");
   if(+start===+s.start&&+end===+s.end)throw new MoveError("Bitte einen anderen Termin wählen.");
@@ -48,6 +49,20 @@ export async function requestMove(tenantId:string,requesterId:string,s:Source,da
     timezone:s.timezone,summary:[s.teamSeason.displayName,...resources].join(" · ")}});
 }
 
+function matchSummary(s:MatchSource,resources:string[]){
+  return ["Spiel",s.match.title,s.teamSeason.displayName,...resources].join(" · ");
+}
+
+export async function requestMatchMove(tenantId:string,requesterId:string,s:MatchSource,targetStart:Date,targetEnd:Date){
+  if(+targetEnd-+targetStart!==+s.end-+s.start || targetStart.getUTCSeconds() || targetStart.getUTCMilliseconds() ||
+     !Number.isFinite(+targetStart) || isoToLocalDate(targetStart,s.timezone)!==isoToLocalDate(targetEnd,s.timezone))
+    throw new MoveError("Bitte die Spieldauer beibehalten und einen Termin am selben Kalendertag wählen.");
+  const resources=await check(tenantId,s,targetStart,targetEnd);
+  return prisma.trainingMoveRequest.create({data:{tenantId,sessionId:"match:"+s.id,requesterId,
+    originalStart:s.start,originalEnd:s.end,sessionVersion:s.updatedAt,targetStart,targetEnd,
+    timezone:s.timezone,summary:matchSummary(s,resources)}});
+}
+
 export async function decideMove(tenantId:string,actor:string,id:string,decision:string){
   if(!["APPROVED","REJECTED","WITHDRAWN"].includes(decision))throw new MoveError("Ungültige Entscheidung.");
   const candidate=await prisma.trainingMoveRequest.findFirst({where:{id,tenantId,status:"PENDING"}});
@@ -57,12 +72,15 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
   // Perform pooled planner reads before entering a short write transaction.
   const latestApproval=()=>prisma.trainingMoveRequest.count({where:{tenantId,status:"APPROVED"}});
   const before=decision==="APPROVED"?await latestApproval():0;
-  const source=decision==="APPROVED"?await trainingSource(tenantId,candidate.sessionId):null;
+  const isMatch=candidate.sessionId.startsWith("match:");
+  const source=decision!=="APPROVED"?null:isMatch?
+    await (await import("@/lib/matchcenter/match-move-source")).matchSource(tenantId,candidate.sessionId.slice(6),candidate.requesterId):
+    await trainingSource(tenantId,candidate.sessionId);
   if(source){
-    if(+source.updatedAt!==+candidate.sessionVersion||+source.start!==+candidate.originalStart||+source.end!==+candidate.originalEnd)
-      throw new MoveError("Training wurde geändert. Bitte neu anfragen.");
+    if(source.timezone!==candidate.timezone||+source.updatedAt!==+candidate.sessionVersion||+source.start!==+candidate.originalStart||+source.end!==+candidate.originalEnd)
+      throw new MoveError("Termin wurde geändert. Bitte neu anfragen.");
     const resources=await check(tenantId,source,candidate.targetStart,candidate.targetEnd);
-    if([source.teamSeason.displayName,...resources].join(" · ")!==candidate.summary)
+    if(("match" in source?matchSummary(source,resources):[source.teamSeason.displayName,...resources].join(" · "))!==candidate.summary)
       throw new MoveError("Belegung geändert. Bitte neu anfragen.");
   }
   const sessionId=await prisma.$transaction(async tx=>{
@@ -73,17 +91,33 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
     if(source){
       if(await tx.trainingMoveRequest.count({where:{tenantId,status:"APPROVED"}})!==before)
         throw new MoveError("Eine andere Verschiebung wurde bewilligt. Bitte erneut prüfen.");
+      if(+r.targetStart<=Date.now())throw new MoveError("Termin bereits verstrichen.");
+      if("match" in source){
+        const e=source.match;
+        if(!await tx.userRole.findFirst({where:{tenantId,userId:actor,orgUnitId:null,
+          role:{tenantId,isArchived:false,key:{in:["pilot_spielbetrieb_koordinatorin","spielbetrieb_koordinator_"+tenantId]}}},select:{id:true}}))
+          throw new MoveError("Keine Koordinationsberechtigung.");
+        const shift=(d:Date|null)=>d?new Date(+d+(+r.targetStart-+r.originalStart)):null;
+        const result=await tx.event.updateMany({where:{tenantId,id:e.id,source:"MANUAL",type:"MATCH",status:"SCHEDULED",
+          updatedAt:e.updatedAt,startAt:e.startAt},data:{startAt:r.targetStart,endAt:shift(e.endAt),
+          operationalEndAtOverride:shift(e.operationalEndAtOverride),meetingTime:shift(e.meetingTime)}});
+        if(result.count!==1)throw new MoveError("Spiel wurde inzwischen geändert.");
+      }else{
       const s=source;
       const reset=+r.targetStart===+s.startAt&&+r.targetEnd===+s.endAt;
       const date=new Date(isoToLocalDate(r.targetStart,s.timezone)+"T00:00:00Z");
       const result=await tx.trainingSession.updateMany({where:{id:s.id,tenantId,status:"SCHEDULED",updatedAt:s.updatedAt},
         data:{overrideDate:reset||+date===+s.date?null:date,overrideStartAt:reset?null:r.targetStart,overrideEndAt:reset?null:r.targetEnd}});
       if(result.count!==1)throw new MoveError("Training wurde inzwischen geändert.");
+      }
     }
     const updated=await tx.trainingMoveRequest.updateMany({where:{id,tenantId,status:"PENDING"},
       data:{status:decision,decidedBy:actor,decidedAt:new Date()}});
     if(updated.count!==1)throw new MoveError("Anfrage bereits bearbeitet.");
     return r.sessionId;
   },{timeout:15000});
-  if(decision==="APPROVED")void notifyPersonalDashboardForTrainingSession(tenantId,sessionId);
+  if(decision==="APPROVED"&&isMatch){
+    const {notifyPersonalDashboardForSportingEvent}=await import("@/lib/dashboard/read-model/invalidate-audience");
+    void notifyPersonalDashboardForSportingEvent(tenantId,sessionId.slice(6));
+  }else if(decision==="APPROVED")void notifyPersonalDashboardForTrainingSession(tenantId,sessionId);
 }
