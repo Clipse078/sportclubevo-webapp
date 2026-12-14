@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ChevronRight, Check } from "lucide-react";
 import { bestDays, type Slot } from "@/lib/training/activity-availability";
 import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
@@ -9,7 +9,8 @@ import styles from "./TrainingMoves.module.css";
 
 export type SuggestionResult={original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
 type Time=Pick<Slot,"date"|"startsAt"|"endsAt">;
-const day=(date:string)=>new Date(date+"T12:00Z").toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
+const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
+const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
 
 export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad}:{match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
   const [fallback]=useState(value);
@@ -30,6 +31,15 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
     }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Termine konnten nicht geladen werden.")});
     return ()=>controller.abort();
   },[sessionId,range,retry,initial,match,onLoad]);
+  const options = useMemo(() => {
+    if (!match || !result) return null;
+    return result.slots.filter(s => Math.abs(s.offset) <= radius)
+      .sort((a,b) => a.date.localeCompare(b.date) || a.startsAt.localeCompare(b.startsAt))
+      .map(s => {
+        const id = s.date+" "+s.startsAt;
+        return <option key={id} value={id}>{day(s.date)} · {s.startsAt}–{s.endsAt}</option>;
+      });
+  }, [match, result, radius]);
   const original=result?.original??fallback;
   if(result?.pending)return <div className={styles.note} role="status">Anfrage offen · {day(result.pending.date)}, {result.pending.startsAt}–{result.pending.endsAt}. Bis zur Bewilligung bleibt der bisherige Termin gültig.</div>;
   const slots=bestDays(result?.slots??[],radius);
@@ -60,8 +70,7 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
           const choice=result.slots.find(s=>s.date+" "+s.startsAt===e.target.value);
           if(choice)choose(choice);
         }}><option value=" ">Termin auswählen</option>
-          {result.slots.filter(s=>Math.abs(s.offset)<=radius).sort((a,b)=>a.date.localeCompare(b.date)||a.startsAt.localeCompare(b.startsAt)).map(s=>
-            <option key={s.date+s.startsAt} value={s.date+" "+s.startsAt}>{day(s.date)} · {s.startsAt}–{s.endsAt}</option>)}
+          {options}
         </select></label>}
       {!slots.length&&<p>Kein passender Termin. {wider?<button type="button" onClick={()=>setRadius(120)}>Mit ± 2 Std. ist {day(wider.date)} um {wider.startsAt} möglich.</button>:range===2?<button type="button" onClick={()=>{setResult(null);setRange(7)}}>7 Tage prüfen</button>:"Bitte manuell prüfen."}</p>}
 

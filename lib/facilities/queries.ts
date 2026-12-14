@@ -46,6 +46,24 @@ const RESOURCE_TYPES_BY_GROUP: Record<FacilityResourceGroup, FacilityResourceTyp
   DRESSING_ROOM: ["DRESSING_ROOM"],
 };
 
+/** One ordered read for editors that always need both selectors. */
+export async function getMatchResourceOptionsForTenant(tenantId: string) {
+  const rows = await prisma.facilityResource.findMany({
+    where: {
+      tenantId,
+      type: { in: [...RESOURCE_TYPES_BY_GROUP.PITCH_HALL, ...RESOURCE_TYPES_BY_GROUP.DRESSING_ROOM] },
+      status: "ACTIVE",
+      facility: { status: "ACTIVE" },
+    },
+    select: { code: true, name: true, type: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+  const options = (group: FacilityResourceGroup) => rows
+    .filter(row => RESOURCE_TYPES_BY_GROUP[group].includes(row.type))
+    .map(({ code, name }) => ({ code, name }));
+  return { pitches: options("PITCH_HALL"), rooms: options("DRESSING_ROOM") };
+}
+
 /**
  * Canonical, tenant-scoped, active-only resource options for a live
  * operational selector (MatchCenter pitch/dressing-room assignment,

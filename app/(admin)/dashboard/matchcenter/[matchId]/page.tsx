@@ -26,7 +26,7 @@ import {
 import { loadMatchPlanningParticipants } from "@/lib/planning/load-match-planning-participants";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import {
-  getActiveResourceOptionsForTenant,
+  getMatchResourceOptionsForTenant,
   getFacilityResourcesByCodesForTenant,
   getFacilitiesForTenant,
   withRequiredCodes,
@@ -85,13 +85,14 @@ export default async function MatchcenterDetailPage({
   const matchcenterDatabase =
     prisma as unknown as MatchcenterQueryDatabase;
 
-  const match = await getMatchcenterMatchDetail(
-    matchcenterDatabase,
-    {
-      tenantId,
-      eventId: matchId,
-    },
-  );
+  // Start independent reads after tenant authorization. Keep historical codes match-scoped.
+  const [match, { pitches: activePitchOptions, rooms: activeDressingRoomOptions }, facilities, tenantClubCrestUrl] =
+    await Promise.all([
+      getMatchcenterMatchDetail(matchcenterDatabase, { tenantId, eventId: matchId }),
+      getMatchResourceOptionsForTenant(tenantId),
+      getFacilitiesForTenant(tenantId),
+      getTenantClubCrestUrlCached(tenantId),
+    ]);
 
   if (!match) {
     notFound();
@@ -134,12 +135,8 @@ export default async function MatchcenterDetailPage({
     (code): code is string => Boolean(code),
   );
   const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
-  const [activePitchOptions, activeDressingRoomOptions, facilities, historicalNamesByCode, tenantClubCrestUrl, integratedMatchSquadWorkspace] = await Promise.all([
-    getActiveResourceOptionsForTenant(tenantId, "PITCH_HALL"),
-    getActiveResourceOptionsForTenant(tenantId, "DRESSING_ROOM"),
-    getFacilitiesForTenant(tenantId),
+  const [historicalNamesByCode, integratedMatchSquadWorkspace] = await Promise.all([
     getFacilityResourcesByCodesForTenant(historicalCodes, tenantId),
-    getTenantClubCrestUrlCached(tenantId),
     userId
       ? resolveIntegratedMatchSquadWorkspace({
           tenantId: tenantContext.id,

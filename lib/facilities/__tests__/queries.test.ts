@@ -59,6 +59,7 @@ import {
   getFacilityResourcesForFacility,
   getFacilityResourcesByCodesForTenant,
   getActiveResourceOptionsForTenant,
+  getMatchResourceOptionsForTenant,
   getActiveFacilityResourcesByCodesForTenant,
   createFacility,
   createFacilityResource,
@@ -588,6 +589,23 @@ describe("getFacilityResourcesByCodesForTenant", () => {
 });
 
 // ── MASTERDATA-CONSISTENCY-02 — canonical FacilityResource source ──────────────
+
+it("reads both active match selectors once and preserves each group's ordering", async () => {
+  mocks.facilityResourceFindMany.mockResolvedValue([
+    { code: "P2", name: "B", type: "HALF_PITCH" },
+    { code: "G1", name: "Room", type: "DRESSING_ROOM" },
+    { code: "P1", name: "A", type: "FULL_PITCH" },
+  ]);
+  expect(await getMatchResourceOptionsForTenant(TENANT_A)).toEqual({
+    pitches: [{ code: "P2", name: "B" }, { code: "P1", name: "A" }],
+    rooms: [{ code: "G1", name: "Room" }],
+  });
+  expect(mocks.facilityResourceFindMany).toHaveBeenCalledTimes(1);
+  expect(mocks.facilityResourceFindMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: { tenantId: TENANT_A, status: "ACTIVE", facility: { status: "ACTIVE" },
+      type: { in: ["FULL_PITCH", "HALF_PITCH", "DRESSING_ROOM"] } },
+  }));
+});
 
 describe("getActiveResourceOptionsForTenant", () => {
   it("queries active, tenant-scoped PITCH_HALL resources of a non-archived facility", async () => {
