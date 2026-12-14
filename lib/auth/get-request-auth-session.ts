@@ -1,4 +1,5 @@
-import { startPreviewPool } from "@/lib/db/prisma";
+import { startDashboardAuthTimer } from "@/lib/dashboard/preview-startup";
+import { preparePreviewEngine, startPreviewPool } from "@/lib/db/prisma";
 import { capacityPreview } from "@/lib/db/preview-capacity";
 /**
  * SCE-PERF-02R1 — per-request deduplication for session resolution.
@@ -11,6 +12,12 @@ import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-
 
 export const getRequestAuthSession = cache(async () => {
   recordSceHotfixLogin01DuplicateProbe("getRequestAuthSession");
-  if (capacityPreview()) startPreviewPool();
-  return auth();
+  if (!capacityPreview()) return auth();
+  const finish = startDashboardAuthTimer();
+  startPreviewPool();
+  const session = auth();
+  preparePreviewEngine();
+  const result = await session;
+  finish?.();
+  return result;
 });

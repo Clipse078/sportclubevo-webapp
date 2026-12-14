@@ -1,3 +1,4 @@
+import { dashboardStartup } from "@/lib/dashboard/preview-startup";
 import { Suspense } from "react";
 import { PersonalDashboardCommandCenterLoadingSurface } from "./PersonalDashboardCommandCenterLoadingSurface";
 import type { ClubDashboardCommandCenterProps } from "./ClubDashboardCommandCenter";
@@ -117,6 +118,7 @@ export default async function ClubDashboardView({
       className={`sce-page-shell ${SCE_PAGE_SHELL_WIDTH_CLASS.dashboard} flex w-full min-w-0 flex-col gap-6`}
       data-sce-page-shell
       data-sce-page-width="dashboard"
+      data-sce-startup={dashboardStartup()}
       data-testid="personal-command-center"
     >
       <PersonalDashboardCockpitGreeting

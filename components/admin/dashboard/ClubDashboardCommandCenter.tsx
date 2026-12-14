@@ -1,3 +1,4 @@
+import { dashboardPhase } from "@/lib/dashboard/preview-startup";
 import { Suspense } from "react";
 import { finishSceHotfixLogin01DashboardTrace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { SceHotfixLogin01DashboardClientMarks } from "@/components/admin/dashboard/SceHotfixLogin01DashboardClientMarks";
@@ -22,6 +23,7 @@ export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCe
       <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="workspace" />}>
         <div
           className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6"
+          data-sce-authorized-ms={dashboardPhase()}
           data-testid="personal-dashboard-workspace"
           data-sce-dashboard-layout="personal-day"
         >

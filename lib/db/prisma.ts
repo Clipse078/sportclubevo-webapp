@@ -52,6 +52,9 @@ function getPool(): Pool {
   if (limited) {
     // Start two of the eight bounded handshakes while Prisma initializes.
     // Release immediately. Never hold a connection across auth or user work.
+    // Attach before either warm checkout. Later idle reconnects are not startup.
+    performance.mark("sce-pool-start");
+    pool.once("connect", () => { performance.mark("sce-pool-connected"); });
     const started = performance.now();
     for (let i = 0; i < 2; i++) {
       void pool.connect().then(client => {
@@ -95,6 +98,7 @@ function getPrismaClient(read = false): PrismaClient {
 
   const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = getPool();
+  if (!read && capacityPreview()) performance.mark("sce-client-start");
   const Client = read ? Reader : PrismaClient;
   let client: PrismaClient = new Client({
     adapter: new PrismaPg(pool),
@@ -110,12 +114,7 @@ function getPrismaClient(read = false): PrismaClient {
     const elapsed = () => Math.round(performance.now() - started);
     const clientMs = elapsed();
     if (previewReader) console.info("[SCE-READER]", { read, compact: Client !== PrismaClient, clientMs });
-    pool.once("connect", () => {
-      const connectedMs = elapsed();
-      pool.once("release", () => {
-        console.info("[SCE-DB-START]", { clientMs, connectedMs, firstReleaseMs: elapsed() });
-      });
-    });
+    if (!read && capacityPreview()) performance.mark("sce-client-ready");
   }
   if (read) {
     globalForPrisma.meetingReader = client;
@@ -168,4 +167,14 @@ export function moduleReadClient() {
 
 export function startPreviewPool() {
   if (capacityPreview() && !globalForPrisma.prismaPool) getPool();
+}
+
+// Only the single-client QA path. Engine startup overlaps session decoding and the
+// existing bounded handshakes. Normal authenticated reads still own error handling.
+export function preparePreviewEngine() {
+  if (!capacityPreview() || previewReader || globalForPrisma.prisma) return;
+  void getPrismaClient().$connect().then(
+    () => { performance.mark("sce-engine-ready"); },
+    () => { console.warn("[SCE-DB] Preview engine startup failed"); },
+  );
 }
