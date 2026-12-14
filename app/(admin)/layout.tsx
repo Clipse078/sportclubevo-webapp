@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { capacityPreview } from "@/lib/db/preview-capacity";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -61,6 +63,30 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
 }
 
 export default async function AdminLayout({ children }: AdminLayoutProps) {
+  if (capacityPreview()) {
+    // A cookie is only a scheduling hint. The nested layout always authenticates
+    // before rendering children. Keep ordinary anonymous redirects unstreamed.
+    const jar = await cookies();
+    if (jar.getAll().some(({ name }) => /^(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?$/.test(name))) {
+      return (
+        <Suspense fallback={
+          <div className="sce-warm-layout min-h-screen" aria-busy="true" data-sce-shell-loading="">
+            <div style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />
+            <div role="status" className="mx-auto max-w-[1400px] px-5 py-8">
+              <span className="sr-only">Wird geladen …</span>
+              <div className="h-7 w-48 rounded-md bg-black/5 motion-safe:animate-pulse" />
+            </div>
+          </div>
+        }>
+          <AuthenticatedLayout>{children}</AuthenticatedLayout>
+        </Suspense>
+      );
+    }
+  }
+  return AuthenticatedLayout({ children });
+}
+
+async function AuthenticatedLayout({ children }: AdminLayoutProps) {
   if (sceHotfixLogin01TraceEnabled()) {
     await initSceHotfixLogin01DashboardTrace();
   }
