@@ -1,3 +1,6 @@
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { buildTaskReadWhere, hasTaskPermission } from "@/lib/tasks/visibility";
+import type { TaskServiceContext } from "@/lib/tasks/types";
 import "server-only";
 
 import { TaskContextType } from "@prisma/client";
@@ -319,8 +322,10 @@ export async function listAgendaLinkedTaskSummaries(
   tenantId: string,
   meetingId: string,
   agendaItemIds: string[],
+  ctx: TaskServiceContext,
 ): Promise<AgendaLinkedTaskSummary[]> {
-  if (agendaItemIds.length === 0) return [];
+  if (agendaItemIds.length === 0 || ctx.tenantId !== tenantId || !hasTaskPermission(ctx, PERMISSIONS.TASKS_VIEW)) return [];
+  const readWhere = buildTaskReadWhere(ctx);
 
   const summaries: AgendaLinkedTaskSummary[] = [];
   const seen = new Set<string>();
@@ -329,6 +334,7 @@ export async function listAgendaLinkedTaskSummaries(
   const directTasks = await prisma.task.findMany({
     where: {
       tenantId,
+      AND: [readWhere],
       OR: prefixes.map((prefix) => ({ seriesOccurrenceKey: { startsWith: prefix } })),
     },
     select: AGENDA_TASK_SUMMARY_SELECT,
@@ -366,6 +372,7 @@ export async function listAgendaLinkedTaskSummaries(
     const decisionTasks = await prisma.task.findMany({
       where: {
         tenantId,
+        AND: [readWhere],
         contextType: TaskContextType.MEETING_DECISION,
         contextId: { in: decisions.map((d) => d.id) },
       },

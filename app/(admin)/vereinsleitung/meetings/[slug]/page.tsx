@@ -51,7 +51,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       tenantId,
     }),
     getActiveTenant(),
-    getTaskServiceContext(),
+    actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) ? getTaskServiceContext() : null,
   ]);
   const pageTitle = dbMeeting.title;
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
@@ -91,8 +91,8 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
         },
         taskCtx,
       }),
-      actor.tenantId && agendaItemIds.length
-        ? listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, agendaItemIds)
+      taskCtx && actor.tenantId && agendaItemIds.length
+        ? listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, agendaItemIds, taskCtx)
         : [],
       loadMeetingActionOriginMap(actor, dbMeeting, subEntities.actions, subEntities.agendaItems, subEntities.decisions),
     ]);
@@ -155,7 +155,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
               }
             : null
         }
-        relatedTasksPanel={
+        relatedTasksPanel={taskCtx ? (
           <ContextRelatedTasksPanel
             contextType="MEETING"
             contextId={dbMeeting.id}
@@ -163,7 +163,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
             timeZone={taskPanelTimeZone}
             pendenzenEmbed
           />
-        }
+        ) : null}
         meetingTaskCreate={meetingTaskCreate}
         initialAgendaLinkedTaskCounts={agendaLinkedTaskCounts}
         initialAgendaLinkedTasks={initialAgendaLinkedTasks}
