@@ -1,5 +1,26 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 - Dashboard request reuse and startup trial
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-npqv9ogdo-mds-projects-462da62c.vercel.app/dashboard) at a39b855922c319123f6765a1f577d5ed5dc3293f. [36 browser observations](dashboard-a39b85592.csv). Production unchanged. Performance remains below the release target.
+
+Reused active membership in the same render with the database client, tenant and user as keys. Personal-context lookups now share primitive identity keys. The authenticated account artwork overlaps tenant resolution. Sporting fixtures no longer wait for the crest lookup after access checks. The Preview used SCE_MEETING_READER=0 to measure the full client alone. No shared configuration change. The changes were tested together, so individual contributions are unknown.
+
+| Navigation | Width | First LCP | Prior repeat p75 | Repeat median | Repeat p75 | Worst repeat |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| new tab | 390 | 1032 | 1144 | 760 | 904 | 908 |
+| new tab | 1440 | 11112 | 1296 | 876 | 1032 | 1156 |
+| new tab | 3440 | 1140 | 1456 | 916 | 1140 | 1392 |
+| same tab | 390 | 908 | 368 | 336 | 364 | 376 |
+| same tab | 1440 | 1532 | 496 | 388 | 400 | 444 |
+| same tab | 3440 | 1712 | 592 | 680 | 692 | 916 |
+
+Times in ms. Chromium, protected Preview, browser cache enabled, synthetic login, no throttling. Fresh browser context per width and scenario. Desktop first, phone and ultrawide afterwards. One visit and five repeats each. All pages rendered with zero CLS and no overflow. Both mobile drawer tests passed. No JS transfers on repeats. Temporary access removed. Historical comparison against 5b7ad5e4e, not randomized.
+
+First desktop LCP was 11112 ms. Browser request start was 7269 ms, response began at 7352 ms and the document ended at 9680 ms. The greeting painted at 11112 ms. Request start to document end was 2411 ms vs 2523 ms previously. This does not isolate runtime startup from network, authentication, rendering or database work. A fresh context with a warm deployment is not evidence of a cold server. No score until verified cold instances, first-load and new-tab budgets, and device interaction checks pass.
+
+Local checks: 8/8 personal-context checks passed. The initial 466-check run found 23 failures. The prior revision reproduced all 23. Fixture-only fixes and a targeted rerun cleared 16. Seven remain open across the runs, including two event disclosure checks blocked on an incomplete event mock, one training fixture and four UI expectations. Do not treat those cases as verified. Next measure request and stream phases on independently cold instances with separate browser startup traces.
+
 ## 14 December 2026 - Dashboard startup and browser cache
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-816gwg8qr-mds-projects-462da62c.vercel.app/dashboard) at 5b7ad5e4e601717f40bcd330c85cf38e954768b8. Production unchanged. Rating pending. [Browser measurements](dashboard-5b7ad5e4e.csv).

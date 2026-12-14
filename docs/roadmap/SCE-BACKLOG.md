@@ -262,3 +262,7 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 ## 14 December 2026 - Dashboard delivery
 
 [Frankfurt evidence](PAGE-QUALITY-ROADMAP.md). Same-tab repeats meet the lab budget. Keep cold first paint, new-tab latency, the inherited navigation checks and device interaction verification open. No production promotion.
+
+## 14 December 2026 - Dashboard startup trial
+
+[Preview evidence](PAGE-QUALITY-ROADMAP.md). Recheck cold starts with correlated request and browser traces. Desktop and ultrawide new tabs remain over budget. Keep the reader comparison confined to Preview.

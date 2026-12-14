@@ -5,6 +5,7 @@ import type { TrainingSessionDto } from "@/lib/training/types";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenantSfvConfig: { findUnique: vi.fn().mockResolvedValue(null) },
     event: { findMany: vi.fn() },
     meeting: { findMany: vi.fn() },
     tenant: { findUnique: vi.fn() },

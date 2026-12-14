@@ -3,8 +3,9 @@ import { TaskStatus } from "@prisma/client";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenantSfvConfig: { findUnique: vi.fn().mockResolvedValue(null) },
     task: { findMany: vi.fn() },
-    event: { findMany: vi.fn() },
+    event: { findMany: vi.fn(), count: vi.fn().mockResolvedValue(0) },
     meeting: { findMany: vi.fn() },
     person: { findFirst: vi.fn() },
     trainerTeamMember: { findMany: vi.fn() },
