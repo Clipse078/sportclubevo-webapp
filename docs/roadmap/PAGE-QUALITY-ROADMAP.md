@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Matchcenter startup and squad access
+
+[Isolated Preview](https://sportclubevo-webapp-stage-h7yfivy3d-mds-projects-462da62c.vercel.app/dashboard/matchcenter) db271a478b466c5a9f9ca86e78910e34dfb3bc6c. Run fixture and squad context reads concurrently after tenant authorization. Fetch historical resource names only for missing codes. After event, team, season and tenant validation, reuse render-scoped tenant permissions for tab visibility. Retain trainer and admin fallback and independent live squad authorization. A single tenant permission snapshot replaces three separate permission calls per full squad check. No production, shared data or schema changes.
+
+Diagnostic build 445cd0504 measured 597 ms for session and permission checks and 140 ms for the slowest parallel match read (742 ms page data in total). Browser first byte took 2808 ms and response completed at 5027 ms. These timers have different origins and do not isolate all framework or hosting delays. Temporary timing markup removed before final verification.
+
+333 focused tests passed, scoped TypeScript and ESLint passed. Two synthetic users in Frankfurt Preview completed six requests and approvals, all 30 time picks (32–83 ms), conflict, rejection, withdrawal, history and protected-source checks. Temporary fixtures cleaned up. The Aufgebot panel had already requested data before the click on settled pages. Verified the rendered panel on each viewport. No horizontal overflow, max observed layout shift 0.013.
+
+First / repeat LCP in ms, Chromium viewport simulations in test order
+- 390 px 2960 / 1524, 1440 px 1720 / 652, 3440 px 812 / 640.
+- 3440 px 2420 / 680, 1440 px 1880 / 644, 390 px 492 / 392.
+
+Time to visible suggestions ranged from 219 to 1805 ms. No consistent first-load improvement established. The 9.5 target remains open. Next measure shared shell startup and readiness, and defer unnecessary hidden tab reads without dropping instant tab feedback. Recheck across independently cold instances.
+
 ## 15 December 2026 · Matchcenter startup and time selection
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-gr86w08aa-mds-projects-462da62c.vercel.app/dashboard/matchcenter) at 9ff73c0a314dd603e3a75287bfb20c6d4bdce3c8. No production changes. Match detail starts independent reads after authorization, combines active room and pitch options into one ordered tenant query and reuses formatted slots. A busy region reserves space during range changes. Changing filters clears the chosen time. Keep the original reservation until independent approval.
