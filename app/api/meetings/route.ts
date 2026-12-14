@@ -1,4 +1,6 @@
-import { capacityPreview, guardMeetingReads } from "@/lib/db/preview-capacity";
+import { auth } from "@/auth";
+import { previewMeetingList } from "@/lib/meetings/preview-meeting-list";
+import { capacityPreview, guardMeetingReads, guardPreviewBurst, unavailable } from "@/lib/db/preview-capacity";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { MeetingStatus } from "@prisma/client";
@@ -15,7 +17,17 @@ import {
 } from "@/lib/meetings/meeting-datetime";
 
 export async function GET() {
-  return capacityPreview() ? guardMeetingReads(listMeetings) : listMeetings();
+  if (!capacityPreview()) return listMeetings();
+  return guardPreviewBurst(async () => {
+    const session = await auth();
+    const tenant = session?.user?.activeTenantId;
+    const id = session?.user?.effectiveUserId ?? session?.user?.id;
+    if (!tenant || !id) return guardMeetingReads(listMeetings);
+    const meetings = await previewMeetingList(tenant, id);
+    if (meetings === null) return unavailable();
+    if (meetings === undefined) return guardMeetingReads(listMeetings);
+    return NextResponse.json({ meetings });
+  });
 }
 
 async function listMeetings() {

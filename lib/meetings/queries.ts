@@ -44,7 +44,7 @@ const MEETING_CARD_SELECT = {
   visibleTargetGroupRefs: true,
 } as const;
 
-const MEETING_LIST_SELECT = {
+export const MEETING_LIST_SELECT = {
   ...MEETING_CARD_SELECT,
   description: true,
   conductedAt: true,

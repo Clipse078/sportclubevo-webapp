@@ -246,3 +246,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - [Multi-club capacity and recovery](CAPACITY-READINESS.md) pending. Compact client stays QA only until typed read coverage and cold end-to-end budgets pass.
 
 - P0 capacity follow-up. Reduce 24 local checkouts per list read, enforce tenant fairness and test bounded read backoff. Organize an approved hosted capacity test before claiming a concurrency limit.
+
+- 2026-12-14 · [Meeting read capacity](CAPACITY-READINESS.md) passed four local 100-request bursts with synthetic sessions. Pending sustained mixed traffic, restricted-club load and multi-instance checks before rollout.

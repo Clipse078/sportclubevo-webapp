@@ -64,7 +64,9 @@ export function monitorPool(pool: Pool) {
   pool.on("error", () => console.warn("[SCE-POOL]", { idleError: true }));
 }
 
-function unavailable() {
+export function poolBusy() { return samples.getStore()?.busy === true; }
+
+export function unavailable() {
   return Response.json({ error: "Hohe Auslastung. Bitte gleich erneut versuchen." }, {
     status: 503, headers: { "Retry-After": "2", "Cache-Control": "private, no-store" },
   });
@@ -95,13 +97,14 @@ export function createReadGate(limit: number, queue: number, timeoutMs: number) 
   return async (read: () => Promise<Response>) => {
     const start = performance.now();
     if (!(await enter())) {
-      console.warn("[SCE-CAPACITY]", { status: 503, rejected: true, active, waiting: waiting.size });
+      if (!samples.getStore()) console.warn("[SCE-CAPACITY]", { status: 503, rejected: true, active, waiting: waiting.size });
       return unavailable();
     }
     const sample: Sample = { checkouts: 0, maxWaitMs: 0, busy: false, peakQueue: 0 };
     const admissionMs = Math.round(performance.now() - start);
     let status = 500;
     try {
+      if (samples.getStore()) return await read();
       const result = await samples.run(sample, read);
       status = sample.busy ? 503 : result.status;
       return sample.busy ? unavailable() : result;
@@ -117,9 +120,11 @@ export function createReadGate(limit: number, queue: number, timeoutMs: number) 
       } else active--;
       const ms = Math.round(performance.now() - start);
       const log = ms > 750 || status >= 500 ? console.warn : console.info;
-      log("[SCE-CAPACITY]", JSON.stringify({ status, ms, admissionMs, ...sample, active, waiting: waiting.size }));
+      if (!samples.getStore()) log("[SCE-CAPACITY]", JSON.stringify({ status, ms, admissionMs, ...sample, active, waiting: waiting.size }));
     }
   };
 }
 
 export const guardMeetingReads = createReadGate(12, 24, 400);
+
+export const guardPreviewBurst = createReadGate(128, 0, 400);

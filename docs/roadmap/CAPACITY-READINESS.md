@@ -56,3 +56,22 @@ Compare one layer at a time using the same region, fixtures, user mix, cold/warm
 **Burst.** A separate synchronized local 100-call test completed six with correct data, 94 explicit retry responses, zero unexpected failures. Next read 186 ms. Local-only five-slot, 20-waiter, 500 ms admission experiment completed ten, 90 retry responses, next read 180 ms. Its queue metric was unavailable because of a separate module instance. Not deployed. One server cannot serve 100 simultaneous reads within budget. Next reduce query fan-out and add tenant fairness, measured backoff with jitter for safe reads, fleet limits and distributed monitoring before wider rollout. The 9.5 target remains open.
 
 **Reproduction.** Use a disposable development checkout with the generated meeting reader, dedicated QA role supplied privately via DB_INPUT and no other users of the synthetic fixtures. The local-only command is `npx tsx --tsconfig scripts/qa/capacity/tsconfig.json scripts/qa/capacity/local.mjs --isolated-qa`. Run the separate --burst option only after the paced checks pass. Reports are in .tmp. Pipeline Vercel CLI JSON logs through `node scripts/qa/capacity/report.mjs` for a one-shot summary. Exit code 2 flags failures, pressure, high latency, malformed data or insufficient samples. No continuous alerts configured. Measure representative mixed workloads and complete recovery drills before certification.
+
+## 14 December 2026 · Tenant scheduling trial
+
+Only the isolated capacity flag enables this meeting list GET path. The instance admits 128 requests. After authentication each club has up to 100 outstanding batched reads and one turn at a time, with four clubs running concurrently. Collect for 12 ms and expire queued reads after 550 ms. Active queries may take longer. Transaction conflicts on these reads get one randomized 25–75 ms retry within the admission budget. Pool pressure returns 503 with Retry-After. Writes are unchanged.
+
+A fresh membership and direct role check and a club meeting query serve each eligible batch. Partition private rows by creator. Overrides, missing direct grants and clubs with restricted meetings go through full individual resolution under the original gate. No cross-request permission cache. Recheck the sufficient role predicate against policy changes before rollout.
+
+### Evidence
+
+Loopback HTTP, synthetic sessions, actual GET, isolated QA database. Each run used 100 distinct users with three private meetings each. Both client and server peaked at 100. Add `--burst` or `--burst --skew` to the local command above.
+
+| Club requests | First attempt served per run | p95 in two runs | Total pool checkouts per run |
+| --- | --- | --- | --- |
+| 25/25/25/25 | 100/100 | 247, 332 ms | 8 |
+| 70/10/10/10 | 100/100 | 267, 626 ms | 8 |
+
+Earlier baseline served 6 immediately. An intermediate 32-user batch reached 1687 ms p95 under uneven traffic. Expanded to 100 and indexed private rows by owner. All four final runs passed the 750 ms gate with zero client retries, failures or remaining pool waiters. Checkouts count acquisitions across the burst, not SQL statements. Separate same-club restricted visibility, explicit denial, restoration, revocation, recovery and cleanup passed. DENY needs an override-enabled fixture per the existing resolver. Retry paths tested with injected errors. 458 checks passed across 56 files, scoped lint and route type checks passed.
+
+No hosted load or deployment. Next verify sustained mixed requests with real session resolution, restricted clubs, cold starts, and multiple instances before rating platform capacity. Track tenant latency separately. The fallback path retains its original concurrency limits.

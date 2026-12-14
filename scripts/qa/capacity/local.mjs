@@ -23,7 +23,7 @@ const db = new (require('@prisma/client').PrismaClient)({ adapter: new PrismaPg(
 fs.mkdirSync('.tmp', { recursive: true });
 const prefix = 'bench-' + crypto.randomUUID();
 const clubs = Array.from({ length: 4 }, (_, i) => prefix + '-club-' + i);
-const actors = Array.from({ length: 100 }, (_, i) => ({ id: prefix + '-u-' + i, tenantId: clubs[i % 4], key: crypto.randomUUID() }));
+const actors = Array.from({ length: 100 }, (_, i) => ({ id: prefix + '-u-' + i, tenantId: clubs[process.argv.includes('--skew') ? Math.max(0, Math.floor(i / 10) - 6) : i % 4], key: crypto.randomUUID() }));
 const byKey = new Map(actors.map(a => [a.key, a]));
 const perm = prefix + '-view', role = t => t + '-read';
 const meetings = actors.flatMap(a => Array.from({ length: 3 }, (_, i) => ({ id: a.id + '-m' + i, slug: a.id + '-m' + i, title: 'Fixture ' + i, tenantId: a.tenantId, createdByUserId: a.id, visibilityScope: 'PRIVATE', meetingDate: new Date(Date.now() + 86400000 * (i + 1)) })));
@@ -34,7 +34,7 @@ async function seed() {
         db.user.createMany({ data: actors.map(({ id, tenantId }) => ({ id, tenantId, email: id + '@example.invalid', passwordHash: '!', firstName: 'Synthetic', lastName: 'Reader' })) }),
         db.tenantMembership.createMany({ data: actors.map(({ id, tenantId }) => ({ id: id + '-member', tenantId, userId: id })) }),
         db.role.createMany({ data: clubs.map(t => ({ id: role(t), key: role(t), name: 'Capacity reader', tenantId: t, scope: 'TENANT', canAccessVereinsleitung: true })) }),
-        db.permission.create({ data: { id: perm, key: 'meetings.view', name: 'Capacity read only', grantableByAdmin: false, module: 'MEETINGS', scope: 'TENANT' } }),
+        db.permission.create({ data: { id: perm, key: 'meetings.view', name: 'Capacity read only', grantableByAdmin: true, module: 'MEETINGS', scope: 'TENANT' } }),
         db.rolePermission.createMany({ data: clubs.map(t => ({ roleId: role(t), permissionId: perm })) }),
         db.userRole.createMany({ data: actors.map(({ id, tenantId }) => ({ id: id + '-grant', roleId: role(tenantId), tenantId, userId: id })) }),
         db.meeting.createMany({ data: meetings })
@@ -43,6 +43,7 @@ async function seed() {
 async function cleanup() {
     const userId = { in: actors.map(a => a.id) }, tenantId = { in: clubs }, roleId = { in: clubs.map(role) };
     await db.$transaction([
+        db.userPermissionOverride.deleteMany({ where: { tenantId, userId, permissionId: perm } }),
         db.meeting.deleteMany({ where: { id: { in: meetings.map(m => m.id) }, tenantId, createdByUserId: userId } }),
         db.userRole.deleteMany({ where: { userId, tenantId, roleId } }),
         db.rolePermission.deleteMany({ where: { roleId, permissionId: perm } }),
@@ -52,7 +53,7 @@ async function cleanup() {
         db.user.deleteMany({ where: { id: userId, tenantId } }),
         db.tenant.deleteMany({ where: { id: tenantId } })
     ]);
-    for (const model of ["tenant", "user", "role", "meeting", "permission", "tenantMembership", "userRole"])
+    for (const model of ["tenant", "user", "role", "meeting", "permission", "userPermissionOverride", "tenantMembership", "userRole"])
         assert.equal(await db[model].count({ where: { id: { startsWith: prefix } } }), 0);
     console.log('verified cleanup');
 }
@@ -65,6 +66,7 @@ for (const fn of ['warn', 'info']) {
     } if (k === '[SCE-READER]')
         log(k, v); };
 }
+let activeHandlers = 0, peakHandlers = 0;
 const server = http.createServer(async (req, res) => {
     const a = byKey.get(req.headers.authorization);
     if (req.method !== 'GET' || req.url !== '/api/meetings' || !a) {
@@ -72,6 +74,7 @@ const server = http.createServer(async (req, res) => {
         res.end();
         return;
     }
+    peakHandlers = Math.max(peakHandlers, ++activeHandlers);
     try {
         const reply = await sessions.store.run({ user: { id: a.id, effectiveUserId: a.id, activeTenantId: a.tenantId } }, GET);
         res.writeHead(reply.status, Object.fromEntries(reply.headers));
@@ -81,7 +84,7 @@ const server = http.createServer(async (req, res) => {
         console.log('handler failed', e.name, e.code);
         res.writeHead(500);
         res.end();
-    }
+    } finally { activeHandlers--; }
 });
 let inFlight = 0, peak = 0;
 async function visit(a, status = 200) {
@@ -128,7 +131,10 @@ async function main() {
             const ok = replies.filter(r => r.status === "fulfilled" && r.value !== null).map(r => r.value);
             const retry = replies.length - ok.length - failures.length;
             const row = {
-                peak, served: ok.length, retry, failures: failures.length,
+                peak, peakHandlers,
+                totalCheckouts: observe.reduce((sum, x) => sum + (x.checkouts ?? 0), 0),
+                byClub: clubs.map(id => replies.filter((r, i) => actors[i].tenantId === id && r.status === 'fulfilled' && r.value !== null).length),
+                served: ok.length, retry, failures: failures.length,
                 p95: ok.length ? pct(ok, 0.95) : null,
                 maxQueue: Math.max(...observe.map(o => o.peakQueue ?? 0)),
                 waiting: globalThis.prismaPool.waitingCount,
@@ -140,6 +146,7 @@ async function main() {
             assert.equal(row.waiting, 0);
             assert.equal(observe.length, actors.length);
             console.log("next authorized read", await visit(actors[1]));
+            if (row.peak !== 100 || row.peakHandlers !== 100 || retry || row.p95 > 750) process.exitCode = 2;
         }
         for (const n of burst ? [] : [3, 10, 25, 50, 100]) {
             peak = 0;
@@ -174,8 +181,21 @@ async function main() {
                 break;
             }
         }
+        // A restricted row forces full visibility resolution. Only its owner sees it.
+        const first = { id: actors[0].id + '-m0', tenantId: clubs[0] };
+        await db.meeting.update({ where: first, data: { visibilityScope: 'RESTRICTED' } });
+        await Promise.all([visit(actors[0]), visit(actors[4])]);
+        await db.meeting.update({ where: first, data: { visibilityScope: 'PRIVATE' } });
+        console.log("restricted visibility verified");
+        await db.userPermissionOverride.create({ data: {
+            id: prefix + "-deny", tenantId: clubs[0], userId: actors[0].id, permissionId: perm, effect: "DENY"
+        } });
+        await Promise.all([visit(actors[0], 403), visit(actors[4])]);
+        await db.userPermissionOverride.delete({ where: { id: prefix + "-deny" } });
+        await visit(actors[0]);
+        console.log("override denial and restoration verified");
         await db.userRole.deleteMany({ where: { id: actors[0].id + '-grant', tenantId: clubs[0] } });
-        await visit(actors[0], 403);
+        await Promise.all([visit(actors[0], 403), visit(actors[4])]);
         console.log('revocation denied, recovery', await visit(actors[1]));
     }
     finally {
