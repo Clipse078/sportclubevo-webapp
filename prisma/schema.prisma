@@ -1174,6 +1174,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  consentEmailChallenges PersonConsentEmailChallenge[]
   consentInvitationLinks PersonConsentInvitationLink[]
   consentTemplateVersions PersonConsentTemplateVersion[]
   consentAuthorityEvidence PersonConsentAuthorityEvidence[]
@@ -13258,6 +13259,8 @@ model PersonConsentDecision {
 }
 
 model PersonConsentInvitationLink {
+ emailChallenges PersonConsentEmailChallenge[]
+ @@unique([tenantId, id], map: "ConsentInvitation_tenant_id_key")
  id String @id @default(cuid())
  tenantId String
  subjectPersonId String
@@ -13275,4 +13278,24 @@ model PersonConsentInvitationLink {
  issuer Person @relation("ConsentInvitationIssuer", fields: [tenantId, issuedByPersonId], references: [tenantId, id], onDelete: Restrict, map: "ConsentInvitation_issuer_fkey")
  template PersonConsentTemplateVersion @relation(fields: [tenantId, templateVersionId, wordingHash], references: [tenantId, id, wordingHash], onDelete: Restrict, map: "ConsentInvitation_template_fkey")
  @@index([tenantId, subjectPersonId, createdAt], map: "ConsentInvitation_tenant_subject_created_idx")
+}
+
+model PersonConsentEmailChallenge {
+ id String @id @default(cuid())
+ tenantId String
+ invitationId String
+ recipientHash String @db.VarChar(64)
+ codeHash String @db.VarChar(64)
+ secretVersion String @db.VarChar(80)
+ attempts Int @default(0)
+ deliveryState String @default("PENDING") @db.VarChar(16)
+ createdAt DateTime @default(now())
+ expiresAt DateTime
+ invalidatedAt DateTime?
+ verifiedAt DateTime?
+ sessionHash String? @unique @db.VarChar(64)
+ sessionExpiresAt DateTime?
+ tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, map: "ConsentEmail_tenant_fkey")
+ invitation PersonConsentInvitationLink @relation(fields: [tenantId, invitationId], references: [tenantId, id], onDelete: Restrict, map: "ConsentEmail_invitation_fkey")
+ @@index([tenantId, invitationId, createdAt], map: "ConsentEmail_tenant_invitation_created_idx")
 }

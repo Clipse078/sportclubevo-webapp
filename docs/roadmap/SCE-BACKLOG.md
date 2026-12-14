@@ -337,3 +337,15 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Added /sce-preview/consent with fictional people, demonstration wording and simulated saving/retry only. No real API/database/email calls. Actual public consent collection remains disabled.
 - Six HTTP native checks pass; two preview DOM cases added. Generated route registry adds exactly this preview, with existing entries unchanged; local route governance passes.
 - Next: implement email challenge/session plus declaration/review policy, wire concrete public route and shared throttling, then media views/delivery previews and deployed acceptance.
+
+
+### Consent mailbox codes and onboarding lifecycle — 14 December 2026
+- Added account-free mailbox challenge service: canonical responder email only, explicitly enabled delivery adapter, shared-throttle dependency, 60s database resend cooldown, scoped HMAC codes, ten-minute expiry, five committed attempts, single-use verification and hashed short-lived mailbox sessions.
+- Mailbox possession remains separate from guardian authority and consent decisions. No mail/provider/public route is enabled, no accounts/roles created and no actual delivery performed.
+- Added challenge schema/migration and disposable DDL/Prisma coverage for immutable binding, persisted attempts, one-use sessions, resend invalidation and concurrency. New CI pending.
+- New owner requirement: new-player/new-parent consent belongs in standard onboarding. Seasons do not reset completed choices or trigger yearly campaigns. New guardians verify separately; version/purpose changes renew requests; missing contacts and disputes go to staff, with disputed publication review.
+- Pure onboarding planner uses season-independent task keys; five checks pass. Seven email-code native checks pass. Actual registration/import/manual-create hooks, outbox/reminders and multi-child household entry remain to integrate.
+- Next: declaration/exception-review policy and persisted authority workflow, secure cookie/public route wiring, shared throttle/delivery test adapter and household flow, then media read model and acceptance.
+
+- Consent evidence requirement added by owner: server UTC time, verified responder/child and exact authority declaration/wording/choice snapshots, supporting validated trusted-edge IP with restricted encrypted audit handling and justified retention, immutable history and an exportable verifiable receipt. Do not label ordinary OTP/typed-name/audit logs as a qualified signature. Actual evidence metadata/seal/export integration remains to implement.
+- c5347fa import/consent pipeline passed, including all form/preview UI cases. Its two governance jobs failed only on the previous exact introduced-route count. Update the explicit expected set to include /sce-preview/consent and assert the preview remains unverified/exempt, while keeping all existing authenticated verification assertions.
