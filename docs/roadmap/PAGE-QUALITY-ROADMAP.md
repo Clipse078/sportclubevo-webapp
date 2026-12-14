@@ -1,5 +1,27 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 - Dashboard shell streaming trial
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-d1aggprr7-mds-projects-462da62c.vercel.app/dashboard) at 9eee8d2531e890e53bce253bf99bd45467495dc5. [Measurements](dashboard-9eee8d253.csv). Production untouched. The follow-up local commit requires both isolated capacity mode and SCE_STREAM_SHELL_TRIAL=1, off by default. This deployment retains the experiment.
+
+A neutral Suspense fallback allowed the browser to request assets while the nested layout authenticated. A session cookie only hints at scheduling. No private content belongs in the fallback. Anonymous Preview request returned 307 to login. All 54 synthetic visits passed rendering and overflow checks with zero measured CLS, and all mobile drawer checks passed. Accounts removed. 266 local checks passed before the opt-in change. Four layout tests passed after it, including stale cookies and trial off.
+
+Same Chromium protocol as the startup comparison below. First visit in a fresh context per width followed by five repeats. Values in ms. Shell and greeting columns in CSV reflect DOM observation, not paint. Only one observed first pool connection.
+
+| SHA | Tab | Width | First LCP | Median repeat | p75 repeat | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 9eee8d253 | new | 390 | 832 | 1620 | 1648 | 1872 |
+| 9eee8d253 | new | 1440 | 5928 | 632 | 756 | 1052 |
+| 9eee8d253 | new | 3440 | 1332 | 688 | 752 | 924 |
+| 9eee8d253 | same | 390 | 796 | 200 | 472 | 632 |
+| 9eee8d253 | same | 1440 | 960 | 468 | 524 | 540 |
+| 9eee8d253 | same | 3440 | 904 | 564 | 600 | 604 |
+| 9eee8d253 | new repeat | 390 | 1180 | 756 | 908 | 992 |
+| 9eee8d253 | new repeat | 1440 | 2128 | 488 | 652 | 728 |
+| 9eee8d253 | new repeat | 3440 | 1104 | 636 | 696 | 1024 |
+
+Cold desktop request started at 2753 ms, fallback observed at 4959 ms, document complete at 5258 ms, last stylesheet at 5316 ms, visible greeting observed at 5751 ms and first paint at 5928 ms. The repeat 2128 ms desktop first visit reused the pool. Same-tab p75 worsened at every width versus 06286499b. Mobile new tabs were inconsistent. Do not enable by default. Next compare actual chunk arrival, CSS discovery and browser long tasks with lower interception overhead. Require balanced repeated cold samples and retest sustained load before 9.5 sign-off.
+
 ## 14 December 2026 - Dashboard startup isolation
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-81avwdogf-mds-projects-462da62c.vercel.app/dashboard) at 06286499bd29dc8a30f6b60322a1f11a36c66691 compared with [previous Preview](https://sportclubevo-webapp-stage-npqv9ogdo-mds-projects-462da62c.vercel.app/dashboard). Production unchanged. [Sanitized measurements](dashboard-06286499b.csv).

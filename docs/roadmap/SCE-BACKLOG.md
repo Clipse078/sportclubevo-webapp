@@ -270,3 +270,7 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 ## 14 December 2026 - Dashboard startup follow-up
 
 Keep 9.5 open. Trace server response chunks through first paint and asset execution on multiple fresh instances. Repeat protected new-tab checks with order balanced and collect interaction latency. See [startup comparison](PAGE-QUALITY-ROADMAP.md#14-december-2026---dashboard-startup-isolation).
+
+## Dashboard shell trial - 14 December 2026
+
+Keep early streaming opt-in only. Profile browser pre-send time, response chunks, CSS and long tasks. See [trial results](PAGE-QUALITY-ROADMAP.md#14-december-2026---dashboard-shell-streaming-trial).

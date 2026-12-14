@@ -63,7 +63,7 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
 }
 
 export default async function AdminLayout({ children }: AdminLayoutProps) {
-  if (capacityPreview()) {
+  if (capacityPreview() && process.env.SCE_STREAM_SHELL_TRIAL === "1") {
     // A cookie is only a scheduling hint. The nested layout always authenticates
     // before rendering children. Keep ordinary anonymous redirects unstreamed.
     const jar = await cookies();
