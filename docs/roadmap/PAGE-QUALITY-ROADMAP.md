@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 - First-visit Dashboard and delivery
+
+[Isolated Preview](https://sportclubevo-webapp-stage-3gi2l0k8q-mds-projects-462da62c.vercel.app/dashboard) at e541fa15bbb5f9576bd65066ef52a07dd443c7a8. [Measurements](dashboard-e541fa15b.csv) in ms. No live change. Prior resource trial 1a107e66f removed an unused hero lookup and excluded tests and docs from style generation. Compressed CSS fell from 78101 to 77766 bytes. First desktop LCP rose from 3136 to 4104 ms. No consistent cold gain established.
+
+108 protected Chromium measurements (new, same tab and reverse order) lacked a populated programme. A separate private meeting fixture on 1a107e66f still showed unavailable 18/18. On e541fa15b with SCE_PERF_DASHBOARD_02_SYNC_REBUILD=1 in isolated Preview only, 18/18 loads avoided that state. The first desktop display took 6496 ms. Repeat new-tab p75 was 500, 624 and 616 ms at 390, 1440 and 3440 px. No recorded layout shift. In three additional visits selecting Nächster Termin exposed the expected private meeting at every width. The agenda column counts matching meeting titles before selection except visit29 where measured afterwards. Synthetic accounts removed.
+
+Successful inline rebuilds skip duplicate queue work. Failures queue recovery. 281 targeted tests and four first-visit tests passed. One existing lint warning on dashboardContext. Prefer preparing snapshots before first visit. Verify queue worker, permission refresh, cold full pages and signed-in UAT before adoption. Keep 9.5 open.
+
 ## 14 December 2026 - Dashboard shell streaming trial
 
 [Frankfurt isolated Preview](https://sportclubevo-webapp-stage-d1aggprr7-mds-projects-462da62c.vercel.app/dashboard) at 9eee8d2531e890e53bce253bf99bd45467495dc5. [Measurements](dashboard-9eee8d253.csv). Production untouched. The follow-up local commit requires both isolated capacity mode and SCE_STREAM_SHELL_TRIAL=1, off by default. This deployment retains the experiment.

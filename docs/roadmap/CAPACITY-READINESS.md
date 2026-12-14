@@ -115,3 +115,14 @@ The balanced run reached the original 40,000 ceiling early. Both continuous phas
 ### Full page observations
 
 [Browser measurements](preview-fullpage-37b6d0060.csv) from 24 sequential authenticated Chromium loads on the protected deployment. Separate temporary QA identity per sweep with isolated permissions. Cleanup confirmed. The first opened Dashboard at 1440, the second opened Finance at 390 and reversed module order. Origin-scoped request interception disabled browser caching and blocked third-party requests. No CPU throttling or real devices. The expected route and content appeared in every case, zero page errors, CLS 0 and no horizontal overflow observed. Three LCP misses above 2500 ms included Dashboard 6908 ms (first byte 2887 ms), Finance 2804 ms and Matchcenter 2556 ms. No hosted cold instance marker was confirmed. Two samples per page and width are insufficient to certify the score. Next profile initial document and streaming latency separately from browser work, then compare five repeats with equivalent conditions and populated tenants. 460 focused checks passed with lint.
+
+## 14 December 2026 - Mixed read follow-up at 1a107e66f
+
+Local compact reader with isolated QA database and 100 synthetic users, 60.08 s. All 49,580 sustained reads completed. Peak observed queue 19, final queue zero. Isolation, permission revocation, recovery and fixture cleanup passed. The run returned nonzero because cold p95 exceeded 750 ms. This excludes hosted browser rendering and real sign-in.
+
+| Module | Cold p95 ms | Sustained p95 ms | Sustained reads |
+|---|---:|---:|---:|
+| Dashboard | 807 | 181 | 12370 |
+| Mitglieder | 840 | 246 | 12395 |
+| Spielbetrieb | 801 | 196 | 12395 |
+| Finance | 807 | 191 | 12420 |

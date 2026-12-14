@@ -274,3 +274,13 @@ Keep 9.5 open. Trace server response chunks through first paint and asset execut
 ## Dashboard shell trial - 14 December 2026
 
 Keep early streaming opt-in only. Profile browser pre-send time, response chunks, CSS and long tasks. See [trial results](PAGE-QUALITY-ROADMAP.md#14-december-2026---dashboard-shell-streaming-trial).
+
+## 14 December 2026 - Resume product delivery after performance work
+
+Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard evidence](dashboard-e541fa15b.csv) and [capacity report](CAPACITY-READINESS.md). No promotion of performance trials.
+
+1. Close cold-start and Dashboard first-visit gaps alongside product work. Check Vereinsleitung tasks and meeting creation and permission reconciliation.
+2. Next product milestone is Spielbetrieb. Extend training rescheduling to matches, tournaments and club events. Suggest nearby days within ±2 h of the original time. Recheck people, facilities and buffers on coordinator approval. Keep the original booking until approved. Verify notifications and history.
+3. Close member and team acceptance with 1,000 people, duplicates, guardians, multi-team assignments, staff permissions, transfers, private notes and season rollover.
+4. Exercise Finance with populated planning, two-user approvals, 800 member fees, group rates, Swiss QR validation, reconciliation exceptions and reminders. Pilot Raiffeisen first. Tulip Digital deferred.
+5. Verify email invitations, replies and calendar links in Outlook, Gmail and Apple Mail. Continue with documents, sponsorship, volunteers, publishing, InfoBoard and administration at all three widths.
