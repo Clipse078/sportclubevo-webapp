@@ -78,7 +78,7 @@ export default function VereinsleitungMeetingsList({
         const durationLabel = formatPlannedDuration(meeting.plannedDurationMin);
 
         return (
-          <li key={meeting.slug}>
+          <li key={meeting.slug} className={meetings.length > 20 ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
             <article
               className={`group relative ${SCE_CD_RECORD_ROW_CLASS}`}
               data-testid={`vereinsleitung-meeting-card-${meeting.slug}`}
