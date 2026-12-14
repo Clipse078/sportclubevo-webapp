@@ -64,6 +64,8 @@ export function monitorPool(pool: Pool) {
   pool.on("error", () => console.warn("[SCE-POOL]", { idleError: true }));
 }
 
+export class ReadCapacityExceeded extends Error {}
+
 export function poolBusy() { return samples.getStore()?.busy === true; }
 
 export function unavailable() {
@@ -109,7 +111,7 @@ export function createReadGate(limit: number, queue: number, timeoutMs: number) 
       status = sample.busy ? 503 : result.status;
       return sample.busy ? unavailable() : result;
     } catch (error) {
-      if (!sample.busy) throw error;
+      if (!sample.busy && !(error instanceof ReadCapacityExceeded)) throw error;
       status = 503;
       return unavailable();
     } finally {

@@ -11,6 +11,8 @@ const models = new Set([
   "Tenant", "User", "TenantMembership", "Role", "Permission", "UserRole",
   "RolePermission", "UserPermissionOverride", "Person", "PersonAssignment",
   "OrgUnit", "OrgUnitMembership", "TargetGroup", "Meeting", "Season",
+  "PersonMembership", "NewsArticle", "MediaAsset", "TenantMatchOperationalPolicy",
+  "FinanceConfiguration", "FinanceYear", "FinanceTenantCapability",
 ]);
 const blocks = [...source.matchAll(/^(generator|datasource|enum|model) (\w+) \{[\s\S]*?^\}/gm)];
 const all = new Set(blocks.filter(b => b[1] === "model").map(b => b[2]));

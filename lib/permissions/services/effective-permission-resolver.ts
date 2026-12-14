@@ -408,9 +408,14 @@ async function loadTenantWidePermissionOverrides(
   userId: string,
   tenantId: string,
 ): Promise<PermissionOverrideRow[]> {
-  const rows = await prisma.userPermissionOverride.findMany({
+  return mapOverrideRows(await overrideRows(prisma, userId, tenantId));
+}
+
+function overrideRows(prisma: PrismaClient, userId: string | { in: string[] }, tenantId: string) {
+  return prisma.userPermissionOverride.findMany({
     where: { tenantId, userId },
     select: {
+      userId: true,
       effect: true,
       permission: {
         select: {
@@ -421,7 +426,9 @@ async function loadTenantWidePermissionOverrides(
       },
     },
   });
+}
 
+function mapOverrideRows(rows: Awaited<ReturnType<typeof overrideRows>>) {
   const overrides: PermissionOverrideRow[] = [];
   for (const row of rows) {
     const p = row.permission;
@@ -443,7 +450,11 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
   userId: string,
   tenantId: string,
 ): Promise<{ platform: Set<string>; tenantRoleBaseline: Set<string> }> {
-  const userRoles = await prisma.userRole.findMany({
+  return mapRoleRows(await roleRows(prisma, userId, tenantId), tenantId);
+}
+
+function roleRows(prisma: PrismaClient, userId: string | { in: string[] }, tenantId: string) {
+  return prisma.userRole.findMany({
     where: {
       userId,
       OR: [
@@ -468,6 +479,7 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
       ],
     },
     select: {
+      userId: true,
       tenantId: true,
       role: {
         select: {
@@ -485,7 +497,9 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
       },
     },
   });
+}
 
+function mapRoleRows(userRoles: Awaited<ReturnType<typeof roleRows>>, tenantId: string) {
   const platform = new Set<string>();
   const tenantRoleBaseline = new Set<string>();
 
@@ -846,4 +860,29 @@ export function createEffectivePermissionResolver(
   options?: { requestScoped: boolean },
 ): EffectivePermissionResolver {
   return new EffectivePermissionResolver(prisma, options?.requestScoped);
+}
+
+// Same grant predicates and override rules as getEffectivePermissions.
+// Only used by isolated Preview request reads, never by mutation transactions.
+export async function readPermissionBatch(db: PrismaClient, tenantId: string, ids: string[]) {
+  const users = { in: ids };
+  const [members, roles, overrides] = await Promise.all([
+    db.tenantMembership.findMany({
+      where: { tenantId, userId: users, isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } },
+      select: { userId: true },
+    }),
+    roleRows(db, users, tenantId),
+    overrideRows(db, users, tenantId),
+  ]);
+  const active = new Set(members.map(m => m.userId));
+  const result = new Map<string, EffectivePermissionsResult>();
+  for (const id of ids) {
+    const role = mapRoleRows(roles.filter(row => row.userId === id), tenantId);
+    const individual = mapOverrideRows(overrides.filter(row => row.userId === id));
+    result.set(id, {
+      platform: [...role.platform].sort(),
+      tenant: active.has(id) ? [...applyPermissionOverrides(role.tenantRoleBaseline, individual)].sort() : [],
+    });
+  }
+  return result;
 }

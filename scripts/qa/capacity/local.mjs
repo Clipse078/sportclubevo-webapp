@@ -66,17 +66,21 @@ for (const fn of ['warn', 'info']) {
     } if (k === '[SCE-READER]')
         log(k, v); };
 }
+const mixed = process.argv[3] === "--mixed"
+    ? (await import("./mixed.mjs")).mixedScenario({db, clubs, prefix, actors, role, observe})
+    : null;
+const path = mixed ? "/qa/mixed" : "/api/meetings";
 let activeHandlers = 0, peakHandlers = 0;
 const server = http.createServer(async (req, res) => {
     const a = byKey.get(req.headers.authorization);
-    if (req.method !== 'GET' || req.url !== '/api/meetings' || !a) {
+    if (req.method !== 'GET' || req.url !== path || !a) {
         res.writeHead(403);
         res.end();
         return;
     }
     peakHandlers = Math.max(peakHandlers, ++activeHandlers);
     try {
-        const reply = await sessions.store.run({ user: { id: a.id, effectiveUserId: a.id, activeTenantId: a.tenantId } }, GET);
+        const reply = await sessions.store.run({ user: { id: a.id, effectiveUserId: a.id, activeTenantId: a.tenantId } }, mixed?.handle ?? GET);
         res.writeHead(reply.status, Object.fromEntries(reply.headers));
         res.end(await reply.text());
     }
@@ -91,7 +95,7 @@ async function visit(a, status = 200) {
     const start = performance.now();
     peak = Math.max(peak, ++inFlight);
     try {
-        const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/meetings', { headers: { authorization: a.key }, redirect: 'error', signal: AbortSignal.timeout(8000) });
+        const res = await fetch('http://127.0.0.1:' + server.address().port + path, { headers: { authorization: a.key }, redirect: 'error', signal: AbortSignal.timeout(8000) });
         if (status === "burst" && res.status === 503) {
             assert.equal(res.headers.get("retry-after"), "2");
             await res.text();
@@ -100,7 +104,8 @@ async function visit(a, status = 200) {
         if (status === "burst") status = 200;
         assert.equal(res.status, status);
         const body = await res.json();
-        if (status === 200) {
+        if (mixed && status === 200) mixed.verify(a, body);
+        else if (status === 200) {
             assert.equal(body.meetings.length, 3);
             assert.deepEqual(body.meetings.map(m => m.id).sort(), [0, 1, 2].map(i => a.id + '-m' + i));
         }
@@ -117,6 +122,15 @@ async function main() {
         await seed();
         seeded = true;
         await new Promise(r => server.listen(0, '127.0.0.1', r));
+        if (mixed) {
+            await mixed.seed();
+            try {
+                await mixed.run(visit, () => [peak, peakHandlers]);
+            } finally {
+                await mixed.cleanup();
+            }
+            return;
+        }
         console.log('local warmup', await visit(actors[0]));
         assert.equal(globalThis.prismaPool.options.max, 8);
         assert.equal(globalThis.prismaPool.options.connectionTimeoutMillis, 1200);

@@ -75,3 +75,22 @@ Loopback HTTP, synthetic sessions, actual GET, isolated QA database. Each run us
 Earlier baseline served 6 immediately. An intermediate 32-user batch reached 1687 ms p95 under uneven traffic. Expanded to 100 and indexed private rows by owner. All four final runs passed the 750 ms gate with zero client retries, failures or remaining pool waiters. Checkouts count acquisitions across the burst, not SQL statements. Separate same-club restricted visibility, explicit denial, restoration, revocation, recovery and cleanup passed. DENY needs an override-enabled fixture per the existing resolver. Retry paths tested with injected errors. 458 checks passed across 56 files, scoped lint and route type checks passed.
 
 No hosted load or deployment. Next verify sustained mixed requests with real session resolution, restricted clubs, cold starts, and multiple instances before rating platform capacity. Track tenant latency separately. The fallback path retains its original concurrency limits.
+
+## 14 December 2026 · Four-module concurrency trial
+
+Preview capacity flags only. The compact QA client includes 22 models. Generate it locally with `node scripts/qa/generate-meeting-reader.mjs` after generating the canonical client. No migration. Keep the existing pool and fingerprint limits. Add `--mixed`, `--mixed --skew` or `--mixed --cold` to the local-only reproduction command above. Run serially. Exit 2 records a missed p95 target. Run independently of local test suites.
+
+Each burst starts 100 synthetic sessions with 25 requests per module across four disposable clubs. The loopback adapter resolves current permissions and invokes the module data loaders. It uses a fixture grant for news and validates returned club data. It does not run browser login, Next rendering, the full page guards or writes under load. Mixed results cannot be compared directly to the meeting benchmark.
+
+| Read path | Balanced p95 | 70/10/10/10 p95 | Fresh application pool p95 |
+| --- | ---: | ---: | ---: |
+| Dashboard published news | 437 ms | 410 ms | 1397 ms |
+| Mitglieder default first page | 456 ms | 427 ms | 1419 ms |
+| Spielbetrieb operational durations | 423 ms | 397 ms | 1365 ms |
+| Finance setup and capabilities | 424 ms | 399 ms | 1364 ms |
+
+All 300 reads succeeded with peak client and server concurrency of 100 per burst. Eight connections and no residual waiters. Respectively 128, 78 and 128 observed checkouts. Checks included resolver comparison, four revoked grants, an individual denial alongside an allowed reader, per-club results and fixture cleanup. The directory fixtures contain 40–43 records per club. Cold means a new application pool with an already seeded database. This excludes hosting startup.
+
+The request permission batch uses the existing role and override predicates. Tenant-wide results are copied per caller. Filtered directories are separate. Each news request keeps its own cutoff. Finance calculates the enabled count from the same list it displays. A 30 ms permission window missed the uneven latency goal at 1276 ms and was reverted to 12 ms. Three earlier warmup failures occurred during a parallel suite. Pressure errors now map to Retry-After in guarded HTTP reads. Page error handling remains separate.
+
+**Open.** The 750 ms gate failed for the fresh pool. An earlier fresh pool reached 717 ms worst module p95. Instrument connection establishment and per-query timing, then verify sustained traffic with larger directories, real sessions, full pages, reporting and scheduling. No release or platform rating.

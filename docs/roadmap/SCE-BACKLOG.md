@@ -248,3 +248,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - P0 capacity follow-up. Reduce 24 local checkouts per list read, enforce tenant fairness and test bounded read backoff. Organize an approved hosted capacity test before claiming a concurrency limit.
 
 - 2026-12-14 · [Meeting read capacity](CAPACITY-READINESS.md) passed four local 100-request bursts with synthetic sessions. Pending sustained mixed traffic, restricted-club load and multi-instance checks before rollout.
+
+- 2026-12-14 · [Mixed capacity trial](CAPACITY-READINESS.md) passed 300/300 reads and 642 regression checks. Warm p95 passed. Fresh application pool missed 750 ms. Next isolate connection latency before full-page testing.

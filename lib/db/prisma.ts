@@ -148,3 +148,9 @@ export const prisma = new Proxy({} as PrismaClient, {
     return typeof value === "function" ? value.bind(client) : value;
   },
 });
+
+// Explicit opt-in for the projected module reads. Other queries may need relations
+// absent from the compact client and must continue through the normal facade.
+export function moduleReadClient() {
+  return previewReader && capacityPreview() ? getPrismaClient(true) : prisma;
+}

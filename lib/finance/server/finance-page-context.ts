@@ -1,7 +1,6 @@
+import { financeWorkspaceSetup } from "./workspace-setup";
 import { prisma } from "@/lib/db/prisma";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
-import { getEnabledFinanceCapabilities } from "@/lib/finance/services/finance-capability-service";
-import { loadFinanceSetupSnapshot } from "@/lib/finance/services/finance-configuration-service";
 import { resolveFinanceOverviewState } from "@/lib/finance/setup/finance-setup-state";
 import { resolveFinanceNavigation } from "@/lib/finance/navigation/finance-navigation";
 import { resolveFinanceOverviewReportingSlice } from "@/lib/finance/reporting/reporting-overview-state";
@@ -29,10 +28,10 @@ export async function loadFinanceWorkspaceContext() {
     permissionKeys,
   };
 
-  const snapshot = await loadFinanceSetupSnapshot(prisma, ctx);
+  const { snapshot, enabledCapabilities } = await financeWorkspaceSetup(ctx);
   const overviewState = resolveFinanceOverviewState(snapshot);
   const setupConfigured = snapshot.configuration?.setupStatus === "CONFIGURED";
-  const enabledCapabilities = await getEnabledFinanceCapabilities(prisma, tenant.id);
+
   const navigation = resolveFinanceNavigation({
     ctx,
     enabledCapabilities,
