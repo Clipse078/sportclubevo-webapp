@@ -63,7 +63,8 @@ const reads = new Set(["findFirst", "findMany", "findUnique"]);
 function previewDelegate(model: string) {
   return new Proxy({}, {
     get(_, method) {
-      const reader = typeof method === "string" && reads.has(method);
+      const reader = (typeof method === "string" && reads.has(method)) ||
+        (model === "userRole" && method === "count");
       const client = getPrismaClient(reader);
       const delegate = Reflect.get(client, model);
       const value = Reflect.get(delegate, method);
