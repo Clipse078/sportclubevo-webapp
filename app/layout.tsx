@@ -14,6 +14,8 @@ const inter = Inter({
 const barlowSemiCondensed = Barlow_Semi_Condensed({
   subsets: ["latin"],
   variable: "--font-display",
+  // Load only the display faces used by this route. Inter stays preloaded.
+  preload: false,
   weight: ["400", "500", "600", "700", "800"],
   style: ["normal", "italic"],
   display: "swap",

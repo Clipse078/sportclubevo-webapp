@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";

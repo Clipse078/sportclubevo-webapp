@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, ScrollText } from "lucide-react";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";

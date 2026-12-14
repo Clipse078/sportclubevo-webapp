@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
 import type { MouseEvent, RefObject } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";

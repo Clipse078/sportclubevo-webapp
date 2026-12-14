@@ -62,7 +62,8 @@ describe("SCE-PERF-02 navigation route loading", () => {
   });
 
   it("prefetch helper only walks permission-filtered navigation model", () => {
-    expect(prefetchHook).toContain("buildAppNavigationModelForUser");
+    expect(prefetchHook).toContain("model.domains.find(domain => domain.id === openId)");
+    expect(prefetchHook).not.toContain("requestIdleCallback");
     expect(prefetchHook).toContain("router.prefetch");
 
     const clubAdminKeys = [

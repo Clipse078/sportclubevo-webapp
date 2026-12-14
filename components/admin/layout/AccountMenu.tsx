@@ -2,7 +2,7 @@
 
 import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
 import { accountInitials } from "@/lib/people/identity";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { useRef, useState } from "react";
 import { LogOut, UserCircle2 } from "lucide-react";
 import SignOutForm from "@/components/admin/layout/SignOutForm";

@@ -4,7 +4,7 @@
 
 import { SCE_ICON_REGISTRY_NAMES } from "@/components/design-system/icons/registry";
 import { SceIcon } from "@/components/design-system/icons/SceIcon";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -127,12 +127,6 @@ function AppShellNavigationInner({
     [permissionKeys, workspaceContext, navCapabilities],
   );
 
-  usePermissionAwareRoutePrefetch({
-    permissionKeys: permissionKeys as PermissionKey[],
-    workspaceContext,
-    navCapabilities,
-  });
-
   const active = useMemo(
     () => resolveActiveAppNavigation(pathname, model),
     [pathname, model],
@@ -248,6 +242,8 @@ function AppShellNavigationInner({
     if (!openDomainPanelId) return null;
     return model.domains.find((domain) => domain.id === openDomainPanelId) ?? null;
   }, [model.domains, openDomainPanelId]);
+
+  usePermissionAwareRoutePrefetch(model, openDomainPanelId, selectedSeason, pathname);
 
   const openDomainPanelItems = useMemo(
     () => resolveDomainSecondaryNavItems(openDomainPanel),
