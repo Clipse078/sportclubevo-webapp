@@ -33,6 +33,7 @@
 
 import { buildActorContext } from "./actor-context";
 import { loadOrgUnitIds, loadTargetGroupIds } from "@/lib/org/queries";
+import { getRequestActiveMembership } from "@/lib/permissions/request-active-membership";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import {
@@ -90,16 +91,7 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
       }
       let membership: { id: string } | null;
       try {
-        membership = await prisma.tenantMembership.findFirst({
-          where: {
-            tenantId,
-            userId: user.id,
-            isActive: true,
-            user: { isActive: true },
-            tenant: { status: "ACTIVE" },
-          },
-          select: { id: true },
-        });
+        membership = await getRequestActiveMembership(user.id, tenantId);
         if (trace) {
           logSceHotfixLogin01StepDone("actor-membership");
         }

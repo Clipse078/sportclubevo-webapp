@@ -1,4 +1,6 @@
+import { getCurrentTenantContextByIdCached } from "@/lib/server/request-cache";
 import { cache } from "react";
+import { getRequestActiveMembership } from "@/lib/permissions/request-active-membership";
 import { prisma } from "@/lib/db/prisma";
 import { isTenantClubAdmin } from "@/lib/roles/is-tenant-club-admin";
 import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
@@ -21,19 +23,12 @@ export const userHasVereinsleitungWorkspaceAccess = cache(async function userHas
     return true;
   }
 
-  const membership = await prisma.tenantMembership.findFirst({
-    where: {
-      tenantId,
-      userId,
-      isActive: true,
-      tenant: { status: "ACTIVE" },
-      user: { isActive: true },
-    },
-    select: { tenant: { select: { key: true } } },
-  });
-  if (!membership?.tenant?.key) return false;
+  const membership = await getRequestActiveMembership(userId, tenantId);
+  if (!membership) return false;
 
-  const tenantKey = membership.tenant.key;
+  const tenant = await getCurrentTenantContextByIdCached(tenantId);
+  if (!tenant?.key || tenant.id !== tenantId) return false;
+  const tenantKey = tenant.key;
 
   if (await isTenantClubAdmin(userId, tenantId, tenantKey)) {
     return true;
