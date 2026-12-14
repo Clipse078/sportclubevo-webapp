@@ -6,6 +6,13 @@ on:
       - 'prisma/schema.prisma'
       - 'prisma/migrations/20261214150000_clubcorner_identity_foundation/**'
       - '.github/workflows/clubcorner-import.yml'
+      - 'tsconfig.clubcorner.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'lib/teams/player-birth-year-eligibility.ts'
+      - 'lib/teams/jahrgang-rules.ts'
+      - 'lib/seasons/season-logic.ts'
+      - 'lib/people/functions.ts'
 permissions:
   contents: read
 concurrency:
@@ -50,8 +57,11 @@ jobs:
       - run: npx vitest run lib/clubcorner/__tests__/parse-exports.test.ts lib/clubcorner/__tests__/reconcile.test.ts
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-      - run: npx eslint lib/clubcorner/persist-person-identities.ts lib/clubcorner/plan-member-details.ts
+      - name: Composed graph PostgreSQL verification
+        run: node --test lib/clubcorner/member-graph.postgres-check.mjs
+        if: ${{ !cancelled() && steps.database.outcome == 'success' }}
+      - run: npx eslint lib/clubcorner/persist-person-identities.ts lib/clubcorner/plan-member-details.ts lib/clubcorner/persist-member-graph.ts
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - name: Typecheck identity persistence and member planning
         if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
-        run: npx tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --skipLibCheck lib/clubcorner/persist-person-identities.ts lib/clubcorner/plan-member-details.ts
+        run: npx tsc --noEmit -p tsconfig.clubcorner.json

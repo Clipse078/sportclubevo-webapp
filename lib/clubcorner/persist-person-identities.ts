@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { resolveExisting, type ImportIdentity } from "./resolve-existing";
 
 export type ClubcornerIdentityRecord = ImportIdentity & { passNumber?: string | null };
@@ -16,8 +16,8 @@ const isoDate = (value: string) => value.trim().replace(/^(\d{1,2})\.(\d{1,2})\.
  * Caller must derive context from fresh authenticated tenant permissions.
  * Never writes accounts, permissions, memberships, guardians or public rosters.
  */
-export async function persistClubcornerPersonIdentities(
-  db: Pick<PrismaClient, "$transaction">,
+export async function persistClubcornerPersonIdentitiesInTransaction(
+  tx: Prisma.TransactionClient,
   context: IdentityImportContext,
   records: readonly ClubcornerIdentityRecord[],
   confirmation = "",
@@ -28,7 +28,8 @@ export async function persistClubcornerPersonIdentities(
   const incoming = records.map(r => ({ personId:r.personId.trim(),firstName:r.firstName.trim(),lastName:r.lastName.trim(),birthDate:isoDate(r.birthDate),passNumber:r.passNumber?.trim() || null })).sort((a,b) => a.personId.localeCompare(b.personId));
   const source = "CLUBCORNER:"+context.clubNumber;
   const fingerprint = hash(["person-identities-v1",context.tenantId,source,incoming]);
-  const execute=()=>db.$transaction(async tx => {
+  return (async()=>{
+
     // Serializable snapshots may predate a wait for this lock; retry P2034 below.
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${context.tenantId + ":" + source}, 0))::text`;
     const prior = await tx.clubcornerImportRun.findUnique({ where:{tenantId_source_fingerprint:{tenantId:context.tenantId,source,fingerprint}} });
@@ -80,11 +81,20 @@ export async function persistClubcornerPersonIdentities(
     const run=await tx.clubcornerImportRun.create({data:{tenantId:context.tenantId,source,fingerprint,reviewDigest:digest,actorUserId:context.actorUserId,createdCount:review.created,matchedCount:review.matched}});
     await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.identities.import",metadataJson:{phase:"person-identities",created:review.created,matched:review.matched}}});
     return {...review,committed:true};
-  },{isolationLevel:"Serializable",timeout:30000});
+  })();
+}
+
+/** Owns transaction/retry boundaries for the identity-only stage. */
+export async function persistClubcornerPersonIdentities(
+  db:Pick<PrismaClient,"$transaction">,context:IdentityImportContext,
+  records:readonly ClubcornerIdentityRecord[],confirmation="",
+):Promise<IdentityImportReview> {
   for(let attempt=0;;attempt++) {
-    try { return await execute(); }
-    catch(error) {
-      if(attempt>=2 || typeof error!=="object" || error===null || !("code" in error) || error.code!=="P2034") throw error;
+    try {
+      return await db.$transaction(tx=>persistClubcornerPersonIdentitiesInTransaction(tx,context,records,confirmation),{isolationLevel:"Serializable",timeout:30000});
+    } catch(error) {
+      if(attempt>=2||typeof error!=="object"||error===null||!("code" in error)||error.code!=="P2034")throw error;
     }
   }
 }
+

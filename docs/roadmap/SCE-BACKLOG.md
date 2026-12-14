@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Clubcorner transaction composition — 14 December 2026
+
+Identity foundation verified on abf2594 by green CI run 49324051418, including real PostgreSQL identity rollback/replay/tenant constraints and schema/lint/types. New internal worker composes identities, memberships, explicit guardians, private squads, staff and organisational functions in one transaction. New full-graph PostgreSQL suite pending; 27 local core/planning checks remain green after the refactor. No route executes the graph worker. Next verify graph CI, then authenticated source preview/mapping and existing importer UI. Contacts, new guardian creation and full synchronization remain open. [Detailed status](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
 ## Clubcorner continuation — 14 December 2026
 
 Draft PR #1044 now includes pure membership and explicit guardian-link planning, preserved private export contact fields and guardian source slots. Local core/planning checks: 27 passed. Remote Prisma validation, generation and disposable schema creation passed on 1f84c58; CSV discovery failed and is corrected by relocating tests into __tests__. Real PostgreSQL checks remain pending. No shared migration. Next verify transaction integrity, then compose complete import persistence and existing UI. See [continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
