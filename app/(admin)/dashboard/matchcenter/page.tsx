@@ -141,73 +141,75 @@ export default async function MatchcenterPage({
   const matchcenterDatabase =
     prisma as unknown as MatchcenterQueryDatabase;
 
-  const [activeSeasonRow, matchOperationalPolicy] = await Promise.all([
-    prisma.season.findFirst({
-      where: { isActive: true },
-      select: {
-        id: true,
-        name: true,
-        startDate: true,
-        endDate: true,
-      },
-    }),
-    getTenantMatchOperationalPolicyCached(tenantId),
-  ]);
-  const activeSeason: MatchcenterSeasonScope | null = activeSeasonRow
-    ? {
-        id: activeSeasonRow.id,
-        name: activeSeasonRow.name,
-        startDate: activeSeasonRow.startDate,
-        endDate: activeSeasonRow.endDate,
-      }
-    : null;
-
-  const scheduleScope = resolveMatchcenterSpielplanScheduleScope({
-    timeZone: timezone,
-    season: activeSeason,
-    scopeFromParam: params.scopeFrom,
-    scopeToParam: params.scopeTo,
-  });
-
-  const spielplanungQuery = resolveMatchcenterSpielplanungQueryWindow({
-    scope: scheduleScope,
-    skip: 0,
-  });
-
   const inlinePreparationFacilitiesPromise = canManageOperationalAllocations
     ? loadSpieleInlinePreparationFacilityGroups(tenantId)
   : null;
 
   const [
-    spielplanPage,
-    scheduleAnchors,
-    resultateMonthMatches,
+    { spielplanPage, scheduleAnchors, resultateMonthMatches, scheduleScope },
     tenantTeams,
     tenantClubCrestUrl,
     inlinePreparationFacilities,
     spieldetailsTeamId,
   ] = await Promise.all([
-      listMatchcenterMatchesPage(matchcenterDatabase, {
-        tenantId,
-        from: spielplanungQuery.from,
-        to: spielplanungQuery.to,
-        limit: spielplanungQuery.limit,
-        skip: spielplanungQuery.skip,
-        enforceMaxWindow: spielplanungQuery.enforceMaxWindow,
-        matchOperationalPolicy,
-      }),
-      listMatchcenterScheduleAnchors(matchcenterDatabase, {
-        tenantId,
-        from: spielplanungQuery.from,
-        to: spielplanungQuery.to,
-        enforceMaxWindow: spielplanungQuery.enforceMaxWindow,
-      }),
-      listMatchcenterMatches(matchcenterDatabase, {
-        tenantId,
-        from: resultateMonth.from,
-        to: resultateMonth.to,
-        matchOperationalPolicy,
-      }),
+      (async () => {
+        const [activeSeasonRow, matchOperationalPolicy] = await Promise.all([
+          prisma.season.findFirst({
+            where: { isActive: true },
+            select: {
+              id: true,
+              name: true,
+              startDate: true,
+              endDate: true,
+            },
+          }),
+          getTenantMatchOperationalPolicyCached(tenantId),
+        ]);
+        const activeSeason: MatchcenterSeasonScope | null = activeSeasonRow
+          ? {
+              id: activeSeasonRow.id,
+              name: activeSeasonRow.name,
+              startDate: activeSeasonRow.startDate,
+              endDate: activeSeasonRow.endDate,
+            }
+          : null;
+
+        const scheduleScope = resolveMatchcenterSpielplanScheduleScope({
+          timeZone: timezone,
+          season: activeSeason,
+          scopeFromParam: params.scopeFrom,
+          scopeToParam: params.scopeTo,
+        });
+
+        const spielplanungQuery = resolveMatchcenterSpielplanungQueryWindow({
+          scope: scheduleScope,
+          skip: 0,
+        });
+        const [spielplanPage, scheduleAnchors, resultateMonthMatches] = await Promise.all([
+          listMatchcenterMatchesPage(matchcenterDatabase, {
+            tenantId,
+            from: spielplanungQuery.from,
+            to: spielplanungQuery.to,
+            limit: spielplanungQuery.limit,
+            skip: spielplanungQuery.skip,
+            enforceMaxWindow: spielplanungQuery.enforceMaxWindow,
+            matchOperationalPolicy,
+          }),
+          listMatchcenterScheduleAnchors(matchcenterDatabase, {
+            tenantId,
+            from: spielplanungQuery.from,
+            to: spielplanungQuery.to,
+            enforceMaxWindow: spielplanungQuery.enforceMaxWindow,
+          }),
+          listMatchcenterMatches(matchcenterDatabase, {
+            tenantId,
+            from: resultateMonth.from,
+            to: resultateMonth.to,
+            matchOperationalPolicy,
+          }),
+        ]);
+        return { spielplanPage, scheduleAnchors, resultateMonthMatches, scheduleScope };
+      })(),
       getTeamsListDataCached(tenantId),
       getTenantClubCrestUrlCached(tenantId),
       inlinePreparationFacilitiesPromise ?? Promise.resolve(null),

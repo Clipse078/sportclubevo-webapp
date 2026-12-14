@@ -132,7 +132,7 @@ export function SceMatchFixtureReferenceLayout({
     ? formatSceActivityLocationHierarchy(model.location, { includeHostClub: false })
     : undefined;
   const lifecycle = model.matchLifecycle ?? model.status;
-  const kickoffLabel = model.schedule.allDay ? undefined : formatFixtureTime(startAt, fmtCfg);
+  const kickoffLabel = model.kickoffKnown === false ? "Zeit offen" : model.schedule.allDay ? undefined : formatFixtureTime(startAt, fmtCfg);
 
   const centerNode =
     center ?? (

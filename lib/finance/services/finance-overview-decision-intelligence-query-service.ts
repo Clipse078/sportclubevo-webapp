@@ -77,12 +77,12 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
     });
 
     try {
-      timingOverview = await loadFinanceForecastTimingOverview(db, ctx, {
-        financeYearId: management.financeYearId,
-      });
-      const events = await listFinanceExpectedFinancialEvents(db, ctx, {
-        financeYearId: management.financeYearId,
-      });
+      const options = { financeYearId: management.financeYearId };
+      const [overview, events] = await Promise.all([
+        loadFinanceForecastTimingOverview(db, ctx, options),
+        listFinanceExpectedFinancialEvents(db, ctx, options),
+      ]);
+      timingOverview = overview;
       const accountNameById = new Map(
         timingOverview.accounts.map((account) => [
           account.financialAccountId,

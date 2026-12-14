@@ -3,7 +3,7 @@
  */
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace?: string) => (key: string) => {
@@ -106,6 +106,13 @@ function createMatch(
     ...overrides,
   };
 }
+
+// Keep the fixture clock between the historical and upcoming kickoffs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-25T12:00:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("SPIELE-UX-02A — match kickoff presentation", () => {
   it("A. known kickoff 19:45 remains 19:45", () => {

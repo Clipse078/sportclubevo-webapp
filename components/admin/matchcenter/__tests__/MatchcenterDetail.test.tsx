@@ -2,15 +2,30 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { render as renderComponent, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import MatchcenterDetail from "@/components/admin/matchcenter/MatchcenterDetail";
 import type { MatchcenterMatchDetail } from "@/lib/matchcenter/types";
+
+import { NextIntlClientProvider } from "next-intl";
+import messages from "@/messages/de.json";
+
+function render(ui: React.ReactElement) {
+  return renderComponent(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+}
 
 // ADMIN-DELETE-02A: MatchcenterDetail now always renders MatchLifecycleCard
 // (hidden internally when canDelete is false), which calls useRouter() —
 // required so this suite doesn't need a mounted Next.js app router.
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard/matchcenter/match-1",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -135,6 +150,13 @@ function createMatch(
     ...overrides,
   };
 }
+
+// Keep the fixture clock between the historical and upcoming kickoffs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-25T12:00:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("MatchcenterDetail", () => {
   it("renders the teams, status and back link", () => {

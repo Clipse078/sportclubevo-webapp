@@ -68,6 +68,7 @@ export type SceMatchContextBadge = {
 
 export type SceMatchPresentationModel = SceActivityPresentationBase & {
   kind: "MATCH";
+  kickoffKnown?: boolean;
   fixture: SceMatchFixtureIdentity;
   competition?: { label: string };
   teamContext?: { name: string };

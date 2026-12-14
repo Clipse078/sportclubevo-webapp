@@ -4,7 +4,7 @@
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import MatchcenterOverview from "@/components/admin/matchcenter/MatchcenterOverview";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
 
@@ -152,6 +152,13 @@ function renderOverview(
     />,
   );
 }
+
+// Keep the fixture clock between the historical and upcoming kickoffs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-25T12:00:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("MatchcenterOverview — tabs, month nav, KPIs", () => {
   it("renders the Spielplanung/Resultate tabs and the selected month label", () => {

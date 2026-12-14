@@ -8,7 +8,9 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getPersonalizedGreeting, resolveDashboardFirstName } from "@/lib/dashboard/greeting";
 import { getPersonProfileByUserIdCached } from "@/lib/server/request-cache";
 import { accountInitials, resolveAccountIdentityName } from "@/lib/people/identity";
-import { getActorContext } from "@/lib/visibility/get-actor-context";
+import { prisma } from "@/lib/db/prisma";
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import {
   PersonalDashboardCockpitGreeting,
 } from "@/components/ui/dashboard";
@@ -49,7 +51,7 @@ export default async function ClubDashboardView({
   }
   const tenantId = ctx?.id;
 
-  const actor = session?.user && tenantId ? getActorContext(session.user, tenantId) : null;
+  const actor = session?.user && tenantId ? getDashboardActor(session.user.id, tenantId) : null;
   const [profile, heroState, tWelcome] = await Promise.all([
     session?.user?.id && tenantId && tenantId === session.user.activeTenantId
       ? runWithSceHotfixLogin01Trace("person-first-name", () =>
@@ -139,9 +141,21 @@ export default async function ClubDashboardView({
 async function AuthorizedDashboardSections({
   actorPromise, ...props
 }: Omit<ClubDashboardCommandCenterProps, "actor" | "permissionKeys"> & {
-  actorPromise: ReturnType<typeof getActorContext>;
+  actorPromise: ReturnType<typeof getDashboardActor>;
 }) {
   const actor = await actorPromise;
   if (sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
   return <ClubDashboardCommandCenter {...props} actor={actor} permissionKeys={actor.permissionKeys as PermissionKey[]} />;
+}
+
+// Dashboard sections consume permissions only. Never reuse this projection for visibility filters.
+async function getDashboardActor(userId: string, tenantId: string) {
+  const denied = { userId, tenantId, permissionKeys: [] as string[] };
+  try {
+    if (!(await getActiveRenderMembership(prisma, userId, tenantId))) return denied;
+    const effective = await getRequestEffectivePermissions(userId, tenantId);
+    return { userId, tenantId, permissionKeys: [...effective.platform, ...effective.tenant] };
+  } catch {
+    return denied;
+  }
 }
