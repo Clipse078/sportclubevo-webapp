@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Clubcorner explicit team review — 14 December 2026
+
+Preview baseline c864f66: all three CI workflows and Vercel green. New source-team selection resolves only unresolved player/trainer/staff labels against current tenant active teams, preserving authoritative SFV matches and all provider data. Thirty-four native checks pass; new UI/action tests pending. Authenticated browser review blocked at the preview login page. Next sign in for rendered QA, then finish role/member/guardian review and isolated confirmed execution. [Continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
 ## Clubcorner source preview — 14 December 2026
 
 Composed graph verified by green CI run 49326520487 on 3c1a46e. New authenticated two-file source preview is implemented in the existing Mitglieder importer (Clubcorner-Dateien), with strict active SFV/season/tenant mapping and paginated privacy-minimised rows. This increment awaits CI/Vercel/browser verification; no execution action exposed. Next review the rendered flow, add explicit role/guardian/membership mappings and configure a distinct Clubcorner source namespace before reviewed execution. [Continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).

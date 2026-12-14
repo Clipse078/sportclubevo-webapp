@@ -57,3 +57,9 @@ describe("authenticated Clubcorner upload preview",()=>{
   expect(result.rows[0].hasContact).toBe(true);expect(result.rows[0].reasons).toContain("invalid-email");expect(result.rows[0].reasons).toContain("guardian-review");expect(result.executionReady).toBe(false);
  });
 });
+it("accepts explicit unresolved team choices and rejects foreign targets before projection",async()=>{
+ const s=snapshot();s.mappings=[];const selection=[{kind:"player",source:"10",teamSeasonId:"season-team"}];
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:selection}),1,dependencies(s));
+ expect(result.rows[0].teams).toEqual([{kind:"player",name:"F2"}]);expect(result.summary.unresolvedAssignments).toBe(0);expect(result.teamReview.selected).toEqual(selection);expect(result.executionReady).toBe(false);
+ await expect(previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:[{...selection[0],teamSeasonId:"foreign"}]}),1,dependencies(s))).rejects.toThrow(/Invalid/);
+});

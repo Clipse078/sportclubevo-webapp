@@ -13,3 +13,11 @@ it("authenticates the public action before reading untrusted form data",async()=
 it("rejects incomplete file sets without querying or returning a raw exception",async()=>{
  access.mockResolvedValue({tenantId:"tenant-a"});const result=await checkClubcorner("tenant-a",new FormData());expect(result.ok).toBe(false);expect(load).not.toHaveBeenCalled();if(!result.ok)expect(result.message).toContain("CSV-Dateien");
 });
+it("rejects oversized mapping metadata only after authorization",async()=>{
+ access.mockResolvedValue(null);const data=new FormData();data.set("teamChoices","x".repeat(100001));
+ const denied=await checkClubcorner("tenant-a",data);expect(denied.ok).toBe(false);if(!denied.ok)expect(denied.message).toContain("Berechtigung");expect(load).not.toHaveBeenCalled();
+});
+it("rejects oversized mapping metadata after validating the authenticated file set",async()=>{
+ access.mockResolvedValue({tenantId:"tenant-a"});const data=new FormData();data.set("members",new File(["synthetic"],"members.csv"));data.set("players",new File(["synthetic"],"players.csv"));data.set("teamChoices","x".repeat(100001));
+ const result=await checkClubcorner("tenant-a",data);expect(result.ok).toBe(false);expect(load).not.toHaveBeenCalled();if(!result.ok)expect("resetChoices" in result&&result.resetChoices).toBe(true);
+});

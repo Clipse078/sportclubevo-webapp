@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,UploadCloud} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {checkClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions";
 import {CLUBCORNER_UPLOAD_LIMIT} from "@/lib/clubcorner/upload-contract";
+import type {ClubcornerTeamChoice} from "@/lib/clubcorner/review-team-choices";
 import type {ClubcornerUploadPreview} from "@/lib/clubcorner/upload-preview";
 import s from "./MemberUpload.module.css";
 import c from "./ClubcornerUpload.module.css";
@@ -19,13 +20,16 @@ const reason=(code:string)=>{
 export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:string;onBack:()=>void}){
  const [members,setMembers]=useState<File|null>(null),[players,setPlayers]=useState<File|null>(null);
  const [preview,setPreview]=useState<ClubcornerUploadPreview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [teamChoices,setTeamChoices]=useState(new Map<string,ClubcornerTeamChoice>()),[choicesDirty,setChoicesDirty]=useState(false);
  const total=(members?.size??0)+(players?.size??0),tooLarge=total>CLUBCORNER_UPLOAD_LIMIT;
- const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");if(kind==="members")setMembers(file);else setPlayers(file);};
+ const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setChoicesDirty(false);if(kind==="members")setMembers(file);else setPlayers(file);};
  async function submit(page=1){
   if(!members||!players||busy||tooLarge)return;
-  const form=new FormData();form.set("members",members);form.set("players",players);
+  const encoded=JSON.stringify([...teamChoices.values()]);
+  if(new Blob([encoded]).size>100000){setError("Zu viele Teamzuordnungen für eine Prüfung. Bitte Zuordnungen zurücksetzen.");return;}
+  const form=new FormData();form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
   setBusy(true);setError("");setPreview(null);
-  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok)setPreview(response.result);else setError(response.message);}
+  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setChoicesDirty(false);}}}
   catch{setError("Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen.");}
   finally{setBusy(false);}
  }
@@ -38,7 +42,7 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   </fieldset>
   <p>Original-CSV in UTF-8 oder Windows-1252. Beide Dateien zusammen maximal 750 KB. Dateien werden für diese Vorschau verarbeitet und nicht gespeichert.</p>
   {tooLarge&&<p role="alert">Die Dateien sind zusammen zu gross. Maximal 750 KB auswählen.</p>}
-  <div className={s.bar}><span>{members&&players?"Beide Dateien ausgewählt":"Beide Dateien auswählen"}</span><button type="button" className={s.primary} disabled={!members||!players||busy||tooLarge} onClick={()=>void submit()}><UploadCloud size={16} aria-hidden/>{busy?"Wird geprüft …":"Dateien prüfen"}</button></div>
+  <div className={s.bar}><span>{members&&players?"Beide Dateien ausgewählt":"Beide Dateien auswählen"}</span><button type="button" className={s.primary} disabled={!members||!players||busy||tooLarge} onClick={()=>void submit()}><UploadCloud size={16} aria-hidden/>{busy?"Wird geprüft …":choicesDirty?"Zuordnungen prüfen":"Dateien prüfen"}</button></div>
   {busy&&<p role="status">Dateien und aktuelle Vereinsdaten werden geprüft.</p>}
   {error&&<p role="alert">{error}</p>}
   {preview&&<>
@@ -46,6 +50,19 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
    <p>{preview.summary.players} Spieler/innen · {preview.summary.trainers} Trainer/innen · {preview.summary.staff} Staff · {preview.summary.functionaries} Funktionäre · {preview.summary.referees+preview.summary.miniReferees} Schiedsrichter/innen</p>
    <p>{preview.summary.playerRows} Spielerregistrierungen · {preview.summary.uniquePassNumbers} Passnummern · {preview.summary.missingContact} Personen ohne gültige E-Mail</p>
    {preview.unresolvedPlayerCount>0&&<details><summary>{preview.unresolvedPlayerCount} Spielerregistrierungen ohne eindeutige Personenzuordnung</summary><p>Diese Registrierungen müssen vor einer Übernahme geklärt werden.</p><ul>{preview.unresolvedPlayers.map(p=><li key={p.passNumber}>Passnummer {p.passNumber} · Personenzuordnung prüfen</li>)}</ul>{preview.unresolvedPlayerCount>50&&<p>Erste 50 Registrierungen</p>}</details>}
+   {preview.teamReview.sources.length>0&&<details open><summary>Teams zuordnen · {preview.teamReview.sourceCount} Teamangaben</summary>
+    <p>Für nicht eindeutig erkannte Teams ein bestehendes Team auswählen. Die Auswahl gilt nur für diese Prüfung und ändert keine SFV-Stammdaten.</p>
+    <fieldset className={s.grid} disabled={busy}>{preview.teamReview.sources.map(item=>{
+     const id=JSON.stringify([item.kind,item.source]);
+     const label=({player:"Spielerteam",trainer:"Trainerteam",staff:"Staff-Team"} as const)[item.kind];
+     return <label key={id}>{label} · {item.label}<small>{item.affectedPeople} Personen</small><select value={teamChoices.get(id)?.teamSeasonId??""} onChange={event=>{
+      const next=new Map(teamChoices);if(event.target.value)next.set(id,{kind:item.kind,source:item.source,teamSeasonId:event.target.value});else next.delete(id);setTeamChoices(next);setChoicesDirty(true);
+     }}><option value="">Bitte zuordnen</option>{preview.teamReview.options.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}</select></label>;
+    })}</fieldset>
+    {preview.teamReview.sourceCount>500&&<p>Erste 500 Teamangaben. Weitere Zuordnungen bleiben offen.</p>}
+    <button type="button" disabled={busy||!teamChoices.size} onClick={()=>{setTeamChoices(new Map());setChoicesDirty(true);}}>Teamzuordnungen zurücksetzen</button>
+   </details>}
+   {choicesDirty&&<p className={s.notice} aria-live="polite">Teamzuordnungen geändert. Bitte erneut prüfen, um die aktualisierte Vorschau zu sehen.</p>}
    <div className={c.people} aria-label="Personenvorschau">{preview.rows.map(row=><article key={row.personId} className={c.row}>
     <div className={c.name}><PersonAvatar name={row.firstName+" "+row.lastName} imageUrl={row.imageUrl}/><div><strong>{row.firstName} {row.lastName}</strong><small>{identity[row.identity]}</small></div></div>
     {row.teams.length>0&&<p className={c.teams}>{[...new Set(row.teams.map(t=>t.name))].join(" · ")}</p>}
@@ -57,3 +74,5 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   </>}
  </section><div className="sce-chalk-play" aria-hidden="true"/></>;
 }
+
+

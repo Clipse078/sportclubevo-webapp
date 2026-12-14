@@ -322,3 +322,8 @@ Training performance · b6d17cea7 · warm HTML responses improved in the paired 
 Route /dashboard/mitglieder?import=1 → Clubcorner-Dateien, authorised import administrators. New two-file upload and paginated source review implemented inside the existing importer, with current tenant/SFV seasonal mapping, person avatars, role totals and no write action. Reuses MemberUpload panel/tokens; team labels uppercase italic. CI and Vercel verification for this increment pending. Twenty-seven earlier core/planning checks remain green; new action/privacy/mapping/UI interaction tests added but not yet run.
 
 Visual, UX, performance and overall scores: Unverified (target ≥9.5 independently). No screenshot, actual browser layout check or owner acceptance. Test 320/390/768/1180/1600 and ultrawide widths, keyboard/file errors/loading/empty/populated/permission denial, long names and pagination once the matching Preview is ready. Source namespace, explicit mapping and execution remain incomplete. No real imports or shared migrations.
+
+
+## Clubcorner team-review controls — 14 December 2026
+
+Baseline c864f66 has green Clubcorner/route/design-system CI and Vercel deployment AHG1YVjyM8pkiuBK2gt3z6Dsgoo3. Browser navigation reached the preview sign-in page, not the authenticated importer. New explicit team dropdowns, stale-preview feedback, reset, pagination with choices and server revalidation implemented; current revision awaits CI/build. Local 34 native checks passed, including 7 mapping cases. Rendered inspection and four quality scores remain Unverified. Sign-in is needed to inspect actual mobile/desktop/ultrawide states; no manual UAT acceptance recorded.

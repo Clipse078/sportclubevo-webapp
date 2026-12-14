@@ -1,5 +1,6 @@
 import {parseClubcornerMembers,parseClubcornerPlayers} from "./parse-exports";
 import {buildParsedClubcornerPreview} from "./preview";
+import {applyClubcornerTeamChoices} from "./review-team-choices";
 import {resolveExisting} from "./resolve-existing";
 import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
 export type UploadSnapshot={
@@ -8,7 +9,7 @@ export type UploadSnapshot={
  mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
-export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array};
+export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown};
 export type UploadPreviewDependencies={
  authorize:()=>Promise<{tenantId:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
@@ -27,7 +28,9 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
   const mappings=snapshot.mappings.filter(m=>m.tenantId===access.tenantId&&m.provider==="SFV"&&m.providerIsActive&&m.externalSeasonId===snapshot.apiSeasonId&&m.teamId===team.teamId&&m.teamSeasonId===team.id);
   return {id:team.id,externalIds:mappings.map(m=>String(m.externalTeamId)),aliases:[team.name,team.shortName??"",team.displayName,...mappings.map(m=>m.providerTeamName??"")]};
  });
- const prepared=buildParsedClubcornerPreview({members,players,teams,functions:[]});
+ const base=buildParsedClubcornerPreview({members,players,teams,functions:[]});
+ const targets=snapshot.teams.filter(t=>t.tenantId===access.tenantId).map(t=>({id:t.id,name:t.displayName+" · "+t.seasonName}));
+ const prepared=applyClubcornerTeamChoices(base,files.teamChoices??[],targets);
  // Until a distinct Clubcorner source namespace is configured, only propose
  // name/DOB matches. The SFV API clubId is NOT the Clubcorner club number.
  const identityPlans=resolveExisting(members,snapshot.people);
@@ -62,8 +65,10 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
   missingContact:rows.filter(r=>!r.hasContact).length},
   rows:rows.slice((currentPage-1)*pageSize,currentPage*pageSize),page:currentPage,pages,pageSize,
   unresolvedPlayers:prepared.unresolvedPlayers.slice(0,50),unresolvedPlayerCount:prepared.unresolvedPlayers.length,
+  teamReview:prepared.teamReview,
   requiresReview:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};
 }
 export type ClubcornerUploadPreview=Awaited<ReturnType<typeof previewClubcornerUpload>>;
+
 
 

@@ -21,11 +21,16 @@ export async function checkClubcorner(tenantId:string,data:FormData,page=1){
    const memberFiles=data.getAll("members"),playerFiles=data.getAll("players");
    const members=memberFiles[0],players=playerFiles[0];
    if(memberFiles.length!==1||playerFiles.length!==1||!(members instanceof File)||!(players instanceof File)||!members.name.toLowerCase().endsWith(".csv")||!players.name.toLowerCase().endsWith(".csv")||members.size+players.size>CLUBCORNER_UPLOAD_LIMIT)throw Error("Invalid Clubcorner upload size");
-   return {members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer())};
+   const rawChoices=data.getAll("teamChoices");
+   if(rawChoices.length>1||rawChoices.length===1&&(typeof rawChoices[0]!=="string"||Buffer.byteLength(rawChoices[0],"utf8")>100000))throw Error("Invalid Clubcorner team choices");
+   let teamChoices:unknown=[];
+   if(rawChoices.length)try{teamChoices=JSON.parse(rawChoices[0] as string);}catch{throw Error("Invalid Clubcorner team choices");}
+   return {members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
   },page,{authorize:importAccess,loadSnapshot:tenant=>loadClubcornerUploadSnapshot(prisma,tenant)});
   return {ok:true as const,result};
  }catch(error){
   const message=error instanceof Error?error.message:"";
+  if(["Invalid Clubcorner team choices","Duplicate Clubcorner team choice","Stale Clubcorner team choice"].includes(message))return {ok:false as const,message:"Die Teamzuordnungen sind nicht mehr gültig. Bitte erneut prüfen und zuordnen.",resetChoices:true as const};
   if(message==="Clubcorner access denied")return {ok:false as const,message:"Keine Berechtigung für diese Vereinsdaten. Bitte Verein und Zugriffsrechte prüfen."};
   if(message==="SFV configuration required")return {ok:false as const,message:"Für diesen Verein muss zuerst die SFV-Anbindung eingerichtet werden."};
   if(message==="Invalid Clubcorner upload size")return {ok:false as const,message:"Zwei CSV-Dateien mit zusammen höchstens 750 KB auswählen."};
@@ -33,4 +38,5 @@ export async function checkClubcorner(tenantId:string,data:FormData,page=1){
   return {ok:false as const,message:"Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen."};
  }
 }
+
 

@@ -6,7 +6,7 @@ import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import type {ClubcornerUploadPreview} from "../upload-preview";
 const action=vi.hoisted(()=>vi.fn());
 vi.mock("@/app/(admin)/dashboard/mitglieder/import-actions",()=>({checkClubcorner:action,checkMembers:vi.fn()}));
-const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,requiresReview:false,executionReady:false});
+const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
 afterEach(cleanup);beforeEach(()=>{action.mockReset();});
 const file=(name:string)=>new File(["synthetic"],name,{type:"text/csv"});
 function select(){fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("members.csv")]}});fireEvent.change(screen.getByLabelText("Spielerexport"),{target:{files:[file("players.csv")]}});}
@@ -29,5 +29,18 @@ it("switches from the existing importer to Clubcorner and back",async()=>{
  render(<MemberUpload tenantId="tenant-a" club="Synthetic Club" teams={[]} preview/>);
  fireEvent.click(screen.getByRole("button",{name:"Clubcorner-Dateien"}));expect(screen.getByLabelText("Spielerexport")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Zur CSV-Vorlage"}));await waitFor(()=>expect(screen.getByRole("link",{name:/CSV-Vorlage/})).toBeTruthy());
+});
+
+
+it("submits explicit team choices and marks changed previews for recheck",async()=>{
+ const pending=result();pending.rows[0].teams=[];pending.rows[0].unresolvedAssignments=[{kind:"player",source:"10",reason:"unmapped"}];
+ pending.teamReview={options:[{id:"season-a",name:"F2 · Synthetic Season"}],sources:[{kind:"player",source:"10",label:"10",affectedPeople:1}],selected:[],sourceCount:1};
+ const chosen={kind:"player" as const,source:"10",teamSeasonId:"season-a"};
+ action.mockResolvedValueOnce({ok:true,result:pending}).mockResolvedValueOnce({ok:true,result:{...result(),teamReview:{...pending.teamReview,selected:[chosen]}}});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
+ await screen.findByText("Synthetic Example");fireEvent.change(screen.getByRole("combobox",{name:/Spielerteam · 10/}),{target:{value:"season-a"}});
+ expect(screen.getByText(/Teamzuordnungen geändert/)).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));
+ await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));const payload=action.mock.calls[1][1] as FormData;expect(JSON.parse(payload.get("teamChoices") as string)).toEqual([chosen]);
+ await screen.findByText("Synthetic Example");expect(screen.queryByText(/Teamzuordnungen geändert/)).toBeNull();
 });
 
