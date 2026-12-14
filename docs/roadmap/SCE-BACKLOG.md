@@ -250,3 +250,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · [Meeting read capacity](CAPACITY-READINESS.md) passed four local 100-request bursts with synthetic sessions. Pending sustained mixed traffic, restricted-club load and multi-instance checks before rollout.
 
 - 2026-12-14 · [Mixed capacity trial](CAPACITY-READINESS.md) passed 300/300 reads and 642 regression checks. Warm p95 passed. Fresh application pool missed 750 ms. Next isolate connection latency before full-page testing.
+
+- 2026-12-14 · [Cold pool and full-page checks](CAPACITY-READINESS.md) · 44,623 reads passed in 60 s locally. Isolated Preview 37b6d0060 had 3 LCP misses in 24 loads. Trace the first Dashboard document and repeat with populated clubs before scoring.

@@ -94,3 +94,24 @@ All 300 reads succeeded with peak client and server concurrency of 100 per burst
 The request permission batch uses the existing role and override predicates. Tenant-wide results are copied per caller. Filtered directories are separate. Each news request keeps its own cutoff. Finance calculates the enabled count from the same list it displays. A 30 ms permission window missed the uneven latency goal at 1276 ms and was reverted to 12 ms. Three earlier warmup failures occurred during a parallel suite. Pressure errors now map to Retry-After in guarded HTTP reads. Page error handling remains separate.
 
 **Open.** The 750 ms gate failed for the fresh pool. An earlier fresh pool reached 717 ms worst module p95. Instrument connection establishment and per-query timing, then verify sustained traffic with larger directories, real sessions, full pages, reporting and scheduling. No release or platform rating.
+
+## 14 December 2026 · Cold pool and continuous workload
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-53us0w5mk-mds-projects-462da62c.vercel.app/dashboard) · 37b6d00606f5516cfb94e2b0a258df5226b11364. The QA client uses relation joins. Two initial connections start inside the existing eight-connection budget and release immediately. Production settings and data unchanged. Preview source and measured app code match. Continuous workload support was added locally after deployment.
+
+Use the local mixed command with `--cold --continuous` and optionally `--skew` (70/10/10/10 across clubs). Each of 100 synthetic users rotates through all four module reads immediately after its last response. Stop after one minute, 60,000 requests, an error or a read above 3 seconds. Exit 2 flags insufficient time or a missed p95 threshold. No hosted load was generated. Seed data and permission grants are removed after testing.
+
+| Local p95 in ms | Dashboard | Mitglieder | Spielbetrieb | Finance |
+| --- | ---: | ---: | ---: | ---: |
+| Balanced fresh pool, first run with joins | 834 | 894 | 826 | 844 |
+| Uneven fresh pool before grouped traffic | 1379 | 1508 | 1475 | 1452 |
+| Balanced fresh pool before continuous | 681 | 726 | 700 | 676 |
+| Uneven fresh pool before continuous | 464 | 496 | 480 | 487 |
+| Balanced continuous, 40,000 reads, 55.91 s | 218 | 293 | 221 | 225 |
+| Uneven continuous, 44,623 reads, 60.11 s | 185 | 253 | 242 | 187 |
+
+The balanced run reached the original 40,000 ceiling early. Both continuous phases completed every request. The full minute reached 100 in flight, at least 433 reads per user, maximum individual 544 ms and zero remaining pool waiters. The earlier separate grouped trial completed 20,300 reads in 60.24 s. Resolver parity, revocation and cleanup passed. Fresh pool peak checkout waits varied from 316 to 846 ms. Cold p95 remains inconsistent. These samples use selected data loaders and synthetic sessions, excluding the full Next.js render and hosted startup.
+
+### Full page observations
+
+[Browser measurements](preview-fullpage-37b6d0060.csv) from 24 sequential authenticated Chromium loads on the protected deployment. Separate temporary QA identity per sweep with isolated permissions. Cleanup confirmed. The first opened Dashboard at 1440, the second opened Finance at 390 and reversed module order. Origin-scoped request interception disabled browser caching and blocked third-party requests. No CPU throttling or real devices. The expected route and content appeared in every case, zero page errors, CLS 0 and no horizontal overflow observed. Three LCP misses above 2500 ms included Dashboard 6908 ms (first byte 2887 ms), Finance 2804 ms and Matchcenter 2556 ms. No hosted cold instance marker was confirmed. Two samples per page and width are insufficient to certify the score. Next profile initial document and streaming latency separately from browser work, then compare five repeats with equivalent conditions and populated tenants. 460 focused checks passed with lint.

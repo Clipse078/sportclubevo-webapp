@@ -140,6 +140,58 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
       console.log("SUSTAINED",JSON.stringify({rounds,seconds:(performance.now()-begin)/1000,p95,worst,waiting:pool.waitingCount}));
       if (p95.some(ms=>ms>750)) process.exitCode=2;
     }
+    if (process.argv.includes("--continuous")) {
+      const before = performance.now();
+      const durations = names.map(()=>[]);
+      let fail = false;
+      let started = 0;
+      let completed = 0;
+      let lowest = Infinity;
+      let highest = 0;
+      let queue = 0;
+      const counts = new Map();
+      const original = new Map(ids);
+      observe.length = 0;
+      const work = await Promise.allSettled(actors.map(async a => {
+        let n = 0;
+        try {
+          do {
+            const index = (original.get(a.id)+n)%4;
+            ids.set(a.id,index);
+            started++;
+            highest = Math.max(highest, started-completed);
+            const ms = await visit(a);
+            completed++;
+            durations[index].push(ms);
+            queue = Math.max(queue,pool.waitingCount);
+            n++;
+            if (ms>3000) fail=true;
+          } while (!fail && performance.now()-before < 60000 && started < 60000);
+        } catch (err) {
+          fail=true;
+          throw err;
+        } finally {
+          lowest=Math.min(lowest,n);
+          counts.set(a.id,n);
+          ids.set(a.id, original.get(a.id));
+        }
+      }));
+      const summary = durations.map((samples,i)=>{
+        samples.sort((a,b)=>a-b);
+        return [names[i],samples.length,samples[Math.ceil(samples.length*.95)-1],samples.at(-1)];
+      });
+      const checkouts = observe.reduce((sum,x)=>sum+x.checkouts,0);
+      const elapsed = performance.now()-before;
+      console.log("CONTINUOUS",JSON.stringify({elapsed,started,completed,highest,lowest,queue,checkouts,summary,waiting:pool.waitingCount}));
+      const bad = work.find(r=>r.status==="rejected");
+      if (bad) throw bad.reason;
+      assert.equal(counts.size,100);
+      assert.equal(highest,100);
+      assert.equal(completed,started);
+      assert.equal(observe.length,completed);
+      assert.equal(pool.waitingCount,0);
+      if (fail || elapsed<60000 || summary.some(row=>row[2]>750)) process.exitCode=2;
+    }
     if (cold) await warmup();
     const revoked = actors.slice(0,4);
     await db.userRole.deleteMany({where:{id:{in:revoked.map(a => a.id+"-grant")},tenantId}});
