@@ -106,30 +106,32 @@ function CreateMeetingInlineCollapsibleCardInner({
         collapseToggleTestId="vereinsleitung-meetings-create-toggle"
         discardPrompt={discardPrompt}
       >
-        <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
-          {(onCancel) => (
-            <MeetingForm
-              key={formKey}
-              mode="create"
-              layout="composer"
-              onCancel={onCancel}
-              defaultValues={{
-                visibilityScope: defaults?.visibilityScope ?? "RESTRICTED",
-                visibleOrgUnitRefs: defaults?.visibleOrgUnitRefs ?? [],
-                visibilityHint: defaults?.visibilityHint ?? null,
-              }}
-              onSuccess={(slug) => {
-                setFormKey((k) => k + 1);
-                setExpanded(false);
-                if (slug) {
-                  router.push(`/vereinsleitung/meetings/${slug}`);
-                } else {
-                  router.refresh();
-                }
-              }}
-            />
-          )}
-        </ClubDevelopmentComposerCancelBridge>
+        {expanded && (
+          <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
+            {(onCancel) => (
+              <MeetingForm
+                key={formKey}
+                mode="create"
+                layout="composer"
+                onCancel={onCancel}
+                defaultValues={{
+                  visibilityScope: defaults?.visibilityScope ?? "RESTRICTED",
+                  visibleOrgUnitRefs: defaults?.visibleOrgUnitRefs ?? [],
+                  visibilityHint: defaults?.visibilityHint ?? null,
+                }}
+                onSuccess={(slug) => {
+                  setFormKey((k) => k + 1);
+                  setExpanded(false);
+                  if (slug) {
+                    router.push(`/vereinsleitung/meetings/${slug}`);
+                  } else {
+                    router.refresh();
+                  }
+                }}
+              />
+            )}
+          </ClubDevelopmentComposerCancelBridge>
+        )}
       </SceClubDevelopmentContextualCreateCollapsibleShell>
     </div>
   );
