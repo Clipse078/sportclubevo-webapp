@@ -6,7 +6,7 @@ export type ExistingMembership = { id:string; membershipType:MembershipKind; sta
 export type ExistingGuardianLink = { guardianPersonId:string; relationshipType:string; isPrimary:boolean };
 export type DetailReview = { area:"membership"|"guardian"; source:string; reason:string };
 const norm=(s:string)=>s.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
-function date(value:string):string|null {
+export function normalizeClubcornerMembershipDate(value:string):string|null {
  const iso=value.trim().replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,d,m,y)=>y+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0"));
  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return null;
  const parsed=new Date(iso+"T00:00:00Z");
@@ -26,14 +26,14 @@ export function planClubcornerMemberDetails(member:Member,options:{
  tenantGuardianPersonIds:readonly string[];
  existingGuardianLinks:readonly ExistingGuardianLink[];
 }) {
- if(date(options.today)!==options.today)throw Error("Invalid planning date");
+ if(normalizeClubcornerMembershipDate(options.today)!==options.today)throw Error("Invalid planning date");
  const issues:DetailReview[]=[];
  const memberships:{action:"create"|"link";existingId?:string;sourceType:string;membershipType:MembershipKind;status:"ACTIVE"|"INACTIVE";startsAt:string}[]=[];
  const guardians:{action:"create"|"link";guardianPersonId:string;relationshipType:"LEGAL_GUARDIAN";isPrimary:boolean;sourceSlot:number}[]=[];
  const source=member.membership;
  if(source.active||source.type.trim()||source.since.trim()) {
-  const types=[...new Set(options.membershipTypes.filter(t=>norm(t.source)===norm(source.type)&&norm(t.source)).map(t=>t.target))];
-  const startsAt=date(source.since);
+  const types=[...new Set(options.membershipTypes.filter(t=>norm(t.source)===norm(source.type)).map(t=>t.target))];
+  const startsAt=normalizeClubcornerMembershipDate(source.since);
   const fail=(reason:string)=>issues.push({area:"membership",source:source.type,reason});
   if(types.length!==1||!["ACTIVE_MEMBER","PASSIVE_MEMBER","HONORARY_MEMBER","OTHER"].includes(types[0]))fail(types.length>1?"ambiguous-membership-type":"unmapped-membership-type");
   if(!startsAt||startsAt<"1800-01-01"||startsAt>options.today)fail("missing-or-invalid-membership-start");

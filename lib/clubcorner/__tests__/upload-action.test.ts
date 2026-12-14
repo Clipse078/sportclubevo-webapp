@@ -21,3 +21,13 @@ it("rejects oversized mapping metadata after validating the authenticated file s
  access.mockResolvedValue({tenantId:"tenant-a"});const data=new FormData();data.set("members",new File(["synthetic"],"members.csv"));data.set("players",new File(["synthetic"],"players.csv"));data.set("teamChoices","x".repeat(100001));
  const result=await checkClubcorner("tenant-a",data);expect(result.ok).toBe(false);expect(load).not.toHaveBeenCalled();if(!result.ok)expect("resetChoices" in result&&result.resetChoices).toBe(true);
 });
+
+it("rejects malformed duplicated and oversized detail metadata before snapshot queries",async()=>{
+ access.mockResolvedValue({tenantId:"tenant-a"});
+ for(const raw of ["{","x".repeat(100001)]){
+  const data=new FormData();data.set("members",new File(["synthetic"],"members.csv"));data.set("players",new File(["synthetic"],"players.csv"));data.set("detailChoices",raw);
+  const result=await checkClubcorner("tenant-a",data);expect(result.ok).toBe(false);expect(load).not.toHaveBeenCalled();if(!result.ok)expect("resetChoices" in result&&result.resetChoices).toBe(true);
+ }
+ const data=new FormData();data.set("members",new File(["synthetic"],"members.csv"));data.set("players",new File(["synthetic"],"players.csv"));data.append("detailChoices","{}");data.append("detailChoices","{}");
+ expect((await checkClubcorner("tenant-a",data)).ok).toBe(false);expect(load).not.toHaveBeenCalled();
+});

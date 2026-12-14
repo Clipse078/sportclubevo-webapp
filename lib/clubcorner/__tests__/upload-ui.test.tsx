@@ -6,7 +6,7 @@ import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import type {ClubcornerUploadPreview} from "../upload-preview";
 const action=vi.hoisted(()=>vi.fn());
 vi.mock("@/app/(admin)/dashboard/mitglieder/import-actions",()=>({checkClubcorner:action,checkMembers:vi.fn()}));
-const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
+const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,details:{membership:null,guardians:[],issues:[]},unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,detailReview:{sources:[],sourceCount:0,selected:{membershipTypes:[],membershipStarts:[],guardians:[]},guardianOptions:[],guardianMatchCount:0,guardianQuery:""},teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
 afterEach(cleanup);beforeEach(()=>{action.mockReset();});
 const file=(name:string)=>new File(["synthetic"],name,{type:"text/csv"});
 function select(){fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("members.csv")]}});fireEvent.change(screen.getByLabelText("Spielerexport"),{target:{files:[file("players.csv")]}});}
@@ -53,3 +53,24 @@ it("keeps the default importer provider-neutral without a configured source",()=
  expect(screen.queryByRole("button",{name:"Clubcorner-Dateien"})).toBeNull();
 });
 
+
+it("submits explicit membership, date and guardian choices and resets them on file change",async()=>{
+ const pending=result();pending.detailReview.sources=[{source:"Supporter",affectedPeople:1}];pending.detailReview.sourceCount=1;
+ pending.detailReview.guardianOptions=[{id:"parent",name:"Synthetic Parent"}];pending.detailReview.guardianMatchCount=1;
+ pending.rows[0].guardianCount=1;pending.rows[0].details={membership:{sourceType:"Supporter",startsAt:"",status:"review"},guardians:[{slot:2,guardianPersonId:"",status:"review"}],issues:[]};
+ const chosen={membershipTypes:[{source:"Supporter",target:"PASSIVE_MEMBER"}],membershipStarts:[{personId:"001",startsAt:"2020-08-01"}],guardians:[{personId:"001",slot:2,guardianPersonId:"parent"}]};
+ action.mockResolvedValueOnce({ok:true,result:pending}).mockResolvedValueOnce({ok:true,result:{...pending,detailReview:{...pending.detailReview,selected:chosen}}}).mockResolvedValueOnce({ok:true,result:pending});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
+ await screen.findByText("Synthetic Example");
+ fireEvent.change(screen.getByRole("combobox",{name:/Mitgliedschaft · Supporter/}),{target:{value:"PASSIVE_MEMBER"}});
+ fireEvent.change(screen.getByLabelText(/Eintrittsdatum · Synthetic Example/),{target:{value:"2020-08-01"}});
+ fireEvent.change(screen.getByRole("combobox",{name:/Erziehungsberechtigte 2 · Synthetic Example/}),{target:{value:"parent"}});
+ fireEvent.change(screen.getByRole("searchbox",{name:"Kontaktperson suchen"}),{target:{value:"Parent"}});
+ fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));
+ await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));
+ const payload=action.mock.calls[1][1] as FormData;expect(JSON.parse(payload.get("detailChoices") as string)).toEqual(chosen);expect(payload.get("guardianQuery")).toBe("Parent");
+ await screen.findByText("Synthetic Example");
+ fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("replacement.csv")]}});
+ fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await waitFor(()=>expect(action).toHaveBeenCalledTimes(3));
+ expect(JSON.parse((action.mock.calls[2][1] as FormData).get("detailChoices") as string)).toEqual({membershipTypes:[],membershipStarts:[],guardians:[]});
+});

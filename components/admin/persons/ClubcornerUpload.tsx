@@ -6,6 +6,8 @@ import {checkClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions
 import {CLUBCORNER_UPLOAD_LIMIT} from "@/lib/clubcorner/upload-contract";
 import type {ClubcornerTeamChoice} from "@/lib/clubcorner/review-team-choices";
 import type {ClubcornerUploadPreview} from "@/lib/clubcorner/upload-preview";
+import {emptyDetailChoices,type ClubcornerDetailChoices} from "@/lib/clubcorner/review-detail-choices";
+import {ClubcornerMembershipReview,ClubcornerPersonDetailReview} from "./ClubcornerDetailReview";
 import s from "./MemberUpload.module.css";
 import c from "./ClubcornerUpload.module.css";
 const identity={new:"Neue Person",existing:"Bestehende Person vorgeschlagen",review:"Personenzuordnung prüfen"};
@@ -21,15 +23,19 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
  const [members,setMembers]=useState<File|null>(null),[players,setPlayers]=useState<File|null>(null);
  const [preview,setPreview]=useState<ClubcornerUploadPreview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [teamChoices,setTeamChoices]=useState(new Map<string,ClubcornerTeamChoice>()),[choicesDirty,setChoicesDirty]=useState(false);
+ const [detailChoices,setDetailChoices]=useState<ClubcornerDetailChoices>(emptyDetailChoices),[guardianQuery,setGuardianQuery]=useState("");
+ const updateDetails=(choices:ClubcornerDetailChoices)=>{setDetailChoices(choices);setChoicesDirty(true);};
  const total=(members?.size??0)+(players?.size??0),tooLarge=total>CLUBCORNER_UPLOAD_LIMIT;
- const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setChoicesDirty(false);if(kind==="members")setMembers(file);else setPlayers(file);};
+ const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setChoicesDirty(false);if(kind==="members")setMembers(file);else setPlayers(file);};
  async function submit(page=1){
   if(!members||!players||busy||tooLarge)return;
   const encoded=JSON.stringify([...teamChoices.values()]);
   if(new Blob([encoded]).size>100000){setError("Zu viele Teamzuordnungen für eine Prüfung. Bitte Zuordnungen zurücksetzen.");return;}
-  const form=new FormData();form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
+  const encodedDetails=JSON.stringify(detailChoices);
+  if(new Blob([encodedDetails]).size>100000){setError("Zu viele Kontaktzuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
+  const form=new FormData();form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
   setBusy(true);setError("");setPreview(null);
-  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setChoicesDirty(false);}}}
+  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);setDetailChoices(response.result.detailReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setChoicesDirty(false);}}}
   catch{setError("Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen.");}
   finally{setBusy(false);}
  }
@@ -62,12 +68,18 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
     {preview.teamReview.sourceCount>500&&<p>Erste 500 Teamangaben. Weitere Zuordnungen bleiben offen.</p>}
     <button type="button" disabled={busy||!teamChoices.size} onClick={()=>{setTeamChoices(new Map());setChoicesDirty(true);}}>Teamzuordnungen zurücksetzen</button>
    </details>}
-   {choicesDirty&&<p className={s.notice} aria-live="polite">Teamzuordnungen geändert. Bitte erneut prüfen, um die aktualisierte Vorschau zu sehen.</p>}
+   <ClubcornerMembershipReview preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
+   {preview.rows.some(row=>row.guardianCount>0)&&<fieldset className={c.files} disabled={busy}><legend className={c.legend}>Bestehende Kontaktpersonen suchen</legend>
+    <label>Kontaktperson suchen<input type="search" maxLength={100} value={guardianQuery} onChange={event=>{setGuardianQuery(event.target.value);setChoicesDirty(true);}} placeholder="Vorname oder Nachname"/></label>
+    <p>{preview.detailReview.guardianMatchCount} passende Personen. Die ersten 100 Treffer und ausgewählte Personen dieser Seite stehen zur Auswahl. Suche mit «Zuordnungen prüfen» anwenden.</p>
+   </fieldset>}
+   {choicesDirty&&<p className={s.notice} aria-live="polite">Teamzuordnungen geändert oder Mitgliedschaft/Kontakte angepasst. Bitte erneut prüfen, um die aktualisierte Vorschau zu sehen.</p>}
    <div className={c.people} aria-label="Personenvorschau">{preview.rows.map(row=><article key={row.personId} className={c.row}>
     <div className={c.name}><PersonAvatar name={row.firstName+" "+row.lastName} imageUrl={row.imageUrl}/><div><strong>{row.firstName} {row.lastName}</strong><small>{identity[row.identity]}</small></div></div>
     {row.teams.length>0&&<p className={c.teams}>{[...new Set(row.teams.map(t=>t.name))].join(" · ")}</p>}
     {row.reasons.length>0&&<p>{[...new Set(row.reasons.map(reason))].join(" · ")}</p>}
     {row.unresolvedAssignments.length>0&&<p>{row.unresolvedAssignments.map(a=>a.source).filter(Boolean).join(" · ")}</p>}
+    <ClubcornerPersonDetailReview row={row} preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
    </article>)}</div>
    <nav className={s.bar} aria-label="Seiten der Personenvorschau"><button type="button" disabled={busy||preview.page<=1} onClick={()=>void submit(preview.page-1)}><ArrowLeft size={16} aria-hidden/>Zurück</button><span>Seite {preview.page} von {preview.pages}</span><button type="button" disabled={busy||preview.page>=preview.pages} onClick={()=>void submit(preview.page+1)}>Weiter<ArrowRight size={16} aria-hidden/></button></nav>
    <p className={s.notice}>Vorschau: Es wurden keine Daten übernommen. Bestehende Personen werden anhand von Name und Geburtsdatum vorgeschlagen. Personen, Mitgliedschaften und Funktionen müssen vor einer Übernahme eindeutig zugeordnet sein.</p>

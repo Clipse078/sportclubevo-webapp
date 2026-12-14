@@ -2,17 +2,22 @@ import {parseClubcornerMembers,parseClubcornerPlayers} from "./parse-exports";
 import {buildParsedClubcornerPreview} from "./preview";
 import {applyClubcornerTeamChoices} from "./review-team-choices";
 import {resolveExisting} from "./resolve-existing";
+import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type ExistingMembership,type ExistingGuardianLink} from "./plan-member-details";
+import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
+ memberships?:readonly (ExistingMembership&{personId:string})[];
+ guardianLinks?:readonly (ExistingGuardianLink&{childPersonId:string})[];
  teams:readonly {id:string;teamId:string;tenantId:string;displayName:string;name:string;shortName:string|null;seasonName:string}[];
  mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
-export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown};
+export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown};
 export type UploadPreviewDependencies={
  authorize:()=>Promise<{tenantId:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
+ today?:()=>string;
 };
 /** Authenticates before opening either file. Read-only, bounded and private. */
 export async function previewClubcornerUpload(expectedTenantId:string,readFiles:()=>Promise<ClubcornerUploadFiles>,page:number,dependencies:UploadPreviewDependencies){
@@ -35,6 +40,17 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
  // name/DOB matches. The SFV API clubId is NOT the Clubcorner club number.
  const identityPlans=resolveExisting(members,snapshot.people);
  const people=new Map(snapshot.people.map(p=>[p.id,p]));
+ const today=dependencies.today?.()??new Date().toISOString().slice(0,10);
+ const detailChoices=validateClubcornerDetailChoices(members,files.detailChoices,snapshot.people.map(p=>p.id),today);
+ if(files.guardianQuery!==undefined&&(typeof files.guardianQuery!=="string"||files.guardianQuery.length>100))throw Error("Invalid Clubcorner detail choices");
+ const guardianQuery=typeof files.guardianQuery==="string"?files.guardianQuery.trim():"";
+ const typeChoices=detailChoices.membershipTypes;
+ const startChoices=new Map(detailChoices.membershipStarts.map(c=>[c.personId,c.startsAt]));
+ const guardianChoices=new Map<string,typeof detailChoices.guardians>();
+ for(const choice of detailChoices.guardians){const group=guardianChoices.get(choice.personId)??[];group.push(choice);guardianChoices.set(choice.personId,group);}
+ const membershipsByPerson=new Map<string,ExistingMembership[]>(),linksByPerson=new Map<string,ExistingGuardianLink[]>();
+ for(const m of snapshot.memberships??[]){const group=membershipsByPerson.get(m.personId)??[];group.push(m);membershipsByPerson.set(m.personId,group);}
+ for(const g of snapshot.guardianLinks??[]){const group=linksByPerson.get(g.childPersonId)??[];group.push(g);linksByPerson.set(g.childPersonId,group);}
  const nameKey=(p:{firstName:string;lastName:string})=>JSON.stringify([p.firstName,p.lastName].map(v=>v.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase()));
  const existingNames=new Set(snapshot.people.map(nameKey));
  const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -48,22 +64,40 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
   if(m.trainer.active||m.staff.active)reasons.push("staff-role-review");
   if(m.referee.active||m.miniReferee.active)reasons.push("referee-role-review");
-  if(m.membership.active||m.membership.type)reasons.push("membership-review");
-  if(m.guardians.length)reasons.push("guardian-review");
+  const subjectPersonId=identity.action==="match"?identity.targetId:null;
+  const selectedGuardians=guardianChoices.get(m.personId)??[];
+  const detailPlan=planClubcornerMemberDetails({...m,membership:{...m.membership,since:startChoices.get(m.personId)??m.membership.since}},{
+   today,subjectPersonId,membershipTypes:typeChoices,existingMemberships:subjectPersonId?membershipsByPerson.get(subjectPersonId)??[]:[],
+   guardianResolutions:selectedGuardians,tenantGuardianPersonIds:selectedGuardians.map(g=>g.guardianPersonId),
+   existingGuardianLinks:subjectPersonId?linksByPerson.get(subjectPersonId)??[]:[],
+  });
+  if(detailPlan.issues.some(i=>i.area==="membership"))reasons.push("membership-review");
+  if(detailPlan.issues.some(i=>i.area==="guardian"))reasons.push("guardian-review");
   const existing=identity.action==="match"?people.get(identity.targetId):undefined;
   return {personId:m.personId,firstName:m.firstName,lastName:m.lastName,imageUrl:existing?.imageUrl??null,
    identity:identity.action==="create"?"new" as const:identity.action==="match"?"existing" as const:"review" as const,
    hasContact:contacts.some(email),guardianCount:m.guardians.length,unresolvedAssignments:entry.unresolved,
+   details:{membership:hasSourceMembership(m)?{sourceType:m.membership.type,startsAt:startChoices.get(m.personId)??normalizeClubcornerMembershipDate(m.membership.since)??"",status:detailPlan.memberships[0]?.action??"review"}:null,
+    guardians:m.guardians.map(g=>({slot:g.sourceSlot,guardianPersonId:selectedGuardians.find(c=>c.slot===g.sourceSlot)?.guardianPersonId??"",status:detailPlan.guardians.find(p=>p.sourceSlot===g.sourceSlot)?.action??"review"})),
+    issues:detailPlan.issues},
    teams:entry.assignments.filter(a=>a.kind!=="functionary").map(a=>({kind:a.kind,name:snapshot.teams.find(t=>t.id===a.targetId)?.displayName??""})),
    reasons:[...new Set(reasons)]};
  });
  const pageSize=50,pages=Math.max(1,Math.ceil(rows.length/pageSize));
  const currentPage=Math.min(pages,Math.max(1,Number.isFinite(page)?Math.trunc(page):1));
- return {summary:{...prepared.summary,playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
+ const pageRows=rows.slice((currentPage-1)*pageSize,currentPage*pageSize);
+ const selectedIds=new Set(pageRows.flatMap(r=>r.details.guardians.map(g=>g.guardianPersonId)).filter(Boolean));
+ const normal=(value:string)=>value.normalize("NFC").toLowerCase().trim();
+ const query=normal(guardianQuery).split(/\s+/).filter(Boolean);
+ const guardianMatches=(members.some(m=>m.guardians.length)?snapshot.people:[]).filter(p=>query.every(word=>normal(p.firstName+" "+p.lastName).includes(word))).sort((a,b)=>(a.lastName+" "+a.firstName).localeCompare(b.lastName+" "+b.firstName)||a.id.localeCompare(b.id));
+ const options=new Map(guardianMatches.slice(0,100).map(p=>[p.id,{id:p.id,name:p.firstName+" "+p.lastName}]));
+ for(const id of selectedIds){const person=people.get(id);if(person)options.set(id,{id,name:person.firstName+" "+person.lastName});}
+ return {detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
+  summary:{...prepared.summary,playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
   newPeople:rows.filter(r=>r.identity==="new").length,existingPeople:rows.filter(r=>r.identity==="existing").length,
   identityConflicts:rows.filter(r=>r.identity==="review").length,reviewPeople:rows.filter(r=>r.reasons.length).length,
   missingContact:rows.filter(r=>!r.hasContact).length},
-  rows:rows.slice((currentPage-1)*pageSize,currentPage*pageSize),page:currentPage,pages,pageSize,
+  rows:pageRows,page:currentPage,pages,pageSize,
   unresolvedPlayers:prepared.unresolvedPlayers.slice(0,50),unresolvedPlayerCount:prepared.unresolvedPlayers.length,
   teamReview:prepared.teamReview,
   requiresReview:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};

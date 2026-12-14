@@ -63,3 +63,27 @@ it("accepts explicit unresolved team choices and rejects foreign targets before 
  expect(result.rows[0].teams).toEqual([{kind:"player",name:"F2"}]);expect(result.summary.unresolvedAssignments).toBe(0);expect(result.teamReview.selected).toEqual(selection);expect(result.executionReady).toBe(false);
  await expect(previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:[{...selection[0],teamSeasonId:"foreign"}]}),1,dependencies(s))).rejects.toThrow(/Invalid/);
 });
+
+it("reviews explicit memberships and guardian links without replacing existing records",async()=>{
+ const s=snapshot();s.people=[{id:"child",firstName:"Synthetic",lastName:"Example",birthDate:"2000-01-01",imageUrl:null},{id:"parent",firstName:"Synthetic",lastName:"Parent",birthDate:"1970-01-01",imageUrl:null}];
+ s.memberships=[{id:"membership",personId:"child",membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:"2020-08-01"}];
+ s.guardianLinks=[{childPersonId:"child",guardianPersonId:"parent",relationshipType:"LEGAL_GUARDIAN",isPrimary:false}];
+ const input=files([member("001",{47:"x",48:"Supporter",49:"01.08.2020",23:"Source guardian"})]);
+ const choices={membershipTypes:[{source:"Supporter",target:"PASSIVE_MEMBER"}],membershipStarts:[],guardians:[{personId:"001",slot:2,guardianPersonId:"parent"}]};
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:choices}),1,{...dependencies(s),today:()=>"2026-12-14"});
+ expect(result.rows[0].details.membership?.status).toBe("link");expect(result.rows[0].details.guardians[0]).toMatchObject({slot:2,status:"link"});
+ expect(result.rows[0].reasons).not.toContain("membership-review");expect(result.rows[0].reasons).not.toContain("guardian-review");expect(result.executionReady).toBe(false);
+ s.memberships[0].status="ENDED";
+ const conflict=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:choices}),1,{...dependencies(s),today:()=>"2026-12-14"});
+ expect(conflict.rows[0].details.issues).toContainEqual(expect.objectContaining({reason:"existing-membership-needs-review"}));
+ expect(JSON.stringify(result)).not.toContain("Source guardian");expect(JSON.stringify(result)).not.toContain("1970-01-01");
+});
+it("keeps guardian candidates bounded searchable tenant scoped and independent of source mailboxes",async()=>{
+ const s=snapshot();s.people=Array.from({length:130},(_,i)=>({id:"person-"+i,firstName:"Candidate",lastName:String(i).padStart(3,"0"),birthDate:"",imageUrl:null}));
+ const input=files([member("001",{23:"Source private guardian"})]);
+ const first=await previewClubcornerUpload("tenant-a",async()=>input,1,dependencies(s));expect(first.detailReview.guardianOptions).toHaveLength(100);expect(first.detailReview.guardianMatchCount).toBe(130);
+ const selected={membershipTypes:[],membershipStarts:[],guardians:[{personId:"001",slot:2,guardianPersonId:"person-129"}]};
+ const filtered=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:selected,guardianQuery:"Candidate 000"}),1,dependencies(s));
+ expect(filtered.detailReview.guardianOptions.map(p=>p.id)).toEqual(["person-0","person-129"]);expect(filtered.detailReview.guardianMatchCount).toBe(1);
+ await expect(previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:{...selected,guardians:[{...selected.guardians[0],guardianPersonId:"foreign"}]}}),1,dependencies(s))).rejects.toThrow(/Invalid/);
+});

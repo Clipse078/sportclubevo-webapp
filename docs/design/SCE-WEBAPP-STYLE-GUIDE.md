@@ -42,7 +42,7 @@ Owner approved the local 2–4, 3–1 and 0–0 examples on 13 December 2026 (4b
 
 ## Chalk placement
 
-Place the illustration as a sibling between panels, outside any card with overflow clipping. Centre it horizontally and size it to the available width, with a height-responsive cap of 512–736 CSS pixels. Allow at least 12px between the panel and the padded SVG frame. Its own space moves with the page. A single inline instance suppresses the shared background on that page, including the member importer. The 21% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
+Place the illustration as a sibling between panels, outside any card with overflow clipping. Centre it horizontally and size it to the available width, with a height-responsive cap of 512–736 CSS pixels. Allow at least 12px between the panel and the padded SVG frame. Its own space moves with the page. A single inline instance suppresses the shared background on that page, except the member importer, which uses the shared fixed workspace tactics background (owner direction, 14 December 2026). The 21% opacity is for open sand. Keep the entire cross, both circles, the passing lines and triangle visible. Never use cover sizing or negative offsets.
 
 ```tsx
 <div className="sce-chalk-play" aria-hidden="true" />

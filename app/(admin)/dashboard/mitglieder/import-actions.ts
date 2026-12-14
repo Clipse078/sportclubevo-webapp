@@ -25,12 +25,17 @@ export async function checkClubcorner(tenantId:string,data:FormData,page=1){
    if(rawChoices.length>1||rawChoices.length===1&&(typeof rawChoices[0]!=="string"||Buffer.byteLength(rawChoices[0],"utf8")>100000))throw Error("Invalid Clubcorner team choices");
    let teamChoices:unknown=[];
    if(rawChoices.length)try{teamChoices=JSON.parse(rawChoices[0] as string);}catch{throw Error("Invalid Clubcorner team choices");}
-   return {members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
+   const rawDetails=data.getAll("detailChoices"),rawQuery=data.getAll("guardianQuery");
+   if(rawDetails.length>1||rawDetails.length===1&&(typeof rawDetails[0]!=="string"||Buffer.byteLength(rawDetails[0],"utf8")>100000)||rawQuery.length>1||rawQuery.length===1&&(typeof rawQuery[0]!=="string"||rawQuery[0].length>100))throw Error("Invalid Clubcorner detail choices");
+   let detailChoices:unknown=undefined;
+   if(rawDetails.length)try{detailChoices=JSON.parse(rawDetails[0] as string);}catch{throw Error("Invalid Clubcorner detail choices");}
+   return {detailChoices,guardianQuery:rawQuery[0],members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
   },page,{authorize:importAccess,loadSnapshot:tenant=>loadClubcornerUploadSnapshot(prisma,tenant)});
   return {ok:true as const,result};
  }catch(error){
   const message=error instanceof Error?error.message:"";
   if(["Invalid Clubcorner team choices","Duplicate Clubcorner team choice","Stale Clubcorner team choice"].includes(message))return {ok:false as const,message:"Die Teamzuordnungen sind nicht mehr gültig. Bitte erneut prüfen und zuordnen.",resetChoices:true as const};
+  if(message==="Invalid Clubcorner detail choices")return {ok:false as const,message:"Die Mitgliedschafts- oder Kontaktzuordnungen sind nicht mehr gültig. Bitte Auswahl und Eintrittsdatum prüfen.",resetChoices:true as const};
   if(message==="Clubcorner access denied")return {ok:false as const,message:"Keine Berechtigung für diese Vereinsdaten. Bitte Verein und Zugriffsrechte prüfen."};
   if(message==="SFV configuration required")return {ok:false as const,message:"Für diesen Verein muss zuerst die SFV-Anbindung eingerichtet werden."};
   if(message==="Invalid Clubcorner upload size")return {ok:false as const,message:"Zwei CSV-Dateien mit zusammen höchstens 750 KB auswählen."};

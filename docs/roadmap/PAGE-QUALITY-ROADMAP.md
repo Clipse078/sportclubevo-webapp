@@ -327,3 +327,11 @@ Visual, UX, performance and overall scores: Unverified (target ≥9.5 independen
 ## Clubcorner team-review controls — 14 December 2026
 
 Baseline c864f66 has green Clubcorner/route/design-system CI and Vercel deployment AHG1YVjyM8pkiuBK2gt3z6Dsgoo3. Browser navigation reached the preview sign-in page, not the authenticated importer. New explicit team dropdowns, stale-preview feedback, reset, pagination with choices and server revalidation implemented; current revision awaits CI/build. Local 34 native checks passed, including 7 mapping cases. Rendered inspection and four quality scores remain Unverified. Sign-in is needed to inspect actual mobile/desktop/ultrawide states; no manual UAT acceptance recorded.
+
+
+### Member importer — authenticated review and detail mapping increment (14 December 2026)
+Authenticated feature preview at 8b2fc19: 53 synthetic members/players, three team mappings, dirty feedback/recheck reducing review rows from 53 to 6, page 2 of 2, invalid source recovery and reset after file changes. Screenshots/DOM width checks at 320x900, 390x844, 768x1024, 1440x1000 and 3440x1440 showed no horizontal overflow. No records were written; synthetic upload fixtures were removed.
+
+Deployed f8240e0: visually checked generic CSV and Clubcorner views signed in at desktop 2179px width. Both inherit the shared fixed tactics background. Its full requested responsive matrix remains outstanding.
+
+Current detail mapping increment: explicit membership category and entry-date controls, bounded existing guardian search/selection, source slot preservation, fresh tenant validation and visible existing-record conflicts. 44 native checks passed, including seven new metadata/planning cases. New UI/action/snapshot/projection tests and build await CI. The new controls have not yet been reviewed on a deployed revision. No measured performance score or final >=9.5 quality acceptance is claimed. Continue with deployed responsive review, remaining access/state matrix and documented performance measurement.

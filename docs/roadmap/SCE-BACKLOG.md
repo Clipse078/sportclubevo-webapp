@@ -211,3 +211,13 @@ For comparable SCE verification runs, publish one protected Frankfurt Vercel Pre
 ## 14 December 2026 · Full release candidate
 
 Include all changes since d4eae0cfc. Preview 752b76f3f on dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd verified Finance bank settings, Raiffeisen instructions and planning-to-reports navigation at 390, 1440 and 3440 px. No live transactions. Temporary QA grants and capabilities removed. Populated planning verified locally only. Final theme indicator scope and route contracts checked locally, 486 passed and 2 skipped. STAGE publishes to FC Allschwil. Never promote the isolated QA deployment. Confirm migrations and live alias before claiming release. Next priority is first-visit latency on dashboard and training, keeping permission and tenant boundaries intact.
+
+
+### Member import — provider neutrality, canvas and explicit detail review (14 December 2026)
+CSV remains the neutral default. Clubcorner is an optional adapter shown only with an explicitly enabled tenant integration (initial SFV binding), never from country. Shared people/member/consent concepts remain independent of provider.
+
+Feature preview f8240e0 passed the full Clubcorner CI suite and deployed background review: both source views now inherit the shared fixed tactics canvas. Previous signed-in checks covered 53 synthetic members, three team choices, recheck, pagination, invalid files and recovery across five viewport sizes, with no horizontal overflow and no record creation.
+
+Next implementation adds explicit source membership category choices, per-person entry dates and existing guardian person selection/search. All decisions are revalidated against the upload and tenant snapshot; existing membership status and guardian relationship/primary conflicts remain unresolved. Guardian candidates are capped to 100 search matches plus current page selections; export contact data is not returned. No new guardian creation or import execution is exposed. Native checks: 44 passed. New UI/action/integration checks and deployment are pending CI.
+
+Remaining: guardian creation/new imported guardians, trainer/staff/organisation function review, distinct provider namespace, final confirmation and isolated execution, contact synchronization/history, original-file verification and consent. Dedicated provider configuration is needed as more adapters are added. Performance and final quality acceptance remain unverified.

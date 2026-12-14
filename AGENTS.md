@@ -56,3 +56,7 @@ Score initial loading (20%), navigation and interactions (20%), API/backend (15%
 Applicable targets: LCP <= 2.5s, INP <= 200ms, CLS <= 0.1, TTFB <= 800ms, Lighthouse performance >= 95 under documented conditions, cached navigation <= 300ms and standard API p95 <= 300ms. Use field p75 for Core Web Vitals where sufficient data exists; distinguish lab measurements. Define separate budgets for imports and asynchronous jobs. Measure realistic synthetic datasets, query counts, pagination, tenant isolation and concurrent workloads.
 
 Repeat baseline → measure → optimize → remeasure → rate. Record performance separately in the quality register and definition of done. Coordinate with the parallel performance upgrade; do not merge into STAGE or deploy to production without explicit release approval. Never commit real member data or credentials.
+
+
+## International member import
+Keep shared person, member and consent workflows provider- and country-neutral. CSV is the default. Surface optional import adapters only when the corresponding tenant integration is explicitly enabled, never inferred from country. Clubcorner/SFV-specific rules belong in that adapter.
