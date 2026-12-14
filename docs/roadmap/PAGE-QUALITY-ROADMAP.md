@@ -342,3 +342,21 @@ Overall p75 1080 to 960 ms, median 862 to 888 ms. Maximum measured layout shift 
 286 focused tests passed and lint clean on the changed files. Verified touch, mouse and keyboard weekly planner navigation and back, customization dialog, training editor, clean Escape and draft preservation at all three widths. No overflow. The account has no personal programme. Real hardware, populated agenda and wider role coverage remain open.
 
 Assessment 8.8/10. The 9.5 goal requires consistent first loads as well as fast repeat visits. First phone response headers took 2862 ms. Local process with the QA pool reached imports at 240 ms, client construction at 522 ms, connection at 1128 ms and first synthetic missing-user lookup at 1144 ms. Next measure these phases inside Frankfurt before changing connection lifecycle. Preserve live session checks. Production deployment unchanged.
+
+### 14 December 2026 - First authenticated request and shared translations
+
+[Preview d995b7df3](https://sportclubevo-webapp-stage-c6511iprj-mds-projects-462da62c.vercel.app/dashboard) on synthetic Frankfurt QA. The credentials module loads only for sign-in. The existing live permission checks are unchanged. The regression test follows requireAnyPermission into resolveRequestAnyPermission and checks both request session and effective permissions. A shared fixed German catalog now serves client and server with the server time zone. Keep locale routing and catalog selection together if languages change.
+
+Rejected cece084b0 early engine startup. Preparing the client also ran on instances that did not connect. Cold function time to first byte was 1748 ms vs 1662 ms before. The replacement removes the trial and timing hooks. Neither deployment was promoted.
+
+36 alternating Chromium dashboard visits, 6 per width per revision vs eef0f152c. Observed LCP through 700 ms after load. No device or network throttling. Overall median 704 to 666 ms and p75 1008 to 960 ms. No shifts in this comparison.
+
+| Width | Prior p75 | Candidate p75 | Separate initial visit |
+| --- | ---: | ---: | ---: |
+| 390 | 828 ms | 720 ms | 6644 ms |
+| 1440 | 968 ms | 968 ms | 868 ms |
+| 3440 | 1020 ms | 960 ms | 2816 ms |
+
+HTML transfer fell from 47 to 15 KiB while scripts rose from 382 to 414 KiB. Total median 602 KiB on both. Routed automation downloaded scripts again, so no warm browser cache savings claimed. Desktop median LCP rose from 628 to 774 ms. Separate phone run had one CLS 0.453. Cold phone response headers 5756 ms, Vercel startup 412 ms and function TTFB 2233 ms. Do not attribute the entire delay to Prisma. Verify request routing and the gap before function entry, plus mobile loading fallback geometry, before release.
+
+358 focused tests passed, lint clean. Inspected screenshots and verified customization, training edit surface, weekly planner via tap/click/keyboard and return, training creation and Escape / unsaved draft retention on all widths. No writes to live data. Personal agenda unavailable to synthetic role. Assessment remains 8.8/10 with first visits unresolved. Production deployment dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.
