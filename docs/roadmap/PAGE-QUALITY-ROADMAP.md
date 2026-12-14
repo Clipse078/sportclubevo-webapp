@@ -401,3 +401,19 @@ Protected Frankfurt Preview [9337c7cb2](https://sportclubevo-webapp-stage-pgfcla
 No horizontal overflow or observed scroll long tasks. Frame gaps matched baseline. Desktop load was slower in this sample. Investigate both smaller widths and profile ultrawide before claiming improvement. No field INP or physical device evidence.
 
 Both deployments failed meeting detail for viewers without tasks.view. Local 0987486db guards the task queries and panel, including linked task visibility. 326 tests passed across 85 files. Targeted types and lint clean. Automatic review blocked transferring the QA connection to a replacement Preview. Recheck detail, agenda and task visibility there, then repeat timings per manifest. Temporary grants and fixtures removed. Production unchanged.
+
+## 2026-12-14 · Replacement meetings Preview
+
+[ca11d3f82 in Frankfurt](https://sportclubevo-webapp-stage-jlmc08gz3-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) includes the reader fix, bounded tenant formatter reuse, deferred form loading and offscreen rendering for groups above 20 rows. Local type and lint checks and 326 tests passed. Comparing 328f14f5d and ca11d3f82 locally, 11 runs of formatting 48 dates and times had medians 8.75 and 0.17 ms. Output matched for three locales including daylight-saving transitions, a bad zone and cache eviction.
+
+Protected Preview, Chromium emulation, one viewer with meetings.view without tasks.view, 48 private meetings, 24 agenda items and 24 actions. All 18 opens reached the detail header. No task panel or horizontal overflow. Checked agenda rendering across all widths. Temporary records and grants removed. No production changes. Initial instrumentation run discarded due to duplicate test binding.
+
+| Width | Two fresh LCPs | Repeat LCP median / p75 / max | Open detail median / p75 / max | Max feedback | Max CLS |
+| --- | --- | --- | --- | --- | --- |
+| 390 touch | 1052, 2940 | 604 / 612 / 2472 | 486.5 / 561 / 988 | 64 | 0.065 |
+| 1440 mouse | 576, 820 | 504 / 556 / 692 | 488.5 / 538 / 1020 | 45 | 0.038 |
+| 3440 keyboard | 712, 808 | 588 / 632 / 740 | 436.5 / 474 / 746 | 13 | 0.016 |
+
+Milliseconds except CLS. Five repeat document visits and six detail opens per width, nearest-rank p75. Feedback is click to animation frame after indicator DOM insertion. Navigation includes automation overhead through visible back link. Browser routing disabled HTTP caching. Four 5.2-second scripted sweeps per width showed 17 ms p95 intervals, worst 50 ms and zero observed long tasks. Three paired sweeps on 9337c7cb2 also reached 17 ms p95, so the earlier 33 ms ultrawide result was variable. No causal speedup claimed.
+
+9.5 remains unverified. Trace mobile first paint and shifts across cold starts, check real devices, manager creation and permitted task visibility, server query timings and field responsiveness. Production remained dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.

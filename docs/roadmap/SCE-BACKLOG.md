@@ -222,3 +222,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 [Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung) passed allowed, denied and revoked access checks. [18 visit measurements](PAGE-QUALITY-ROADMAP.md). Next measure populated records and first request delays. No temporary grants remain.
 
 - 2026-12-14 · [Performance manifest](PERFORMANCE-MANIFEST.md) applies to all modules. Sitzungen remains below target. Verify local 0987486db with and without task access in isolated Preview, investigate initial loads and ultrawide frame gaps, then repeat with populated lists. See [measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--sitzungen-and-traktanden-performance).
+
+- 2026-12-14 · Replacement ca11d3f82 verified reader navigation and agenda across three widths. [Measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--replacement-meetings-preview). Remaining work includes variable mobile entry and layout shift, manager and task-authorized flows, cold traces and physical device verification.
