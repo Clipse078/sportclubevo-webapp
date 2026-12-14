@@ -242,3 +242,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - Meetings performance follow-up · [isolated load](meeting-isolated-load-2026-12-14.csv). Measure first database connection on hot workers separately from cold starts. Recheck all widths including confirmed ultrawide cold and distinct synthetic accounts before scoring.
 
 - Independent meetings sessions verified. [Cold evidence](meeting-independent-2026-12-14.csv) rejects both startup trials. Next benchmark a smaller client with equivalent live authorization.
+
+- [Multi-club capacity and recovery](CAPACITY-READINESS.md) pending. Compact client stays QA only until typed read coverage and cold end-to-end budgets pass.

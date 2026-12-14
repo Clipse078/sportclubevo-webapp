@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const spies = vi.hoisted(() => ({
-  count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
+  season: vi.fn(), participation: vi.fn(), count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
 }));
 vi.mock("pg", () => ({ Pool: class {
   constructor() { spies.pool(); }
@@ -12,7 +12,7 @@ vi.mock("@prisma/client", () => ({
   PrismaClient: class { $extends() { return this; } userRole = { count: spies.ordinary, create: spies.write }; },
 }));
 vi.mock("@/lib/db/reader-factory", () => ({
-  PrismaClient: class { $extends() { return this; } userRole = { count: spies.count }; },
+  PrismaClient: class { $extends() { return this; } userRole = { count: spies.count }; season = { findFirst: spies.season }; $queryRaw = spies.participation; },
 }));
 
 afterEach(() => {
@@ -42,6 +42,13 @@ it.each([
   await prisma.userRole.count({ where });
   expect(compact ? spies.count : spies.ordinary).toHaveBeenCalledWith({ where });
   expect(compact ? spies.ordinary : spies.count).not.toHaveBeenCalled();
+  if (compact) {
+    await prisma.season.findFirst({ where: { isActive: true } });
+    await prisma.$queryRaw`SELECT 1`;
+    expect(spies.season).toHaveBeenCalledOnce();
+    expect(spies.participation).toHaveBeenCalledOnce();
+    expect(Reflect.get(globalThis, "prisma")).toBeUndefined();
+  }
   expect(prisma.userRole.create).toBeDefined();
   expect(spies.pool).toHaveBeenCalledTimes(1);
 });

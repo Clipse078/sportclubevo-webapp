@@ -68,3 +68,5 @@ Copy this into the change record or link equivalent evidence from the pull reque
 - Before and after median, p75, worst, cold observations, transfer size and query count
 - Interaction, layout, errors, access and correctness checks
 - Score by check, pending evidence, owner acceptance and next action
+
+Assess [multi-club capacity and overload recovery](CAPACITY-READINESS.md) separately from page speed. Record tested concurrency and workload before claiming peak readiness.
