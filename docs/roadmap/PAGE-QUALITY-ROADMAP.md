@@ -539,3 +539,16 @@ Candidate parallel median response wait 274 vs 301 ms. Vercel confirmed parallel
 - Both trials opened the final row by keyboard at all widths. Initial trial had no measured overflow or layout shift, reader denial 403, private editor saves 201, restricted tasks hidden. Editor opened in 564/643/1217 ms. Temporary fixtures removed. Original production deployment confirmed unchanged.
 
 Next isolate cold session initialization from browser contention with separate load generators and a single foreground measured browser. Keep the existing access guards and first visible row as completion criteria.
+
+### Meetings · foreground browser with HTTP load · 2026-12-14
+
+[Measurements](meeting-isolated-load-2026-12-14.csv) compare retained [scope 908ab7a8a](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and [base 2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). No application or production change.
+
+Import measureMeetings from scripts/qa/measure-meetings.mjs. Pass { page, origin, peers, expectedRows: 48 } with a fresh signed-in Playwright Chromium page, exact isolated Preview origin and zero or two independent authenticated APIRequestContexts. Close all contexts after each sample. Use only synthetic fixtures. Four rounds alternate deployment and load order, rotating viewport order. The probe primes transport with a static file, dispatches peers on navigation and samples 700 ms after load. One host and one synthetic identity. This tests concurrent reads, not different users or device hardware.
+
+All 48 visits and 48 peer reads returned 48 links. Zero observed layout shift or horizontal overflow. Cleanup verified. All 96 requests matched Frankfurt invocations. CSV uses ms, shift in thousandths, overflow and width in px, parallel=1 for two peers, peers is their max elapsed, cold=-1 when absent. Row measures first link with layout, after is LCP minus responseEnd. IDs omitted.
+
+- Scope median LCP alone / with peers 626 / 658 ms, p75 1144 / 748 ms (12 per condition, nearest rank). Loaded medians 658 / 610 / 708 ms at 390 / 1440 / 3440 px. Base loaded median 744 ms. Different startup mixes limit comparison.
+- Prior simultaneous three-browser scope LCP median 2130 ms. Single rendering with peers had 438 ms post-response median vs 1113 ms previously. Consistent with local contention. No application speedup inferred.
+- Scope cold mobile with peers and desktop alone waited 1923 / 1815 ms for headers, LCP 2580 / 2188 ms. Session 759 / 781 ms, tenant 135 / 97 ms, scope 283 / 179 ms and list 14 / 25 ms. No confirmed cold foreground ultrawide.
+- Even hot ultrawide and desktop invocations waiting 1223 / 1175 ms reported database connected at 655 / 709 ms within session 750 / 796 ms. Overlapping timings must not be summed. Next trace first connection per process and client reuse independently of function startup. Keep authorization request-scoped. 9.5 remains unverified.
