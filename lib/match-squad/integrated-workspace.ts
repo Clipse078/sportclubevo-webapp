@@ -3,6 +3,8 @@
  * When available, Matchcenter suppresses the duplicate Teilnehmer player roster.
  */
 
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { resolveMatchSquadAccess } from "@/lib/match-squad/auth";
 import { resolveMatchSquadEventContext } from "@/lib/match-squad/event-context";
 import { resolveTournamentSquadEventContext } from "@/lib/match-squad/tournament-squad-event-context";
@@ -50,16 +52,21 @@ export async function resolveIntegratedMatchSquadWorkspace(input: {
     throw error;
   }
 
-  const access = await resolveMatchSquadAccess({
-    userId: input.userId,
-    tenantId: input.tenantId,
-    tenantKey: input.tenantKey,
-    teamId: context.teamId,
-    teamSeasonId: context.teamSeasonId,
-  });
-
-  if (!access?.canView) {
-    return { available: false };
+  // The event context above validates team, season and tenant. For the
+  // read-only tab gate reuse the same request-scoped grants as the page.
+  // Administrative and trainer exceptions still use the full resolver.
+  const { tenant } = await getRequestEffectivePermissions(input.userId, input.tenantId);
+  const granted = [PERMISSIONS.EVENTS_VIEW, PERMISSIONS.EVENTS_MANAGE, PERMISSIONS.TEAMS_MANAGE]
+    .some(permission => tenant.includes(permission));
+  if (!granted) {
+    const access = await resolveMatchSquadAccess({
+      userId: input.userId,
+      tenantId: input.tenantId,
+      tenantKey: input.tenantKey,
+      teamId: context.teamId,
+      teamSeasonId: context.teamSeasonId,
+    });
+    if (!access?.canView) return { available: false };
   }
 
   return {
