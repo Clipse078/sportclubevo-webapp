@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, readSessionActor } from "@/lib/db/prisma";
 import type { CredentialsInput } from "@/lib/auth/credentials-authorize";
 import {
   applyTokenToSessionUser,
@@ -39,7 +39,11 @@ const authResult = NextAuth({
   ],
   callbacks: {
     jwt: async ({ token, user, trigger, session }) => {
-      return applyTrustedJwtState({ token, user, trigger, session }, prisma);
+      return applyTrustedJwtState(
+        { token, user, trigger, session },
+        prisma,
+        process.env.VERCEL_ENV === "preview" && process.env.SCE_SESSION_TRIAL === "1" ? readSessionActor : undefined,
+      );
     },
     session: async ({ session, token }) => {
       return applyTokenToSessionUser(session, token);

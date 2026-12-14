@@ -20,12 +20,8 @@ const globalForPrisma = globalThis as unknown as {
 };
 let modulePrisma: PrismaClient | undefined;
 
-function getPrismaClient(): PrismaClient {
-  const existing = modulePrisma ?? globalForPrisma.prisma;
-  if (existing) {
-    return existing;
-  }
-
+function getPool(): Pool {
+  if (globalForPrisma.prismaPool) return globalForPrisma.prismaPool;
   // Vitest must never inherit a runtime DATABASE_URL. Any test that actually
   // uses the application client must first prove an explicit local test target.
   const runtimeConnection = getEffectivePrismaRuntimeConnectionSource();
@@ -41,13 +37,42 @@ function getPrismaClient(): PrismaClient {
   }
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
-  const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = new Pool({ connectionString });
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
       recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);
     });
   }
+  globalForPrisma.prismaPool = pool;
+  return pool;
+}
+
+// Only the signed subject is accepted by the caller. Dispatch its mandatory
+// live read before constructing Prisma. The adapter reuses this same pool.
+// Prisma DateTime is timestamp without time zone, stored as UTC.
+export async function readSessionActor(actorId: string) {
+  const pending = getPool().query<{ isActive: boolean; passwordChangedAt: Date | null }>(
+    `SELECT "isActive", "passwordChangedAt" AT TIME ZONE 'UTC' AS "passwordChangedAt"
+       FROM "User" WHERE "id" = $1`,
+    [actorId],
+  );
+  try {
+    getPrismaClient();
+  } catch (error) {
+    await pending.catch(() => undefined);
+    throw error;
+  }
+  return (await pending).rows[0] ?? null;
+}
+
+function getPrismaClient(): PrismaClient {
+  const existing = modulePrisma ?? globalForPrisma.prisma;
+  if (existing) {
+    return existing;
+  }
+
+  const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
+  const pool = getPool();
   let client: PrismaClient = new PrismaClient({
     adapter: new PrismaPg(pool),
   });
@@ -70,7 +95,6 @@ function getPrismaClient(): PrismaClient {
   }
   modulePrisma = client;
   globalForPrisma.prisma = client;
-  globalForPrisma.prismaPool = pool;
 
   return client;
 }
