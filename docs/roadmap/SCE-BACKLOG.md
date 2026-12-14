@@ -212,3 +212,7 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 ### 14 December - First visit remains open
 
 [Candidate d995b7df3](https://sportclubevo-webapp-stage-c6511iprj-mds-projects-462da62c.vercel.app/dashboard) and [paired comparison](PAGE-QUALITY-ROADMAP.md). Keep lazy engine startup. Next isolate protected Preview overhead, measure real cached reloads and reproduce the phone shift with a populated agenda. No promotion.
+
+### 14 December - Vereinsleitung and dashboard
+
+[Isolated Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung). Query batching and responsive card checks completed. [Verification record](PAGE-QUALITY-ROADMAP.md). Pending signed-in performance, permitted and denied sessions and dashboard first visits. No production changes.
