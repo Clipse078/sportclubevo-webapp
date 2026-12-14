@@ -104,7 +104,7 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
     });
     const failed = results.find(r => r.status==="rejected");
     const pool = globalThis.prismaPool;
-    const row = {cold,peaks:peaks(),timings,checkouts:observe.reduce((n,r)=>n+r.checkouts,0),pool:pool.totalCount,waiting:pool.waitingCount};
+    const row = {cold,maxWaitMs:Math.max(...observe.map(r=>r.maxWaitMs)),peaks:peaks(),timings,checkouts:observe.reduce((n,r)=>n+r.checkouts,0),pool:pool.totalCount,waiting:pool.waitingCount};
     console.log("MIXED [module,ok,p95,max]",JSON.stringify(row));
     if (failed) throw failed.reason;
     assert(timings.every(t => t[1] === 25));
@@ -112,6 +112,34 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
     assert.deepEqual(row.peaks,[100,100]);
     assert.equal(pool.waitingCount,0);
     if (timings.some(t => t[2] > 750)) process.exitCode = 2;
+    if (process.argv.includes("--sustained")) {
+      // Closed groups of 100 readers. Keep pressure bounded to 100 in flight,
+      // rotate workloads and drain each group before the next.
+      const begin = performance.now();
+      const values = names.map(()=>[]);
+      let rounds = 0;
+      let worst = 0;
+      const original = new Map(ids);
+      while (performance.now()-begin < 60000 && rounds < 300) {
+        for (const a of actors) ids.set(a.id,(original.get(a.id)+rounds)%4);
+        observe.length = 0;
+        const batch = await Promise.allSettled(actors.map(a => visit(a)));
+        const error = batch.find(r=>r.status==="rejected");
+        if (error) throw error.reason;
+        assert.equal(observe.length,100);
+        assert.equal(pool.waitingCount,0);
+        batch.forEach((r,i)=>values[moduleOf(actors[i])].push(r.value));
+        rounds++;
+        const p95 = batch.map(r=>r.value).sort((a,b)=>a-b)[94];
+        worst = Math.max(worst,p95);
+        if (p95>1500) { process.exitCode=2; break; }
+        await new Promise(resolve=>setTimeout(resolve,120));
+      }
+      for (const [id,m] of original) ids.set(id,m);
+      const p95 = values.map(v=>v.sort((a,b)=>a-b)[Math.ceil(v.length*.95)-1]);
+      console.log("SUSTAINED",JSON.stringify({rounds,seconds:(performance.now()-begin)/1000,p95,worst,waiting:pool.waitingCount}));
+      if (p95.some(ms=>ms>750)) process.exitCode=2;
+    }
     if (cold) await warmup();
     const revoked = actors.slice(0,4);
     await db.userRole.deleteMany({where:{id:{in:revoked.map(a => a.id+"-grant")},tenantId}});

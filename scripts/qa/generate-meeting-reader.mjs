@@ -26,7 +26,7 @@ const used = new Set(selected.join("\n").match(/\w+/g));
 const schema = [
   ...blocks.filter(b => b[1] === "generator" || b[1] === "datasource" ||
     (b[1] === "enum" && used.has(b[2]))).map(([block]) =>
-      block.replace("generator client {", 'generator client {\n  output = "../node_modules/sce-meeting-reader"')),
+      block.replace("generator client {", 'generator client {\n  previewFeatures = ["relationJoins"]\n  output = "../node_modules/sce-meeting-reader"')),
   ...selected,
 ].join("\n\n");
 assert(schema.includes('output = "../node_modules/sce-meeting-reader"'));

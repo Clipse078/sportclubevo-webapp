@@ -49,6 +49,17 @@ function getPool(): Pool {
     });
   }
   globalForPrisma.prismaPool = pool;
+  if (limited) {
+    // Start two of the eight bounded handshakes while Prisma initializes.
+    // Release immediately. Never hold a connection across auth or user work.
+    const started = performance.now();
+    for (let i = 0; i < 2; i++) {
+      void pool.connect().then(client => {
+        client.release();
+        if (!i) console.info("[SCE-POOL-START]", { ms: Math.round(performance.now() - started) });
+      }, () => console.warn("[SCE-POOL-START]", { failed: true }));
+    }
+  }
   return pool;
 }
 
@@ -153,4 +164,8 @@ export const prisma = new Proxy({} as PrismaClient, {
 // absent from the compact client and must continue through the normal facade.
 export function moduleReadClient() {
   return previewReader && capacityPreview() ? getPrismaClient(true) : prisma;
+}
+
+export function startPreviewPool() {
+  if (capacityPreview() && !globalForPrisma.prismaPool) getPool();
 }

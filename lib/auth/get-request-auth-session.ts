@@ -1,3 +1,5 @@
+import { startPreviewPool } from "@/lib/db/prisma";
+import { capacityPreview } from "@/lib/db/preview-capacity";
 /**
  * SCE-PERF-02R1 — per-request deduplication for session resolution.
  * JWT/session decode runs once per server render; authorization still uses live RBAC.
@@ -9,5 +11,6 @@ import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-
 
 export const getRequestAuthSession = cache(async () => {
   recordSceHotfixLogin01DuplicateProbe("getRequestAuthSession");
+  if (capacityPreview()) startPreviewPool();
   return auth();
 });

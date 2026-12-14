@@ -7,7 +7,7 @@ import { tenantReader } from "@/lib/db/tenant-reader";
  */
 
 import { cache } from "react";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, startPreviewPool } from "@/lib/db/prisma";
 import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-login-01-trace";
 import {
   createEffectivePermissionResolver, readPermissionBatch,
@@ -26,6 +26,7 @@ export const getRequestEffectivePermissions = cache(
   ): Promise<EffectivePermissionsResult> => {
     recordSceHotfixLogin01DuplicateProbe("getRequestEffectivePermissions");
     if (capacityPreview() && userId && tenantId) {
+      startPreviewPool();
       const permissions = await pending(tenantId, userId);
       if (!permissions) throw new ReadCapacityExceeded("Permission read capacity exceeded");
       return structuredClone(permissions);
