@@ -329,3 +329,11 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Server form projection returns authorised names, tenant and exact wording only; shared view type replaces component-owned DTO. No public route/provider/delivery is enabled.
 - All 63 native consent checks pass locally. New schema/type/DOM/DDL/Prisma checks pending CI; no shared migration applied.
 - Remaining: actual reviewed identity/guardian verifier policy/provider and public route/action, tenant logo/public shell, token transport/throttling, role provisioning, media views, delivery previews and final deployed quality gates.
+
+
+### Public consent request boundary and synthetic preview — 14 December 2026
+- Owner choice confirmed: email code + explicit authority declaration; ambiguous/disputed cases require club review. Do not equate mailbox access or imported guardianship with authority.
+- Added strict provider-independent public HTTP handler: configured origin, POST/JSON, 16 KiB streamed body limit, strict fields/purpose scope, mandatory shared-throttle dependency, private/no-store responses and minimal receipts.
+- Added /sce-preview/consent with fictional people, demonstration wording and simulated saving/retry only. No real API/database/email calls. Actual public consent collection remains disabled.
+- Six HTTP native checks pass; two preview DOM cases added. Generated route registry adds exactly this preview, with existing entries unchanged; local route governance passes.
+- Next: implement email challenge/session plus declaration/review policy, wire concrete public route and shared throttling, then media views/delivery previews and deployed acceptance.

@@ -9,7 +9,8 @@
     "components/admin/persons/Clubcorner*.tsx",
     "components/admin/persons/PersonImportedContacts.tsx",
     "types/next-auth.d.ts",
-    "components/consent/**/*.tsx"
+    "components/consent/**/*.tsx",
+    "app/sce-preview/consent/page.tsx"
   ],
   "exclude": [
     "node_modules",

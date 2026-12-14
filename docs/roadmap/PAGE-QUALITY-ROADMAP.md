@@ -376,3 +376,10 @@ Added a non-visual consent decision core with twelve passing native cases. Publi
 - Added eleven DOM interaction cases, pending CI. Local pure answer checks pass.
 - No deployed screenshot, rendered width evidence, keyboard/zoom check or loading/interaction measurement obtained. Visual/UX/performance/overall scores: Unverified.
 - Required later: tenant logo/public shell and verified form route; widths 320/390/768/1180/1600/2560/3440/5120, long text/name, radio keyboard navigation, zoom/focus, image fallback, slow retry, expiry/race and realistic request timings. Do not treat DOM tests as visual acceptance.
+
+
+### Consent synthetic preview route
+- Added /sce-preview/consent for normal, review/save, withdrawal, verification-required, expired and retry states. All people/wording are fictional; no real saving or mail.
+- Reused warm/tactics layout, shared Card/Button/PersonAvatar and corrected title font to --font-display from the root layout.
+- Two preview DOM cases added, pending CI. Public HTTP native checks pass; generated route-governance check passes locally.
+- No actual deployed screenshot or width/keyboard/performance measurement obtained. All visual/UX/performance/overall ratings remain Unverified. Use the existing required width matrix for the next rendered review.

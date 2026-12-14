@@ -9476,6 +9476,37 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/sce-preview/consent",
+    "routeKey": "/sce-preview/consent",
+    "sourceFile": "app/sce-preview/consent/page.tsx",
+    "inheritedLayouts": [
+      "app/sce-preview/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "design-preview",
+    "authenticationScope": "PUBLIC",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "NOT_APPLICABLE",
+    "migrationStatus": "EXCEPTION",
+    "migrationPackage": null,
+    "priority": "Low",
+    "visualVerificationStatus": "NOT_APPLICABLE",
+    "accessibilityVerificationStatus": "NOT_APPLICABLE",
+    "functionalVerificationStatus": "NOT_APPLICABLE",
+    "exceptionId": "SCE-DS2-07B-EX-PREVIEW",
+    "exceptionRationale": "Internal design specimen. Public preview follows specimen rules and is not an authenticated workspace page.",
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/sce-preview/date-tile",
     "routeKey": "/sce-preview/date-tile",
     "sourceFile": "app/sce-preview/date-tile/page.tsx",
@@ -9880,11 +9911,11 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 305,
+  "pageCount": 306,
   "authenticatedRenderableCount": 239,
   "authenticatedVisualCount": 232,
   "authenticatedRedirectCount": 25,
-  "publicRenderableCount": 40,
+  "publicRenderableCount": 41,
   "publicRedirectCount": 1,
   "routeHandlerCount": 725,
   "frameworkFileCount": 42,
@@ -9899,7 +9930,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 226,
     "VERIFIED": 6,
-    "EXCEPTION": 73
+    "EXCEPTION": 74
   },
   "verifiedAuthenticatedVisualCount": 6,
   "verifiedAuthenticatedVisualPercent": 2.6,
@@ -9909,7 +9940,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "exceptionsById": {
     "SCE-DS2-07B-EX-REDIRECT": 27,
     "SCE-DS2-07B-EX-PUBLIC": 25,
-    "SCE-DS2-07B-EX-PREVIEW": 18,
+    "SCE-DS2-07B-EX-PREVIEW": 19,
     "SCE-DS2-07B-EX-PRINT": 3
   },
   "outstandingByPackage": {
@@ -9919,7 +9950,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 226
   },
-  "introducedAfterBaselineCount": 3,
+  "introducedAfterBaselineCount": 4,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };

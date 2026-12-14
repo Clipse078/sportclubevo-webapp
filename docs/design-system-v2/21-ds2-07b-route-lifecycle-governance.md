@@ -15,11 +15,11 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 305 |
+| Page entries | 306 |
 | Authenticated renderable pages | 239 |
 | Authenticated visual pages (completion denominator) | 232 |
 | Authenticated redirect aliases | 25 |
-| Public renderable pages | 40 |
+| Public renderable pages | 41 |
 | Public redirect aliases | 1 |
 | Route handlers | 725 |
 | Special Next.js framework files | 42 |
@@ -47,7 +47,7 @@ Architectural canonical adoption: **232 / 232 (100%)**.
 | IN_PROGRESS | 0 |
 | IMPLEMENTED | 226 |
 | VERIFIED | 6 |
-| EXCEPTION | 73 |
+| EXCEPTION | 74 |
 
 Verified authenticated visual pages: **6 / 232 (2.6%)**.
 
@@ -71,7 +71,7 @@ Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and p
 
 | Id | Routes |
 | --- | ---: |
-| SCE-DS2-07B-EX-PREVIEW | 18 |
+| SCE-DS2-07B-EX-PREVIEW | 19 |
 | SCE-DS2-07B-EX-PRINT | 3 |
 | SCE-DS2-07B-EX-PUBLIC | 25 |
 | SCE-DS2-07B-EX-REDIRECT | 27 |
@@ -358,11 +358,12 @@ None.
 
 ## Changes since the baseline
 
-New routes introduced since the previous baseline: **3**.
+New routes introduced since the previous baseline: **4**.
 
 - `app/(admin)/dashboard/finance/banking/page.tsx` (`/dashboard/finance/banking`)
 - `app/(admin)/dashboard/finance/invoices/page.tsx` (`/dashboard/finance/invoices`)
 - `app/(admin)/dashboard/finance/planning/page.tsx` (`/dashboard/finance/planning`)
+- `app/sce-preview/consent/page.tsx` (`/sce-preview/consent`)
 
 ## CI
 
