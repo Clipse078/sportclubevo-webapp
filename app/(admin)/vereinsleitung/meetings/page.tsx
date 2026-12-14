@@ -1,6 +1,6 @@
 ﻿import { CalendarDays } from "lucide-react";
 import CreateMeetingTrigger from "@/components/admin/meetings/CreateMeetingTrigger";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getMeetings } from "@/lib/meetings/queries";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -15,7 +15,7 @@ import { getVereinsleitungMeetingCreateDefaults } from "@/lib/meetings/meeting-c
 type PageProps = { searchParams?: Promise<{ status?: string }> };
 
 export default async function VereinsleitungMeetingsPage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const params = (await searchParams) ?? {};

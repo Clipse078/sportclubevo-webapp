@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { isTenantClubAdmin } from "@/lib/roles/is-tenant-club-admin";
 import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
@@ -12,7 +13,7 @@ import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
  *
  * All other users are denied. Queries remain tenant-scoped via `tenantId`.
  */
-export async function userHasVereinsleitungWorkspaceAccess(
+export const userHasVereinsleitungWorkspaceAccess = cache(async function userHasVereinsleitungWorkspaceAccess(
   userId: string,
   tenantId: string,
 ): Promise<boolean> {
@@ -66,4 +67,4 @@ export async function userHasVereinsleitungWorkspaceAccess(
   });
 
   return vlAssignment !== null;
-}
+});

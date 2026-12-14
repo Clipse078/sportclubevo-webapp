@@ -20,7 +20,7 @@ const backlogMocks = vi.hoisted(() => ({
 }));
 
 const progressMocks = vi.hoisted(() => ({
-  computeInitiativeProgressSnapshot: vi.fn(),
+  computeInitiativeProgressSnapshots: vi.fn(),
 }));
 
 const visibilityMocks = vi.hoisted(() => ({
@@ -51,7 +51,7 @@ vi.mock("@/lib/club-development/initiative-workspace-summaries", () => ({
 }));
 
 vi.mock("@/lib/club-development/initiative-progress", () => ({
-  computeInitiativeProgressSnapshot: progressMocks.computeInitiativeProgressSnapshot,
+  computeInitiativeProgressSnapshots: progressMocks.computeInitiativeProgressSnapshots,
 }));
 
 vi.mock("@/lib/visibility/visibility-filter", () => visibilityMocks);
@@ -71,6 +71,7 @@ function actorWith(perms: string[]): ActorContext {
     userId: "user-1",
     tenantId: "tenant-1",
     permissionKeys: perms,
+    targetGroupIds: [],
     orgUnitIds: [],
     roleKeys: [],
     teamIds: [],
@@ -118,12 +119,12 @@ describe("initiative-associated-tasks helpers", () => {
 describe("loadVorhabenWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    progressMocks.computeInitiativeProgressSnapshot.mockResolvedValue({
+    progressMocks.computeInitiativeProgressSnapshots.mockImplementation((_tenant, ids: string[]) => new Map(ids.map(id => [id, {
       progress: 40,
       completedCount: 2,
       eligibleCount: 5,
       taskIds: [],
-    });
+    }])));
     taskCtxMocks.getTaskServiceContext.mockResolvedValue({
       tenantId: "tenant-1",
       userId: "user-1",
@@ -161,10 +162,13 @@ describe("loadVorhabenWorkspace", () => {
           contextType: TaskContextType.INITIATIVE,
           contextId: "init-1",
           primaryInitiativeId: null,
+          createdAt: new Date("2026-06-01T10:00:00Z"),
           dueAt: null,
           assignees: [],
         },
-      ]);
+      ])
+      .mockResolvedValueOnce([{ id: "task-1", status: TaskStatus.OPEN }])
+      .mockResolvedValueOnce([]);
 
     const result = await loadVorhabenWorkspace(
       actorWith([PERMISSIONS.INITIATIVES_VIEW, PERMISSIONS.TASKS_VIEW]),

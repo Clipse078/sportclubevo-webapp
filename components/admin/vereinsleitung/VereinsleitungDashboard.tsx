@@ -32,17 +32,13 @@ export default function VereinsleitungDashboard({
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(320px,0.9fr)]">
+      <VereinsleitungKpiCard items={kpis} />
+      <section className="grid min-w-0 gap-5 lg:grid-cols-2">
         <VereinsleitungGoalsCard targets={targets} />
-        <VereinsleitungKpiCard items={kpis} />
-      </section>
-
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(320px,0.9fr)]">
         <VereinsleitungInitiativesCard initiatives={initiatives} />
-        <VereinsleitungMeetingsCard meetings={meetings} />
       </section>
-
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(320px,0.9fr)]">
+      <VereinsleitungMeetingsCard meetings={meetings} />
+      <section className="grid min-w-0 gap-5 lg:grid-cols-2">
         <GovernancePendingCard
           pendingApprovals={pending}
           overdueActions={overdue}

@@ -70,6 +70,19 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
   let roleKeys = user.roleKeys ?? [];
   let permissionKeys = user.permissionKeys ?? [];
 
+  async function loadScope() {
+    if (trace) logSceHotfixLogin01Step("actor-org-scope");
+    try {
+      [orgUnitIds, targetGroupIds] = await Promise.all([
+        loadOrgUnitIds(user.id, tenantId),
+        loadTargetGroupIds(user.id, tenantId),
+      ]);
+      if (trace) logSceHotfixLogin01StepDone("actor-org-scope");
+    } catch {
+      // Missing scope tables grant no additional visibility.
+    }
+  }
+
   if (tenantId) {
     try {
       if (trace) {
@@ -122,6 +135,8 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
           },
           select: { role: { select: { key: true } } },
         }),
+        // Independent reads only after the active membership check succeeds.
+        loadScope(),
       ]);
       if (trace) {
         logSceHotfixLogin01StepDone("actor-permissions");
@@ -141,21 +156,7 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
     }
   }
 
-  try {
-    if (trace) {
-      logSceHotfixLogin01Step("actor-org-scope");
-    }
-    [orgUnitIds, targetGroupIds] = await Promise.all([
-      loadOrgUnitIds(user.id, tenantId),
-      loadTargetGroupIds(user.id, tenantId),
-    ]);
-    if (trace) {
-      logSceHotfixLogin01StepDone("actor-org-scope");
-    }
-  } catch {
-    // Tables may not yet exist (pre-migration environment).
-    // [] is the documented safe default — no false-positive visibility grants.
-  }
+  if (!tenantId) await loadScope();
 
   const actor = buildActorContext(
     { id: user.id, roleKeys, permissionKeys },

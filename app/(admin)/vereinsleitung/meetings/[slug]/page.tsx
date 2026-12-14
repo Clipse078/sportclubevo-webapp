@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { notFound, redirect } from "next/navigation";
 import { getMeetingBySlug, getMeetingSubEntities } from "@/lib/meetings/queries";
 import { getMeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
@@ -29,7 +29,7 @@ type MeetingDetailPageProps = {
 };
 
 export default async function MeetingDetailPage({ params }: MeetingDetailPageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { slug } = await params;

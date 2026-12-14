@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import InitiativeForm from "@/components/admin/initiatives/InitiativeForm";
 import { ClubDevelopmentFormWorkflowShell } from "@/components/sce/club-development/ClubDevelopmentFormWorkflowShell";
@@ -6,7 +6,7 @@ import { PageShell } from "@/components/ui/page";
 import { FormPagePattern } from "@/components/ui/patterns";
 
 export default async function NewInitiativePage() {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   return (

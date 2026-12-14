@@ -1,12 +1,7 @@
-﻿import Link from "next/link";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+﻿import Link from "@/components/sce/navigation/IntentLink";
+import { VEREINSLEITUNG_INNER_ROW_CLASS, VEREINSLEITUNG_MUTED_BADGE_CLASS, VEREINSLEITUNG_PANEL_CLASS } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { CalendarDays, ChevronRight, Users } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import type { MeetingListItem } from "@/lib/meetings/queries";
 
 type VereinsleitungMeetingsCardProps = {
@@ -19,11 +14,6 @@ function formatSwissDate(date: Date) {
   return new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
 }
 
-const MOCK_MEETINGS = [
-  { id: "m1", title: "Vorstandssitzung April", dateLabel: "12. Apr 2025 · 19:00 Uhr", status: "Geplant", href: "/vereinsleitung/meetings" },
-  { id: "m2", title: "Trainer-Rapport Rückrunde", dateLabel: "15. Apr 2025 · 18:30 Uhr", status: "Bestätigt", href: "/vereinsleitung/meetings" },
-  { id: "m3", title: "Medienkoordination", dateLabel: "20. Apr 2025 · 10:00 Uhr", status: "Geplant", href: "/vereinsleitung/meetings" },
-];
 
 export default function VereinsleitungMeetingsCard({ meetings = [] }: VereinsleitungMeetingsCardProps) {
   const hasRealData = meetings.length > 0;
@@ -32,7 +22,7 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
-          {hasRealData ? "Meetings" : "Meetings · Demo"}
+          Meetings
         </h3>
         <Link href="/vereinsleitung/meetings" className={`${VEREINSLEITUNG_MUTED_BADGE_CLASS} hover:text-[var(--foreground)]`}>
           Alle anzeigen
@@ -43,7 +33,7 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
         {hasRealData
           ? meetings.map((m) => (
               <Link key={m.id} href={`/vereinsleitung/meetings/${m.slug}`}
-                className="flex items-start justify-between gap-3 VEREINSLEITUNG_INNER_ROW_CLASS transition hover:-translate-y-[1px] hover:shadow-md">
+                className={VEREINSLEITUNG_INNER_ROW_CLASS}>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-[var(--foreground)]">{m.title}</p>
                   <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-2)]">
@@ -58,21 +48,7 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
                 </div>
               </Link>
             ))
-          : MOCK_MEETINGS.map((m) => (
-              <Link key={m.id} href={m.href}
-                className="flex items-start justify-between gap-3 VEREINSLEITUNG_INNER_ROW_CLASS transition hover:-translate-y-[1px] hover:shadow-md">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--foreground)]">{m.title}</p>
-                  <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-2)]">
-                    <CalendarDays className="h-3.5 w-3.5 shrink-0" />{m.dateLabel}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-2)]">{m.status}</span>
-                  <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
-                </div>
-              </Link>
-            ))}
+          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Meetings.</p>}
       </div>
     </section>
   );

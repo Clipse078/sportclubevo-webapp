@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import ClubDevelopmentOverviewPageClient from "@/components/admin/club-development/ClubDevelopmentOverviewPageClient";
 import { hasSprintManagePermission } from "@/lib/club-development/sprints/queries";
@@ -25,7 +25,7 @@ type PageProps = {
 };
 
 export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const tenantId = session.user.activeTenantId;

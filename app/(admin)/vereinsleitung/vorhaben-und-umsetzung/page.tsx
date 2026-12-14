@@ -1,6 +1,6 @@
 import { Kanban } from "lucide-react";
 import type { InitiativeStatus, TaskStatus } from "@prisma/client";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { loadInitiativeDeliveryProgressPercentByIds } from "@/lib/club-development/initiative-delivery-progress";
@@ -62,7 +62,7 @@ function parseTaskStatus(raw: string | undefined): TaskStatus | undefined {
 }
 
 export default async function VorhabenUndUmsetzungPage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const query = (await searchParams) ?? {};

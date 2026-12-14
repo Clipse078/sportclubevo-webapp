@@ -21,7 +21,7 @@ import {
   resolveCanonicalInitiativeIdForTask,
 } from "@/lib/club-development/initiative-associated-tasks";
 import { initiativeDeliveryProgressPercentFromSnapshot } from "@/lib/club-development/initiative-delivery-progress";
-import { computeInitiativeProgressSnapshot } from "@/lib/club-development/initiative-progress";
+import { computeInitiativeProgressSnapshots } from "@/lib/club-development/initiative-progress";
 import { loadTaskContextLabelBundles } from "@/lib/club-development/vereinsentwicklung-task-context-labels";
 import { listInitiativeBacklog } from "@/lib/club-development/initiative-backlog";
 import { loadTaskChildRollupProgressMap } from "@/lib/club-development/task-child-rollup-progress";
@@ -367,32 +367,31 @@ export async function loadVorhabenWorkspace(
       }
     }
 
-    const nextMilestoneById = await loadNextOpenMilestoneByInitiativeIds(
-      actor.tenantId,
-      sorted.map((row) => row.id),
-    );
+    const visibleIds = sorted.map(row => row.id);
+    const [nextMilestoneById, snapshots] = await Promise.all([
+      loadNextOpenMilestoneByInitiativeIds(actor.tenantId, visibleIds),
+      computeInitiativeProgressSnapshots(actor.tenantId, visibleIds),
+    ]);
 
-    const withProgress = await Promise.all(
-      sorted.map(async (row) => {
-        const snapshot = await computeInitiativeProgressSnapshot(actor.tenantId!, row.id);
-        initiativeById.set(row.id, { id: row.id, title: row.title, slug: row.slug });
-        const workQuery = new URLSearchParams({ initiativeId: row.id });
-        return {
-          id: row.id,
-          slug: row.slug,
-          title: row.title,
-          status: row.status,
-          statusLabel: INITIATIVE_STATUS_LABELS[row.status],
-          deliveryProgressPercent: initiativeDeliveryProgressPercentFromSnapshot(snapshot),
-          ownerLabel: row.owner?.trim() || null,
-          nextMilestone: nextMilestoneById.get(row.id) ?? null,
-          summary: row.summary,
-          openRootTaskCount: openCounts.get(row.id) ?? 0,
-          detailHref: `/vereinsleitung/initiativen/${encodeURIComponent(row.slug)}`,
-          workHref: `/vereinsleitung/vorhaben?${workQuery.toString()}`,
-        } satisfies VorhabenWorkspaceInitiativeRow;
-      }),
-    );
+    const withProgress = sorted.map((row) => {
+      const snapshot = snapshots.get(row.id)!;
+      initiativeById.set(row.id, { id: row.id, title: row.title, slug: row.slug });
+      const workQuery = new URLSearchParams({ initiativeId: row.id });
+      return {
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        status: row.status,
+        statusLabel: INITIATIVE_STATUS_LABELS[row.status],
+        deliveryProgressPercent: initiativeDeliveryProgressPercentFromSnapshot(snapshot),
+        ownerLabel: row.owner?.trim() || null,
+        nextMilestone: nextMilestoneById.get(row.id) ?? null,
+        summary: row.summary,
+        openRootTaskCount: openCounts.get(row.id) ?? 0,
+        detailHref: `/vereinsleitung/initiativen/${encodeURIComponent(row.slug)}`,
+        workHref: `/vereinsleitung/vorhaben?${workQuery.toString()}`,
+      } satisfies VorhabenWorkspaceInitiativeRow;
+    });
     initiatives = withProgress;
   }
 

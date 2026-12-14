@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import {
@@ -31,7 +31,7 @@ type PageProps = {
 };
 
 export default async function StrategieUndZielePage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const query = (await searchParams) ?? {};

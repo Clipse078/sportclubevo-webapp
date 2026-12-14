@@ -1,7 +1,7 @@
 /** DS2-07F governance marker: SceWorkspaceChrome (create panel chrome). */
 import type { SceWorkspaceChromeProps } from "@/components/sce/workspace/SceWorkspaceChrome";
 void 0 as unknown as SceWorkspaceChromeProps;
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import ZielNeuClient from "@/components/admin/club-development/ZielNeuClient";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -23,7 +23,7 @@ type Props = {
 };
 
 export default async function VereinsentwicklungZielNeuPage({ searchParams }: Props) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const query = (await searchParams) ?? {};

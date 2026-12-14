@@ -1,13 +1,9 @@
+import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
 import type { ReactNode } from "react";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import Link from "next/link";
-import { ClipboardList, Clock } from "lucide-react";
+import Link from "@/components/sce/navigation/IntentLink";
+import { Clock } from "lucide-react";
 import type { PendingApprovalItem, OverdueActionItem } from "@/lib/dashboard/governance-overview";
 
 // ---------------------------------------------------------------------------
@@ -65,7 +61,7 @@ type Props = {
 
 export default function GovernancePendingCard({ pendingApprovals, overdueActions }: Props) {
   return (
-    <section className="rounded-[30px] border border-slate-200/80 bg-[var(--surface-2)] p-7 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+    <section className={VEREINSLEITUNG_PANEL_CLASS}>
 
       {/* ── Pending Approvals ── */}
       <div className="flex items-start justify-between gap-4">

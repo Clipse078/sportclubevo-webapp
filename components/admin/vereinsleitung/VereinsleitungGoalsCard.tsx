@@ -1,10 +1,6 @@
-﻿import Link from "next/link";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
+﻿import Link from "@/components/sce/navigation/IntentLink";
+
 import { TrendingUp } from "lucide-react";
 import type { TargetListItem } from "@/lib/targets/queries";
 
@@ -34,39 +30,22 @@ function computeProgress(metrics: TargetListItem["metrics"]): number {
 }
 
 export default function VereinsleitungGoalsCard({ targets = [] }: VereinsleitungGoalsCardProps) {
-  const hasRealData = targets.length > 0;
-
-  const MOCK_GOALS = [
-    { title: "Aufstieg 1. Mannschaft (2. Liga Inter)", category: "Sportliche Entwicklung", progress: 70 },
-    { title: "Ausbau Juniorenabteilung (Mädchen)", category: "Mitgliederwachstum", progress: 40 },
-    { title: "Sponsoring-Einnahmen steigern (+15%)", category: "Finanzen & Infrastruktur", progress: 85 },
-  ];
-
-  const displayItems = hasRealData
-    ? targets.map((t) => ({
+  const displayItems = targets.map((t) => ({
         id: t.id,
         title: t.title,
         category: CATEGORY_LABELS[t.category] ?? t.category,
         progress: computeProgress(t.metrics),
         href: `/vereinsleitung/targets/${t.id}`,
-      }))
-    : MOCK_GOALS.map((g, i) => ({ id: String(i), title: g.title, category: g.category, progress: g.progress, href: "/vereinsleitung/targets" }));
+      }));
 
   return (
-    <section className="rounded-[30px] border border-slate-200/80 bg-[var(--surface-2)] p-7 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+    <section className={VEREINSLEITUNG_PANEL_CLASS}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
-            {hasRealData ? "Aktuelle Ziele" : "Saisonziele 2025/26"}
+            Aktuelle Ziele
           </h3>
-          {!hasRealData ? (
-            <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-              Demo-Daten ·{" "}
-              <Link href="/vereinsleitung/targets" className="text-[#0b4aa2] hover:underline">
-                echte Ziele erfassen
-              </Link>
-            </p>
-          ) : null}
+
         </div>
 
         <Link
@@ -81,6 +60,7 @@ export default function VereinsleitungGoalsCard({ targets = [] }: Vereinsleitung
       </div>
 
       <div className="mt-7 space-y-6">
+        {!displayItems.length && <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Ziele.</p>}
         {displayItems.map((item) => (
           <Link key={item.id} href={item.href} className="block space-y-2.5 transition hover:opacity-80">
             <div className="flex items-start justify-between gap-4">

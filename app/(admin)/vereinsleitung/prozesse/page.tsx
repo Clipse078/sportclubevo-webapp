@@ -1,5 +1,5 @@
 import { Workflow } from "lucide-react";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { getClubDevelopmentProcesses } from "@/lib/club-development/process-queries";
@@ -9,7 +9,7 @@ import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 
 export default async function ProzessePage() {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);

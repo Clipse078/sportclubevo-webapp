@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import MeetingForm from "@/components/admin/meetings/MeetingForm";
 import { ClubDevelopmentFormWorkflowShell } from "@/components/sce/club-development/ClubDevelopmentFormWorkflowShell";
@@ -7,7 +7,7 @@ import { FormPagePattern } from "@/components/ui/patterns";
 import { getVereinsleitungMeetingCreateDefaults } from "@/lib/meetings/meeting-create-defaults";
 
 export default async function NewMeetingPage() {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const tenantId = session.user.activeTenantId;

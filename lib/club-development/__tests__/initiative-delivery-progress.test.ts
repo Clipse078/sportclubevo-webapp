@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  computeInitiativeProgressSnapshot: vi.fn(),
+  computeInitiativeProgressSnapshots: vi.fn(),
 }));
 
 vi.mock("@/lib/club-development/initiative-progress", () => ({
-  computeInitiativeProgressSnapshot: mocks.computeInitiativeProgressSnapshot,
+  computeInitiativeProgressSnapshots: mocks.computeInitiativeProgressSnapshots,
 }));
 
 import {
@@ -26,15 +26,15 @@ describe("initiative delivery progress", () => {
     expect(initiativeDeliveryProgressPercentFromSnapshot({ progress: 62 })).toBe(62);
   });
 
-  it("loads delivery progress per initiative from computeInitiativeProgressSnapshot", async () => {
-    mocks.computeInitiativeProgressSnapshot.mockImplementation(async (_tenant, id: string) => ({
+  it("loads delivery progress per initiative from computeInitiativeProgressSnapshots", async () => {
+    mocks.computeInitiativeProgressSnapshots.mockImplementation(async (_tenant, ids: string[]) => new Map(ids.map(id => [id, {
       progress: id === "a" ? 25 : 75,
       completedCount: 0,
       eligibleCount: 4,
       taskIds: [],
-    }));
+    }])));
     const map = await loadInitiativeDeliveryProgressPercentByIds("t1", ["a", "b", "a"]);
-    expect(mocks.computeInitiativeProgressSnapshot).toHaveBeenCalledTimes(2);
+    expect(mocks.computeInitiativeProgressSnapshots).toHaveBeenCalledTimes(1);
     expect(map.get("a")).toBe(25);
     expect(map.get("b")).toBe(75);
   });
@@ -45,14 +45,14 @@ describe("initiative delivery progress", () => {
 
   it("counts only accessible strategy documents in supporting summary", () => {
     const counts = strategySupportingMaterialCounts({
-      meetingRefs: [{ slug: "m1", title: "M" }],
+      meetingRefs: [{ slug: "m1", title: "M", url: "/vereinsleitung/meetings/m1" }],
       decisionRefs: [],
       documentReferences: [
         {
           referenceId: "r1",
           kind: "SUPPORTING",
           linkedAt: "2026-01-01T00:00:00.000Z",
-          presentation: { accessible: true, referenceId: "r1" },
+          presentation: { accessible: true, referenceId: "r1", documentId: "d1", versionId: "v1", versionNumber: 1, documentTitle: "Plan", documentLifecycle: "ACTIVE", canonicalWorkspaceUrl: "/dashboard/workspace/d1" },
         },
         {
           referenceId: "r2",

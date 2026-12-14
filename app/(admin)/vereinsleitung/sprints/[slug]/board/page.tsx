@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect, notFound } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import {
@@ -18,7 +18,7 @@ import { resolveSprintDeleteAuthority } from "@/lib/club-development/sprints/spr
 type PageProps = { params: Promise<{ slug: string }> };
 
 export default async function DevelopmentSprintBoardPage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { slug } = await params;
