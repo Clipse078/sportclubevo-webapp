@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CalendarClock, ChevronRight, Check } from "lucide-react";
 import { bestDays, type Slot } from "@/lib/training/activity-availability";
+import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
 import styles from "./TrainingMoves.module.css";
 
 export type SuggestionResult={original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
@@ -70,7 +71,7 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
   </section>;
 }
 
-type RequestRow={id:string;summary:string;mine:boolean;originalStart:string;originalEnd:string;targetStart:string;targetEnd:string;timezone:string;status:string};
+type RequestRow={requester?:{name:string;imageUrl:string|null};id:string;summary:string;mine:boolean;originalStart:string;originalEnd:string;targetStart:string;targetEnd:string;timezone:string;status:string};
 const endpoint="/api/training-sessions/move-requests";
 const labels:Record<string,string>={PENDING:"Offen",REJECTED:"Abgelehnt",APPROVED:"Bewilligt",WITHDRAWN:"Zurückgezogen"};
 function period(a:string,b:string,timeZone:string){
@@ -114,8 +115,11 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
     <p role="status">{message||(loading?"Lädt …":!rows.length?"Keine Anfragen.":"")}</p>
     {rows.map(r=><div key={r.id} className={styles.entry}>
       <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
-      <p>Bisher · {period(r.originalStart,r.originalEnd,r.timezone)}</p>
-      <b>Neu · {period(r.targetStart,r.targetEnd,r.timezone)}</b>
+      {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
+      <div className={styles.periods}>
+        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone)}</div>
+        <div><small>{r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone)}</div>
+      </div>
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>
         <button key={d} type="button" disabled={saving} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
           {d==="APPROVED"?"Prüfen & bewilligen":d==="WITHDRAWN"?"Zurückziehen":"Ablehnen"}</button>)}</div>}

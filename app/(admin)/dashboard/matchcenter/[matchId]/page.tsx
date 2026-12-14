@@ -236,9 +236,7 @@ export default async function MatchcenterDetailPage({
     <ToastProvider>
       <DetailPagePattern
         className={PLANNING_EDITOR_MAX_WIDTH_CLASS}
-        eyebrow="Planung"
-        title={matchTitle}
-        description="Spieldetail und operative Vorbereitung."
+        title="Matchcenter"
         breadcrumbs={buildPlanningActivitiesBreadcrumbs(matchTitle, [
           { label: "Spiele", href: "/dashboard/matchcenter" },
         ])}

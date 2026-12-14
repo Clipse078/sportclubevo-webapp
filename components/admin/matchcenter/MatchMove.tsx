@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import ui from "./MatchMove.module.css";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { wallClock, type Slot } from "@/lib/training/activity-availability";
 import { TrainingMoveSuggestions, type SuggestionResult } from "../training/TrainingMoves";
 import styles from "../training/TrainingMoves.module.css";
 
-export default function MatchMove({id}:{id:string}){
+export default function MatchMove({id,children,available}:{id:string;children:React.ReactNode;available:boolean}){
   const [open,setOpen]=useState(false);
   const [slot,select]=useState<Slot|null>(null);
   const [data,setData]=useState<SuggestionResult|null>(null);
@@ -31,21 +32,23 @@ export default function MatchMove({id}:{id:string}){
     }catch(e){setError(e instanceof Error?e.message:"Bitte erneut prüfen.");reload(n=>n+1);select(null)}
     finally{setSaving(false)}
   }
-  return <div className="mb-4 min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <button className="fca-button-secondary inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold" type="button"
-        aria-expanded={open} onClick={()=>{setOpen(!open);if(!sent){select(null);setData(null)}}} disabled={saving}>
-        <CalendarClock size={17} aria-hidden/>{open?"Schliessen":"Spiel verschieben"}</button>
-      <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--sce-primary)]" href="/dashboard/spielbetrieb/anfragen">Anfragen & Verlauf</Link>
+  return <div className={ui.actions}>
+    <div className={ui.tools}>
+      {available&&<Link prefetch={false} className={ui.queue} href="/dashboard/spielbetrieb/anfragen">Anfragen & Verlauf</Link>}
+      {children}
+      {available&&
+      <button className={ui.change} type="button"
+        aria-expanded={open} onClick={()=>{setOpen(!open);if(!sent){select(null);setData(null)}}} disabled={saving||sent}>
+        <CalendarClock size={17} aria-hidden/>{sent?"Anfrage eingereicht":open?"Abbrechen":"Spiel verschieben"}</button>}
     </div>
     {open&&<div className="mt-2">
       {sent&&slot?<p className={styles.note} role="status">Beim Spielbetrieb eingereicht · {slot.date.split("-").reverse().join(".")} · {slot.startsAt}–{slot.endsAt}. Der bisherige Termin bleibt bis zur Freigabe gültig.</p>:
-      <fieldset className="min-w-0" disabled={saving}>
+      <div className={ui.editor} inert={saving} aria-busy={saving}>
         <TrainingMoveSuggestions match key={revision} sessionId={id} value={slot??{date:"",startsAt:"",endsAt:""}} choose={select} onLoad={loaded}/>
         {error&&<p role="alert">{error}</p>}
-        {slot&&data?.timezone&&<button type="button" disabled={saving} onClick={send} className="fca-button-primary min-h-11 max-w-full">
+        {slot&&data?.timezone&&<button type="button" disabled={saving} onClick={send} className={ui.submit}>
           {saving?"Wird eingereicht …":"Verschiebung anfragen · "+slot.date.split("-").reverse().join(".")+" · "+slot.startsAt}</button>}
-      </fieldset>}
+      </div>}
     </div>}
   </div>
 }
