@@ -1,7 +1,14 @@
-/** Recognise retry-safe transaction aborts without matching private error messages. */
+/** Retry-safe aborts only. Prisma driver adapters can nest PostgreSQL codes. */
+const record=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==="object";
+const aborted=(code:unknown)=>code==="40001"||code==="40P01";
 export function isConsentSerializationFailure(error:unknown):boolean{
- if(!error||typeof error!=="object"||!("code" in error))return false;
+ if(!record(error))return false;
  if(error.code==="P2034")return true;
- if(error.code!=="P2010"||!("meta" in error)||!error.meta||typeof error.meta!=="object"||!("code" in error.meta))return false;
- return error.meta.code==="40001"||error.meta.code==="40P01";
+ if(error.code==="P2010"){
+  if(!record(error.meta))return false;
+  if(aborted(error.meta.code))return true;
+  const adapter=error.meta.driverAdapterError;
+  return record(adapter)&&record(adapter.cause)&&aborted(adapter.cause.originalCode);
+ }
+ return error.name==="DriverAdapterError"&&record(error.cause)&&aborted(error.cause.originalCode);
 }
