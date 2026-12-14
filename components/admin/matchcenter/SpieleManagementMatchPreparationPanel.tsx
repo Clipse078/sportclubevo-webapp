@@ -144,11 +144,11 @@ function SpieleManagementMatchPreparationEditable({
   };
   const [draft, setDraft] = useState(incoming);
   // Synchronize a new server snapshot before painting, preserving edits during saves.
-  const source = publicationReady && !isSaving ? JSON.stringify([match.id, incoming]) : null;
+  const source = JSON.stringify([match.id, publicationReady, incoming]);
   const [previousSource, setPreviousSource] = useState(source);
-  if (source !== previousSource) {
+  if (!isSaving && publicationReady && source !== previousSource) {
     setPreviousSource(source);
-    if (source !== null) setDraft(incoming);
+    setDraft(incoming);
   }
 
   const pitchGroupsByCode = useMemo(
