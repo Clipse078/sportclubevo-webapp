@@ -303,3 +303,12 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Eight native link cases added, plus dedicated permission test; two DDL cases and one real Prisma linkage case added for new CI.
 - Next: connect vetted proof verification/validity policy and atomically recheck link/verification state in decision submission; then account-free guardian/public forms, media views and delivery previews.
 - Shared databases untouched. Vercel access, source CSV verification and final quality gates remain open.
+
+
+### Verified invitation submission bridge — 14 December 2026
+- 1209377: all three CI workflows passed, including invitation DDL and real link/evidence checks.
+- Internal verified-invitation submit orchestrator derives identity/template/evidence only from independently verified server bindings.
+- Transaction gates lock and recheck invitation binding, expiry, revocation and verification deadline before/after writes and replays; failures roll back all selected purposes.
+- Two native transaction-gate and two public boundary-denial cases added; three real Prisma cases added for spoofed form IDs/replay, revocation before transaction and expiry after actual inserts. New revision CI pending.
+- No public endpoint or verifier provider enabled; no role grants, shared migration, real import or invitation sent.
+- Next: vetted authority verification/proof policy and actual guardian/account-free form integration, then media permissions/views and delivery previews. Vercel team access and original CSV checks remain unresolved.

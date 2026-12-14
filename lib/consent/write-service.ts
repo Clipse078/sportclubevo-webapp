@@ -9,6 +9,8 @@ export type ConsentWriteDependencies={
  /** Trusted server adapter: fresh session, active tenant and operation-specific permission.
   * Never implement this with values supplied by a public request. */
  authorize:(operation:ConsentWriteOperation)=>Promise<ConsentWriteAccess|null>;
+ /** Trusted transaction-local gate, checked before and after every submission/replay. */
+ validateSubmissionAccess?:(tx:Prisma.TransactionClient,command:ConsentSubmissionCommand,actor:ConsentWriteAccess)=>Promise<void>;
 };
 export type ConsentDecisionCommand={
  tenantId:string;personId:string;templateVersionId:string;wordingHash:string;
@@ -82,6 +84,7 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
  const selections=CONSENT_CATEGORIES.filter(category=>requested.has(category)).map(category=>({category,decision:requested.get(category)!}));
  return serializable(deps,async tx=>{
   await requireActor(tx,auth);
+  await deps.validateSubmissionAccess?.(tx,command,auth);
   await tx.$queryRaw`SELECT "id" FROM "Person" WHERE "tenantId"=${auth.tenantId} AND "id"=${command.personId} FOR UPDATE`;
   const person=await tx.person.findFirst({where:{tenantId:auth.tenantId,id:command.personId},select:{id:true}});
   if(!person)throw Error("Consent subject unavailable");
@@ -97,6 +100,7 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
     if(!event||event.templateVersionId!==command.templateVersionId||event.wordingHash!==command.wordingHash||event.authorityEvidenceId!==command.authorityEvidenceId||event.decision!==selection.decision)throw Error("Conflicting consent request replay");
     return {category:selection.category,decisionId:event.id,sequence:event.sequence};
    });
+   await deps.validateSubmissionAccess?.(tx,command,auth);
    return {decisions:results,replayed:true};
   }
   const current=await template(tx,auth.tenantId,command.templateVersionId,command.wordingHash);
@@ -109,6 +113,7 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
    const saved=await tx.personConsentDecision.create({data:{id:randomUUID(),tenantId:auth.tenantId,personId:command.personId,category:selection.category,sequence,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,authorityEvidenceId:command.authorityEvidenceId,decision:selection.decision,requestKey:command.requestKey},select:{id:true}});
    results.push({category:selection.category,decisionId:saved.id,sequence});
   }
+  await deps.validateSubmissionAccess?.(tx,command,auth);
   return {decisions:results,replayed:false};
  });
 }

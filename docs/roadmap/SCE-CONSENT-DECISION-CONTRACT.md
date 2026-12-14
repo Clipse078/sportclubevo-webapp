@@ -96,3 +96,13 @@ Possession of a link alone never authorises a consent response. resolveVerifiedC
 This is an internal issuance/read-verification foundation, not an enabled public endpoint or a completed guardian identity provider. Verification must address applicable minor/guardian rights and evidence policy independently; imported relationships/mailboxes cannot implement it. The final decision transaction must recheck link expiry, revocation and verification validity atomically before writing. Rate limiting, safe token transport/referrer handling, delivery adapters, proof issuance/validity policy and public form handlers remain required before exposure. No invitations or campaigns are sent.
 
 Eight native link cases and one additional session-permission case are added. Two DDL subcases and one real Prisma link/evidence case are added to guarded disposable CI. Database verification is pending the new revision; no shared migration has run.
+
+## Verified invitation-to-submission transaction bridge
+
+submitVerifiedConsentInvitation accepts only a request key and explicit purpose selections from the answer body. Tenant, subject, responder, wording and authority evidence are derived from the independently verified server binding; additional form identity fields cannot override them. The bridge delegates to the existing atomic submission service without granting an account or role.
+
+A transaction-local access gate runs before and after both new submissions and exact replays. It locks the invitation row and validates the full binding, token hash, current expiry/revocation and short-lived verification deadline. The same check runs again after inserts; failure rolls back the whole submission. Concurrent revocation is serialized by the invitation lock. Serializable retries execute the gates again. Retired-wording access is withdrawal-only. The verified evidence itself is checked inside the decision transaction by the existing actor/subject/version/hash query.
+
+Two native transaction-gate cases and two public boundary-denial cases are added. Three real Prisma cases cover ignored forged identity fields with whole-form replay, revocation between verification and transaction, and verification expiry after multiple actual inserts. Database/type/lint checks are pending the new CI revision.
+
+This bridge remains server-internal. It does not implement an identity/guardian verifier, issue proof, expose a public route, deliver messages or settle authority-policy revocation/retention. A vetted verification provider/policy, request throttling and token transport controls remain required before enabling public forms.
