@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import MatchcenterOverview from "@/components/admin/matchcenter/MatchcenterOverview";
@@ -275,7 +275,7 @@ describe("MatchcenterOverview — Spielplanung", () => {
     renderOverview([createMatch()]);
 
     expect(
-      within(screen.getByTestId("matchcenter-action-match-1")).getByText(
+      within(screen.getByTestId("matchcenter-readiness-toggle-match-1")).getByText(
         "Bereit",
       ),
     ).toBeTruthy();
@@ -296,6 +296,7 @@ describe("MatchcenterOverview — Spielplanung", () => {
 
     const row = screen.getByTestId("matchcenter-spielplanung-row-match-1");
     expect(within(row).getAllByText("2 Punkte offen").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId("matchcenter-readiness-toggle-match-1"));
     expect(within(row).getByText("Spielfeld")).toBeTruthy();
     expect(within(row).getByText("Heimkabine")).toBeTruthy();
   });
@@ -332,11 +333,7 @@ describe("MatchcenterOverview — Spielplanung", () => {
       }),
     ]);
 
-    expect(
-      within(screen.getByTestId("matchcenter-sce-match-match-1")).getByTestId(
-        "sce-match-context-auswaerts",
-      ),
-    ).toHaveTextContent("Auswärts");
+    expect(screen.getByTestId("matchcenter-spielplanung-row-match-1")).toHaveTextContent("Ausw\u00e4rtsspiel");
     expect(screen.queryByText("Spielfeld")).toBeNull();
     expect(screen.queryByText("Heimkabine")).toBeNull();
     expect(screen.queryByText("Gastkabine")).toBeNull();
@@ -357,6 +354,7 @@ describe("MatchcenterOverview — Spielplanung", () => {
       }),
     ]);
 
+    fireEvent.click(screen.getByTestId("matchcenter-readiness-toggle-match-1"));
     expect(screen.getByText("Team nicht zugeordnet")).toBeTruthy();
   });
 
@@ -386,7 +384,7 @@ describe("MatchcenterOverview — Spielplanung", () => {
 
     expect(screen.queryByText("Team nicht zugeordnet")).toBeNull();
     expect(
-      within(screen.getByTestId("matchcenter-action-match-1")).getByText(
+      within(screen.getByTestId("matchcenter-readiness-toggle-match-1")).getByText(
         "Bereit",
       ),
     ).toBeTruthy();
@@ -408,7 +406,7 @@ describe("MatchcenterOverview — Spielplanung", () => {
     ]);
 
     expect(
-      within(screen.getByTestId("matchcenter-action-match-1")).getByText("Live"),
+      within(screen.getByTestId("matchcenter-readiness-toggle-match-1")).getByText("Live"),
     ).toBeTruthy();
     expect(
       within(screen.getByTestId("matchcenter-sce-match-match-1")).getByTestId(
@@ -581,10 +579,9 @@ describe("MatchcenterOverview — Resultate", () => {
       { tab: "RESULTATE" },
     );
 
-    const link = screen.getByRole("link", {
-      name: "FC Allschwil E1 gegen FC Basel E1 — Details öffnen",
-    });
-    expect(link).toHaveAttribute("href", "/dashboard/activity/event/match-1");
+    const link = screen.getByTestId("matchcenter-result-spieldetails-link-match-1");
+    expect(link).toHaveAttribute("href", "/dashboard/matchcenter/match-1?from=matchcenter-resultate&month=2026-08");
+    expect(link).toHaveAccessibleName();
   });
 });
 
@@ -698,10 +695,10 @@ describe("MatchcenterOverview — team filter", () => {
     );
     expect(screen.getByTestId("matchcenter-resultate-list")).toBeInTheDocument();
     expect(
-      screen.getByTestId("matchcenter-result-row-res-team-2"),
+      screen.getByTestId("matchcenter-result-sce-match-res-team-2"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByTestId("matchcenter-result-row-res-team-1"),
+      screen.queryByTestId("matchcenter-result-sce-match-res-team-1"),
     ).toBeNull();
   });
 
@@ -710,7 +707,7 @@ describe("MatchcenterOverview — team filter", () => {
 
     expect(screen.getByTestId("matchcenter-tab-resultate")).toHaveAttribute(
       "href",
-      "/dashboard/matchcenter?tab=resultate&month=2026-08&team=team-1",
+      "/dashboard/matchcenter?tab=resultate&month=2026-08&cal=2026-08&team=team-1",
     );
   });
 

@@ -1,5 +1,29 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 - Dashboard stability and Matchcenter regression review
+
+[Frankfurt QA Preview](https://sportclubevo-webapp-stage-lxdai0quo-mds-projects-462da62c.vercel.app/dashboard) at bc73a41ca762dd19a08e436913161334d73a9d89. Production unchanged. Synthetic tenant only. Performance target still open.
+
+Dashboard checks active membership and effective permissions before granting capabilities, skipping role and group reads unused by these panels. The greeting streams separately. The grid reveals together so empty optional panels cannot move visible rows. This trades early partial rendering for stability. Finance overlaps timing and event reads. Matchcenter overlaps the schedule with teams, crest and facility reads. Omitted schedule inputs fall back to supplied matches, explicit empty lists stay empty, and unknown kickoffs show Zeit offen.
+
+[54 browser loads](preview-pages-bc73a41ca.csv) in Chromium, protected requests with routing and browser cache disabled, no mobile CPU or network throttling. First per width and route then five repeats. All rendered, no horizontal overflow. Max CLS 0 vs 0.56 previously. LCP within 2500 ms on 41/54 vs 43/54 previously. No repeat met 1000 ms. Separate runs, no controlled cold instance or physical device evidence.
+
+| Width | Route | First LCP ms | Repeat median | Repeat p75 | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 390 | /dashboard | 1348 | 2572 | 3040 | 9532 |
+| 390 | /dashboard/finance | 1204 | 1504 | 1608 | 2728 |
+| 390 | /dashboard/matchcenter | 1260 | 1412 | 1636 | 1688 |
+| 1440 | /dashboard | 6552 | 2296 | 2884 | 2912 |
+| 1440 | /dashboard/finance | 2524 | 1776 | 1828 | 2176 |
+| 1440 | /dashboard/matchcenter | 1040 | 2004 | 2024 | 2616 |
+| 3440 | /dashboard | 1912 | 1688 | 2328 | 3356 |
+| 3440 | /dashboard/finance | 1932 | 1536 | 1688 | 3084 |
+| 3440 | /dashboard/matchcenter | 3084 | 2056 | 2416 | 2580 |
+
+[Separate diagnostic trace](preview-network-bc73a41ca.csv) includes request start and document end measured from navigation start. On the first desktop Dashboard request, 3008 ms preceded the request, first byte arrived at 3041 ms, document finished at 5292 ms and LCP was 7220 ms. Do not extrapolate this breakdown to the 9532 ms mobile outlier. Browser interception and concurrent local tests can affect these timings. Compare with native browser cache and request-correlated runtime traces before scoring.
+
+651 scoped tests passed locally after updating date fixtures, German provider, server-only slots and checks for current tabs, readiness controls, result links and filters. Breadcrumb ownership checked in source. These tests do not verify a populated fixture or a write in Preview. Next verify the populated match workflow, measure cold initialization independently and profile the slowest Dashboard panel before release.
+
 ## 14 December 2026 · Loading and interaction roadmap
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-euckpyc0h-mds-projects-462da62c.vercel.app/dashboard) · d5b2abe81 · synthetic tenant only. No promotion.
