@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -54,11 +55,12 @@ import { cn } from "@/lib/cn";
 import { SceActivityComposerShell } from "./SceActivityComposerShell";
 
 function ComposerDirtySync({ isDirty }: { isDirty: boolean }) {
-  const dirtyNav = useContextDirtyNavigation();
-  useEffect(() => {
-    dirtyNav.setDirty(isDirty);
-    return () => dirtyNav.setDirty(false);
-  }, [dirtyNav, isDirty]);
+  const { setDirty } = useContextDirtyNavigation();
+  // Synchronize before the next keyboard event, including Escape immediately after typing.
+  useLayoutEffect(() => {
+    setDirty(isDirty);
+    return () => setDirty(false);
+  }, [setDirty, isDirty]);
   return null;
 }
 
