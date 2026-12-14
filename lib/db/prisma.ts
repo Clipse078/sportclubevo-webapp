@@ -54,7 +54,7 @@ const previewReader = process.env.VERCEL_ENV === "preview" &&
 const delegates = new Set([
   "tenant", "user", "tenantMembership", "role", "permission", "userRole",
   "rolePermission", "userPermissionOverride", "person", "personAssignment",
-  "orgUnit", "orgUnitMembership", "targetGroup", "meeting",
+  "orgUnit", "orgUnitMembership", "targetGroup", "meeting", "season",
 ]);
 const reads = new Set(["findFirst", "findMany", "findUnique"]);
 
@@ -132,7 +132,7 @@ export const prisma = new Proxy({} as PrismaClient, {
     if (previewReader && typeof property === "string" && delegates.has(property)) {
       return previewDelegate(property);
     }
-    const client = getPrismaClient();
+    const client = getPrismaClient(previewReader && property === "$queryRaw");
     if (
       sceHotfixLogin01TraceEnabled() &&
       firstPrismaProxyAccessMs != null &&
