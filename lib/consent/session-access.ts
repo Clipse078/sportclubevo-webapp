@@ -10,6 +10,7 @@ export type ConsentSessionAccessDependencies={
  loadActor:(userId:string,tenantId:string)=>Promise<string|null>;
 };
 const operationPermission:Record<ConsentWriteOperation,PermissionKey>={
+ ISSUE_LINK:PERMISSIONS.CONSENT_LINK_ISSUE,
  APPROVE_TEMPLATE:PERMISSIONS.CONSENT_TEMPLATE_APPROVE,
  RECORD_DECISION:PERMISSIONS.CONSENT_DECISION_RECORD,
 };

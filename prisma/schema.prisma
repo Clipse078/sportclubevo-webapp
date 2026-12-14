@@ -1174,6 +1174,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  consentInvitationLinks PersonConsentInvitationLink[]
   consentTemplateVersions PersonConsentTemplateVersion[]
   consentAuthorityEvidence PersonConsentAuthorityEvidence[]
   consentDecisions PersonConsentDecision[]
@@ -2538,6 +2539,9 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+  consentInvitationsAsSubject PersonConsentInvitationLink[] @relation("ConsentInvitationSubject")
+  consentInvitationsAsResponder PersonConsentInvitationLink[] @relation("ConsentInvitationResponder")
+  consentInvitationsAsIssuer PersonConsentInvitationLink[] @relation("ConsentInvitationIssuer")
   consentApprovedTemplates PersonConsentTemplateVersion[] @relation("ConsentTemplateApprover")
   consentAuthorityAsSubject PersonConsentAuthorityEvidence[] @relation("ConsentAuthoritySubject")
   consentAuthorityAsActor PersonConsentAuthorityEvidence[] @relation("ConsentAuthorityActor")
@@ -13190,6 +13194,7 @@ model PersonImportContactSnapshot {
 
 /// Internal consent records. Public submissions and email jobs cannot write these directly.
 model PersonConsentTemplateVersion {
+ invitations PersonConsentInvitationLink[]
  id String @id @default(cuid())
  tenantId String
  locale String @db.VarChar(35)
@@ -13246,4 +13251,24 @@ model PersonConsentDecision {
  authority PersonConsentAuthorityEvidence @relation(fields: [tenantId, personId, templateVersionId, wordingHash, authorityEvidenceId], references: [tenantId, subjectPersonId, templateVersionId, wordingHash, id], onDelete: Restrict, map: "ConsentDecision_authority_fkey")
  @@unique([tenantId, personId, category, sequence], map: "ConsentDecision_subject_category_sequence_key")
  @@unique([tenantId, personId, category, requestKey], map: "ConsentDecision_subject_category_request_key")
+}
+
+model PersonConsentInvitationLink {
+ id String @id @default(cuid())
+ tenantId String
+ subjectPersonId String
+ responderPersonId String
+ issuedByPersonId String
+ templateVersionId String
+ wordingHash String @db.VarChar(64)
+ tokenHash String @unique @db.VarChar(64)
+ createdAt DateTime @default(now())
+ expiresAt DateTime
+ revokedAt DateTime?
+ tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, map: "ConsentInvitation_tenant_fkey")
+ subject Person @relation("ConsentInvitationSubject", fields: [tenantId, subjectPersonId], references: [tenantId, id], onDelete: Restrict, map: "ConsentInvitation_subject_fkey")
+ responder Person @relation("ConsentInvitationResponder", fields: [tenantId, responderPersonId], references: [tenantId, id], onDelete: Restrict, map: "ConsentInvitation_responder_fkey")
+ issuer Person @relation("ConsentInvitationIssuer", fields: [tenantId, issuedByPersonId], references: [tenantId, id], onDelete: Restrict, map: "ConsentInvitation_issuer_fkey")
+ template PersonConsentTemplateVersion @relation(fields: [tenantId, templateVersionId, wordingHash], references: [tenantId, id, wordingHash], onDelete: Restrict, map: "ConsentInvitation_template_fkey")
+ @@index([tenantId, subjectPersonId, createdAt], map: "ConsentInvitation_tenant_subject_created_idx")
 }

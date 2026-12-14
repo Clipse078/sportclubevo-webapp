@@ -294,3 +294,12 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Dedicated consent permission constants and internal signed-in authorizer/factory added. Fresh active-tenant/RBAC checks, live active membership/user, canonical active Person and impersonation rejection. No default role grants, reconciliation, public route or shared database write.
 - Fourteen write-service + six session-access native checks pass locally; two more real PostgreSQL cases added for whole-set concurrent replay and batch rollback, pending new CI.
 - Remaining: verified public capabilities/proof issuance and validity policy, consent role provisioning, public/guardian form, media projections and delivery previews. Vercel access and original CSV verification still unresolved.
+
+
+### Consent invitation and authority boundary — 14 December 2026
+- bc01f9c: all three CI workflows green, including atomic whole-set replay and real multi-insert rollback.
+- Added tenant/subject/responder/template-bound invitation model/migration: random opaque 256-bit tokens, stored hashes only, explicit expiry up to seven days, immutable bindings and one-way revocation.
+- Added internal issuer with dedicated consent.link.issue permission and read/verification boundary. Link possession is insufficient; independent short-lived verification and exact actor/child/template evidence binding are required. No public endpoint, identity provider, delivery or real invitation enabled.
+- Eight native link cases added, plus dedicated permission test; two DDL cases and one real Prisma linkage case added for new CI.
+- Next: connect vetted proof verification/validity policy and atomically recheck link/verification state in decision submission; then account-free guardian/public forms, media views and delivery previews.
+- Shared databases untouched. Vercel access, source CSV verification and final quality gates remain open.

@@ -32,6 +32,7 @@ export const PERMISSIONS = {
   COMPETITIONS_DELETE: "competitions.delete",
 
   // Consent authority is independent of general member/contact management.
+  CONSENT_LINK_ISSUE: "consent.link.issue",
   CONSENT_TEMPLATE_APPROVE: "consent.template.approve",
   CONSENT_DECISION_RECORD: "consent.decision.record",
   CONSENT_EVIDENCE_VERIFY: "consent.evidence.verify",

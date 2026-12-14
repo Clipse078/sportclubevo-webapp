@@ -84,3 +84,15 @@ Session authorization uses dedicated consent.template.approve and consent.decisi
 createSessionConsentWriteDependencies is a server-internal factory, not a public action or route. Public account-free access still requires a separately verified capability; possession of a link, membership or guardian email alone remains insufficient.
 
 Fourteen write-service native cases and six session-access cases pass locally. Two additional PostgreSQL cases exercise concurrent whole-set replay, changed-set denial and rollback after multiple actual inserts. Current database/type/lint checks remain pending the new CI revision. Proof issuance, proof validity/revocation policy, public forms and actual consent role provisioning remain subsequent work.
+
+## Expiring invitation links and independent authority verification
+
+An invitation binds one tenant, subject, intended responder and exact wording version. Each child requires a separate binding even when the intended guardian is the same. The internal issuer requires consent.link.issue through the live signed-in authorizer. Active tenant-scoped people and approved exact wording are checked before creating a link. A cryptographically random 32-byte opaque token is returned once to an authorised delivery adapter; only its SHA-256 hash is stored. No name, email, birth date or source identifier is embedded in a URL by this package.
+
+Explicit expiry is bounded to 60 seconds–7 days. Bindings and expiry are immutable; the migration permits one-way revocation and rejects reset/deletion. Hashes are unique and all person/template references are tenant-bound.
+
+Possession of a link alone never authorises a consent response. resolveVerifiedConsentInvitation fails closed without a separately trusted request-level authority verifier. That verifier must bind the exact invitation and return a short-lived verification reference (at most 15 minutes). Its existing immutable authority evidence must match tenant, child, responder, template and wording; future verification timestamps are rejected. The link is rechecked for revocation/expiry after verification. Retired wording yields withdrawal-only access. Returned bindings are server-internal and contain no raw token or contact data.
+
+This is an internal issuance/read-verification foundation, not an enabled public endpoint or a completed guardian identity provider. Verification must address applicable minor/guardian rights and evidence policy independently; imported relationships/mailboxes cannot implement it. The final decision transaction must recheck link expiry, revocation and verification validity atomically before writing. Rate limiting, safe token transport/referrer handling, delivery adapters, proof issuance/validity policy and public form handlers remain required before exposure. No invitations or campaigns are sent.
+
+Eight native link cases and one additional session-permission case are added. Two DDL subcases and one real Prisma link/evidence case are added to guarded disposable CI. Database verification is pending the new revision; no shared migration has run.

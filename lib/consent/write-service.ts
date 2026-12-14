@@ -2,7 +2,7 @@ import {randomUUID} from "node:crypto";
 import type {Prisma,PrismaClient} from "@prisma/client";
 import {CONSENT_CATEGORIES,isConsentCategory,type ConsentCategory} from "./categories";
 import {verifyConsentTemplateVersion} from "./template-version";
-export type ConsentWriteOperation="APPROVE_TEMPLATE"|"RECORD_DECISION";
+export type ConsentWriteOperation="APPROVE_TEMPLATE"|"RECORD_DECISION"|"ISSUE_LINK";
 export type ConsentWriteAccess={tenantId:string;actorPersonId:string};
 export type ConsentWriteDependencies={
  db:Pick<PrismaClient,"$transaction">;
