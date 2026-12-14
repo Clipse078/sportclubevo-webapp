@@ -371,3 +371,17 @@ HTML transfer fell from 47 to 15 KiB while scripts rose from 382 to 414 KiB. Tot
 - 401 focused checks passed across 62 files. Scoped TypeScript and lint clean. Synthetic 1,000-ID test with two tasks, one agenda item and one decision used three reads. Standalone comparison against the isolated QA database for 30 deliberately absent IDs gave identical output. Old 60 reads in 319/114 ms vs batch 2 reads in 33/31 ms. These are not full page timings.
 - Local Chromium component checks with empty and populated examples at 390, 1440 and 3440 px showed no horizontal overflow. Protected Preview signed-out checks returned 307 to login for dashboard, Vereinsleitung and meetings, login returned 200. No signed-in browser result. Previous development access expired and no synthetic test account held the required role.
 - Next verify signed-in allowed and denied sessions, populated dashboard first visits and layout stability. Leave the 9.5 target open. Production dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.
+
+### 14 December 2026 - Signed-in Preview follow-up for 961ebf9c3
+
+[Dashboard](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/dashboard) and [Vereinsleitung](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung). Supersedes the outstanding access checks above. An isolated synthetic viewer was temporarily given tenant-only board workspace access. A different signed-in account saw 404 and zero board cards. Meetings opened by tap, click and keyboard, and Back returned to the overview. The temporary assignment and role were deleted and checked absent. On fresh sign-in the former viewer received 404 with zero protected cards. No permanent permissions or production changes.
+
+Chromium emulation, three full visits per viewport and route, observed LCP in ms through 700 ms after load. First / second / third in chronological order.
+
+| Width | Dashboard | Vereinsleitung |
+| --- | --- | --- |
+| 390 | 1844 / 576 / 512 | 2796 / 484 / 476 |
+| 1440 | 648 / 808 / 832 | 548 / 452 / 428 |
+| 3440 | 780 / 444 / 740 | 692 / 500 / 800 |
+
+All 18 checks within viewport horizontally. Max observed CLS 0.065 on board, zero to three decimals on dashboard. Vercel classified only the first board visit as cold, with 296 ms startup and 1774 ms function TTFB. First dashboard request still took 1432 ms to first byte inside a hot function. The viewer had no visible strategic records and no personal programme. These are sparse data checks. Repeated visits are encouraging but the 9.5 target remains open pending populated data, cold starts and real device coverage. Production deployment dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.

@@ -216,3 +216,7 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 ### 14 December - Vereinsleitung and dashboard
 
 [Isolated Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung). Query batching and responsive card checks completed. [Verification record](PAGE-QUALITY-ROADMAP.md). Pending signed-in performance, permitted and denied sessions and dashboard first visits. No production changes.
+
+### 14 December - Signed-in dashboard and Vereinsleitung
+
+[Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung) passed allowed, denied and revoked access checks. [18 visit measurements](PAGE-QUALITY-ROADMAP.md). Next measure populated records and first request delays. No temporary grants remain.
