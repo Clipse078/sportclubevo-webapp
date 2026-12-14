@@ -1,3 +1,4 @@
+import { capacityPreview, monitorPool, poolLimits } from "./preview-capacity";
 import { PrismaClient as Reader } from "@/lib/db/reader-factory";
 ﻿import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
@@ -39,7 +40,9 @@ function getPool(): Pool {
   }
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
-  const pool = new Pool({ connectionString });
+  const limited = capacityPreview();
+  const pool = new Pool({ connectionString, ...(limited ? poolLimits : {}) });
+  if (limited) monitorPool(pool);
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
       recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);

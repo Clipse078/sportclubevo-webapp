@@ -1,3 +1,4 @@
+import { capacityPreview, guardMeetingReads } from "@/lib/db/preview-capacity";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { MeetingStatus } from "@prisma/client";
@@ -14,6 +15,10 @@ import {
 } from "@/lib/meetings/meeting-datetime";
 
 export async function GET() {
+  return capacityPreview() ? guardMeetingReads(listMeetings) : listMeetings();
+}
+
+async function listMeetings() {
   const access = await requireStrategicApiContext([
     PERMISSIONS.MEETINGS_VIEW,
     PERMISSIONS.MEETINGS_MANAGE,
