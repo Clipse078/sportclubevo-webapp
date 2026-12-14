@@ -271,3 +271,11 @@ Vercel connection was rechecked: no teams are visible and MD project access rema
 Reviewed the original initiative requirements: nine independent consent purposes, initially pending for FC Allschwil; no imported photo permission exists. Added an internal provider/country-neutral decision core with exact tenant/subject/version/wording/authority-evidence binding, per-purpose sequence/withdrawal handling and a minimal media projection. Twelve new native cases passed. See SCE-CONSENT-DECISION-CONTRACT.md for boundaries and official Swiss source references. This is PKG-04 foundation, not a completed consent module; no public submission endpoint, verified-authority issuer, database migration or email sending was added.
 
 Vercel connection still reports no visible teams; deployment configuration remains blocked pending the user's team grant. Original CSV byte-level verification was attempted privately: Library text retrieval is unsupported for these files and the signed download failed on host DNS. Stopped transfer recovery, removed temporary helpers and did not download or commit any source rows. Preliminary member counts remain unverified.
+
+
+### Consent storage foundation — 14 December 2026
+- c713573: import verification, route lifecycle and design governance all passed.
+- Additive PersonConsentTemplateVersion, PersonConsentAuthorityEvidence and PersonConsentDecision schema/migration prepared; composite tenant/person/template/evidence constraints, append-only history and draft/approved/retired lifecycle.
+- PostgreSQL DDL regression exercise added to disposable CI; pending new revision verification. No shared migration applied and no public write endpoint enabled.
+- Remaining: authenticated approval/verification/decision services, sequence allocation and replay comparison; public-link/guardian workflows, media permissions/projection, delivery previews and approved campaign.
+- Vercel connection still returned zero teams on access recheck. Original CSV verification remains blocked by download DNS. No production actions, real import or campaign.

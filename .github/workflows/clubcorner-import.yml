@@ -4,6 +4,7 @@ on:
     paths:
       - 'lib/clubcorner/**'
       - 'lib/consent/**'
+      - 'prisma/migrations/20261214210000_person_consent_history/**'
       - 'lib/people/import-contact*.ts'
       - 'components/admin/persons/PersonImportedContacts.tsx'
       - 'components/admin/persons/PersonContactTab.tsx'
@@ -72,6 +73,9 @@ jobs:
       - name: Verify additive contact migration on disposable schema
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
         run: node --test lib/clubcorner/contact-migration.postgres-check.mjs
+      - name: Verify consent history DDL on disposable isolated schema
+        if: ${{ !cancelled() && steps.database.outcome == 'success' }}
+        run: node --test lib/consent/storage.postgres-check.mjs
       - run: npx vitest run lib/clubcorner/__tests__
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}

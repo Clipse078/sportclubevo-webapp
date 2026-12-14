@@ -1,6 +1,6 @@
 # Consent decision contract — PKG-04 foundation
 
-Implementation status: internal decision core only. Public forms, persistence, expiring links, identity verification, reminders and campaigns are not yet implemented.
+Implementation status: internal decision/template cores and additive storage schema/migration. No shared migration applied. Authenticated storage services, template approval UI, public forms, expiring links, identity verification, reminders and campaigns are not yet implemented.
 
 ## Independent purposes
 
@@ -52,3 +52,15 @@ Next: persist immutable template/evidence/decision history with appropriate tena
 The template version core validates all nine independently labelled purposes and retains the exact text, including whitespace and line endings. Canonical field/purpose ordering provides a stable SHA-256 hash; every displayed text field, locale and sponsor purpose contributes to the hash. Unknown fields, preselected purposes, duplicates, missing purposes and control characters are rejected. Loaded version payloads must match the requested tenant/version and their recomputed hash. This detects inconsistent stored content; it is not a digital signature or a substitute for database immutability and authorisation.
 
 Seven additional native cases cover exact copies, deterministic ordering, every wording field, stored-record tampering, tenant/version isolation, malformed payloads and changed-wording invalidation of an earlier grant. These are synthetic test strings, not approved legal wording. No approval can be supplied through this payload. Database persistence and audited template approval remain the next implementation step.
+
+## Consent storage foundation
+
+Three additive models retain template versions, verified authority evidence and purpose-specific decisions. Composite foreign keys bind the tenant, canonical subject, template version, wording hash and evidence ID. Evidence also binds a same-tenant actor. Request keys and per-purpose sequences have database uniqueness constraints; the future transaction service must assign sequences and compare request content before returning an idempotent replay.
+
+The migration adds checks for the nine purposes, supported decision states, positive sequences, hash shape and approval metadata. Templates begin as drafts and may move only to approved then retired; wording and identity fields remain immutable. Approval requires a same-tenant approver person. Evidence may only be inserted for approved wording. New grants/denials require approved wording, while a withdrawal may reference previously verified evidence for retired wording.
+
+Evidence and decisions reject updates/deletes. Parent deletes are restricted. These safeguards protect history but do not settle retention or erasure policy: a separately authorised, audited retention/erasure process remains required before release. Database append-only triggers apply through this migration; Prisma db push alone is insufficient for deployment. No credential, raw verification token, IP address or real member record is part of this change. A proof reference is stored as a hash.
+
+These tables are internal persistence primitives, not proof verification or public write APIs. Approval authorisation, verification-method policy, proof issuance, exact wording integrity validation with the template core, transaction/retry handling and privacy-safe query projections remain service-layer work. There is no inference of authority from an imported relationship or email.
+
+Seven PostgreSQL subcases exercise migration DDL in a temporary schema inside a rolled-back transaction, including tenant/subject/evidence mismatches, draft/retired restrictions, immutable history, duplicate requests/sequences, invalid categories and withdrawal. The test refuses any target other than localhost clubcorner_test. PostgreSQL results are pending CI until explicitly verified.
