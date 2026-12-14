@@ -56,13 +56,21 @@ export async function readSessionActor(actorId: string) {
        FROM "User" WHERE "id" = $1`,
     [actorId],
   );
-  try {
-    getPrismaClient();
-  } catch (error) {
-    await pending.catch(() => undefined);
-    throw error;
+  // Start the engine once while the first live actor read is in flight.
+  // Only initialization is shared. Each caller has its own pending query.
+  const [result] = await Promise.all([pending, connectSessionClient()]);
+  return result.rows[0] ?? null;
+}
+
+let sessionClientReady: Promise<void> | undefined;
+async function connectSessionClient() {
+  if (!sessionClientReady) {
+    sessionClientReady = getPrismaClient().$connect().catch((error: unknown) => {
+      sessionClientReady = undefined;
+      throw error;
+    });
   }
-  return (await pending).rows[0] ?? null;
+  return sessionClientReady;
 }
 
 function getPrismaClient(): PrismaClient {

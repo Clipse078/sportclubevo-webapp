@@ -45,3 +45,20 @@ it("shares live membership with the request resolver while keeping the database,
   ]);
   expect(findFirst).toHaveBeenCalledTimes(4);
 });
+
+it("binds both identifiers and preserves the active tenant gate on isolated Preview", async () => {
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("SCE_SESSION_TRIAL", "1");
+  try {
+    const query = vi.fn().mockResolvedValueOnce([{ id: "m", key: "club" }])
+      .mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("offline"));
+    const db = { $queryRaw: query } as unknown as PrismaClient;
+    expect(await getActiveRenderMembership(db, "a", "t")).toEqual({ id: "m", tenant: { key: "club" } });
+    expect(await getActiveRenderMembership(db, "b", "t")).toBeNull();
+    await expect(getActiveRenderMembership(db, "a", "other")).rejects.toThrow("offline");
+    expect(query.mock.calls.map(args => args.slice(1))).toEqual([["a", "t"], ["b", "t"], ["a", "other"]]);
+    expect(query.mock.calls[0][0].join("?")).toContain("m.\"isActive\" AND u.\"isActive\" AND t.status = 'ACTIVE'");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
