@@ -1,3 +1,4 @@
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 /**
  * RPERM-03 — Effective Permission Resolver
  *
@@ -594,7 +595,10 @@ async function resolveEffectiveTenantPermissionKeys(
  * application singleton from `lib/db/prisma`. In tests, pass a mock client.
  */
 export class EffectivePermissionResolver {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly requestScoped = false,
+  ) {}
 
   /**
    * Returns `true` if and only if the user holds the given permission.
@@ -784,21 +788,23 @@ export class EffectivePermissionResolver {
       };
     }
 
-    const [roleKeys, membership, overrides] = await Promise.all([
+    const [roleKeys, active, overrides] = await Promise.all([
       resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId),
-      this.prisma.tenantMembership.findUnique({
-        where: { tenantId_userId: { tenantId, userId } },
-        select: {
-          isActive: true,
-          tenant: { select: { status: true } },
-          user: { select: { isActive: true } },
-        },
-      }),
+      this.requestScoped
+        ? getActiveRenderMembership(this.prisma, userId, tenantId).then(Boolean)
+        : this.prisma.tenantMembership.findUnique({
+            where: { tenantId_userId: { tenantId, userId } },
+            select: {
+              isActive: true,
+              tenant: { select: { status: true } },
+              user: { select: { isActive: true } },
+            },
+          }).then(tenantMembershipGrantsAccess),
       loadTenantWidePermissionOverrides(this.prisma, userId, tenantId),
     ]);
 
     let tenantKeys = new Set<string>();
-    if (tenantMembershipGrantsAccess(membership)) {
+    if (active) {
       tenantKeys = roleKeys.tenantRoleBaseline;
       if (overrides.length > 0) {
         tenantKeys = applyPermissionOverrides(tenantKeys, overrides);
@@ -837,6 +843,7 @@ export class EffectivePermissionResolver {
  */
 export function createEffectivePermissionResolver(
   prisma: PrismaClient,
+  options?: { requestScoped: boolean },
 ): EffectivePermissionResolver {
-  return new EffectivePermissionResolver(prisma);
+  return new EffectivePermissionResolver(prisma, options?.requestScoped);
 }

@@ -1,3 +1,4 @@
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { isTenantClubAdmin } from "@/lib/roles/is-tenant-club-admin";
@@ -21,16 +22,7 @@ export const userHasVereinsleitungWorkspaceAccess = cache(async function userHas
     return true;
   }
 
-  const membership = await prisma.tenantMembership.findFirst({
-    where: {
-      tenantId,
-      userId,
-      isActive: true,
-      tenant: { status: "ACTIVE" },
-      user: { isActive: true },
-    },
-    select: { tenant: { select: { key: true } } },
-  });
+  const membership = await getActiveRenderMembership(prisma, userId, tenantId);
   if (!membership?.tenant?.key) return false;
 
   const tenantKey = membership.tenant.key;

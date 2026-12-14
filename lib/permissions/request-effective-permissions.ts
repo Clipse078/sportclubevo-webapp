@@ -20,7 +20,7 @@ export const getRequestEffectivePermissions = cache(
     tenantId: string | undefined,
   ): Promise<EffectivePermissionsResult> => {
     recordSceHotfixLogin01DuplicateProbe("getRequestEffectivePermissions");
-    const resolver = createEffectivePermissionResolver(prisma);
+    const resolver = createEffectivePermissionResolver(prisma, { requestScoped: true });
     return resolver.getEffectivePermissions({ userId, tenantId });
   },
 );

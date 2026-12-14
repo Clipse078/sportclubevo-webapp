@@ -21,9 +21,13 @@ async function loadMeetingsPage({ searchParams }: PageProps) {
 
   const tenantId = session.user.activeTenantId;
   const authenticated = performance.now();
+  let tenantMs = 0;
   const [actor, tenantContext, search] = await Promise.all([
     getActorContext(session.user, tenantId ?? undefined),
-    tenantId ? getCurrentTenantContextByIdCached(tenantId) : null,
+    tenantId ? getCurrentTenantContextByIdCached(tenantId).then((tenant) => {
+      tenantMs = Math.round(performance.now() - authenticated);
+      return tenant;
+    }) : null,
     searchParams,
   ]);
   const params = search ?? {};
@@ -39,6 +43,7 @@ async function loadMeetingsPage({ searchParams }: PageProps) {
   if (process.env.VERCEL_ENV === "preview" && performance.now() - started > 300) {
     console.info("[SCE-MEETING-START]", {
       sessionMs: Math.round(authenticated - started),
+      tenantMs,
       scopeMs: Math.round(authorized - authenticated),
       listMs: Math.round(performance.now() - authorized),
     });
