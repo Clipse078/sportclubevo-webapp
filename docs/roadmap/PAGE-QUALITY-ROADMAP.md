@@ -473,3 +473,21 @@ Chromium lab, fresh browser n=9 per width including initial visit, repeat n=5 pe
 |3440|712 / 1108 / 2676|396 / 412 / 424|2676|
 
 No measured layout shift or horizontal overflow. All 18 detail opens ≤724 ms. Across all widths reader creates denied 403, editor private saves 201, restricted tasks hidden, allowed tasks visible only to editor. Synthetic cleanup verified. Focused lint, types and 477 tests passed locally including follow-up tests 4646ebe2a. Production unchanged. Cold budget missed. Next isolate pre-request connection setup with browser network timing and compare client initialization against a reduced generated client in an isolated benchmark before changing authentication. No persistent permission cache or keepalive.
+
+### 2026-12-14 · Cold initialization comparison
+
+Retain [2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). [7e8f65123](https://sportclubevo-webapp-stage-fy8cq7unl-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) was an isolated trial only. Revert 427bc1eb2 restored the previous tree exactly. Do not promote the newer Preview.
+
+Two alternating Chromium passes with opposite deployment and width order, Frankfurt, fresh browser contexts, no deliberate throttling, synthetic private list of 48 meetings. All 72 lists rendered 48 rows. Each cell is LCP ms median / nearest-rank p75 / worst over 12 visits. Fresh contexts can hit warm functions.
+
+| CSS px | Retained | Trial |
+|---|---|---|
+|390|762 / 848 / 2820|854 / 1004 / 2676|
+|1440|706 / 960 / 1408|782 / 1012 / 1572|
+|3440|934 / 1464 / 2536|806 / 968 / 2356|
+
+Sharing membership across guards did not reliably improve delivery. Overall median request-to-final-headers 143 → 153 ms and first row 623 → 650 ms. Mobile and desktop median LCP regressed >10%. Both exceeded cold budget. Independent initial trial visit outside comparison took 6828 ms. DNS began at 2824 ms and took 15 ms, connection ended at 2902 ms, request started at 2906 ms, final headers 5719 ms, first row 6406 ms. Server logs show 515 ms cold start and 1979 ms invocation. Time before DNS remains unattributed. Test harness and browser startup need controlled comparison on a reused network connection. No evidence to change DNS or production settings.
+
+Local CPU profile showed substantial parameterization graph decoding. Two-model microbenchmark first-read median 2113 vs 4413 ms under variable machine load. Cannot substitute for all 322 models and would still require full initialization. Separate full-schema alternating runs (five per version) 7.7.0 median 880 ms vs 7.10.1 990 ms. No dependency changes. Trial passed 480 tests. Reader denied at three widths, initial editor login rate limited. Fixtures cleaned.
+
+Retained Preview after cooldown passed all three widths, viewer POST 403, private editor saves 201, no restricted tasks shown, no form overflow. Editor opened in 453 / 489 / 1032 ms. QA cleanup verified. Production deployment unchanged.
