@@ -457,3 +457,19 @@ No horizontal overflow or list layout shift measured. Frame gap p95 17 ms on all
 **Cold startup is still below target.** The initial post-deployment visit was mobile first. LCP 6592 → 6344. Its first response started at 2852 and completed at 5356 for 11038 compressed bytes. Matched Vercel log reported cold startup 424, invocation 1805, TTFB 1800. Do not sum overlapping timings. Three cold invocations took 1726–1818. Later fresh mobile LCP reached 2548 and 2884 on cold instances. The browser's responseStart can indicate interim headers. Use finalResponseHeadersStart and responseEnd as well as first visible row and request ID. Warm final responses are distinct from early hints. No general claim about physical phones or production.
 
 **Rejected experiment.** [830fb4bba](https://sportclubevo-webapp-stage-hfh1s1yrm-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) streamed a placeholder. Initial LCP 3660, first row 3463. Five fresh-context first-row medians 780 / 761 / 769, slower than the retained build at every width. Reverted the experiment. Local mock-adapter compiler comparison over five fresh processes per variant showed 549 vs 492 ms median to first simulated read. No database traffic, no compiler change. Next profile cold app initialization, session, query compilation and SSR separately on isolated Preview and repeat with physical devices. 9.5 is unverified.
+
+### 2026-12-14 · Meeting startup trial 2d6ddb8bd
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings), isolated QA, 48 synthetic meetings. Compiler wasm 3,674,727 → 1,851,580 bytes locally. Alternating five fresh processes each, median first security read 738 → 723 ms, six reads 813 → 822 ms. No model change. Concurrent direct membership, staff and group reads, with linked person shared only inside a React request by tenant, user and optional person. Preview timing logs carry durations only.
+
+First 390 visit in ms, navigation to request start 2829, final headers 5267, row 5703, LCP 6172. Server logged cold start 456 and invocation 1656. Page session 843, scope 350, list 20. Pool milestones across instances were cumulative from pool setup, client 300–435, connected 630–785, first release 634–790. These overlap with request phases. Previous Preview first LCP 6344, insufficient paired cold samples to attribute improvement. Reordering after idle also exposed a slow ultrawide load.
+
+Chromium lab, fresh browser n=9 per width including initial visit, repeat n=5 per width. No physical device or field sign-off. LCP milliseconds median / nearest-rank p75 / worst.
+
+| CSS px | Fresh | Repeat | First after idle |
+|---|---|---|---|
+|390|856 / 1184 / 6172|384 / 420 / 472|2716|
+|1440|668 / 1144 / 2756|324 / 332 / 392|2756|
+|3440|712 / 1108 / 2676|396 / 412 / 424|2676|
+
+No measured layout shift or horizontal overflow. All 18 detail opens ≤724 ms. Across all widths reader creates denied 403, editor private saves 201, restricted tasks hidden, allowed tasks visible only to editor. Synthetic cleanup verified. Focused lint, types and 477 tests passed locally including follow-up tests 4646ebe2a. Production unchanged. Cold budget missed. Next isolate pre-request connection setup with browser network timing and compare client initialization against a reduced generated client in an isolated benchmark before changing authentication. No persistent permission cache or keepalive.

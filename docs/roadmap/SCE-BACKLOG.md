@@ -228,3 +228,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · [Meeting entry results](PAGE-QUALITY-ROADMAP.md#2026-12-14--meeting-entry-and-task-permissions) on 92b47c149. Header stability, private creation and task access verified in synthetic Preview. Keep the cold first mobile request, slow desktop response tail, physical device validation and ten baseline sidebar test failures open.
 
 - 2026-12-14 · [Server startup and delivery](PAGE-QUALITY-ROADMAP.md#2026-12-14--server-startup-and-delivery). Use b247aca3f for QA. The later placeholder experiment was reverted locally. Keep cold startup open, correlate server phases with final response headers and first real row. Validate device performance before assigning 9.5.
+
+- 2026-12-14 · Cold startup remains open after 2d6ddb8bd. See [meeting measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--meeting-startup-trial-2d6ddb8bd). All three first-after-idle LCPs exceeded 2.5 s. Separate browser connection setup from database client initialization before scoring 9.5. No promotion.
