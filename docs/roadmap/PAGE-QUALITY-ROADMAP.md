@@ -439,3 +439,21 @@ Same synthetic user under two successive permission sets, no invitees. Reader wi
 384 targeted tests passed in 96 files with Node browser storage disabled for jsdom. Targeted type and lint checks passed on final changes. Ten separate AdminSidebar failures also reproduced on the unchanged ca11d3f82 archive. Keep those open. Updated the AppTopNav test to exercise the working bell and its dialog.
 
 **9.5 pending.** First mobile LCP 6772 → 6592 across two deployments. Single samples, no reliable cold win. Browser first byte 2772, document complete 5490. Vercel first cold invocation reported 437 startup and 1864 TTFB vs 508 and 1995 on d15f5c25a. Do not sum overlapping timings. One desktop repeat had first byte 22 yet document complete 2026. Next correlate protected request IDs, response streaming, server/database spans and resource delivery to isolate the long tail. Recheck physical devices and repeated cold starts before sign-off.
+
+## 2026-12-14 · Server startup and delivery
+
+Use [routing Preview b247aca3f](https://sportclubevo-webapp-stage-ieblhq1lv-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Local d134d26eb has the same tree. Compare [92b47c149](https://sportclubevo-webapp-stage-lkxboz3pj-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). The proxy sets a path for the admin permission layout. Restrict it to /dashboard/admin and descendants. Eleven tests exercise the Next matcher and pathname forwarding. All 395 focused tests in 97 files passed. Targeted types and lint passed. No production or project-wide changes. Confirmed production dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+Frankfurt protected Preview, Chromium emulation with browser routing and HTTP cache disabled. Temporary isolated viewer, 48 synthetic private meetings, 24 agenda items and actions. Milliseconds. Each width had five repeat document loads, six detail opens and a 5.2 s scripted scroll. Nearest-rank p75. Real row means the first meeting link had a layout box, sampled by animation frame in a separate five-fresh-context comparison.
+
+| Width | Previous repeat LCP median | Retained repeat LCP median / p75 / max | Fresh real row median / p75 / max | Detail open max | Feedback max |
+| --- | --- | --- | --- | --- | --- |
+| 390 | 548 | 364 / 416 / 420 | 505 / 506 / 2765 | 582 | 50 |
+| 1440 | 528 | 364 / 384 / 496 | 410 / 422 / 572 | 424 | 21 |
+| 3440 | 492 | 408 / 424 / 440 | 439 / 497 / 516 | 493 | 10 |
+
+No horizontal overflow or list layout shift measured. Frame gap p95 17 ms on all widths. All 18 details opened. Feedback is click to pending indicator frame, not field INP. Reader creation hidden and POST denied with 403. No linked task titles for reader. Manager with tasks.view saw only the permitted task and saved exactly one private meeting at each width (201). Temporary permissions and test fixtures removed. A rate-limited run was cleaned up before retry.
+
+**Cold startup is still below target.** The initial post-deployment visit was mobile first. LCP 6592 → 6344. Its first response started at 2852 and completed at 5356 for 11038 compressed bytes. Matched Vercel log reported cold startup 424, invocation 1805, TTFB 1800. Do not sum overlapping timings. Three cold invocations took 1726–1818. Later fresh mobile LCP reached 2548 and 2884 on cold instances. The browser's responseStart can indicate interim headers. Use finalResponseHeadersStart and responseEnd as well as first visible row and request ID. Warm final responses are distinct from early hints. No general claim about physical phones or production.
+
+**Rejected experiment.** [830fb4bba](https://sportclubevo-webapp-stage-hfh1s1yrm-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) streamed a placeholder. Initial LCP 3660, first row 3463. Five fresh-context first-row medians 780 / 761 / 769, slower than the retained build at every width. Reverted the experiment. Local mock-adapter compiler comparison over five fresh processes per variant showed 549 vs 492 ms median to first simulated read. No database traffic, no compiler change. Next profile cold app initialization, session, query compilation and SSR separately on isolated Preview and repeat with physical devices. 9.5 is unverified.

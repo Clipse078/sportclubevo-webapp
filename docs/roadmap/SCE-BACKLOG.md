@@ -226,3 +226,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · Replacement ca11d3f82 verified reader navigation and agenda across three widths. [Measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--replacement-meetings-preview). Remaining work includes variable mobile entry and layout shift, manager and task-authorized flows, cold traces and physical device verification.
 
 - 2026-12-14 · [Meeting entry results](PAGE-QUALITY-ROADMAP.md#2026-12-14--meeting-entry-and-task-permissions) on 92b47c149. Header stability, private creation and task access verified in synthetic Preview. Keep the cold first mobile request, slow desktop response tail, physical device validation and ten baseline sidebar test failures open.
+
+- 2026-12-14 · [Server startup and delivery](PAGE-QUALITY-ROADMAP.md#2026-12-14--server-startup-and-delivery). Use b247aca3f for QA. The later placeholder experiment was reverted locally. Keep cold startup open, correlate server phases with final response headers and first real row. Validate device performance before assigning 9.5.
