@@ -168,3 +168,27 @@ Owner requested a stronger auditable receipt with server submission date/time an
 IP is supporting context, not identity proof. Collect only a validated address from an explicitly trusted hosting edge, disclose its purpose, restrict access to consent audit permissions, encrypt sensitive evidence and define justified retention. Do not collect location or device fingerprinting by default. Neither logging IP/time, typing a name nor a platform receipt seal is automatically a qualified electronic signature by the responder. An optional recognised signing/timestamp provider is a separate jurisdiction-aware integration if the required assurance demands it.
 
 Reviewed official Swiss sources: [BAKOM on legal effect of electronic signatures](https://www.bakom.admin.ch/de/23-welche-rechtskraft-haben-elektronische-signaturen) and [FDPIC club data principles](https://www.edoeb.admin.ch/en/data-protection-in-clubs-and-associations). These support keeping signature level distinct from audit evidence and applying purpose limitation/transparency/minimisation. They do not constitute case-specific legal clearance. No IP collection or signature claim is enabled by this package.
+
+## Scope clarification: every member
+
+Owner confirmed the declaration/consent workflow applies to all members, including adult players, staff, officials, volunteers and other member categories. A canonical member able to act for themself uses the SELF path. A parent/guardian or other representative needs a separate authority assessment for that subject. The core contains no player-only filter, fixed age threshold or country inference. Multiple roles share one canonical tenant/person profile.
+
+Keep privacy-notice acknowledgment separate from optional media permissions and representative authority. Refusing publication must not block membership, create an account/role change or cause annual re-solicitation. Season-neutral onboarding covers self responders as well as guardians. Specific jurisdiction/capacity/representation policy must be reviewed before activation.
+
+## Versioned authority policy, declarations and staff reviews
+
+Added immutable authority-policy versions with exact wording/flags hash and draft → approved → retired lifecycle. Approval requires live explicit template-approval permission and an active same-tenant canonical approver. The policy stores the exact self/representative declaration, intent, identity notice and review wording. No sample wording is approved by this package.
+
+After mailbox verification, recordConsentAuthorityDeclaration rechecks the invitation/session within a serializable transaction, validates an explicit typed signing name, basis, authority/intent confirmations and known-objection answer, and stores exact response, server assessment snapshot, policy hash, mailbox verification reference/time and server submission time. Request-key replay is exact; changed content cannot overwrite a declaration.
+
+The trusted server assessment must address the subject's own rights and expected responder independently of submitted flags or imported relationships. Uncertain authority, unmatched names, objections or unresolved subject rights create REVIEW_REQUIRED. A request merely waiting on an existing case records WAITING_REVIEW, avoiding a new review loop. Missing intent records DECLINED. ACCEPTED is an authority-declaration outcome, never a media grant or qualified signature.
+
+Staff reviews are append-only, sequenced and tied to the actual active reviewer, reason and exact request. Every approval explicitly confirms authority, no unresolved objection and satisfaction of the subject's own rights. Declined signing intent and waiting records cannot be overridden. Cross-responder cases are assessed at canonical subject scope; a fresh declaration cannot bypass an unresolved/rejected case. Later named staff reviews can record changed facts without editing old history.
+
+The current manual proof issuer still represents actual staff review. Future automated email/declaration proof issuance must record policy provenance explicitly, without attributing an automated decision to a staff member as a manual individual review. Public route, policy/rights assessment implementation and publication-hold integration remain disabled/pending.
+
+## Validation and environment
+
+db60af7 passed both governance workflows but exposed a raw row-lock serialization error and a challenge-ID narrowing type error in import verification. Added a shared retry classifier for Prisma P2034 and PostgreSQL 40001/40P01 surfaced as P2010; unrelated SQL errors do not retry. Corrected the ID type guard and applied bounded retry recognition to the affected consent transaction services.
+
+The Windows executor became unavailable. New policy/service/retry and database test source was syntax-checked where possible, but new tests are not claimed passed locally. Disposable CI now covers exact policy hashing, all-member self/guardian routing, objections/waiting/review resolution, exact replay, mailbox expiry rollback, policy/tenant constraints and immutable histories. No shared migration applied; new CI pending.

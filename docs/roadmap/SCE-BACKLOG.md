@@ -349,3 +349,13 @@ Vercel connection still reports no visible teams; deployment configuration remai
 
 - Consent evidence requirement added by owner: server UTC time, verified responder/child and exact authority declaration/wording/choice snapshots, supporting validated trusted-edge IP with restricted encrypted audit handling and justified retention, immutable history and an exportable verifiable receipt. Do not label ordinary OTP/typed-name/audit logs as a qualified signature. Actual evidence metadata/seal/export integration remains to implement.
 - c5347fa import/consent pipeline passed, including all form/preview UI cases. Its two governance jobs failed only on the previous exact introduced-route count. Update the explicit expected set to include /sce-preview/consent and assert the preview remains unverified/exempt, while keeping all existing authenticated verification assertions.
+
+
+### All-member authority declaration and review — 14 December 2026
+- Owner clarification: applies to ALL members, not just children. Self declarations for members able to act for themselves; separate representative checks where needed. One tenant/person consent profile across roles. Privacy notice acknowledgment remains separate from optional media permission and cannot condition membership.
+- Added versioned immutable authority policies, mailbox-bound immutable declarations, server assessment/typed-name/intent/time snapshots and append-only named staff reviews.
+- Uncertainty/objections/subject-rights questions route to review. WAITING_REVIEW prevents repeated submissions from creating review loops. Every approval explicitly resolves authority, objections and subject-rights checks; no media permission is granted by declaration/review alone.
+- Added pure policy/native service tests, adult self-onboarding case, disposable DDL and Prisma declaration/review integration tests. Local executor became unavailable before these checks could run; new CI pending.
+- db60af7 governance jobs passed. Import verification exposed P2010/40001 raw row-lock serialization and unknown challenge-ID typing; shared bounded retry classification and explicit type guard fixed, with dedicated tests. Unrelated SQL failures stay non-retryable.
+- Next: explicit approved-policy provenance for automated proofs, concrete rights/representation policy and declaration UI, secure cookies/public route/household flow, publication holds/conflicting responder choices, receipt/seal/IP evidence, onboarding outbox/reminders and delivery previews.
+- No shared migration, real data import, real mail, production release or new permission grant.

@@ -1,4 +1,5 @@
 import {randomUUID} from "node:crypto";
+import {isConsentSerializationFailure} from "./transaction-retry";
 import type {Prisma,PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash} from "./invitation-links";
 import {normalizedConsentEmail,consentRecipientHash,createConsentEmailCode,matchesConsentEmailCode,createConsentMailboxSession} from "./email-code-core";
@@ -9,11 +10,11 @@ export type ConsentEmailDependencies={
  /** Explicitly enabled test/approved delivery adapter; raw recipient and code never leave this callback. */
  deliver:(input:{recipient:string;code:string;expiresAt:Date})=>Promise<void>;
 };
-const validId=(value:unknown)=>typeof value==="string"&&Boolean(value.trim())&&value.length<=180&&!/[\u0000-\u001f\u007f]/.test(value);
+const validId=(value:unknown):value is string=>typeof value==="string"&&Boolean(value.trim())&&value.length<=180&&!/[\u0000-\u001f\u007f]/.test(value);
 function now(deps:ConsentEmailDependencies){const value=deps.now();if(!(value instanceof Date)||!Number.isFinite(value.getTime()))throw Error("Consent email unavailable");return value;}
 function secret(deps:ConsentEmailDependencies,version:string){if(!/^[a-zA-Z0-9_-]{1,80}$/.test(version))throw Error("Consent email unavailable");const value=deps.secret(version);if(!value||value.byteLength<32)throw Error("Consent email unavailable");return value;}
 async function transaction<T>(deps:ConsentEmailDependencies,work:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
- for(let attempt=0;;attempt++){try{return await deps.db.$transaction(work,{isolationLevel:"Serializable"});}catch(error){if(attempt>=2||!error||typeof error!=="object"||!("code" in error)||error.code!=="P2034")throw error;}}
+ for(let attempt=0;;attempt++){try{return await deps.db.$transaction(work,{isolationLevel:"Serializable"});}catch(error){if(attempt>=2||!isConsentSerializationFailure(error))throw error;}}
 }
 async function invitation(tx:Prisma.TransactionClient,tenantId:string,tokenHash:string,date:Date){
  return tx.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,revokedAt:null,expiresAt:{gt:date},template:{status:{in:["APPROVED","RETIRED"]}}},select:{id:true,tenantId:true,responderPersonId:true,subjectPersonId:true,templateVersionId:true,wordingHash:true,expiresAt:true}});
@@ -84,12 +85,13 @@ export async function verifyConsentEmailChallenge(tenantId:string,token:unknown,
 export async function resolveConsentMailboxSession(tenantId:string,token:unknown,sessionToken:unknown,deps:ConsentEmailDependencies){
  const tokenHash=await entry(tenantId,token,"SESSION",deps),sessionHash=consentLinkTokenHash(sessionToken);
  if(!tokenHash||!sessionHash)return null;
- return deps.db.$transaction(async tx=>{
-  const date=now(deps),link=await invitation(tx,tenantId,tokenHash,date);if(!link)return null;
-  const challenge=await tx.personConsentEmailChallenge.findFirst({where:{tenantId,invitationId:link.id,sessionHash,invalidatedAt:null,verifiedAt:{not:null},sessionExpiresAt:{gt:date},deliveryState:"SENT"}});
-  if(!challenge||!challenge.sessionExpiresAt)return null;
-  const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link.responderPersonId);
-  if(!email||consentRecipientHash(tenantId,email,key)!==challenge.recipientHash)return null;
-  return {tenantId,invitationId:link.id,responderPersonId:link.responderPersonId,subjectPersonId:link.subjectPersonId,templateVersionId:link.templateVersionId,wordingHash:link.wordingHash,challengeId:challenge.id,expiresAt:challenge.sessionExpiresAt};
- });
+ return deps.db.$transaction(tx=>readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,deps));
+}
+export async function readConsentMailboxSessionInTransaction(tx:Prisma.TransactionClient,tenantId:string,tokenHash:string,sessionHash:string,deps:ConsentEmailDependencies){
+ const date=now(deps),link=await invitation(tx,tenantId,tokenHash,date);if(!link)return null;
+ const challenge=await tx.personConsentEmailChallenge.findFirst({where:{tenantId,invitationId:link.id,sessionHash,invalidatedAt:null,verifiedAt:{not:null},sessionExpiresAt:{gt:date},deliveryState:"SENT"}});
+ if(!challenge||!challenge.sessionExpiresAt||!challenge.verifiedAt)return null;
+ const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link.responderPersonId);
+ if(!email||consentRecipientHash(tenantId,email,key)!==challenge.recipientHash)return null;
+ return {tenantId,invitationId:link.id,responderPersonId:link.responderPersonId,subjectPersonId:link.subjectPersonId,templateVersionId:link.templateVersionId,wordingHash:link.wordingHash,challengeId:challenge.id,mailboxVerifiedAt:challenge.verifiedAt,expiresAt:challenge.sessionExpiresAt};
 }

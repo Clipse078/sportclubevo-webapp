@@ -1,3 +1,4 @@
+import {isConsentSerializationFailure} from "./transaction-retry";
 import {createHash} from "node:crypto";
 import type {ConsentWriteDependencies} from "./write-service";
 import {verifyConsentTemplateVersion} from "./template-version";
@@ -18,7 +19,7 @@ function current(deps:ConsentAuthorityIssueDependencies){const now=deps.now();if
  * It sends no challenge and is not itself an identity or guardian-rights verifier. */
 function retryable(error:unknown){
  if(!error||typeof error!=="object"||!("code" in error))return false;
- if(error.code==="P2034")return true;
+ if(isConsentSerializationFailure(error))return true;
  if(error.code!=="P2002"||!("meta" in error)||!error.meta||typeof error.meta!=="object"||!("target" in error.meta))return false;
  const target=error.meta.target;
  return target==="PersonConsentAuthorityEvidence_pkey"||Array.isArray(target)&&target.length===1&&target[0]==="id";

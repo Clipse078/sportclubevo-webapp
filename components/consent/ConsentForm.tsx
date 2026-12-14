@@ -5,7 +5,6 @@ import {Button} from "@/components/ui/Button";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {CONSENT_CATEGORIES} from "@/lib/consent/categories";
 import {consentFormSelections,type ConsentFormAnswer,type ConsentFormDraft} from "@/lib/consent/form-answers";
-import type {ConsentTemplateWording} from "@/lib/consent/template-version";
 import type {ConsentInvitationAnswers} from "@/lib/consent/invitation-submission";
 import s from "./ConsentForm.module.css";
 import type {VerifiedConsentFormView} from "@/lib/consent/form-view";
