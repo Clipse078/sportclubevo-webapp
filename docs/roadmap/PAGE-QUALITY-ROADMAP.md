@@ -349,3 +349,11 @@ Baseline 15871df preview build succeeded, 40 Vitest import tests and actual Post
 Implemented final review counts, approval checkbox, stale-review reset, disabled/unavailable execution and committed/replayed success. Changes to files, mappings or contact drafts clear approval; final requests reauthorize and validate the complete graph. Scope notice identifies additional export contact/address fields not yet synchronized. Acceptance-only execution is gated by explicit tenant/source/database binding; no live binding was configured.
 
 65 native checks passed locally. Public action, UI and full CSV confirmation/database tests are added for CI. New screens have not yet been inspected on a deployed revision or performance-measured. CI/build and responsive/accessibility state matrix remain pending; all final >=9.5 quality/performance gates remain unverified.
+
+
+### Member import — contact sources and history increment
+Baseline 1003f63 database CSV confirmation, replay and rollback checks passed; 42 Vitest cases passed but the new action suite failed its hoisted mock declaration. Fixed that test setup.
+
+Implemented explicit contact fill policy and protected contact-source versions. The shared schema uses region and free-form international address/postal values; source-specific canton naming stays in the adapter. Source values from both exports remain labelled rather than overwriting manual profile fields. The person contact workspace loads extra sources only on demand and hides stale results on person/permission changes. History uses the shared date tile, tenant time zone, 24-hour timestamps and count-only records. It includes empty, unavailable, denied, loading and legacy-summary states.
+
+72 native cases passed. Added Vitest action/UI privacy cases, real database contact fill/preservation/rollback/tenant FK cases and exact additive DDL verification. New CI/build, responsive rendering and measured performance remain pending. No new >=9.5 acceptance is claimed. No real import, shared migration or production release was performed.

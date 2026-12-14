@@ -1,5 +1,6 @@
 import type {inspectClubcornerUpload} from "./upload-preview";
 import type {ClubcornerGraphInput,ClubcornerGraphEntry} from "./persist-member-graph";
+import {clubcornerContactSnapshot} from "./contact-snapshot";
 import {resolvedMemberRoles} from "./review-role-choices";
 type Source=Awaited<ReturnType<typeof inspectClubcornerUpload>>["source"];
 /** Server-only graph construction. Never accept a graph or actor from a client. */
@@ -18,9 +19,9 @@ export function buildReviewedClubcornerGraph(source:Source):ClubcornerGraphInput
    return [{kind:assignment.kind,teamSeasonId:assignment.targetId,role:choice.role}];
   });
   const functions:ClubcornerGraphEntry["functions"]=roles.choices.flatMap(choice=>"functionKey" in choice?[{kind:choice.kind,orgUnitId:choice.orgUnitId,functionKey:choice.functionKey}]:[]);
-  return {member:{...entry.member,membership:{...entry.member.membership,since:dates.get(entry.member.personId)??entry.member.membership.since}},
+  return {contactSources:[...new Map(entry.playerRows.map(row=>{const contact=clubcornerContactSnapshot(row);return [JSON.stringify(contact),contact] as const;})).values()],member:{...entry.member,membership:{...entry.member.membership,since:dates.get(entry.member.personId)??entry.member.membership.since}},
    passNumber:passes[0]??null,players:[...new Set(entry.assignments.filter(a=>a.kind==="player").map(a=>a.targetId))],staff,functions,
    guardianResolutions:source.detailChoices.guardians.filter(g=>g.personId===entry.member.personId).map(g=>({slot:g.slot,guardianPersonId:g.guardianPersonId}))};
  });
- return {entries,membershipTypes:source.detailChoices.membershipTypes,newGuardians:source.detailChoices.newGuardians??[]};
+ return {entries,contactMode:source.contactMode??"new-only",membershipTypes:source.detailChoices.membershipTypes,newGuardians:source.detailChoices.newGuardians??[]};
 }

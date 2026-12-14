@@ -6,6 +6,7 @@ import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type Exist
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
+import {clubcornerContactSnapshot} from "./contact-snapshot";
 import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
@@ -16,7 +17,7 @@ export type UploadSnapshot={
  mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
-export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown};
+export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown;contactMode?:unknown};
 export type UploadPreviewDependencies={
  authorize:()=>Promise<{tenantId:string;today?:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
@@ -28,6 +29,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  if(!access||access.tenantId!==expectedTenantId)throw Error("Clubcorner access denied");
  const files=await readFiles();
  if(!(files.members instanceof Uint8Array)||!(files.players instanceof Uint8Array)||!files.members.length||!files.players.length||files.members.length+files.players.length>CLUBCORNER_UPLOAD_LIMIT)throw Error("Invalid Clubcorner upload size");
+ if(files.contactMode!==undefined&&!["new-only","fill-empty"].includes(files.contactMode as string))throw Error("Invalid import contact mode");
+ const contactMode=files.contactMode==="fill-empty"?"fill-empty" as const:"new-only" as const;
  const members=parseClubcornerMembers(files.members),players=parseClubcornerPlayers(files.players);
  if(!members.length||members.length>2000||players.length>12000)throw Error("Invalid Clubcorner record count");
  const snapshot=await dependencies.loadSnapshot(access.tenantId);
@@ -67,6 +70,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const roles=resolvedMemberRoles(m,roleChoices);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
   const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
+  try{clubcornerContactSnapshot(m);for(const row of entry.playerRows)clubcornerContactSnapshot(row);}catch{reasons.push("contact-data-review");}
   if(identity.action==="review")reasons.push("identity:"+identity.reason);
   if(!contacts.some(email))reasons.push("missing-contact");
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
@@ -105,7 +109,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  for(const option of draftOptions.slice(0,100))options.set(option.id,option);
  for(const option of draftOptions)if(selectedIds.has(option.id))options.set(option.id,option);
  for(const id of selectedIds){const person=people.get(id);if(person)options.set(id,{id,name:person.firstName+" "+person.lastName});}
- const preview={roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
+ const preview={contactMode,roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
   detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
   summary:{...prepared.summary,unresolvedAssignments:rows.reduce((n,r)=>n+r.unresolvedAssignments.length,0),playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
   newPeople:rows.filter(r=>r.identity==="new").length,existingPeople:rows.filter(r=>r.identity==="existing").length,
@@ -115,7 +119,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   unresolvedPlayers:prepared.unresolvedPlayers.slice(0,50),unresolvedPlayerCount:prepared.unresolvedPlayers.length,
   teamReview:prepared.teamReview,
   requiresReview:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};
- return {preview,source:{prepared,detailChoices,roleChoices}};
+ return {preview,source:{prepared,detailChoices,roleChoices,contactMode}};
 }
 /** Only this projection is safe to return from a preview action. */
 export async function previewClubcornerUpload(...args:Parameters<typeof inspectClubcornerUpload>){

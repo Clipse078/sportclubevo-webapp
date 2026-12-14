@@ -4,6 +4,7 @@ const access=vi.hoisted(()=>vi.fn());const load=vi.hoisted(()=>vi.fn());
 vi.mock("@/lib/people/member-import-service",()=>({importAccess:access,runMemberImport:vi.fn()}));
 vi.mock("@/lib/clubcorner/upload-snapshot",()=>({loadClubcornerUploadSnapshot:load}));
 vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestAnyPermission:vi.fn()}));
+vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenant:vi.fn(async()=>({id:"tenant-a",timezone:"UTC"}))}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{}}));vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 beforeEach(()=>{access.mockReset();load.mockReset();});
 it("authenticates the public action before reading untrusted form data",async()=>{

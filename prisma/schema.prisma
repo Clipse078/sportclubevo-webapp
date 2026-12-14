@@ -1174,6 +1174,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  importContactSnapshots PersonImportContactSnapshot[]
   personExternalIdentities PersonExternalIdentity[]
   clubcornerImportRuns ClubcornerImportRun[]
   financeParties ClubFinanceParty[]
@@ -2534,6 +2535,7 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+  importContactSnapshots PersonImportContactSnapshot[]
   externalIdentities PersonExternalIdentity[]
   @@unique([tenantId, id])
   id          String    @id @default(cuid())
@@ -13144,6 +13146,7 @@ model ClubcornerImportRun {
   id           String @id @default(cuid())
   tenantId     String
   source       String @db.VarChar(40)
+  summaryJson  Json?
   fingerprint  String @db.VarChar(64)
   reviewDigest String @db.VarChar(64)
   actorUserId  String
@@ -13155,4 +13158,24 @@ model ClubcornerImportRun {
 
   @@unique([tenantId, source, fingerprint])
   @@index([tenantId, createdAt])
+}
+
+
+// Provider-neutral private contact provenance. Immutable snapshots, not accounts.
+model PersonImportContactSnapshot {
+ id               String @id @default(cuid())
+ tenantId         String
+ personId         String
+ source           String @db.VarChar(80)
+ externalPersonId String @db.VarChar(180)
+ sourceRecordKind String?
+ fingerprint      String @db.VarChar(64)
+ contactJson      Json
+ createdAt        DateTime @default(now())
+
+ tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+ person Person @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Cascade)
+
+ @@unique([tenantId, source, externalPersonId, fingerprint], map: "PersonImportContactSnapshot_source_fingerprint_key")
+ @@index([tenantId, personId, createdAt])
 }

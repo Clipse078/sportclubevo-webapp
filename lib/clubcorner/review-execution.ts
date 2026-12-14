@@ -5,7 +5,7 @@ import {buildReviewedClubcornerGraph} from "./build-reviewed-graph";
 export type ClubcornerImportAccess={tenantId:string;actorUserId:string;today:string};
 export type ClubcornerConfirmationReview={
  digest:string;committed:boolean;replayed:boolean;issueCount:number;
- counts:{people:number;newPeople:number;existingPeople:number;membershipSources:number;newGuardians:number;guardianLinks:number;players:number;staff:number;functions:number};
+ counts:{people:number;newPeople:number;existingPeople:number;membershipSources:number;newGuardians:number;guardianLinks:number;players:number;staff:number;functions:number;contactSnapshots:number;contactFields:number};
 };
 type Worker=typeof persistClubcornerMemberGraph;
 export type ClubcornerExecutionDependencies={
@@ -30,7 +30,7 @@ export async function reviewClubcornerExecution(expectedTenantId:string,readFile
  const counts={people:graph.entries.length,newPeople:inspection.preview.summary.newPeople,existingPeople:inspection.preview.summary.existingPeople,
   membershipSources:graph.entries.filter(e=>e.member.membership.active||e.member.membership.type||e.member.membership.since).length,
   newGuardians:graph.newGuardians?.length??0,guardianLinks:graph.entries.reduce((n,e)=>n+e.guardianResolutions.length,0),
-  players:graph.entries.reduce((n,e)=>n+e.players.length,0),staff:graph.entries.reduce((n,e)=>n+e.staff.length,0),functions:graph.entries.reduce((n,e)=>n+e.functions.length,0)};
+  players:graph.entries.reduce((n,e)=>n+e.players.length,0),staff:graph.entries.reduce((n,e)=>n+e.staff.length,0),functions:graph.entries.reduce((n,e)=>n+e.functions.length,0),contactSnapshots:current.contacts?.snapshots??0,contactFields:current.contacts?.filledFields??0};
  const review=(result:typeof current,issueCount:number):ClubcornerConfirmationReview=>({digest:result.digest,committed:result.committed,replayed:result.replayed,issueCount,counts});
  if(confirmation&&confirmation!==current.digest)throw Error("Stale graph review");
  if(current.committed)return review(current,0);

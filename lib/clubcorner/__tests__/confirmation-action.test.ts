@@ -1,11 +1,12 @@
 import {beforeEach,afterEach,it,expect,vi} from "vitest";
 import {confirmClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions";
 import {memberHeaders,playerHeaders} from "../parse-exports";
-const access=vi.hoisted(()=>vi.fn()),permission=vi.hoisted(()=>vi.fn()),persist=vi.hoisted(()=>vi.fn()),load=vi.hoisted(()=>vi.fn());
+const {access,permission,persist,load}=vi.hoisted(()=>({access:vi.fn(),permission:vi.fn(),persist:vi.fn(),load:vi.fn()}));
 vi.mock("@/lib/people/member-import-service",()=>({importAccess:access,runMemberImport:vi.fn()}));
 vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestAnyPermission:permission}));
 vi.mock("@/lib/clubcorner/persist-member-graph",()=>({persistClubcornerMemberGraph:persist}));
 vi.mock("@/lib/clubcorner/upload-snapshot",()=>({loadClubcornerUploadSnapshot:load}));
+vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenant:vi.fn(async()=>({id:"tenant-a",timezone:"UTC"}))}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{}}));vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 const digest="a".repeat(64);
 beforeEach(()=>{

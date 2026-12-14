@@ -10,6 +10,8 @@ import {clubcornerAcceptancePolicy} from "@/lib/clubcorner/acceptance-policy";
 import {reviewClubcornerExecution} from "@/lib/clubcorner/review-execution";
 import {persistClubcornerMemberGraph} from "@/lib/clubcorner/persist-member-graph";
 import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
+import {listClubcornerImportHistory} from "@/lib/clubcorner/import-history";
+import {getActiveTenant} from "@/lib/tenants/active-tenant";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 
 export async function checkMembers(tenant:string,rows:string,digest:string){
@@ -40,4 +42,17 @@ export async function confirmClubcorner(tenantId:string,data:FormData,confirmati
   if(result.committed)revalidatePath("/dashboard","layout");
   return {ok:true as const,result};
  }catch(error){return clubcornerActionError(error);}
+}
+
+/** Completed graph runs only. Counts contain no source rows or contact values. */
+export async function readClubcornerHistory(tenantId:string,before?:string){
+ const access=await importAccess();if(!access||access.tenantId!==tenantId)return {ok:false as const};
+ const audit=await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_AUDIT_VIEW],access.tenantId);
+ if(audit.kind!=="granted")return {ok:false as const};
+ const tenant=await getActiveTenant();if(!tenant||tenant.id!==access.tenantId)return {ok:false as const};
+ try{return {ok:true as const,available:true as const,timezone:tenant.timezone,...await listClubcornerImportHistory(prisma,access.tenantId,before)};}
+ catch(error){
+  if(error&&typeof error==="object"&&"code" in error&&error.code==="P2021")return {ok:true as const,available:false as const,timezone:tenant.timezone,entries:[],nextBefore:null};
+  return {ok:false as const};
+ }
 }

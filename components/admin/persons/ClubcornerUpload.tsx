@@ -13,10 +13,12 @@ import {guardianDraftId} from "@/lib/clubcorner/plan-new-guardians";
 import type {ClubcornerRoleChoice} from "@/lib/clubcorner/review-role-choices";
 import {ClubcornerImportConfirmation} from "./ClubcornerImportConfirmation";
 import type {ClubcornerConfirmationReview} from "@/lib/clubcorner/review-execution";
+import {ClubcornerImportHistory} from "./ClubcornerImportHistory";
 import s from "./MemberUpload.module.css";
 import c from "./ClubcornerUpload.module.css";
 const identity={new:"Neue Person",existing:"Bestehende Person vorgeschlagen",review:"Personenzuordnung prüfen"};
 const reason=(code:string)=>{
+ if(code==="contact-data-review")return "Kontakt- und Adressdaten prüfen";
  if(code.startsWith("identity:"))return "Personenzuordnung prüfen";
  if(code.startsWith("player:"))return "Spielerteam zuordnen";
  if(code.startsWith("trainer:"))return "Trainerteam zuordnen";
@@ -29,11 +31,12 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
  const [preview,setPreview]=useState<ClubcornerUploadPreview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [teamChoices,setTeamChoices]=useState(new Map<string,ClubcornerTeamChoice>()),[choicesDirty,setChoicesDirty]=useState(false);
  const [detailChoices,setDetailChoices]=useState<ClubcornerDetailChoices>(emptyDetailChoices),[guardianQuery,setGuardianQuery]=useState("");
+ const [contactMode,setContactMode]=useState<"new-only"|"fill-empty">("new-only");
  const [roleChoices,setRoleChoices]=useState<ClubcornerRoleChoice[]>([]);
  const [confirmationReview,setConfirmationReview]=useState<ClubcornerConfirmationReview|null>(null),[approved,setApproved]=useState(false);
  const updateDetails=(choices:ClubcornerDetailChoices)=>{const used=new Set(choices.guardians.map(g=>g.guardianPersonId));setDetailChoices({...choices,...(choices.newGuardians?{newGuardians:choices.newGuardians.filter(g=>used.has(guardianDraftId(g)))}:{})});setChoicesDirty(true);setConfirmationReview(null);setApproved(false);};
  const total=(members?.size??0)+(players?.size??0),tooLarge=total>CLUBCORNER_UPLOAD_LIMIT;
- const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setRoleChoices([]);setChoicesDirty(false);setConfirmationReview(null);setApproved(false);if(kind==="members")setMembers(file);else setPlayers(file);};
+ const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setContactMode("new-only");setRoleChoices([]);setChoicesDirty(false);setConfirmationReview(null);setApproved(false);if(kind==="members")setMembers(file);else setPlayers(file);};
  function makeForm(){
   if(!members||!players||busy||tooLarge)return;
   const encoded=JSON.stringify([...teamChoices.values()]);
@@ -43,13 +46,13 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   const encodedDetails=JSON.stringify(detailChoices);
   if(new Blob([encodedDetails]).size>100000){setError("Zu viele Kontaktzuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
   if(new Blob([encodedRoles]).size>100000||new Blob([encoded,encodedDetails,encodedRoles]).size>200000){setError("Zu viele Zuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
-  const form=new FormData();form.set("roleChoices",encodedRoles);form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
+  const form=new FormData();form.set("contactMode",contactMode);form.set("roleChoices",encodedRoles);form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
   return form;
  }
  async function submit(page=1){
   const form=makeForm();if(!form)return;
   setBusy(true);setError("");setPreview(null);setConfirmationReview(null);
-  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);setDetailChoices(response.result.detailReview.selected);setRoleChoices(response.result.roleReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setRoleChoices([]);setChoicesDirty(false);}}}
+  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);if(response.result.contactMode)setContactMode(response.result.contactMode);setDetailChoices(response.result.detailReview.selected);setRoleChoices(response.result.roleReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setRoleChoices([]);setChoicesDirty(false);}}}
   catch{setError("Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen.");}
   finally{setBusy(false);}
  }
@@ -63,7 +66,7 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   }catch{setError("Die Übernahme ist momentan nicht verfügbar. Bitte erneut prüfen.");setConfirmationReview(null);}
   finally{setBusy(false);}
  }
- if(confirmationReview?.committed)return <ClubcornerImportConfirmation review={confirmationReview} approved={false} onApprove={()=>{}} onConfirm={()=>{}} onBack={()=>{}} busy={false}/>;
+ if(confirmationReview?.committed)return <><ClubcornerImportConfirmation review={confirmationReview} approved={false} onApprove={()=>{}} onConfirm={()=>{}} onBack={()=>{}} busy={false}/><ClubcornerImportHistory tenantId={tenantId}/></>;
  return <><section className={s.box} aria-busy={busy}>
   <header><div><small>{club} · Mitglieder</small><h2>Clubcorner-Dateien prüfen</h2></div><button type="button" disabled={busy} onClick={onBack}><ArrowLeft size={16} aria-hidden/>Zur CSV-Vorlage</button></header>
   <p>Mitgliederverzeichnis und Spielerexport aus Clubcorner auswählen. Personen, Funktionen und Teamzuordnungen werden gemeinsam geprüft.</p>
@@ -93,6 +96,10 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
     {preview.teamReview.sourceCount>500&&<p>Erste 500 Teamangaben. Weitere Zuordnungen bleiben offen.</p>}
     <button type="button" disabled={busy||!teamChoices.size} onClick={()=>{setTeamChoices(new Map());setChoicesDirty(true);setConfirmationReview(null);setApproved(false);}}>Teamzuordnungen zurücksetzen</button>
    </details>}
+   <fieldset className={s.grid} disabled={busy}><legend>Kontaktdaten übernehmen</legend><label>Bestehende Personen<select value={contactMode} onChange={event=>{setContactMode(event.target.value as "new-only"|"fill-empty");setChoicesDirty(true);setConfirmationReview(null);setApproved(false);}}>
+    <option value="new-only">Bestehende Kontaktdaten unverändert lassen</option><option value="fill-empty">Nur leere Kontaktfelder ergänzen</option></select></label>
+    <p>Neue Personen erhalten eigene E-Mail, Telefon und Adresse. Vorhandene Werte bleiben erhalten. Eine teilweise vorhandene Adresse wird vollständig beibehalten. Weitere Exportfelder bleiben geschützt als Importquelle einsehbar.</p>
+   </fieldset>
    <ClubcornerRoleReview preview={preview} choices={roleChoices} onChange={value=>{setRoleChoices(value);setChoicesDirty(true);setConfirmationReview(null);setApproved(false);}} busy={busy}/>
    <ClubcornerNewGuardianReview choices={detailChoices} onChange={updateDetails} busy={busy}/>
    <ClubcornerMembershipReview preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
@@ -112,7 +119,7 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
    {preview.executionAvailable?<div className={s.bar}><span>Alle Zuordnungen erneut prüfen und bestätigen.</span><button type="button" className={s.primary} disabled={busy||choicesDirty||preview.requiresReview} onClick={()=>void prepareConfirmation()}>Zur Bestätigung</button></div>:<p className={s.notice}>Die Übernahme ist für diese Umgebung noch nicht freigegeben. Die Vorschau bleibt verfügbar.</p>}
    <p className={s.notice}>Vorschau: Es wurden keine Daten übernommen. Bestehende Personen werden anhand von Name und Geburtsdatum vorgeschlagen. Personen, Mitgliedschaften und Funktionen müssen vor einer Übernahme eindeutig zugeordnet sein.</p>
   </>}
- </section>{confirmationReview&&<ClubcornerImportConfirmation review={confirmationReview} approved={approved} onApprove={setApproved} onConfirm={()=>void prepareConfirmation(confirmationReview.digest)} onBack={()=>{setConfirmationReview(null);setApproved(false);}} busy={busy}/>}</>;
+ </section><ClubcornerImportHistory tenantId={tenantId}/>{confirmationReview&&<ClubcornerImportConfirmation review={confirmationReview} approved={approved} onApprove={setApproved} onConfirm={()=>void prepareConfirmation(confirmationReview.digest)} onBack={()=>{setConfirmationReview(null);setApproved(false);}} busy={busy}/>}</>;
 }
 
 
