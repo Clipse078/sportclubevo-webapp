@@ -1,5 +1,17 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Matchcenter startup and time selection
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-gr86w08aa-mds-projects-462da62c.vercel.app/dashboard/matchcenter) at 9ff73c0a314dd603e3a75287bfb20c6d4bdce3c8. No production changes. Match detail starts independent reads after authorization, combines active room and pitch options into one ordered tenant query and reuses formatted slots. A busy region reserves space during range changes. Changing filters clears the chosen time. Keep the original reservation until independent approval.
+
+138 focused local tests passed. Two synthetic browser runs with opposite viewport order completed request, approval, history and cleanup. Tested late conflicts, duplicate requests, rejection, withdrawal and protected matches. All 30 recommended selections stayed visible (47–80 ms click to selected), ±2/7 day changes worked. No overflow, maximum measured layout shift 0.0192. Mobile range interaction shift fell from 0.135 on 9db7f4376 to 0.0095 or less.
+
+First navigation LCP / repeat in ms, ordered by run
+- 390 px 2848 / 2524, 1440 px 672 / 812, 3440 px 904 / 644.
+- 3440 px 2412 / 620, 1440 px 1596 / 668, 390 px 480 / 392.
+
+The first navigation was slowest both times. On the first 390 px visit the first byte arrived at 78 ms but response completion took 2594 ms. These observations do not establish cold process state or field percentiles. Keep the 9.5 performance target open. Next isolate streamed response waits by measuring tenant resolution, match details, crest lookup and squad access on first visits.
+
 ## 15 December 2026 · Match rescheduling and central reservations
 
 [Matchcenter](https://sportclubevo-webapp-stage-cdxxr03cw-mds-projects-462da62c.vercel.app/dashboard/matchcenter) · [Spielbetrieb](https://sportclubevo-webapp-stage-cdxxr03cw-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · isolated Frankfurt Preview f14283ac71023e3b4341b5e0eabce6b02ad420f2. No production changes or schema migration. Synthetic fixtures are temporary.
