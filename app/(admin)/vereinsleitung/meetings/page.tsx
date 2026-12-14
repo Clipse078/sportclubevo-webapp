@@ -1,4 +1,6 @@
-﻿import { CalendarDays } from "lucide-react";
+﻿import { SceSkeleton } from "@/components/sce/feedback/SceSkeleton";
+import { Suspense } from "react";
+import { CalendarDays } from "lucide-react";
 import CreateMeetingTrigger from "@/components/admin/meetings/CreateMeetingTrigger";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
@@ -14,13 +16,43 @@ import { getVereinsleitungMeetingCreateDefaults } from "@/lib/meetings/meeting-c
 
 type PageProps = { searchParams?: Promise<{ status?: string }> };
 
+const meetingHeader = {
+  title: "Sitzungen",
+  description: CD_MEETINGS_WORKSPACE_COPY.pageSubtitle,
+  breadcrumbs: [
+    { label: "Vereinsleitung", href: "/vereinsleitung" },
+    { label: "Sitzungen" },
+  ],
+};
+
 export default async function VereinsleitungMeetingsPage({ searchParams }: PageProps) {
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
-  const tenantId = session.user.activeTenantId;
+  // Let the authenticated shell paint while the scoped list resolves. Keep the
+  // create action with its event listener so clicks cannot be lost on startup.
+  return (
+    <PageShell fullWidth>
+      <Suspense
+        fallback={
+          <ListPagePattern {...meetingHeader}>
+            <SceSkeleton recipe="list-row" rows={5} />
+          </ListPagePattern>
+        }
+      >
+        <MeetingList user={session.user} searchParams={searchParams} />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function MeetingList({
+  user,
+  searchParams,
+}: PageProps & { user: NonNullable<Awaited<ReturnType<typeof getRequestAuthSession>>>["user"] }) {
+  const tenantId = user.activeTenantId;
   const [actor, tenantContext, search] = await Promise.all([
-    getActorContext(session.user, tenantId ?? undefined),
+    getActorContext(user, tenantId ?? undefined),
     tenantId ? getCurrentTenantContextByIdCached(tenantId) : null,
     searchParams,
   ]);
@@ -47,45 +79,38 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
     : null;
 
   return (
-    <PageShell fullWidth>
-      <ListPagePattern
-        title="Sitzungen"
-        description={CD_MEETINGS_WORKSPACE_COPY.pageSubtitle}
-        breadcrumbs={[
-          { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Sitzungen" },
-        ]}
-        headerActions={canManage ? <CreateMeetingTrigger /> : undefined}
-        isEmpty={false}
-        emptyIcon={<CalendarDays className="h-10 w-10" />}
-        emptyHeading="Keine zugänglichen Sitzungen"
-        emptyDescription="Noch keine Sitzungen erfasst oder keine für dich sichtbaren Einträge."
-      >
-        {params.status === "deleted" ? (
-          <div
-            className="mb-4 rounded-[20px] border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800"
-            data-testid="meetings-list-feedback-deleted"
-          >
-            Sitzung wurde gelöscht.
-          </div>
-        ) : null}
-        {params.status === "saved" ? (
-          <div className="mb-4 rounded-[20px] border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800">
-            Sitzung gespeichert.
-          </div>
-        ) : null}
-        <VereinsleitungMeetingsWorkspaceClient
-          meetings={meetings.map(({ slug, title, meetingDate, location, attendeeCount,
-            plannedDurationMin, status, reviewStage, visibilityScope }) => ({
-            slug, title, meetingDate, location, attendeeCount, plannedDurationMin,
-            status, reviewStage, visibilityScope,
-          }))}
-          canManage={canManage}
-          locale={locale}
-          timezone={timezone}
-          createDefaults={createDefaults}
-        />
-      </ListPagePattern>
-    </PageShell>
+    <ListPagePattern
+      {...meetingHeader}
+      headerActions={canManage ? <CreateMeetingTrigger /> : undefined}
+      isEmpty={false}
+      emptyIcon={<CalendarDays className="h-10 w-10" />}
+      emptyHeading="Keine zugänglichen Sitzungen"
+      emptyDescription="Noch keine Sitzungen erfasst oder keine für dich sichtbaren Einträge."
+    >
+      {params.status === "deleted" ? (
+        <div
+          className="mb-4 rounded-[20px] border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800"
+          data-testid="meetings-list-feedback-deleted"
+        >
+          Sitzung wurde gelöscht.
+        </div>
+      ) : null}
+      {params.status === "saved" ? (
+        <div className="mb-4 rounded-[20px] border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800">
+          Sitzung gespeichert.
+        </div>
+      ) : null}
+      <VereinsleitungMeetingsWorkspaceClient
+        meetings={meetings.map(({ slug, title, meetingDate, location, attendeeCount,
+          plannedDurationMin, status, reviewStage, visibilityScope }) => ({
+          slug, title, meetingDate, location, attendeeCount, plannedDurationMin,
+          status, reviewStage, visibilityScope,
+        }))}
+        canManage={canManage}
+        locale={locale}
+        timezone={timezone}
+        createDefaults={createDefaults}
+      />
+    </ListPagePattern>
   );
 }
