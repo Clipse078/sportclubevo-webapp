@@ -335,3 +335,9 @@ Authenticated feature preview at 8b2fc19: 53 synthetic members/players, three te
 Deployed f8240e0: visually checked generic CSV and Clubcorner views signed in at desktop 2179px width. Both inherit the shared fixed tactics background. Its full requested responsive matrix remains outstanding.
 
 Current detail mapping increment: explicit membership category and entry-date controls, bounded existing guardian search/selection, source slot preservation, fresh tenant validation and visible existing-record conflicts. 44 native checks passed, including seven new metadata/planning cases. New UI/action/snapshot/projection tests and build await CI. The new controls have not yet been reviewed on a deployed revision. No measured performance score or final >=9.5 quality acceptance is claimed. Continue with deployed responsive review, remaining access/state matrix and documented performance measurement.
+
+
+### Member import — build failure correction and new review controls
+Revision f2dc20f passed import and governance CI but failed Vercel TypeScript at ClubcornerDetailReview.tsx:35 (TS2367). Diagnosis came from the authenticated Vercel build page; connector log access remained denied for the team. Corrected the empty-membership array branch and added rendered importer components to the dedicated typecheck.
+
+New guardian creation drafts and explicit staff/function choices are implemented with 54 local native checks passing. Added UI validation/metadata tests, projection and active-unit snapshot tests, and actual database tests for shared guardian creation, late-error rollback and replay. These checks and deployment remain pending for this increment. New controls have not yet been reviewed in a deployed browser or measured for performance; final 9.5 gates remain unverified.

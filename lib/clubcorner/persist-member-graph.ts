@@ -1,9 +1,10 @@
-import { createHash } from "node:crypto";
+import { createHash,randomUUID } from "node:crypto";
 import type { PrismaClient, TeamStaffRole } from "@prisma/client";
 import type { parseClubcornerMembers } from "./parse-exports";
 import { persistClubcornerPersonIdentitiesInTransaction, type IdentityImportContext } from "./persist-person-identities";
 import { resolveExisting } from "./resolve-existing";
 import { planClubcornerMemberDetails, type MembershipKind } from "./plan-member-details";
+import {validateNewGuardianChoices,planNewClubcornerGuardians,guardianDraftId,type NewGuardianChoice} from "./plan-new-guardians";
 import { isPersonFunctionKey } from "../people/functions";
 import { evaluatePlayerBirthYearEligibility } from "../teams/player-birth-year-eligibility";
 type Member=ReturnType<typeof parseClubcornerMembers>[number];
@@ -15,7 +16,7 @@ export type ClubcornerGraphEntry={
  functions:readonly {kind:FunctionKind;orgUnitId:string;functionKey:string}[];
  guardianResolutions:readonly {slot:number;guardianPersonId:string}[];
 };
-export type ClubcornerGraphInput={entries:readonly ClubcornerGraphEntry[];membershipTypes:readonly {source:string;target:MembershipKind}[]};
+export type ClubcornerGraphInput={newGuardians?:readonly NewGuardianChoice[];entries:readonly ClubcornerGraphEntry[];membershipTypes:readonly {source:string;target:MembershipKind}[]};
 export type ClubcornerGraphReview={digest:string;committed:boolean;replayed:boolean;issues:{personId:string;reason:string}[];people:number};
 const hash=(v:unknown)=>createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const date=(s:string)=>s.trim().replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,d,m,y)=>y+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0"));
@@ -27,8 +28,12 @@ const date=(s:string)=>s.trim().replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,d,m
 export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transaction">,context:IdentityImportContext&{today:string},input:ClubcornerGraphInput,confirmation=""):Promise<ClubcornerGraphReview>{
  if(!input.entries.length||input.entries.length>2000||input.entries.some(e=>e.players.length+e.staff.length+e.functions.length>36))throw Error("Invalid graph import size");
  const entries=[...input.entries].sort((a,b)=>a.member.personId.localeCompare(b.member.personId));
+ const newGuardians=validateNewGuardianChoices(entries.map(e=>e.member),input.newGuardians);
+ const draftIds=new Set(newGuardians.map(guardianDraftId));
+ if(newGuardians.some(g=>!entries.some(e=>e.guardianResolutions.some(r=>r.guardianPersonId===guardianDraftId(g)))))throw Error("Unused guardian draft");
+ for(const entry of entries)for(const resolution of entry.guardianResolutions)if(resolution.guardianPersonId.startsWith("draft:")&&!draftIds.has(resolution.guardianPersonId))throw Error("Unknown guardian draft");
  const source="CLUBCORNER:"+context.clubNumber+":GRAPH";
- const fingerprint=hash(["member-graph-v1",context.tenantId,source,entries,input.membershipTypes]);
+ const fingerprint=hash(["member-graph-v2",context.tenantId,source,entries,input.membershipTypes,newGuardians]);
  const execute=()=>db.$transaction(async tx=>{
   const identities=entries.map(e=>({...e.member,passNumber:e.passNumber}));
   const identityReview=await persistClubcornerPersonIdentitiesInTransaction(tx,context,identities);
@@ -48,7 +53,8 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
   const byExternal=new Map(mappings.map(m=>[m.personId,m.externalPersonId]));
   const resolved=resolveExisting(identities,people.map(p=>({id:p.id,firstName:p.firstName,lastName:p.lastName,birthDate:p.dateOfBirth?.toISOString().slice(0,10)??"",externalPersonId:byExternal.get(p.id)})));
   const teamIds=new Map(teams.map(t=>[t.id,t])),unitIds=new Set(units.map(u=>u.id));
-  const issues=[...identityReview.issues];
+  const newGuardianPlan=planNewClubcornerGuardians(entries.map(e=>e.member),newGuardians,people);
+  const issues=[...identityReview.issues,...newGuardianPlan.issues.map(g=>({personId:g.personId,reason:g.reason}))];
   const details=entries.map((entry,index)=>{
    const resolvedPerson=resolved[index];
    const id=resolvedPerson.action==="match"?resolvedPerson.targetId:null;
@@ -57,7 +63,7 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
    if(resolvedPerson.action==="review")fail(resolvedPerson.reason!);
    const detail=planClubcornerMemberDetails(member,{today:context.today,subjectPersonId:id,membershipTypes:input.membershipTypes,
     existingMemberships:memberships.filter(m=>m.personId===id).map(m=>({id:m.id,membershipType:m.membershipType,status:m.status,startsAt:m.startsAt.toISOString().slice(0,10)})),
-    guardianResolutions:entry.guardianResolutions,tenantGuardianPersonIds:people.map(p=>p.id),
+    guardianResolutions:entry.guardianResolutions,tenantGuardianPersonIds:[...people.map(p=>p.id),...newGuardianPlan.creations.map(g=>g.draftId)],
     existingGuardianLinks:links.filter(l=>l.childPersonId===id)});
    for(const issue of detail.issues)fail(issue.area+":"+issue.reason);
    if(member.player.active!==Boolean(entry.players.length))fail("player-assignment-review-required");
@@ -84,8 +90,10 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
   const finalMappings=await tx.personExternalIdentity.findMany({where:{tenantId:context.tenantId,source:"CLUBCORNER:"+context.clubNumber,externalPersonId:{in:entries.map(e=>e.member.personId)}},select:{externalPersonId:true,personId:true}});
   const ids=new Map(finalMappings.map(m=>[m.externalPersonId,m.personId]));
   const personId=(external:string)=>{const id=ids.get(external);if(!id)throw Error("Missing committed identity");return id;};
+  const draftPersonIds=new Map(newGuardianPlan.creations.map(g=>[g.draftId,randomUUID()]));
+  if(newGuardianPlan.creations.length)await tx.person.createMany({data:newGuardianPlan.creations.map(g=>({id:draftPersonIds.get(g.draftId)!,tenantId:context.tenantId,firstName:g.firstName,lastName:g.lastName,email:g.email||null}))});
   const membershipData=entries.flatMap((e,i)=>details[i].memberships.filter(m=>m.action==="create").map(m=>({tenantId:context.tenantId,personId:personId(e.member.personId),membershipType:m.membershipType,status:m.status,startsAt:new Date(m.startsAt+"T00:00:00Z")})));
-  const guardianData=entries.flatMap((e,i)=>details[i].guardians.filter(g=>g.action==="create").map(g=>({tenantId:context.tenantId,childPersonId:personId(e.member.personId),guardianPersonId:g.guardianPersonId,relationshipType:g.relationshipType,isPrimary:g.isPrimary})));
+  const guardianData=entries.flatMap((e,i)=>details[i].guardians.filter(g=>g.action==="create").map(g=>({tenantId:context.tenantId,childPersonId:personId(e.member.personId),guardianPersonId:draftPersonIds.get(g.guardianPersonId)??g.guardianPersonId,relationshipType:g.relationshipType,isPrimary:g.isPrimary})));
   const squadData=entries.flatMap(e=>[...new Set(e.players)].filter(teamSeasonId=>!squads.some(s=>s.personId===personId(e.member.personId)&&s.teamSeasonId===teamSeasonId)).map(teamSeasonId=>({personId:personId(e.member.personId),teamSeasonId,isWebsiteVisible:false,showInMatchPlan:false})));
   const staffData=entries.flatMap(e=>e.staff.filter((s,i,all)=>all.findIndex(x=>x.teamSeasonId===s.teamSeasonId&&x.role===s.role)===i&&!staff.some(x=>x.personId===personId(e.member.personId)&&x.teamSeasonId===s.teamSeasonId&&x.role===s.role)).map(s=>({personId:personId(e.member.personId),teamSeasonId:s.teamSeasonId,role:s.role,updatedBy:context.actorUserId,readDocuments:false,recordAttendance:false})));
   const functionData=entries.flatMap(e=>e.functions.filter((f,i,all)=>all.findIndex(x=>x.orgUnitId===f.orgUnitId&&x.functionKey===f.functionKey)===i&&!functions.some(a=>a.personId===personId(e.member.personId)&&a.orgUnitId===f.orgUnitId&&a.functionKey===f.functionKey&&!a.teamId&&!a.seasonId)).map(f=>({tenantId:context.tenantId,personId:personId(e.member.personId),orgUnitId:f.orgUnitId,functionKey:f.functionKey})));
@@ -99,8 +107,8 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
    const newIds=entries.filter((e,i)=>resolved[i].action==="create"&&active(e.member)).map(e=>personId(e.member.personId));
    if(newIds.length)await tx.person.updateMany({where:{tenantId:context.tenantId,id:{in:newIds}},data:{[field]:true}});
   }
-  const run=await tx.clubcornerImportRun.create({data:{tenantId:context.tenantId,source,fingerprint,reviewDigest:digest,actorUserId:context.actorUserId,createdCount:resolved.filter(p=>p.action==="create").length,matchedCount:resolved.filter(p=>p.action==="match").length}});
-  await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.graph.import",metadataJson:{memberships:membershipData.length,guardians:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length}}});
+  const run=await tx.clubcornerImportRun.create({data:{tenantId:context.tenantId,source,fingerprint,reviewDigest:digest,actorUserId:context.actorUserId,createdCount:resolved.filter(p=>p.action==="create").length+newGuardianPlan.creations.length,matchedCount:resolved.filter(p=>p.action==="match").length}});
+  await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.graph.import",metadataJson:{guardianPeople:newGuardianPlan.creations.length,memberships:membershipData.length,guardians:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length}}});
   return {...review,committed:true};
  },{isolationLevel:"Serializable",timeout:30000});
  for(let attempt=0;;attempt++){try{return await execute();}catch(error){if(attempt>=2||typeof error!=="object"||error===null||!("code" in error)||error.code!=="P2034")throw error;}}

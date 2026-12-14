@@ -221,3 +221,13 @@ Feature preview f8240e0 passed the full Clubcorner CI suite and deployed backgro
 Next implementation adds explicit source membership category choices, per-person entry dates and existing guardian person selection/search. All decisions are revalidated against the upload and tenant snapshot; existing membership status and guardian relationship/primary conflicts remain unresolved. Guardian candidates are capped to 100 search matches plus current page selections; export contact data is not returned. No new guardian creation or import execution is exposed. Native checks: 44 passed. New UI/action/integration checks and deployment are pending CI.
 
 Remaining: guardian creation/new imported guardians, trainer/staff/organisation function review, distinct provider namespace, final confirmation and isolated execution, contact synchronization/history, original-file verification and consent. Dedicated provider configuration is needed as more adapters are added. Performance and final quality acceptance remain unverified.
+
+
+### Member import — explicit guardian creation and function review
+Baseline f2dc20f: Clubcorner CI and both governance workflows passed, but Vercel failed at ClubcornerDetailReview.tsx:35 (TS2367, membership review state inferred away). Read the signed-in Vercel build page after connector team-scope denial. Corrected empty-array membership status branching and expanded tsconfig.clubcorner.json to include rendered import components.
+
+Current increment: explicit new guardian drafts with separated names and optional manually entered email; one draft may be deliberately reused by several children. Existing/imported/same-draft name collisions require review; no automatic name/mailbox merge. Validated original source slots, tenant scope, used drafts, and bounded metadata. Worker creates new guardian people and all child links inside the same serializable graph transaction, with no user/accounts/permissions. Added real PostgreSQL rollback and replay cases (await CI).
+
+Explicit independent trainer/staff roles and organisational function/referee mappings now use canonical values and current active tenant organisation units. Choices reset on source edits and are revalidated on each request. Generic CSV stays the default; provider-specific rules remain in the adapter.
+
+54 native checks passed. UI/action/projection/snapshot and PostgreSQL checks, expanded component typecheck and Vercel build await CI. Next: construct the server graph from validated choices, wire final confirmation under isolated acceptance policy with a separately configured Clubcorner source namespace; then contacts/history/consent. The public workflow is still read-only. No shared migration, real import or release performed.

@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "incremental": false },
-  "include": ["lib/clubcorner/**/*.ts"],
+  "include": ["lib/clubcorner/**/*.ts", "components/admin/persons/Clubcorner*.tsx"],
   "exclude": ["node_modules", "lib/clubcorner/__tests__"]
 }

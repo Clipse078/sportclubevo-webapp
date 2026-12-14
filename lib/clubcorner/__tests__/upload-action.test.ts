@@ -31,3 +31,11 @@ it("rejects malformed duplicated and oversized detail metadata before snapshot q
  const data=new FormData();data.set("members",new File(["synthetic"],"members.csv"));data.set("players",new File(["synthetic"],"players.csv"));data.append("detailChoices","{}");data.append("detailChoices","{}");
  expect((await checkClubcorner("tenant-a",data)).ok).toBe(false);expect(load).not.toHaveBeenCalled();
 });
+
+it("rejects malformed and duplicate role metadata before loading the tenant snapshot",async()=>{
+ access.mockResolvedValue({tenantId:"tenant-a"});
+ for(const raw of ["{","x".repeat(100001)]){
+  const data=new FormData();data.set("members",new File(["synthetic"],"members.csv"));data.set("players",new File(["synthetic"],"players.csv"));data.set("roleChoices",raw);
+  const result=await checkClubcorner("tenant-a",data);expect(result.ok).toBe(false);expect(load).not.toHaveBeenCalled();
+ }
+});

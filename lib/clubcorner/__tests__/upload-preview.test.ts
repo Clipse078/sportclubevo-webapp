@@ -87,3 +87,22 @@ it("keeps guardian candidates bounded searchable tenant scoped and independent o
  expect(filtered.detailReview.guardianOptions.map(p=>p.id)).toEqual(["person-0","person-129"]);expect(filtered.detailReview.guardianMatchCount).toBe(1);
  await expect(previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:{...selected,guardians:[{...selected.guardians[0],guardianPersonId:"foreign"}]}}),1,dependencies(s))).rejects.toThrow(/Invalid/);
 });
+
+it("requires explicit independent staff and organisational choices from fresh active tenant units",async()=>{
+ const s=snapshot();s.orgUnits=[{id:"unit",name:"Synthetic Board"}];
+ const input=files([member("001",{33:"x",34:"F2",30:"x",31:"Committee",36:"x",37:"Ref"})]);
+ const choices=[{kind:"trainer",source:"",role:"TRAINER"},{kind:"functionary",source:"Committee",orgUnitId:"unit",functionKey:"VORSTANDSMITGLIED"},{kind:"referee",source:"Ref",orgUnitId:"unit",functionKey:"SCHIEDSRICHTER"}];
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices}),1,dependencies(s));
+ expect(result.rows[0].roles).toHaveLength(3);expect(result.rows[0].reasons).not.toContain("staff-role-review");expect(result.rows[0].reasons).not.toContain("referee-role-review");expect(result.rows[0].unresolvedAssignments).toEqual([]);expect(result.summary.unresolvedAssignments).toBe(0);
+ s.orgUnits=[];await expect(previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices}),1,dependencies(s))).rejects.toThrow(/Invalid/);
+});
+it("reviews explicit new guardian data and supports reusing one draft",async()=>{
+ const s=snapshot(),input=files([member("001",{23:"Private source guardian"}),member("002",{0:"Second Child",23:"Private source guardian"})],[]);
+ const draft={personId:"001",slot:2,firstName:"Explicit",lastName:"Guardian",email:"draft@example.invalid"},draftId='draft:'+JSON.stringify(["001",2]);
+ const detailChoices={membershipTypes:[],membershipStarts:[],newGuardians:[draft],guardians:[{personId:"001",slot:2,guardianPersonId:draftId},{personId:"002",slot:2,guardianPersonId:draftId}]};
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices}),1,dependencies(s));
+ expect(result.rows.every(row=>!row.reasons.includes("guardian-review"))).toBe(true);expect(result.detailReview.guardianOptions).toContainEqual({id:draftId,name:"Explicit Guardian (neu)"});
+ s.people=[{id:"existing",firstName:"Explicit",lastName:"Guardian",birthDate:"",imageUrl:null}];
+ const conflict=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices}),1,dependencies(s));expect(conflict.rows[0].reasons).toContain("guardian-review");expect(conflict.rows[0].details.issues).toContainEqual(expect.objectContaining({reason:"new-guardian-name-needs-review"}));
+ expect(result.executionReady).toBe(false);
+});

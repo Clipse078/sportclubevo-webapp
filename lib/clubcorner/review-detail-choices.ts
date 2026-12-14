@@ -1,7 +1,9 @@
+import {validateNewGuardianChoices,guardianDraftId,type NewGuardianChoice} from "./plan-new-guardians";
 import type {parseClubcornerMembers} from "./parse-exports";
 import type {MembershipKind} from "./plan-member-details";
 type Member=ReturnType<typeof parseClubcornerMembers>[number];
 export type ClubcornerDetailChoices={
+ newGuardians?:NewGuardianChoice[];
  membershipTypes:{source:string;target:MembershipKind}[];
  membershipStarts:{personId:string;startsAt:string}[];
  guardians:{personId:string;slot:number;guardianPersonId:string}[];
@@ -23,10 +25,13 @@ export function validateClubcornerDetailChoices(members:readonly Member[],raw:un
  if(raw===undefined)return emptyDetailChoices();
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return invalid();
  const value=raw as Record<string,unknown>;
- if(Object.keys(value).some(k=>!["membershipTypes","membershipStarts","guardians"].includes(k)))return invalid();
+ if(Object.keys(value).some(k=>!["membershipTypes","membershipStarts","guardians","newGuardians"].includes(k)))return invalid();
  if(!Array.isArray(value.membershipTypes)||!Array.isArray(value.membershipStarts)||!Array.isArray(value.guardians)||value.membershipTypes.length>500||value.membershipStarts.length>2000||value.guardians.length>4000)return invalid();
  const memberById=new Map(members.map(m=>[m.personId,m])),people=new Set(tenantPersonIds),sources=new Set(membershipSources(members).map(s=>norm(s.source)));
+ const newGuardians=validateNewGuardianChoices(members,value.newGuardians);
+ for(const guardian of newGuardians){const id=guardianDraftId(guardian);if(people.has(id))return invalid();people.add(id);}
  const result=emptyDetailChoices(),seen=new Set<string>();
+ if(newGuardians.length)result.newGuardians=newGuardians;
  const unique=(key:string)=>{if(seen.has(key))invalid();seen.add(key);};
  for(const item of value.membershipTypes){
   if(!item||typeof item!=="object"||typeof item.source!=="string"||item.source.length>180||!sources.has(norm(item.source))||!["ACTIVE_MEMBER","PASSIVE_MEMBER","HONORARY_MEMBER","OTHER"].includes(item.target)||Object.keys(item).some(k=>!["source","target"].includes(k)))return invalid();
@@ -44,5 +49,6 @@ export function validateClubcornerDetailChoices(members:readonly Member[],raw:un
   if(!member?.guardians.some(g=>g.sourceSlot===item.slot)||!people.has(item.guardianPersonId))return invalid();
   unique("guardian:"+JSON.stringify([item.personId,item.slot]));result.guardians.push({personId:item.personId,slot:item.slot,guardianPersonId:item.guardianPersonId});
  }
+ if(newGuardians.some(g=>!result.guardians.some(r=>r.guardianPersonId===guardianDraftId(g))))return invalid();
  return result;
 }

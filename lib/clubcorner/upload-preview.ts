@@ -4,16 +4,19 @@ import {applyClubcornerTeamChoices} from "./review-team-choices";
 import {resolveExisting} from "./resolve-existing";
 import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type ExistingMembership,type ExistingGuardianLink} from "./plan-member-details";
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
+import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
+import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
 import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
  memberships?:readonly (ExistingMembership&{personId:string})[];
+ orgUnits?:readonly {id:string;name:string}[];
  guardianLinks?:readonly (ExistingGuardianLink&{childPersonId:string})[];
  teams:readonly {id:string;teamId:string;tenantId:string;displayName:string;name:string;shortName:string|null;seasonName:string}[];
  mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
-export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown};
+export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown};
 export type UploadPreviewDependencies={
  authorize:()=>Promise<{tenantId:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
@@ -44,6 +47,9 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
  const detailChoices=validateClubcornerDetailChoices(members,files.detailChoices,snapshot.people.map(p=>p.id),today);
  if(files.guardianQuery!==undefined&&(typeof files.guardianQuery!=="string"||files.guardianQuery.length>100))throw Error("Invalid Clubcorner detail choices");
  const guardianQuery=typeof files.guardianQuery==="string"?files.guardianQuery.trim():"";
+ const newGuardianPlan=planNewClubcornerGuardians(members,detailChoices.newGuardians??[],snapshot.people);
+ const roleChoices=validateClubcornerRoleChoices(members,files.roleChoices,snapshot.orgUnits?.map(u=>u.id)??[]);
+ const roleSources=clubcornerRoleSources(members);
  const typeChoices=detailChoices.membershipTypes;
  const startChoices=new Map(detailChoices.membershipStarts.map(c=>[c.personId,c.startsAt]));
  const guardianChoices=new Map<string,typeof detailChoices.guardians>();
@@ -58,26 +64,30 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
   const m=entry.member,proposed=identityPlans[i];
   const identity=proposed.action==="create"&&existingNames.has(nameKey(m))?{action:"review" as const,reason:"existing-name-needs-review"}:proposed;
   const contacts=[m.email,m.businessEmail,...m.guardians.map(g=>g.email)].filter(Boolean);
-  const reasons=[...entry.unresolved.map(u=>u.kind+":"+u.reason)];
+  const roles=resolvedMemberRoles(m,roleChoices);
+  const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
+  const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
   if(identity.action==="review")reasons.push("identity:"+identity.reason);
   if(!contacts.some(email))reasons.push("missing-contact");
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
-  if(m.trainer.active||m.staff.active)reasons.push("staff-role-review");
-  if(m.referee.active||m.miniReferee.active)reasons.push("referee-role-review");
+  if(roles.unresolved.some(r=>r.kind==="trainer"||r.kind==="staff"))reasons.push("staff-role-review");
+  if(roles.unresolved.some(r=>r.kind==="referee"||r.kind==="miniReferee"))reasons.push("referee-role-review");
   const subjectPersonId=identity.action==="match"?identity.targetId:null;
   const selectedGuardians=guardianChoices.get(m.personId)??[];
   const detailPlan=planClubcornerMemberDetails({...m,membership:{...m.membership,since:startChoices.get(m.personId)??m.membership.since}},{
    today,subjectPersonId,membershipTypes:typeChoices,existingMemberships:subjectPersonId?membershipsByPerson.get(subjectPersonId)??[]:[],
-   guardianResolutions:selectedGuardians,tenantGuardianPersonIds:selectedGuardians.map(g=>g.guardianPersonId),
+   guardianResolutions:selectedGuardians,tenantGuardianPersonIds:[...selectedGuardians.map(g=>g.guardianPersonId).filter(id=>people.has(id)),...newGuardianPlan.creations.map(g=>g.draftId)],
    existingGuardianLinks:subjectPersonId?linksByPerson.get(subjectPersonId)??[]:[],
   });
+  for(const issue of newGuardianPlan.issues.filter(g=>g.personId===m.personId))detailPlan.issues.push({area:"guardian",source:String(issue.slot),reason:issue.reason});
   if(detailPlan.issues.some(i=>i.area==="membership"))reasons.push("membership-review");
   if(detailPlan.issues.some(i=>i.area==="guardian"))reasons.push("guardian-review");
   const existing=identity.action==="match"?people.get(identity.targetId):undefined;
   return {personId:m.personId,firstName:m.firstName,lastName:m.lastName,imageUrl:existing?.imageUrl??null,
    identity:identity.action==="create"?"new" as const:identity.action==="match"?"existing" as const:"review" as const,
-   hasContact:contacts.some(email),guardianCount:m.guardians.length,unresolvedAssignments:entry.unresolved,
-   details:{membership:hasSourceMembership(m)?{sourceType:m.membership.type,startsAt:startChoices.get(m.personId)??normalizeClubcornerMembershipDate(m.membership.since)??"",status:detailPlan.memberships[0]?.action??"review"}:null,
+   hasContact:contacts.some(email),guardianCount:m.guardians.length,unresolvedAssignments,
+   roles:roles.choices.map(c=>"role" in c?{kind:c.kind,role:c.role}:{kind:c.kind,orgUnitId:c.orgUnitId,functionKey:c.functionKey}),
+   details:{membership:hasSourceMembership(m)?{sourceType:m.membership.type,startsAt:startChoices.get(m.personId)??normalizeClubcornerMembershipDate(m.membership.since)??"",status:detailPlan.memberships.length?detailPlan.memberships[0].action:"review" as const}:null,
     guardians:m.guardians.map(g=>({slot:g.sourceSlot,guardianPersonId:selectedGuardians.find(c=>c.slot===g.sourceSlot)?.guardianPersonId??"",status:detailPlan.guardians.find(p=>p.sourceSlot===g.sourceSlot)?.action??"review"})),
     issues:detailPlan.issues},
    teams:entry.assignments.filter(a=>a.kind!=="functionary").map(a=>({kind:a.kind,name:snapshot.teams.find(t=>t.id===a.targetId)?.displayName??""})),
@@ -86,14 +96,18 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
  const pageSize=50,pages=Math.max(1,Math.ceil(rows.length/pageSize));
  const currentPage=Math.min(pages,Math.max(1,Number.isFinite(page)?Math.trunc(page):1));
  const pageRows=rows.slice((currentPage-1)*pageSize,currentPage*pageSize);
+ const draftOptions=(detailChoices.newGuardians??[]).map(g=>({id:guardianDraftId(g),name:g.firstName+" "+g.lastName+" (neu)"}));
  const selectedIds=new Set(pageRows.flatMap(r=>r.details.guardians.map(g=>g.guardianPersonId)).filter(Boolean));
  const normal=(value:string)=>value.normalize("NFC").toLowerCase().trim();
  const query=normal(guardianQuery).split(/\s+/).filter(Boolean);
  const guardianMatches=(members.some(m=>m.guardians.length)?snapshot.people:[]).filter(p=>query.every(word=>normal(p.firstName+" "+p.lastName).includes(word))).sort((a,b)=>(a.lastName+" "+a.firstName).localeCompare(b.lastName+" "+b.firstName)||a.id.localeCompare(b.id));
  const options=new Map(guardianMatches.slice(0,100).map(p=>[p.id,{id:p.id,name:p.firstName+" "+p.lastName}]));
+ for(const option of draftOptions.slice(0,100))options.set(option.id,option);
+ for(const option of draftOptions)if(selectedIds.has(option.id))options.set(option.id,option);
  for(const id of selectedIds){const person=people.get(id);if(person)options.set(id,{id,name:person.firstName+" "+person.lastName});}
- return {detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
-  summary:{...prepared.summary,playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
+ return {roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
+  detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
+  summary:{...prepared.summary,unresolvedAssignments:rows.reduce((n,r)=>n+r.unresolvedAssignments.length,0),playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
   newPeople:rows.filter(r=>r.identity==="new").length,existingPeople:rows.filter(r=>r.identity==="existing").length,
   identityConflicts:rows.filter(r=>r.identity==="review").length,reviewPeople:rows.filter(r=>r.reasons.length).length,
   missingContact:rows.filter(r=>!r.hasContact).length},

@@ -6,7 +6,7 @@ import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import type {ClubcornerUploadPreview} from "../upload-preview";
 const action=vi.hoisted(()=>vi.fn());
 vi.mock("@/app/(admin)/dashboard/mitglieder/import-actions",()=>({checkClubcorner:action,checkMembers:vi.fn()}));
-const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,details:{membership:null,guardians:[],issues:[]},unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,detailReview:{sources:[],sourceCount:0,selected:{membershipTypes:[],membershipStarts:[],guardians:[]},guardianOptions:[],guardianMatchCount:0,guardianQuery:""},teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
+const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,roles:[],details:{membership:null,guardians:[],issues:[]},unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,roleReview:{sources:[],sourceCount:0,selected:[],orgUnits:[]},detailReview:{sources:[],sourceCount:0,selected:{membershipTypes:[],membershipStarts:[],guardians:[]},guardianOptions:[],guardianMatchCount:0,guardianQuery:""},teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
 afterEach(cleanup);beforeEach(()=>{action.mockReset();});
 const file=(name:string)=>new File(["synthetic"],name,{type:"text/csv"});
 function select(){fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("members.csv")]}});fireEvent.change(screen.getByLabelText("Spielerexport"),{target:{files:[file("players.csv")]}});}
@@ -73,4 +73,23 @@ it("submits explicit membership, date and guardian choices and resets them on fi
  fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("replacement.csv")]}});
  fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await waitFor(()=>expect(action).toHaveBeenCalledTimes(3));
  expect(JSON.parse((action.mock.calls[2][1] as FormData).get("detailChoices") as string)).toEqual({membershipTypes:[],membershipStarts:[],guardians:[]});
+});
+
+it("reviews explicit new guardian drafts and role choices without offering an import mutation",async()=>{
+ const pending=result();pending.rows[0].guardianCount=1;pending.rows[0].details.guardians=[{slot:2,guardianPersonId:"",status:"review"}];
+ pending.roleReview={sources:[{kind:"trainer",source:"",affectedPeople:1}],sourceCount:1,selected:[],orgUnits:[]};
+ action.mockResolvedValue({ok:true,result:pending});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await screen.findByText("Synthetic Example");
+ fireEvent.change(screen.getByRole("combobox",{name:/Trainer\/in · Ohne Funktionsangabe/}),{target:{value:"ASSISTANT"}});
+ fireEvent.change(screen.getByRole("combobox",{name:/Erziehungsberechtigte 2 · Synthetic Example/}),{target:{value:"__new__"}});
+ fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));expect(screen.getByRole("alert").textContent).toContain("Vorname, Nachname");expect(action).toHaveBeenCalledTimes(1);
+ fireEvent.change(screen.getByLabelText("Vorname · PersonID 001 · Kontakt 2"),{target:{value:"Explicit"}});
+ fireEvent.change(screen.getByLabelText("Nachname · PersonID 001 · Kontakt 2"),{target:{value:"Guardian"}});
+ fireEvent.change(screen.getByLabelText("E-Mail (optional) · PersonID 001 · Kontakt 2"),{target:{value:"explicit@example.invalid"}});
+ fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));
+ const payload=action.mock.calls[1][1] as FormData,choices=JSON.parse(payload.get("detailChoices") as string);
+ expect(choices.newGuardians).toEqual([{personId:"001",slot:2,firstName:"Explicit",lastName:"Guardian",email:"explicit@example.invalid"}]);
+ expect(choices.guardians[0].guardianPersonId).toBe('draft:'+JSON.stringify(["001",2]));
+ expect(JSON.parse(payload.get("roleChoices") as string)).toEqual([{kind:"trainer",source:"",role:"ASSISTANT"}]);
+ expect(screen.queryByRole("button",{name:/speichern|übernehmen/i})).toBeNull();
 });

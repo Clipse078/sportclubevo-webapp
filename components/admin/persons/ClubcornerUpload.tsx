@@ -7,7 +7,10 @@ import {CLUBCORNER_UPLOAD_LIMIT} from "@/lib/clubcorner/upload-contract";
 import type {ClubcornerTeamChoice} from "@/lib/clubcorner/review-team-choices";
 import type {ClubcornerUploadPreview} from "@/lib/clubcorner/upload-preview";
 import {emptyDetailChoices,type ClubcornerDetailChoices} from "@/lib/clubcorner/review-detail-choices";
-import {ClubcornerMembershipReview,ClubcornerPersonDetailReview} from "./ClubcornerDetailReview";
+import {ClubcornerMembershipReview,ClubcornerPersonDetailReview,ClubcornerNewGuardianReview} from "./ClubcornerDetailReview";
+import {ClubcornerRoleReview} from "./ClubcornerRoleReview";
+import {guardianDraftId} from "@/lib/clubcorner/plan-new-guardians";
+import type {ClubcornerRoleChoice} from "@/lib/clubcorner/review-role-choices";
 import s from "./MemberUpload.module.css";
 import c from "./ClubcornerUpload.module.css";
 const identity={new:"Neue Person",existing:"Bestehende Person vorgeschlagen",review:"Personenzuordnung prüfen"};
@@ -24,18 +27,22 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
  const [preview,setPreview]=useState<ClubcornerUploadPreview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [teamChoices,setTeamChoices]=useState(new Map<string,ClubcornerTeamChoice>()),[choicesDirty,setChoicesDirty]=useState(false);
  const [detailChoices,setDetailChoices]=useState<ClubcornerDetailChoices>(emptyDetailChoices),[guardianQuery,setGuardianQuery]=useState("");
- const updateDetails=(choices:ClubcornerDetailChoices)=>{setDetailChoices(choices);setChoicesDirty(true);};
+ const [roleChoices,setRoleChoices]=useState<ClubcornerRoleChoice[]>([]);
+ const updateDetails=(choices:ClubcornerDetailChoices)=>{const used=new Set(choices.guardians.map(g=>g.guardianPersonId));setDetailChoices({...choices,...(choices.newGuardians?{newGuardians:choices.newGuardians.filter(g=>used.has(guardianDraftId(g)))}:{})});setChoicesDirty(true);};
  const total=(members?.size??0)+(players?.size??0),tooLarge=total>CLUBCORNER_UPLOAD_LIMIT;
- const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setChoicesDirty(false);if(kind==="members")setMembers(file);else setPlayers(file);};
+ const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setRoleChoices([]);setChoicesDirty(false);if(kind==="members")setMembers(file);else setPlayers(file);};
  async function submit(page=1){
   if(!members||!players||busy||tooLarge)return;
   const encoded=JSON.stringify([...teamChoices.values()]);
   if(new Blob([encoded]).size>100000){setError("Zu viele Teamzuordnungen für eine Prüfung. Bitte Zuordnungen zurücksetzen.");return;}
+  if(detailChoices.newGuardians?.some(g=>!g.firstName.trim()||!g.lastName.trim()||g.email!==""&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email))){setError("Vorname, Nachname und eine gültige optionale E-Mail für neue Kontaktpersonen eingeben.");return;}
+  const encodedRoles=JSON.stringify(roleChoices);
   const encodedDetails=JSON.stringify(detailChoices);
   if(new Blob([encodedDetails]).size>100000){setError("Zu viele Kontaktzuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
-  const form=new FormData();form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
+  if(new Blob([encodedRoles]).size>100000||new Blob([encoded,encodedDetails,encodedRoles]).size>200000){setError("Zu viele Zuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
+  const form=new FormData();form.set("roleChoices",encodedRoles);form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
   setBusy(true);setError("");setPreview(null);
-  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);setDetailChoices(response.result.detailReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setChoicesDirty(false);}}}
+  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);setDetailChoices(response.result.detailReview.selected);setRoleChoices(response.result.roleReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setRoleChoices([]);setChoicesDirty(false);}}}
   catch{setError("Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen.");}
   finally{setBusy(false);}
  }
@@ -68,6 +75,8 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
     {preview.teamReview.sourceCount>500&&<p>Erste 500 Teamangaben. Weitere Zuordnungen bleiben offen.</p>}
     <button type="button" disabled={busy||!teamChoices.size} onClick={()=>{setTeamChoices(new Map());setChoicesDirty(true);}}>Teamzuordnungen zurücksetzen</button>
    </details>}
+   <ClubcornerRoleReview preview={preview} choices={roleChoices} onChange={value=>{setRoleChoices(value);setChoicesDirty(true);}} busy={busy}/>
+   <ClubcornerNewGuardianReview choices={detailChoices} onChange={updateDetails} busy={busy}/>
    <ClubcornerMembershipReview preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
    {preview.rows.some(row=>row.guardianCount>0)&&<fieldset className={c.files} disabled={busy}><legend className={c.legend}>Bestehende Kontaktpersonen suchen</legend>
     <label>Kontaktperson suchen<input type="search" maxLength={100} value={guardianQuery} onChange={event=>{setGuardianQuery(event.target.value);setChoicesDirty(true);}} placeholder="Vorname oder Nachname"/></label>
