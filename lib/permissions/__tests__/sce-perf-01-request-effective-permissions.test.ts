@@ -20,7 +20,9 @@ describe("SCE-PERF-01 request-scoped RBAC cache", () => {
     );
     expect(source).toContain("Promise.all([");
     expect(source).toContain("resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId)");
-    expect(source).toContain("tenantMembershipGrantsAccess(membership)");
+    expect(source).toContain(".then(tenantMembershipGrantsAccess)");
+    expect(source).toContain("getActiveRenderMembership(this.prisma, userId, tenantId)");
+    expect(source).toContain("if (active)");
   });
 
   it("permission gates delegate to getRequestEffectivePermissions", () => {

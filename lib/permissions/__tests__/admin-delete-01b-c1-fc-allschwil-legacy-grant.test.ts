@@ -43,6 +43,7 @@ function makeMockPrisma(overrides: {
     userRole: {
       findMany: overrides.userRoleFindMany ?? vi.fn().mockResolvedValue([]),
     },
+    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
     tenantMembership: {
       findUnique: overrides.tenantMembershipFindUnique ?? vi.fn().mockResolvedValue(null),
     },
@@ -71,7 +72,7 @@ function makeFcAllschwilLegacyClubAdminRow(permissionKeys: string[]) {
 }
 
 function activeMembership() {
-  return { isActive: true, tenant: { status: "ACTIVE" as const } };
+  return { isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" as const } };
 }
 
 const FC_ALLSCHWIL_TENANT_ID = "tenant-fc-allschwil-id";
