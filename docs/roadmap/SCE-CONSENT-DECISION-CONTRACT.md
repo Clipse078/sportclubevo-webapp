@@ -1,6 +1,6 @@
 # Consent decision contract — PKG-04 foundation
 
-Implementation status: internal decision/template cores and additive storage schema/migration. No shared migration applied. Authenticated storage services, template approval UI, public forms, expiring links, identity verification, reminders and campaigns are not yet implemented.
+Implementation status: internal decision/template cores and additive storage schema/migration. No shared migration applied. Production authorizer wiring, proof issuance, template approval UI, public forms, expiring links, identity verification, reminders and campaigns are not yet implemented.
 
 ## Independent purposes
 
@@ -64,3 +64,13 @@ Evidence and decisions reject updates/deletes. Parent deletes are restricted. Th
 These tables are internal persistence primitives, not proof verification or public write APIs. Approval authorisation, verification-method policy, proof issuance, exact wording integrity validation with the template core, transaction/retry handling and privacy-safe query projections remain service-layer work. There is no inference of authority from an imported relationship or email.
 
 Seven PostgreSQL subcases exercise migration DDL in a temporary schema inside a rolled-back transaction, including tenant/subject/evidence mismatches, draft/retired restrictions, immutable history, duplicate requests/sequences, invalid categories and withdrawal. The test refuses any target other than localhost clubcorner_test. PostgreSQL results are pending CI until explicitly verified.
+
+## Internal approval and decision services
+
+approveConsentTemplate and recordConsentDecision require a trusted server-supplied authorizer for their distinct operations on every invocation. They are not server actions, public endpoints or permission grants. The authorizer must perform fresh session/active-tenant/operation permission checks; production permission wiring is still pending. An active same-tenant canonical actor is required. Existing verified evidence must bind that exact actor as well as the subject and wording version; the service cannot create proof from a submitted relationship or mailbox.
+
+Approval verifies the stored exact wording hash/locale before changing a draft. The approver identity/timestamp are retained on the version. It supports an exact same-actor retry and rejects retired or conflicting approvals. Decision writes use serializable transactions, lock the canonical subject, allocate a purpose-specific sequence and retry at most twice after a P2034 conflict. Exact request retries return the stored decision; changing the decision/evidence/version/hash under the same request key is rejected. Retirement does not prevent exact retry or verified withdrawal. Invalid scopes, unsupported categories and sequence exhaustion cannot write.
+
+Each command records one purpose. A future nine-purpose public form needs an atomic batch orchestrator; independent commands must not be represented as an atomic form submission. Authority policy/revocation/expiry rules and verified proof issuance remain pending, so no public submission flow is enabled.
+
+Nine native service cases pass locally. Six additional PostgreSQL service subcases cover real Prisma approval/replay, concurrent same/different requests, subject/actor evidence binding, rollback after an actual insert and retired-wording withdrawal. PostgreSQL service results are pending the new CI revision. Tests seed synthetic proofs only in the explicitly guarded disposable database; they do not implement a verifier.

@@ -279,3 +279,10 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - PostgreSQL DDL regression exercise added to disposable CI; pending new revision verification. No shared migration applied and no public write endpoint enabled.
 - Remaining: authenticated approval/verification/decision services, sequence allocation and replay comparison; public-link/guardian workflows, media permissions/projection, delivery previews and approved campaign.
 - Vercel connection still returned zero teams on access recheck. Original CSV verification remains blocked by download DNS. No production actions, real import or campaign.
+
+
+### Consent internal write services — 14 December 2026
+- cdd1fee passed all three CI workflows, including the seven consent DDL subcases.
+- Internal template approval and single-purpose decision services added with operation-specific authorizer dependency, active tenant actor, exact wording validation, actor-bound evidence, serializable subject locking, bounded conflict retries and exact request replay comparison.
+- Nine native service checks pass locally. Six disposable PostgreSQL service cases added for concurrent replay/sequence allocation, scope and rollback; pending new revision CI.
+- No production authorizer or public API is wired. Proof issuance/policy validity, atomic multi-purpose submission, permission integration and guardian/public-link workflow remain. Shared database, real imports and mail remain untouched.
