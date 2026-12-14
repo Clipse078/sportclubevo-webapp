@@ -1,3 +1,4 @@
+import { previewPoolOptions } from "./preview-pool-options";
 ﻿import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { Pool } from "pg";
@@ -42,7 +43,8 @@ function getPrismaClient(): PrismaClient {
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
   const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
-  const pool = new Pool({ connectionString });
+  const poolOptions = previewPoolOptions(process.env.VERCEL_ENV, process.env.SCE_QA_POOL_TRIAL);
+  const pool = new Pool({ connectionString, ...poolOptions });
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
       recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);
@@ -64,7 +66,7 @@ function getPrismaClient(): PrismaClient {
     pool.once("connect", () => {
       const connectedMs = elapsed();
       pool.once("release", () => {
-        console.info("[SCE-DB-START]", { clientMs, connectedMs, firstReleaseMs: elapsed() });
+        console.info("[SCE-DB-START]", { clientMs, connectedMs, firstReleaseMs: elapsed(), max: pool.options.max });
       });
     });
   }
