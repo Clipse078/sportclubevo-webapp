@@ -385,3 +385,19 @@ Chromium emulation, three full visits per viewport and route, observed LCP in ms
 | 3440 | 780 / 444 / 740 | 692 / 500 / 800 |
 
 All 18 checks within viewport horizontally. Max observed CLS 0.065 on board, zero to three decimals on dashboard. Vercel classified only the first board visit as cold, with 296 ms startup and 1774 ms function TTFB. First dashboard request still took 1432 ms to first byte inside a hot function. The viewer had no visible strategic records and no personal programme. These are sparse data checks. Repeated visits are encouraging but the 9.5 target remains open pending populated data, cold starts and real device coverage. Production deployment dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.
+
+## 2026-12-14 · Sitzungen and Traktanden performance
+
+Use the [performance manifest](PERFORMANCE-MANIFEST.md) for every feature. Target 9.5/10 minimum. This run remains provisional.
+
+Protected Frankfurt Preview [9337c7cb2](https://sportclubevo-webapp-stage-pgfcla2re-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) compared with [961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). One fresh browser context per width and build, synthetic viewer with meetings.view, 48 private meetings, 24 agenda items and 24 actions on one meeting. Scripted Chromium scroll down and back over 5.2 seconds. Times in ms. Feedback measures click event to the animation frame after the pending indicator appeared in DOM, a proxy only.
+
+| Width | LCP prior → current | CLS current | Prefetch requests prior → current | Feedback | Frame gap p95 / max |
+| --- | --- | --- | --- | --- | --- |
+| 390 | 3172 → 3140 | 0 | 13 → 2 | 47 | 17 / 17 |
+| 1440 | 2312 → 2772 | 0.038 | 16 → 2 | 34 | 17 / 33 |
+| 3440 | 1272 → 1164 | 0 | 25 → 2 | 10 | 33 / 50 |
+
+No horizontal overflow or observed scroll long tasks. Frame gaps matched baseline. Desktop load was slower in this sample. Investigate both smaller widths and profile ultrawide before claiming improvement. No field INP or physical device evidence.
+
+Both deployments failed meeting detail for viewers without tasks.view. Local 0987486db guards the task queries and panel, including linked task visibility. 326 tests passed across 85 files. Targeted types and lint clean. Automatic review blocked transferring the QA connection to a replacement Preview. Recheck detail, agenda and task visibility there, then repeat timings per manifest. Temporary grants and fixtures removed. Production unchanged.
