@@ -1,5 +1,20 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Match rescheduling and central reservations
+
+[Matchcenter](https://sportclubevo-webapp-stage-cdxxr03cw-mds-projects-462da62c.vercel.app/dashboard/matchcenter) · [Spielbetrieb](https://sportclubevo-webapp-stage-cdxxr03cw-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · isolated Frankfurt Preview f14283ac71023e3b4341b5e0eabce6b02ad420f2. No production changes or schema migration. Synthetic fixtures are temporary.
+
+The match header groups both crests, kickoff or score, match status, date and location on a warm white card. Save appears for unsaved operational edits. Move opens an inline selector on demand. The planner and Matchcenter send standard-plan time edits for locally managed, upcoming scheduled matches through the same request path. Combined resource and time edits are split. Provider matches stay read-only for kickoff changes. A team season is required.
+
+The queue combines training sessions with matches. Existing TrainingMoveRequest.sessionId stores a training ID or a namespaced match:<eventId>. The tenant and session partial unique index enforces one pending request. No speculative hold on the proposed slot. The original reservation remains active until a different tenant-wide Spielbetrieb coordinator with allocation permission approves. Approval rechecks eligibility, version, timezone, resource summary, roster, Staff, squad and planner conflicts. Decisions share the tenant lock and approval counter with training. Time moves preserve duration, original end-time policy, meeting-point offset and existing response cutoff. Dashboard invalidation follows approval. No external messages sent.
+
+The resource read runs before the short write transaction. The tenant lock serializes queue approvals, not unrelated direct writes from other tools. No external opponent calendar or individual confirmation is inferred. For live rollout verify external notifications, the full planner drag workflow and concurrency with independent non-queue resource edits. Extend to tournaments and club events separately.
+
+Local verification included 92/92 focused checks, scoped TypeScript and no lint errors. Combined run 333/334. The unchanged PlanningHubActivityDetailSurface at baseline 997a8c9a5 lacks data-sce-theme expected by sce-planner-ux-08-07-responsive. No test exemptions added.
+
+
+Two synthetic users in Frankfurt Preview completed request, separate approval and history at 390, 1440 and 3440 px. Tested late conflict, duplicate, self-approval, rejection, withdrawal and protected source. Cleanup verified. No horizontal overflow. Initial 390 px paint 5600 ms and a recommended-button visibility timeout. Two subsequent runs showed visible choices after selection. Repeat match paint 2164/1656/1104 ms, suggestions 359/221/176 ms, approvals 297/265/293 ms in width order. Single-run observations only. Cold mobile performance and intermittent selection visibility need more evidence before 9.5 sign-off.
+
 ## 14 December 2026 - First-visit Dashboard and delivery
 
 [Isolated Preview](https://sportclubevo-webapp-stage-3gi2l0k8q-mds-projects-462da62c.vercel.app/dashboard) at e541fa15bbb5f9576bd65066ef52a07dd443c7a8. [Measurements](dashboard-e541fa15b.csv) in ms. No live change. Prior resource trial 1a107e66f removed an unused hero lookup and excluded tests and docs from style generation. Compressed CSS fell from 78101 to 77766 bytes. First desktop LCP rose from 3136 to 4104 ms. No consistent cold gain established.

@@ -284,3 +284,7 @@ Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard
 3. Close member and team acceptance with 1,000 people, duplicates, guardians, multi-team assignments, staff permissions, transfers, private notes and season rollover.
 4. Exercise Finance with populated planning, two-user approvals, 800 member fees, group rates, Swiss QR validation, reconciliation exceptions and reminders. Pilot Raiffeisen first. Tulip Digital deferred.
 5. Verify email invitations, replies and calendar links in Outlook, Gmail and Apple Mail. Continue with documents, sponsorship, volunteers, publishing, InfoBoard and administration at all three widths.
+
+## Matchcenter · 15 December 2026
+
+- Follow up cold mobile paint and intermittent slot visibility, planner drag and drop, concurrent resource edits and external notifications. Verify the existing planner theme test independently. Expand coordinator requests to tournaments and club events. See PAGE-QUALITY-ROADMAP.md for isolated Preview evidence.
