@@ -2,6 +2,7 @@
 @import "./nav-icon-animations.css";
 @import "./icon-paint.css";
 @import "./utility-icons.css";
+@import "../components/admin/vereinsleitung/meeting-rows.css";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension

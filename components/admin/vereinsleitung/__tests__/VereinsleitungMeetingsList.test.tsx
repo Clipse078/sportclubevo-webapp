@@ -73,7 +73,7 @@ describe("VereinsleitungMeetingsList", () => {
   });
 });
 
-it("renders every meeting in order across hydration boundaries, including the final partial batch", () => {
+it("renders every link in order even at the end of a long meeting list", () => {
   const meetings = Array.from({ length: 49 }, (_, i) => baseMeeting({ slug: "meeting-" + i }));
   render(<VereinsleitungMeetingsList meetings={meetings} canManage />);
   const links = screen.getAllByTestId("vereinsleitung-meeting-card-link");

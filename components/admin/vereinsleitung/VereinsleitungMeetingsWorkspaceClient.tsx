@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { MEETINGS_INLINE_CREATE_EVENT } from "@/components/admin/meetings/CreateMeetingTrigger";
 import VereinsleitungMeetingsGroupedList from "@/components/admin/vereinsleitung/VereinsleitungMeetingsGroupedList";
 import CreateMeetingInlineCollapsibleCard from "@/components/admin/meetings/CreateMeetingInlineCollapsibleCard";
@@ -9,6 +9,9 @@ import SceClubDevelopmentEmptyState from "@/components/admin/club-development/Sc
 import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import type { MeetingRow } from "./VereinsleitungMeetingsList";
 import type { VisibilityScopeValue } from "@/components/admin/shared/VisibilityScopeSelect";
+
+// Expanding the editor does not change the list or its access controls.
+const MeetingsList = memo(VereinsleitungMeetingsGroupedList);
 
 type MeetingCreateDefaults = {
   visibilityScope: VisibilityScopeValue;
@@ -63,7 +66,7 @@ export default function VereinsleitungMeetingsWorkspaceClient({
         {meetings.length === 0 ? (
           <SceClubDevelopmentEmptyState message="Noch keine Sitzungen erfasst oder keine für dich sichtbaren Einträge." />
         ) : (
-          <VereinsleitungMeetingsGroupedList
+          <MeetingsList
             meetings={meetings}
             canManage={canManage}
             locale={locale}

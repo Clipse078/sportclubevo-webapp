@@ -7,8 +7,6 @@
  * The empty state MUST NOT reveal whether hidden meetings exist.
  */
 
-import { Suspense } from "react";
-import styles from "./VereinsleitungMeetingsList.module.css";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "@/components/sce/navigation/IntentLink";
 import { useLinkStatus } from "next/link";
@@ -72,72 +70,40 @@ export default function VereinsleitungMeetingsList({
   timezone = "Europe/Zurich",
 }: VereinsleitungMeetingsListProps) {
   const fmtCfg: TenantFormatConfig = { locale, timezone };
-  // Keep every link in the server HTML. Browser hydration can prioritize a
-  // clicked section without waiting for every offscreen row to become active.
-  const batchSize = 8;
   return (
     <ul className="list-none space-y-2">
-      {meetings.length <= 20 ? (
-        <MeetingRows rows={meetings} fmtCfg={fmtCfg} canManage={canManage} />
-      ) : (
-        Array.from({ length: Math.ceil(meetings.length / batchSize) }, (_, index) => {
-          const start = index * batchSize;
-          return (
-            <Suspense key={meetings[start].slug} fallback={null}>
-              <MeetingRows
-                rows={meetings.slice(start, start + batchSize)}
-                fmtCfg={fmtCfg}
-                canManage={canManage}
-                longList
-              />
-            </Suspense>
-          );
-        })
-      )}
-    </ul>
-  );
-}
-
-function MeetingRows({ rows, fmtCfg, canManage, longList }: {
-  rows: MeetingRow[];
-  fmtCfg: TenantFormatConfig;
-  canManage: boolean;
-  longList?: boolean;
-}) {
-  return (
-    <>
-      {rows.map((meeting) => {
+      {meetings.map((meeting) => {
         const detailHref = `/vereinsleitung/meetings/${meeting.slug}`;
         const editHref = `/vereinsleitung/meetings/${meeting.slug}/edit`;
         const durationLabel = formatPlannedDuration(meeting.plannedDurationMin);
 
         return (
-          <li key={meeting.slug} className={longList ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
+          <li key={meeting.slug} className={meetings.length > 20 ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
             <article
               className={`group relative ${SCE_CD_RECORD_ROW_CLASS}`}
               data-testid={`vereinsleitung-meeting-card-${meeting.slug}`}
             >
               <Link
                 href={detailHref}
-                className={styles.link}
+                className="sce-mtg-link"
                 aria-label={`${meeting.title} — Sitzung öffnen`}
                 data-testid="vereinsleitung-meeting-card-link"
               >
                 <MeetingLinkFeedback />
               </Link>
 
-              <div className={styles.body}>
+              <div className="sce-mtg-body">
                 <div className="min-w-0 flex-1 pr-2">
                   <h3
-                    className={styles.title}
+                    className="sce-mtg-title"
                     data-testid="vereinsleitung-meeting-card-title"
                   >
                     {meeting.title}
                   </h3>
 
-                  <div className={styles.metadata}>
+                  <div className="sce-mtg-metadata">
                     <span
-                      className={styles.date}
+                      className="sce-mtg-date"
                       data-testid={`vereinsleitung-meeting-date-${meeting.slug}`}
                     >
                       {formatDateShort(meeting.meetingDate, fmtCfg)}
@@ -159,7 +125,7 @@ function MeetingRows({ rows, fmtCfg, canManage, longList }: {
                     ) : null}
 
                     {meeting.location ? (
-                      <span className={styles.location}>
+                      <span className="sce-mtg-location">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         <span className="truncate">{formatMeetingLocationDisplay(meeting.location)}</span>
                       </span>
@@ -167,8 +133,8 @@ function MeetingRows({ rows, fmtCfg, canManage, longList }: {
                   </div>
                 </div>
 
-                <div className={styles.state}>
-                  <div className={styles.badges}>
+                <div className="sce-mtg-state">
+                  <div className="sce-mtg-badges">
                     <Badge variant={STATUS_VARIANTS[meeting.status]} size="sm">
                       {STATUS_LABELS[meeting.status]}
                     </Badge>
@@ -188,7 +154,7 @@ function MeetingRows({ rows, fmtCfg, canManage, longList }: {
                       </Link>
                     ) : null}
                     <span
-                      className={styles.open}
+                      className="sce-mtg-open"
                       data-testid="vereinsleitung-meeting-card-open-label"
                       aria-hidden
                     >
@@ -202,7 +168,7 @@ function MeetingRows({ rows, fmtCfg, canManage, longList }: {
           </li>
         );
       })}
-    </>
+    </ul>
   );
 }
 
