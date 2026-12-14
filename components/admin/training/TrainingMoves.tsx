@@ -53,7 +53,7 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
     <div className={styles.tabs} aria-label="Abweichung vom Beginn" role="group">
       {[0,30,60,120].map((m,i)=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>{if(match&&result)onLoad?.(result);setRadius(m)}}>{["Gleich","± 30 Min.","± 1 Std.","± 2 Std."][i]}</button>)}
     </div>
-    <div aria-live="polite">
+    <div aria-live="polite" aria-busy={!result && !error}>
       {error?<p>{error} <button type="button" onClick={()=>{setError("");setRetry(n=>n+1)}}>Erneut prüfen</button></p>:!result?<p>Belegungen werden geprüft …</p>:<>
       <p>{result.people?result.people+" Personen im Kader und Staff":"Keine Personen hinterlegt"} · {result.resources.join(" · ")||"Keine Anlage zugeteilt"}</p>
       <div className={styles.choices}>

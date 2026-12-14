@@ -22,3 +22,10 @@
 .editor section button[aria-pressed] small{font-size:12px}
 .editor section button[aria-pressed] span{min-width:0}}
 @container(max-width:550px){.top,.tools{gap:6px;padding:9px 12px}.tags{gap:5px;font-size:12px}.meta{font-size:13px}.change{width:100%;order:2}.tools{display:flex}.queue{font-size:13px}.submit{width:100%}.stage [data-testid=matchcenter-detail-hero]{align-items:start}.editor section button[aria-pressed]{font-size:13px;padding:6px}.editor section select{max-width:100%}}
+
+/* Keep the three times and alternate-time field in flow while availability loads. */
+.editor [aria-live="polite"][aria-busy="true"]{min-height:204px}
+.editor [aria-busy="true"] p{padding:14px;background:#f9f5ef;border-radius:12px}
+@container(max-width:759px){.editor [aria-live="polite"][aria-busy="true"]{min-height:296px}}
+@container(max-width:340px){.editor [aria-live="polite"][aria-busy="true"]{min-height:330px}}
+.change svg{color:currentColor!important}
