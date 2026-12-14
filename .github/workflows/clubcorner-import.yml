@@ -4,6 +4,7 @@ on:
     paths:
       - 'lib/clubcorner/**'
       - 'lib/consent/**'
+      - 'scripts/consent/**'
       - 'app/public/consent/**'
       - 'app/api/public/consent/**'
       - 'prisma/migrations/20261215020000_consent_public_runtime/**'
@@ -79,6 +80,8 @@ jobs:
       - run: npx prisma validate
       - run: npx prisma generate
         id: generate
+      - name: Verify pinned STAGE baseline plus additive consent migrations
+        run: node scripts/consent/export-isolated-baseline.mjs
       - run: npx prisma db push
         id: database
       - name: Verify additive contact migration on disposable schema

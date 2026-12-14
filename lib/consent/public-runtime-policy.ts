@@ -9,7 +9,7 @@ export function consentSyntheticRuntimePolicy(env:Record<string,string|undefined
   const raw=JSON.parse(env.SCE_CONSENT_SYNTHETIC_TARGET??"");
   const fields=["tenantId","origin","databaseHost","databaseName","policyVersionId","policyWordingHash","keyId"];
   if(!raw||typeof raw!=="object"||Object.keys(raw).length!==fields.length||fields.some(field=>!Object.hasOwn(raw,field))||raw.tenantId!==tenantId||!id(raw.policyVersionId)||!id(raw.keyId)||!/^[a-f0-9]{64}$/.test(raw.policyWordingHash))return null;
-  const database=new URL(env.DATABASE_URL??""),origin=new URL(raw.origin);
+  const database=new URL(env.SCE_CONSENT_DATABASE_URL??""),origin=new URL(raw.origin);
   if(!["postgres:","postgresql:"].includes(database.protocol)||database.hostname!==raw.databaseHost||!database.hostname.endsWith(".neon.tech")||decodeURIComponent(database.pathname.slice(1))!==raw.databaseName||!/^sce_consent_acceptance_[a-z0-9_]+$/.test(raw.databaseName))return null;
   if(origin.protocol!=="https:"||origin.origin!==raw.origin||origin.username||origin.password)return null;
   const privateKey=createPrivateKey(env.SCE_CONSENT_SIGNING_PRIVATE_KEY??"");if(privateKey.asymmetricKeyType!=="ed25519")return null;
