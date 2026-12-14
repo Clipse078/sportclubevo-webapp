@@ -1,6 +1,6 @@
 import {randomUUID} from "node:crypto";
 import type {Prisma,PrismaClient} from "@prisma/client";
-import {isConsentCategory,type ConsentCategory} from "./categories";
+import {CONSENT_CATEGORIES,isConsentCategory,type ConsentCategory} from "./categories";
 import {verifyConsentTemplateVersion} from "./template-version";
 export type ConsentWriteOperation="APPROVE_TEMPLATE"|"RECORD_DECISION";
 export type ConsentWriteAccess={tenantId:string;actorPersonId:string};
@@ -65,32 +65,55 @@ export async function approveConsentTemplate(command:{tenantId:string;templateVe
   return {versionId:current.id,replayed:false};
  });
 }
-/** One purpose per command. Independent commands must not be advertised as an atomic form batch. */
-export async function recordConsentDecision(command:ConsentDecisionCommand,deps:ConsentWriteDependencies){
+export type ConsentSubmissionCommand=Omit<ConsentDecisionCommand,"category"|"decision"> & {
+ selections:ReadonlyArray<{category:ConsentCategory;decision:"GRANTED"|"DENIED"|"WITHDRAWN"}>;
+};
+/** One canonical subject and wording version, committed atomically for 1–9 explicit purposes. */
+export async function recordConsentSubmission(command:ConsentSubmissionCommand,deps:ConsentWriteDependencies){
  const auth=await access("RECORD_DECISION",command.tenantId,deps);
  for(const value of [command.tenantId,command.personId,command.templateVersionId,command.authorityEvidenceId,command.requestKey])id(value);
  hash(command.wordingHash);
- if(!isConsentCategory(command.category)||!["GRANTED","DENIED","WITHDRAWN"].includes(command.decision))throw Error("Invalid consent decision");
+ if(!Array.isArray(command.selections)||command.selections.length<1||command.selections.length>CONSENT_CATEGORIES.length)throw Error("Invalid consent selections");
+ const requested=new Map<ConsentCategory,"GRANTED"|"DENIED"|"WITHDRAWN">();
+ for(const selection of command.selections){
+  if(!selection||!isConsentCategory(selection.category)||!["GRANTED","DENIED","WITHDRAWN"].includes(selection.decision)||requested.has(selection.category))throw Error("Invalid consent selections");
+  requested.set(selection.category,selection.decision);
+ }
+ const selections=CONSENT_CATEGORIES.filter(category=>requested.has(category)).map(category=>({category,decision:requested.get(category)!}));
  return serializable(deps,async tx=>{
   await requireActor(tx,auth);
-  // Serialize concurrent commands for this canonical subject without granting a role.
   await tx.$queryRaw`SELECT "id" FROM "Person" WHERE "tenantId"=${auth.tenantId} AND "id"=${command.personId} FOR UPDATE`;
   const person=await tx.person.findFirst({where:{tenantId:auth.tenantId,id:command.personId},select:{id:true}});
   if(!person)throw Error("Consent subject unavailable");
   const proof=await tx.personConsentAuthorityEvidence.findFirst({where:{id:command.authorityEvidenceId,tenantId:auth.tenantId,subjectPersonId:command.personId,actorPersonId:auth.actorPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash},select:{id:true}});
   if(!proof)throw Error("Verified consent authority unavailable");
-  // An exact retry may succeed after retirement; it does not create another decision.
-  const prior=await tx.personConsentDecision.findFirst({where:{tenantId:auth.tenantId,personId:command.personId,category:command.category,requestKey:command.requestKey},select:{id:true,sequence:true,templateVersionId:true,wordingHash:true,authorityEvidenceId:true,decision:true}});
-  if(prior){
-   if(prior.templateVersionId!==command.templateVersionId||prior.wordingHash!==command.wordingHash||prior.authorityEvidenceId!==command.authorityEvidenceId||prior.decision!==command.decision)throw Error("Conflicting consent request replay");
-   return {decisionId:prior.id,sequence:prior.sequence,replayed:true};
+  // Bind the entire selected purpose set to this request, including single-purpose calls.
+  const prior=await tx.personConsentDecision.findMany({where:{tenantId:auth.tenantId,personId:command.personId,requestKey:command.requestKey},take:CONSENT_CATEGORIES.length+1,select:{id:true,category:true,sequence:true,templateVersionId:true,wordingHash:true,authorityEvidenceId:true,decision:true}});
+  if(prior.length){
+   const indexed=new Map(prior.map(event=>[event.category,event]));
+   if(prior.length!==selections.length||indexed.size!==prior.length)throw Error("Conflicting consent request replay");
+   const results=selections.map(selection=>{
+    const event=indexed.get(selection.category);
+    if(!event||event.templateVersionId!==command.templateVersionId||event.wordingHash!==command.wordingHash||event.authorityEvidenceId!==command.authorityEvidenceId||event.decision!==selection.decision)throw Error("Conflicting consent request replay");
+    return {category:selection.category,decisionId:event.id,sequence:event.sequence};
+   });
+   return {decisions:results,replayed:true};
   }
   const current=await template(tx,auth.tenantId,command.templateVersionId,command.wordingHash);
-  if(current.status!=="APPROVED"&&!(command.decision==="WITHDRAWN"&&current.status==="RETIRED"))throw Error("Consent template does not accept decisions");
-  const latest=await tx.personConsentDecision.findFirst({where:{tenantId:auth.tenantId,personId:command.personId,category:command.category},orderBy:{sequence:"desc"},select:{sequence:true}});
-  const sequence=(latest?.sequence??0)+1;
-  if(!Number.isSafeInteger(sequence)||sequence>2147483647)throw Error("Consent sequence exhausted");
-  const saved=await tx.personConsentDecision.create({data:{id:randomUUID(),tenantId:auth.tenantId,personId:command.personId,category:command.category,sequence,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,authorityEvidenceId:command.authorityEvidenceId,decision:command.decision,requestKey:command.requestKey},select:{id:true}});
-  return {decisionId:saved.id,sequence,replayed:false};
+  if(current.status!=="APPROVED"&&!(current.status==="RETIRED"&&selections.every(s=>s.decision==="WITHDRAWN")))throw Error("Consent template does not accept decisions");
+  const results:Array<{category:ConsentCategory;decisionId:string;sequence:number}>=[];
+  for(const selection of selections){
+   const latest=await tx.personConsentDecision.findFirst({where:{tenantId:auth.tenantId,personId:command.personId,category:selection.category},orderBy:{sequence:"desc"},select:{sequence:true}});
+   const sequence=(latest?.sequence??0)+1;
+   if(!Number.isSafeInteger(sequence)||sequence>2147483647)throw Error("Consent sequence exhausted");
+   const saved=await tx.personConsentDecision.create({data:{id:randomUUID(),tenantId:auth.tenantId,personId:command.personId,category:selection.category,sequence,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,authorityEvidenceId:command.authorityEvidenceId,decision:selection.decision,requestKey:command.requestKey},select:{id:true}});
+   results.push({category:selection.category,decisionId:saved.id,sequence});
+  }
+  return {decisions:results,replayed:false};
  });
+}
+/** Single-purpose compatibility wrapper shares the same atomic request binding. */
+export async function recordConsentDecision(command:ConsentDecisionCommand,deps:ConsentWriteDependencies){
+ const result=await recordConsentSubmission({...command,selections:[{category:command.category,decision:command.decision}]},deps);
+ return {...result.decisions[0],replayed:result.replayed};
 }

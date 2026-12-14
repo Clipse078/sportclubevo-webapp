@@ -1,6 +1,6 @@
 # Consent decision contract — PKG-04 foundation
 
-Implementation status: internal decision/template cores and additive storage schema/migration. No shared migration applied. Production authorizer wiring, proof issuance, template approval UI, public forms, expiring links, identity verification, reminders and campaigns are not yet implemented.
+Implementation status: internal decision/template cores and additive storage schema/migration. No shared migration applied. Production role provisioning, proof issuance, template approval UI, public forms, expiring links, identity verification, reminders and campaigns are not yet implemented.
 
 ## Independent purposes
 
@@ -71,6 +71,16 @@ approveConsentTemplate and recordConsentDecision require a trusted server-suppli
 
 Approval verifies the stored exact wording hash/locale before changing a draft. The approver identity/timestamp are retained on the version. It supports an exact same-actor retry and rejects retired or conflicting approvals. Decision writes use serializable transactions, lock the canonical subject, allocate a purpose-specific sequence and retry at most twice after a P2034 conflict. Exact request retries return the stored decision; changing the decision/evidence/version/hash under the same request key is rejected. Retirement does not prevent exact retry or verified withdrawal. Invalid scopes, unsupported categories and sequence exhaustion cannot write.
 
-Each command records one purpose. A future nine-purpose public form needs an atomic batch orchestrator; independent commands must not be represented as an atomic form submission. Authority policy/revocation/expiry rules and verified proof issuance remain pending, so no public submission flow is enabled.
+The single-purpose API now delegates to the atomic submission service described below. Authority policy/revocation/expiry rules and verified proof issuance remain pending, so no public submission flow is enabled.
 
 Nine native service cases pass locally. Six additional PostgreSQL service subcases cover real Prisma approval/replay, concurrent same/different requests, subject/actor evidence binding, rollback after an actual insert and retired-wording withdrawal. PostgreSQL service results are pending the new CI revision. Tests seed synthetic proofs only in the explicitly guarded disposable database; they do not implement a verifier.
+
+## Atomic submissions and explicit session permissions
+
+recordConsentSubmission records one to nine explicitly selected purposes for one subject/template/evidence binding inside one serializable transaction. Empty, duplicate or unknown purposes are rejected. There is no implicit answer for an unselected purpose. Purpose ordering is canonical. The complete selected set is bound to the subject request key: adding/removing a purpose or changing an answer on retry is rejected. Partial existing request history is never silently completed. Single-purpose calls share the same binding. An all-withdrawal submission may use retired wording; mixed grants/denials cannot.
+
+Session authorization uses dedicated consent.template.approve and consent.decision.record keys, the canonical active-tenant helper and live effective RBAC. It verifies active tenant/user/membership and the active canonical Person linked to that user. Impersonation is rejected. Generic people/manage/contact permissions do not substitute for the consent keys. Additional distinct consent.evidence.verify, consent.media.view and consent.audit.view keys are defined for subsequent workflows. No role assignment, seed/reconciliation or permission grant is executed by this package. Existing roles without explicit grants remain denied.
+
+createSessionConsentWriteDependencies is a server-internal factory, not a public action or route. Public account-free access still requires a separately verified capability; possession of a link, membership or guardian email alone remains insufficient.
+
+Fourteen write-service native cases and six session-access cases pass locally. Two additional PostgreSQL cases exercise concurrent whole-set replay, changed-set denial and rollback after multiple actual inserts. Current database/type/lint checks remain pending the new CI revision. Proof issuance, proof validity/revocation policy, public forms and actual consent role provisioning remain subsequent work.

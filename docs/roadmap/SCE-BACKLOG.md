@@ -286,3 +286,11 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Internal template approval and single-purpose decision services added with operation-specific authorizer dependency, active tenant actor, exact wording validation, actor-bound evidence, serializable subject locking, bounded conflict retries and exact request replay comparison.
 - Nine native service checks pass locally. Six disposable PostgreSQL service cases added for concurrent replay/sequence allocation, scope and rollback; pending new revision CI.
 - No production authorizer or public API is wired. Proof issuance/policy validity, atomic multi-purpose submission, permission integration and guardian/public-link workflow remain. Shared database, real imports and mail remain untouched.
+
+
+### Atomic consent submission and session access — 14 December 2026
+- b3e5d0e: all three CI workflows green, including six real Prisma service subcases.
+- Added atomic 1–9 purpose submission with whole-request replay comparison; single-purpose API delegates to the same transaction.
+- Dedicated consent permission constants and internal signed-in authorizer/factory added. Fresh active-tenant/RBAC checks, live active membership/user, canonical active Person and impersonation rejection. No default role grants, reconciliation, public route or shared database write.
+- Fourteen write-service + six session-access native checks pass locally; two more real PostgreSQL cases added for whole-set concurrent replay and batch rollback, pending new CI.
+- Remaining: verified public capabilities/proof issuance and validity policy, consent role provisioning, public/guardian form, media projections and delivery previews. Vercel access and original CSV verification still unresolved.
