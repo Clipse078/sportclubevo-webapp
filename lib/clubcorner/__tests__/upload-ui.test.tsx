@@ -4,10 +4,10 @@ import {render,screen,fireEvent,cleanup,waitFor} from "@testing-library/react";
 import {ClubcornerUpload} from "@/components/admin/persons/ClubcornerUpload";
 import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import type {ClubcornerUploadPreview} from "../upload-preview";
-const action=vi.hoisted(()=>vi.fn());
-vi.mock("@/app/(admin)/dashboard/mitglieder/import-actions",()=>({checkClubcorner:action,checkMembers:vi.fn()}));
+const action=vi.hoisted(()=>vi.fn());const confirmAction=vi.hoisted(()=>vi.fn());
+vi.mock("@/app/(admin)/dashboard/mitglieder/import-actions",()=>({checkClubcorner:action,confirmClubcorner:confirmAction,checkMembers:vi.fn()}));
 const result=():ClubcornerUploadPreview=>({summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,roles:[],details:{membership:null,guardians:[],issues:[]},unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,roleReview:{sources:[],sourceCount:0,selected:[],orgUnits:[]},detailReview:{sources:[],sourceCount:0,selected:{membershipTypes:[],membershipStarts:[],guardians:[]},guardianOptions:[],guardianMatchCount:0,guardianQuery:""},teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
-afterEach(cleanup);beforeEach(()=>{action.mockReset();});
+afterEach(cleanup);beforeEach(()=>{action.mockReset();confirmAction.mockReset();});
 const file=(name:string)=>new File(["synthetic"],name,{type:"text/csv"});
 function select(){fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("members.csv")]}});fireEvent.change(screen.getByLabelText("Spielerexport"),{target:{files:[file("players.csv")]}});}
 it("requires both files, previews a private row and rechecks pagination",async()=>{
@@ -92,4 +92,24 @@ it("reviews explicit new guardian drafts and role choices without offering an im
  expect(choices.guardians[0].guardianPersonId).toBe('draft:'+JSON.stringify(["001",2]));
  expect(JSON.parse(payload.get("roleChoices") as string)).toEqual([{kind:"trainer",source:"",role:"ASSISTANT"}]);
  expect(screen.queryByRole("button",{name:/speichern|übernehmen/i})).toBeNull();
+});
+
+const finalReview=()=>({digest:"a".repeat(64),committed:false,replayed:false,issueCount:0,counts:{people:1,newPeople:1,existingPeople:0,membershipSources:0,newGuardians:0,guardianLinks:0,players:1,staff:0,functions:0}});
+it("requires explicit final approval and replaces the form with committed success",async()=>{
+ const pending={...result(),executionAvailable:true};action.mockResolvedValue({ok:true,result:pending});
+ confirmAction.mockResolvedValueOnce({ok:true,result:finalReview()}).mockResolvedValueOnce({ok:true,result:{...finalReview(),committed:true}});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await screen.findByText("Synthetic Example");
+ fireEvent.click(screen.getByRole("button",{name:"Zur Bestätigung"}));await screen.findByText("Übernahme bestätigen");
+ expect((screen.getByRole("button",{name:"Geprüfte Daten übernehmen"}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole("checkbox",{name:"Ich habe Personen, Mitgliedschaften und Zuordnungen geprüft."}));
+ fireEvent.click(screen.getByRole("button",{name:"Geprüfte Daten übernehmen"}));await screen.findByText("Import abgeschlossen");
+ expect(confirmAction).toHaveBeenLastCalledWith("tenant-a",expect.any(FormData),"a".repeat(64));
+ expect(screen.queryByLabelText("Spielerexport")).toBeNull();expect(screen.getByRole("link",{name:"Zur Mitgliederliste"})).toBeTruthy();
+});
+it("invalidates final approval after source changes and hides execution when unavailable",async()=>{
+ action.mockResolvedValue({ok:true,result:{...result(),executionAvailable:true}});confirmAction.mockResolvedValue({ok:true,result:finalReview()});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await screen.findByText("Synthetic Example");
+ fireEvent.click(screen.getByRole("button",{name:"Zur Bestätigung"}));await screen.findByText("Übernahme bestätigen");
+ fireEvent.change(screen.getByLabelText("Mitgliederverzeichnis"),{target:{files:[file("replacement.csv")]}});
+ expect(screen.queryByText("Übernahme bestätigen")).toBeNull();expect(screen.queryByRole("button",{name:"Geprüfte Daten übernehmen"})).toBeNull();
 });

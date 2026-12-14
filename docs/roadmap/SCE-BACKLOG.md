@@ -231,3 +231,15 @@ Current increment: explicit new guardian drafts with separated names and optiona
 Explicit independent trainer/staff roles and organisational function/referee mappings now use canonical values and current active tenant organisation units. Choices reset on source edits and are revalidated on each request. Generic CSV stays the default; provider-specific rules remain in the adapter.
 
 54 native checks passed. UI/action/projection/snapshot and PostgreSQL checks, expanded component typecheck and Vercel build await CI. Next: construct the server graph from validated choices, wire final confirmation under isolated acceptance policy with a separately configured Clubcorner source namespace; then contacts/history/consent. The public workflow is still read-only. No shared migration, real import or release performed.
+
+
+### Member import — final review and isolated execution wiring
+Baseline 15871df: Vercel succeeded; all 40 import tests, native checks and PostgreSQL exercises passed. Expanded dedicated component typecheck failed only because it omitted the repository's types/next-auth.d.ts augmentation. This increment includes that existing declaration.
+
+Connected reviewed CSV data to a server-built graph, read-only canonical review and digest-bound confirmation. Every request reauthorizes the current actor/tenant and reopens/revalidates both files and choices. Execution additionally requires organisation view/manage permissions. Client-supplied graphs, actor IDs and source namespaces are never accepted. Changed source/targets/actor/date invalidate confirmation; committed exact retries recover safely even after a guardian now appears in the tenant snapshot.
+
+Execution is disabled by default and in production. Acceptance requires VERCEL_ENV=preview, the existing feature branch, SCE_CLUBCORNER_ACCEPTANCE_ENABLED=true and SCE_CLUBCORNER_ACCEPTANCE_TARGET binding tenantId, the actual Clubcorner clubNumber, exact databaseHost and a dedicated sce_clubcorner_acceptance_* database name. The DATABASE_URL host/name must match, with a Neon host. Do not infer Clubcorner source namespace from country or SFV API IDs. No live binding or database migration was configured in this increment.
+
+UI includes final counts, explicit approval, stale/blocked feedback and committed/replayed success. Metadata edits/file changes clear approval. Its scope is identities, memberships, guardian relationships and team/organisation assignments; additional export contact/address synchronization remains excluded and is stated before confirmation. No accounts, invitations or publication rights are created.
+
+65 local native checks passed. Added public-action permission/environment tests, confirmation UI cases and actual CSV-to-confirmation PostgreSQL checks covering read-only review, commit, exact replay, permission denial and rollback after a late assignment failure. New CI/build results remain pending. Next: verify CI, configure the isolated acceptance binding and synthetic UAT; then full contact/address synchronization, run history and consent.

@@ -18,12 +18,12 @@ export type UploadSnapshot={
 };
 export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown};
 export type UploadPreviewDependencies={
- authorize:()=>Promise<{tenantId:string}|null>;
+ authorize:()=>Promise<{tenantId:string;today?:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
  today?:()=>string;
 };
 /** Authenticates before opening either file. Read-only, bounded and private. */
-export async function previewClubcornerUpload(expectedTenantId:string,readFiles:()=>Promise<ClubcornerUploadFiles>,page:number,dependencies:UploadPreviewDependencies){
+export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:()=>Promise<ClubcornerUploadFiles>,page:number,dependencies:UploadPreviewDependencies){
  const access=await dependencies.authorize();
  if(!access||access.tenantId!==expectedTenantId)throw Error("Clubcorner access denied");
  const files=await readFiles();
@@ -43,7 +43,7 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
  // name/DOB matches. The SFV API clubId is NOT the Clubcorner club number.
  const identityPlans=resolveExisting(members,snapshot.people);
  const people=new Map(snapshot.people.map(p=>[p.id,p]));
- const today=dependencies.today?.()??new Date().toISOString().slice(0,10);
+ const today=dependencies.today?.()??access.today??new Date().toISOString().slice(0,10);
  const detailChoices=validateClubcornerDetailChoices(members,files.detailChoices,snapshot.people.map(p=>p.id),today);
  if(files.guardianQuery!==undefined&&(typeof files.guardianQuery!=="string"||files.guardianQuery.length>100))throw Error("Invalid Clubcorner detail choices");
  const guardianQuery=typeof files.guardianQuery==="string"?files.guardianQuery.trim():"";
@@ -105,7 +105,7 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
  for(const option of draftOptions.slice(0,100))options.set(option.id,option);
  for(const option of draftOptions)if(selectedIds.has(option.id))options.set(option.id,option);
  for(const id of selectedIds){const person=people.get(id);if(person)options.set(id,{id,name:person.firstName+" "+person.lastName});}
- return {roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
+ const preview={roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
   detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
   summary:{...prepared.summary,unresolvedAssignments:rows.reduce((n,r)=>n+r.unresolvedAssignments.length,0),playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
   newPeople:rows.filter(r=>r.identity==="new").length,existingPeople:rows.filter(r=>r.identity==="existing").length,
@@ -115,8 +115,13 @@ export async function previewClubcornerUpload(expectedTenantId:string,readFiles:
   unresolvedPlayers:prepared.unresolvedPlayers.slice(0,50),unresolvedPlayerCount:prepared.unresolvedPlayers.length,
   teamReview:prepared.teamReview,
   requiresReview:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};
+ return {preview,source:{prepared,detailChoices,roleChoices}};
 }
-export type ClubcornerUploadPreview=Awaited<ReturnType<typeof previewClubcornerUpload>>;
+/** Only this projection is safe to return from a preview action. */
+export async function previewClubcornerUpload(...args:Parameters<typeof inspectClubcornerUpload>){
+ return (await inspectClubcornerUpload(...args)).preview;
+}
+export type ClubcornerUploadPreview=Awaited<ReturnType<typeof previewClubcornerUpload>>&{executionAvailable?:boolean};
 
 
 

@@ -341,3 +341,11 @@ Current detail mapping increment: explicit membership category and entry-date co
 Revision f2dc20f passed import and governance CI but failed Vercel TypeScript at ClubcornerDetailReview.tsx:35 (TS2367). Diagnosis came from the authenticated Vercel build page; connector log access remained denied for the team. Corrected the empty-membership array branch and added rendered importer components to the dedicated typecheck.
 
 New guardian creation drafts and explicit staff/function choices are implemented with 54 local native checks passing. Added UI validation/metadata tests, projection and active-unit snapshot tests, and actual database tests for shared guardian creation, late-error rollback and replay. These checks and deployment remain pending for this increment. New controls have not yet been reviewed in a deployed browser or measured for performance; final 9.5 gates remain unverified.
+
+
+### Member import — final confirmation increment
+Baseline 15871df preview build succeeded, 40 Vitest import tests and actual PostgreSQL checks passed. Dedicated component typecheck needed types/next-auth.d.ts; included that existing augmentation.
+
+Implemented final review counts, approval checkbox, stale-review reset, disabled/unavailable execution and committed/replayed success. Changes to files, mappings or contact drafts clear approval; final requests reauthorize and validate the complete graph. Scope notice identifies additional export contact/address fields not yet synchronized. Acceptance-only execution is gated by explicit tenant/source/database binding; no live binding was configured.
+
+65 native checks passed locally. Public action, UI and full CSV confirmation/database tests are added for CI. New screens have not yet been inspected on a deployed revision or performance-measured. CI/build and responsive/accessibility state matrix remain pending; all final >=9.5 quality/performance gates remain unverified.
