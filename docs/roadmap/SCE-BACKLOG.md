@@ -252,3 +252,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · [Mixed capacity trial](CAPACITY-READINESS.md) passed 300/300 reads and 642 regression checks. Warm p95 passed. Fresh application pool missed 750 ms. Next isolate connection latency before full-page testing.
 
 - 2026-12-14 · [Cold pool and full-page checks](CAPACITY-READINESS.md) · 44,623 reads passed in 60 s locally. Isolated Preview 37b6d0060 had 3 LCP misses in 24 loads. Trace the first Dashboard document and repeat with populated clubs before scoring.
+
+- 14 December 2026 · [Page performance roadmap](PAGE-QUALITY-ROADMAP.md) · Preview d5b2abe81, 54 authenticated observations. Open mobile Dashboard shift, first paint and repeat timing, 60 inherited Matchcenter failures.

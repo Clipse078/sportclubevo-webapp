@@ -1,5 +1,35 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 14 December 2026 · Loading and interaction roadmap
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-euckpyc0h-mds-projects-462da62c.vercel.app/dashboard) · d5b2abe81 · synthetic tenant only. No promotion.
+
+- Dashboard streams the greeting before the actor finishes loading. Widgets still await permission resolution.
+- Finance reuses the tenant's local date, skips unused budget and forecast summaries in the workspace context and retains the decision model.
+- Matchcenter can read season and match policy together. Only results request the designated team setting. The preparation panel imports the allocation helper directly. An experimental deferred panel broke immediate keyboard expansion and was removed. An acknowledged pitch selection survives a refresh until a different server snapshot arrives.
+
+### Remaining work in order
+
+1. Profile first document response and main-content paint in separate, fresh browser and application sessions. Check Dashboard greeting, Finance summaries and Matchcenter scripts before widening rollout.
+2. Triage inherited Matchcenter failures against expected fixture dates, statuses, team filtering and interactions. Keep checks intact. Confirm pitch assignments on a populated synthetic season.
+3. Recheck 1,000-member search, multi-team import and the 800-member fee run with representative data. Exercise cross-club access, payment reconciliation and the two-person supplier workflow.
+4. Check navigation, scrolling and saves on physical mobile and desktop devices. Repeat mixed traffic, verify recovery and review the remaining module backlog before release.
+
+### Verification
+
+[54 authenticated Chromium observations](preview-pages-d5b2abe81.csv). One navigation plus five repeats per route at 390, 1440 and 3440 CSS pixels. Each page reached its expected route and finished rendering the checked content without a page error or horizontal overflow. One 390 px Dashboard observation had CLS 0.56. Record shift sources before assigning a cause. The browser intercepted requests for origin-scoped Preview access, which disables normal HTTP caching. No physical-device claim. The pages used a synthetic QA identity and a small dataset. Temporary access removed. No production changes.
+
+| Page | First desktop LCP | Phone p75 repeat | Desktop p75 repeat | Ultrawide p75 repeat |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard | 5972 ms | 2132 ms | 1996 ms | 2820 ms |
+| Finance | 3280 ms | 1868 ms | 2172 ms | 2304 ms |
+| Matchcenter | 3104 ms | 2244 ms | 2048 ms | 2652 ms |
+
+43 of 54 paints were within 2500 ms, zero of 45 repeats within 1000 ms under interception. Previous Preview 37b6d0060 first desktop Dashboard 6908 ms, Finance 2352 ms and Matchcenter 1052 ms. The order and environment varied, so an overall improvement is unproven. Matchcenter transferred 702621 bytes on first desktop load versus 715827 on the previous reverse-order sweep. Profile the slowest page using resource waterfalls and layout shift attribution, including a cache-enabled check. The 9.5 target is open.
+
+Dashboard, Finance and Matchcenter suite comparison against 37b6d0060 found the same 60 failing test names among 651 (591 passing). MatchcenterDetail required a rerun in the main checkout due to import resolution in the archive. Includes timing, operational state, rescheduling, view model, overview and detail failures. All 24 focused preparation and responsive tests passed. Do not promote while the performance and regression review is open.
+
+
 [Current SCE requests, evidence and blockers](SCE-BACKLOG.md)
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
