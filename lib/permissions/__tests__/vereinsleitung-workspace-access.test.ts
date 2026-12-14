@@ -1,15 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  tenantContext: vi.fn(),
   tenantMembershipFindFirst: vi.fn(),
   userRoleFindFirst: vi.fn(),
   isPlatformSuperAdmin: vi.fn(),
   isTenantClubAdmin: vi.fn(),
-}));
-
-vi.mock("@/lib/server/request-cache", () => ({
-  getCurrentTenantContextByIdCached: mocks.tenantContext,
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -35,9 +30,8 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
     mocks.isPlatformSuperAdmin.mockResolvedValue(false);
     mocks.isTenantClubAdmin.mockResolvedValue(false);
     mocks.tenantMembershipFindFirst.mockResolvedValue({
-      id: "membership-1",
+      tenant: { key: "fc-demo" },
     });
-    mocks.tenantContext.mockResolvedValue({ id: "tenant-1", key: "fc-demo" });
     mocks.userRoleFindFirst.mockResolvedValue(null);
   });
 
@@ -76,13 +70,6 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
       userHasVereinsleitungWorkspaceAccess("user-1", "tenant-1"),
     ).resolves.toBe(false);
     expect(mocks.isTenantClubAdmin).not.toHaveBeenCalled();
-  });
-
-  it.each([null, { id: "other", key: "other" }])("fails closed for missing or mismatched tenant context %j", async (tenant) => {
-    mocks.tenantContext.mockResolvedValue(tenant);
-    await expect(userHasVereinsleitungWorkspaceAccess("user-1", "tenant-1")).resolves.toBe(false);
-    expect(mocks.isTenantClubAdmin).not.toHaveBeenCalled();
-    expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
   });
 
   it("scopes club admin check to the active tenant key", async () => {

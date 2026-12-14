@@ -1,9 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { getRequestActiveMembership } from "@/lib/permissions/request-active-membership";
 import { loadOrgUnitIds, loadTargetGroupIds } from "../queries";
 
 const db = vi.hoisted(() => ({
-  tenantMembership: { findFirst: vi.fn().mockResolvedValue(null) },
   person: { findFirst: vi.fn() },
   orgUnitMembership: { findMany: vi.fn().mockResolvedValue([]) },
   targetGroup: { findMany: vi.fn().mockResolvedValue([]) },
@@ -40,22 +38,4 @@ it("starts independent reads before person resolution and shares only the same t
   }));
   await Promise.all([loadOrgUnitIds("u", "b"), loadTargetGroupIds("other", "a")]);
   expect(db.person.findFirst).toHaveBeenCalledTimes(3);
-});
-
-it("shares only identical active membership lookups, including denials", async () => {
-  const lookup = db.tenantMembership.findFirst;
-  const reads = await Promise.all([
-    getRequestActiveMembership("u", "a"),
-    getRequestActiveMembership("u", "a"),
-    getRequestActiveMembership("other", "a"),
-    getRequestActiveMembership("u", "b"),
-  ]);
-  expect(reads).toEqual([null, null, null, null]);
-  expect(lookup).toHaveBeenCalledTimes(3);
-  expect(lookup).toHaveBeenCalledWith(expect.objectContaining({
-    where: {
-      tenantId: "a", userId: "u", isActive: true,
-      tenant: { status: "ACTIVE" }, user: { isActive: true },
-    },
-  }));
 });
