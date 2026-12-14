@@ -1,3 +1,4 @@
+import { capacityPreview } from "@/lib/db/preview-capacity";
 import { PLANNING_EDITOR_MAX_WIDTH_CLASS } from "@/components/admin/shared/planning-editor/planning-editor-layout";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -54,13 +55,23 @@ export default async function MatchcenterDetailPage({
   // events.view/events.manage — they must still be able to reach this page
   // to exercise the permanent-delete action gated below (mirrors
   // app/(admin)/dashboard/teams/[teamId]/page.tsx, ADMIN-DELETE-01B).
-  const session = await requireAnyPermission([
+  // Isolated QA only. Use request-local elapsed times without identifiers.
+  const timings = capacityPreview() ? new Map<string, number>() : null;
+  const started = performance.now();
+  async function measure<T>(label: string, work: Promise<T>) {
+    if (!timings) return work;
+    const start = performance.now();
+    const value = await work;
+    timings.set(label, Math.round(performance.now() - start));
+    return value;
+  }
+  const session = await measure("session", requireAnyPermission([
     PERMISSIONS.EVENTS_VIEW,
     PERMISSIONS.EVENTS_MANAGE,
     PERMISSIONS.MATCHES_DELETE,
-  ]);
+  ]));
 
-  const tenantContext = await getActiveTenant();
+  const tenantContext = await measure("tenant", getActiveTenant());
 
   if (!tenantContext) {
     notFound();
@@ -86,13 +97,22 @@ export default async function MatchcenterDetailPage({
     prisma as unknown as MatchcenterQueryDatabase;
 
   // Start independent reads after tenant authorization. Keep historical codes match-scoped.
-  const [match, { pitches: activePitchOptions, rooms: activeDressingRoomOptions }, facilities, tenantClubCrestUrl] =
-    await Promise.all([
-      getMatchcenterMatchDetail(matchcenterDatabase, { tenantId, eventId: matchId }),
-      getMatchResourceOptionsForTenant(tenantId),
-      getFacilitiesForTenant(tenantId),
-      getTenantClubCrestUrlCached(tenantId),
-    ]);
+  const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
+  const [match, { pitches: activePitchOptions, rooms: activeDressingRoomOptions }, facilities,
+    tenantClubCrestUrl, integratedMatchSquadWorkspace] = await Promise.all([
+    measure("match", getMatchcenterMatchDetail(matchcenterDatabase, { tenantId, eventId: matchId })),
+    measure("options", getMatchResourceOptionsForTenant(tenantId)),
+    measure("facilities", getFacilitiesForTenant(tenantId)),
+    measure("crest", getTenantClubCrestUrlCached(tenantId)),
+    userId
+      ? measure("squad", resolveIntegratedMatchSquadWorkspace({
+          tenantId,
+          tenantKey: tenantContext.key,
+          userId,
+          matchEventId: matchId,
+        }))
+      : { available: false as const },
+  ]);
 
   if (!match) {
     notFound();
@@ -131,21 +151,14 @@ export default async function MatchcenterDetailPage({
     match.operational.awayDressingRoomCode,
   ];
 
-  const historicalCodes = [...requiredPitchCodes, ...requiredRoomCodes].filter(
-    (code): code is string => Boolean(code),
-  );
-  const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
-  const [historicalNamesByCode, integratedMatchSquadWorkspace] = await Promise.all([
-    getFacilityResourcesByCodesForTenant(historicalCodes, tenantId),
-    userId
-      ? resolveIntegratedMatchSquadWorkspace({
-          tenantId: tenantContext.id,
-          tenantKey: tenantContext.key,
-          userId,
-          matchEventId: match.id,
-        })
-      : { available: false as const },
-  ]);
+  // Only archived or renamed allocations require a historical lookup.
+  const historicalCodes = [
+    ...requiredPitchCodes.filter(code => !activePitchOptions.some(option => option.code === code)),
+    ...requiredRoomCodes.filter(code => !activeDressingRoomOptions.some(option => option.code === code)),
+  ].filter((code): code is string => Boolean(code));
+  const historicalNamesByCode = historicalCodes.length
+    ? await measure("history", getFacilityResourcesByCodesForTenant(historicalCodes, tenantId))
+    : undefined;
 
   function buildFacilityGroups(group: "PITCH_HALL" | "DRESSING_ROOM"): FacilityGroup[] {
     return facilities
@@ -191,11 +204,11 @@ export default async function MatchcenterDetailPage({
   });
 
   const participantPresentation = showTeilnehmerDetailedPlayerRoster
-    ? await loadMatchPlanningParticipants(tenantContext.id, {
+    ? await measure("participants", loadMatchPlanningParticipants(tenantContext.id, {
         teamId: match.teamId,
         seasonId: match.seasonId,
         matchEventId: match.id,
-      })
+      }))
     : null;
 
   const participantsSection = showTeilnehmerDetailedPlayerRoster ? (
@@ -231,6 +244,9 @@ export default async function MatchcenterDetailPage({
 
   return (
     <ToastProvider>
+      {timings && <span hidden data-match-timing={JSON.stringify({
+        ...Object.fromEntries(timings), total: Math.round(performance.now() - started),
+      })} />}
       <DetailPagePattern
         className={PLANNING_EDITOR_MAX_WIDTH_CLASS}
         title="Matchcenter"
