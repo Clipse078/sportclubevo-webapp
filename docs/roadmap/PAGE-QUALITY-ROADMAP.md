@@ -315,3 +315,12 @@ Pitch controls · c6934aef8 · signed-in training Preview reviewed. Visual estim
 Pitch and venue controls · 7a3208a42 · 9.5/10 visual review for the tested training controls including 320 px. See [Preview results and first-load issue](SCE-BACKLOG.md#narrow-training-layout--13-december-2026).
 
 Training performance · b6d17cea7 · warm HTML responses improved in the paired QA sample. Cold navigation still below target. See [timings and scope](SCE-BACKLOG.md#training-performance--13-december-2026).
+
+## Dashboard performance · 14 December 2026 · Preview only
+
+[Frankfurt Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) · isolated synthetic manager, no production change. Overlap independent dashboard reads, stream the permission-aware header after authentication and identity, defer sporting details and creation forms. Phone shortcut labels now fit. Preserve same-draft edits, reset on draft change and confirm dirty Escape synchronously before dismissal.
+
+- Paired browser comparison 752b76f3f vs bab527809 before the keyboard refinements. 18 navigations each, six per width in alternating blocks. Dashboard script transfer 665 to 510 KiB, observed median largest paint 554 to 590 ms, nearest-rank p75 1216 to 844 ms. Cold visits remain variable.
+- Final Chromium Preview sample, 390 / 1440 / 3440 px. Three full dashboard visits per width, browser cache disabled by routing, no network throttling. Largest paint in ms 3484/544/2312, 1100/516/588, 940/600/584. Zero observed shift or horizontal overflow. Short observation window through 700 ms after load. Training editor reached at each width. Customise opened. Training was the only permitted creation form. Clean Escape and immediate edited Escape with declined discard passed five times, including three on mobile. No submission. Programme unavailable for this identity. Other forms, populated programme, real devices and other modules outstanding.
+- 280 focused tests passed. Wider earlier run found 79 failures reproduced unchanged on d3f334363, two new layout contract failures corrected and retested. No all-suite pass claimed.
+- Performance assessment 8/10, target 9.5. Final cold dashboard request took 2486 ms to headers. Vercel reported 390 ms startup and 1737 ms to first byte inside the function. Prewarmed outlier 1800 ms inside function vs 41-91 ms hot. Next instrument server imports, first database connection and initial authenticated reads separately, then compare before expanding coverage. Keep production unchanged.

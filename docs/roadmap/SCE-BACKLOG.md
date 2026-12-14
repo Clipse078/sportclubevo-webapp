@@ -200,3 +200,7 @@ Include all changes since d4eae0cfc. Preview 752b76f3f on dpl_HzgNF6e1A6tv57RheW
 ### Release confirmed · 14 December 2026
 
 STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/9m7D4QXw7WQTZG3gcV5S7fECojq4) Ready and verified on fcallschwil.sportclubevo.com. Read-only Finance redirect reached branded login with HTTP 200 and no overflow at 390, 1440 and 3440 px. No signed-in production UAT. All 12 migrations applied with zero unfinished and unchanged user and tenant totals. Older unmatched migration history remains. Individual permission reconciliation timed out twice. Two aggregate checks confirmed 3,080/3,080 required assignments. Optimise reconciliation before next migration. Dashboard changes d47af7912 remain local.
+
+### 14 December · Dashboard speed
+
+[Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) verified on three widths. See [measurements](PAGE-QUALITY-ROADMAP.md). Prioritise first authenticated request timings, populated agenda and other role-gated creation flows. Production unchanged.
