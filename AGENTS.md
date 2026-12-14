@@ -45,3 +45,7 @@ For SCE page changes, read docs/design/SCE-WEBAPP-STYLE-GUIDE.md. Apply the Fina
 ## UI review for every SCE page
 
 Follow [the webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md) for every UI change. Review the actual workflow and alternatives, optimise, then render and rate again on phone, desktop and ultrawide. Target 9.5/10 per page and state. Document remaining gaps and distinguish local fixtures from deployed checks.
+
+## Performance for all future SCE work
+
+Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before changing a feature, workflow, shared component, module, API or job. Aim for at least **9.5/10 on every critical path**. Define budgets, compare baseline and candidate, check clicks, taps and scrolling with realistic data at the relevant device sizes, and record evidence and unresolved gaps. Keep incomplete scores provisional and preserve tenant and role checks.

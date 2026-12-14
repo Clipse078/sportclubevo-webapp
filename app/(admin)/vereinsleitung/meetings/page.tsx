@@ -18,16 +18,20 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
-  const params = (await searchParams) ?? {};
-
-  const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);
-  const tenantContext = await getTenantContextFromSession(session.user?.activeTenantId);
+  const tenantId = session.user.activeTenantId;
+  const [actor, tenantContext, search] = await Promise.all([
+    getActorContext(session.user, tenantId ?? undefined),
+    getTenantContextFromSession(tenantId),
+    searchParams,
+  ]);
+  const params = search ?? {};
   const locale = "de-CH";
   const timezone = tenantContext?.timezone ?? "Europe/Zurich";
-  const meetings = await getMeetings(actor);
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
-  const tenantId = session.user.activeTenantId;
-  const defaults = tenantId ? await getVereinsleitungMeetingCreateDefaults(tenantId) : null;
+  const [meetings, defaults] = await Promise.all([
+    getMeetings(actor),
+    canManage && tenantId ? getVereinsleitungMeetingCreateDefaults(tenantId) : null,
+  ]);
 
   const visibilityHint =
     defaults?.vereinsleitungOrgUnitLabel != null
@@ -45,7 +49,6 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Sitzungen"
         title="Sitzungen"
         description={CD_MEETINGS_WORKSPACE_COPY.pageSubtitle}
         breadcrumbs={[
@@ -72,7 +75,11 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
           </div>
         ) : null}
         <VereinsleitungMeetingsWorkspaceClient
-          meetings={meetings}
+          meetings={meetings.map(({ slug, title, meetingDate, location, attendeeCount,
+            plannedDurationMin, status, reviewStage, visibilityScope }) => ({
+            slug, title, meetingDate, location, attendeeCount, plannedDurationMin,
+            status, reviewStage, visibilityScope,
+          }))}
           canManage={canManage}
           locale={locale}
           timezone={timezone}

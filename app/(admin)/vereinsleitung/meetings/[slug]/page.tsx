@@ -16,7 +16,8 @@ import { getTaskServiceContext } from "@/lib/tasks/server-context";
 import { loadContextualTaskCreateView } from "@/lib/tasks/load-contextual-task-create-view";
 import { TaskContextType } from "@prisma/client";
 import { loadMeetingPendenzenSnapshot } from "@/lib/meetings/load-meeting-pendenzen";
-import { countAgendaLinkedTasks, listAgendaLinkedTaskSummaries } from "@/lib/meetings/meeting-traktandum-tasks";
+import { countAgendaLinkedTasksByAgendaId } from "@/lib/meetings/agenda-linked-task-state";
+import { listAgendaLinkedTaskSummaries } from "@/lib/meetings/meeting-traktandum-tasks";
 import { serializeAgendaLinkedTaskSummaries } from "@/lib/meetings/agenda-linked-tasks-serialization";
 import { loadMeetingActionOriginMap } from "@/lib/meetings/meeting-outcome-origin";
 import { PageShell } from "@/components/ui/page";
@@ -40,36 +41,20 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
   const dbMeeting = await getMeetingBySlug(slug, actor);
   if (!dbMeeting) notFound();
 
-  const subEntities = await getMeetingSubEntities(dbMeeting.id, actor.tenantId);
-
-  const actorPersonId =
-    actor.tenantId && session.user?.id
-      ? await resolvePersonIdForUser(actor.tenantId, session.user.id)
-      : null;
-
-  const approvalWorkspaceData = await getMeetingApprovalWorkspaceData({
-    tenantId,
-    meetingId: dbMeeting.id,
-    protocolApproverPersonIds: dbMeeting.protocolApproverPersonIds,
-    decisionApproverIdsByDecisionId: Object.fromEntries(
-      subEntities.decisions.map((d) => [d.id, d.approverPersonIds]),
-    ),
-  });
-
-  // Resolve permanent-delete authority for delete button visibility
-  let canDelete = false;
-  if (tenantId) {
-    const resolver = createEffectivePermissionResolver(prisma);
-    canDelete = await resolver.hasTenantDeletionAuthority({
+  // Do not start dependent reads until the tenant and meeting visibility checks pass.
+  const [subEntities, actorPersonId, canDelete, tenant, taskCtx] = await Promise.all([
+    getMeetingSubEntities(dbMeeting.id, actor.tenantId),
+    actor.tenantId && session.user.id ? resolvePersonIdForUser(actor.tenantId, session.user.id) : null,
+    createEffectivePermissionResolver(prisma).hasTenantDeletionAuthority({
       userId: session.user.id,
       permission: PERMISSIONS.MEETINGS_DELETE,
       tenantId,
-    });
-  }
-
+    }),
+    getActiveTenant(),
+    getTaskServiceContext(),
+  ]);
   const pageTitle = dbMeeting.title;
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
-  const tenant = await getActiveTenant();
   const fmtCfg: TenantFormatConfig = {
     locale: tenant?.locale ?? "de-CH",
     timezone: tenant?.timezone ?? "Europe/Zurich",
@@ -77,16 +62,41 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
   const taskPanelLocale = fmtCfg.locale ?? "de-CH";
   const taskPanelTimeZone = fmtCfg.timezone ?? "Europe/Zurich";
 
-  const taskCtx = await getTaskServiceContext();
-  const meetingTaskCreateView = taskCtx
-    ? await loadContextualTaskCreateView(
+  const agendaItemIds = subEntities.agendaItems.map(item => item.id);
+  const [approvalWorkspaceData, meetingTaskCreateView, pendenzenSnapshot, linkedTasks, meetingActionOrigins] =
+    await Promise.all([
+      getMeetingApprovalWorkspaceData({
+        tenantId,
+        meetingId: dbMeeting.id,
+        protocolApproverPersonIds: dbMeeting.protocolApproverPersonIds,
+        decisionApproverIdsByDecisionId: Object.fromEntries(
+          subEntities.decisions.map((d) => [d.id, d.approverPersonIds]),
+        ),
+      }),
+      taskCtx
+        ? loadContextualTaskCreateView(
+            taskCtx,
+            TaskContextType.MEETING,
+            dbMeeting.id,
+            taskPanelLocale,
+            taskPanelTimeZone,
+          )
+        : null,
+      loadMeetingPendenzenSnapshot({
+        meeting: {
+          id: dbMeeting.id,
+          title: dbMeeting.title,
+          slug: dbMeeting.slug,
+          meetingDate: dbMeeting.meetingDate,
+        },
         taskCtx,
-        TaskContextType.MEETING,
-        dbMeeting.id,
-        taskPanelLocale,
-        taskPanelTimeZone,
-      )
-    : null;
+      }),
+      actor.tenantId && agendaItemIds.length
+        ? listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, agendaItemIds)
+        : [],
+      loadMeetingActionOriginMap(actor, dbMeeting, subEntities.actions, subEntities.agendaItems, subEntities.decisions),
+    ]);
+
   const meetingTaskCreate =
     meetingTaskCreateView?.canCreate
       ? {
@@ -96,51 +106,10 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
           tenantWideVisibility: meetingTaskCreateView.tenantWideVisibility,
         }
       : null;
-
-  const pendenzenSnapshot = await loadMeetingPendenzenSnapshot({
-    meeting: {
-      id: dbMeeting.id,
-      title: dbMeeting.title,
-      slug: dbMeeting.slug,
-      meetingDate: dbMeeting.meetingDate,
-    },
-    taskCtx,
-  });
   const initialPendenzenOpenCount = pendenzenSnapshot.openCount;
   const initialPendenzenOverdueCount = pendenzenSnapshot.overdueCount;
-
-  const agendaItemIds = subEntities.agendaItems.map((item) => item.id);
-  const agendaLinkedTaskCounts =
-    actor.tenantId && agendaItemIds.length > 0
-      ? Object.fromEntries(
-          (await countAgendaLinkedTasks(actor.tenantId, dbMeeting.id, agendaItemIds)).entries(),
-        )
-      : {};
-  const initialAgendaLinkedTasks =
-    actor.tenantId && agendaItemIds.length > 0
-      ? serializeAgendaLinkedTaskSummaries(
-          await listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, agendaItemIds),
-        )
-      : [];
-
-  const meetingActionOrigins = await loadMeetingActionOriginMap(
-    actor,
-    {
-      id: dbMeeting.id,
-      slug: dbMeeting.slug,
-      title: dbMeeting.title,
-      visibilityScope: dbMeeting.visibilityScope,
-      createdByUserId: dbMeeting.createdByUserId,
-      visibleRoleRefs: dbMeeting.visibleRoleRefs,
-      visibleUserRefs: dbMeeting.visibleUserRefs,
-      visibleTeamRefs: dbMeeting.visibleTeamRefs,
-      visibleOrgUnitRefs: dbMeeting.visibleOrgUnitRefs,
-      visiblePersonRefs: dbMeeting.visiblePersonRefs,
-      visibleTargetGroupRefs: dbMeeting.visibleTargetGroupRefs,
-    },
-    subEntities.actions.map((action) => ({ id: action.id, linkedRefs: action.linkedRefs })),
-    subEntities.agendaItems.map((item) => ({ id: item.id, orderIndex: item.orderIndex })),
-  );
+  const agendaLinkedTaskCounts = Object.fromEntries(countAgendaLinkedTasksByAgendaId(linkedTasks));
+  const initialAgendaLinkedTasks = serializeAgendaLinkedTaskSummaries(linkedTasks);
 
   const detailPage = (
     <DetailPagePattern

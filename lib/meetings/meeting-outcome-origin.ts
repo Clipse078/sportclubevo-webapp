@@ -114,16 +114,37 @@ export async function loadMeetingActionOriginMap(
   actor: ActorContext,
   meeting: Parameters<typeof resolveMeetingActionOrigin>[1],
   actions: Array<{ id: string; linkedRefs?: unknown }>,
-  agendaItems: Array<{ id: string; orderIndex: number }>,
+  agendaItems: Array<{ id: string; orderIndex: number; title: string }>,
+  decisions: Array<{ id: string; title: string }>,
 ): Promise<Record<string, MeetingOutcomeOrigin>> {
-  const map: Record<string, MeetingOutcomeOrigin> = {};
-  await Promise.all(
-    actions.map(async (action) => {
-      const origin = await resolveMeetingActionOrigin(actor, meeting, action.linkedRefs, agendaItems);
-      if (origin && origin.links.length > 0) {
-        map[action.id] = origin;
-      }
-    }),
-  );
-  return map;
+  // Use only the collections from this meeting's guarded detail load.
+  const entries = actions.map(action => ({
+    id: action.id, refs: parseMeetingLinkedRefs(action.linkedRefs),
+  })).filter(({ refs }) => refs.agendaItemId || refs.decisionId);
+  if (!entries.length) return {};
+
+  const visible = canSeeMeeting(meeting, await hydrateMeetingActor(actor));
+  const positions = buildCanonicalAgendaDisplayOrderMap(agendaItems);
+  const byAgenda = new Map(agendaItems.map(item => [item.id, item.title]));
+  const byDecision = new Map(decisions.map(item => [item.id, item.title]));
+  return Object.fromEntries(entries.map(({ id, refs }) => {
+    const links: MeetingOutcomeOriginLink[] = [{
+      label: visible ? meeting.title : "Sitzung",
+      href: visible ? "/vereinsleitung/meetings/" + encodeURIComponent(meeting.slug) : null,
+      restricted: !visible,
+    }];
+    if (visible && refs.agendaItemId) {
+      const position = positions.get(refs.agendaItemId);
+      if (position != null) links.push({
+        label: "Traktandum " + position + ": " + byAgenda.get(refs.agendaItemId),
+        href: buildMeetingTraktandumDeepLink(meeting.slug, refs.agendaItemId),
+        restricted: false,
+      });
+    }
+    if (visible && refs.decisionId) {
+      const label = byDecision.get(refs.decisionId);
+      if (label != null) links.push({ label, href: null, restricted: false });
+    }
+    return [id, { links }];
+  }));
 }

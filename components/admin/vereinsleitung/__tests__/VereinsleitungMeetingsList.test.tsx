@@ -6,16 +6,18 @@ import VereinsleitungMeetingsList from "@/components/admin/vereinsleitung/Verein
 import type { MeetingListItem } from "@/lib/meetings/queries";
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     children,
     href,
+    prefetch,
     ...rest
   }: {
     children?: React.ReactNode;
     href: string;
     [key: string]: unknown;
   }) => (
-    <a href={href} {...rest}>
+    <a href={href} data-prefetch={String(prefetch)} {...rest}>
       {children}
     </a>
   ),
@@ -55,6 +57,7 @@ describe("VereinsleitungMeetingsList", () => {
     expect(dateLine.textContent).toMatch(/2026/);
     expect(dateLine.textContent).toMatch(/20\.06/);
     const link = within(card).getByTestId("vereinsleitung-meeting-card-link");
+    expect(link).toHaveAttribute("data-prefetch", "false");
     expect(link).toHaveAttribute("href", "/vereinsleitung/meetings/vorstand-juni");
     expect(within(card).getByTestId("vereinsleitung-meeting-card-title")).toHaveTextContent(
       "Vorstandssitzung Juni",
