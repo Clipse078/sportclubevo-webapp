@@ -560,16 +560,13 @@ function ComposerOrchestration<
     [onDirtyChange],
   );
 
+  // The draft key initializes local state. Parent rerenders must preserve in-progress edits.
+  const announcedResume = useRef(false);
   useEffect(() => {
-    if (!resumeDraft) {
-      return;
-    }
-    setInternalDraft(resumeDraft.baselineDraft);
-    setBaselineDraft(resumeDraft.baselineDraft);
-    setHasPersistedDraft(true);
-    setPersistedDraftId(resumeDraft.draftId);
-    onDirtyChange?.(false);
-  }, [onDirtyChange, resumeDraft]);
+    if (!resumeDraft?.draftId || announcedResume.current || !onDirtyChange) return;
+    announcedResume.current = true;
+    onDirtyChange(derivedDirty);
+  }, [onDirtyChange, resumeDraft?.draftId, derivedDirty]);
 
   useSceModalDialog({
     open: isModalSurface && open,
@@ -658,9 +655,11 @@ function ComposerOrchestration<
   }
 
   function handlePanelKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-    }
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    if (e.defaultPrevented || e.nativeEvent.isComposing || e.repeat) return;
+    e.preventDefault();
+    guardedClose();
   }
 
   const overlayViewportClass =
@@ -690,7 +689,7 @@ export default function SceActivityComposer<
 >(props: SceActivityComposerProps<TDraft, TResult, TTabId>) {
   return (
     <SceContextDirtyGuardProvider confirmMessage={SCE_ACTIVITY_COMPOSER_CLOSE_CONFIRM_MESSAGE}>
-      <ComposerOrchestration {...props} />
+      <ComposerOrchestration key={props.resumeDraft?.draftId ?? null} {...props} />
     </SceContextDirtyGuardProvider>
   );
 }
