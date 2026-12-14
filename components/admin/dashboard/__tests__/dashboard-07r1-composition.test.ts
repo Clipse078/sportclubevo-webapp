@@ -25,7 +25,11 @@ const greetingSource = readFileSync(
 describe("DASHBOARD-07R1 — visual remediation composition", () => {
   it("uses compact personal greeting with integrated context (SCE-VISUAL-05)", () => {
     expect(clubDashboardSource).toContain("PersonalDashboardCockpitGreeting");
-    expect(clubDashboardSource).toContain("getUserDashboardHeroState");
+    // The compact greeting uses the account avatar and never displays a hero photo.
+    expect(clubDashboardSource).toContain("getPersonProfileByUserIdCached");
+    expect(greetingSource).toContain("<AccountAvatar");
+    expect(clubDashboardSource).not.toContain("getUserDashboardHeroState");
+    expect(clubDashboardSource).not.toContain("initialBackgroundImageUrl=");
     expect(clubDashboardSource).not.toContain("PersonalIdentityHeader");
     expect(greetingSource).toContain('data-testid="personal-dashboard-greeting"');
     expect(greetingSource).toContain("DashboardCompactWelcome");

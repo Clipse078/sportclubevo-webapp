@@ -15,8 +15,6 @@ import { getRequestEffectivePermissions } from "@/lib/permissions/request-effect
 import {
   PersonalDashboardCockpitGreeting,
 } from "@/components/ui/dashboard/PersonalDashboardCockpitGreeting";
-import { getUserDashboardHeroState } from "@/lib/dashboard/dashboard-hero-image";
-import type { HeroImageTransform } from "@/lib/dashboard/dashboard-hero-position";
 import { formatTodayDate } from "@/lib/tenant-runtime/formatters";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import {
@@ -45,15 +43,6 @@ export default async function ClubDashboardView({
   const sessionPromise = authenticatedSession === undefined
     ? getRequestAuthSession()
     : Promise.resolve(authenticatedSession);
-  // The hero belongs to the signed-in account and does not depend on tenant resolution.
-  const heroPromise = sessionPromise.then(session => {
-    const userId = session?.user?.id;
-    return userId
-      ? runWithSceHotfixLogin01Trace("hero-state", () => getUserDashboardHeroState(userId))
-      : null;
-  });
-  // Observe early failures until the profile and hero are joined below.
-  void heroPromise.catch(() => null);
   const [session, ctx] = await Promise.all([
     sessionPromise,
     getActiveTenant(),
@@ -65,13 +54,12 @@ export default async function ClubDashboardView({
   const tenantId = ctx?.id;
 
   const actor = session?.user && tenantId ? getDashboardActor(session.user.id, tenantId) : null;
-  const [profile, heroState, tWelcome] = await Promise.all([
+  const [profile, tWelcome] = await Promise.all([
     session?.user?.id && tenantId && tenantId === session.user.activeTenantId
       ? runWithSceHotfixLogin01Trace("person-first-name", () =>
           getPersonProfileByUserIdCached(session.user!.id, tenantId),
         )
       : null,
-    heroPromise,
     getTranslations("PersonalDashboard.welcome"),
   ]);
 
@@ -96,14 +84,6 @@ export default async function ClubDashboardView({
   const todayFormatted = formatTodayDate(fmtCfg);
   const greeting = getPersonalizedGreeting(firstName);
   const displayName = firstName?.trim() || undefined;
-
-  const heroTransform: HeroImageTransform | undefined = heroState
-    ? {
-        zoom: heroState.zoom,
-        positionX: heroState.positionX,
-        positionY: heroState.positionY,
-      }
-    : undefined;
 
   const contextLine = [todayFormatted, ctx?.name].filter(Boolean).join(" · ");
   const introLine = tWelcome("subtitle");
@@ -130,8 +110,6 @@ export default async function ClubDashboardView({
         highlightName={displayName}
         contextLine={contextLine}
         introLine={introLine}
-        initialBackgroundImageUrl={heroState?.imageUrl ?? null}
-        initialBackgroundTransform={heroTransform}
       />
 
       {tenantId && session?.user?.id && actor ? (
