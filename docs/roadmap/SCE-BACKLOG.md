@@ -204,3 +204,7 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 ### 14 December · Dashboard speed
 
 [Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) verified on three widths. See [measurements](PAGE-QUALITY-ROADMAP.md). Prioritise first authenticated request timings, populated agenda and other role-gated creation flows. Production unchanged.
+
+### 14 December - Shared navigation performance
+
+[Preview eef0f152c](https://sportclubevo-webapp-stage-jgrar3plc-mds-projects-462da62c.vercel.app/dashboard) verified across three widths. [Results and next steps](PAGE-QUALITY-ROADMAP.md). Follow up on first authenticated request timing, desktop variability, populated agenda and broader route coverage. No production changes.

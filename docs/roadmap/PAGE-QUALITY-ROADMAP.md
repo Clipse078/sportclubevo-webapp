@@ -324,3 +324,21 @@ Training performance · b6d17cea7 · warm HTML responses improved in the paired 
 - Final Chromium Preview sample, 390 / 1440 / 3440 px. Three full dashboard visits per width, browser cache disabled by routing, no network throttling. Largest paint in ms 3484/544/2312, 1100/516/588, 940/600/584. Zero observed shift or horizontal overflow. Short observation window through 700 ms after load. Training editor reached at each width. Customise opened. Training was the only permitted creation form. Clean Escape and immediate edited Escape with declined discard passed five times, including three on mobile. No submission. Programme unavailable for this identity. Other forms, populated programme, real devices and other modules outstanding.
 - 280 focused tests passed. Wider earlier run found 79 failures reproduced unchanged on d3f334363, two new layout contract failures corrected and retested. No all-suite pass claimed.
 - Performance assessment 8/10, target 9.5. Final cold dashboard request took 2486 ms to headers. Vercel reported 390 ms startup and 1737 ms to first byte inside the function. Prewarmed outlier 1800 ms inside function vs 41-91 ms hot. Next instrument server imports, first database connection and initial authenticated reads separately, then compare before expanding coverage. Keep production unchanged.
+
+### 14 December 2026 - Shared navigation and dashboard performance
+
+[Frankfurt Preview eef0f152c](https://sportclubevo-webapp-stage-jgrar3plc-mds-projects-462da62c.vercel.app/dashboard) on the isolated synthetic tenant. The shell reuses its permission-filtered model and waits for a domain panel to stay open for 150 ms. Dashboard and shell links opt into automatic prefetch on mouse entry or focus. Slow 2G and data saver skip it. Inter remains preloaded and display faces load as needed.
+
+Chromium, synthetic admin, no network throttling. Alternated ed1a2d27d and eef0f152c in four blocks per width with three visits each. Observed LCP through 700 ms after load, six observations per revision per width. These are lab results, not field percentiles.
+
+| Width | Prior p75 LCP | New p75 LCP | First visit in separate new build run |
+| --- | ---: | ---: | ---: |
+| 390 | 2128 ms | 652 ms | 3864 ms |
+| 1440 | 924 ms | 960 ms | 2800 ms |
+| 3440 | 1080 ms | 1028 ms | 952 ms |
+
+Overall p75 1080 to 960 ms, median 862 to 888 ms. Maximum measured layout shift 0.041 to zero. Median script transfer 510 to 382 KiB. Separate mobile idle probe after 3.4 s showed 76 to 39 resources, 822 to 546 KiB and 213 to 80 KiB of fonts. No speculative phone routes remained. Desktop and ultrawide loaded only the intended weekly planner route on hover or keyboard focus during the interaction check.
+
+286 focused tests passed and lint clean on the changed files. Verified touch, mouse and keyboard weekly planner navigation and back, customization dialog, training editor, clean Escape and draft preservation at all three widths. No overflow. The account has no personal programme. Real hardware, populated agenda and wider role coverage remain open.
+
+Assessment 8.8/10. The 9.5 goal requires consistent first loads as well as fast repeat visits. First phone response headers took 2862 ms. Local process with the QA pool reached imports at 240 ms, client construction at 522 ms, connection at 1128 ms and first synthetic missing-user lookup at 1144 ms. Next measure these phases inside Frankfurt before changing connection lifecycle. Preserve live session checks. Production deployment unchanged.
