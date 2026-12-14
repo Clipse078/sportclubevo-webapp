@@ -10,7 +10,9 @@
     "components/admin/persons/PersonImportedContacts.tsx",
     "types/next-auth.d.ts",
     "components/consent/**/*.tsx",
-    "app/sce-preview/consent/page.tsx"
+    "app/sce-preview/consent/page.tsx",
+    "app/public/consent/**/*.tsx",
+    "app/api/public/consent/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -1,0 +1,30 @@
+// @vitest-environment jsdom
+import {StrictMode} from "react";
+import {afterEach,it,expect,vi} from "vitest";
+import {render,screen,cleanup} from "@testing-library/react";
+import {ConsentInvitationEntry} from "@/components/consent/ConsentInvitationEntry";
+import {POST} from "@/app/api/public/consent/[tenantId]/route";
+import {handleConfiguredConsentRoute} from "@/lib/consent/public-runtime";
+vi.mock("@/lib/consent/public-runtime",()=>({handleConfiguredConsentRoute:vi.fn(async()=>new Response("unavailable",{status:503}))}));
+afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.clearAllMocks();window.history.replaceState({},"","/");});
+it("entry consumes the fragment once under StrictMode and keeps it out of URLs and browser storage",async()=>{
+ const token="A".repeat(43),fetcher=vi.fn(async()=>Response.json({ok:true,state:{stage:"EMAIL_REQUIRED"}}));
+ vi.stubGlobal("fetch",fetcher);window.history.replaceState({},"","/public/consent/sce-consent-test-ui#token="+token);
+ render(<StrictMode><ConsentInvitationEntry tenantId="sce-consent-test-ui"/></StrictMode>);
+ await screen.findByRole("button",{name:"Code anfordern"});
+ expect(window.location.hash).toBe("");expect(window.location.search).toBe("");
+ for(const [url,options] of fetcher.mock.calls as unknown as [string,RequestInit][]){
+  expect(url).toBe(window.location.origin+"/api/public/consent/sce-consent-test-ui");expect(url).not.toContain(token);
+  expect(JSON.parse(options.body as string)).toEqual({action:"state",token});expect(options.credentials).toBe("same-origin");
+ }
+ expect(JSON.stringify(localStorage)).not.toContain(token);expect(JSON.stringify(sessionStorage)).not.toContain(token);
+});
+it("missing invitation makes no public request",()=>{
+ const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
+ render(<ConsentInvitationEntry tenantId="sce-consent-test-ui"/>);expect(fetcher).not.toHaveBeenCalled();
+});
+it("registered POST awaits tenant routing and delegates the original request unchanged",async()=>{
+ const request=new Request("https://club.example/api/public/consent/sce-consent-test-route",{method:"POST",body:"{}"});
+ const response=await POST(request,{params:Promise.resolve({tenantId:"sce-consent-test-route"})});
+ expect(response.status).toBe(503);expect(handleConfiguredConsentRoute).toHaveBeenCalledWith(request,"sce-consent-test-route");
+});

@@ -74,12 +74,13 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     expect(result.evaluation.tracked.length).toBe(0);
     expect(result.summary.blockingCount).toBe(0);
     expect(result.summary.unassignedCount).toBe(0);
-    expect(result.summary.introducedAfterBaselineCount).toBe(4);
+    expect(result.summary.introducedAfterBaselineCount).toBe(5);
     const added = SCE_DS2_07B_ROUTE_REGISTRY.filter((entry) => entry.introducedAfterBaseline);
     expect(added.map((entry) => entry.sourceFile).sort()).toEqual([
       "app/(admin)/dashboard/finance/banking/page.tsx",
       "app/(admin)/dashboard/finance/invoices/page.tsx",
       "app/(admin)/dashboard/finance/planning/page.tsx",
+      "app/public/consent/[tenantId]/page.tsx",
       "app/sce-preview/consent/page.tsx",
     ]);
     for (const entry of added.filter((entry) => entry.authenticationScope === "AUTHENTICATED")) {

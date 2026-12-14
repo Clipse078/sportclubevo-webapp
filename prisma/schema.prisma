@@ -1174,6 +1174,8 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  consentRateBuckets PersonConsentRateBucket[]
+  consentSyntheticDeliveries PersonConsentSyntheticDelivery[]
  consentReceipts PersonConsentReceipt[]
  consentReceiptAudits PersonConsentReceiptAudit[]
  consentAuthorityPolicies PersonConsentAuthorityPolicyVersion[]
@@ -13403,4 +13405,23 @@ model PersonConsentReceiptAudit {
  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, map: "ConsentReceiptAudit_tenant_fkey")
  receipt PersonConsentReceipt @relation(fields: [tenantId, subjectPersonId, receiptId], references: [tenantId, personId, id], onDelete: Restrict, map: "ConsentReceiptAudit_receipt_fkey")
  @@index([retainUntil], map: "ConsentReceiptAudit_retention_idx")
+}
+
+model PersonConsentRateBucket {
+ tenantId String
+ keyHash String @db.VarChar(64)
+ windowStart DateTime
+ count Int
+ expiresAt DateTime
+ tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade,map:"ConsentRate_tenant_fkey")
+ @@id([tenantId,keyHash,windowStart])
+ @@index([expiresAt],map:"ConsentRate_expiry_idx")
+}
+model PersonConsentSyntheticDelivery {
+ id String @id
+ tenantId String
+ ciphertextJson Json
+ expiresAt DateTime
+ tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade,map:"ConsentSynthetic_tenant_fkey")
+ @@index([tenantId,expiresAt],map:"ConsentSynthetic_expiry_idx")
 }

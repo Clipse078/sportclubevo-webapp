@@ -9383,6 +9383,36 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/public/consent/[tenantId]",
+    "routeKey": "/public/consent/[tenantId]",
+    "sourceFile": "app/public/consent/[tenantId]/page.tsx",
+    "inheritedLayouts": [
+      "app/layout.tsx"
+    ],
+    "module": "public-site",
+    "authenticationScope": "PUBLIC",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "NOT_APPLICABLE",
+    "migrationStatus": "EXCEPTION",
+    "migrationPackage": null,
+    "priority": "Low",
+    "visualVerificationStatus": "NOT_APPLICABLE",
+    "accessibilityVerificationStatus": "NOT_APPLICABLE",
+    "functionalVerificationStatus": "NOT_APPLICABLE",
+    "exceptionId": "SCE-DS2-07B-EX-PUBLIC",
+    "exceptionRationale": "Public page follows public design-system rules and is not forced into authenticated workspace chrome.",
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/sce-preview/activity-composer/page-mode",
     "routeKey": "/sce-preview/activity-composer/page-mode",
     "sourceFile": "app/sce-preview/activity-composer/page-mode/page.tsx",
@@ -9911,13 +9941,13 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 306,
+  "pageCount": 307,
   "authenticatedRenderableCount": 239,
   "authenticatedVisualCount": 232,
   "authenticatedRedirectCount": 25,
-  "publicRenderableCount": 41,
+  "publicRenderableCount": 42,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 725,
+  "routeHandlerCount": 726,
   "frameworkFileCount": 42,
   "architecture": {
     "CANONICAL": 232,
@@ -9930,7 +9960,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 226,
     "VERIFIED": 6,
-    "EXCEPTION": 74
+    "EXCEPTION": 75
   },
   "verifiedAuthenticatedVisualCount": 6,
   "verifiedAuthenticatedVisualPercent": 2.6,
@@ -9939,7 +9969,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "unassignedCount": 0,
   "exceptionsById": {
     "SCE-DS2-07B-EX-REDIRECT": 27,
-    "SCE-DS2-07B-EX-PUBLIC": 25,
+    "SCE-DS2-07B-EX-PUBLIC": 26,
     "SCE-DS2-07B-EX-PREVIEW": 19,
     "SCE-DS2-07B-EX-PRINT": 3
   },
@@ -9950,7 +9980,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 226
   },
-  "introducedAfterBaselineCount": 4,
+  "introducedAfterBaselineCount": 5,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };
