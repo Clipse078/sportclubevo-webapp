@@ -19,10 +19,10 @@ export async function GET() {
 }
 
 async function listMeetings() {
-  const access = await requireStrategicApiContext([
-    PERMISSIONS.MEETINGS_VIEW,
-    PERMISSIONS.MEETINGS_MANAGE,
-  ]);
+  const permissions = [PERMISSIONS.MEETINGS_VIEW, PERMISSIONS.MEETINGS_MANAGE] as const;
+  const access = capacityPreview()
+    ? await requireStrategicApiContext(permissions, "live-meeting-list")
+    : await requireStrategicApiContext(permissions);
   if (!access.ok) return access.response;
   const meetings = await getMeetings(access.context.actor);
   return NextResponse.json({ meetings });

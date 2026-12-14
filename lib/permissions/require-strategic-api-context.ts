@@ -108,6 +108,7 @@ async function resolveStrategicActorForSuperAdmin(
 
 export async function requireStrategicApiContext(
   permissions: readonly PermissionKey[],
+  mode?: "live-meeting-list",
 ): Promise<StrategicApiContextResult> {
   const session = await auth();
   if (!session?.user) {
@@ -146,6 +147,21 @@ export async function requireStrategicApiContext(
         ok: false,
         response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
       };
+    }
+    return { ok: true, context: { tenantId, actorUserId, actor } };
+  }
+
+  // The list already needs this live actor for row visibility. It checks
+  // active membership, tenant, account, roles and overrides. A missing
+  // membership or failed lookup produces no permissions. Never seed from JWT.
+  if (mode === "live-meeting-list") {
+    const actor = await getActorContext(
+      { id: actorUserId, roleKeys: [], permissionKeys: [] },
+      tenantId,
+    );
+    if (actor.userId !== actorUserId || actor.tenantId !== tenantId ||
+        !permissions.some(key => actor.permissionKeys.includes(key))) {
+      return { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
     }
     return { ok: true, context: { tenantId, actorUserId, actor } };
   }
