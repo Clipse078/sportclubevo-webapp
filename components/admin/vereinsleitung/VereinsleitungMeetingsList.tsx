@@ -13,7 +13,7 @@ import { useLinkStatus } from "next/link";
 import { ChevronRight, Clock3, Edit, MapPin } from "lucide-react";
 import ReviewStageBadge from "@/components/admin/shared/ReviewStageBadge";
 import VisibilityScopeBadge from "@/components/admin/shared/VisibilityScopeBadge";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui";
 import { SCE_CD_RECORD_ROW_CLASS } from "@/components/admin/club-development/sce-club-development-surface-styles";
 import type { MeetingListItem } from "@/lib/meetings/queries";
 import { formatMeetingLocationDisplay } from "@/lib/meetings/meeting-presence-location";
@@ -85,25 +85,25 @@ export default function VereinsleitungMeetingsList({
             >
               <Link
                 href={detailHref}
-                className="sce-mtg-link"
+                className="absolute inset-0 z-0 rounded-lg active:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
                 aria-label={`${meeting.title} — Sitzung öffnen`}
                 data-testid="vereinsleitung-meeting-card-link"
               >
                 <MeetingLinkFeedback />
               </Link>
 
-              <div className="sce-mtg-body">
+              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1 pr-2">
                   <h3
-                    className="sce-mtg-title"
+                    className="break-words text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
                     data-testid="vereinsleitung-meeting-card-title"
                   >
                     {meeting.title}
                   </h3>
 
-                  <div className="sce-mtg-metadata">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-2)]">
                     <span
-                      className="sce-mtg-date"
+                      className="inline-flex items-center gap-1.5 tabular-nums font-medium text-[var(--foreground)]"
                       data-testid={`vereinsleitung-meeting-date-${meeting.slug}`}
                     >
                       {formatDateShort(meeting.meetingDate, fmtCfg)}
@@ -125,7 +125,7 @@ export default function VereinsleitungMeetingsList({
                     ) : null}
 
                     {meeting.location ? (
-                      <span className="sce-mtg-location">
+                      <span className="inline-flex max-w-full items-center gap-1 text-[var(--muted)]">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         <span className="truncate">{formatMeetingLocationDisplay(meeting.location)}</span>
                       </span>
@@ -133,8 +133,8 @@ export default function VereinsleitungMeetingsList({
                   </div>
                 </div>
 
-                <div className="sce-mtg-state">
-                  <div className="sce-mtg-badges">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:max-w-[50%] sm:flex-col sm:items-end">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                     <Badge variant={STATUS_VARIANTS[meeting.status]} size="sm">
                       {STATUS_LABELS[meeting.status]}
                     </Badge>
@@ -154,7 +154,7 @@ export default function VereinsleitungMeetingsList({
                       </Link>
                     ) : null}
                     <span
-                      className="sce-mtg-open"
+                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--sce-primary)]"
                       data-testid="vereinsleitung-meeting-card-open-label"
                       aria-hidden
                     >
