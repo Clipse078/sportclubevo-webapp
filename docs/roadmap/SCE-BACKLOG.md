@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Clubcorner and digital consent — 14 December 2026
+
+Existing branch feature/clubcorner-consent, draft PR #1044. [Implementation and verification status](../integrations/CLUBCORNER-CONSENT-STATUS.md). Internal transactional person/external-identity foundation added; memberships, guardians, all assignments, UI and consent remain outstanding. Twenty earlier local Node checks passed; final checkpoint and real PostgreSQL verification pending focused CI. Workstation unavailable. No shared migration, production write or email campaign. Four quality gates remain Unverified; owner UAT and release approval remain required.
+
+
 Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAGE-QUALITY-ROADMAP.md) · [Finance](../finance/FINANCE-PERIOD-ROADMAP.md)
 
 Start each handoff here. Record incoming requests during work, keep older decisions linked, and distinguish proposed priorities from approved scope. Move an item to accepted only with revision, environment and owner sign-off. Record local, simulated, Preview, STAGE and live evidence separately. Keep real member details, credentials and bank data out of docs and fixtures.

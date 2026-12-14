@@ -1,0 +1,50 @@
+name: Clubcorner import verification
+on:
+  pull_request:
+    paths:
+      - 'lib/clubcorner/**'
+      - 'prisma/schema.prisma'
+      - 'prisma/migrations/20261214150000_clubcorner_identity_foundation/**'
+      - '.github/workflows/clubcorner-import.yml'
+permissions:
+  contents: read
+concurrency:
+  group: clubcorner-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  import-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sce_test
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: clubcorner_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd 'pg_isready -U sce_test -d clubcorner_test'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://sce_test:disposable_ci_only@127.0.0.1:5432/clubcorner_test
+      CLUBCORNER_TEST_DATABASE_URL: postgresql://sce_test:disposable_ci_only@127.0.0.1:5432/clubcorner_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npx prisma db push
+      - run: npx vitest run lib/clubcorner/parse-exports.test.ts lib/clubcorner/reconcile.test.ts
+      - run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs
+      - run: node --test lib/clubcorner/persistence.postgres-check.mjs
+      - run: npx eslint lib/clubcorner/persist-person-identities.ts
+      - name: Typecheck identity persistence
+        run: npx tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --skipLibCheck lib/clubcorner/persist-person-identities.ts

@@ -1174,6 +1174,8 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  personExternalIdentities PersonExternalIdentity[]
+  clubcornerImportRuns ClubcornerImportRun[]
   financeParties ClubFinanceParty[]
   bankOnboarding ClubBankOnboarding[]
   id        String       @id @default(cuid())
@@ -2532,6 +2534,8 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+  externalIdentities PersonExternalIdentity[]
+  @@unique([tenantId, id])
   id          String    @id @default(cuid())
   firstName   String
   lastName    String
@@ -13113,4 +13117,42 @@ model TrainingMoveRequest {
   decidedAt DateTime?
   @@index([tenantId, status, requestedAt])
   @@index([tenantId, sessionId])
+}
+
+
+// CLUBCORNER: identity metadata only; no account or publication permissions.
+model PersonExternalIdentity {
+  id               String @id @default(cuid())
+  tenantId         String
+  personId         String
+  source           String @db.VarChar(40)
+  externalPersonId String @db.VarChar(180)
+  passNumber       String? @db.VarChar(180)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, source, externalPersonId])
+  @@unique([tenantId, source, passNumber])
+  @@unique([tenantId, source, personId])
+}
+
+// A committed identity stage, not proof of a complete membership import.
+model ClubcornerImportRun {
+  id           String @id @default(cuid())
+  tenantId     String
+  source       String @db.VarChar(40)
+  fingerprint  String @db.VarChar(64)
+  reviewDigest String @db.VarChar(64)
+  actorUserId  String
+  createdCount Int
+  matchedCount Int
+  createdAt    DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, source, fingerprint])
+  @@index([tenantId, createdAt])
 }

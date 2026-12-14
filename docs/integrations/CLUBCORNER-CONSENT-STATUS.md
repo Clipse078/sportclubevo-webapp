@@ -31,3 +31,25 @@ Next environment requirement: working execution with GitHub/npm network access, 
 ## Quality register
 
 Visual design, UX, application performance and overall product quality: **Unverified** (target >=9.5 each). No rendered UI or acceptance deployment exists for this workstream. Native core tests are a limited verification increment, not completion of PKG-01/02 or acceptance. Full Vitest, ESLint, typecheck, Prisma validation, database rollback/concurrency, integrated CSV preview, browser/accessibility and deployment checks remain unexecuted.
+
+
+## 2026-12-14 identity persistence foundation (PKG-02 partial)
+
+Implemented an internal, injected-Prisma identity persistence stage. It is deliberately not exposed through a route, server action, or the import UI. It does not yet import memberships, guardian links, contacts or team/staff/organisation assignments and must not be presented as a complete member import.
+
+- Adds tenant/source-scoped PersonExternalIdentity and committed ClubcornerImportRun records.
+- Composite tenant/person foreign key prevents external IDs from referencing another tenant's Person.
+- Preview/confirmation digest includes the current person/mapping snapshot and actor. Concurrent person changes invalidate the review.
+- Existing Person data and account links remain untouched. Creation whitelists only names and validated birth date. No User, role, public squad, consent or email writes.
+- Explicit pass-number conflicts, missing/invalid identity, competing records, and same-name existing persons with missing DOB require review.
+- Serializable transaction, per-tenant/source advisory lock, bounded P2034 retries, batch inserts and batch missing-pass updates. Audit, run and identity changes share one transaction.
+- Source fingerprint prevents repeated identical identity stages creating duplicate people, mappings, runs or audit entries. Failures roll back; separate failed-run history remains outstanding.
+- Additive migration prepared at 20261214150000_clubcorner_identity_foundation. NOT applied to acceptance, shared STAGE or production.
+
+Verification: 20 local Node checks passed on Windows / Node 26.13.0 before the workstation disconnected (9 mapping/reconciliation checks and 11 persistence transaction-double checks). This verifies orchestration against a double, not real PostgreSQL rollback, constraints or concurrency. Final checkpoint includes bounded serialization-retry coverage and PostgreSQL integration tests; the exact checkpoint source and these new checks remain pending CI. Source was checkpointed through GitHub after disconnection; it was not fetched into a local feature Git checkout.
+
+Focused GitHub Actions workflow uses a disposable PostgreSQL 17 service on its own runner, validates/generates Prisma, creates only the disposable schema, runs CSV/core checks, actual PostgreSQL rollback/concurrent replay/tenant-FK/pass-fill checks, migration SQL in a rollback-only probe schema, scoped ESLint and a focused TypeScript check. It receives no production or acceptance credentials. CI results must be read before considering the foundation verified. Do not infer schema validation or a full build from the local double checks.
+
+Current blockers: local GitHub/npm DNS still fails; workstation subsequently became unavailable, leaving no selected execution environment. Vercel's connector rejected the known team scope (403); both team-ID and canonical-slug authorization requests returned team-not-found. GitHub's bot reports the *previous* e3de8ae Preview Ready, not a verification of this new checkpoint. Attachment bytes and original CSV counts remain unverified. Continue on the same feature branch/PR when execution returns; first reconcile local snapshot files with the new remote head, then inspect CI.
+
+Quality gates remain Unverified. PKG-01 and PKG-02 remain In progress. No production operations, shared migrations, real consent campaigns or completed-UAT claims.
