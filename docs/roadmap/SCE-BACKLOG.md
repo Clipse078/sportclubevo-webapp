@@ -244,3 +244,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - Independent meetings sessions verified. [Cold evidence](meeting-independent-2026-12-14.csv) rejects both startup trials. Next benchmark a smaller client with equivalent live authorization.
 
 - [Multi-club capacity and recovery](CAPACITY-READINESS.md) pending. Compact client stays QA only until typed read coverage and cold end-to-end budgets pass.
+
+- P0 capacity follow-up. Reduce 24 local checkouts per list read, enforce tenant fairness and test bounded read backoff. Organize an approved hosted capacity test before claiming a concurrency limit.

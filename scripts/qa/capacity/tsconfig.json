@@ -1,0 +1,20 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../../..",
+    "paths": {
+      "@/auth": [
+        "./scripts/qa/capacity/capacity-sessions.cjs"
+      ],
+      "server-only": [
+        "./vitest.server-only-stub.ts"
+      ],
+      "@/lib/db/reader-factory": [
+        "./node_modules/sce-meeting-reader/index.js"
+      ],
+      "@/*": [
+        "./*"
+      ]
+    }
+  }
+}
