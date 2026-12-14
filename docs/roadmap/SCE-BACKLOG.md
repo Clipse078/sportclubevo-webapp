@@ -234,3 +234,5 @@ STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://v
 - 2026-12-14 · Keep 2d6ddb8bd for meetings. Membership trial reverted after mobile and desktop slowdowns. Compare cold startup with reused browser connections, recording pre-DNS time separately. [72-visit evidence](PAGE-QUALITY-ROADMAP.md#2026-12-14--cold-initialization-comparison). 9.5 remains open.
 
 - 2026-12-14 · [Connection reuse and pool trial](PAGE-QUALITY-ROADMAP.md#2026-12-14--connection-reuse-and-pool-trial). Keep 2d6ddb8bd. Reverted five-connection experiment. Trace access and tenant reads separately before changing pool settings. Cold target open.
+
+- 2026-12-14 · [Shared membership trial](PAGE-QUALITY-ROADMAP.md#2026-12-14--shared-membership-and-cold-start). Keep 908ab7a8a in Preview only. Median parallel LCP improved but p75 reached 2588 ms. Separate first session initialization from browser rendering before deciding on release.

@@ -508,3 +508,21 @@ Keep [2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da6
 | Concurrent, 12 per revision | 2204 / 2816 / 4152 | 1944 / 2720 / 3872 |
 
 Trial slow visit showed session 792 ms, scope 1812 ms and list 48 ms. Scope includes actor, tenant context and search parameters. Other scope readings 197–212 ms. Association does not establish which operation caused the delay. Next split timing for membership, effective permissions, assignments and tenant context, including pool checkout wait, preserving all active checks. No score awarded.
+
+### 2026-12-14 · Shared membership and cold start
+
+[908ab7a8a, isolated Frankfurt Preview](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) vs [2d6ddb8bd control](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Keep the candidate under evaluation only. No promotion. The workspace gate, actor loader and request permission resolver can now share one live active membership lookup per database, effective user and tenant in a server render. This reduces cold database work. Direct resolver calls still use independent checks. No shared grants, persistent cache, database schema or pool changes. Slow Preview diagnostics separate actor scope and tenant reads.
+
+[120 observations](meeting-scope-2026-12-14.csv) in Chromium, 390/1440/3440 CSS pixels, 48 synthetic private meetings, alternating deployments in two orders. Static same-origin SVG before each visit, verified reused connections. Individual groups rotate widths. Parallel groups use three synchronized contexts for the same synthetic identity, not distinct users. Shared host, no deliberate throttling. All lists returned 48 rows. Timing starts with list navigation. Each cell reports LCP median / nearest-rank p75 / worst in ms.
+
+| Scenario per revision | Control | Candidate |
+|---|---|---|
+| 390 individual, n=12 | 684 / 736 / 3056 | 664 / 768 / 3752 |
+| 1440 individual, n=12 | 668 / 784 / 1324 | 624 / 744 / 2552 |
+| 3440 individual, n=12 | 834 / 1080 / 2752 | 934 / 1180 / 2212 |
+| Individual, n=36 | 700 / 844 / 3056 | 676 / 968 / 3752 |
+| Parallel, n=24 | 1996 / 2384 / 3132 | 1734 / 2588 / 3360 |
+
+Candidate parallel median response wait 274 vs 301 ms. Vercel confirmed parallel cold starts at each width in both orders. Candidate cold LCP pairs were 2588/3068 mobile, 2728/2832 desktop and 3360/2500 ultrawide. Corresponding server cold initialization times 341/305, 345/285 and 328/300 ms. Slow samples showed tenant reads 95–146 ms and session reads 692–1031 ms. Database client creation to first release took up to 904 ms including connection setup. Overlapping spans are not additive. First and second runs disagreed on ultrawide. Tail delays and the concurrent 2.5 s miss block 9.5. Next benchmark session initialization and browser work after the response independently, keeping the prior deployment as control.
+
+388 focused checks passed. The wider run reproduced 47 failing tests on archived control plus a new source assertion mismatch. Test-only a873112cc completed missing user and override fixtures and asserted both resolver branches. All 355 wider tests then passed. Suites overlap. Targeted type check passed, lint reported one existing unused helper. After login cooldown readers were denied creation (403), editors saved private meetings (201), restricted tasks stayed hidden, no form overflow. Editor opens 498/577/960 ms. Fixtures removed. Production remained dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
