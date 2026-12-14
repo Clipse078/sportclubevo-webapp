@@ -50,7 +50,7 @@ import {
 import SpieleManagementWorkspace from "@/components/admin/matchcenter/SpieleManagementWorkspace";
 import { getSpieldetailsDesignatedTeamIdForTenant } from "@/lib/integrations/sfv/tenant-config-service";
 import SpieleManagementHeaderMenu from "@/components/admin/matchcenter/SpieleManagementHeaderMenu";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import { buildSpieleManagementWochenplanerHref } from "@/lib/matchcenter/wochenplaner-deep-links";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
 import { normalizeSpieleSearchQuery } from "@/lib/matchcenter/management-view";

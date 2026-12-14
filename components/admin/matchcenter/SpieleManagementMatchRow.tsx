@@ -19,13 +19,8 @@ import {
 } from "@/components/sporting-activity/SceMatchCardCollapsibleOperationalDetails";
 import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/SceProgrammeActivityCardShell";
 import SpieleMatchRowContextMenu from "./SpieleMatchRowContextMenu";
-import dynamic from "next/dynamic";
+import SpieleManagementMatchPreparationPanel from "./SpieleManagementMatchPreparationPanel";
 import { cn } from "@/lib/cn";
-
-const SpieleManagementMatchPreparationPanel = dynamic(
-  () => import("./SpieleManagementMatchPreparationPanel"),
-  { loading: () => <span role="status">Vorbereitung wird geladen …</span> },
-);
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
 
