@@ -41,6 +41,7 @@ function getPrismaClient(): PrismaClient {
   }
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
+  const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = new Pool({ connectionString });
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
@@ -55,6 +56,17 @@ function getPrismaClient(): PrismaClient {
   }
   if (isWeekQueryProfileEnabled()) {
     client = extendPrismaClientWithWeekQueryProfile(client);
+  }
+  if (started !== null) {
+    // Cumulative milestones. No connection strings, query text or user data.
+    const elapsed = () => Math.round(performance.now() - started);
+    const clientMs = elapsed();
+    pool.once("connect", () => {
+      const connectedMs = elapsed();
+      pool.once("release", () => {
+        console.info("[SCE-DB-START]", { clientMs, connectedMs, firstReleaseMs: elapsed() });
+      });
+    });
   }
   modulePrisma = client;
   globalForPrisma.prisma = client;

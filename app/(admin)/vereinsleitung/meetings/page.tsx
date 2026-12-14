@@ -14,11 +14,13 @@ import { getVereinsleitungMeetingCreateDefaults } from "@/lib/meetings/meeting-c
 
 type PageProps = { searchParams?: Promise<{ status?: string }> };
 
-export default async function VereinsleitungMeetingsPage({ searchParams }: PageProps) {
+async function loadMeetingsPage({ searchParams }: PageProps) {
+  const started = performance.now();
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const tenantId = session.user.activeTenantId;
+  const authenticated = performance.now();
   const [actor, tenantContext, search] = await Promise.all([
     getActorContext(session.user, tenantId ?? undefined),
     tenantId ? getCurrentTenantContextByIdCached(tenantId) : null,
@@ -28,11 +30,24 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
   const locale = "de-CH";
   const timezone = tenantContext?.timezone ?? "Europe/Zurich";
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
+  const authorized = performance.now();
   const [meetings, defaults] = await Promise.all([
     getMeetingCards(actor),
     canManage && tenantId ? getVereinsleitungMeetingCreateDefaults(tenantId) : null,
   ]);
 
+  if (process.env.VERCEL_ENV === "preview" && performance.now() - started > 300) {
+    console.info("[SCE-MEETING-START]", {
+      sessionMs: Math.round(authenticated - started),
+      scopeMs: Math.round(authorized - authenticated),
+      listMs: Math.round(performance.now() - authorized),
+    });
+  }
+  return { meetings, defaults, params, locale, timezone, canManage };
+}
+
+export default async function VereinsleitungMeetingsPage(props: PageProps) {
+  const { meetings, defaults, params, locale, timezone, canManage } = await loadMeetingsPage(props);
   const visibilityHint =
     defaults?.vereinsleitungOrgUnitLabel != null
       ? `Standard: eingeschränkt auf «${defaults.vereinsleitungOrgUnitLabel}». Sie können die Sichtbarkeit in den erweiterten Einstellungen anpassen.`

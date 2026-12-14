@@ -22,6 +22,7 @@
  *   request. Until then, this is called lazily in routes that need it.
  */
 
+import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
@@ -185,7 +186,7 @@ export async function getOrgUnitById(id: string) {
  * When tenantId is omitted, all active memberships are returned (safe for
  * single-tenant deployments; the caller documents the backwards-compat reason).
  */
-async function resolveLinkedPersonIdForTenant(
+const resolveLinkedPersonIdForTenant = cache(async function resolveLinkedPersonIdForTenant(
   userId: string,
   tenantId: string,
   explicitPersonId?: string,
@@ -196,7 +197,7 @@ async function resolveLinkedPersonIdForTenant(
     select: { id: true },
   });
   return person?.id;
-}
+});
 
 export async function loadOrgUnitIds(
   userId: string,
@@ -209,17 +210,17 @@ export async function loadOrgUnitIds(
   // Exclude memberships for archived org units — archived units must not grant visibility.
   const activeOrgUnitFilter = { orgUnit: { status: { not: "ARCHIVED" as const } } };
 
-  const resolvedPersonId =
+  const linkedPerson =
     tenantId !== undefined
-      ? await resolveLinkedPersonIdForTenant(userId, tenantId, personId)
-      : personId;
+      ? resolveLinkedPersonIdForTenant(userId, tenantId, personId)
+      : Promise.resolve(personId);
 
   const [userMemberships, personMemberships, staffAssignments] = await Promise.all([
     prisma.orgUnitMembership.findMany({
       where: { userId, status: "ACTIVE", ...tenantFilter, ...expiryFilter, ...activeOrgUnitFilter },
       select: { orgUnitId: true },
     }),
-    resolvedPersonId
+    linkedPerson.then((resolvedPersonId) => resolvedPersonId
       ? prisma.orgUnitMembership.findMany({
           where: {
             personId: resolvedPersonId,
@@ -230,7 +231,7 @@ export async function loadOrgUnitIds(
           },
           select: { orgUnitId: true },
         })
-      : Promise.resolve([]),
+      : []),
     tenantId
       ? prisma.personAssignment.findMany({
           where: {
@@ -359,18 +360,18 @@ export async function loadTargetGroupIds(
   tenantId?: string,
   personId?: string,
 ): Promise<string[]> {
-  const resolvedPersonId =
+  const linkedPerson =
     tenantId !== undefined
-      ? await resolveLinkedPersonIdForTenant(userId, tenantId, personId)
-      : personId;
+      ? resolveLinkedPersonIdForTenant(userId, tenantId, personId)
+      : Promise.resolve(personId);
 
-  const groups = await prisma.targetGroup.findMany({
-    where: {
-      status: { not: "ARCHIVED" },
-      ...(tenantId ? { tenantId } : {}),
-    },
-    select: { id: true, ruleJson: true },
-  });
+  const [resolvedPersonId, groups] = await Promise.all([
+    linkedPerson,
+    prisma.targetGroup.findMany({
+      where: { status: { not: "ARCHIVED" }, ...(tenantId ? { tenantId } : {}) },
+      select: { id: true, ruleJson: true },
+    }),
+  ]);
 
   const ids: string[] = [];
   for (const group of groups) {
