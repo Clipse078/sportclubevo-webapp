@@ -23,8 +23,10 @@ function rows(bytes: Uint8Array, headers: string[]) {
 function identity(r:string[], offset:number) {
   return {lastName:r[0], middleName:r[1], firstName:r[2], birthDate:r[23+offset],
     email:r[10+offset], businessEmail:r[11+offset],
-    guardians:[{email:r[12+offset],phone:r[19+offset],name:r[20+offset]},
-      {email:r[13+offset],phone:r[21+offset],name:r[22+offset]}].filter(g=>g.email||g.phone||g.name)};
+    address:{street:r[4+offset],additional:r[5+offset],postalCode:r[6+offset],city:r[7+offset],canton:r[8+offset],country:r[9+offset]},
+    phones:{private:r[14+offset],businessSwitchboard:r[15+offset],businessDirect:r[16+offset],mobile:r[17+offset],mobileOwner:r[18+offset]},
+    guardians:[{sourceSlot:1 as const,email:r[12+offset],phone:r[19+offset],name:r[20+offset]},
+      {sourceSlot:2 as const,email:r[13+offset],phone:r[21+offset],name:r[22+offset]}].filter(g=>g.email||g.phone||g.name)};
 }
 function flag(value:string, record:number) {
   if(value!=="" && value!=="x") throw new Error("Invalid membership flag at record "+record);

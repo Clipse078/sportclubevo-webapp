@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Clubcorner continuation — 14 December 2026
+
+Draft PR #1044 now includes pure membership and explicit guardian-link planning, preserved private export contact fields and guardian source slots. Local core/planning checks: 27 passed. Remote Prisma validation, generation and disposable schema creation passed on 1f84c58; CSV discovery failed and is corrected by relocating tests into __tests__. Real PostgreSQL checks remain pending. No shared migration. Next verify transaction integrity, then compose complete import persistence and existing UI. See [continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
 ## Clubcorner and digital consent — 14 December 2026
 
 Existing branch feature/clubcorner-consent, draft PR #1044. [Implementation and verification status](../integrations/CLUBCORNER-CONSENT-STATUS.md). Internal transactional person/external-identity foundation added; memberships, guardians, all assignments, UI and consent remain outstanding. Twenty earlier local Node checks passed; final checkpoint and real PostgreSQL verification pending focused CI. Workstation unavailable. No shared migration, production write or email campaign. Four quality gates remain Unverified; owner UAT and release approval remain required.

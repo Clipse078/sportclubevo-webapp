@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { reconcileClubcorner } from "./reconcile";
-import type { parseClubcornerMembers, parseClubcornerPlayers } from "./parse-exports";
+import { reconcileClubcorner } from "../reconcile";
+import type { parseClubcornerMembers, parseClubcornerPlayers } from "../parse-exports";
 type Member=ReturnType<typeof parseClubcornerMembers>[number];
 type Player=ReturnType<typeof parseClubcornerPlayers>[number];
 const member=(personId:string):Member=>({personId,firstName:"Test",lastName:"Müller",birthDate:"01.01.2000"} as Member);

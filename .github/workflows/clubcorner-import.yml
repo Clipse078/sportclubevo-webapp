@@ -38,13 +38,20 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Native import and planning checks
+        run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs lib/clubcorner/member-details.node-check.mjs
       - run: npm ci --ignore-scripts
+        id: install
       - run: npx prisma validate
       - run: npx prisma generate
+        id: generate
       - run: npx prisma db push
-      - run: npx vitest run lib/clubcorner/parse-exports.test.ts lib/clubcorner/reconcile.test.ts
-      - run: node --test lib/clubcorner/import-core.node-check.mjs lib/clubcorner/persistence.node-check.mjs
+        id: database
+      - run: npx vitest run lib/clubcorner/__tests__/parse-exports.test.ts lib/clubcorner/__tests__/reconcile.test.ts
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
-      - run: npx eslint lib/clubcorner/persist-person-identities.ts
-      - name: Typecheck identity persistence
-        run: npx tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --skipLibCheck lib/clubcorner/persist-person-identities.ts
+        if: ${{ !cancelled() && steps.database.outcome == 'success' }}
+      - run: npx eslint lib/clubcorner/persist-person-identities.ts lib/clubcorner/plan-member-details.ts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - name: Typecheck identity persistence and member planning
+        if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
+        run: npx tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --skipLibCheck lib/clubcorner/persist-person-identities.ts lib/clubcorner/plan-member-details.ts

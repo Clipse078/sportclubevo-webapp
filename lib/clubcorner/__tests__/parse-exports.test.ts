@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { memberHeaders, playerHeaders, parseClubcornerMembers, parseClubcornerPlayers } from "./parse-exports";
+import { memberHeaders, playerHeaders, parseClubcornerMembers, parseClubcornerPlayers } from "../parse-exports";
 
 function fixture(headers:string[], values:Record<number,string>) {
   const row=headers.map((_,i)=>values[i]??"");
@@ -28,4 +28,22 @@ describe("Clubcorner exports",()=>{
     const csv=new TextDecoder().decode(fixture(memberHeaders,{0:"Müller",4:"123"}));
     expect(parseClubcornerMembers(Uint8Array.from(csv,c=>c.charCodeAt(0)))[0].lastName).toBe("Müller");
   });
+});
+
+
+describe("Clubcorner private contact preservation",()=>{
+ it("keeps address and telephone columns at the correct member offset",()=>{
+  const [m]=parseClubcornerMembers(fixture(memberHeaders,{4:"001",5:"Example Street 10",6:"Unit B",7:"0412",8:"Example City",9:"BL",10:"CH",15:"0610000000",16:"0610000001",17:"0610000002",18:"0790000000",19:"Synthetic Parent"}));
+  expect(m.address).toEqual({street:"Example Street 10",additional:"Unit B",postalCode:"0412",city:"Example City",canton:"BL",country:"CH"});
+  expect(m.phones).toEqual({private:"0610000000",businessSwitchboard:"0610000001",businessDirect:"0610000002",mobile:"0790000000",mobileOwner:"Synthetic Parent"});
+ });
+ it("preserves the second guardian slot when the first is absent",()=>{
+  const [m]=parseClubcornerMembers(fixture(memberHeaders,{4:"001",14:"second@example.invalid",22:"0790000001",23:"Synthetic Guardian"}));
+  expect(m.guardians).toEqual([{sourceSlot:2,email:"second@example.invalid",phone:"0790000001",name:"Synthetic Guardian"}]);
+ });
+ it("keeps player contact offsets independent of PersonID",()=>{
+  const [p]=parseClubcornerPlayers(fixture(playerHeaders,{24:"00042",4:"Example Street",6:"0412",17:"0790000000",12:"first@example.invalid",13:"second@example.invalid"}));
+  expect(p.address.street).toBe("Example Street");expect(p.address.postalCode).toBe("0412");expect(p.phones.mobile).toBe("0790000000");
+  expect(p.guardians.map(g=>g.sourceSlot)).toEqual([1,2]);
+ });
 });

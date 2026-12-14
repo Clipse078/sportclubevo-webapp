@@ -58,3 +58,21 @@ Quality gates remain Unverified. PKG-01 and PKG-02 remain In progress. No produc
 ## CI setup correction — 14 December 2026
 
 Run 49311180521 failed during service initialization before checkout or application tests. Docker received the single-quoted health command as split arguments (`unknown shorthand flag: U`). Changed the Actions service option to a double-quoted command. All test steps in that first run were skipped; none constitute verification evidence. Replacement run pending. Local workstation returned, but direct GitHub DNS and missing dependencies still block full local checks. Existing local snapshot must be reconciled with remote 67ad7d4 before reuse.
+
+
+## Member-detail planning and CI discovery correction — 14 December 2026
+
+Run 49322692599 on feature revision 1f84c58 passed container initialization, dependency installation, Prisma schema validation, client generation and schema creation in the disposable PostgreSQL 17 service. It then failed because root-level Clubcorner test files did not match the repository Vitest include pattern (**/__tests__/**/*.test.ts). No PostgreSQL integration test ran in that revision. Tests are now relocated under lib/clubcorner/__tests__, with imports and workflow paths corrected. Native checks run before dependency installation; database, lint and type checks can report independently after their respective prerequisites pass.
+
+Pure member-detail review planning added:
+- Explicit source category to canonical PersonMembershipType mapping; no membership inferred from player/trainer roles.
+- Real source membership start date required. Unknown/ambiguous types, missing/invalid/future dates and conflicting existing memberships require review.
+- Identical existing membership links rather than duplicating it. Existing status/history is not overwritten or ended.
+- Guardian links require explicit resolution to server-supplied tenant Person IDs. No automatic name splitting, email matching, guardian account creation or assumption that a source contact proves consent-signing authority.
+- Reject self/foreign/duplicate guardian targets and preserve existing relationship type and primary-contact choices.
+- Parser preserves postal/contact fields, mobile owner and original guardian source slots, including a lone second guardian. These are private source fields only; persistence/contact update policy remains outstanding.
+- Planning returns executionReady=false. It remains unconnected to a write route or UI and does not persist membership or guardian proposals.
+
+Local Windows / Node 26.13.0: exact checkpoint identity/core source passed 19 native tests; new member-detail planning passed 8 (27 total). Rechecked 8 planning tests after adding the non-executable-plan flag. Three new parser contact/slot fixtures await Vitest CI; do not count them as passed locally. No dependency installation is possible locally because GitHub/npm DNS remains unavailable. Original CSV bytes/counts still unverified.
+
+Next: inspect the replacement CI results; fix genuine failures; validate real transaction rollback, concurrent replay, composite tenant FK and migration SQL. Then integrate member-detail plans and canonical assignments into one authenticated transaction and the existing import preview. Do not connect the incomplete identity stage directly to a user-facing execution action. Four 9.5 quality gates and acceptance remain Unverified; no shared migration or production operation.
