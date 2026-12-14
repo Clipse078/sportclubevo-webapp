@@ -1,0 +1,15 @@
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border:0;padding:0}
+.legend{font-weight:600;padding:0 0 12px}
+.files label{display:grid;gap:8px;font-weight:600;min-width:0}
+.files input{display:block;min-width:0;max-width:100%;width:100%;min-height:44px;border:1px solid #e4ddd3;border-radius:10px;padding:10px;font-size:14px;background:#fcfaf6}
+.files input:focus-visible{outline:3px solid #924616;outline-offset:3px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:16px;background:#f8f3ec;border-radius:14px;font-size:13px}
+.metrics b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums;color:#19304a}
+.people{min-width:0}
+.row{padding:14px 0;border-top:1px solid #eee8df}
+.name{display:flex;gap:10px;align-items:center;min-width:0}
+.name>div{min-width:0}
+.name small{display:block;margin-top:2px}
+.row p{margin:8px 0 0}
+.teams{text-transform:uppercase;font-style:italic;font-weight:600}
+@media(max-width:600px){.files{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}

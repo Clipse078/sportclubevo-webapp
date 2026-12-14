@@ -6,7 +6,14 @@ export function buildClubcornerPreview(input:{
   members:Uint8Array; players:Uint8Array;
   teams:readonly TeamTarget[]; functions:readonly FunctionTarget[];
 }) {
-  const reconciled=reconcileClubcorner(parseClubcornerMembers(input.members),parseClubcornerPlayers(input.players));
+  return buildParsedClubcornerPreview({...input,members:parseClubcornerMembers(input.members),players:parseClubcornerPlayers(input.players)});
+}
+
+export function buildParsedClubcornerPreview(input:{
+  members:ReturnType<typeof parseClubcornerMembers>;players:ReturnType<typeof parseClubcornerPlayers>;
+  teams:readonly TeamTarget[];functions:readonly FunctionTarget[];
+}) {
+  const reconciled=reconcileClubcorner(input.members,input.players);
   const mapAssignments=createAssignmentMapper(input.teams,input.functions);
   const entries=reconciled.members.map(entry=>{
     const mapping=mapAssignments(entry);
@@ -32,4 +39,5 @@ export function buildClubcornerPreview(input:{
     // A preview alone never authorizes persistence or communication.
     executionReady:false as const};
 }
+
 

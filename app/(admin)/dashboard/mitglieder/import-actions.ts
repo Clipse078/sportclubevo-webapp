@@ -1,5 +1,10 @@
 "use server";
 import {revalidatePath} from "next/cache";
+import {prisma} from "@/lib/db/prisma";
+import {importAccess} from "@/lib/people/member-import-service";
+import {previewClubcornerUpload} from "@/lib/clubcorner/upload-preview";
+import {loadClubcornerUploadSnapshot} from "@/lib/clubcorner/upload-snapshot";
+import {CLUBCORNER_UPLOAD_LIMIT} from "@/lib/clubcorner/upload-contract";
 import {runMemberImport} from "@/lib/people/member-import-service";
 
 export async function checkMembers(tenant:string,rows:string,digest:string){
@@ -7,3 +12,25 @@ export async function checkMembers(tenant:string,rows:string,digest:string){
  if(result.done)for(const path of ["/dashboard/persons","/dashboard/teams","/dashboard/mitglieder"])revalidatePath(path);
  return result;
 }
+
+
+/** Read-only source preview. No path from this action to an import mutation. */
+export async function checkClubcorner(tenantId:string,data:FormData,page=1){
+ try{
+  const result=await previewClubcornerUpload(tenantId,async()=>{
+   const memberFiles=data.getAll("members"),playerFiles=data.getAll("players");
+   const members=memberFiles[0],players=playerFiles[0];
+   if(memberFiles.length!==1||playerFiles.length!==1||!(members instanceof File)||!(players instanceof File)||!members.name.toLowerCase().endsWith(".csv")||!players.name.toLowerCase().endsWith(".csv")||members.size+players.size>CLUBCORNER_UPLOAD_LIMIT)throw Error("Invalid Clubcorner upload size");
+   return {members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer())};
+  },page,{authorize:importAccess,loadSnapshot:tenant=>loadClubcornerUploadSnapshot(prisma,tenant)});
+  return {ok:true as const,result};
+ }catch(error){
+  const message=error instanceof Error?error.message:"";
+  if(message==="Clubcorner access denied")return {ok:false as const,message:"Keine Berechtigung für diese Vereinsdaten. Bitte Verein und Zugriffsrechte prüfen."};
+  if(message==="SFV configuration required")return {ok:false as const,message:"Für diesen Verein muss zuerst die SFV-Anbindung eingerichtet werden."};
+  if(message==="Invalid Clubcorner upload size")return {ok:false as const,message:"Zwei CSV-Dateien mit zusammen höchstens 750 KB auswählen."};
+  if(/CSV|Clubcorner export layout|PersonID|pass number|membership flag|record count/.test(message))return {ok:false as const,message:"Die Dateien entsprechen nicht den erwarteten Clubcorner-Exporten. Mitgliederverzeichnis und Spielerexport mit unveränderten Spalten auswählen."};
+  return {ok:false as const,message:"Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen."};
+ }
+}
+

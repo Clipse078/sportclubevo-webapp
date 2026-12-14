@@ -6,9 +6,11 @@ import {fields,readCsv,template} from "@/lib/people/member-import";
 import type {Review} from "@/lib/people/member-import-service";
 import {checkMembers} from "@/app/(admin)/dashboard/mitglieder/import-actions";
 import s from "./MemberUpload.module.css";
+import {ClubcornerUpload} from "./ClubcornerUpload";
 
 type Sheet=ReturnType<typeof readCsv>;
 export function MemberUpload({tenantId,club,teams,preview=false}:{preview?:boolean;tenantId:string;club:string;teams:{id:string;name:string}[]}){
+ const [source,setSource]=useState<"sce"|"clubcorner">("sce");
  const [sheet,show]=useState<Sheet|null>(null),[review,result]=useState<Review|null>(null);
  const [error,warn]=useState(""),[busy,wait]=useState(false),[over,setOver]=useState(false);
  const [aliases,map]=useState(new Map<string,string>());
@@ -42,8 +44,10 @@ export function MemberUpload({tenantId,club,teams,preview=false}:{preview?:boole
  }
  const locked=!!review&&!review.issues.length;
  const ignored=sheet?.headers.filter((_,i)=>!selected.includes(i))??[];
+ if(source==="clubcorner")return <ClubcornerUpload tenantId={tenantId} club={club} onBack={()=>setSource("sce")}/>;
  return <><section className={s.box} aria-busy={busy}>
    <header><div><small>{club} · Mitglieder</small><h2>Mitglieder importieren</h2></div>
+   <button type="button" disabled={busy} onClick={()=>{reset();setSource("clubcorner")}}>Clubcorner-Dateien</button>
    <a download="SCE-Mitglieder.csv" href={"data:text/csv;charset=utf-8,"+encodeURIComponent(template)}><Download size={16}/> CSV-Vorlage</a></header>
    {review?.done?<div role="status"><CheckCircle2/> {review.count} Mitglieder und {review.links} Kaderplätze angelegt. <button onClick={reset}>Weitere Datei</button></div>:<>
    <ol>{["Datei","Zuordnung","Bestätigung"].map((v,i)=><li key={v} aria-current={(locked?2:sheet?1:0)===i?"step":undefined}>{i+1} · {v}</li>)}</ol>
@@ -81,3 +85,4 @@ export function MemberUpload({tenantId,club,teams,preview=false}:{preview?:boole
  <div className="sce-chalk-play" aria-hidden="true"/>
  </>
 }
+

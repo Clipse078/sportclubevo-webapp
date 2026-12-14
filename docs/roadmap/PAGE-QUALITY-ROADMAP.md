@@ -315,3 +315,10 @@ Pitch controls · c6934aef8 · signed-in training Preview reviewed. Visual estim
 Pitch and venue controls · 7a3208a42 · 9.5/10 visual review for the tested training controls including 320 px. See [Preview results and first-load issue](SCE-BACKLOG.md#narrow-training-layout--13-december-2026).
 
 Training performance · b6d17cea7 · warm HTML responses improved in the paired QA sample. Cold navigation still below target. See [timings and scope](SCE-BACKLOG.md#training-performance--13-december-2026).
+
+
+## Clubcorner source preview — 14 December 2026
+
+Route /dashboard/mitglieder?import=1 → Clubcorner-Dateien, authorised import administrators. New two-file upload and paginated source review implemented inside the existing importer, with current tenant/SFV seasonal mapping, person avatars, role totals and no write action. Reuses MemberUpload panel/tokens; team labels uppercase italic. CI and Vercel verification for this increment pending. Twenty-seven earlier core/planning checks remain green; new action/privacy/mapping/UI interaction tests added but not yet run.
+
+Visual, UX, performance and overall scores: Unverified (target ≥9.5 independently). No screenshot, actual browser layout check or owner acceptance. Test 320/390/768/1180/1600 and ultrawide widths, keyboard/file errors/loading/empty/populated/permission denial, long names and pagination once the matching Preview is ready. Source namespace, explicit mapping and execution remain incomplete. No real imports or shared migrations.

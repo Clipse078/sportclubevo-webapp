@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'lib/clubcorner/**'
+      - 'components/admin/persons/ClubcornerUpload*'
+      - 'components/admin/persons/MemberUpload*'
+      - 'app/(admin)/dashboard/mitglieder/import-actions.ts'
       - 'prisma/schema.prisma'
       - 'prisma/migrations/20261214150000_clubcorner_identity_foundation/**'
       - '.github/workflows/clubcorner-import.yml'
@@ -54,13 +57,13 @@ jobs:
         id: generate
       - run: npx prisma db push
         id: database
-      - run: npx vitest run lib/clubcorner/__tests__/parse-exports.test.ts lib/clubcorner/__tests__/reconcile.test.ts
+      - run: npx vitest run lib/clubcorner/__tests__
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
       - name: Composed graph PostgreSQL verification
         run: node --test lib/clubcorner/member-graph.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-      - run: npx eslint lib/clubcorner/persist-person-identities.ts lib/clubcorner/plan-member-details.ts lib/clubcorner/persist-member-graph.ts
+      - run: npx eslint lib/clubcorner/*.ts components/admin/persons/ClubcornerUpload.tsx components/admin/persons/MemberUpload.tsx "app/(admin)/dashboard/mitglieder/import-actions.ts"
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       - name: Typecheck identity persistence and member planning
         if: ${{ !cancelled() && steps.generate.outcome == 'success' }}

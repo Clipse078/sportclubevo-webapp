@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Clubcorner source preview — 14 December 2026
+
+Composed graph verified by green CI run 49326520487 on 3c1a46e. New authenticated two-file source preview is implemented in the existing Mitglieder importer (Clubcorner-Dateien), with strict active SFV/season/tenant mapping and paginated privacy-minimised rows. This increment awaits CI/Vercel/browser verification; no execution action exposed. Next review the rendered flow, add explicit role/guardian/membership mappings and configure a distinct Clubcorner source namespace before reviewed execution. [Continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
 ## Clubcorner transaction composition — 14 December 2026
 
 Identity foundation verified on abf2594 by green CI run 49324051418, including real PostgreSQL identity rollback/replay/tenant constraints and schema/lint/types. New internal worker composes identities, memberships, explicit guardians, private squads, staff and organisational functions in one transaction. New full-graph PostgreSQL suite pending; 27 local core/planning checks remain green after the refactor. No route executes the graph worker. Next verify graph CI, then authenticated source preview/mapping and existing importer UI. Contacts, new guardian creation and full synchronization remain open. [Detailed status](../integrations/CLUBCORNER-CONSENT-STATUS.md).
