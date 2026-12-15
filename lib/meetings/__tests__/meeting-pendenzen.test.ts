@@ -1,3 +1,4 @@
+import { pendenzReference } from "../pendenz-reference";
 import { describe, expect, it } from "vitest";
 import {
   countOpenPendenzen,
@@ -53,6 +54,14 @@ describe("meeting-pendenzen", () => {
     });
     expect(dedupePendenzKeys(rows).sort()).toEqual(["aufgabe:t1", "massnahme:a1"]);
     expect(countOpenPendenzen(rows)).toBe(2);
+    const reference = pendenzReference("AUFGABE", "t1");
+    for (const query of [reference.replaceAll("-", "‑"), reference.replace(/\D/g, ""), " lea ", "AUFGABE 1"]) {
+      expect(filterPendenzen(rows, "open", query).map(row => row.sourceId)).toEqual(["t1"]);
+    }
+    const closed = rows.map(row => ({ ...row, isTerminal: true }));
+    expect(filterPendenzen(closed, "open", reference)).toEqual([]);
+    expect(filterPendenzen(closed, "all", reference)).toHaveLength(1);
+    expect(filterPendenzen(rows, "all", "  ")).toEqual(rows);
   });
 
   it("marks overdue from deadline and non-terminal status", () => {

@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Meeting follow-up search and trial email fallback
+
+Pendenzen supports searching loaded, authorized rows by title, responsible person or the PM/PA reference from the minutes, with or without separators. The open/all selection still applies. No extra fetch per keystroke. Existing task limit of 50 still applies. Nine focused tests and scoped TypeScript passed. Next verify synthetic search and filter interactions on phone, desktop and ultrawide in the same isolated Preview as registration scoping commit f40f41816. No promotion.
+
+FC Allschwil website branch codex/brand-trial-notification at aee84e7 fixed 17 px overflow at 320 px when embedded styles are stripped. Fourteen tests passed. Sixteen offline Chromium scenarios passed with synthetic data and local logos across 320, 390, 1440 and 3440 px, including long strings and blocked images. No real emails or mailbox tests. Website and SCE are separate checkouts.
+
 ## 2026-12-16 · Registration identity matching
 
 The legacy identity lookup predated tenant-scoped persons. Both individual and batch candidate queries now require the resolved club ID before matching names, phones or email addresses, including the create-person warning. Missing scope fails closed. 186 local tests passed across 29 files and the focused type check passed. No customer data inspected. This is a local fix pending isolated Preview and release. Review before promoting registration changes.

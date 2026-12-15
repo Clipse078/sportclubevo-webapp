@@ -133,6 +133,7 @@ export default function MeetingPendenzenPanel({
   actionOrigins = {},
 }: Props) {
   const [items, setItems] = useState<SerializedPendenz[]>([]);
+  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<PendenzListFilter>("open");
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -229,8 +230,8 @@ export default function MeetingPendenzenPanel({
   }, [actions, deserializeItems, items, meetingDate, meetingId, meetingSlug, meetingTitle]);
 
   const filtered = useMemo(
-    () => filterPendenzen(mergedForDisplay, filter),
-    [filter, mergedForDisplay],
+    () => filterPendenzen(mergedForDisplay, filter, search),
+    [filter, mergedForDisplay, search],
   );
 
   const openCountLabel = formatOpenPendenzenCountLabel(
@@ -279,7 +280,7 @@ export default function MeetingPendenzenPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--text-2)]" aria-live="polite">
-          {openCountLabel}
+          {search.trim() ? `${filtered.length} Treffer · ` : ""}{openCountLabel}
         </p>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {refreshing ? (
@@ -290,14 +291,16 @@ export default function MeetingPendenzenPanel({
           ) : null}
           <button
             type="button"
-            className={`rounded-lg px-2.5 py-1 font-medium ${filter === "open" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
+            className={`min-h-10 rounded-lg px-3 py-1 font-medium ${filter === "open" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
+            aria-pressed={filter === "open"}
             onClick={() => setFilter("open")}
           >
             Offen
           </button>
           <button
             type="button"
-            className={`rounded-lg px-2.5 py-1 font-medium ${filter === "all" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
+            className={`min-h-10 rounded-lg px-3 py-1 font-medium ${filter === "all" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
+            aria-pressed={filter === "all"}
             onClick={() => setFilter("all")}
           >
             Alle
@@ -405,8 +408,19 @@ export default function MeetingPendenzenPanel({
         </div>
       ) : null}
 
+      {!initialLoading && (mergedForDisplay.length > 0 || search) ? (
+        <input
+          type="search"
+          aria-label="Pendenzen nach Nummer, Titel oder Person suchen"
+          placeholder="Nummer, Titel oder Person suchen"
+          className={workspaceInputClass}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      ) : null}
+
       {!initialLoading && filtered.length === 0 ? (
-        <p className="text-sm text-[var(--text-2)]">Keine Pendenzen für den gewählten Filter.</p>
+        <p className="text-sm text-[var(--text-2)]">{search.trim() ? "Keine Treffer im gewählten Filter." : "Keine Pendenzen für den gewählten Filter."}</p>
       ) : null}
 
       <div className="space-y-2">

@@ -2,6 +2,7 @@
  * SCE-MTG-PEND-01 — Pendenzen unify open MeetingMassnahmen and meeting-scoped Tasks.
  */
 
+import { pendenzReference } from "./pendenz-reference";
 import type { MeetingActionStatus, TaskStatus } from "@prisma/client";
 import type { ListTasksForContextOptions } from "@/lib/tasks/context-related-task-types";
 
@@ -62,9 +63,20 @@ export function countOverduePendenzen(items: PendenzListItem[]): number {
   return dedupePendenzKeys(items.filter((i) => !i.isTerminal && i.isOverdue)).length;
 }
 
-export function filterPendenzen(items: PendenzListItem[], filter: PendenzListFilter): PendenzListItem[] {
-  if (filter === "all") return items;
-  return items.filter((i) => !i.isTerminal);
+export function filterPendenzen(items: PendenzListItem[], filter: PendenzListFilter, search = ""): PendenzListItem[] {
+  const visible = filter === "all" ? items : items.filter((i) => !i.isTerminal);
+  const query = search.trim().toLowerCase();
+  if (!query) return visible;
+
+  // Accept references pasted from printed minutes, including non-breaking dashes.
+  const compact = query.replace(/[\s\u2010-\u2015-]/g, "");
+  const reference = /^(?:pa|pm)?\d+$/.test(compact);
+  return visible.filter((item) =>
+    item.title.toLowerCase().includes(query) ||
+    item.ownerLabel?.toLowerCase().includes(query) ||
+    (reference && pendenzReference(item.sourceKind, item.sourceId)
+      .toLowerCase().replaceAll("-", "").includes(compact)),
+  );
 }
 
 export function formatOpenPendenzenCountLabel(count: number): string {
