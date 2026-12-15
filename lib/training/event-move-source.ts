@@ -25,7 +25,7 @@ export async function eventMoveSource(tenantId: string, id: string, userId: stri
       tournamentBreaks: { take: 1, select: { id: true } },
       tournamentScheduleVersions: { where: { assignments: { some: {} } }, take: 1, select: { id: true } },
       participationResponses: { where: { tenantId, status: { not: "NO" } }, select: { personId: true } },
-      participationAudienceEntries: { where: { tenantId }, select: { personId: true, teamId: true } },
+      participationAudienceEntries: { where: { tenantId }, select: { kind: true, orgUnitId: true, roleId: true, personId: true, teamId: true } },
       clubEventOrganisationalAudienceTeams: { where: { tenantId }, select: { teamId: true } },
       matchSquads: { where: { tenantId }, select: { members: { select: { personId: true } } } },
     },
@@ -45,8 +45,8 @@ export async function eventMoveSource(tenantId: string, id: string, userId: stri
       ...(event.teamSeasonId ? [{ id: event.teamSeasonId }] : []),
       { teamId: { in: teamIds }, ...(event.seasonId ? { seasonId: event.seasonId } : {status: "ACTIVE" as const}) },
     ] }, select: { id: true, teamId: true, ...members },
-  }), kind === "club" && event.participationAudienceEntries.length
-    ? import("@/lib/events/club-event-participation-audience-service").then(m => m.resolveClubEventInviteePersonIds(tenantId, id))
+  }), kind === "club" && event.participationAudienceEntries.some(entry => entry.kind !== "PERSON")
+    ? import("@/lib/events/club-event-participation-audience-service").then(m => m.expandClubEventAudience(tenantId, event.participationAudienceEntries.filter(entry => entry.kind !== "PERSON")))
     : []]);
   const called = [...invitees.map(personId=>({personId})), ...event.participationResponses, ...event.matchSquads.flatMap(s => s.members),
     ...event.participationAudienceEntries.flatMap(p => p.personId ? [{personId:p.personId}] : [])];

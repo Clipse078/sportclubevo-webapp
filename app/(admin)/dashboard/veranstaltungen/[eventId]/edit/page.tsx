@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FormPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
@@ -28,7 +29,6 @@ import PlanningParticipantsList from "@/components/admin/shared/planning-editor/
 import ContextRelatedRequirementsPanel from "@/components/admin/aufgaben/contextual/ContextRelatedRequirementsPanel";
 import { ParticipationRequestConfigEditor } from "@/components/admin/participation/ParticipationRequestConfigEditor";
 import {
-  ensureClubEventParticipationResponses,
   loadClubEventPlanningParticipants,
 } from "@/lib/planning/load-club-event-planning-participants";
 import { getClubEventParticipationFields } from "@/lib/events/club-event-participation-fields";
@@ -36,6 +36,11 @@ import ClubEventParticipationAudienceEditor from "@/components/admin/veranstaltu
 import { getTranslations } from "next-intl/server";
 
 type Props = { params: Promise<{ eventId: string }> };
+
+async function Invitees({ tenantId, eventId }: { tenantId: string; eventId: string }) {
+  const participants = await loadClubEventPlanningParticipants(tenantId, eventId, { reconcile: true });
+  return <PlanningParticipantsList people={participants.people} teams={participants.teams ?? []} />;
+}
 
 export default async function VeranstaltungEditPage({ params }: Props) {
   const session = await requireAnyPermission([
@@ -52,11 +57,7 @@ export default async function VeranstaltungEditPage({ params }: Props) {
   const event = await getClubEvent(tenantContext.id, eventId);
   if (!event) notFound();
 
-  await ensureClubEventParticipationResponses(tenantContext.id, eventId);
-
-  const [participantsPresentation, participationFields, facilities, initialFacilityAllocations] =
-    await Promise.all([
-    loadClubEventPlanningParticipants(tenantContext.id, eventId),
+  const [participationFields, facilities, initialFacilityAllocations] = await Promise.all([
     getClubEventParticipationFields(tenantContext.id, eventId),
     getFacilitiesForTenant(tenantContext.id),
     listEventFacilityAllocations(tenantContext.id, eventId),
@@ -116,10 +117,9 @@ export default async function VeranstaltungEditPage({ params }: Props) {
       persisted
     >
       <ClubEventParticipationAudienceEditor eventId={event.id} disabled={!canManage} />
-      <PlanningParticipantsList
-        people={participantsPresentation.people}
-        teams={participantsPresentation.teams ?? []}
-      />
+      <Suspense fallback={<p role="status">Teilnehmende werden geladen …</p>}>
+        <Invitees tenantId={tenantContext.id} eventId={eventId} />
+      </Suspense>
     </PlanningEditorParticipantsSection>
   );
 
@@ -212,6 +212,7 @@ export default async function VeranstaltungEditPage({ params }: Props) {
             <>
               {canManage ? <VeranstaltungEditTopSaveButton /> : null}
               {canManage ? <VeranstaltungEditTopCancelButton /> : null}
+              <Suspense fallback={<span aria-hidden className="inline-block h-10 w-24" />}>
               <ContextualTaskCreateTriggerServer
                 contextType="CLUB_EVENT"
                 contextId={event.id}
@@ -221,6 +222,7 @@ export default async function VeranstaltungEditPage({ params }: Props) {
                 timeZone={timeZone}
                 activation="inlinePanel"
               />
+              </Suspense>
             </>
           }
         />
@@ -238,8 +240,8 @@ export default async function VeranstaltungEditPage({ params }: Props) {
           timeZone={tenantContext.timezone}
           canManage={canManage}
           operationalTeilnahmeSections={operationalTeilnahmeSections}
-          operationalPlanungSections={operationalPlanungSections}
-          operationalKommunikationSections={operationalKommunikationSections}
+          operationalPlanungSections={<Suspense fallback={<p role="status">Planung wird geladen …</p>}>{operationalPlanungSections}</Suspense>}
+          operationalKommunikationSections={<Suspense fallback={<p role="status">Kommunikation wird geladen …</p>}>{operationalKommunikationSections}</Suspense>}
           operationalRailSections={operationalRailSections}
           pitchHallFacilityGroups={pitchHallFacilityGroups}
           dressingRoomFacilityGroups={dressingRoomFacilityGroups}
