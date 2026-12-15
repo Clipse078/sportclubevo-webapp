@@ -1,5 +1,5 @@
 "use client";
-import { moveLabel } from "../training/TrainingMoves";
+import { moveLabel, moveDate } from "../training/TrainingMoves";
 
 
 import { useCallback, useState } from "react";
@@ -49,7 +49,7 @@ export default function MatchMove({id,children,available,eventKind}:{eventKind?:
         <TrainingMoveSuggestions match eventKind={eventKind} key={revision} sessionId={id} value={slot??{date:"",startsAt:"",endsAt:""}} choose={select} onLoad={loaded}/>
         {error&&<p role="alert">{error}</p>}
         {slot&&data?.timezone&&<button type="button" disabled={saving} onClick={send} className={ui.submit}>
-          {saving?"Wird eingereicht …":slot.endDate?"Verschiebung anfragen":"Verschiebung anfragen · "+slot.date.split("-").reverse().join(".")+" · "+slot.startsAt}</button>}
+          {saving?"Wird eingereicht …":slot.endDate?"Verschiebung anfragen":"Verschiebung anfragen · "+moveDate(slot.date)+" · "+slot.startsAt}</button>}
       </div>}
     </div>}
   </div>

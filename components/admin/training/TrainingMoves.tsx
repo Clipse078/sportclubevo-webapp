@@ -9,12 +9,16 @@ import styles from "./TrainingMoves.module.css";
 
 export type SuggestionResult={original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
 type Time=Pick<Slot,"date"|"startsAt"|"endsAt"|"endDate"|"allDay">;
-const numeric=(d:string)=>d.split("-").reverse().join(".");
+const weekday=new Intl.DateTimeFormat("de-CH",{weekday:"short",timeZone:"UTC"});
+export function moveDate(d:string){
+  const name=weekday.format(new Date(d+"T12:00Z")).replace(/\.$/,"");
+  return name+".,\u00a0"+d.split("-").reverse().join(".");
+}
 export function moveLabel(t:Time){
   if(!t.date)return "–";
   const last=t.endDate&&t.allDay?shiftDay(t.endDate,-1):t.endDate;
-  if(t.allDay)return numeric(t.date)+(last&&last!==t.date?" – "+numeric(last):"")+" · Ganztägig";
-  return numeric(t.date)+" · "+t.startsAt+(last?" – "+numeric(last)+" · ":"–")+t.endsAt;
+  if(t.allDay)return moveDate(t.date)+(last&&last!==t.date?" – "+moveDate(last):"")+" · Ganztägig";
+  return moveDate(t.date)+" · "+t.startsAt+(last?" – "+moveDate(last)+" · ":"–")+t.endsAt;
 }
 const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
@@ -44,7 +48,7 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
       .sort((a,b) => a.date.localeCompare(b.date) || a.startsAt.localeCompare(b.startsAt))
       .map(s => {
         const id = s.date+" "+s.startsAt;
-        return <option key={id} value={id}>{moveLabel(s)}</option>;
+        return <option key={id} value={id}>{s.endDate?moveLabel(s).replace(/\.\d{4}/g,".").replace(" · Ganztägig",""):moveLabel(s)}</option>;
       });
   }, [match, result, radius]);
   const original=result?.original??fallback;
@@ -72,7 +76,7 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
         </button>
       })}
       </div>
-      {match&&slots.length>0&&<label className={styles.row}>Weitere freie Zeiten
+      {match&&slots.length>0&&(!original.allDay||result.slots.length>slots.length)&&<label className={styles.row}>{original.allDay?"Weitere Termine":"Weitere freie Zeiten"}
         <select className="max-w-full" value={value.date+" "+value.startsAt} onChange={e=>{
           const choice=result.slots.find(s=>s.date+" "+s.startsAt===e.target.value);
           if(choice)choose(choice);
