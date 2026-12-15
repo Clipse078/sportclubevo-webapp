@@ -75,3 +75,14 @@ Redeployment H1ET6dcZsfBjvEDujQ2jLFhJ8tQ3 reached preflight and failed because i
 
 
 The corrected isolation build 6ubjzAEGeZMxnKA1HbVdaJAcXrak matched the data fingerprint but still rejected the synthetic runtime. Added default-port canonicalization (omitted and explicit PostgreSQL 5432 are the same endpoint), build-time validation when NODE_ENV is not yet supplied before Next starts, and redacted boolean binding diagnostics. NODE_ENV=test/development and non-default port drift still fail closed in campaign runtime. Forty preflight and eight synthetic runtime checks pass locally. Final deployed status must be recorded after the new build.
+
+
+## Synthetic staff acceptance fixtures
+
+The approved isolated branch/database was rechecked: exactly one ACTIVE synthetic tenant, two people, zero users/memberships before setup. A guarded atomic transaction added two .invalid login fixtures, their linked people, two exact-tenant roles and memberships. Operator permissions are people.view, people.contact.view, consent.link.issue, consent.evidence.verify and consent.audit.view; the restricted account has only people.view. No platform role or real account was created.
+
+Native browser inventory timed out and the in-app browser webview failed to attach. A local attempt to run the actual credential/permission services against Neon failed at connection setup (ENOTFOUND), while the Neon connector remains reachable. These failures are infrastructure limits, not passing acceptance. Both fixture users and memberships were disabled after setup; a guarded query confirms zero active fixture users/memberships and zero platform roles. The temporary credential/connection file and one-off local probe were removed. No login or campaign UI acceptance is claimed.
+
+Added lib/consent/__tests__/staff-access.postgres.test.ts to the existing PostgreSQL CI suite. It exercises actual password authentication, exact session permissions, consent actor attribution, restricted and foreign-tenant denial, impersonation rejection, immediate membership revocation and inactive-account rejection, then verifies its entire fixture transaction rolled back. It accepts only explicit local clubcorner_test URLs, never Neon/STAGE/production. Local lint passes; the test skips locally because no disposable PostgreSQL URL is configured. CI must supply execution evidence.
+
+Remaining roadmap: signed-in deployed staff/campaign checks; public consent/withdrawal/receipt journey; source exception decisions; live policy/provider/key/retention setup; measured layout/performance and user final acceptance; exact release approval before import or sending activation. Real sending remains disabled.
