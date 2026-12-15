@@ -122,7 +122,7 @@
   }
 }
 
-@media screen and (min-width: 1920px) and (forced-colors: none) {
+@media screen and (min-width: 1024px) and (forced-colors: none) {
   /* Scroll the play with the editor to avoid repainting a fixed overlay on wide screens. */
   .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:has([data-testid="veranstaltung-edit-page"]) {
     position: relative;

@@ -7,8 +7,8 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { getClubEvent } from "@/lib/events/club-events-service";
-import { listEventFacilityAllocations } from "@/lib/events/event-facility-allocation-service";
+import { getClubEventEditor } from "@/lib/events/club-events-service";
+import { listClubEditorAllocations } from "@/lib/events/event-facility-allocation-service";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import PlanningEditorShell from "@/components/admin/shared/planning-editor/PlanningEditorShell";
@@ -31,7 +31,6 @@ import { ParticipationRequestConfigEditor } from "@/components/admin/participati
 import {
   loadClubEventPlanningParticipants,
 } from "@/lib/planning/load-club-event-planning-participants";
-import { getClubEventParticipationFields } from "@/lib/events/club-event-participation-fields";
 import ClubEventParticipationAudienceEditor from "@/components/admin/veranstaltungen/ClubEventParticipationAudienceEditor";
 import { getTranslations } from "next-intl/server";
 
@@ -44,6 +43,7 @@ async function Invitees({ tenantId, eventId }: { tenantId: string; eventId: stri
 }
 
 export default async function VeranstaltungEditPage({ params }: Props) {
+  const started = performance.now();
   const session = await requireAnyPermission([
     PERMISSIONS.EVENTS_VIEW,
     PERMISSIONS.EVENTS_MANAGE,
@@ -55,13 +55,15 @@ export default async function VeranstaltungEditPage({ params }: Props) {
   const canManage = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
   const { eventId } = await params;
 
-  const [event, participationFields, facilities] = await Promise.all([
-    getClubEvent(tenantContext.id, eventId),
-    getClubEventParticipationFields(tenantContext.id, eventId),
+  const authorized = performance.now();
+  const [editor, initialFacilityAllocations, facilities] = await Promise.all([
+    getClubEventEditor(tenantContext.id, eventId),
+    listClubEditorAllocations(tenantContext.id, eventId),
     getFacilitiesForTenant(tenantContext.id),
   ]);
-  if (!event) notFound();
-  const initialFacilityAllocations = await listEventFacilityAllocations(tenantContext.id, eventId);
+  if (!editor) notFound();
+  const { event, participationFields } = editor;
+  const loaded = performance.now();
 
   function facilityGroupsForTypes(types: readonly string[]): FacilityGroup[] {
     return facilities
@@ -197,6 +199,9 @@ export default async function VeranstaltungEditPage({ params }: Props) {
           { label: "Veranstaltungen", href: "/dashboard/veranstaltungen" },
         ])}
       >
+    {process.env.VERCEL_ENV === "preview" && process.env.SCE_CAPACITY_TRIAL === "1" && (
+      <span hidden data-editor-ms={[authorized - started, loaded - authorized, performance.now() - loaded].map(Math.round).join(",")} />
+    )}
     <VeranstaltungEditSubmitProvider>
       <PlanningEditorShell testId="veranstaltung-edit-page">
         <VeranstaltungEditPlanningHeader

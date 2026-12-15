@@ -1,3 +1,4 @@
+import { clubEventParticipationSelect } from "./club-event-participation-fields";
 /**
  * CLUB-EVENTS-01: Service layer for tenant-managed Veranstaltungen (EventType.OTHER).
  *
@@ -198,6 +199,21 @@ export async function listClubEvents(tenantId: string): Promise<ClubEvent[]> {
  * Get a single type=OTHER event for the given tenant, or null if not found.
  * Enforces tenant isolation.
  */
+export async function getClubEventEditor(tenantId: string, eventId: string) {
+  const row = await prisma.event.findFirst({
+    where: { id: eventId, tenantId, type: "OTHER" },
+    select: { ...CLUB_EVENT_SELECT, ...clubEventParticipationSelect },
+  });
+  if (!row) return null;
+  return { event: mapClubEventRow(row), participationFields: {
+    participationResponseDueAt: row.participationResponseDueAt,
+    participationReminder1At: row.participationReminder1At,
+    participationReminder2At: row.participationReminder2At,
+    participationReminder1PresetKey: row.participationReminder1PresetKey,
+    participationReminder2PresetKey: row.participationReminder2PresetKey,
+  } };
+}
+
 export async function getClubEvent(
   tenantId: string,
   eventId: string,
