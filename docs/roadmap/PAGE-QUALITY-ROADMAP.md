@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Strategy, goals and task boards
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-om5ypm33k-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · 16053c2e496160c6ffec5759622f7668e0b5d435. Only sce_staff_preview received the nullable owner column. No production or shared STAGE changes. Synthetic test records removed.
+
+Chromium 390, 1440 and 3440 px. A strategy opened two of three goals. All strategies showed three. The unassigned filter excluded the assigned goal. Person selection, stale change rejection (409), persisted owner on reload, removal and a separate restricted user's denial (403) passed. Each viewport moved an assigned task from open to in progress, waiting, done and back to open. Verified 100% delivery with goal still active and the reopened state persisted. Initial test used a superseded filter label. Corrected run passed all widths. Avatar evidence is initials in Preview and local portrait tests. 52 focused tests passed in 14 files. Targeted TypeScript and ESLint clean.
+
+First and second run strategy LCP ms by width 3152/800, 992/752, 688/588. Goals ready after navigation 282/356, 389/286, 239/244. Board readiness 926/303, 922/301, 393/1904. Worst observed shifts through completion 0.073, 0.017 and 0.006. No horizontal overflow. Lab observations only. Design 9.2, tested workflow 9.4, performance 8.7. Profile mobile first paint and slow board requests. Verify creation from scratch, multiple initiatives, real portrait loading and large boards before 9.5 sign-off.
+
 ## 15 December 2026 · Vereinsentwicklung and navigation · isolated Preview
 
 [Overview](https://sportclubevo-webapp-stage-ozxby8y4w-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) · 8d2f3cc2670e6c874f5ceeaab6e24013e961e48d. No STAGE or production changes. Synthetic records removed after each run.

@@ -8,7 +8,15 @@ Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI 
 
 Every visible person needs a portrait in the same control as their name, including assignment results, selected chips, rows, activity, decisions and people search. Use PersonAvatar and the authorised, active person for this tenant. Preserve readable names, including accessible labels for compact stacks. Fall back to initials on missing or failed photos. Leave unassigned states explicit. Retrieve photos with the existing query or a scoped batch. Never match by name. Verify photo, fallback, long names, permissions and multiple selections at 390, 1440 and 3440 px.
 
-Shared picker support exists. Task menus, task previews, related tasks and initiative search received an initial pass. Audit independent selectors and remaining modules page by page. Check goal ownership before displaying a real person there. The current goal resolver returns no assigned person.
+Shared picker support exists. Task menus, task previews, related tasks and initiative search received an initial pass. Audit independent selectors and remaining modules page by page. Goal ownership uses Target.responsiblePersonId. Display the active same-club person or a clear empty state. Assignment requires goal write access and permission to search people. Ownership never grants record access.
+
+### Strategy to execution · 15 December 2026
+
+From Strategien choose Ziele anzeigen to filter by strategy. Alle Strategien removes the filter. Nicht zugewiesen finds gaps in ownership. Expand a goal's Aufgabenboard to pick, replace or remove the goal owner, create a linked task, open task detail or move existing work through Offen, In Arbeit, Wartet and Erledigt. Use the status selector for mouse, keyboard and touch. Keep previous-owner conflict detection. Goal owners and task assignees may differ.
+
+Task delivery counts eligible leaves once, including work shared through an initiative. Completed tasks do not close a goal. Goal achievement depends on the goal's explicit completion status, and metrics measure outcomes separately. No automatic stage changes, new permission grants or external notifications.
+
+The migration 20261215141000_club_target_owner is additive and was applied only in the isolated QA database. Apply through normal release controls before deploying application code to another environment. Review owner display in detailed goal forms, direct task creation, cross-initiative boards and long lists before declaring the whole module complete.
 
 ### Current · Vereinsentwicklung across every page
 
