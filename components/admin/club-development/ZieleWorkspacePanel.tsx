@@ -94,7 +94,6 @@ export default function ZieleWorkspacePanel({
         testId="ziele-workspace-toolbar"
       />
 
-      {createOpen && strategy && <p className="text-sm font-medium">Neues Ziel für „{strategy.title}“</p>}
       {canManageTargets ? (
         <CreateTargetWorkspaceCollapsibleCard
           strategy={strategy}

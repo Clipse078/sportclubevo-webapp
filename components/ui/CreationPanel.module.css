@@ -29,12 +29,22 @@
   scroll-padding-bottom: 6rem;
 }
 
+.viewport [data-sce-create-panel] > :nth-child(2):has([data-sce-create-actions]) {
+  padding-bottom: 0;
+  scroll-padding-block: 1rem 6rem;
+}
+
 .viewport [data-sce-create-actions] {
   position: sticky;
   bottom: 0;
   z-index: 2;
   background: var(--surface, white);
   padding-block: .75rem;
+  box-shadow: 0 -1px 0 var(--border);
+}
+
+.viewport [data-sce-create-actions] button {
+  min-height: 44px;
 }
 
 @media (max-width: 48rem) {
