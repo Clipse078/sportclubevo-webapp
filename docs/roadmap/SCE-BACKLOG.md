@@ -20,7 +20,7 @@ The migration 20261215141000_club_target_owner is additive and was applied only 
 
 ### Current · Vereinsentwicklung across every page
 
-Target **9.5/10 each** for design, workflow and performance. Apply the [performance measurement budgets](PERFORMANCE-MANIFEST.md) separately on phone, desktop and ultrawide. Record worst cold and repeat times, interaction feedback, layout shifts and any unfinished scenarios. Use [existing visual primitives](../design/SCE-VEREINSENTWICKLUNG-VISUAL-ADOPTION.md). Keep the four main destinations. Preserve tenant boundaries and role checks.
+Target **9.5/10 for design and workflows** and **9/10 for performance** across Vereinsentwicklung, consistent with the SCE performance minimum. Apply the [performance measurement budgets](PERFORMANCE-MANIFEST.md) separately on phone, desktop and ultrawide. Record worst cold and repeat times, interaction feedback, layout shifts and any unfinished scenarios. Use [existing visual primitives](../design/SCE-VEREINSENTWICKLUNG-VISUAL-ADOPTION.md). Keep the four main destinations. Preserve tenant boundaries and role checks.
 
 1. **Übersicht** — show goals needing attention and the next task with its owner, due date and supporting evidence. Link through to the underlying records.
 2. **Strategie & Ziele** — verify strategy creation, selection, goal creation, goal detail, edit, metrics, KPIs and links to existing records. Follow one goal from strategy through completion. Verify how direct tasks relate to goals before adding data relationships.

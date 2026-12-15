@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Vereinsentwicklung performance decision
+
+The owner accepts 9/10 as the performance threshold for Vereinsentwicklung. Design and workflow targets remain 9.5/10 each. The last strategy board assessment remains 8.7/10 for performance. Retest mobile startup and board opening against the existing timing budgets on the next pass.
+
 ## 15 December 2026 · Strategy, goals and task boards
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-om5ypm33k-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · 16053c2e496160c6ffec5759622f7668e0b5d435. Only sce_staff_preview received the nullable owner column. No production or shared STAGE changes. Synthetic test records removed.
