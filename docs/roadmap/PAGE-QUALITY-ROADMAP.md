@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Spielbetrieb · All-day and multi-day moves
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-ga8ud5hei-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · dd55b45a2355d2cce749db483915185b1e6f0d0d. Show weekdays and inclusive dates on suggestions and decisions. Preserve local day boundaries across clock changes. Keep approval mandatory by a different coordinator. Availability includes occupied facilities even when the booking began before the search window. Fixed tournament schedules remain locked.
+
+Two synthetic users and 1,000 invitees at 390, 1440 and 3440 px. All-day and timed multi-day club requests, approvals, history, direct edit denial and weekday checks passed at each width. Late participant and ongoing pitch conflicts blocked approval on mobile. Rejection, withdrawal and protected source checks passed on ultrawide. Cleanup verified. A rate-limited test login passed on retry. Approval took 304–445 ms. Cold mobile editor took 6.1 s to show the button. Desktop suggestions reached 2.2 s once. Warm repeated suggestions took 143–326 ms. Keep performance open. UI review 9/10, timed ranges occasionally wrap the final clock onto its own line. No manual sign-off.
+
+Focused tests, including both Zurich clock changes and ongoing occupancy, passed. Targeted type check clean. Lint had warnings only. Broader run 569/578 passed with eight baseline failures and a login redirect failure that passed in isolation. Production and shared STAGE unchanged.
+
 ## 15 December 2026 · Spielbetrieb · One occurrence of a club series
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-aqkapjjy9-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 1ad0982b03a6727aead5256b592637f8b846141d. Managers can request a move for a future manually scheduled, timed, single-day occurrence in an active club series. The editor explains that other dates stay unchanged. The queue marks the request as Einzeltermin der Serie. Approval updates the materialized event by id and version, retaining the original date key and series rule. The write rechecks active status, cancellation exceptions and sibling conflicts. No schema change, whole-series edit, outbound message or production deployment.

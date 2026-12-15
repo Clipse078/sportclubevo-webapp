@@ -2,7 +2,7 @@
 
 ## 15 December 2026 · Current priority
 
-Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. Keep this workstream on Spielbetrieb. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). Next address all-day and multi-day moves with coordinator approval, then tournaments with fixed fixture times. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
+Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. Keep this workstream on Spielbetrieb. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. Next decide approval settings, then address tournaments with fixed fixture times. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
 
 ### Proposed approval settings · decision pending
 
