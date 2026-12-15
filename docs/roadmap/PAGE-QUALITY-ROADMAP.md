@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Isolated meeting search and registration check
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-o4olh2u6a-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) at 11b6b4da6. At 390 / 1440 / 3440 / 320 px the printed reference, owner, no-result, closed and all filters passed. Confirmed a synthetic same-club person matched on registration detail. No horizontal overflow. Removed isolated fixtures and access. This run did not test cross-tenant data in Preview.
+
+First meeting session LCP 7748 ms on 390 px. Layout shift over the interaction sequence was 0.358 on 390 px and 0.161 on 320 px. Investigate before sign-off. The refreshing indicator remained visible during search. Local follow-up decouples parent snapshot callback identity from fetching, and uses the existing parent refresh token after edits instead of also issuing a second load. Five focused tests passed including a rerender regression. Next run focused types, verify one initial fetch and no repeated requests while filtering, check mobile shifts and tune the controls before another combined isolated Preview. No production changes.
+
 ## 2026-12-16 · Meeting follow-up search and trial email fallback
 
 Pendenzen supports searching loaded, authorized rows by title, responsible person or the PM/PA reference from the minutes, with or without separators. The open/all selection still applies. No extra fetch per keystroke. Existing task limit of 50 still applies. Nine focused tests and scoped TypeScript passed. Next verify synthetic search and filter interactions on phone, desktop and ultrawide in the same isolated Preview as registration scoping commit f40f41816. No promotion.

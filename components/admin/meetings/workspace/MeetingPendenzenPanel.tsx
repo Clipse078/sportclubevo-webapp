@@ -154,6 +154,12 @@ export default function MeetingPendenzenPanel({
     }));
   }, []);
 
+  // Reporting a snapshot updates the parent. A new callback must not trigger another fetch.
+  const snapshotRef = useRef(onSnapshot);
+  useEffect(() => {
+    snapshotRef.current = onSnapshot;
+  }, [onSnapshot]);
+
   const load = useCallback(
     async (mode: "initial" | "refresh") => {
       if (mode === "initial") setInitialLoading(true);
@@ -166,7 +172,7 @@ export default function MeetingPendenzenPanel({
         const nextItems = Array.isArray(data.items) ? data.items : [];
         setItems(nextItems);
         const deserialized = deserializeItems(nextItems);
-        onSnapshot?.({
+        snapshotRef.current?.({
           openCount: typeof data.openCount === "number" ? data.openCount : 0,
           overdueCount: typeof data.overdueCount === "number" ? data.overdueCount : 0,
           items: deserialized,
@@ -179,7 +185,7 @@ export default function MeetingPendenzenPanel({
         else setRefreshing(false);
       }
     },
-    [deserializeItems, meetingId, onSnapshot],
+    [deserializeItems, meetingId],
   );
 
   const firstLoad = useRef(true);
@@ -257,13 +263,13 @@ export default function MeetingPendenzenPanel({
         });
         const res = await fetch(`/api/meetings/${meetingId}/actions`);
         const data = await res.json();
-        if (res.ok) onActionsChange(data.actions);
+        if (!res.ok) throw new Error(data?.error ?? "Aktualisieren fehlgeschlagen");
+        onActionsChange(data.actions);
         setCreateTitle("");
         setCreateDescription("");
         setCreateExpectedOutcome("");
         setCreateOwner(null);
         setShowMassnahmeCreate(false);
-        void load("refresh");
       } catch (e) {
         setCreateError(e instanceof Error ? e.message : "Fehler");
       }
@@ -442,11 +448,9 @@ export default function MeetingPendenzenPanel({
                     onActionsChange(
                       actions.map((entry) => (entry.id === action.id ? { ...entry, ...updated } : entry)),
                     );
-                    void load("refresh");
                   }}
                   onRemoved={() => {
                     onActionsChange(actions.filter((entry) => entry.id !== action.id));
-                    void load("refresh");
                   }}
                 />
               </div>
