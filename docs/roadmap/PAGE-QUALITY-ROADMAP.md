@@ -1,5 +1,14 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting startup
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-7nzlw3pha-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · a7fe61ef55489bfa72272860b3d4f3e193885afa. No changes to production, STAGE or schema.
+
+- Reuse the verified tenant and user for the task context and the already-read actions for initial counts. The inline task form uses a single eligibility check for both read and create, without an additional list/count or preloading all eligible users. The picker searches on demand. Route loading state contains no meeting data.
+- Scoped TypeScript and Preview build passed. 203 tests passed, 7 skipped. Chromium at 390, 1440 and 3440 px verified meeting loads and reloads, Pendenzen, task form, person search and selection and cancellation. No task submission. Synthetic fixtures cleaned up.
+- Compare e38eb4265 and a7fe61ef5 using two runs at each width (6 fresh contexts + 6 reloads per build, sequential, not guaranteed cold functions). Median first content 3290 → 2002 ms, first visible-size header DOM observation 2863 → 2339 ms. Median reload header 371 → 748 ms. The DOM observation does not measure interactivity. Static transfers essentially flat (~746–764 kB). The busiest baseline run overlapped local checks, so avoid attributing the whole difference to this patch. Paired rerun first content improved at all three widths but header timing varied.
+- Next isolate loading boundary cost vs data fetch changes and client hydration under repeated comparable conditions. Performance target remains open. Manual acceptance pending.
+
 ## 15 December 2026 · Meeting minutes, references and first load
 
 [Isolated Preview](https://sportclubevo-webapp-stage-akjvd9eiq-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · e38eb42652f9acc9b315aa0d004c8669988ade55. No STAGE or production changes.
