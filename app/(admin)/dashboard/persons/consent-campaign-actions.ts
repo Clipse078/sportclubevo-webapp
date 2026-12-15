@@ -1,4 +1,5 @@
 "use server";
+import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader";
 import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
 import {consentInvitationRuntimePolicy} from "@/lib/consent/invitation-runtime-policy";
 import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
@@ -124,5 +125,13 @@ export async function cancelConsentCampaign(input:{campaignKey:string;expectedFi
  const access=await campaignAccess();
  const result=await cancelConsentInvitationCampaign({tenantId:access.tenantId,campaignKey:input.campaignKey,expectedFingerprint:input.expectedFingerprint},{...access.deps,db:prisma,now:()=>new Date()});
  return {ok:true as const,cancelled:result.cancelled};
+ }catch{return {ok:false as const};}
+}
+
+export async function previewConsentCampaignReminders(campaignKey:string){
+ try{
+ const access=await campaignAccess();
+ const preview=await readConsentReminderPreview(access.tenantId,campaignKey,prisma,new Date());
+ return {ok:true as const,preview};
  }catch{return {ok:false as const};}
 }

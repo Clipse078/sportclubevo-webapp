@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent reminder response preview — 15 December 2026
+
+Implemented a permission-scoped, read-only reminder candidate preview in the campaign workspace. Completed Yes/No/withdrawal responses are excluded; partial answers, stale/invalid contacts, inactive/missing relationships, uncertain/cancelled source sends and unresolved authority cases remain held. Expired links are flagged for renewal. Fourteen local core/reader checks pass; three new UI checks await CI. This is not reminder sending: durable rounds/history, one/many/all selection, frequency/count/bounce suppression, link renewal, outbox preparation and immediate pre-send response checks remain open. No sends, shared migrations or releases. Six release phases remain; reminder completion belongs to phase 2.
+
 ## SCE-CONSENT-REMINDERS-01 — 1:n reminders — 15 December 2026
 
 Required before launch: explicitly reviewed reminders to one, selected many, or all eligible outstanding consent recipients within a campaign. Exclude completed Yes/No responses, withdrawals, cancelled/revoked invitations and unresolved objections; recheck immediately before send. Preserve subject/responder bindings for shared mailboxes, renew expired invitations securely, use encrypted/idempotent delivery and record reminder rounds/counts/times/outcomes. Frequency/count limits must be defined before activation; automatic scheduling is not requested. Not implemented and no reminders sent. Included in release phase 2; six release phases remain. See ../integrations/SCE-CONSENT-REMINDERS-01.md.

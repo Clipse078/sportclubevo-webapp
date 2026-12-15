@@ -1,6 +1,6 @@
 # SCE-CONSENT-REMINDERS-01 — Selected consent reminders
 
-Status: Required before launch; not implemented.
+Status: Required before launch; response-preview slice implemented, reminder preparation and delivery not implemented.
 Requested by Michael on 15 December 2026.
 
 Staff must be able to send a consent reminder to one selected responder or many selected responders (1:n), within the existing consent campaign workspace. Keep the public response account-free.
@@ -25,3 +25,16 @@ Verify single and multi-recipient selection, all eligible recipients across page
 ## Roadmap
 
 Include this work in release step 2 (recipient and campaign completion). The roadmap remains six release phases; reminder implementation and verification add work within that phase. No live reminder has been sent.
+
+
+## Implemented response-preview slice
+
+Staff with active consent issuance and contact-view permission can explicitly inspect the response status for a loaded campaign. The read-only preview uses at most 25 same-tenant source deliveries, bounded response history and fresh guardian/authority checks. A shared mailbox does not merge subject/responder bindings.
+
+Completed grants, denials, mixed legacy responses and withdrawals exclude reminder candidates. Partial responses, revoked/cancelled or unconfirmed original sends, inactive identities, removed associations, open authority cases and invalid addresses remain held. Expired original links are flagged for secure renewal, never silently revived. Existing media responses are considered conservatively across template versions; only a separately reviewed new consent campaign may request a new policy decision.
+
+The displayed candidates are not final send eligibility. This slice has no reminder preparation/send control and no frequency, round-history or provider bounce check. Original SENT means the provider accepted the message for sending, not confirmed delivery to the mailbox.
+
+Fourteen native core/reader checks pass locally, including a fresh database read after a Yes or No response, scope/overflow rejection, shared-mailbox isolation and objection/relationship changes. Three rendered UI interaction checks are included for CI. Deployed signed-in and responsive/performance checks remain unverified.
+
+Next: durable reminder rounds/history, one/many/all eligible selection, interval/count and bounce suppression, secure link renewal, reviewed outbox preparation and immediate pre-send response rechecks. No reminders or original emails have been sent by this change.
