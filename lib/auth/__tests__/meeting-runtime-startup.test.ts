@@ -22,6 +22,18 @@ afterEach(() => {
 });
 
 describe("meeting runtime startup trial", () => {
+  it("starts one handshake before engine preparation without blocking registration", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.stubEnv("VERCEL_REGION", "fra1");
+    vi.stubEnv("SCE_EARLY_ENGINE", "1");
+    expect(register()).toBeUndefined();
+    await vi.dynamicImportSettled();
+    expect(startPool).toHaveBeenCalledOnce();
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(startPool.mock.invocationCallOrder[0]).toBeLessThan(prepare.mock.invocationCallOrder[0]!);
+  });
+
   it.each([
     ["SCE_DATA_DATABASE_FINGERPRINT", "synthetic", 1],
     ["SCE_DATA_DATABASE_FINGERPRINT", "other", 0],

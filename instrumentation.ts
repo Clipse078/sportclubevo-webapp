@@ -17,11 +17,12 @@ export function register() {
       process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT === process.env.SCE_DATA_DATABASE_FINGERPRINT
     ) {
       performance.mark("sce-runtime-prepare");
-      // Open the first socket without waiting for either generated client.
+      // Starting both imports together let synchronous client evaluation run
+      // before the pool callback. Begin the handshake first, without awaiting I/O.
       void import("./lib/db/runtime-pool").then(({ startPreviewPool }) => {
         startPreviewPool();
-      }).catch(() => console.warn("[SCE-DB] Preview pool deferred to request"));
-      void import("./lib/db/prisma").then(({ preparePreviewEngine }) => {
+        return import("./lib/db/prisma");
+      }).then(({ preparePreviewEngine }) => {
         performance.mark("sce-runtime-adapter");
         preparePreviewEngine();
       }).catch(() => console.warn("[SCE-DB] Preview startup deferred to request"));

@@ -73,7 +73,8 @@ it.each(["synthetic", "different"])("uses the extended reader only for matching 
   await prisma.meetingAgendaItem.findMany({ where });
   const compact = fingerprint === "synthetic";
   expect(spies.checkout).toHaveBeenCalledTimes(compact ? 1 : 0);
-  expect(spies.release).toHaveBeenCalledTimes(compact ? 1 : 0);
+  // Pool monitoring resolves the checkout independently of the first query.
+  await vi.waitFor(() => expect(spies.release).toHaveBeenCalledTimes(compact ? 1 : 0));
   expect(spies.early).toHaveBeenCalledTimes(compact ? 1 : 0);
   expect(compact ? spies.agenda : spies.ordinary).toHaveBeenCalledWith({ where });
   if (compact) {
