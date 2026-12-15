@@ -29,7 +29,7 @@ export default function MitteilungCreateComposerDialog({
       onClose={onClose}
       title="Neue Mitteilung"
       description="Inhalt, Empfänger und Kanäle — Workspace-Kontext bleibt erhalten."
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

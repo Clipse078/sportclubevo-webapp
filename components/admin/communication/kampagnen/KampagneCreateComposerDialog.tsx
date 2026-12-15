@@ -32,7 +32,7 @@ export default function KampagneCreateComposerDialog({ open, onClose, ...bootstr
       onClose={onClose}
       title="Neue Kampagne"
       description="Kampagnen-Composer im Workspace — Empfänger werden bei Veröffentlichung aufgelöst."
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

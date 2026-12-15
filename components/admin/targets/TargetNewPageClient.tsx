@@ -67,7 +67,8 @@ export default function TargetNewPageClient({
     });
     setAppliedTemplate(template.title);
     setFormKey((k) => k + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const body = document.querySelector("[data-sce-create-panel] > :nth-child(2)");
+    (body ?? window).scrollTo({ top: 0 });
   }, []);
 
   return (

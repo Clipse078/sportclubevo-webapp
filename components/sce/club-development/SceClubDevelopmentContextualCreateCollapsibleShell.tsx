@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "@/components/ui/Dialog";
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -14,12 +15,13 @@ export type SceClubDevelopmentContextualCreateCollapsibleShellProps = {
   children: ReactNode;
   discardPrompt?: ReactNode;
   /** When set, skip the built-in collapsible header (toolbar owns the trigger). */
+  workspaceCreate?: boolean;
   hideToggle?: boolean;
 };
 
 /**
  * Inline page-flow collapsible card for contextual Club Development create/link flows.
- * No modal overlay, portal, or internal scroll region — content follows document flow.
+ * Toolbar-owned workspace forms opt into the shared creation panel.
  */
 export default function SceClubDevelopmentContextualCreateCollapsibleShell({
   actionLabel,
@@ -31,9 +33,28 @@ export default function SceClubDevelopmentContextualCreateCollapsibleShell({
   collapseToggleTestId,
   children,
   discardPrompt,
+  workspaceCreate = false,
   hideToggle = false,
 }: SceClubDevelopmentContextualCreateCollapsibleShellProps) {
   if (hideToggle && !expanded) return null;
+
+  if (workspaceCreate && hideToggle) {
+    return (
+      <Dialog
+        open={expanded}
+        size="workspace"
+        presentation="create"
+        title={actionLabel.replace(/^\+\s*/, "")}
+        description={contextLabel ?? undefined}
+        onClose={() => onExpandedChange(false)}
+      >
+        <div id={panelDomId} data-testid={cardTestId} data-expanded="true">
+          {discardPrompt}
+          {children}
+        </div>
+      </Dialog>
+    );
+  }
 
   return (
     <div

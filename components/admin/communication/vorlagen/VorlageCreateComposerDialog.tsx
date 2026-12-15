@@ -31,7 +31,7 @@ export default function VorlageCreateComposerDialog({
       onClose={onClose}
       title="Neue Vorlage"
       description="Vorlage im Composer anlegen. Fallback: /dashboard/communication/vorlagen/new"
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

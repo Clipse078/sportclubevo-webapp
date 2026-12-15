@@ -23,7 +23,7 @@ export default function WebsitePageCreateComposerDialog({
       onClose={onClose}
       title="Neue Seite"
       description="Website-Seite als Entwurf anlegen. Fallback: /dashboard/website/pages/new"
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

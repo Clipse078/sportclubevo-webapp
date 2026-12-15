@@ -1,5 +1,7 @@
 "use client";
 
+import SceInlineDiscardConfirm from "@/components/sce/club-development/SceInlineDiscardConfirm";
+
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TaskContextType } from "@prisma/client";
@@ -91,11 +93,27 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
     contextId: targetId,
     successMode: "refresh",
     onCreated: () => {
+      setDraftChanged(false);
+      setConfirmClose(false);
       onCreated?.();
       clearDraft();
       onExpandedChange(false);
     },
   });
+
+  const [draftChanged, setDraftChanged] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  function discard() {
+    setConfirmClose(false);
+    setDraftChanged(false);
+    clearDraft();
+    onExpandedChange(false);
+  }
+  function requestClose() {
+    if (pending) return;
+    if (draftChanged || title.trim() || assigneeUserIds.length) setConfirmClose(true);
+    else discard();
+  }
 
   if (!canCreate) return null;
 
@@ -105,13 +123,17 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
         actionLabel={CD_VORHABEN_WORKSPACE_COPY.createTaskAction}
         contextLabel="Zielbezug wählen oder beibehalten"
         expanded={expanded}
-        onExpandedChange={onExpandedChange}
+        onExpandedChange={next => next ? onExpandedChange(true) : requestClose()}
+        discardPrompt={confirmClose && (
+          <SceInlineDiscardConfirm onContinueEditing={() => setConfirmClose(false)} onDiscard={discard} />
+        )}
         panelDomId="aufgaben-workspace-create-panel"
         cardTestId="aufgaben-workspace-create-contextual-card"
         collapseToggleTestId="aufgaben-workspace-create-toggle"
+        workspaceCreate
         hideToggle={hideToolbarTrigger}
       >
-        <div className="space-y-3">
+        <div className="space-y-3" onChangeCapture={() => setDraftChanged(true)}>
           {targetId && targetTitle ? (
             <p className="text-xs text-[var(--text-2)]">
               Ziel: <span className="font-medium text-[var(--foreground)]">{targetTitle}</span>
@@ -167,10 +189,7 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
                   type="button"
                   className={workspaceGhostButtonClass}
                   disabled={pending}
-                  onClick={() => {
-                    clearDraft();
-                    onExpandedChange(false);
-                  }}
+                  onClick={requestClose}
                 >
                   Abbrechen
                 </button>

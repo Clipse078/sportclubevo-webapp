@@ -39,7 +39,7 @@ function SceClubDevelopmentComposerDialog({
       onClose={guardedClose}
       title={title}
       description={description}
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

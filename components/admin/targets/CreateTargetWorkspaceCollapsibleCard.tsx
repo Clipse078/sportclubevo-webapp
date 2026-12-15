@@ -48,7 +48,7 @@ function CreateTargetWorkspaceCollapsibleCardInner({
       }
       setExpanded(next);
     },
-    [expanded, inlineDirtyClose],
+    [expanded, inlineDirtyClose, setExpanded],
   );
 
   const collapseAfterSuccess = useCallback(() => {
@@ -58,14 +58,14 @@ function CreateTargetWorkspaceCollapsibleCardInner({
   }, [router, setExpanded]);
 
   useEffect(() => {
-    if (expanded) {
+    if (expanded && !hideToolbarTrigger) {
       const frame = window.requestAnimationFrame(() => {
         cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
       return () => window.cancelAnimationFrame(frame);
     }
     return undefined;
-  }, [expanded]);
+  }, [expanded, hideToolbarTrigger]);
 
   if (!canCreate) return null;
 
@@ -80,6 +80,7 @@ function CreateTargetWorkspaceCollapsibleCardInner({
           cardTestId={CARD_TEST_ID}
           collapseToggleTestId="ziele-workspace-create-target"
           discardPrompt={discardPrompt}
+          workspaceCreate
           hideToggle={hideToolbarTrigger}
         >
           <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
