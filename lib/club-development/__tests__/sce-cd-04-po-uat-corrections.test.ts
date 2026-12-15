@@ -37,18 +37,31 @@ describe("SCE-CD-04 PO UAT corrections", () => {
   it("backlog and sprint pages keep create actions visible when lists are empty", () => {
     const backlogPage = read("app/(admin)/vereinsleitung/initiativen/backlog/page.tsx");
     expect(backlogPage).not.toMatch(/isEmpty=\{initialInitiatives\.length/);
-    expect(backlogPage).toContain("InitiativeBacklogWorkspace");
+    expect(backlogPage).toContain("redirect(legacyBacklogRedirect(query))");
+    const workspace = read("components/admin/club-development/VorhabenUndUmsetzungWorkspaceClient.tsx");
+    expect(workspace).toContain("<InitiativeBacklogWorkspace");
+    expect(read("components/admin/club-development/InitiativeBacklogWorkspace.tsx")).toContain("<CreateInitiativeWorkspaceCollapsibleCard");
+    expect(workspace).not.toMatch(/initialInitiatives\.length\s*&&/);
 
     const sprintsPage = read("app/(admin)/vereinsleitung/sprints/page.tsx");
     expect(sprintsPage).not.toMatch(/isEmpty=\{listItems\.length/);
-    expect(sprintsPage).toContain("DevelopmentSprintCreateCard");
+    expect(sprintsPage).toContain("redirect(legacySprintsRedirect(query))");
+    expect(workspace).toContain("<UmsetzungsplanungWorkspace");
+    expect(read("components/admin/club-development/UmsetzungsplanungWorkspace.tsx")).toContain("<DevelopmentSprintCreateCard");
   });
 
   it("strategy page exposes target creation for managers", () => {
     const page = read("app/(admin)/vereinsleitung/strategie/page.tsx");
-    expect(page).toContain("/vereinsleitung/targets/new");
-    expect(page).toContain("TARGETS_MANAGE");
-    expect(page).toContain("emptyAction");
+    expect(page).toContain("redirect(legacyStrategieListRedirect(query))");
+    const connected = read("app/(admin)/vereinsleitung/strategie-und-ziele/page.tsx");
+    expect(connected).toContain("actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE)");
+    expect(connected).toContain("canManageTargets={canManageTargets}");
+    const goals = read("components/admin/club-development/ZieleWorkspacePanel.tsx");
+    expect(goals).toContain("const primaryAction = canManageTargets ?");
+    expect(goals).toContain("onClick={() => setCreateOpen(true)}");
+    expect(goals).toContain("+ Ziel anlegen");
+    expect(goals.indexOf("primaryAction={primaryAction}")).toBeGreaterThan(0);
+    expect(goals.indexOf("ziele-workspace-empty")).toBeGreaterThan(goals.indexOf("primaryAction={primaryAction}"));
   });
 
   it("client fetch distinguishes auth, server and connection failures", () => {
@@ -89,8 +102,9 @@ describe("SCE-CD-04 PO UAT corrections", () => {
   it("accessible light-theme errors on club-development forms", () => {
     expect(read("components/admin/club-development/ClubDevelopmentFormError.tsx")).toContain("text-rose-900");
     expect(read("components/admin/initiatives/InitiativeForm.tsx")).toContain('role="alert"');
+    expect(read("components/admin/initiatives/InitiativeForm.tsx")).toContain("Vorhaben erstellen");
     expect(read("components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard.tsx")).toContain(
-      "Vorhaben erstellen",
+      "<InitiativeForm",
     );
   });
 

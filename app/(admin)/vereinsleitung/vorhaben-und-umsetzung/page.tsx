@@ -10,7 +10,7 @@ import { listInitiativeBacklog } from "@/lib/club-development/initiative-backlog
 import { loadNextOpenMilestoneByInitiativeIds } from "@/lib/club-development/initiative-workspace-summaries";
 import {
   hasSprintManagePermission,
-  listDevelopmentSprints,
+  listPlanningPhases,
 } from "@/lib/club-development/sprints/queries";
 import { loadPlannedSprintRankMap } from "@/lib/club-development/sprints/planned-sprint-rank";
 import VorhabenUndUmsetzungWorkspaceClient from "@/components/admin/club-development/VorhabenUndUmsetzungWorkspaceClient";
@@ -94,28 +94,18 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
       returnToPath: query.returnTo?.trim() || "/vereinsleitung/vorhaben-und-umsetzung",
     }),
     view === "vorhaben" && showPrioritaetenDefault ? listInitiativeBacklog(actor, { targetId: backlogTargetId }) : [],
-    planning ? listDevelopmentSprints(actor) : [],
+    planning ? listPlanningPhases(actor) : [],
   ]);
 
   const canManageInitiatives = actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE);
   const canViewInitiatives =
     canManageInitiatives || actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_VIEW);
 
-  const nextMilestoneById =
-    actor.tenantId && initiatives.length > 0
-      ? await loadNextOpenMilestoneByInitiativeIds(
-          actor.tenantId,
-          initiatives.map((row) => row.id),
-        )
-      : new Map();
-
-  const deliveryProgressById =
-    actor.tenantId && initiatives.length > 0
-      ? await loadInitiativeDeliveryProgressPercentByIds(
-          actor.tenantId,
-          initiatives.map((row) => row.id),
-        )
-      : new Map<string, number>();
+  const ids = initiatives.map(row => row.id);
+  const [nextMilestoneById, deliveryProgressById] = await Promise.all([
+    actor.tenantId && ids.length ? loadNextOpenMilestoneByInitiativeIds(actor.tenantId, ids) : new Map(),
+    actor.tenantId && ids.length ? loadInitiativeDeliveryProgressPercentByIds(actor.tenantId, ids) : new Map<string, number>(),
+  ]);
 
   const initialInitiatives = initiatives.map((row) => ({
     id: row.id,

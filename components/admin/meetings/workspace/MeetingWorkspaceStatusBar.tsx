@@ -134,7 +134,7 @@ export default function MeetingWorkspaceStatusBar({
   }
 
   return (
-    <section className="mt-3 flex flex-wrap items-center justify-between gap-2" data-testid="meeting-workspace-status-bar">
+    <section className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden" data-testid="meeting-workspace-status-bar">
       {summary.attentionLine ? (
         <p className="text-xs text-amber-800" role="status" data-testid="meeting-attention-hint">
           {summary.attentionLine}

@@ -1,4 +1,5 @@
 "use client";
+
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -19,7 +20,7 @@ import {
   MeetingDecisionsSection,
   MeetingParticipantsSection,
 } from "@/components/admin/meetings/workspace/MeetingWorkspaceSections";
-import MeetingPendenzenPanel from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
+import dynamic from "next/dynamic";
 
 
 import type { PendenzListItem } from "@/lib/meetings/meeting-pendenzen";
@@ -55,6 +56,10 @@ import {
   reconcileAgendaLinkedTasksWithServer,
 } from "@/lib/meetings/agenda-linked-task-state";
 import type { MeetingOutcomeOrigin } from "@/lib/meetings/meeting-outcome-origin-types";
+
+const MeetingPendenzenPanel = dynamic(() => import("./MeetingPendenzenPanel"), {
+  loading: () => <p role="status" className="py-3 text-sm">Pendenzen werden geladen …</p>,
+});
 
 const LEGACY_SECTION_INLINE_CONTROL: Record<string, string> = {
   "meeting-section-teilnehmer": "meeting-participants-add-toggle",
@@ -273,7 +278,7 @@ export default function MeetingWorkspace({
   const workspaceBody = (
     <div className="space-y-4" data-testid="meeting-workspace" data-meeting-workspace>
         <SceClubDevelopmentSectionShell title={CD_MEETINGS_WORKSPACE_COPY.summarySectionTitle} visuallyHideTitle testId="meeting-workspace-summary"
-          bodyClassName="bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:p-6">
+          bodyClassName="bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:px-5 sm:py-4">
           <MeetingWorkspaceHeader
             title={title}
             meeting={meeting}
@@ -288,20 +293,20 @@ export default function MeetingWorkspace({
             hasInvitedParticipants={participants.some((p) => p.status === "INVITED")}
             onNavigateToSection={navigateToSection}
             hasTimerScope={Boolean(timerScope)}
-          />
-
-          <MeetingWorkspaceStatusBar
-            meeting={meeting}
-            canManage={canManage}
-            canDelete={canDelete}
-            participants={participants}
-            agendaItems={agendaItems}
-            decisions={decisions}
-            actions={actions}
-            slug={slug}
-            openPendenzenCount={displayPendenzenOpenCount}
-            overduePendenzenCount={displayPendenzenOverdueCount}
-          />
+          >
+            <MeetingWorkspaceStatusBar
+              meeting={meeting}
+              canManage={canManage}
+              canDelete={canDelete}
+              participants={participants}
+              agendaItems={agendaItems}
+              decisions={decisions}
+              actions={actions}
+              slug={slug}
+              openPendenzenCount={displayPendenzenOpenCount}
+              overduePendenzenCount={displayPendenzenOverdueCount}
+            />
+          </MeetingWorkspaceHeader>
         </SceClubDevelopmentSectionShell>
 
         <MeetingWorkspaceSectionNav counts={sectionCounts}>

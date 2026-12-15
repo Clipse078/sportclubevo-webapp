@@ -44,6 +44,19 @@ export type DevelopmentSprintListItem = Awaited<
   ReturnType<typeof listDevelopmentSprints>
 >[number];
 
+/** Keep historical snapshots and review notes off the planning list. */
+export async function listPlanningPhases(actor: ActorContext) {
+  if (!actor.tenantId || !hasSprintReadPermission(actor)) return [];
+  return prisma.developmentSprint.findMany({
+    where: { tenantId: actor.tenantId },
+    orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+    select: {
+      id: true, slug: true, title: true, goal: true, status: true,
+      owner: true, ownerPersonId: true, startsAt: true, endsAt: true,
+    },
+  });
+}
+
 export async function listDevelopmentSprints(actor: ActorContext) {
   if (!actor.tenantId || !hasSprintReadPermission(actor)) return [];
   return prisma.developmentSprint.findMany({

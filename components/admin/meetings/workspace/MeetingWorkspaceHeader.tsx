@@ -25,6 +25,7 @@ import {
 } from "@/lib/meetings/meeting-presence-location";
 
 type Props = {
+  children?: React.ReactNode;
   title: string;
   meeting: MeetingLiveData;
   slug: string;
@@ -49,6 +50,7 @@ function formatTime(date: Date, timeZone: string) {
 }
 
 export default function MeetingWorkspaceHeader({
+  children,
   title,
   meeting,
   slug,
@@ -162,7 +164,7 @@ export default function MeetingWorkspaceHeader({
       ("targetSectionId" in primary && primary.targetSectionId !== null));
 
   return (
-    <header className="space-y-4" data-testid="meeting-workspace-header">
+    <header className="space-y-3" data-testid="meeting-workspace-header">
       <div className="flex items-start gap-3 sm:gap-5">
         <div className="flex shrink-0 flex-col items-center gap-1">
           <SceDateTile
@@ -243,27 +245,16 @@ export default function MeetingWorkspaceHeader({
         </div>
       </div>
 
-      <dl
-        className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3 text-xs"
-        data-testid="meeting-workspace-status-chips"
-      >
-        <StatusChip label="Sitzung" value={lifecycle.lifecycleLabel} />
-        {protocolSummary ? (
-          <StatusChip label="Protokollfreigabe" value={protocolSummary} />
-        ) : (
-          <StatusChip label="Protokollfreigabe" value="Nicht erforderlich" muted />
-        )}
-        <StatusChip
-          label="Beschlüsse"
-          value={
-            pendingDecisionApprovals > 0
-              ? `${pendingDecisionApprovals} zur Freigabe`
-              : decisionCount > 0
-                ? `${decisionCount} erfasst`
-                : "Keine"
-          }
-        />
-      </dl>
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-2">
+        <dl className="flex min-w-0 flex-wrap items-center gap-2 text-xs" data-testid="meeting-workspace-status-chips">
+          <StatusChip label="Sitzung" value={lifecycle.lifecycleLabel} />
+          {protocolSummary && <StatusChip label="Protokollfreigabe" value={protocolSummary} muted />}
+          {pendingDecisionApprovals > 0 && (
+            <StatusChip label="Beschlüsse" value={`${pendingDecisionApprovals} zur Freigabe`} />
+          )}
+        </dl>
+        {children}
+      </div>
     </header>
   );
 }
@@ -285,8 +276,8 @@ function StatusChip({
           : "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[var(--foreground)]"
       }
     >
-      <span className="font-medium text-[var(--muted)]">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <dt className="font-medium text-[var(--muted)]">{label}</dt>
+      <dd className="font-semibold">{value}</dd>
     </div>
   );
 }
