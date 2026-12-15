@@ -19,6 +19,8 @@ export async function readClubcornerUploadForm(data:FormData){
    let roleChoices:unknown=undefined;
    if(rawRoles.length)try{roleChoices=JSON.parse(rawRoles[0] as string);}catch{throw Error("Invalid Clubcorner role choices");}
    const rawContactMode=data.getAll("contactMode");
+   const rawHold=data.getAll("holdUnresolved");
+   if(rawHold.length>1||rawHold.length===1&&!["true","false"].includes(rawHold[0] as string))throw Error("Invalid Clubcorner hold review");
    if(rawContactMode.length>1||rawContactMode.length===1&&(typeof rawContactMode[0]!=="string"||!["new-only","fill-empty"].includes(rawContactMode[0])))throw Error("Invalid import contact mode");
-   return {contactMode:rawContactMode[0],roleChoices,detailChoices,guardianQuery:rawQuery[0],members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
+   return {holdUnresolved:rawHold[0]==="true",contactMode:rawContactMode[0],roleChoices,detailChoices,guardianQuery:rawQuery[0],members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
 }

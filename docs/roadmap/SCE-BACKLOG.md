@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Reviewed partial import and durable source holds — 15 December 2026
+
+Added explicit opt-in holding of whole directory records with open review reasons and unmatched player groups. Server-derived source fingerprints/references/reasons participate in confirmation and persist with completed import history; held records create no canonical profiles or assignments. Counts cover the full upload and changes require recheck. Local full Clubcorner tests, native execution checks, focused types and lint pass; new PostgreSQL/deployed acceptance remains pending. Existing 1cc2f438 passed all three workflows. Dedicated hold resolution, changed-subset replay recovery, adult self-recipient mapping, live policy/provider/key/purge configuration and deployed independent quality/performance gates remain open. Live operations remain disabled. See ../integrations/SCE-CLUBCORNER-REVIEWED-HOLDS.md.
+
+
 ## FCA exact-source reconciliation and live-import gap — 15 December 2026
 
 All three c4874417 integration workflows passed, including PostgreSQL. Actual exports parse: 724 directory identities; 609 player rows / 582 pass numbers; 560 passes matched (587 rows), 22 unmatched with no narrow directory candidate. After both files: 680 directory records have usable email, 44 do not (all 44 have active source-role flags); 50 guardian-email records lack a name in the matching slot. No invalid email values or matched-source field conflicts found. These are source counts, not invitation eligibility. Current graph rejects unresolved player groups; reviewed holds/partial execution is not implemented. Two-file execution remains acceptance-only: live execution adapter and distinct source binding are explicit remaining code work. Local workspace disconnected after aggregate audit, blocking record-level review artifacts and further local tests; none created. No real import/send/settings/migration/release. See ../integrations/FCA-SOURCE-RECONCILIATION-20261215.md.

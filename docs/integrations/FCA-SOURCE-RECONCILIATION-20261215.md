@@ -40,14 +40,14 @@ Source-role flags describe export roles; they are not a canonical person/account
 
 ## Confirmed import blockers
 
-The current reviewed-graph builder rejects any unresolved player group. Optional missing contact data also contributes to review blockers. No reviewed partial-import/held-exception path has yet been implemented, so the 680 contact-bearing records are not a claim that 680 invitations are ready.
+Without explicit holding, the reviewed-graph builder rejects any unresolved player group. Optional missing contact data also contributes to review blockers. An explicitly reviewed partial-import path now holds whole unresolved people and unmatched player groups, stores source references/reasons and fingerprints with the completed import, and imports only the remaining reviewed records. This code is unactivated and awaits new PostgreSQL/deployed acceptance. The 680 contact-bearing records are not a claim that 680 invitations are ready.
 
 The two-file action now uses clubcornerExecutionPolicy. It preserves the isolated Preview/test adapter and adds a separately disabled live adapter with exact tenant/database/source fingerprints and an explicit approval reference. Changing deployment or merging does not enable import. A distinct configured Clubcorner source namespace is required; the SFV API club ID is not interchangeable with a Clubcorner club number. See SCE-CLUBCORNER-LIVE-EXECUTION.md.
 
 ## Next work
 
 1. Completed: private record-level HTML review saved to the user's Library, containing the 22 unmatched player groups, 44 missing-contact records and 50 unnamed guardian-contact cases. Necessary fields only; no national-ID data. No decisions have been applied.
-2. Implement explicit reviewed treatment of held records/relationships and unmatched player groups, preserving source provenance and digest-bound confirmation. Do not silently drop them or import unrelated identities.
+2. Implemented explicit whole-record holds with source provenance and digest-bound confirmation. New SQL/deployed checks, dedicated resolution UI and changed-subset replay recovery remain open. Do not silently drop records or import unrelated identities.
 3. Complete canonical self-responder/guardian mapping and current-tenant team/role/membership review.
 4. Implemented and tested: live import adapter. Keep disabled until exact tenant/source/database bindings and remaining release gates are verified.
 5. Complete live policy/provider read permissions, key lifecycle/purge and deployed workflow/performance acceptance before merge/promotion/invitations.

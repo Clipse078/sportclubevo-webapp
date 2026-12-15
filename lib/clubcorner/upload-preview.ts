@@ -8,6 +8,7 @@ import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
 import {clubcornerContactSnapshot} from "./contact-snapshot";
 import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
+import {buildClubcornerSourceReview} from "./review-holds";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
  memberships?:readonly (ExistingMembership&{personId:string})[];
@@ -17,7 +18,7 @@ export type UploadSnapshot={
  mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
-export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown;contactMode?:unknown};
+export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown;contactMode?:unknown;holdUnresolved?:unknown};
 export type UploadPreviewDependencies={
  authorize:()=>Promise<{tenantId:string;today?:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
@@ -28,6 +29,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  const access=await dependencies.authorize();
  if(!access||access.tenantId!==expectedTenantId)throw Error("Clubcorner access denied");
  const files=await readFiles();
+ if(files.holdUnresolved!==undefined&&typeof files.holdUnresolved!=="boolean")throw Error("Invalid Clubcorner hold review");
  if(!(files.members instanceof Uint8Array)||!(files.players instanceof Uint8Array)||!files.members.length||!files.players.length||files.members.length+files.players.length>CLUBCORNER_UPLOAD_LIMIT)throw Error("Invalid Clubcorner upload size");
  if(files.contactMode!==undefined&&!["new-only","fill-empty"].includes(files.contactMode as string))throw Error("Invalid import contact mode");
  const contactMode=files.contactMode==="fill-empty"?"fill-empty" as const:"new-only" as const;
@@ -97,6 +99,9 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
    teams:entry.assignments.filter(a=>a.kind!=="functionary").map(a=>({kind:a.kind,name:snapshot.teams.find(t=>t.id===a.targetId)?.displayName??""})),
    reasons:[...new Set(reasons)]};
  });
+ const sourceReview=files.holdUnresolved===true?buildClubcornerSourceReview(files,rows,prepared.unresolvedPlayers):undefined;
+ const includedRows=sourceReview?rows.filter(r=>!r.reasons.length):rows;
+ const holdReview={enabled:Boolean(sourceReview),heldPeople:sourceReview?.heldPeople.length??0,heldPlayers:sourceReview?.heldPlayers.length??0,includedPeople:includedRows.length,includedNew:includedRows.filter(r=>r.identity==="new").length,includedExisting:includedRows.filter(r=>r.identity==="existing").length};
  const pageSize=50,pages=Math.max(1,Math.ceil(rows.length/pageSize));
  const currentPage=Math.min(pages,Math.max(1,Number.isFinite(page)?Math.trunc(page):1));
  const pageRows=rows.slice((currentPage-1)*pageSize,currentPage*pageSize);
@@ -109,7 +114,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  for(const option of draftOptions.slice(0,100))options.set(option.id,option);
  for(const option of draftOptions)if(selectedIds.has(option.id))options.set(option.id,option);
  for(const id of selectedIds){const person=people.get(id);if(person)options.set(id,{id,name:person.firstName+" "+person.lastName});}
- const preview={contactMode,roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
+ const preview={holdReview,contactMode,roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
   detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
   summary:{...prepared.summary,unresolvedAssignments:rows.reduce((n,r)=>n+r.unresolvedAssignments.length,0),playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
   newPeople:rows.filter(r=>r.identity==="new").length,existingPeople:rows.filter(r=>r.identity==="existing").length,
@@ -118,8 +123,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   rows:pageRows,page:currentPage,pages,pageSize,
   unresolvedPlayers:prepared.unresolvedPlayers.slice(0,50),unresolvedPlayerCount:prepared.unresolvedPlayers.length,
   teamReview:prepared.teamReview,
-  requiresReview:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};
- return {preview,source:{prepared,detailChoices,roleChoices,contactMode}};
+  requiresReview:sourceReview?includedRows.length===0:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};
+ return {preview,source:{prepared,detailChoices,roleChoices,contactMode,sourceReview}};
 }
 /** Only this projection is safe to return from a preview action. */
 export async function previewClubcornerUpload(...args:Parameters<typeof inspectClubcornerUpload>){

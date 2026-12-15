@@ -19,6 +19,7 @@ export function ClubcornerImportHistory({tenantId}:{tenantId:string}){
   {entries.length>0&&<div>{entries.map(entry=><article key={entry.id} className="flex gap-3 border-t border-[var(--border)] py-3"><SceDateTile value={new Date(entry.createdAt)} fmtCfg={{locale:"de",timezone}} size="compact" decorative/><div className="min-w-0"><time dateTime={entry.createdAt}>{new Intl.DateTimeFormat("de",{timeZone:timezone,dateStyle:"medium",timeStyle:"short",hourCycle:"h23"}).format(new Date(entry.createdAt))}</time>
    <p>{entry.createdPeople} neue {entry.createdPeople===1?"Person":"Personen"} · {entry.matchedPeople} bestehende {entry.matchedPeople===1?"Person":"Personen"}</p>
    {entry.summary?<p>{entry.summary.memberships} neue Mitgliedschaften · {entry.summary.guardianPeople} neue Kontaktpersonen · {entry.summary.players} neue Kaderzuordnungen · {entry.summary.staff+entry.summary.functions} neue Funktionen · {entry.summary.contactFields} ergänzte Kontaktfelder</p>:<p>Weitere Zählwerte sind für diesen Import nicht vorhanden.</p>}
+   {entry.heldCounts&&<p>{entry.heldCounts.people} Personen und {entry.heldCounts.players} Spielerregistrierungen zurückgestellt · nicht übernommen</p>}
   </div></article>)}</div>}
   {status==="ready"&&cursor&&<button style={{minHeight:44}} type="button" onClick={()=>void load(true)}>Weitere Importe laden</button>}
  </section>;

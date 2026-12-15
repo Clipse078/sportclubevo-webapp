@@ -1,5 +1,5 @@
 import type {PrismaClient} from "@prisma/client";
-export type ClubcornerHistoryEntry={id:string;createdAt:string;createdPeople:number;matchedPeople:number;summary:Record<"people"|"memberships"|"guardianPeople"|"guardianLinks"|"players"|"staff"|"functions"|"contactSnapshots"|"contactFields",number>|null};
+export type ClubcornerHistoryEntry={heldCounts?:{people:number;players:number};id:string;createdAt:string;createdPeople:number;matchedPeople:number;summary:Record<"people"|"memberships"|"guardianPeople"|"guardianLinks"|"players"|"staff"|"functions"|"contactSnapshots"|"contactFields",number>|null};
 export async function listClubcornerImportHistory(db:Pick<PrismaClient,"clubcornerImportRun">,tenantId:string,before?:string){
  let cursor:{createdAt:Date;id:string}|null=null;
  if(before!==undefined){
@@ -14,7 +14,9 @@ export async function listClubcornerImportHistory(db:Pick<PrismaClient,"clubcorn
    const fields=["people","memberships","guardianPeople","guardianLinks","players","staff","functions","contactSnapshots","contactFields"] as const;
    if(fields.every(key=>typeof value[key]==="number"&&Number.isInteger(value[key])&&(value[key] as number)>=0))summary=Object.fromEntries(fields.map(key=>[key,value[key]])) as NonNullable<ClubcornerHistoryEntry["summary"]>;
   }
-  return {id:row.id,createdAt:row.createdAt.toISOString(),createdPeople:row.createdCount,matchedPeople:row.matchedCount,summary};
+  const sourceReview=value&&typeof value==="object"&&!Array.isArray(value)?value.sourceReview:null;
+  const heldCounts=sourceReview&&typeof sourceReview==="object"&&!Array.isArray(sourceReview)&&sourceReview.version===1&&Array.isArray(sourceReview.heldPeople)&&Array.isArray(sourceReview.heldPlayers)?{people:sourceReview.heldPeople.length,players:sourceReview.heldPlayers.length}:undefined;
+  return {...(heldCounts?{heldCounts}:{}),id:row.id,createdAt:row.createdAt.toISOString(),createdPeople:row.createdCount,matchedPeople:row.matchedCount,summary};
  });
  return {entries,nextBefore:rows.length>20?JSON.stringify({createdAt:entries[entries.length-1].createdAt,id:entries[entries.length-1].id}):null};
 }

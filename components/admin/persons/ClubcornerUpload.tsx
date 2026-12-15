@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {ArrowLeft,ArrowRight,UploadCloud} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
+import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {checkClubcorner,confirmClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions";
 import {CLUBCORNER_UPLOAD_LIMIT} from "@/lib/clubcorner/upload-contract";
 import type {ClubcornerTeamChoice} from "@/lib/clubcorner/review-team-choices";
@@ -33,10 +34,11 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
  const [detailChoices,setDetailChoices]=useState<ClubcornerDetailChoices>(emptyDetailChoices),[guardianQuery,setGuardianQuery]=useState("");
  const [contactMode,setContactMode]=useState<"new-only"|"fill-empty">("new-only");
  const [roleChoices,setRoleChoices]=useState<ClubcornerRoleChoice[]>([]);
+ const [holdUnresolved,setHoldUnresolved]=useState(false);
  const [confirmationReview,setConfirmationReview]=useState<ClubcornerConfirmationReview|null>(null),[approved,setApproved]=useState(false);
  const updateDetails=(choices:ClubcornerDetailChoices)=>{const used=new Set(choices.guardians.map(g=>g.guardianPersonId));setDetailChoices({...choices,...(choices.newGuardians?{newGuardians:choices.newGuardians.filter(g=>used.has(guardianDraftId(g)))}:{})});setChoicesDirty(true);setConfirmationReview(null);setApproved(false);};
  const total=(members?.size??0)+(players?.size??0),tooLarge=total>CLUBCORNER_UPLOAD_LIMIT;
- const change=(kind:"members"|"players",file:File|null)=>{setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setContactMode("new-only");setRoleChoices([]);setChoicesDirty(false);setConfirmationReview(null);setApproved(false);if(kind==="members")setMembers(file);else setPlayers(file);};
+ const change=(kind:"members"|"players",file:File|null)=>{setHoldUnresolved(false);setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setContactMode("new-only");setRoleChoices([]);setChoicesDirty(false);setConfirmationReview(null);setApproved(false);if(kind==="members")setMembers(file);else setPlayers(file);};
  function makeForm(){
   if(!members||!players||busy||tooLarge)return;
   const encoded=JSON.stringify([...teamChoices.values()]);
@@ -46,7 +48,7 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   const encodedDetails=JSON.stringify(detailChoices);
   if(new Blob([encodedDetails]).size>100000){setError("Zu viele Kontaktzuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
   if(new Blob([encodedRoles]).size>100000||new Blob([encoded,encodedDetails,encodedRoles]).size>200000){setError("Zu viele Zuordnungen für eine Prüfung. Bitte Auswahl reduzieren.");return;}
-  const form=new FormData();form.set("contactMode",contactMode);form.set("roleChoices",encodedRoles);form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
+  const form=new FormData();form.set("holdUnresolved",String(holdUnresolved));form.set("contactMode",contactMode);form.set("roleChoices",encodedRoles);form.set("detailChoices",encodedDetails);form.set("guardianQuery",guardianQuery);form.set("members",members);form.set("players",players);form.set("teamChoices",encoded);
   return form;
  }
  async function submit(page=1){
@@ -83,7 +85,11 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
    <div className={c.metrics} role="status"><div>Personen<b>{preview.summary.members}</b></div><div>Neu<b>{preview.summary.newPeople}</b></div><div>Bestehend vorgeschlagen<b>{preview.summary.existingPeople}</b></div><div>Zu prüfen<b>{preview.summary.reviewPeople}</b></div></div>
    <p>Spieler/innen: {preview.summary.players} · Trainer/innen: {preview.summary.trainers} · Staff: {preview.summary.staff} · Vereinsfunktionen: {preview.summary.functionaries} · Schiedsrichter/innen: {preview.summary.referees+preview.summary.miniReferees}</p>
    <p>{preview.summary.playerRows} Spielerregistrierungen · {preview.summary.uniquePassNumbers} Passnummern · {preview.summary.missingContact} {preview.summary.missingContact===1?"Person":"Personen"} ohne gültige E-Mail</p>
-   {preview.unresolvedPlayerCount>0&&<details><summary>{preview.unresolvedPlayerCount} Spielerregistrierungen ohne eindeutige Personenzuordnung</summary><p>Diese Registrierungen müssen vor einer Übernahme geklärt werden.</p><ul>{preview.unresolvedPlayers.map(p=><li key={p.passNumber}>Passnummer {p.passNumber} · Personenzuordnung prüfen</li>)}</ul>{preview.unresolvedPlayerCount>50&&<p>Erste 50 Registrierungen</p>}</details>}
+   {preview.unresolvedPlayerCount>0&&<details><summary>{preview.unresolvedPlayerCount} Spielerregistrierungen ohne eindeutige Personenzuordnung</summary><p>Diese Registrierungen zuerst klären oder ausdrücklich zurückstellen.</p><ul>{preview.unresolvedPlayers.map(p=><li key={p.passNumber}>Passnummer {p.passNumber} · Personenzuordnung prüfen</li>)}</ul>{preview.unresolvedPlayerCount>50&&<p>Erste 50 Registrierungen</p>}</details>}
+   <div className={s.notice}><SwitchToggle id="clubcorner-hold-unresolved" label="Offene Datensätze für später zurückstellen" checked={holdUnresolved} disabled={busy} onChange={value=>{setHoldUnresolved(value);setChoicesDirty(true);setConfirmationReview(null);setApproved(false);}}/>
+    <p>Personen mit offenen Prüfpunkten und nicht zugeordnete Spielerregistrierungen werden vollständig zurückgestellt. Ihre Quellenreferenzen und Gründe bleiben beim abgeschlossenen Import erhalten. Es entstehen für zurückgestellte Personen keine Profile, Zuordnungen oder Einladungen. Die Originaldateien für eine spätere Klärung aufbewahren.</p>
+    {preview.holdReview?.enabled&&<p>{preview.holdReview.includedPeople} Personen zur Übernahme · {preview.holdReview.heldPeople} Personen und {preview.holdReview.heldPlayers} Spielerregistrierungen zurückgestellt.</p>}
+   </div>
    {preview.teamReview.sources.length>0&&<details open><summary>Teams zuordnen · {preview.teamReview.sourceCount} Teamangaben</summary>
     <p>Für nicht eindeutig erkannte Teams ein bestehendes Team auswählen. Die Auswahl gilt nur für diese Prüfung und ändert keine SFV-Stammdaten.</p>
     <fieldset className={s.grid} disabled={busy}>{preview.teamReview.sources.map(item=>{
@@ -111,7 +117,7 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
    <div className={c.people} aria-label="Personenvorschau">{preview.rows.map(row=><article key={row.personId} className={c.row}>
     <div className={c.name}><PersonAvatar name={row.firstName+" "+row.lastName} imageUrl={row.imageUrl}/><div><strong>{row.firstName} {row.lastName}</strong><small>{identity[row.identity]}</small></div></div>
     {row.teams.length>0&&<p className={c.teams}>{[...new Set(row.teams.map(t=>t.name))].join(" · ")}</p>}
-    {row.reasons.length>0&&<p>{[...new Set(row.reasons.map(reason))].join(" · ")}</p>}
+    {row.reasons.length>0&&<p>{preview.holdReview?.enabled?"Zurückgestellt · ":""}{[...new Set(row.reasons.map(reason))].join(" · ")}</p>}
     {row.unresolvedAssignments.length>0&&<p>{row.unresolvedAssignments.map(a=>a.source).filter(Boolean).join(" · ")}</p>}
     <ClubcornerPersonDetailReview row={row} preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
    </article>)}</div>

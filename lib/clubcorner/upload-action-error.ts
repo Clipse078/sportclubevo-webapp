@@ -1,5 +1,6 @@
 export function clubcornerActionError(error:unknown){
   const message=error instanceof Error?error.message:"";
+  if(message==="Invalid Clubcorner hold review")return {ok:false as const,message:"Die Auswahl zum Zurückstellen ist nicht mehr gültig. Bitte erneut prüfen.",resetConfirmation:true as const};
   if(["Invalid Clubcorner team choices","Duplicate Clubcorner team choice","Stale Clubcorner team choice"].includes(message))return {ok:false as const,message:"Die Teamzuordnungen sind nicht mehr gültig. Bitte erneut prüfen und zuordnen.",resetChoices:true as const};
   if(message==="Invalid Clubcorner role choices")return {ok:false as const,message:"Die Funktionszuordnungen sind nicht mehr gültig. Bitte Organisation und Funktionen erneut prüfen.",resetChoices:true as const};
   if(message==="Invalid Clubcorner detail choices")return {ok:false as const,message:"Die Mitgliedschafts- oder Kontaktzuordnungen sind nicht mehr gültig. Bitte Auswahl und Eintrittsdatum prüfen.",resetChoices:true as const};
