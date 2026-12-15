@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Phase planning and meeting detail
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-7vito5drt-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · a65633f74754999f095e9c2b60c9a24c865006db. Production unchanged.
+
+- Select a phase task to edit ownership or priority. Planned boards load on expansion. Move tasks in one transaction and refuse stale selections. Start and close a phase inline, recording the review and a snapshot of unfinished work.
+- Meeting detail uses the breadcrumb for return, a single agenda creation action beside the time budget, warm section navigation and the existing lifecycle menu.
+- Chromium with synthetic data at 390, 1440 and 3440 px. Verified phase order after reload, backlog scheduling, priority, removing and assigning a person, transfer and stale rejection, completion to backlog and to a future phase. Checked persistence and open task status. Opened meeting actions, participant and agenda sections and the agenda form with zero and six participants. Temporary fixtures removed. No invitations sent.
+- Preview build and scoped type check passed. Focused suite 142 passed, 7 skipped, 6 existing failures also on e98174664 in the CD-04 PO corrections and CD-04R4 readability/navigation assertions. Full local type check ran out of memory. Rapid reloads hit 429 on impersonation-context in the first run. Final assignment run had no 429, document response times 323–2559 ms. No production performance claim.
+- Next check narrow mobile header density, first-load latency and legacy navigation assertions. Manual visual acceptance pending.
+
 ## 15 December 2026 · Release candidate for 14–15 December
 
 [Isolated Preview](https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele) · 2024505ebf3475cd4c4be23dc6f5f3b54a02ac78. Includes the performance, rescheduling, navigation and Vereinsentwicklung work since d3f334363. STAGE is Vercel's production branch. Never promote the synthetic Preview itself.
