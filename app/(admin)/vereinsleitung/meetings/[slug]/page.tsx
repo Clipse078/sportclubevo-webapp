@@ -34,14 +34,14 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
 
   const { slug } = await params;
   const tenantId = await requireActiveTenantId();
-  const actor = await getActorContext(session.user, tenantId);
+  const [actor, tenant] = await Promise.all([getActorContext(session.user, tenantId), getActiveTenant()]);
 
   // 404-masking: null if actor cannot see this meeting
   const dbMeeting = await getMeetingBySlug(slug, actor);
   if (!dbMeeting) notFound();
 
   // Do not start dependent reads until the tenant and meeting visibility checks pass.
-  const [subEntities, actorPersonId, canDelete, tenant, taskCtx] = await Promise.all([
+  const [subEntities, actorPersonId, canDelete, taskCtx] = await Promise.all([
     getMeetingSubEntities(dbMeeting.id, actor.tenantId),
     actor.tenantId && session.user.id ? resolvePersonIdForUser(actor.tenantId, session.user.id) : null,
     createEffectivePermissionResolver(prisma).hasTenantDeletionAuthority({
@@ -49,7 +49,6 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       permission: PERMISSIONS.MEETINGS_DELETE,
       tenantId,
     }),
-    getActiveTenant(),
     actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) && session.user.id
       ? buildTaskServiceContextForActor(session.user.id, tenantId)
       : null,
