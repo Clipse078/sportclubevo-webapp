@@ -78,10 +78,13 @@ export async function loadVereinsentwicklungOverviewPreview(input: {
     (actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) ||
       actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE))
   ) {
-    const { targets: overviewTargets } = await loadStrategyOverview(actor);
     const orgScopedIds = new Set(
       filterTargetsForOrgEinheit(targetsForOrgScope, orgEinheit).map((row) => row.id),
     );
+    const { targets: overviewTargets } = await loadStrategyOverview(actor, {
+      ids: orgEinheit ? orgScopedIds : null,
+      limit: VEREINSENTWICKLUNG_OVERVIEW_PREVIEW_LIMIT,
+    });
     const scoped = orgEinheit
       ? overviewTargets.filter((row) => orgScopedIds.has(row.id))
       : overviewTargets;

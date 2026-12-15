@@ -83,7 +83,7 @@ export default function ClubDevelopmentOverview({
 
   return (
     <div className={SCE_CD_OVERVIEW_SECTION_STACK_CLASS} data-testid="vereinsentwicklung-leadership-dashboard">
-      <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />
+      {actionRows.length === 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
 
       <SceClubDevelopmentSectionShell
         title="Handlungsbedarf"
@@ -98,21 +98,24 @@ export default function ClubDevelopmentOverview({
               <li key={row.id}>
                 <Link
                   href={row.href}
-                  className="flex items-start gap-3 py-2 transition hover:bg-[color-mix(in_srgb,var(--surface-2)_55%,transparent)]"
+                  className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-3 transition focus-visible:outline-2 hover:bg-[color-mix(in_srgb,var(--surface-2)_55%,transparent)]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[var(--foreground)] truncate">
+                  <div className="min-w-0 flex-[1_1_14rem]">
+                    <p className="text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                       {row.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-[var(--text-2)]">{row.meta}</p>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-2)]">{row.kind==="task_overdue"&&<CalendarDays size={14} aria-hidden/>}{row.meta}</p>
                   </div>
                   <ScopeBadge label={row.scope === "me" ? "Meine Aufgaben" : "Vereinsweit"} />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-2)]" aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
         )}
       </SceClubDevelopmentSectionShell>
+
+      {actionRows.length > 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
 
       {canSeeMeetings ? (
         <SceClubDevelopmentSectionShell
@@ -187,7 +190,7 @@ export default function ClubDevelopmentOverview({
             ) : null}
             <Link
               href={membership.drillDownHref}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sce-primary)] hover:underline"
+              className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-[var(--sce-primary)] hover:underline"
               data-testid="vereinsentwicklung-membership-open-persons"
             >
               {CD_LEADERSHIP_DASHBOARD_COPY.openPersonsAction}

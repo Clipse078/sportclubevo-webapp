@@ -254,8 +254,9 @@ function AufgabenSection({
 }
 
 export default function VereinsentwicklungUebersichtRecordSections({ preview, orgEinheitQuery }: Props) {
+  const empty = !preview.strategies.length && !preview.targets.length && !preview.tasks.length;
   return (
-    <div className={SCE_CD_OVERVIEW_SECTION_STACK_CLASS} data-testid="vereinsentwicklung-overview-record-sections">
+    <div className={empty ? "grid gap-4 lg:grid-flow-col lg:auto-cols-fr" : SCE_CD_OVERVIEW_SECTION_STACK_CLASS} data-testid="vereinsentwicklung-overview-record-sections">
       {preview.showStrategien ? (
         <StrategienSection strategies={preview.strategies} orgEinheitQuery={orgEinheitQuery} />
       ) : null}

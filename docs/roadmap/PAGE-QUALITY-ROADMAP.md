@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Vereinsentwicklung · Overview first pass, local
+
+Show Handlungsbedarf first when work needs attention. Overdue personal tasks open their detail page. Group empty strategy, goal and task sections on wider displays. In the three-goal preview, apply visibility and department scope before selecting the newest three for progress computation. Full strategy lists retain their original behavior. Removed a duplicate task context lookup.
+
+16 focused tests passed including 1,000 synthetic goals and ordering ties. Local static component renders at 390, 1440 and 3440 px showed no horizontal overflow with and without an overdue task. Limited design review 8/10. Full records, keyboard interaction, real navigation and page timings in isolated Preview still pending. Next trace strategy → goal → task with a linked initiative and a direct task. Rate design, workflow and performance independently against 9.5/10.
+
 ## 15 December 2026 · Spielbetrieb · Tenant approval settings
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-7mu7qfpas-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · eba674b4c69ed0d52c7f75b3e421323e317705d9 plus the direct history database constraint applied to isolated QA. Both migrations are needed before rollout. Production and shared STAGE unchanged.

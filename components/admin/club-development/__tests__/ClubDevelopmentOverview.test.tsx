@@ -55,6 +55,16 @@ const emptyPreview: VereinsentwicklungOverviewPreview = {
 };
 
 describe("ClubDevelopmentOverview leadership dashboard", () => {
+  it("puts actionable work first and links directly to the overdue task",()=>{
+    const row={id:"task-me-1",scope:"me",kind:"task_overdue",title:"Budget prüfen",
+      href:"/dashboard/aufgaben/1",meta:"Fällig 15.12.2026"} as const;
+    render(<ClubDevelopmentOverview dashboard={{...emptyDashboard,actionRows:[row]}} overviewPreview={emptyPreview} canSeeMeetings/>);
+    const action=screen.getByTestId("vereinsentwicklung-section-handlungsbedarf");
+    const lists=screen.getByTestId("vereinsentwicklung-overview-record-sections");
+    expect(action.compareDocumentPosition(lists)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(row.title).closest("a")?.getAttribute("href")).toBe(row.href);
+  });
+
   it("renders overview record sections above legacy blocks", () => {
     render(
       <ClubDevelopmentOverview

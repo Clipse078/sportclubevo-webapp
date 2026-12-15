@@ -317,12 +317,9 @@ export async function loadLeadershipUmsetzung(
 }
 
 async function loadOverduePersonalTasks(
-  actor: ActorContext,
-  tenantId: string,
+  taskCtx: NonNullable<Awaited<ReturnType<typeof buildTaskServiceContextForActor>>>,
   now: Date,
 ): Promise<PersonalTaskDto[]> {
-  const taskCtx = await buildTaskServiceContextForActor(actor.userId, tenantId);
-  if (!taskCtx) return [];
   return listMyTasksService(taskCtx, { openOnly: true, limit: 20, now }).then((tasks) =>
     tasks.filter((t) => t.dueAt && new Date(t.dueAt) < now),
   );
@@ -339,12 +336,12 @@ export async function loadLeadershipActionRows(
   if (hasPermission(actor, PERMISSIONS.TASKS_VIEW) || hasPermission(actor, PERMISSIONS.TASKS_MANAGE)) {
     const taskCtx = await buildTaskServiceContextForActor(actor.userId, tenantId);
     if (taskCtx) {
-      const myOverdue = await loadOverduePersonalTasks(actor, tenantId, now);
+      const myOverdue = await loadOverduePersonalTasks(taskCtx, now);
       for (const task of myOverdue.slice(0, 5)) {
         rows.push({
           id: `task-me-${task.id}`,
           title: task.title,
-          href: "/dashboard/aufgaben",
+          href: `/dashboard/aufgaben/${encodeURIComponent(task.id)}`,
           meta: task.dueAt ? `Fällig ${new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(task.dueAt))}` : "Überfällig",
           scope: "me",
           kind: "task_overdue",

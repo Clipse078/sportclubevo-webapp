@@ -1,3 +1,4 @@
+import { selectOverviewTargets, type OverviewScope } from "./overview-target-selection";
 import "server-only";
 
 import { prisma } from "@/lib/db/prisma";
@@ -73,6 +74,7 @@ export type StrategyTargetOverview = {
 
 export async function loadStrategyOverview(
   actor: ActorContext,
+  preview?: OverviewScope,
 ): Promise<{ targets: StrategyTargetOverview[] }> {
   if (
     !actor.tenantId ||
@@ -191,7 +193,7 @@ export async function loadStrategyOverview(
     });
   }
 
-  const visibleTargets = applyVisibilityFilter(targetRows, actor);
+  const visibleTargets = selectOverviewTargets(applyVisibilityFilter(targetRows, actor),preview);
   const visibleInitiatives = applyVisibilityFilter(initiatives, actor);
   const visibleInitiativeIds = new Set(visibleInitiatives.map((i) => i.id));
   const slugToInitiativeId = new Map(
