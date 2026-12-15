@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Inactive tabs and shared navigation
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-mys3ncfdy-mds-projects-462da62c.vercel.app/dashboard/matchcenter) ec51c46f3d69eb2effe4bf3de576f18b8a56c514. Matchcenter defers Aufgebot and Kommunikation until first visit, then retains drafts across tab changes. Task panels stream separately but still run server reads. The shared navigation resolves its profile independently of ordinary page content. Impersonation continues to wait for the linked identity. No production change.
+
+The existing match thread API checks registrations.view or registrations.edit for reading and registrations.edit for writing. The UI follows this rule and retains the event management requirement for composing. No new grants in live environments. Consider dedicated match discussion rights separately.
+
+366 focused checks, scoped TypeScript and ESLint passed. Two synthetic users, both screen orders. No background squad or discussion requests on overview in six runs. First panel switches took 55–84 ms before data completion. Verified squad GET, authorised comments load, unsent draft retention and no extra requests on revisit. Without registration grants, the tab was absent, deep links made no thread calls and direct thread reads returned 403. All six independent approvals, 30 selections, conflict, rejection, withdrawal and protected-source checks passed. Temporary matches, role grants and empty threads cleaned up. No comments sent.
+
+Chromium viewport first / repeat LCP in ms by test order
+- Authorised 390 px 3156 / 284, 1440 px 1880 / 620, 3440 px 2268 / 640.
+- Restricted 3440 px 2408 / 660, 1440 px 604 / 648, 390 px 516 / 312.
+
+No horizontal overflow. Maximum observed shift 0.0191. The first mobile visit exceeds 2500 ms. The earlier intermediate build reached 5588 ms. No claim of reliable cold-start improvement. Next compare server startup and initial delivery with controlled cold instances and equivalent grants.
+
 ## 15 December 2026 · Matchcenter startup and squad access
 
 [Isolated Preview](https://sportclubevo-webapp-stage-h7yfivy3d-mds-projects-462da62c.vercel.app/dashboard/matchcenter) db271a478b466c5a9f9ca86e78910e34dfb3bc6c. Run fixture and squad context reads concurrently after tenant authorization. Fetch historical resource names only for missing codes. After event, team, season and tenant validation, reuse render-scoped tenant permissions for tab visibility. Retain trainer and admin fallback and independent live squad authorization. A single tenant permission snapshot replaces three separate permission calls per full squad check. No production, shared data or schema changes.
