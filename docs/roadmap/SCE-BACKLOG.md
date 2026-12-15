@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## SCE-CONSENT-REMINDERS-01 — 1:n reminders — 15 December 2026
+
+Required before launch: explicitly reviewed reminders to one, selected many, or all eligible outstanding consent recipients within a campaign. Exclude completed Yes/No responses, withdrawals, cancelled/revoked invitations and unresolved objections; recheck immediately before send. Preserve subject/responder bindings for shared mailboxes, renew expired invitations securely, use encrypted/idempotent delivery and record reminder rounds/counts/times/outcomes. Frequency/count limits must be defined before activation; automatic scheduling is not requested. Not implemented and no reminders sent. Included in release phase 2; six release phases remain. See ../integrations/SCE-CONSENT-REMINDERS-01.md.
+
 ## Consent unsent campaign cancellation — 15 December 2026
 
 Added explicit confirmation and transactional cancellation of never-attempted prepared/held/expired invitation rows: unused links revoked, ciphertext/review/lease material cleared, actor/time retained. Sent links stay valid; in-flight/uncertain attempts block cancellation. Cancelled rows remain readable after purge. Twenty-two local cancellation/queue/outbox checks and schema validation pass; new UI/SQL cancellation checks await CI. Campaign revision 00b6fcf passed the full import verification workflow including UI, SQL, lint and type checks. No real email, shared migration or release. Approval history, cancellation recovery after contact/policy changes, source reconciliation, live configuration/key lifecycle/purge and measured quality gates remain open.
