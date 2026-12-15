@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Creation panels and goal tracking
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-gjbohe06n-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · e8c3b2a0d881bf4272a16b511d867cea058416a3 · isolated synthetic tenant only. See the [creation standard](../design/SCE-CREATION.md). No production or shared STAGE changes.
+
+Chromium at 390, 1440 and 3440 px. All three toolbar forms opened with cancel first and copper submit last. Strategy and task forms were opened and closed only. Goal creation persisted the strategy link, preserved a draft on cancelled dismissal and opened the new board. Verified owner assignment and removal, reload, strategy and unassigned filters, stale update rejection (409), restricted account owner and history denials (403), four status changes through completion and reopening, mouse drag on both wide sizes, mobile status picker, two recorded readings and retained latest value after backdating. Activity history reflected changes. Temporary records and grants cleaned up. 71 focused tests across 20 files, lint and Preview build passed.
+
+Observed initial strategy paint 2868 / 704 / 1048 ms, goals navigation 376 / 288 / 311 ms and board ready 924 / 294 / 279 ms. One run per width, mobile first. No horizontal overflow. Mobile shift rose from 0.001 to 0.397 between goal submission and first measurement dialog and held steady through both saves. Previous build did not reproduce it consistently. Trace the list refresh and board expansion next. Check mobile footer clearance, strategy and task save paths, real portraits and larger datasets before sign-off. Remaining modules tracked in the backlog. Manual UAT open.
+
 ## 15 December 2026 · Vereinsentwicklung performance decision
 
 The owner accepts 9/10 as the performance threshold for Vereinsentwicklung. Design and workflow targets remain 9.5/10 each. The last strategy board assessment remains 8.7/10 for performance. Retest mobile startup and board opening against the existing timing budgets on the next pass.
