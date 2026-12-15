@@ -132,7 +132,8 @@ export default function ZieleWorkspacePanel({
         <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>
         <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} Zielen</span>
       </div>
-      <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records}>
+      {/* The full-screen creator covers the list. Keep its scroll geometry while refreshed rows settle. */}
+      <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records + (createOpen ? " max-[48rem]:invisible" : "")}>
         {targets.length === 0 ? (
           strategy || onlyFree ? <p className="p-4">Keine Ziele für diese Auswahl.</p> : <SceClubDevelopmentEmptyState
             testId="ziele-workspace-empty"
