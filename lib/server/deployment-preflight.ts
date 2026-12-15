@@ -149,7 +149,7 @@ export function runDeploymentPreflight(
     catch { return null; }
   })();
   const syntheticCampaign = typeof syntheticTenant === "string"
-    ? consentCampaignRuntimePolicy(processEnv, syntheticTenant) : null;
+    ? consentCampaignRuntimePolicy({ ...processEnv, NODE_ENV: processEnv.NODE_ENV ?? "production" }, syntheticTenant) : null;
   const isolatedConsent = syntheticCampaign?.mode === "SYNTHETIC";
   const isolatedPreview = !!isolatedPin &&
     processEnv.VERCEL_ENV === "preview" &&
@@ -161,7 +161,8 @@ export function runDeploymentPreflight(
     (!processEnv.DIRECT_URL || processEnv.DIRECT_URL === rawDatabaseUrl) &&
     !processEnv.STAGE_DB_URL?.trim();
   if (isolatedPin && !isolatedPreview) {
-    addViolation(error("ISOLATED_PREVIEW_INVALID", "Isolated Preview requires a pinned Preview database and no shared STAGE reference."));
+    addViolation(error("ISOLATED_PREVIEW_INVALID", "Isolated Preview requires a pinned Preview database and no shared STAGE reference." +
+      (typeof syntheticTenant === "string" ? ` Synthetic binding checks: runtime=${isolatedConsent}; dataPin=${identity.databaseFingerprint === isolatedPin}; direct=${!processEnv.DIRECT_URL || processEnv.DIRECT_URL === rawDatabaseUrl}; stageAbsent=${!processEnv.STAGE_DB_URL?.trim()}.` : "")));
   }
   if (isDeployedContext) {
     if (identity.dataEnvironment === "UNKNOWN") {

@@ -13,7 +13,7 @@ export function consentCampaignRuntimePolicy(env:Record<string,string|undefined>
  try{
   if(["SCE_CONSENT_LIVE_ENABLED","SCE_CONSENT_LIVE_DELIVERY_ENABLED","SCE_CONSENT_INVITATION_SEND_ENABLED","SCE_CONSENT_REMINDER_SEND_ENABLED"].some(name=>env[name]==="true"))return null;
   const main=new URL(env.DATABASE_URL??""),isolated=new URL(env.SCE_CONSENT_DATABASE_URL??"");
-  if(!["postgres:","postgresql:"].includes(main.protocol)||main.hostname!==isolated.hostname||main.port!==isolated.port||decodeURIComponent(main.pathname)!==decodeURIComponent(isolated.pathname)||[main,isolated].some(url=>url.searchParams.has("schema")&&url.searchParams.get("schema")!=="public"))return null;
+  if(!["postgres:","postgresql:"].includes(main.protocol)||main.hostname!==isolated.hostname||(main.port||"5432")!==(isolated.port||"5432")||decodeURIComponent(main.pathname)!==decodeURIComponent(isolated.pathname)||[main,isolated].some(url=>url.searchParams.has("schema")&&url.searchParams.get("schema")!=="public"))return null;
   const raw=JSON.parse(env.SCE_CONSENT_CAMPAIGN_ACCEPTANCE_TARGET??"");
   if(!raw||typeof raw!=="object"||Array.isArray(raw)||Object.keys(raw).sort().join(",")!=="templateVersionId,templateWordingHash,tenantId"||raw.tenantId!==tenantId||typeof raw.templateVersionId!=="string"||!/^[A-Za-z0-9_-]{1,180}$/.test(raw.templateVersionId)||typeof raw.templateWordingHash!=="string"||!/^[a-f0-9]{64}$/.test(raw.templateWordingHash))return null;
   const encryptionKeyId="synthetic-outbox-v1";

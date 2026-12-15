@@ -328,6 +328,7 @@ describe("isolated synthetic consent Preview", () => {
   };
   it("accepts the validated synthetic runtime with independently pinned Preview data", () => {
     expect(runDeploymentPreflight(env).pass).toBe(true);
+    expect(runDeploymentPreflight({ ...env, NODE_ENV: undefined }).pass).toBe(true);
   });
   it.each([
     { STAGE_DB_URL: STAGE_DATABASE_URL }, { DIRECT_URL: STAGE_DATABASE_URL },
