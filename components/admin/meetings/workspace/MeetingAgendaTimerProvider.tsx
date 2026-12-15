@@ -197,7 +197,7 @@ export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, disp
   useEffect(() => {
     if (!state.modeActive && state.phase !== "running") return;
     const tick = () => setNowMs(Date.now());
-    tick();
+    // commit already sets the time on start. A second sample here can lose the first displayed second.
     const id = window.setInterval(tick, 500);
     const onVis = () => {
       if (document.visibilityState === "visible") setNowMs(Date.now());
