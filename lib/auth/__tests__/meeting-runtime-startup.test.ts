@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { register } from "../../../instrumentation";
 
+const startPool = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/db/runtime-pool", () => ({ startPreviewPool: startPool }));
 const prepare = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db/prisma", () => ({ preparePreviewEngine: prepare }));
 
@@ -16,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   prepare.mockReset();
+  startPool.mockReset();
 });
 
 describe("meeting runtime startup trial", () => {
@@ -34,6 +37,7 @@ describe("meeting runtime startup trial", () => {
     vi.stubEnv(key, value);
     expect(register()).toBeUndefined();
     await vi.dynamicImportSettled();
+    expect(startPool).toHaveBeenCalledTimes(expected);
     expect(prepare).toHaveBeenCalledTimes(expected);
   });
 
@@ -50,6 +54,7 @@ describe("meeting runtime startup trial", () => {
     vi.stubEnv("SCE_EARLY_ENGINE", flag);
     expect(register()).toBeUndefined();
     await vi.dynamicImportSettled();
+    expect(startPool).toHaveBeenCalledTimes(expected);
     expect(prepare).toHaveBeenCalledTimes(expected);
   });
 });

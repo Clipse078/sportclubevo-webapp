@@ -1,13 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const spies = vi.hoisted(() => ({
-  history: vi.fn(), agenda: vi.fn(), early: vi.fn(), season: vi.fn(), participation: vi.fn(), count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
+  checkout: vi.fn(), release: vi.fn(), history: vi.fn(), agenda: vi.fn(), early: vi.fn(), season: vi.fn(), participation: vi.fn(), count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
 }));
 vi.mock("pg", () => ({ Pool: class {
   constructor() { spies.pool(); }
   on = vi.fn();
   once = vi.fn();
-  connect = async () => ({ release() {} });
+  connect = async () => { spies.checkout(); return { release: spies.release }; };
 } }));
 vi.mock("@prisma/adapter-pg", () => ({ PrismaPg: class {} }));
 vi.mock("@prisma/client", () => ({
@@ -64,12 +64,16 @@ it.each(["synthetic", "different"])("uses the extended reader only for matching 
   vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", fingerprint);
   vi.stubEnv("TEST_DATABASE_URL", "postgresql://localhost/sce_test");
   for (const key of ["prisma", "prismaPool", "meetingReader"]) vi.stubGlobal(key, undefined);
-  const { prisma, preparePreviewEngine } = await import("@/lib/db/prisma");
+  const { prisma, startPreviewPool, preparePreviewEngine } = await import("@/lib/db/prisma");
+  startPreviewPool();
   preparePreviewEngine();
+  startPreviewPool();
   preparePreviewEngine();
   const where = { meetingId: "test" };
   await prisma.meetingAgendaItem.findMany({ where });
   const compact = fingerprint === "synthetic";
+  expect(spies.checkout).toHaveBeenCalledTimes(compact ? 1 : 0);
+  expect(spies.release).toHaveBeenCalledTimes(compact ? 1 : 0);
   expect(spies.early).toHaveBeenCalledTimes(compact ? 1 : 0);
   expect(compact ? spies.agenda : spies.ordinary).toHaveBeenCalledWith({ where });
   if (compact) {
