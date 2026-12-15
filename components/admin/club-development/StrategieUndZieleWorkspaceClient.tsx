@@ -8,8 +8,8 @@ import type {
 import StrategienWorkspaceListPanel from "./StrategienWorkspaceListPanel";
 import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
 import type { EntityRef } from "@/lib/linking/types";
-import StrategyAuthoringPanel from "./StrategyAuthoringPanel";
-import ZieleWorkspacePanel from "./ZieleWorkspacePanel";
+import dynamic from "next/dynamic";
+
 import VereinsentwicklungConnectedWorkspaceNav from "./VereinsentwicklungConnectedWorkspaceNav";
 import { SceContextDirtyGuardProvider } from "@/lib/context-tabs";
 import { parseStrategieZieleView } from "@/lib/club-development/vereinsentwicklung-workspace-routing";
@@ -31,6 +31,9 @@ type Props = {
   orgUnitOptions: TaskOrgUnitPickerOption[];
   timeZone: string;
 };
+
+const StrategyAuthoringPanel = dynamic(() => import("./StrategyAuthoringPanel"));
+const ZieleWorkspacePanel = dynamic(() => import("./ZieleWorkspacePanel"));
 
 export default function StrategieUndZieleWorkspaceClient({
   permissionKeys,
@@ -60,7 +63,8 @@ export default function StrategieUndZieleWorkspaceClient({
         activeView={activeView === "ziele" ? "ziele" : "strategien"}
       />
 
-      <div hidden={activeView !== "strategie"} aria-hidden={activeView !== "strategie"} className="space-y-4">
+      {activeView === "strategie" && (
+      <div className="space-y-4">
         <StrategienWorkspaceListPanel
           strategies={strategies}
           selectedStrategyId={selectedStrategyId}
@@ -87,8 +91,10 @@ export default function StrategieUndZieleWorkspaceClient({
           )
         ) : null}
       </div>
+      )}
 
-      <div hidden={activeView !== "ziele"} aria-hidden={activeView !== "ziele"}>
+      {activeView === "ziele" && (
+      <div className="space-y-4">
         <ZieleWorkspacePanel
           key={searchParams.get("fokus") ?? "all"}
           targets={targets}
@@ -101,6 +107,7 @@ export default function StrategieUndZieleWorkspaceClient({
           orgEinheitFilterLabel={orgEinheitFilterLabel}
         />
       </div>
+      )}
     </SceContextDirtyGuardProvider>
   );
 }

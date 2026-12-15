@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import DevelopmentSprintCreateCard, {
   type DevelopmentSprintCreateCardHandle,
@@ -40,6 +40,8 @@ type Props = {
   plannedSprintRanks?: Record<string, number>;
 };
 
+const subscribeReady = () => () => {};
+
 function filterPhasesBySearch(items: UmsetzungsplanungPhaseCardItem[], query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return items;
@@ -52,6 +54,7 @@ export default function UmsetzungsplanungWorkspace({
   orgEinheitFilterLabel = null,
   plannedSprintRanks = {},
 }: Props) {
+  const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
@@ -164,14 +167,15 @@ export default function UmsetzungsplanungWorkspace({
   const primaryAction = canManageSprints ? (
     <button
       type="button"
-      className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
+      className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS + " min-h-11"}
       onClick={() => {
         setCreateOpen(true);
         createRef.current?.openForm();
       }}
+      disabled={!ready}
       data-testid="umsetzungsplanung-toolbar-create"
     >
-      + Umsetzungsphase erstellen
+      + Phase erstellen
     </button>
   ) : null;
 
@@ -186,7 +190,7 @@ export default function UmsetzungsplanungWorkspace({
         }}
         type="search"
         aria-label="Phasen durchsuchen"
-        placeholder="Phase, Ziel oder Person suchen …"
+        placeholder="Phase, Ziel oder Person …"
         className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm"
         data-testid="umsetzungsplanung-search"
       />
@@ -194,7 +198,7 @@ export default function UmsetzungsplanungWorkspace({
   );
 
   return (
-    <div className="space-y-4" data-testid="umsetzungsplanung-workspace">
+    <div className="space-y-4 max-sm:[&>div:first-child>div:first-child]:basis-full max-sm:[&>div:first-child>div:last-child]:w-full max-sm:[&>div:first-child>div:last-child>button]:w-full" data-testid="umsetzungsplanung-workspace">
       <VereinsentwicklungWorkspaceToolbar
         orgEinheitFilterLabel={orgEinheitFilterLabel}
         filters={searchControl}
@@ -330,7 +334,7 @@ export default function UmsetzungsplanungWorkspace({
             <UmsetzungsplanungInlineEmpty
               message={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.noFuturePhases}
               testId="umsetzungsplanung-future-empty"
-              action={canManageSprints && counts.ongoing > 0 ? (
+              action={ready && canManageSprints && counts.ongoing > 0 ? (
                 <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]"
                   onClick={() => setCreateOpen(true)}>
                   {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.createPhaseAction}

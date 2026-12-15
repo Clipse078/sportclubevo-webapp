@@ -11,7 +11,6 @@ import {
 } from "@/lib/club-development/umsetzungsplanung-dnd";
 import type { DevelopmentSprintStatus } from "@prisma/client";
 import {
-  CD_SPRINT_STATUS_LABELS,
   CD_SPRINT_WORKSPACE_COPY,
   CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY,
 } from "@/lib/club-development/product-copy";
@@ -140,8 +139,6 @@ export default function UmsetzungsplanungPhaseCard({
             <span>
               {sprint.startsAt || sprint.endsAt ? formatDate(sprint.startsAt) + " – " + formatDate(sprint.endsAt) : "Zeitraum offen"}
             </span>
-            <span aria-hidden>·</span>
-            <span>{CD_SPRINT_STATUS_LABELS[sprint.status]}</span>
             {sprint.owner ? (
               <>
                 <span aria-hidden>·</span>
@@ -171,14 +168,14 @@ export default function UmsetzungsplanungPhaseCard({
           />
           <Link
             href={`/vereinsleitung/sprints/${sprint.slug}/board`}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-95"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-95"
           >
             Board öffnen
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           </Link>
           <Link
             href={`/vereinsleitung/sprints/${sprint.slug}`}
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--sce-primary)]"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--sce-primary)]"
           >
             {planningLabel}
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
@@ -190,7 +187,7 @@ export default function UmsetzungsplanungPhaseCard({
         {sprint.status === "COMPLETED" || sprint.status === "ACTIVE" ? (
           <Link
             href={`/vereinsleitung/sprints/${sprint.slug}/rueckblick`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)]/80 bg-[var(--surface-2)]/80 px-2.5 py-1.5 text-xs font-medium text-[var(--sce-primary)] hover:bg-[var(--surface)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)]/80 bg-[var(--surface-2)]/80 px-2.5 py-1.5 text-xs font-medium text-[var(--sce-primary)] hover:bg-[var(--surface)]"
           >
             <ClipboardCheck className="h-3.5 w-3.5" aria-hidden />
             {CD_SPRINT_WORKSPACE_COPY.reviewQuickLink}

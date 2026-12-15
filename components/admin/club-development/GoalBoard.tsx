@@ -82,6 +82,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   async function assign(personId: string | null) {
     if (saving) return;
     setSaving(true);
+    setPick(false);
     setMessage("");
     try {
       const res = await fetch(base + "/owner", {
@@ -89,13 +90,13 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
         body: JSON.stringify({ personId, previousId: goal.ownerId ?? null }),
       });
       if (!res.ok) {
+        setPick(true);
         setMessage((await res.json()).error || "Zuweisung fehlgeschlagen.");
         if (res.status === 409) router.refresh();
         return;
       }
-      setPick(false);
       router.refresh();
-    } catch { setMessage("Keine Verbindung. Bitte erneut versuchen."); }
+    } catch { setPick(true); setMessage("Keine Verbindung. Bitte erneut versuchen."); }
     finally { setSaving(false); }
   }
   return (

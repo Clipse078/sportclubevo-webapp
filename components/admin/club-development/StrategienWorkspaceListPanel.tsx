@@ -19,8 +19,12 @@ import {
   SCE_CD_WORKSPACE_PANEL_CLASS,
 } from "./sce-club-development-surface-styles";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
-import CreateStrategieWorkspaceCollapsibleCard from "./CreateStrategieWorkspaceCollapsibleCard";
+import dynamic from "next/dynamic";
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
+
+const CreateStrategieWorkspaceCollapsibleCard = dynamic(() => import("./CreateStrategieWorkspaceCollapsibleCard"), {
+  loading: () => <span role="status">Formular wird geladen …</span>,
+});
 
 type Props = {
   strategies: ClubStrategyListItemDto[];
@@ -63,7 +67,7 @@ export default function StrategienWorkspaceListPanel({
         testId="strategien-workspace-toolbar"
       />
 
-      {canManage ? (
+      {canManage && createOpen ? (
         <CreateStrategieWorkspaceCollapsibleCard
           canCreate
           orgUnitOptions={orgUnitOptions}

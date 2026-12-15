@@ -128,7 +128,7 @@ const DevelopmentSprintCreateCard = forwardRef<DevelopmentSprintCreateCardHandle
   };
 
   const content = (
-      <form onSubmit={onSubmit} onChange={() => setDirty(true)} className="space-y-4 [&_input]:min-h-11 [&_input]:min-w-0 [&_label]:min-w-0">
+      <form onSubmit={onSubmit} onChange={() => { setDirty(true); setError(null); }} className="space-y-4 [&_input]:min-h-11 [&_input]:min-w-0 [&_label]:min-w-0">
           {confirmClose && <SceInlineDiscardConfirm onDiscard={discard} onContinueEditing={() => setConfirmClose(false)} />}
           {error ? <ClubDevelopmentFormError message={error} /> : null}
           <label className="block">
@@ -160,7 +160,7 @@ const DevelopmentSprintCreateCard = forwardRef<DevelopmentSprintCreateCardHandle
             {external ? <input name="owner" aria-label="Externer Name" disabled={pending}
               className="w-full rounded-lg border border-[var(--border)] px-3 text-sm" /> :
               <PeoplePicker selected={person} disabled={pending} placeholder="Person suchen …"
-                onSelect={value => { setPerson(value); setDirty(true); }}
+                onSelect={value => { setPerson(value); setDirty(true); setError(null); }}
                 onClearSelected={() => setPerson(null)} />}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
