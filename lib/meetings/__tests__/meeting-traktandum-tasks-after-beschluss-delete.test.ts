@@ -27,6 +27,25 @@ describe("listAgendaLinkedTaskSummaries after Beschluss delete", () => {
     expect(prismaListMock.meetingDecision.findMany).not.toHaveBeenCalled();
   });
 
+  it.each([["club", "m", 0], ["other", "m", 1], ["club", "other", 1]] as const)(
+    "scopes the decision snapshot to %s / %s",
+    async (tenantId, meetingId, reads) => {
+      prismaListMock.task.findMany.mockResolvedValue([]);
+      prismaListMock.meetingDecision.findMany.mockResolvedValue([]);
+      await listAgendaLinkedTaskSummaries("club", "m", ["a"], {
+        tenantId: "club", userId: "viewer", permissionKeys: ["tasks.view"],
+      }, {
+        tenantId, meetingId, decisions: [
+          { id: "ok", sourceAgendaItemId: "a" },
+          { id: "unrelated", sourceAgendaItemId: "b" },
+        ],
+      });
+      expect(prismaListMock.meetingDecision.findMany).toHaveBeenCalledTimes(reads);
+      expect(prismaListMock.task.findMany).toHaveBeenCalledTimes(reads ? 1 : 2);
+      if (!reads) expect(prismaListMock.task.findMany.mock.calls[1][0].where.contextId.in).toEqual(["ok"]);
+    },
+  );
+
   it("surfaces MEETING-context task via traktandum bridge under correct agendaItemId", async () => {
     const tenantId = "t1";
     const meetingId = "m1";

@@ -1,3 +1,5 @@
+import { dashboardStartup } from "@/lib/dashboard/preview-startup";
+import { capacityPreview } from "@/lib/db/preview-capacity";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { notFound, redirect } from "next/navigation";
 import { getMeetingBySlug, getMeetingSubEntities } from "@/lib/meetings/queries";
@@ -29,17 +31,26 @@ type MeetingDetailPageProps = {
 };
 
 export default async function MeetingDetailPage({ params }: MeetingDetailPageProps) {
+  // Durations only, scoped to this render in an isolated Preview.
+  const start = capacityPreview() ? performance.now() : null;
+  const phases: Record<string, number> = {};
+  const mark = (key: string) => {
+    if (start !== null) phases[key] = Math.round(performance.now() - start);
+  };
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
+  mark("session");
   const { slug } = await params;
   const tenantId = await requireActiveTenantId();
   const [actor, tenant] = await Promise.all([getActorContext(session.user, tenantId), getActiveTenant()]);
 
+  mark("actor");
   // 404-masking: null if actor cannot see this meeting
   const dbMeeting = await getMeetingBySlug(slug, actor);
   if (!dbMeeting) notFound();
 
+  mark("meeting");
   // Do not start dependent reads until the tenant and meeting visibility checks pass.
   const pageTitle = dbMeeting.title;
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
@@ -55,13 +66,19 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
     ? buildTaskServiceContextForActor(session.user.id, tenantId)
     : Promise.resolve(null);
 
+  const timed = async <T,>(name: string, read: Promise<T>) => {
+    const result = await read;
+    mark(name);
+    return result;
+  };
+
   // Each branch waits only for its own inputs. Keep every branch in the same
   // rejection boundary so a failed permission read cannot render partial data.
   const [
     subEntities, actorPersonId, canDelete, approvalWorkspaceData, meetingTaskCreateView,
     pendenzenSnapshot, linkedTasks, meetingActionOrigins,
   ] = await Promise.all([
-    entities,
+    timed("entities", entities),
     actor.tenantId && session.user.id ? resolvePersonIdForUser(actor.tenantId, session.user.id) : null,
     createEffectivePermissionResolver(prisma).hasTenantDeletionAuthority({
       userId: session.user.id,
@@ -76,11 +93,11 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
         decisions.map((d) => [d.id, d.approverPersonIds]),
       ),
     })),
-    taskContext.then(ctx => ctx
+    timed("form", taskContext.then(ctx => ctx
       ? loadContextualTaskCreateView(ctx, TaskContextType.MEETING, dbMeeting.id,
           taskPanelLocale, taskPanelTimeZone, { meetingInline: true })
-      : null),
-    Promise.all([entities, taskContext]).then(([{ actions }, taskCtx]) =>
+      : null)),
+    timed("openTasks", Promise.all([entities, taskContext]).then(([{ actions }, taskCtx]) =>
       loadMeetingPendenzenSnapshot({
         meeting: {
           id: dbMeeting.id,
@@ -90,17 +107,20 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
         },
         taskCtx,
         actions,
-      })),
-    Promise.all([entities, taskContext]).then(([{ agendaItems }, taskCtx]) => {
+      }))),
+    timed("agenda", Promise.all([entities, taskContext]).then(([{ agendaItems, decisions }, taskCtx]) => {
       const ids = agendaItems.map(item => item.id);
       return taskCtx && actor.tenantId && ids.length
-        ? listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, ids, taskCtx)
+        ? listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, ids, taskCtx, {
+            tenantId, meetingId: dbMeeting.id, decisions,
+          })
         : [];
-    }),
+    })),
     entities.then(({ actions, agendaItems, decisions }) =>
       loadMeetingActionOriginMap(actor, dbMeeting, actions, agendaItems, decisions)),
   ]);
 
+  mark("ready");
   const meetingTaskCreate =
     meetingTaskCreateView?.canCreate
       ? {
@@ -170,7 +190,11 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
   return (
     <PageShell fullWidth>
       <MeetingWorkspaceDirtyShell>
-        <div data-meeting-detail-outer-chrome>{detailPage}</div>
+        <div
+          data-meeting-detail-outer-chrome
+          data-sce-meeting-ms={start === null ? undefined : JSON.stringify(phases)}
+          data-sce-startup-ms={start === null ? undefined : dashboardStartup()}
+        >{detailPage}</div>
       </MeetingWorkspaceDirtyShell>
     </PageShell>
   );

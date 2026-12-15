@@ -323,6 +323,11 @@ export async function listAgendaLinkedTaskSummaries(
   meetingId: string,
   agendaItemIds: string[],
   ctx: TaskServiceContext,
+  snapshot?: {
+    tenantId: string;
+    meetingId: string;
+    decisions: ReadonlyArray<{ id: string; sourceAgendaItemId: string | null }>;
+  },
 ): Promise<AgendaLinkedTaskSummary[]> {
   if (agendaItemIds.length === 0 || ctx.tenantId !== tenantId || !hasTaskPermission(ctx, PERMISSIONS.TASKS_VIEW)) return [];
   const readWhere = buildTaskReadWhere(ctx);
@@ -358,7 +363,12 @@ export async function listAgendaLinkedTaskSummaries(
     });
   }
 
-  const decisions = await prisma.meetingDecision.findMany({
+  // Only reuse decisions from the same guarded detail load. Standalone callers
+  // and mismatched snapshots still perform the tenant-scoped lookup.
+  const agendaIds = new Set(agendaItemIds);
+  const decisions = snapshot?.tenantId === tenantId && snapshot.meetingId === meetingId
+    ? snapshot.decisions.filter(d => d.sourceAgendaItemId && agendaIds.has(d.sourceAgendaItemId))
+    : await prisma.meetingDecision.findMany({
     where: {
       meetingId,
       meeting: { tenantId },
