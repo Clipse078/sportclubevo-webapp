@@ -8,7 +8,8 @@ import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader"
 import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
 import {consentInvitationRuntimePolicy} from "@/lib/consent/invitation-runtime-policy";
 import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
-import {prepareConsentInvitationDelivery,sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
+import {prepareConsentInvitationCampaign} from "@/lib/consent/campaign-preparation";
+import {sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
 import {deliverConsentInvitationWithSceMailer} from "@/lib/consent/invitation-outbox-mailer";
 import {authorityPolicyHash,readAuthorityPolicyWording} from "@/lib/consent/authority-policy";
 
@@ -85,10 +86,10 @@ export async function prepareConsentCampaign(input:{campaignKey:string;selection
  const result=await reviewConsentCampaignRecipients(input.selection);
  if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
  const deps=outboxDependencies(access,config);
- for(const row of result.review.rows.filter(row=>row.state==="READY")){
-  if(!row.responder)throw Error("Campaign contact unavailable");
-  await prepareConsentInvitationDelivery({tenantId:access.tenantId,campaignKey,subjectPersonId:row.subject.id,responderPersonId:row.responder.id,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from},deps);
- }
+ await prepareConsentInvitationCampaign(result.review.rows.filter(row=>row.state==="READY").map(row=>{
+  if(!row.responder||!row.email)throw Error("Campaign contact unavailable");
+  return {tenantId:access.tenantId,campaignKey,subjectPersonId:row.subject.id,responderPersonId:row.responder.id,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email};
+ }),deps);
  return readConsentCampaignQueue(campaignKey);
  }catch{return {ok:false as const};}
 }
@@ -170,7 +171,7 @@ export async function prepareConsentReminderRound(input:{sourceCampaignKey:strin
  if(!current.ok||current.preview.fingerprint!==input.expectedFingerprint)return {ok:false as const};
  const selected=current.preview.rows.filter(row=>ids.includes(row.deliveryId));
  if(selected.length!==ids.length||selected.some(row=>row.status!=="CANDIDATE"||row.templateVersionId!==config.templateVersionId||row.wordingHash!==config.templateWordingHash))return {ok:false as const};
- for(const row of selected)await prepareConsentInvitationDelivery({tenantId:access.tenantId,campaignKey:roundKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.subjectPersonId,responderPersonId:row.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from},outboxDependencies(access,config));
+ await prepareConsentInvitationCampaign(selected.map(row=>({tenantId:access.tenantId,campaignKey:roundKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.subjectPersonId,responderPersonId:row.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email??""})),outboxDependencies(access,config));
  return readConsentCampaignQueue(roundKey);
  }catch{return {ok:false as const};}
 }

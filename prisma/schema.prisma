@@ -13462,6 +13462,8 @@ model PersonConsentSyntheticDelivery {
 }
 
 model ConsentInvitationDelivery {
+ preparationFingerprint String? @db.VarChar(64)
+ preparationSize Int?
  id String @id
  providerCheckState String? @db.VarChar(16)
  providerCheckReason String? @db.VarChar(64)

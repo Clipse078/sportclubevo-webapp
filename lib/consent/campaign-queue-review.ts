@@ -1,3 +1,4 @@
+import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {readCurrentConsentSelfRoutes} from "./self-recipient-routing";
 import {createHash} from "node:crypto";
@@ -17,6 +18,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  validateConsentCampaignKey(campaignKey);
  const rows=await db.consentInvitationDelivery.findMany({where:{tenantId,campaignKey},orderBy:[{createdAt:"asc"},{id:"asc"}],take:26,
  include:{invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,revokedAt:true,expiresAt:true,subject:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,isActive:true}},responder:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,email:true,isActive:true}}}}}});
+ assertCompleteConsentCampaign(tenantId,campaignKey,rows);
  const fingerprint=consentCampaignQueueFingerprint(tenantId,campaignKey,rows);
  const selfIds=[...new Set(rows.filter(r=>r.invitation.subjectPersonId===r.invitation.responderPersonId&&!["SENT","CANCELLED","EXPIRED"].includes(r.state)).map(r=>r.invitation.subjectPersonId))];
  const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));

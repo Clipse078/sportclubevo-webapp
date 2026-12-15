@@ -577,3 +577,8 @@ Keep shell streaming opt-in. Compare server response flush and browser HTML arri
 Expired worker claims can be reviewed and resumed with existing provider idempotency and retry limits. Queue approval requires a recorded reviewer; unknown delivery states cannot send. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md for local evidence and remaining lifecycle gaps. Current-head CI, durable preparation intent, immutable approval history, live configuration, source resolution and deployed acceptance remain open. Live sending disabled; no STAGE merge or promotion.
 
 Focused `tsc --noEmit -p tsconfig.clubcorner.json` and changed-service ESLint completed successfully for this recovery increment. All 36 targeted native/UI checks pass locally. CI for code revision 55b88ea3 is in progress.
+
+
+## 15 December 2026 - Atomic consent campaign preparation
+
+Whole invitation/reminder lists now commit atomically and persist exact-set fingerprints/counts. Incomplete or legacy queues cannot be approved/sent; changed-key requests fail and exact retries reuse the committed list. 223 native + 40 UI/service checks, focused TypeScript, lint and schema validation pass locally. Actual PostgreSQL rollback/concurrency and DDL checks are in CI, pending execution. Keep approval audit history, cancellation recovery, live configuration, source resolution, deployed acceptance and independent performance verification open. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md. No live import/delivery or promotion.

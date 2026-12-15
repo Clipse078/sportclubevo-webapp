@@ -15,14 +15,14 @@ function identifier(value:unknown):asserts value is string{
 function clock(now:()=>Date):Date{const date=now();if(!(date instanceof Date)||!Number.isFinite(date.getTime()))throw Error("Invalid consent clock");return date;}
 type LinkIssueCommand={tenantId:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;lifetimeSeconds:number};
 /** Internal issuer. It neither verifies the responder nor sends or publishes the token. */
-export async function issueConsentInvitation(command:LinkIssueCommand,deps:ConsentWriteDependencies & {now:()=>Date;afterIssue?:(tx:Prisma.TransactionClient,issued:{invitationId:string;token:string;expiresAt:Date;actorPersonId:string})=>Promise<void>}){
+export async function issueConsentInvitation(command:LinkIssueCommand,deps:ConsentWriteDependencies & {now:()=>Date;transaction?:Prisma.TransactionClient;afterIssue?:(tx:Prisma.TransactionClient,issued:{invitationId:string;token:string;expiresAt:Date;actorPersonId:string})=>Promise<void>}){
  const auth=await deps.authorize("ISSUE_LINK");
  if(!auth||auth.tenantId!==command.tenantId)throw Error("Consent invitation access denied");
  for(const value of [command.tenantId,command.subjectPersonId,command.responderPersonId,command.templateVersionId,auth.actorPersonId])identifier(value);
  if(!/^[a-f0-9]{64}$/.test(command.wordingHash)||!Number.isInteger(command.lifetimeSeconds)||command.lifetimeSeconds<60||command.lifetimeSeconds>MAX_CONSENT_LINK_SECONDS)throw Error("Invalid consent link expiry or wording");
  const createdAt=clock(deps.now),expiresAt=new Date(createdAt.getTime()+command.lifetimeSeconds*1000);
  const token=randomBytes(32).toString("base64url"),tokenHash=consentLinkTokenHash(token)!;
- const saved=await deps.db.$transaction(async tx=>{
+ const work=async(tx:Prisma.TransactionClient)=>{
   const ids=[...new Set([auth.actorPersonId,command.subjectPersonId,command.responderPersonId])];
   const people=await tx.person.findMany({where:{tenantId:auth.tenantId,id:{in:ids},isActive:true},select:{id:true}});
   if(people.length!==ids.length)throw Error("Consent invitation person unavailable");
@@ -33,7 +33,8 @@ export async function issueConsentInvitation(command:LinkIssueCommand,deps:Conse
   const invitation=await tx.personConsentInvitationLink.create({data:{id:randomUUID(),tenantId:auth.tenantId,subjectPersonId:command.subjectPersonId,responderPersonId:command.responderPersonId,issuedByPersonId:auth.actorPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,tokenHash,createdAt,expiresAt},select:{id:true}});
   await deps.afterIssue?.(tx,{invitationId:invitation.id,token,expiresAt,actorPersonId:auth.actorPersonId});
   return invitation;
- },{isolationLevel:"Serializable"});
+ };
+ const saved=deps.transaction?await work(deps.transaction):await deps.db.$transaction(work,{isolationLevel:"Serializable"});
  // Return the raw token once, for an authorised delivery adapter; never log or persist it.
  return {invitationId:saved.id,token,expiresAt};
 }
