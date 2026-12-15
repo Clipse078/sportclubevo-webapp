@@ -1,4 +1,5 @@
 "use server";
+import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
 import {consentInvitationRuntimePolicy} from "@/lib/consent/invitation-runtime-policy";
 import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
 import {prepareConsentInvitationDelivery,sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
@@ -114,5 +115,14 @@ export async function listConsentCampaigns(){
  const rows=await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:{not:null}},orderBy:[{createdAt:"desc"},{id:"desc"}],take:100,select:{campaignKey:true,createdAt:true}});
  const seen=new Set<string>();
  return {ok:true as const,items:rows.filter(row=>row.campaignKey&&!seen.has(row.campaignKey)&&!!seen.add(row.campaignKey)).slice(0,20).map(row=>({campaignKey:row.campaignKey!,createdAt:row.createdAt.toISOString()}))};
+ }catch{return {ok:false as const};}
+}
+
+export async function cancelConsentCampaign(input:{campaignKey:string;expectedFingerprint:string;confirmed:boolean}){
+ try{
+ if(input.confirmed!==true)return {ok:false as const};
+ const access=await campaignAccess();
+ const result=await cancelConsentInvitationCampaign({tenantId:access.tenantId,campaignKey:input.campaignKey,expectedFingerprint:input.expectedFingerprint},{...access.deps,db:prisma,now:()=>new Date()});
+ return {ok:true as const,cancelled:result.cancelled};
  }catch{return {ok:false as const};}
 }

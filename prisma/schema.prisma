@@ -13435,6 +13435,8 @@ model ConsentInvitationDelivery {
  reviewedAt DateTime?
  reviewedByPersonId String?
  lastAttemptByPersonId String?
+ cancelledAt DateTime?
+ cancelledByPersonId String?
  tenantId String
  invitationId String
  dedupeKey String @db.VarChar(64)

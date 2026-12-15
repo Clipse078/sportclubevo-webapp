@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent unsent campaign cancellation — 15 December 2026
+
+Added explicit confirmation and transactional cancellation of never-attempted prepared/held/expired invitation rows: unused links revoked, ciphertext/review/lease material cleared, actor/time retained. Sent links stay valid; in-flight/uncertain attempts block cancellation. Cancelled rows remain readable after purge. Twenty-two local cancellation/queue/outbox checks and schema validation pass; new UI/SQL cancellation checks await CI. Campaign revision 00b6fcf passed the full import verification workflow including UI, SQL, lint and type checks. No real email, shared migration or release. Approval history, cancellation recovery after contact/policy changes, source reconciliation, live configuration/key lifecycle/purge and measured quality gates remain open.
+
 ## Consent campaign preparation and explicit sending — 15 December 2026
 
 Existing feature/clubcorner-consent / PR #1044. Added resumable encrypted preparation, token-free queue review, persistent reviewer/fingerprint/time metadata, a separate bounded send action, and recent-preparation recovery. Sending is disabled by default and requires pinned production live-policy/key configuration; no real email or configuration change. Thirty-seven targeted local native checks and Prisma validation pass. New UI and PostgreSQL review-metadata checks are queued for CI; signed-in deployed quality/performance remains Unverified. Adult self-recipients, held-exception persistence, approval history/cancellation, real-source reconciliation, key lifecycle/purge and release checks remain open. See ../integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md.

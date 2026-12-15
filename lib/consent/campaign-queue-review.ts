@@ -20,7 +20,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  const items=[];
  for(const row of rows){
   const link=row.invitation;let email:string|null=null;
-  if(row.state!=="SENT"){
+  if(!["SENT","CANCELLED","EXPIRED"].includes(row.state)){
    if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
    if(await hasUnresolvedConsentAuthorityReview(db,tenantId,link.subjectPersonId))throw Error("Campaign authority review required");
    if(link.subjectPersonId!==link.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Campaign relationship changed");
@@ -29,7 +29,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
    email=mail.to;
    if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
   }
-  items.push({id:row.id,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
+  items.push({id:row.id,attempts:row.attempts,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
  }
  return {fingerprint,items};
 }

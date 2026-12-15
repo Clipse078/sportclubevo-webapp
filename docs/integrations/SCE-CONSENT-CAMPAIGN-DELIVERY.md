@@ -9,7 +9,8 @@ The Personen directory now connects read-only contact review to durable invitati
 3. Read the actual queued recipients, not only the earlier contact preview. The queue fingerprint binds tenant, campaign, exact invitation IDs, dedupe content and expiry. No raw link token or mail body is returned.
 4. Explicitly confirm the listed recipients and approve the queue. Reviewer and approval time are persisted on every selected outbox entry. Approval lasts 30 minutes. This is permission to send invitations, never a member's media consent.
 5. A separate button sends at most five pending entries. Each entry rechecks permission, review binding/freshness, current invitation, approved template, active identities, relationship, address and unresolved authority cases before claiming delivery. Provider uncertainty uses the existing bounded exact-payload/idempotency-key retry window.
-6. Recover recent preparations after a reload. The list reads the latest 100 tenant entries and shows up to 20 distinct campaign keys; it is a bounded recent list, not a complete campaign archive.
+6. Explicitly cancel unused invitations from a loaded preparation. Cancellation locks the campaign, checks the queue fingerprint, revokes never-attempted links, clears encrypted mail/review/lease material and records cancellation actor/time in one transaction. Already sent links remain valid; in-flight or uncertain deliveries must be resolved before cancellation. Cancelled/expired rows remain readable after ciphertext purge.
+7. Recover recent preparations after a reload. The list reads the latest 100 tenant entries and shows up to 20 distinct campaign keys; it is a bounded recent list, not a complete campaign archive.
 
 ## Server configuration
 
@@ -25,16 +26,17 @@ The existing mailer additionally enforces its Resend external-side-effect contro
 
 ## Migration and verification
 
-Additive migration 20261215170000_consent_campaign_review adds campaign/reviewer/last-attempt actor metadata and a tenant campaign index. A database check rejects partially populated review metadata. It is included in the pinned baseline rollback check and disposable PostgreSQL outbox checks. It has not been applied to shared, acceptance or production databases.
+Additive migration 20261215170000_consent_campaign_review adds campaign/reviewer/last-attempt actor metadata and a tenant campaign index. A database check rejects partially populated review metadata. It is included in the pinned baseline rollback check and disposable PostgreSQL outbox checks. It has not been applied to shared, acceptance or production databases. Additive migration 20261215180000_consent_campaign_cancellation adds cancellation actor/time and rejects incomplete cancellation metadata.
 
-Local targeted checks: 37 native checks pass across issuer, outbox, recipient review, queue review and invitation runtime configuration. Prisma schema validates. Three new delivery UI interaction checks cover explicit preparation/approval/send separation, idempotent preparation retry and disabled delivery; CI execution remains pending for this revision. Previous revision 27d7886 passed all three workflows.
+Local targeted checks: 37 native checks pass across issuer, outbox, recipient review, queue review and invitation runtime configuration. Prisma schema validates. Delivery UI interaction checks cover explicit preparation/approval/send separation, idempotent preparation retry and disabled delivery; CI execution remains pending for this revision. Campaign revision 00b6fcf passed the complete import workflow, including UI, PostgreSQL, lint and types. Cancellation follow-up has 22 focused local cancellation/queue/outbox checks passing and a valid schema; its new UI/SQL checks await CI.
 
 ## Remaining release work
 
 - Real CSV identity/guardian reconciliation and reviewed import; no source records have been imported by this change.
 - Adult self-recipient path and durable storage/reporting of held source exceptions. Current preparation stores ready invitation rows; held exceptions remain in the reviewed source result.
 - Approved live policy/contact/provider details, production key lifecycle/publication/revocation, encrypted audit purge scheduling and environment setup.
-- Queue cancellation, immutable approval history and broader archive/operational reporting. Current rows retain the latest review metadata and latest attempt actor.
+- Immutable approval history and broader archive/operational reporting. Current rows retain the latest review metadata and latest attempt actor.
+- Cancellation recovery when later contact/policy changes prevent queue loading remains an operational follow-up; the cancellation service itself does not require current mail configuration.
 - Signed-in deployed workflow, responsive screenshots and independent measured performance/quality gates. All ratings remain Unverified.
 
 No real emails were sent, no production variables changed, no shared migration applied, and no STAGE merge or promotion was performed.

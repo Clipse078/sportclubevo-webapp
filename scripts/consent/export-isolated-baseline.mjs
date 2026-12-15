@@ -14,7 +14,7 @@ try{
  const path=join(dir,"schema.prisma");writeFileSync(path,schema);
  const sql=execFileSync("npx",["--no-install","prisma","migrate","diff","--from-empty","--to-schema",path,"--script"],{encoding:"utf8",maxBuffer:16000000});
  if(!sql.includes('CREATE TABLE "Tenant"')&&!sql.includes('CREATE TABLE "public"."Tenant"'))throw Error("Baseline output unavailable");
- const migrations=["20261214150000_clubcorner_identity_foundation","20261214193000_member_import_contact_snapshots","20261214210000_person_consent_history","20261214220000_consent_invitation_links","20261214230000_consent_proof_validity","20261215000000_consent_email_challenges","20261215003000_consent_authority_declarations","20261215010000_consent_receipts","20261215020000_consent_public_runtime","20261215160000_consent_invitation_delivery","20261215170000_consent_campaign_review"];
+ const migrations=["20261214150000_clubcorner_identity_foundation","20261214193000_member_import_contact_snapshots","20261214210000_person_consent_history","20261214220000_consent_invitation_links","20261214230000_consent_proof_validity","20261215000000_consent_email_challenges","20261215003000_consent_authority_declarations","20261215010000_consent_receipts","20261215020000_consent_public_runtime","20261215160000_consent_invitation_delivery","20261215170000_consent_campaign_review","20261215180000_consent_campaign_cancellation"];
  await client.connect();await client.query("BEGIN");
  try{
   await client.query('CREATE SCHEMA "sce_consent_baseline_ci"');

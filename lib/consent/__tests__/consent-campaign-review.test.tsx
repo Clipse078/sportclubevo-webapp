@@ -3,7 +3,7 @@ import {afterEach,it,expect,vi} from "vitest";
 import {render,screen,fireEvent,cleanup} from "@testing-library/react";
 import {ConsentCampaignReview} from "@/components/consent/ConsentCampaignReview";
 import {reviewConsentCampaignRecipients} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
-vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({reviewConsentCampaignRecipients:vi.fn(),prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn()}));
+vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({reviewConsentCampaignRecipients:vi.fn(),prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn(),cancelConsentCampaign:vi.fn()}));
 const child={id:"child",name:"Sam Beispiel",imageUrl:null},parent={id:"parent",name:"Alex Beispiel",imageUrl:null};
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 function open(){fireEvent.click(screen.getByRole("button",{name:"Einladungskontakte prüfen"}));}
