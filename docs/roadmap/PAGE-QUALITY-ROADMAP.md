@@ -1,5 +1,23 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting CPU and connection startup
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-9firshrve-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · bb7d9dfa39f969ecad4e9db99c0304c06abdfb3a. No production change. Split the bounded pool from Prisma. Use one speculative checkout instead of two on isolated capacity trials. Starting both imports together (89b0a3920) left just 3 ms between pool start and adapter import. First mobile LCP 5940 ms, including 2857 ms to first byte. Replacement begins the handshake before importing Prisma without waiting on network I/O. No user lookup at registration. 95 focused tests and scoped types passed.
+
+Same synthetic Chromium procedure as eee765dfd, mobile first then reversed. Two fresh contexts, ten repeat loads and five list returns per width. Times in ms. Browser interception affects caching. Desktop and ultrawide fresh contexts did not test cold functions.
+
+| Width | Fresh LCP | Repeat LCP median / p75 / worst | Return p75 / worst |
+| --- | --- | --- | --- |
+| 390 | 3136 / 976 | 754 / 976 / 2084 | 427 / 428 |
+| 1440 | 872 / 1324 | 580 / 664 / 1856 | 454 / 483 |
+| 3440 | 808 / 1016 | 726 / 776 / 1072 | 416 / 467 |
+
+Against eee765dfd the first connection began 238 vs 283 ms after registration and 215 vs 160 ms before auth. Auth 252 vs 259 ms. Data ready 664 vs 558 ms after auth started. First byte 173 ms, response end 2234 ms, LCP 3136 vs 3180 ms. Repeat p75 changed by +40 / +8 / −112 ms. No reliable cold improvement.
+
+Matched all 54 document requests to Vercel records across three runs. One cold invocation (startup 457, duration 1349, CPU 1355 vs baseline 437 / 1217 / 1206). Three prewarmed (duration 1212–1227, CPU 1230–1249). Fifty hot (p75 duration 120, CPU 122 vs baseline 121 / 108). Earlier handshake did not reduce measured CPU. Separate invited-person run repeat LCP p75 828 / 1256 / 840. No sends. Participant navigation, assignment cancellation, agenda, guided mode and overflow checks passed. Zero observed shift, 13 successful session probes, synthetic fixtures removed.
+
+9/10 pending. Keep early startup isolated. Next capture a CPU profile of the compiled meeting route in a fresh process to locate costly imports before another deployment. Repeat independent cold samples across all widths and test a constrained phone.
+
 ## 15 December 2026 · Vercel function initialization
 
 [Isolated Preview](https://sportclubevo-webapp-stage-ba0227b5n-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · eee765dfd5ee362d3d586354992ddad35abc8694. No production, project settings, shared database or access changes. Inspected project and deployment via the signed-in Vercel CLI. Node 24, Fluid Compute enabled, project default iad1, isolated Preview pinned to fra1. Vercel documents [runtime-only VERCEL_REGION](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_region) and [production-only bytecode caching](https://vercel.com/docs/fluid-compute#bytecode-caching). Do not extrapolate Preview latency to customers.
