@@ -34,7 +34,9 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   async function move(task:TargetConnectedTaskRow,next:TargetConnectedTaskRow["status"]) {
     clearDrag();
     if(!editTasks || moving || next===task.status || task.status==="CANCELLED" || next==="CANCELLED") return;
+    const previous = tasks;
     setMoving(task.id);
+    setTasks(old => old?.map(t => t.id === task.id ? { ...t, status: next } : t) ?? null);
     setMessage("");
     setNotice("Status wird gespeichert …");
     try {
@@ -45,19 +47,22 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
       if(!response.ok) {
         const data=await response.json().catch(()=>({}));
         setNotice("");
+        setTasks(previous);
         setMessage(data.error || "Status konnte nicht gespeichert werden.");
         return;
       }
-      setTasks(old=>old?.map(t=>t.id===task.id ? {...t,status:next}:t) ?? null);
+
       setNotice(task.title+" · "+labels[next]);
       requestAnimationFrame(()=>{
         const moved=document.getElementById("goal-card-"+task.id);
+        if (document.activeElement !== document.body && !moved?.contains(document.activeElement)) return;
         moved?.querySelector("select")?.focus({preventScroll:true});
         moved?.scrollIntoView({block:"nearest"});
       });
       router.refresh();
     } catch {
       setNotice("");
+      setTasks(previous);
       setMessage("Keine Verbindung. Bitte Status prüfen.");
     } finally { setMoving(null); }
   }

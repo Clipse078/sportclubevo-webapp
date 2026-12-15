@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import DevelopmentSprintCreateCard, {
   type DevelopmentSprintCreateCardHandle,
@@ -43,7 +43,7 @@ type Props = {
 function filterPhasesBySearch(items: UmsetzungsplanungPhaseCardItem[], query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return items;
-  return items.filter((item) => item.title.toLowerCase().includes(q));
+  return items.filter((item) => [item.title, item.goal, item.owner].some(text => text?.toLowerCase().includes(q)));
 }
 
 export default function UmsetzungsplanungWorkspace({
@@ -56,6 +56,7 @@ export default function UmsetzungsplanungWorkspace({
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
   const [reorderError, setReorderError] = useState<string | null>(null);
   const [pendingReorder, startReorder] = useTransition();
@@ -68,16 +69,17 @@ export default function UmsetzungsplanungWorkspace({
     [search, sprints],
   );
 
-  const buckets = partitionSprintsForUmsetzungsplanung(filteredSprints, plannedRankMap);
-  const allPlannedIds = useMemo(
-    () => partitionSprintsForUmsetzungsplanung(sprints, plannedRankMap).planned.map((p) => p.id),
-    [plannedRankMap, sprints],
+  const allBuckets = useMemo(
+    () => partitionSprintsForUmsetzungsplanung(sprints, plannedRankMap),
+    [sprints, plannedRankMap],
   );
-  const [plannedOrderIds, setPlannedOrderIds] = useState<string[]>(allPlannedIds);
-
-  useEffect(() => {
-    setPlannedOrderIds(allPlannedIds);
-  }, [allPlannedIds]);
+  const buckets = useMemo(
+    () => phaseSearchActive ? partitionSprintsForUmsetzungsplanung(filteredSprints, plannedRankMap) : allBuckets,
+    [filteredSprints, plannedRankMap, allBuckets, phaseSearchActive],
+  );
+  const allPlannedIds = useMemo(() => allBuckets.planned.map(p => p.id), [allBuckets]);
+  const [order, setOrder] = useState<{ source: string[]; ids: string[] } | null>(null);
+  const plannedOrderIds = order?.source === allPlannedIds ? order.ids : allPlannedIds;
 
   const plannedItems = useMemo(() => {
     const byId = new Map(buckets.planned.map((item) => [item.id, item] as const));
@@ -89,7 +91,7 @@ export default function UmsetzungsplanungWorkspace({
     async (orderedIds: string[]) => {
       if (phaseSearchActive) return { ok: false as const };
       setReorderError(null);
-      setPlannedOrderIds(orderedIds);
+      setOrder({ source: allPlannedIds, ids: orderedIds });
       return new Promise<{ ok: boolean }>((resolve) => {
         startReorder(async () => {
           try {
@@ -105,7 +107,7 @@ export default function UmsetzungsplanungWorkspace({
                   ? data.error
                   : CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.plannedReorderFailed;
               setReorderError(message);
-              setPlannedOrderIds(allPlannedIds);
+              setOrder(null);
               resolve({ ok: false });
               return;
             }
@@ -113,7 +115,7 @@ export default function UmsetzungsplanungWorkspace({
             resolve({ ok: true });
           } catch {
             setReorderError(CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.plannedReorderFailed);
-            setPlannedOrderIds(allPlannedIds);
+            setOrder(null);
             resolve({ ok: false });
           }
         });
@@ -122,7 +124,7 @@ export default function UmsetzungsplanungWorkspace({
     [allPlannedIds, phaseSearchActive, router],
   );
   const counts = countUmsetzungsplanungBuckets(buckets);
-  const phaseOptions = openPhaseAssignmentOptions(buckets);
+  const phaseOptions = openPhaseAssignmentOptions(allBuckets);
   const sectionFocus = parseUmsetzungsplanungSectionFocus(searchParams.get(CD_UMSETZUNGSPLANUNG_SECTION_QUERY));
   const [sectionOpen, setSectionOpen] = useState(() =>
     applyUmsetzungsplanungSectionDeepLink(
@@ -148,7 +150,7 @@ export default function UmsetzungsplanungWorkspace({
     [dropBuckets],
   );
 
-  const unplannedPanel = canManageSprints ? (
+  const unplannedPanel = canManageSprints && phaseFilter === "all" ? (
     <UmsetzungsplanungUnplannedPanel
       phaseOptions={phaseOptions}
       schedulingCapable
@@ -178,9 +180,14 @@ export default function UmsetzungsplanungWorkspace({
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
       <input
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Umsetzungsphasen oder Aufgaben suchen …"
-        className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm"
+        onChange={(e) => {
+          setSearch(e.target.value);
+          if (e.target.value.trim()) setSectionOpen(prev => ({ ...prev, planned: true, ongoing: true, completed: true }));
+        }}
+        type="search"
+        aria-label="Phasen durchsuchen"
+        placeholder="Phase, Ziel oder Person suchen …"
+        className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm"
         data-testid="umsetzungsplanung-search"
       />
     </label>
@@ -197,26 +204,29 @@ export default function UmsetzungsplanungWorkspace({
 
       <UmsetzungsplanungDragProvider canManagePlanning={canManageSprints}>
       <div className={`${SCE_CD_WORKSPACE_PANEL_CLASS} space-y-3`}>
-        {canManageSprints && phaseOptions.length === 0 ? (
-          <UmsetzungsplanungInlineEmpty
-            message={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.noFuturePhases}
-            testId="umsetzungsplanung-zero-phases-empty"
-            action={
-              <button
-                type="button"
-                className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
-                onClick={() => {
-                  touchSection("planned", true);
-                  setCreateOpen(true);
-                  createRef.current?.openForm();
-                }}
-                data-testid="umsetzungsplanung-zero-phases-create"
-              >
-                + Umsetzungsphase erstellen
-              </button>
-            }
-          />
-        ) : null}
+        <div role="group" aria-label="Phasen filtern" className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--surface-2)] p-1 sm:grid-cols-4">
+          {([
+            ["all", "Alle", filteredSprints.length],
+            ["ongoing", "Laufend", counts.ongoing],
+            ["planned", "Geplant", counts.planned],
+            ["completed", "Beendet", counts.completed],
+          ] as const).map(([key, label, count]) => (
+            <button key={key} type="button" aria-pressed={phaseFilter === key}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-1 text-sm font-medium aria-pressed:bg-white aria-pressed:text-[var(--sce-primary)] aria-pressed:shadow-sm"
+              onClick={() => {
+                setPhaseFilter(key);
+                if (key !== "all") touchSection(key, true);
+              }}>
+              {label}<span className="text-xs tabular-nums">{count}</span>
+            </button>
+          ))}
+        </div>
+        {phaseSearchActive && (phaseFilter === "all" ? !filteredSprints.length : !counts[phaseFilter]) && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+            Keine passende Phase
+            <button type="button" onClick={() => setSearch("")} className="min-h-11 text-[var(--sce-primary)]">Suche löschen</button>
+          </div>
+        )}
         {canManageSprints ? (
           <DevelopmentSprintCreateCard
             ref={createRef}
@@ -229,6 +239,7 @@ export default function UmsetzungsplanungWorkspace({
 
         {unplannedPrimary ? unplannedPanel : null}
 
+        {(phaseFilter === "all" || phaseFilter === "ongoing") && (!phaseSearchActive || counts.ongoing > 0) && (
         <UmsetzungsplanungCollapsibleSection
           title={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.ongoingSection}
           count={counts.ongoing}
@@ -264,7 +275,9 @@ export default function UmsetzungsplanungWorkspace({
             />
           )}
         </UmsetzungsplanungCollapsibleSection>
+        )}
 
+        {(phaseFilter === "all" || phaseFilter === "planned") && (!phaseSearchActive || counts.planned > 0) && (
         <UmsetzungsplanungCollapsibleSection
           title={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.futureSection}
           count={counts.planned}
@@ -317,27 +330,20 @@ export default function UmsetzungsplanungWorkspace({
             <UmsetzungsplanungInlineEmpty
               message={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.noFuturePhases}
               testId="umsetzungsplanung-future-empty"
-              action={
-                canManageSprints ? (
-                  <button
-                    type="button"
-                    className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
-                    onClick={() => {
-                      touchSection("planned", true);
-                      setCreateOpen(true);
-                      createRef.current?.openForm();
-                    }}
-                  >
-                    {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.createPhaseAction}
-                  </button>
-                ) : null
-              }
+              action={canManageSprints && counts.ongoing > 0 ? (
+                <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]"
+                  onClick={() => setCreateOpen(true)}>
+                  {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.createPhaseAction}
+                </button>
+              ) : undefined}
             />
           )}
         </UmsetzungsplanungCollapsibleSection>
+        )}
 
         {!unplannedPrimary ? unplannedPanel : null}
 
+        {(phaseFilter === "all" || phaseFilter === "completed") && (!phaseSearchActive || counts.completed > 0) && (
         <UmsetzungsplanungCollapsibleSection
           title={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.completedSection}
           count={counts.completed}
@@ -368,6 +374,7 @@ export default function UmsetzungsplanungWorkspace({
             />
           )}
         </UmsetzungsplanungCollapsibleSection>
+        )}
       </div>
       </UmsetzungsplanungDragProvider>
     </div>

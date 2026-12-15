@@ -23,7 +23,7 @@ type Props = {
   permissionKeys: string[];
   hasPlanningAccess: boolean;
   orgEinheitFilterLabel?: string | null;
-  snapshot: VorhabenWorkspaceSnapshot;
+  snapshot: VorhabenWorkspaceSnapshot | null;
   initialTargetId: string | null;
   initialInitiativeId: string | null;
   backlogInitiatives: BacklogRow[];
@@ -73,7 +73,8 @@ export default function VorhabenUndUmsetzungWorkspaceClient({
         hasPlanningAccess={hasPlanningAccess}
         activeView={connectedActiveView}
       />
-      <div hidden={activeView !== "vorhaben"} aria-hidden={activeView !== "vorhaben"} className="space-y-4">
+      {activeView === "vorhaben" && snapshot ? (
+      <div className="space-y-4">
         {showPrioritaeten && backlogCanView ? (
           <InitiativeBacklogWorkspace
             initialInitiatives={backlogInitiatives}
@@ -96,7 +97,9 @@ export default function VorhabenUndUmsetzungWorkspaceClient({
           />
         )}
       </div>
-      <div hidden={activeView !== "aufgaben"} aria-hidden={activeView !== "aufgaben"}>
+      ) : null}
+      {activeView === "aufgaben" && snapshot ? (
+      <div className="space-y-4">
         <VorhabenAufgabenWorkspace
           variant="aufgaben"
           initialSnapshot={snapshot}
@@ -105,7 +108,9 @@ export default function VorhabenUndUmsetzungWorkspaceClient({
           orgEinheitFilterLabel={orgEinheitFilterLabel}
         />
       </div>
-      <div hidden={activeView !== "umsetzungsphasen"} aria-hidden={activeView !== "umsetzungsphasen"} className="space-y-4">
+      ) : null}
+      {activeView === "umsetzungsphasen" ? (
+      <div className="space-y-4">
         <UmsetzungsplanungWorkspace
           sprints={sprints}
           canManageSprints={canManageSprints}
@@ -113,6 +118,7 @@ export default function VorhabenUndUmsetzungWorkspaceClient({
           plannedSprintRanks={plannedSprintRanks}
         />
       </div>
+      ) : null}
     </>
   );
 }

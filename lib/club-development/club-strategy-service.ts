@@ -206,9 +206,9 @@ export async function listClubStrategies(
     ];
   }
 
-  const tenantShortCode = await loadTenantPublicReferenceShortCode(prisma, actor.tenantId);
-
-  const rows = await prisma.clubStrategy.findMany({
+  const [tenantShortCode, rows] = await Promise.all([
+    loadTenantPublicReferenceShortCode(prisma, actor.tenantId),
+    prisma.clubStrategy.findMany({
     where,
     orderBy: [{ scopeType: "asc" }, { title: "asc" }],
     select: {
@@ -225,7 +225,8 @@ export async function listClubStrategies(
       orgUnitAssignments: { select: { orgUnitId: true } },
       _count: { select: { focusTargets: true } },
     },
-  });
+    }),
+  ]);
 
   const allOrgUnitIds = new Set<string>();
   for (const row of rows) {
