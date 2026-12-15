@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent deployed acceptance — 15 December 2026
+
+Exact isolated setup is approved and installed (337 tables, two fictional people, private encrypted .invalid inbox, seven Preview/feature-branch Secret settings). No live collection or production migration. The deployed simplified declaration removes both unsure options. Revision 1f14f2b passes all three workflows and Vercel, including a slow-transaction regression. First hosted choice save rolled back cleanly; a subsequent attempt correctly rejected an expired proof. Fresh submission, downloaded receipt verification and tamper rejection remain open. See SCE-CONSENT-ISOLATED-ACCEPTANCE-SETUP.md. Quality/performance score remains Unverified.
+
 ## Clubcorner explicit team review — 14 December 2026
 
 Preview baseline c864f66: all three CI workflows and Vercel green. New source-team selection resolves only unresolved player/trainer/staff labels against current tenant active teams, preserving authoritative SFV matches and all provider data. Thirty-four native checks pass; new UI/action tests pending. Authenticated browser review blocked at the preview login page. Next sign in for rendered QA, then finish role/member/guardian review and isolated confirmed execution. [Continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
