@@ -1,3 +1,4 @@
+import { loadTargetConnectedTasks } from "@/lib/club-development/target-connected-tasks";
 import { NextRequest, NextResponse } from "next/server";
 import { TaskContextType } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -58,4 +59,16 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     }
     throw err;
   }
+}
+export async function GET(_req: NextRequest, { params }: RouteContext) {
+  const access = await requireStrategicApiContext([PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE]);
+  if (!access.ok) return access.response;
+  const { id } = await params;
+  const { actor } = access.context;
+  const guard = await requireTargetAccess({ actor, id, access: "read" });
+  if (!guard.ok || !actor.permissionKeys.some(k => k === PERMISSIONS.TASKS_VIEW || k === PERMISSIONS.TASKS_MANAGE)) {
+    return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
+  }
+  const tasks = await loadTargetConnectedTasks(actor, id, "/vereinsleitung/strategie-und-ziele?ansicht=ziele");
+  return NextResponse.json({ tasks }, { headers: { "Cache-Control": "private, no-store" } });
 }

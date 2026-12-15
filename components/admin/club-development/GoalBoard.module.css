@@ -1,0 +1,17 @@
+.board{container-type:inline-size;background:linear-gradient(115deg,#fcf6ef,#fff);border:1px solid #e7dcd0;border-radius:18px;margin:8px 0 16px;padding:clamp(12px,2vw,22px);font-size:.875rem;overflow-wrap:anywhere}
+.bar,.lane h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.bar{margin-bottom:12px}
+.bar button,.board>button,.board>div>button{min-height:44px;color:var(--sce-primary);font-weight:600}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.lane{padding:10px;background:#f5efe8;border-radius:14px}
+.lane h3{font:inherit;font-weight:600;margin:2px 4px}
+.lane h3 span{font-variant-numeric:tabular-nums}
+.lane[data-lane="DONE"]{background:#e9f3ed}
+.lane[data-lane="IN_PROGRESS"]{background:#edf1f7}
+.lane[data-lane="WAITING"]{background:#fff1db}
+.lane article{display:grid;gap:10px;padding:12px;background:white;border:1px solid #0001;border-radius:12px;margin-top:10px}
+.lane article a{font-weight:600;line-height:1.4}
+.lane article a:hover{text-decoration:underline}
+.lane select{min-height:44px}
+@container(max-width:870px){.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:460px){.lanes{grid-template-columns:1fr;gap:8px}}

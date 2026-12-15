@@ -94,6 +94,8 @@ export default function StrategieUndZieleWorkspaceClient({
           strategies={strategies}
           focusTargetIds={focusSet}
           canManageTargets={canManageTargets}
+          canPickOwner={permissionKeys.includes("people.view") || permissionKeys.includes("teams.manage")}
+          canReadTasks={permissionKeys.includes("tasks.view")}
           canCreateTargetTasks={canCreateTargetTasks}
           orgEinheitFilterLabel={orgEinheitFilterLabel}
         />

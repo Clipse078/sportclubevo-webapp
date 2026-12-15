@@ -13,11 +13,10 @@ import {
   describeOutcomeProgressUnknown,
 } from "./strategy-progress-presentation";
 import {
-  computeTargetDeliveryProgress,
+  readGoalWork,
   formatProgressCountLabel,
 } from "./vereinsentwicklung-workspace-progress";
 import { resolveStrategyTitle } from "./club-strategy-service";
-import { resolveTargetAssigneeLabelsById } from "./vereinsentwicklung-target-responsible-display";
 import { scePublicReferenceFromNumber } from "./sce-public-reference";
 
 type JsonInitiativeRef = { slug?: string; title?: string };
@@ -53,6 +52,8 @@ export type StrategyTargetOverview = {
   title: string;
   status: string;
   responsibleLabel: string | null;
+  ownerId?: string | null;
+  ownerImage?: string | null;
   orgUnitLabel: string | null;
   outcomeProgressPercent: number | null;
   linkedInitiativeCount: number;
@@ -94,6 +95,8 @@ export async function loadStrategyOverview(
         id: true,
         createdAt: true,
         scePublicNumber: true,
+        responsiblePersonId: true,
+        responsiblePerson: { select: { tenantId: true, isActive: true, firstName: true, lastName: true, displayName: true, imageUrl: true } },
         title: true,
         status: true,
         linkedInitiativeRefs: true,
@@ -162,7 +165,6 @@ export async function loadStrategyOverview(
   ]);
 
   const orgUnitNameById = new Map(orgUnits.map((row) => [row.id, row.name]));
-  const assigneeLabelByTargetId = resolveTargetAssigneeLabelsById(targetRows);
 
   const focusMetaByTargetId = new Map<
     string,
@@ -209,6 +211,7 @@ export async function loadStrategyOverview(
   }
 
   const targets: StrategyTargetOverview[] = [];
+  const progress = await readGoalWork(actor, visibleTargets.map(t => t.id), linksByTarget);
 
   for (const target of visibleTargets) {
     const initiativeIds = new Set(linksByTarget.get(target.id) ?? []);
@@ -219,7 +222,7 @@ export async function loadStrategyOverview(
       }
     }
 
-    const delivery = await computeTargetDeliveryProgress(actor, target.id);
+    const delivery = progress([target.id]);
     const deliveryProgressCaption = formatProgressCountLabel(delivery);
     const deliveryProgressPercent =
       delivery.totalCount > 0 ? delivery.percent : delivery.totalCount === 0 ? 0 : null;
@@ -227,7 +230,9 @@ export async function loadStrategyOverview(
     const outcomeProgressPercent = computeTargetOutcomePercent(target.metrics);
 
     const focusMeta = focusMetaByTargetId.get(target.id);
-    const responsibleLabel = assigneeLabelByTargetId.get(target.id) ?? null;
+    const p = target.responsiblePerson;
+    const owner = p?.isActive && p.tenantId === tenantId ? p : null;
+    const responsibleLabel = owner ? owner.displayName || [owner.firstName, owner.lastName].join(" ") : null;
     const orgUnitLabel =
       focusMeta?.orgUnitLabel ?? firstOrgUnitLabelFromVisibilityRefs(target.visibleOrgUnitRefs);
 
@@ -238,6 +243,8 @@ export async function loadStrategyOverview(
       title: target.title,
       status: target.status,
       responsibleLabel,
+      ownerId: target.responsiblePersonId,
+      ownerImage: owner?.imageUrl ?? null,
       orgUnitLabel,
       outcomeProgressPercent,
       linkedInitiativeCount: initiativeIds.size,

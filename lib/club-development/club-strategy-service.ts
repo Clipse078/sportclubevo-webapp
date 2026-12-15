@@ -18,8 +18,9 @@ import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
 import type { WorkspaceDocumentAccessContext } from "@/lib/workspace/document-access";
 import { searchWorkspaceDocumentsForTaskLink } from "@/lib/workspace/document-access";
 import {
-  computeStrategyDeliveryProgress,
-  computeStrategyGoalAchievementProgress,
+  readGoalWork,
+  goalCompletion,
+  TARGET_VISIBILITY_SELECT,
   formatGoalAchievementCountLabel,
   formatProgressCountLabel,
 } from "@/lib/club-development/vereinsentwicklung-workspace-progress";
@@ -160,6 +161,7 @@ export type ClubStrategyListItemDto = {
   scopeOrgUnitLabel: string | null;
   orgUnitLabels: string[];
   responsibleLabel: string | null;
+  responsibleImage?: string | null;
   focusTargetCount: number;
   focusTargetIds: string[];
   goalAchievementPercent: number;
@@ -216,7 +218,8 @@ export async function listClubStrategies(
       scopeType: true,
       scopeOrgUnitId: true,
       responsibleLabel: true,
-      focusTargets: { select: { targetId: true } },
+      responsiblePersonId: true,
+      focusTargets: { select: { targetId: true, target: { select: TARGET_VISIBILITY_SELECT } } },
       orgUnitAssignments: { select: { orgUnitId: true } },
       _count: { select: { focusTargets: true } },
     },
@@ -236,8 +239,21 @@ export async function listClubStrategies(
     for (const unit of units) labelByOrgUnitId.set(unit.id, unit.name);
   }
 
+  const visible = rows.map(r => applyVisibilityFilter(r.focusTargets.map(f => f.target), actor));
+  const ids = [...new Set(visible.flat().map(t => t.id))];
+  const people = rows.flatMap(r => r.responsiblePersonId ? [r.responsiblePersonId] : []);
+  const [links, portraits] = await Promise.all([
+    ids.length ? prisma.initiativeTargetLink.findMany({ where: {tenantId: actor.tenantId, targetId: { in: ids }}, select: {initiativeId: true, targetId: true} }) : [],
+    people.length ? prisma.person.findMany({ where: {tenantId: actor.tenantId, isActive: true, id: { in: people }}, select: {id: true, imageUrl: true} }) : [],
+  ]);
+  const groups = new Map<string, Set<string>>();
+  for (const link of links) {
+    if (!groups.has(link.targetId)) groups.set(link.targetId, new Set());
+    groups.get(link.targetId)!.add(link.initiativeId);
+  }
+  const progress = await readGoalWork(actor, ids, groups);
   const items: ClubStrategyListItemDto[] = [];
-  for (const row of rows) {
+  for (const [index,row] of rows.entries()) {
     const orgUnitIdList = [
       ...row.orgUnitAssignments.map((a) => a.orgUnitId),
       ...(row.scopeOrgUnitId &&
@@ -249,13 +265,10 @@ export async function listClubStrategies(
       .map((id) => labelByOrgUnitId.get(id) ?? "Org-Einheit")
       .sort((a, b) => a.localeCompare(b, "de"));
 
-    const focusIds = row.focusTargets.map((ft) => ft.targetId);
-    const [goalAchievement, delivery] = await Promise.all([
-      computeStrategyGoalAchievementProgress(actor, focusIds),
-      focusIds.length > 0
-        ? computeStrategyDeliveryProgress(actor, focusIds)
-        : Promise.resolve({ completedCount: 0, totalCount: 0, percent: 0, contributingTaskIds: [] }),
-    ]);
+    const goals = visible[index]!;
+    const focusIds = goals.map(t => t.id);
+    const goalAchievement = goalCompletion(goals);
+    const delivery = progress(focusIds);
 
     const orgUnitLabelDisplay =
       orgUnitLabels.length === 0
@@ -278,7 +291,8 @@ export async function listClubStrategies(
       scopeOrgUnitLabel: orgUnitLabelDisplay,
       orgUnitLabels,
       responsibleLabel: row.responsibleLabel,
-      focusTargetCount: row._count.focusTargets,
+      responsibleImage: portraits.find(p => p.id === row.responsiblePersonId)?.imageUrl,
+      focusTargetCount: focusIds.length,
       focusTargetIds: focusIds,
       goalAchievementPercent: goalAchievement.percent,
       goalAchievementCompletedCount: goalAchievement.completedCount,

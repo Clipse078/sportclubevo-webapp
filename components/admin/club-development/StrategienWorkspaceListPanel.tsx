@@ -105,7 +105,7 @@ export default function StrategienWorkspaceListPanel({
                 <span>Org-Einheit</span>
                 <span aria-hidden />
                 <span>{CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}</span>
-                <span aria-hidden />
+                <span>Verantwortlich</span>
                 <span className="sr-only">Aktionen</span>
               </>
             }
@@ -125,12 +125,14 @@ export default function StrategienWorkspaceListPanel({
                   className={isSelected ? "bg-[color-mix(in_srgb,var(--sce-primary)_6%,transparent)]" : undefined}
                 >
                   <VereinsentwicklungWorkspaceRecordRow
-                    variant="strategy"
+                    variant="strategy" responsibleLabel={strategy.responsibleLabel} responsibleImage={strategy.responsibleImage}
                     publicReference={strategy.publicReference}
                     title={strategy.title}
                     titleHref={href}
                     orgUnitLabel={strategy.scopeOrgUnitLabel}
-                    progressSlot={
+                    progressSlot={<Link prefetch={false} href={buildStrategieUndZieleHref("ziele", { ...params, strategyId: undefined, fokus: strategy.id })}
+                      className="block rounded-lg hover:bg-[var(--surface-2)]" aria-label={"Ziele anzeigen · " + strategy.title}>
+                      <span className="text-xs font-semibold text-[var(--sce-primary)]">Ziele anzeigen →</span>{
                       strategy.goalAchievementTotalCount > 0 ? (
                         <SceCompletionProgressInline
                           metricLabel={CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}
@@ -152,7 +154,7 @@ export default function StrategienWorkspaceListPanel({
                           testId={`strategien-goal-progress-${strategy.id}`}
                         />
                       )
-                    }
+                    }</Link>}
                     testId={`strategien-row-${strategy.id}`}
                     trailing={
                       <Link

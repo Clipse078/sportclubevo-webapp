@@ -67,7 +67,7 @@ function StrategienSection({
               <span>Org-Einheit</span>
               <span aria-hidden />
               <span>{CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}</span>
-              <span aria-hidden />
+              <span>Verantwortlich</span>
               <span className="sr-only">Aktionen</span>
             </>
           }
@@ -81,7 +81,7 @@ function StrategienSection({
               return (
                 <VereinsentwicklungWorkspaceRecordRow
                   key={strategy.id}
-                  variant="strategy"
+                  variant="strategy" responsibleLabel={strategy.responsibleLabel} responsibleImage={strategy.responsibleImage}
                   layout="overview"
                   publicReference={strategy.publicReference}
                   title={strategy.title}
@@ -187,7 +187,7 @@ function ZieleSection({
                   strategyLabel={target.linkedClubStrategyTitle ?? "—"}
                   strategyHref={strategyHref}
                   orgUnitLabel={target.orgUnitLabel}
-                  responsibleLabel={target.responsibleLabel}
+                  responsibleLabel={target.responsibleLabel} responsibleImage={target.ownerImage}
                   status={target.status as TargetStatus}
                   statusLabel={formatTargetStatusLabel(target.status)}
                   progressSlot={

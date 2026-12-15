@@ -44,10 +44,10 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
     parseOrgEinheitQuery(query),
   );
   const strategies = await listClubStrategies(actor, { orgUnitId: orgEinheitFilter?.id });
-  const selectedStrategyId = query.strategyId?.trim() || null;
+  const selectedStrategyId = connectedView === "ziele" ? null : query.strategyId?.trim() || null;
 
   const taskCtx =
-    actor.tenantId && actorUserId
+    connectedView !== "ziele" && actor.tenantId && actorUserId
       ? await buildTaskServiceContextForActor(actorUserId, actor.tenantId)
       : null;
 
@@ -56,10 +56,10 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
       selectedStrategyId
         ? loadClubStrategyAuthoring(actor, actorUserId, selectedStrategyId)
         : Promise.resolve(null),
-      loadStrategyOverview(actor),
-      getMeetingLinkOptions(actor),
-      getMeetingDecisionLinkOptions(actor),
-      listAllFocusTargetIds(actor),
+      selectedStrategyId || connectedView === "ziele" ? loadStrategyOverview(actor) : { targets: [] },
+      selectedStrategyId ? getMeetingLinkOptions(actor) : [],
+      selectedStrategyId ? getMeetingDecisionLinkOptions(actor) : [],
+      connectedView === "ziele" ? listAllFocusTargetIds(actor) : [],
       taskCtx ? loadTaskOrgUnitMutationOptions(taskCtx) : Promise.resolve([]),
     ]);
 
