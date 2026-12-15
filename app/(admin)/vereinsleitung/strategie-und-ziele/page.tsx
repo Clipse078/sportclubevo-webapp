@@ -13,7 +13,6 @@ import { getMeetingDecisionLinkOptions, getMeetingLinkOptions } from "@/lib/link
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
 import {
   connectedWorkspacePageMeta,
-  CD_CONNECTED_WORKSPACE_EYEBROW,
   resolveConnectedViewFromStrategieUndZieleAnsicht,
 } from "@/lib/club-development/vereinsentwicklung-workspace-page-meta";
 import {
@@ -43,15 +42,14 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
     actor,
     parseOrgEinheitQuery(query),
   );
-  const strategies = await listClubStrategies(actor, { orgUnitId: orgEinheitFilter?.id });
   const selectedStrategyId = connectedView === "ziele" ? null : query.strategyId?.trim() || null;
 
-  const taskCtx =
+  const options =
     connectedView !== "ziele" && actor.tenantId && actorUserId
-      ? await buildTaskServiceContextForActor(actorUserId, actor.tenantId)
-      : null;
+      ? buildTaskServiceContextForActor(actorUserId, actor.tenantId).then(ctx => ctx ? loadTaskOrgUnitMutationOptions(ctx) : [])
+      : [];
 
-  const [authoring, { targets }, availableMeetings, availableDecisions, allFocusTargetIds, orgUnitOptions] =
+  const [authoring, { targets }, availableMeetings, availableDecisions, allFocusTargetIds, orgUnitOptions, strategies, tenantRow] =
     await Promise.all([
       selectedStrategyId
         ? loadClubStrategyAuthoring(actor, actorUserId, selectedStrategyId)
@@ -60,15 +58,12 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
       selectedStrategyId ? getMeetingLinkOptions(actor) : [],
       selectedStrategyId ? getMeetingDecisionLinkOptions(actor) : [],
       connectedView === "ziele" ? listAllFocusTargetIds(actor) : [],
-      taskCtx ? loadTaskOrgUnitMutationOptions(taskCtx) : Promise.resolve([]),
+      options,
+      listClubStrategies(actor, { orgUnitId: orgEinheitFilter?.id, skipDelivery: connectedView === "ziele" }),
+      actor.tenantId ? prisma.tenant.findUnique({
+        where: { id: actor.tenantId }, select: { timezone: true },
+      }) : null,
     ]);
-
-  const tenantRow = actor.tenantId
-    ? await prisma.tenant.findUnique({
-        where: { id: actor.tenantId },
-        select: { timezone: true },
-      })
-    : null;
   const timeZone = tenantRow?.timezone ?? "Europe/Zurich";
 
   const canManageTargets = actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE);
@@ -83,10 +78,7 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow={CD_CONNECTED_WORKSPACE_EYEBROW}
         title={pageMeta.title}
-        description={pageMeta.description}
-        breadcrumbs={pageMeta.breadcrumbs}
         isEmpty={false}
       >
         <StrategieUndZieleWorkspaceClient

@@ -1,4 +1,5 @@
 "use client";
+import boardStyles from "./GoalBoard.module.css";
 
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
@@ -73,7 +74,7 @@ export default function StrategienWorkspaceListPanel({
         />
       ) : null}
 
-      <div className={SCE_CD_WORKSPACE_PANEL_CLASS} data-testid="strategien-workspace-list-surface">
+      <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records} data-testid="strategien-workspace-list-surface">
         {strategies.length === 0 ? (
           <SceClubDevelopmentEmptyState
             testId="strategien-workspace-empty"
@@ -131,7 +132,7 @@ export default function StrategienWorkspaceListPanel({
                     titleHref={href}
                     orgUnitLabel={strategy.scopeOrgUnitLabel}
                     progressSlot={<Link prefetch={false} href={buildStrategieUndZieleHref("ziele", { ...params, strategyId: undefined, fokus: strategy.id })}
-                      className="block rounded-lg hover:bg-[var(--surface-2)]" aria-label={"Ziele anzeigen · " + strategy.title}>
+                      className="block rounded-lg px-2 py-1 hover:bg-[var(--surface-2)]" aria-label={"Ziele anzeigen · " + strategy.title}>
                       <span className="text-xs font-semibold text-[var(--sce-primary)]">Ziele anzeigen →</span>{
                       strategy.goalAchievementTotalCount > 0 ? (
                         <SceCompletionProgressInline

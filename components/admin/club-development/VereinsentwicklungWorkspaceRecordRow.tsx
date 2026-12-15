@@ -93,7 +93,7 @@ export default function VereinsentwicklungWorkspaceRecordRow(props: Vereinsentwi
             <PersonAvatar name={props.responsibleLabel} imageUrl={props.responsibleImage} size={24} />
             <span className="truncate" title={props.responsibleLabel}>{props.responsibleLabel}</span>
           </span>
-        ) : <VereinsentwicklungOverviewGridReservedSlot column="verantwortlich" testId={`${props.testId}-responsible-reserved`} />}
+        ) : <span className="text-xs text-[var(--text-2)]" data-sce-overview-col="verantwortlich" data-testid={`${props.testId}-responsible-reserved`}>Nicht zugewiesen</span>}
         <div
           className="flex w-8 items-center justify-end gap-2 justify-self-end"
           data-sce-overview-col="actions"

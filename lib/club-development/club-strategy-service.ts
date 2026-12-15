@@ -173,6 +173,8 @@ export type ClubStrategyListItemDto = {
 };
 
 export type ListClubStrategiesOptions = {
+  /** Goal filters only need the strategy labels and visible memberships. */
+  skipDelivery?: boolean;
   orgUnitId?: string | null;
 };
 
@@ -240,7 +242,7 @@ export async function listClubStrategies(
   }
 
   const visible = rows.map(r => applyVisibilityFilter(r.focusTargets.map(f => f.target), actor));
-  const ids = [...new Set(visible.flat().map(t => t.id))];
+  const ids = options.skipDelivery ? [] : [...new Set(visible.flat().map(t => t.id))];
   const people = rows.flatMap(r => r.responsiblePersonId ? [r.responsiblePersonId] : []);
   const [links, portraits] = await Promise.all([
     ids.length ? prisma.initiativeTargetLink.findMany({ where: {tenantId: actor.tenantId, targetId: { in: ids }}, select: {initiativeId: true, targetId: true} }) : [],

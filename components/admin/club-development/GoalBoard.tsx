@@ -36,6 +36,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks }: {
   }, [base, attempt, showTasks]);
 
   async function assign(personId: string | null) {
+    if (saving) return;
     setSaving(true);
     setMessage("");
     try {
@@ -76,13 +77,13 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks }: {
       </div>}
       {message && <p role="alert">{message}</p>}
       {failed && <button type="button" onClick={()=>{setFailed(false); retry(attempt+1);}}>Aufgaben erneut laden</button>}
-      {!failed && showTasks && !tasks && <p role="status">Aufgaben werden geladen …</p>}
+      {!failed && showTasks && !tasks && <p className={styles.loading} role="status">Aufgaben werden geladen …</p>}
       {tasks && <div className={styles.lanes}>
         {(["OPEN","IN_PROGRESS","WAITING","DONE"] as const).map(status=>{
           const cards = tasks.filter(t=>t.status===status);
           return <div key={status} className={styles.lane} data-lane={status}>
             <h3>{labels[status]} <span>{cards.length}</span></h3>
-            {cards.map(task=><article key={task.id}>
+            {cards.map(task=><article key={task.id} id={"goal-card-" + task.id}>
               <Link href={task.href} prefetch={false}>{task.title}</Link>
               {task.people?.length ? task.people.map((person,i)=>
                 <div key={i} className="flex items-center gap-2 text-xs">
@@ -91,6 +92,11 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks }: {
               <StatusControl taskId={task.id} status={task.status} canEdit={editTasks}
                 fieldLabel={"Status · " + task.title} onError={setMessage}
                 onUpdated={next=>{
+                  requestAnimationFrame(()=>{
+                    const moved = document.getElementById("goal-card-" + task.id);
+                    moved?.querySelector("select")?.focus({preventScroll:true});
+                    moved?.scrollIntoView({block:"nearest"});
+                  });
                   setMessage("");
                   setTasks(old=>old?.map(t=>t.id===task.id ? {...t,status:next}:t) ?? null);
                   router.refresh();

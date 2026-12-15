@@ -1,4 +1,5 @@
 "use client";
+import boardStyles from "./GoalBoard.module.css";
 
 import { Fragment } from "react";
 import GoalBoard from "./GoalBoard";
@@ -108,10 +109,10 @@ export default function ZieleWorkspacePanel({
           <option value="">Alle Strategien</option>
           {strategies.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
-        <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Ohne Verantwortung</button>
+        <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>
         <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} Zielen</span>
       </div>
-      <div className={SCE_CD_WORKSPACE_PANEL_CLASS}>
+      <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records}>
         {targets.length === 0 ? (
           strategy || onlyFree ? <p className="p-4">Keine Ziele für diese Auswahl.</p> : <SceClubDevelopmentEmptyState
             testId="ziele-workspace-empty"

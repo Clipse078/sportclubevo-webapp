@@ -90,6 +90,7 @@ export default function StrategieUndZieleWorkspaceClient({
 
       <div hidden={activeView !== "ziele"} aria-hidden={activeView !== "ziele"}>
         <ZieleWorkspacePanel
+          key={searchParams.get("fokus") ?? "all"}
           targets={targets}
           strategies={strategies}
           focusTargetIds={focusSet}
