@@ -34,21 +34,19 @@ export async function handleLiveConsentRoute(request:Request,tenantId:string,env
    keys:{keyId:policy.keyId,privateKey:policy.privateKey,publicKeys:policy.publicKeys},
    throttle:async(_request,hash)=>({allowed:await consumeConsentRate(db,tenantId,policy.codeSecret,"TENANT","0".repeat(64),1500)&&await consumeConsentRate(db,tenantId,policy.codeSecret,"HTTP",hash,120),retryAfterSeconds:900}),
   });
-  const state=deps.state;
-  deps.state=async(r,t,token)=>{
-   const tokenHash=consentLinkTokenHash(token);
-   const bound=tokenHash&&await db.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,templateVersionId:policy.templateVersionId,wordingHash:policy.templateWordingHash,revokedAt:null,expiresAt:{gt:now()}},select:{id:true}});
-   if(!bound)return {stage:"UNAVAILABLE"};
-   return state(r,t,token);
-  };
   // Check the configured template binding for every operation, including email and writes.
   const scopeDeps=deps;
   const originalThrottle=scopeDeps.throttle;
   scopeDeps.throttle=async(r,hash)=>{
    const rate=await originalThrottle(r,hash);if(!rate.allowed)return rate;
    const tokenHash=hash;
-   const link=tokenHash&&await db.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,templateVersionId:policy.templateVersionId,wordingHash:policy.templateWordingHash,revokedAt:null,expiresAt:{gt:now()}},select:{id:true}});
+   const link=tokenHash&&await db.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,revokedAt:null,expiresAt:{gt:now()}},select:{templateVersionId:true,wordingHash:true,template:{select:{tenantId:true,status:true,wordingJson:true,wordingHash:true}}}});
    if(!link)return {allowed:false,retryAfterSeconds:900};
+   const exact=link.templateVersionId===policy.templateVersionId&&link.wordingHash===policy.templateWordingHash;
+   // Retired versions remain available for withdrawal under their exact original wording.
+   if(!exact&&link.template.status!=="RETIRED")return {allowed:false,retryAfterSeconds:900};
+   verifyConsentTemplateVersion({tenantId,versionId:link.templateVersionId},{tenantId:link.template.tenantId,versionId:link.templateVersionId,wording:link.template.wordingJson,wordingHash:link.wordingHash});
+   if(link.template.wordingHash!==link.wordingHash)return {allowed:false,retryAfterSeconds:900};
    return rate;
   };
   return await handleConsentPublicJourney(request,tenantId,scopeDeps);
