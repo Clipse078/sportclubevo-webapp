@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool } from "@/lib/db/driver";
 import { capacityPreview, monitorPool, poolLimits } from "./preview-capacity";
 import { requireSafeTestDatabaseUrlForPrisma } from "@/lib/test/safe-test-database";
 import { getEffectivePrismaRuntimeConnectionSource } from "./runtime-connection";

@@ -1,6 +1,6 @@
 import { capacityPreview } from "./preview-capacity";
 import { PrismaClient as Reader } from "@/lib/db/reader-factory";
-﻿import { PrismaPg } from "@prisma/adapter-pg";
+﻿import { PrismaPg } from "@/lib/db/driver";
 import { PrismaClient } from "@prisma/client";
 import { getPool } from "./runtime-pool";
 import {
