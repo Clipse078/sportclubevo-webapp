@@ -1,3 +1,4 @@
+import {ConsentCampaignPanel} from "@/components/consent/ConsentCampaignPanel";
 import {UploadCloud} from "lucide-react";
 import Link from "next/link";
 import {importAccess} from "@/lib/people/member-import-service";
@@ -78,6 +79,7 @@ export default async function PersonsPage() {
           activeSeason={activeSeason}
           canDelete={canDelete}
         />
+        <ConsentCampaignPanel persons={persons.filter(p=>p.isActive).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl}))}/>
       </ListPagePattern>
     </PageShell>
   );

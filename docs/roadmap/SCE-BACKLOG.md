@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent invitation contact review — 15 December 2026
+
+Existing feature/clubcorner-consent / PR #1044. Outbox revision 162c2aed passes all three workflows, including disposable PostgreSQL constraint checks. Directory contact review now supports explicit selection of up to 25 active people, named guardian/email results and held exceptions under consent issuance plus contact-view permission. Twelve local recipient/review tests pass; new UI tests and this revision await CI. Read-only review only: durable campaign approval/preparation, configured send controls and adult self-recipient path remain open. No real import, email campaign, STAGE merge or production promotion. Signed-in/responsive and 9.5/10 performance acceptance remain Unverified. See ../integrations/SCE-CONSENT-CAMPAIGN-REVIEW.md.
+
 ## Consent deployed acceptance — 15 December 2026
 
 Exact isolated setup is approved and installed (337 tables, two fictional people, private encrypted .invalid inbox, seven Preview/feature-branch Secret settings). No live collection or production migration. The deployed simplified declaration removes both unsure options. Revision 1f14f2b passes all three workflows and Vercel, including a slow-transaction regression. First hosted choice save rolled back cleanly; a subsequent attempt correctly rejected an expired proof. Fresh submission, downloaded receipt verification and tamper rejection remain open. See SCE-CONSENT-ISOLATED-ACCEPTANCE-SETUP.md. Quality/performance score remains Unverified.
