@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Release candidate for 14–15 December
+
+[Isolated Preview](https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele) · 2024505ebf3475cd4c4be23dc6f5f3b54a02ac78. Includes the performance, rescheduling, navigation and Vereinsentwicklung work since d3f334363. STAGE is Vercel's production branch. Never promote the synthetic Preview itself.
+
+Equal-time goals now have stable ordering. After a save, focus moves to the new goal board. Chromium at 390, 1440 and 3440 px preserved order across owner changes. Creation, history, KPI readings, task moves, planning filters and access checks passed. Cleanup confirmed. Mobile goal flow shift fell from 0.397 to 0.0003 in the final sample. Desktop 0.088 and ultrawide 0.054 still show insertion movement. These samples are not a performance guarantee. End-to-end phase scheduling, reordering and closing remain separate follow-ups.
+
+[Spielbetrieb queue](https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) uses the shared page shell. Visually checked all three widths, keyboard switched Offen → Verlauf → Offen, confirmed settled headings and no overflow. No live decisions made. Recorded exact new route and updated counts without changing the baseline. Updated older component assertions for contextual inline creation, workspace panels, project task labels, meeting shortcut and detail links. Focused tests 105 passed. Route suite 44 passed. Design suite 470 passed and 2 skipped. The two governance suites overlap and ran with a local 30-second test timeout.
+
+Approved migrations only: 20261215083000_tenant_move_policy, 20261215084500_direct_move_history and 20261215141000_club_target_owner. All policies default to approval required. Legacy migration history differences predate this release. Do not reset, reconcile other data or use Preview credentials in production.
+
 ## 15 December 2026 · Implementation phases and goal board
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-2rxnrd6pn-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · 16e877188163fb6e1219f1c49010690252649ab6. Production and shared STAGE unchanged.

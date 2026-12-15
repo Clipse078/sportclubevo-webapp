@@ -4584,6 +4584,38 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/spielbetrieb/anfragen",
+    "routeKey": "/dashboard/spielbetrieb/anfragen",
+    "sourceFile": "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "dashboard",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "VERIFIED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": "15 December 2026 authenticated Playwright Chromium review of cd51-queue390.jpg, cd51-queue1440.jpg and cd51-queue3440.jpg at https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen (2024505eb).",
+      "accessibility": "Keyboard focus and Enter on both queue controls, verified pressed state at all widths. Limited check, no full WCAG audit.",
+      "functional": "Playwright synthetic coordinator opened Verlauf and returned to Offen at each width. No decisions submitted.",
+      "responsive": "Playwright isolated Preview at 390, 1440 and 3440 px. Checked page width before and after queue switches."
+    }
+  },
+  {
     "urlPattern": "/dashboard/sponsoring/[id]",
     "routeKey": "/dashboard/sponsoring/[id]",
     "sourceFile": "app/(admin)/dashboard/sponsoring/[id]/page.tsx",
@@ -9880,16 +9912,16 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 305,
-  "authenticatedRenderableCount": 239,
-  "authenticatedVisualCount": 232,
+  "pageCount": 306,
+  "authenticatedRenderableCount": 240,
+  "authenticatedVisualCount": 233,
   "authenticatedRedirectCount": 25,
   "publicRenderableCount": 40,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 725,
+  "routeHandlerCount": 730,
   "frameworkFileCount": 42,
   "architecture": {
-    "CANONICAL": 232,
+    "CANONICAL": 233,
     "PARTIAL": 0,
     "LEGACY": 0,
     "NOT_APPLICABLE": 0
@@ -9898,12 +9930,12 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 226,
-    "VERIFIED": 6,
+    "VERIFIED": 7,
     "EXCEPTION": 73
   },
-  "verifiedAuthenticatedVisualCount": 6,
-  "verifiedAuthenticatedVisualPercent": 2.6,
-  "architecturalCanonicalCount": 232,
+  "verifiedAuthenticatedVisualCount": 7,
+  "verifiedAuthenticatedVisualPercent": 3,
+  "architecturalCanonicalCount": 233,
   "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
   "exceptionsById": {
@@ -9919,7 +9951,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 226
   },
-  "introducedAfterBaselineCount": 3,
+  "introducedAfterBaselineCount": 4,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };

@@ -15,13 +15,13 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 305 |
-| Authenticated renderable pages | 239 |
-| Authenticated visual pages (completion denominator) | 232 |
+| Page entries | 306 |
+| Authenticated renderable pages | 240 |
+| Authenticated visual pages (completion denominator) | 233 |
 | Authenticated redirect aliases | 25 |
 | Public renderable pages | 40 |
 | Public redirect aliases | 1 |
-| Route handlers | 725 |
+| Route handlers | 730 |
 | Special Next.js framework files | 42 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 232 |
+| CANONICAL | 233 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **232 / 232 (100%)**.
+Architectural canonical adoption: **233 / 233 (100%)**.
 
 ## Verification
 
@@ -46,10 +46,10 @@ Architectural canonical adoption: **232 / 232 (100%)**.
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
 | IMPLEMENTED | 226 |
-| VERIFIED | 6 |
+| VERIFIED | 7 |
 | EXCEPTION | 73 |
 
-Verified authenticated visual pages: **6 / 232 (2.6%)**.
+Verified authenticated visual pages: **7 / 233 (3%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -358,11 +358,12 @@ None.
 
 ## Changes since the baseline
 
-New routes introduced since the previous baseline: **3**.
+New routes introduced since the previous baseline: **4**.
 
 - `app/(admin)/dashboard/finance/banking/page.tsx` (`/dashboard/finance/banking`)
 - `app/(admin)/dashboard/finance/invoices/page.tsx` (`/dashboard/finance/invoices`)
 - `app/(admin)/dashboard/finance/planning/page.tsx` (`/dashboard/finance/planning`)
+- `app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx` (`/dashboard/spielbetrieb/anfragen`)
 
 ## CI
 

@@ -3511,6 +3511,29 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
+    "urlPattern": "/dashboard/spielbetrieb/anfragen",
+    "sourceFile": "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx",
+    "module": "dashboard",
+    "requiredPermissions": [
+      "dashboard.view"
+    ],
+    "testPersona": "FCA club admin (it@fcallschwil.ch)",
+    "pageArchetype": "workspace-hub",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
     "urlPattern": "/dashboard/sponsoring",
     "sourceFile": "app/(admin)/dashboard/sponsoring/page.tsx",
     "module": "dashboard",
@@ -6398,12 +6421,12 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-13T23:19:21.075Z",
-  "totalCanonicalRoutes": 232,
+  "generatedAt": "2026-12-15T15:28:25.901Z",
+  "totalCanonicalRoutes": 233,
   "verifiedAuthenticatedVisualCount": 0,
-  "pendingAuthenticatedVisualCount": 232,
+  "pendingAuthenticatedVisualCount": 233,
   "blockedCount": 0,
-  "automatedChecksPassedCount": 232,
+  "automatedChecksPassedCount": 233,
   "highRiskBatchSize": 45,
   "highRiskVerifiedCount": 0,
   "highRiskResponsiveVerifiedCount": 41,
@@ -6423,6 +6446,6 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
 };
 
 export const SCE_DS2_07G_STATIC_AUDIT = {
-  "entriesScanned": 232,
+  "entriesScanned": 233,
   "defects": []
 };

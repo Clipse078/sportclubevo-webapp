@@ -20,7 +20,7 @@ function read(rel: string) {
 }
 
 describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
-  it("exposes five connected Vereinsentwicklung nav entries", () => {
+  it("exposes five workspace views and the meetings shortcut", () => {
     const sections = getVisibleNavSections([], "club", { vereinsleitungWorkspace: true });
     const clubDev = sections.flatMap((s) => s.items).find((i) => i.key === "club-entwicklung");
     expect(clubDev?.children?.map((c) => c.key)).toEqual([
@@ -29,13 +29,15 @@ describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
       "club-entwicklung-ziele",
       "club-entwicklung-aufgaben",
       "club-entwicklung-umsetzungsplanung",
+      "club-entwicklung-sitzungen",
     ]);
     expect(clubDev?.children?.map((c) => c.label)).toEqual([
       "Übersicht",
       "Strategien",
       "Ziele",
-      "Aufgaben",
+      "Projektaufgaben",
       "Umsetzungsplanung",
+      "Sitzungen",
     ]);
   });
 
@@ -68,7 +70,7 @@ describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
       "CreateTargetContextualCollapsibleCard",
     );
     expect(read("components/admin/club-development/ZieleWorkspacePanel.tsx")).toContain(
-      "buildVereinsentwicklungZielNeuHref",
+      "<CreateTargetWorkspaceCollapsibleCard",
     );
     expect(read("components/admin/targets/TargetZieleCollapsibleCard.tsx")).toContain("aria-expanded");
     expect(read("components/admin/club-development/VorhabenCollapsibleCard.tsx")).toContain("aria-expanded");
@@ -76,7 +78,9 @@ describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
 
   it("documents legacy aliases without removing detail routes", () => {
     expect(CD_LEGACY_ROUTE_ALIASES.length).toBeGreaterThanOrEqual(5);
-    expect(read("app/(admin)/vereinsleitung/targets/[id]/page.tsx")).toContain("TargetInitiativeLinksSection");
+    const detail = read("app/(admin)/vereinsleitung/targets/[id]/page.tsx");
+    expect(detail).toContain("<TargetTasksSection");
+    expect(detail).toContain("<TargetLinksPanel targetId={id}");
     expect(read("app/(admin)/vereinsleitung/strategie/page.tsx")).toContain("redirect(");
   });
 });
