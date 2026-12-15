@@ -49,55 +49,76 @@ beforeEach(() => {
   );
 });
 
+function renderArchivedTrial(onUpdate = vi.fn()) {
+  const registration = {
+    id: "reg-a",
+    tenantId: "tenant-a",
+    tenant: { name: "Testverein", key: "fc-a" },
+    type: "PROBETRAINING",
+    status: "ARCHIVED",
+    firstName: "Max",
+    lastName: "Mustermann",
+    email: "wrong@example.com",
+    phone: null,
+    birthYear: null,
+    birthDate: null,
+    payloadJson: {},
+    source: "WEBSITE",
+    submittedAt: new Date("2026-08-21T10:00:00.000Z"),
+    createdAt: new Date("2026-08-21T10:00:00.000Z"),
+    updatedAt: new Date("2026-08-21T10:00:00.000Z"),
+    assignedToUserId: null,
+    assignedToUser: null,
+    targetGroupId: null,
+    targetGroup: null,
+    orgUnitId: null,
+    orgUnit: null,
+    teamSeasonId: null,
+    teamSeason: null,
+    duplicateIgnoredAt: null,
+    duplicateIgnoredById: null,
+    personId: null,
+    person: null,
+    duplicateReference: null,
+    personMatch: null,
+    contactedAt: null,
+    archivedAt: new Date("2026-08-22T10:00:00.000Z"),
+    message: "Bitte am Mittwoch anrufen.",
+  } as unknown as ComponentProps<typeof RegistrationDetailDrawer>["registration"];
+
+  render(
+    <RegistrationDetailDrawer
+      registration={registration}
+      tenantSlug="fc-a"
+      canEdit
+      onClose={() => undefined}
+      onUpdate={onUpdate}
+    />,
+  );
+}
+
+it("keeps the submitted remark before the workflow and out of other tabs", async () => {
+  const user = userEvent.setup();
+  renderArchivedTrial();
+  const remark = "Bitte am Mittwoch anrufen.";
+  const workflow = screen.getByTestId("workflow-panel");
+  expect(screen.getByText(remark).compareDocumentPosition(workflow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /Vollständige Angaben/ }));
+  expect(screen.getAllByText(remark)).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "Verlauf" }));
+  expect(screen.queryByText(remark)).toBeNull();
+  expect(workflow).not.toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Überblick" }));
+  expect(screen.getByText(remark)).toBeVisible();
+  expect(workflow).toBeVisible();
+});
+
 describe("COMM-03A addendum: contact email edit UX", () => {
   it("allows editing email on an archived registration without changing workflow state", async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
 
-    const registration = {
-      id: "reg-a",
-      tenantId: "tenant-a",
-      type: "PROBETRAINING",
-      status: "ARCHIVED",
-      firstName: "Max",
-      lastName: "Mustermann",
-      email: "wrong@example.com",
-      phone: null,
-      birthYear: null,
-      birthDate: null,
-      payloadJson: {},
-      source: "WEBSITE",
-      submittedAt: new Date("2026-08-21T10:00:00.000Z"),
-      createdAt: new Date("2026-08-21T10:00:00.000Z"),
-      updatedAt: new Date("2026-08-21T10:00:00.000Z"),
-      assignedToUserId: null,
-      assignedToUser: null,
-      targetGroupId: null,
-      targetGroup: null,
-      orgUnitId: null,
-      orgUnit: null,
-      teamSeasonId: null,
-      teamSeason: null,
-      duplicateIgnoredAt: null,
-      duplicateIgnoredById: null,
-      personId: null,
-      person: null,
-      duplicateReference: null,
-      personMatch: null,
-      contactedAt: null,
-      archivedAt: new Date("2026-08-22T10:00:00.000Z"),
-      message: "Bitte am Mittwoch anrufen.",
-    } as unknown as ComponentProps<typeof RegistrationDetailDrawer>["registration"];
-
-    render(
-      <RegistrationDetailDrawer
-        registration={registration}
-        tenantSlug="fc-a"
-        canEdit
-        onClose={() => undefined}
-        onUpdate={onUpdate}
-      />,
-    );
+    renderArchivedTrial(onUpdate);
 
     expect(screen.getByText("wrong@example.com")).toBeInTheDocument();
     expect(screen.getByText("Bitte am Mittwoch anrufen.")).toBeVisible();

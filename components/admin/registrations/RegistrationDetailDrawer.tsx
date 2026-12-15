@@ -869,6 +869,7 @@ export default function RegistrationDetailDrawer({
         </div>
       </div>
     </>,
-    document.body,
+    // Escape the inbox stacking context while inheriting the active tenant theme.
+    document.querySelector("[data-sce-modal-background].sce-warm-layout") ?? document.body,
   );
 }
