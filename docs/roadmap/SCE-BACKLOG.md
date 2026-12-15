@@ -597,3 +597,8 @@ Audit/campaign checkpoint d9f074616 passed all CI after correcting explicit para
 ## 16 December 2026 — Deployed consent campaign acceptance
 
 Preview Dvrsduer291rjJ8cCvuQYboH5XbH (a0251b8f) is Ready. Signed-in synthetic preparation, explicit approval, reload recovery and cancellation passed; cancelled payload was cleared, link revoked and attempts remained zero. Directory-only and revoked-membership access checks passed. Corrected synthetic authority policy missing privacy notice using a new approved version; original approved wording retained. Added bounded redacted read-only database policy inspection and regression checks. See [deployed acceptance](../integrations/SCE-CONSENT-DEPLOYED-ACCEPTANCE-2026-12-16.md). Next: fresh public single-choice submission/receipt/withdrawal, positive reminder cases, real source/configuration/provider/retention decisions and measured responsive/performance acceptance. No real sending, import, STAGE merge or production promotion.
+
+
+## 16 December 2026 — Bounded campaign/reminder review reads
+
+Batched authority holds and exact guardian pairs remove per-person lookup bursts. Six 25-recipient fixture comparisons reduced ORM read calls from 52 to four with identical fingerprints; seventeen targeted checks, focused TypeScript and lint pass locally. See [lookup evidence](../integrations/SCE-CONSENT-REVIEW-LOOKUP-BUDGET-2026-12-16.md). Live database latency, concurrency and signed-in candidate rechecks remain Unverified. Temporary synthetic staff fixtures are disabled and signed out. Public single-choice acceptance remains next.

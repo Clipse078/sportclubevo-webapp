@@ -21,7 +21,7 @@ import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write
 import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
-import {hasUnresolvedConsentAuthorityReview} from "@/lib/consent/declaration-service";
+import {readConsentAuthorityReviewHolds} from "@/lib/consent/authority-review-holds";
 import {buildCampaignRecipientReview,validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
 async function reviewAccess(tenantId:string){
  if(!await createSessionConsentWriteDependencies(tenantId).authorize("ISSUE_LINK"))return false;
@@ -42,7 +42,7 @@ export async function reviewConsentCampaignRecipients(selection:unknown){
  if(subjects.length!==ids.length||versions.length>20||links.length>2500)return {ok:false as const};
  const policies=versions.filter(v=>verifyConsentTemplateVersion({tenantId,versionId:v.id},{tenantId,versionId:v.id,wording:v.wordingJson,wordingHash:v.wordingHash}).wording.choiceMode==="CLUB_MEDIA");
  if(policies.length!==1)return {ok:false as const,reason:"POLICY_SELECTION_REQUIRED" as const};
- const holds=new Map(await Promise.all(ids.map(async id=>[id,await hasUnresolvedConsentAuthorityReview(prisma,tenantId,id)] as const)));
+ const holds=await readConsentAuthorityReviewHolds(prisma,tenantId,ids);
  const identity=(p:{id:string;displayName:string|null;firstName:string;lastName:string;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const policy=policies[0];
  const [selfRoutes,knownSelfRoutes]=await Promise.all([readCurrentConsentSelfRoutes(prisma,tenantId,ids,policy.id,policy.wordingHash,new Date()),prisma.consentSelfRecipientRoute.findMany({where:{tenantId,subjectPersonId:{in:ids}},take:26,select:{subjectPersonId:true}})]);
