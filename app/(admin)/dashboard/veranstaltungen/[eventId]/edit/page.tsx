@@ -25,7 +25,7 @@ import ContextualTaskCreateTriggerServer from "@/components/admin/aufgaben/conte
 import PlanningEditorWorkSection from "@/components/admin/shared/planning-editor/PlanningEditorWorkSection";
 import PlanningEditorCollaborationSection from "@/components/admin/shared/planning-editor/PlanningEditorCollaborationSection";
 import PlanningEditorParticipantsSection from "@/components/admin/shared/planning-editor/PlanningEditorParticipantsSection";
-import PlanningParticipantsList from "@/components/admin/shared/planning-editor/PlanningParticipantsList";
+import ClubEventInvitees from "@/components/admin/veranstaltungen/ClubEventInvitees";
 import ContextRelatedRequirementsPanel from "@/components/admin/aufgaben/contextual/ContextRelatedRequirementsPanel";
 import { ParticipationRequestConfigEditor } from "@/components/admin/participation/ParticipationRequestConfigEditor";
 import {
@@ -39,7 +39,8 @@ type Props = { params: Promise<{ eventId: string }> };
 
 async function Invitees({ tenantId, eventId }: { tenantId: string; eventId: string }) {
   const participants = await loadClubEventPlanningParticipants(tenantId, eventId, { reconcile: true });
-  return <PlanningParticipantsList people={participants.people} teams={participants.teams ?? []} />;
+  // Avoid serializing identical role and badge metadata for every invitee.
+  return <ClubEventInvitees rows={participants.people.map(p => [p.id, p.displayName, p.participationStatus ?? "OPEN"])} />;
 }
 
 export default async function VeranstaltungEditPage({ params }: Props) {
