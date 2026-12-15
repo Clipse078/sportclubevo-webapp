@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting minutes, references and first load
+
+[Isolated Preview](https://sportclubevo-webapp-stage-akjvd9eiq-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · e38eb42652f9acc9b315aa0d004c8669988ade55. No STAGE or production changes.
+
+- Compact meeting status and menu, one guided start button. Defer closed sections, split out follow-up and details code and avoid loading close snapshots in planning. Linked agenda, responsive attendance and follow-ups, print/PDF toolbar and weekday in minutes. PM (Massnahme) and PA (Aufgabe) references derive from the original record ID. These display fingerprints stay stable across filtering and sorting but have no database uniqueness guarantee. Never use them for authorization or writes.
+- Updated six obsolete assertions against connected creation controls, permission gates and current navigation. Scoped type check, Vercel build and 162 tests passed, seven skipped. Synthetic Chromium checks at 390/1440/3440 passed 9/9, including opening meeting sections, menu and agenda creation, matching action references, navigating minutes and opening planning. No page overflow. A4 PDF generated at desktop. Draft checked on 1598ab648, completed minutes on e38eb4265. Synthetic records removed.
+- First meeting navigation on mobile took 6195 ms (2821 ms to first byte), then desktop 2743 ms and ultrawide 914 ms. Minutes 980/1767/721 ms, planning 652/257/330 ms. Sequential samples, no device comparison or sustained speed claim. Next isolate server cold start vs browser asset costs with repeated fresh sessions. Performance target and human sign-off remain open.
+
 ## 15 December 2026 · Phase planning and meeting detail
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-7vito5drt-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · a65633f74754999f095e9c2b60c9a24c865006db. Production unchanged.
