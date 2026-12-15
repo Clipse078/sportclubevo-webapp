@@ -1,5 +1,21 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting response trace and decision reuse
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-7hcgit3g3-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 762b524b0ecb57e4d59696650ec351d51bb91fe5. No live changes. Reused the meeting's guarded decision list for agenda-linked tasks, retaining task visibility and standalone tenant-scoped lookup. Added isolated Preview render timings without user data. Build, scoped types and 51 focused tests passed.
+
+Chromium with intercepted requests and no cellular throttling. Mobile-first then ultrawide-first, two fresh contexts and ten repeats per width, five list returns each. Milliseconds, nearest-rank p75. First context on a new deployment only once.
+
+| Width | Fresh LCP by run | Repeat LCP median / p75 / worst | Return to participants p75 / worst |
+| --- | ---: | ---: | ---: |
+| 390 | 3912 / 1328 | 750 / 772 / 2240 | 950 / 1465 |
+| 1440 | 1224 / 792 | 666 / 776 / 6456 | 454 / 458 |
+| 3440 | 860 / 916 | 644 / 724 / 880 | 502 / 967 |
+
+Ultrawide first in the second run measured 724 ms repeat p75 against 2128 previously. Timing variability prevents attributing this difference to one query. All four responses exceeding 1 s to document completion marked first pool startup. Pool connection took 817–878 ms, auth 837–898 ms (overlapping), meeting data after visibility 88–129 ms. Desktop outlier waited 6007 ms for first byte. Browser and server clocks do not isolate platform queuing. Next correlate request-level platform initialization and server phases, then compare the same build across independent cold instances. Keep the 9/10 rating pending.
+
+Both runs passed participant navigation, assignee selection and cancellation, agenda, guided mode, and overflow checks. Zero observed layout shift or session 429s. Synthetic fixtures removed. Physical-device, sustained-load and failure-path checks remain outside this sample.
+
 ## 15 December 2026 · Authenticated meeting delivery
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-d34cfb7y5-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · dcf9356adbd0cf787fd71f1138acde7fd0930171. No live changes. After visibility passes, approval, action origins and task reads now wait only for their dependencies. Tested SCE_EARLY_ENGINE=1 (isolated function startup only) with SCE_STREAM_SHELL_TRIAL=0. The combined experiment cannot establish individual effects or prove the startup hook ran remotely.
