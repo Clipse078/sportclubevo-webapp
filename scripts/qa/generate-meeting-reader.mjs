@@ -12,6 +12,10 @@ const models = new Set([
   "RolePermission", "UserPermissionOverride", "Person", "PersonAssignment",
   "OrgUnit", "OrgUnitMembership", "TargetGroup", "Meeting", "Season",
   "PersonMembership", "NewsArticle", "MediaAsset", "TenantMatchOperationalPolicy",
+  "MeetingAgendaItem", "MeetingDecision", "MeetingDecisionApprovalVote",
+  "MeetingProtocolApprovalVote", "MeetingAction", "MeetingParticipant", "Initiative",
+  "Task", "TaskAccessGrant", "TaskAssignee", "TaskFollower", "TaskSeries",
+  "TaskSeriesAccessGrant", "TaskComment", "TaskDocumentReference",
   "FinanceConfiguration", "FinanceYear", "FinanceTenantCapability",
 ]);
 const blocks = [...source.matchAll(/^(generator|datasource|enum|model) (\w+) \{[\s\S]*?^\}/gm)];

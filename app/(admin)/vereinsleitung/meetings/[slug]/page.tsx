@@ -121,6 +121,12 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
   ]);
 
   mark("ready");
+  if (start !== null) {
+    // Correlate via the platform log envelope. Never log a slug, user or tenant.
+    console.info("[SCE-MEETING-READY]", JSON.stringify({
+      at: Date.now(), elapsed: phases.ready, startup: dashboardStartup(),
+    }));
+  }
   const meetingTaskCreate =
     meetingTaskCreateView?.canCreate
       ? {
