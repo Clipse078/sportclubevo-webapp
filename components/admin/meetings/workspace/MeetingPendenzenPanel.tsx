@@ -1,4 +1,5 @@
 "use client";
+import ContextRelatedTasksPanelView from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanelView";
 import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 
 
@@ -10,7 +11,7 @@ import {
   useRef,
   useState,
   useTransition,
-  type ReactNode,
+  type ComponentProps,
 } from "react";
 import { Loader2, Plus, RefreshCw } from "lucide-react";
 import { SceExpandablePanel } from "@/components/sce/page/SceExpandablePanel";
@@ -45,6 +46,8 @@ type SerializedPendenz = Omit<PendenzListItem, "meetingDate" | "deadline"> & {
   deadline: string | null;
 };
 
+export type MeetingTaskPanelProps = ComponentProps<typeof ContextRelatedTasksPanelView>;
+
 type Props = {
   meetingId: string;
   meetingTitle: string;
@@ -53,7 +56,7 @@ type Props = {
   canManage: boolean;
   actions: MeetingAction[];
   onActionsChange: (actions: MeetingAction[]) => void;
-  relatedTasksCreateSlot?: ReactNode;
+  relatedTasksCreateSlot?: MeetingTaskPanelProps | null;
   refreshToken?: number;
   onSnapshot?: (snapshot: {
     openCount: number;
@@ -373,7 +376,7 @@ export default function MeetingPendenzenPanel({
         </div>
       ) : null}
 
-      {relatedTasksCreateSlot ? <div className="min-w-0">{relatedTasksCreateSlot}</div> : null}
+      {relatedTasksCreateSlot ? <div className="min-w-0"><ContextRelatedTasksPanelView {...relatedTasksCreateSlot} /></div> : null}
 
       {initialLoading && actions.length === 0 && items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-[var(--text-2)]">

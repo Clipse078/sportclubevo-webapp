@@ -7,8 +7,9 @@ import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import type { MeetingTaskPanelProps as ContextRelatedTasksPanelProps } from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
 import VereinsleitungMeetingDetail from "@/components/admin/vereinsleitung/VereinsleitungMeetingDetail";
-import ContextRelatedTasksPanelView from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanelView";
+
 import { MeetingWorkspaceDirtyShell } from "@/components/admin/meetings/workspace/MeetingWorkspaceDirtyShell";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadContextualTaskCreateView } from "@/lib/tasks/load-contextual-task-create-view";
@@ -144,19 +145,17 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
               }
             : null
         }
-        relatedTasksPanel={meetingTaskCreateView?.canCreate ? (
-          <ContextRelatedTasksPanelView
-            contextType="MEETING"
-            contextId={dbMeeting.id}
-            locale={taskPanelLocale}
-            actionableCount={initialPendenzenOpenCount}
-            tasks={[]}
-            hasMore={false}
-            canCreate
-            createDialogProps={meetingTaskCreateView}
-            pendenzenEmbed
-          />
-        ) : null}
+        relatedTasksPanel={meetingTaskCreateView?.canCreate ? {
+          contextType: TaskContextType.MEETING,
+          contextId: dbMeeting.id,
+          locale: taskPanelLocale,
+          actionableCount: initialPendenzenOpenCount,
+          tasks: [],
+          hasMore: false,
+          canCreate: true,
+          createDialogProps: meetingTaskCreateView,
+          pendenzenEmbed: true,
+        } satisfies ContextRelatedTasksPanelProps : null}
         meetingTaskCreate={meetingTaskCreate}
         initialAgendaLinkedTaskCounts={agendaLinkedTaskCounts}
         initialAgendaLinkedTasks={initialAgendaLinkedTasks}

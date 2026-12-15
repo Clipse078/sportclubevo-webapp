@@ -1,5 +1,5 @@
 ﻿import MeetingWorkspace from "@/components/admin/meetings/workspace/MeetingWorkspace";
-import type { ReactNode } from "react";
+import type { MeetingTaskPanelProps } from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries";
 import type { MeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
@@ -17,7 +17,7 @@ import type { MeetingOutcomeOrigin } from "@/lib/meetings/meeting-outcome-origin
 type VereinsleitungMeetingDetailProps = {
   dbMeeting: MeetingLiveData;
   subEntities: MeetingSubEntities;
-  relatedTasksPanel?: ReactNode;
+  relatedTasksPanel?: MeetingTaskPanelProps | null;
   meetingSlug: string;
   meetingTitle: string;
   fmtCfg: TenantFormatConfig;

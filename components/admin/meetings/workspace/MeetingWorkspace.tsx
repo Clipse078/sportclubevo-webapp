@@ -35,7 +35,7 @@ import type { MeetingWorkspaceTabId } from "@/lib/nav/meeting-workspace-tab-conf
 import { formatMeetingParticipantsCollapsedPreview } from "@/lib/meetings/meeting-participant-preview";
 import { countDecisionsAwaitingReview } from "@/lib/meetings/meeting-workspace-status-summary";
 import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries";
-import type { ReactNode } from "react";
+import type { MeetingTaskPanelProps } from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
 import { buildCanonicalAgendaDisplayOrderMap } from "@/lib/meetings/agenda-display-order";
 import type { MeetingAgendaTimerScope } from "@/lib/meetings/sitzungsmodus/meeting-agenda-timer-types";
 import { MeetingAgendaTimerProvider } from "@/components/admin/meetings/workspace/MeetingAgendaTimerProvider";
@@ -82,7 +82,7 @@ type MeetingWorkspaceProps = {
   approvalWorkspaceData: MeetingApprovalWorkspaceData;
   initialSubEntities: MeetingSubEntities;
   fmtCfg: TenantFormatConfig;
-  relatedTasksPanel?: ReactNode;
+  relatedTasksPanel?: MeetingTaskPanelProps | null;
   initialPendenzenOpenCount?: number;
   initialPendenzenOverdueCount?: number;
   canDelete?: boolean;

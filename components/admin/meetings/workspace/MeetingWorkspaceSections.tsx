@@ -56,7 +56,7 @@ import {
   workspacePrimaryButtonClass,
 } from "./meetingWorkspaceFieldClasses";
 import { MeetingDecisionTasksPanel } from "@/components/admin/meetings/workspace/MeetingDecisionTasksPanel";
-import { MeetingTraktandumOutcomeActions } from "@/components/admin/meetings/workspace/MeetingTraktandumOutcomeActions";
+import dynamic from "next/dynamic";
 import { MeetingTraktandumAgendaNotes } from "@/components/admin/meetings/workspace/MeetingTraktandumAgendaNotes";
 import { MeetingOutcomeMoreActionsMenu } from "@/components/admin/meetings/workspace/MeetingOutcomeMoreActionsMenu";
 import type { MeetingTraktandumTaskCreateBaseProps } from "@/components/admin/meetings/workspace/MeetingTraktandumAufgabeCreate";
@@ -106,6 +106,11 @@ function MeetingSectionBody({
     </div>
   );
 }
+
+const MeetingTraktandumOutcomeActions = dynamic(
+  () => import("./MeetingTraktandumOutcomeActions").then(module => module.MeetingTraktandumOutcomeActions),
+  { loading: () => <p role="status">Aktionen werden geladen …</p> },
+);
 
 const agendaPrimary = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50";
 function validMinutes(value: string) {
