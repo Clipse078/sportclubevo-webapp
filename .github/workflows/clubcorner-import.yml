@@ -90,7 +90,7 @@ jobs:
         run: node --test lib/clubcorner/contact-migration.postgres-check.mjs
       - name: Verify consent history DDL on disposable isolated schema
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-        run: node --test lib/consent/storage.postgres-check.mjs lib/consent/write-service.postgres-check.mjs
+        run: node --test lib/consent/invitation-outbox.postgres-check.mjs lib/consent/storage.postgres-check.mjs lib/consent/write-service.postgres-check.mjs
       - run: npx vitest run lib/clubcorner/__tests__ lib/consent/__tests__
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}

@@ -59,6 +59,10 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   if(row.attempts>=3||row.firstAttemptAt&&now.getTime()-row.firstAttemptAt.getTime()>=20*3600000){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
   const link=await tx.personConsentInvitationLink.findFirst({where:{id:row.invitationId,tenantId,revokedAt:null,expiresAt:{gt:now},subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{responderPersonId:true,subjectPersonId:true,responder:{select:{email:true}}}});
   if(!link)throw Error("Invitation no longer deliverable");
+  if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,link.subjectPersonId)){
+   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
+   return {kind:"HELD" as const};
+  }
   if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Recipient association changed");
   const envelope=row.envelopeJson as unknown as InvitationEnvelope,secret=deps.encryptionKey(envelope?.keyId);if(!secret)throw Error("Delivery key unavailable");
   const message=decryptInvitationMail({tenantId,deliveryId,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,secret,envelope.keyId);
