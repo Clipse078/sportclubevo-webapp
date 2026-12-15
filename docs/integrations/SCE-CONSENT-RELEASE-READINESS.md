@@ -49,10 +49,19 @@ Keep SCE_CONSENT_LIVE_ENABLED, SCE_CONSENT_LIVE_DELIVERY_ENABLED, SCE_CONSENT_IN
 
 ## Remaining acceptance and release decisions
 
-1. Configure a genuinely isolated full-app admin Preview with synthetic staff/session fixtures and a compatible synthetic campaign adapter. Current campaign preparation requires the live production runtime; do not spoof VERCEL_ENV or enable real-provider sending to pass Preview tests.
+1. Configure a genuinely isolated full-app admin Preview with synthetic staff/session fixtures and a compatible synthetic campaign adapter. The synthetic campaign runtime is now implemented; configure the isolated Preview before signed-in checks. Do not spoof VERCEL_ENV or enable real-provider sending to pass Preview tests.
 2. Exercise authorized, denied, revoked and foreign-tenant sessions; full import holds/replay; adult/guardian routing; atomic preparation; approval retry/expiry/history; cancellation recovery; selected reminders and provider-unknown states.
 3. Run the public mailbox/declaration/Yes-No/withdrawal/receipt journey with synthetic delivery and independently retrieved public verification keys.
 4. Measure actual signed-in layouts and performance at the manifest's phone/desktop/ultrawide conditions. The independent 9.5 gates remain Unverified.
 5. Resolve the real source exceptions and approve policy/provider/key/retention values, then review the exact shared migration and release plan. No STAGE merge or production promotion is authorized by a passing check alone.
 
 New registry/preflight code: 19 focused local registry/receipt/runtime checks passed. Full local TypeScript/lint completion was interrupted by workspace disconnection; current-head CI must supply final verification. The existing 278-check audit/campaign checkpoint is already CI green. No new UI markup is included.
+
+
+## Synthetic campaign runtime checkpoint
+
+Preview campaign preparation/approval can now use the existing strict synthetic runtime without production activation. The main DATABASE_URL must match the synthetic database hostname, port and decoded database name; non-public schema overrides fail closed. Only the configured synthetic tenant, branch and canonical origin are accepted. Add branch-scoped SCE_CONSENT_CAMPAIGN_ACCEPTANCE_TARGET with exactly tenantId, templateVersionId and templateWordingHash; use the approved synthetic template above the database boundary. Existing approved template and authority hashes are rechecked against the database.
+
+The outbox key is derived with HKDF from the existing synthetic inbox key, scoped to tenant/origin and separate from the parent secret. Preparation rejects non-reserved mailbox domains and selections outside 1–25. Both delivery flags remain false; synthetic provider checks return UNKNOWN and delivery throws before any provider request. This checkpoint supports preparation, approval and cancellation acceptance, not simulated invitation/reminder delivery.
+
+Local verification: 19 focused native checks passed, focused TypeScript and changed-file lint passed. Seven new runtime checks are included in CI. No UI markup changed; signed-in visual, performance and manual acceptance remain Unverified. No Preview environment or staff-account change was made. Next configuration requires branch-only main DATABASE_URL/DIRECT_URL to the isolated database, synthetic staff/session fixtures, the exact acceptance policy target and acceptance auth origin. Keep all real sending disabled.

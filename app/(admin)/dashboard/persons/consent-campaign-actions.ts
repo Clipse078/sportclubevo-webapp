@@ -8,7 +8,7 @@ import {createHash} from "node:crypto";
 import {assessConsentReminder} from "@/lib/consent/reminder-eligibility";
 import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader";
 import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
-import {consentInvitationRuntimePolicy} from "@/lib/consent/invitation-runtime-policy";
+import {consentCampaignRuntimePolicy,requireConsentCampaignRecipientScope} from "@/lib/consent/campaign-runtime-policy";
 import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
 import {prepareConsentInvitationCampaign} from "@/lib/consent/campaign-preparation";
 import {sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
@@ -64,7 +64,7 @@ export async function reviewConsentCampaignSelfContact(input:{personId:string;te
  }catch{return {ok:false as const};}
 }
 async function campaignRuntime(tenantId:string){
- const config=consentInvitationRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
+ const config=consentCampaignRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
  const [template,authority]=await Promise.all([
   prisma.personConsentTemplateVersion.findFirst({where:{tenantId,id:config.templateVersionId,wordingHash:config.templateWordingHash,status:"APPROVED"},select:{wordingJson:true,wordingHash:true}}),
   prisma.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:config.policyVersionId,wordingHash:config.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}})
@@ -79,14 +79,15 @@ async function campaignAccess(){
  const deps=createSessionConsentWriteDependencies(tenantId),actor=await deps.authorize("ISSUE_LINK");if(!actor)throw Error("Campaign access denied");
  return {tenantId,actor,deps};
 }
-function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentInvitationRuntimePolicy>>,reviewFingerprint?:string){
- return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:checkLiveConsentReminderDelivery,deliver:deliverConsentInvitationWithSceMailer};
+function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentCampaignRuntimePolicy>>,reviewFingerprint?:string){
+ return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
 }
 export async function prepareConsentCampaign(input:{campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{
  const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
  const result=await reviewConsentCampaignRecipients(input.selection);
  if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
+ requireConsentCampaignRecipientScope(config,result.review.rows.filter(row=>row.state==="READY").map(row=>row.email??""));
  const deps=outboxDependencies(access,config);
  await prepareConsentInvitationCampaign(result.review.rows.filter(row=>row.state==="READY").map(row=>{
   if(!row.responder||!row.email)throw Error("Campaign contact unavailable");
@@ -161,7 +162,7 @@ export async function previewConsentCampaignReminders(campaignKey:string,ownRoun
  try{
  const access=await campaignAccess();
  const now=new Date(),base=await readConsentReminderPreview(access.tenantId,campaignKey,prisma,now);
- const config=consentInvitationRuntimePolicy(process.env,access.tenantId);
+ const config=consentCampaignRuntimePolicy(process.env,access.tenantId);
  const ownRows=ownRoundKey?await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:validateConsentCampaignKey(ownRoundKey)},take:26,select:{id:true,reminderOfInvitationId:true}}):[];
  if(ownRows.length>25)throw Error("Reminder round unavailable");
  const rows=await Promise.all(base.rows.map(async row=>{
@@ -182,6 +183,7 @@ export async function prepareConsentReminderRound(input:{sourceCampaignKey:strin
  if(!current.ok||current.preview.fingerprint!==input.expectedFingerprint)return {ok:false as const};
  const selected=current.preview.rows.filter(row=>ids.includes(row.deliveryId));
  if(selected.length!==ids.length||selected.some(row=>row.status!=="CANDIDATE"||row.templateVersionId!==config.templateVersionId||row.wordingHash!==config.templateWordingHash))return {ok:false as const};
+ requireConsentCampaignRecipientScope(config,selected.map(row=>row.email??""));
  await prepareConsentInvitationCampaign(selected.map(row=>({tenantId:access.tenantId,campaignKey:roundKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.subjectPersonId,responderPersonId:row.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email??""})),outboxDependencies(access,config));
  return readConsentCampaignQueue(roundKey);
  }catch{return {ok:false as const};}
