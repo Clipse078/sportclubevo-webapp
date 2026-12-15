@@ -293,3 +293,7 @@ Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard
 
 - Profile cold club event editor and initial availability load. Verify large invitee lists and permissions with synthetic people. Recheck the eight existing failures separately. See [page quality evidence](PAGE-QUALITY-ROADMAP.md).
 - Define approval semantics for recurring, multi-day and all-day events and tournament fixtures with fixed times before extending moves to those cases. No speculative hold or automatic external notification in this change.
+
+## 15 December 2026 · Club event performance after large group verification
+
+- [Preview evidence](PAGE-QUALITY-ROADMAP.md) covers 1,000 direct invitees. Profile the interval between first byte and editor delivery with separate function initialization, query, serialization and hydration timing. Repeat cold mobile trials, desktop wheel traces and touch input on physical devices before rating. Preserve the eligibility checks and original booking. Team and role expansion at equivalent scale is still open.

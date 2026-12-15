@@ -1,5 +1,17 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Large club event audiences and editor startup
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-nmdaanpui-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 4b548ebd8cd113fe4a5488b471de01c464ef9ae6. Editor reads event metadata in parallel after authorization and streams operational sections. Reuse the audience and response reads when filling missing answers. Send compact participant tuples to the roster. Search and page audience entries in groups of 20 without restricting availability checks. Show the extra schedule summary during edits. Stack header actions on mobile. The chalk play scrolls with the editor from 1920 px.
+
+Reference 9183267da with 1,000 synthetic direct invitees per booking at 390 / 1440 / 3440 CSS px. LCP 2100 / 1164 / 2180 ms and suggestions visible in 1865 / 273 / 270 ms. The earlier 5244 ms observation had no invitees. First iteration mobile shift 0.169 with header overlap, rejected. Second iteration fixed overlap but ultrawide scroll p95 frame time reached 50 ms. Browser-only isolation measured 16.8 ms with scrolling chalk. Single-run lab measurements use a fresh Chromium context per width in that order, then revisit with ordinary cache. No forced server restart or device hardware measurements.
+
+19 targeted checks passed. Broad regression suite 564/572 with the same eight failing names as before. Scoped TypeScript passed. No lint errors, one existing unused submitting warning. No STAGE or production changes.
+
+Final measurements for 390 / 1440 / 3440 px in ms. LCP 2880 / 1088 / 2148, revisit 520 / 764 / 560, suggestions visible 595 / 354 / 295, approve and verify 337 / 378 / 319. Mobile document first byte 80, response end 3256. No proof of consistent cold startup improvement. Highest selection time 160 ms. Simulated 5.3 s scroll p95 frame interval 16.7 / 33.4 / 16.7 with no long tasks. CLS below 0.013. Header and action rectangles separated, artwork present, no horizontal overflow.
+
+Two synthetic accounts verified pending, duplicate and self-approval protections, original time, approval, history, ranges, 1,000 responses, keyboard paging, empty and last-person search on each width. One person alone (last synthetic invitee) blocked approval on mobile. Rejection, withdrawal and external schedule protection passed on ultrawide. Cleaned up test events, people and temporary grants. This is not a concurrent user load test. Physical device testing and manual sign-off pending. Performance 9.5 not established.
+
 ## 15 December 2026 · Coordinated tournament and club event moves
 
 [Isolated Preview](https://sportclubevo-webapp-stage-989iahg9b-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · 9183267da540b2228cbc75003ea733fae6c7349c. A manager can propose a new time for a future, manually scheduled, single-day tournament or club event with explicit start and end times. The original booking stays in force. A suggestion is not an exclusive hold. An independent Spielbetrieb coordinator rechecks availability at approval. Keep duration and meeting offset. Declines and withdrawals leave the original in place. Recurring, all-day, multi-day, external and fixed tournament schedules remain outside this workflow.
