@@ -5,6 +5,8 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { useCallback, useMemo, useState } from "react";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import { MeetingWorkspaceDirtyStateSync } from "@/components/admin/meetings/workspace/MeetingWorkspaceDirtyShell";
+import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
+import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import MeetingWorkspaceHeader from "@/components/admin/meetings/workspace/MeetingWorkspaceHeader";
 import MeetingWorkspaceStatusBar from "@/components/admin/meetings/workspace/MeetingWorkspaceStatusBar";
 import MeetingWorkspaceSectionNav from "@/components/admin/meetings/workspace/MeetingWorkspaceSectionNav";
@@ -270,8 +272,8 @@ export default function MeetingWorkspace({
 
   const workspaceBody = (
     <div className="space-y-4" data-testid="meeting-workspace" data-meeting-workspace>
-        <section aria-label="Sitzungsübersicht" data-testid="meeting-workspace-summary"
-          className="rounded-[1.25rem] border border-[var(--border)] bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:p-6">
+        <SceClubDevelopmentSectionShell title={CD_MEETINGS_WORKSPACE_COPY.summarySectionTitle} visuallyHideTitle testId="meeting-workspace-summary"
+          bodyClassName="bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:p-6">
           <MeetingWorkspaceHeader
             title={title}
             meeting={meeting}
@@ -300,7 +302,7 @@ export default function MeetingWorkspace({
             openPendenzenCount={displayPendenzenOpenCount}
             overduePendenzenCount={displayPendenzenOverdueCount}
           />
-        </section>
+        </SceClubDevelopmentSectionShell>
 
         <MeetingWorkspaceSectionNav counts={sectionCounts}>
           <MeetingWorkspaceCollapsibleSection
