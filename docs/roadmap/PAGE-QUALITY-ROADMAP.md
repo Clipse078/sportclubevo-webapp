@@ -1,5 +1,23 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting module loading and browser rendering
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-hwzyjrbvq-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · f81f5e6b7e7f378c9dc242efd1687e91210c8928. Narrowed shared page, pattern and navigation imports, split the agenda start button from the legacy panel, and deferred invitations, decision approvals and decision task controls. No production changes. Build and scoped types passed. The attendance test initially checked synchronously for the deferred button. After awaiting it, all 88 focused tests passed locally.
+
+Two Chromium runs in opposite order with synthetic attendance already recorded. Intercepted requests, no hardware or cellular throttling. Two fresh contexts and ten repeats per viewport plus five list returns, nearest-rank p75 in ms.
+
+| Width | Fresh LCP | Repeat median / p75 / worst | List to participants p75 / worst |
+| --- | ---: | ---: | ---: |
+| 390 | 5784 / 1044 | 828 / 1460 / 4360 | 967 / 986 |
+| 1440 | 884 / 1240 | 708 / 836 / 1400 | 954 / 1459 |
+| 3440 | 1092 / 1284 | 800 / 916 / 996 | 456 / 497 |
+
+All 36 document IDs matched Preview logs. First mobile response started at 2861 ms and ended at 4866 ms, with 812 ms from auth start to data ready, including an overlapping 442 ms pool connection. Deployment-first LCP rose from 3632 to 5784 ms. One first visit per deployment cannot establish causality.
+
+Follow-up with one invited participant on both 310d3d3c and f81f5e6b, mobile first, five repeats each. First mobile LCP 2640 → 2692 ms. Mobile repeat p75 1668 → 1576, desktop 808 → 880, ultrawide 912 → 780. Initial encoded scripts 554101 → 379421 bytes, mobile static transfer 743323 → 567143 bytes. No demonstrated server startup improvement. Participant controls appeared for eligible meetings only, no sends. Guided mode, assignment cancellation, agenda and overflow checks passed, no observed shifts or session throttling. Fixtures removed.
+
+Keep 9/10 unverified. Before release investigate the variable pre-response time with provider initialization metrics, plus browser traces on a real phone with normal caching. Do not infer a cold-start win from smaller transfers.
+
 ## 15 December 2026 · Separate runtime, database and render delay
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-6i90jizb4-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 310d3d3c386ec896cce7a94faf4cf43ba8eecaab. No live changes. The initial 35268254a trial loaded both clients because protocol submission history required MeetingLifecycleEvent. The replacement adds that model to the generated Preview reader (38 of 323) and keeps writes on the canonical client. Build, scoped types and 53 focused tests passed. No migration.
