@@ -1,5 +1,23 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Separate runtime, database and render delay
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-6i90jizb4-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 310d3d3c386ec896cce7a94faf4cf43ba8eecaab. No live changes. The initial 35268254a trial loaded both clients because protocol submission history required MeetingLifecycleEvent. The replacement adds that model to the generated Preview reader (38 of 323) and keeps writes on the canonical client. Build, scoped types and 53 focused tests passed. No migration.
+
+Matched all 36 document request IDs from intercepted Chromium runs to Frankfurt function logs. Four first-pool documents (three mobile, one desktop) showed compact initialization only. Client creation 61–63 ms, engine 126–161 ms, connection 398–454 ms (previous 817–878), auth 430–473 ms, auth start through data ready 712–747 ms. These periods overlap. Pool still starts at auth. No evidence of earlier warmup during instance registration.
+
+First mobile visit in milliseconds: response started 186, completed 2528, header 2699, LCP 3632. Of the response duration from navigation start, 747 ms measured from auth through data ready, leaving 1781 ms outside that window and 1104 ms from response completion to LCP. Those residuals include network, routing, startup and rendering. Runtime logs alone cannot assign exact Vercel initialization time. Registration marks are process-relative, not request durations.
+
+Mobile first then reverse, no cellular throttle. Two fresh contexts, ten repeats and five list returns per width. Nearest-rank p75 in ms.
+
+| Width | Fresh LCP | Repeat median / p75 / worst | Return p75 / worst | Repeat first byte p75 |
+| --- | ---: | ---: | ---: | ---: |
+| 390 | 3632 / 1176 | 828 / 884 / 2268 | 423 / 432 | 86 |
+| 1440 | 976 / 868 | 716 / 804 / 1832 | 461 / 943 | 85 |
+| 3440 | 952 / 1048 | 624 / 660 / 848 | 440 / 470 | 66 |
+
+No measured layout shifts. All 11 observed session checks returned 200. Participant navigation, assignee selection and cancellation, agenda, guided mode and overflow checks passed. Fixtures removed. Repeat mobile p75 increased from 772 to 884 ms despite quicker pool creation. Review on additional independent cold instances before considering rollout. Deployment-first LCP misses 2500 ms, no cold ultrawide sample. Keep 9/10 unverified. Next trace platform invocation through module loading with provider-side initialization metrics and address first paint after response. No production or shared settings changed.
+
 ## 15 December 2026 · Meeting response trace and decision reuse
 
 [Frankfurt isolated Preview](https://sportclubevo-webapp-stage-7hcgit3g3-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 762b524b0ecb57e4d59696650ec351d51bb91fe5. No live changes. Reused the meeting's guarded decision list for agenda-linked tasks, retaining task visibility and standalone tenant-scoped lookup. Added isolated Preview render timings without user data. Build, scoped types and 51 focused tests passed.
