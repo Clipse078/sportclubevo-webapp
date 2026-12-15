@@ -1,3 +1,4 @@
+import type {ConsentDeliveryCheck} from "./provider-delivery-check";
 import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {readConsentTemplateWording} from "./template-version";
@@ -9,7 +10,7 @@ import {encryptInvitationMail,decryptInvitationMail,type InvitationEnvelope,type
 import type {ConsentWriteDependencies} from "./write-service";
 export type ConsentOutboxDependencies=ConsentWriteDependencies&{
  db:PrismaClient;now:()=>Date;encryptionKeyId:string;encryptionKey:(id:string)=>Uint8Array|undefined;
- reminderPolicy?:ConsentReminderLimits;reminderDeliveryEnabled?:boolean;reviewFingerprint?:string;deliveryEnabled:boolean;deliver:(message:InvitationMail&{idempotencyKey:string})=>Promise<{providerMessageId:string}>;
+ checkReminderDelivery?:(input:{tenantId:string;originalInvitationId:string;recipient:string})=>Promise<ConsentDeliveryCheck>;reminderPolicy?:ConsentReminderLimits;reminderDeliveryEnabled?:boolean;reviewFingerprint?:string;deliveryEnabled:boolean;deliver:(message:InvitationMail&{idempotencyKey:string})=>Promise<{providerMessageId:string}>;
 };
 type Prepare={reminderOfInvitationId?:string;tenantId:string;campaignKey:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;origin:string;from:string};
 export function consentInvitationDeliveryFingerprint(command:Prepare,email:string){return createHash("sha256").update(JSON.stringify(["sce-consent-campaign-v1",command.tenantId,command.campaignKey,command.subjectPersonId,command.responderPersonId,command.templateVersionId,command.wordingHash,email,command.origin,command.from,...(command.reminderOfInvitationId?["reminder",command.reminderOfInvitationId]:[])])).digest("hex");}
@@ -84,14 +85,25 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   }
   const leaseToken=randomUUID(),firstAttemptAt=row.firstAttemptAt??now;
   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil:new Date(now.getTime()+120000),firstAttemptAt}});
-  return {kind:"CLAIMED" as const,message,leaseToken,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId};
+  return {kind:"CLAIMED" as const,message,leaseToken,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt};
  },{isolationLevel:"Serializable"});
  if(claim.kind!=="CLAIMED")return {state:claim.kind};
  if(claim.reminderOfInvitationId){
+  let proof:ConsentDeliveryCheck;
+  try{proof=deps.checkReminderDelivery?await deps.checkReminderDelivery({tenantId,originalInvitationId:claim.reminderOfInvitationId,recipient:claim.message.to}):{status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}catch{proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}
+  if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
+  const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
+  if(proof.status!=="ALLOWED"){
+   const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{...providerMetadata,state:proof.status==="BLOCKED"?"HELD":claim.previousState,attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});
+   return {state:saved.count===1?(proof.status==="BLOCKED"?"HELD":"WAITING"):"BUSY"};
+  }
+  const recorded=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:providerMetadata});
+  if(recorded.count!==1)return {state:"BUSY"};
   try{
+   if(clock(deps).getTime()-claim.reviewedAt.getTime()>1800000)throw Error("Campaign review expired");
    await deps.db.$transaction(tx=>requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,clock(deps),deliveryId),{isolationLevel:"Serializable"});
   }catch{
-   await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
+   await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"HELD",attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});
    return {state:"HELD"};
   }
  }

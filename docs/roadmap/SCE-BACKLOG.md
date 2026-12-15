@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent provider delivery checks and STAGE drift — 15 December 2026
+
+Added mandatory reminder-handoff suppression/delivery reads using stored tenant-bound provider IDs and exact recipient matching. Blocked addresses are held; unknown/permission/rate-limit failures restore the retryable queue without consuming a send attempt. Minimal state/reason/time metadata and staff feedback added. Thirty-one local targeted checks and schema validation pass; UI/SQL/CI operational verification remains open. No provider lookups/messages/settings/shared migration. Found actual STAGE e9817466 is 134 commits ahead of the feature merge base; PR is unmergeable and recent head workflow runs absent (Vercel successful on 77d49d7). Next integrate STAGE on this existing feature branch, preserve parallel work and rerun gates. See ../integrations/SCE-CONSENT-PROVIDER-CHECKS.md.
+
 ## Consent 1:n reminder rounds and reviewed delivery — 15 December 2026
 
 Implemented one/many/all eligible selection per bounded campaign, durable original-invitation/round references, accepted-send timestamps, known reminder counts/times, explicit interval/count limits, secure renewed links, reviewed outbox preparation and separate delivery. Original-row serialization and tenant/round uniqueness prevent duplicate preparation; retry excludes its own row. Eligibility is re-read after claim immediately before provider handoff. Forty-one targeted native checks and schema validation pass locally; updated UI/SQL/CI and deployed acceptance remain pending. Sending stays disabled and no settings/migrations/email/release were performed. Bounce/complaint suppression, delivered-role/UX/performance review and remaining data/configuration/key/purge gates remain open. Six release phases remain. See ../integrations/SCE-CONSENT-REMINDERS-01.md.

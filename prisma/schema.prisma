@@ -13431,6 +13431,9 @@ model PersonConsentSyntheticDelivery {
 
 model ConsentInvitationDelivery {
  id String @id
+ providerCheckState String? @db.VarChar(16)
+ providerCheckReason String? @db.VarChar(64)
+ providerCheckedAt DateTime?
  reminderOfInvitationId String?
  sentAt DateTime?
  reminderOf PersonConsentInvitationLink? @relation("ConsentReminderOriginal",fields:[tenantId,reminderOfInvitationId],references:[tenantId,id],onDelete:Restrict,map:"ConsentReminder_original_fkey")

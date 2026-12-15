@@ -1,4 +1,5 @@
 "use server";
+import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
 import {createHash} from "node:crypto";
 import {assessConsentReminder} from "@/lib/consent/reminder-eligibility";
 import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader";
@@ -62,7 +63,7 @@ async function campaignAccess(){
  return {tenantId,actor,deps};
 }
 function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentInvitationRuntimePolicy>>,reviewFingerprint?:string){
- return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,deliver:deliverConsentInvitationWithSceMailer};
+ return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:checkLiveConsentReminderDelivery,deliver:deliverConsentInvitationWithSceMailer};
 }
 export async function prepareConsentCampaign(input:{campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{

@@ -6,7 +6,7 @@ import {prepareConsentCampaign,approveConsentCampaign,sendConsentCampaignBatch,c
 vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn(),cancelConsentCampaign:vi.fn(),previewConsentCampaignReminders:vi.fn(),prepareConsentReminderRound:vi.fn()}));
 const person={id:"child",name:"Sam Beispiel",imageUrl:null},parent={id:"parent",name:"Alex Beispiel",imageUrl:null};
 const review={fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"b".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:person,responder:parent,email:"alex@example.invalid",state:"READY" as const,reason:null}]};
-const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",isReminder:false,attempts:0,state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
+const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",providerCheckState:null,providerCheckReason:null,isReminder:false,attempts:0,state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it("prepares without approving or sending then requires confirmation and a separate send click",async()=>{
  vi.mocked(prepareConsentCampaign).mockResolvedValue(queue());vi.mocked(approveConsentCampaign).mockResolvedValue(queue(true));vi.mocked(sendConsentCampaignBatch).mockResolvedValue({...queue(true),processed:1});
@@ -43,4 +43,15 @@ it("requires a separate confirmation to cancel and never sends the discarded pre
  fireEvent.click(screen.getByRole("button",{name:"Unversendete Einladungen jetzt abbrechen"}));
  await screen.findByText(/1 unversendete Einladungen wurden abgebrochen/);
  expect(cancelConsentCampaign).toHaveBeenCalledWith({campaignKey:queue().campaignKey,expectedFingerprint:"c".repeat(64),confirmed:true});expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+});
+
+it("shows provider-blocked reminders without sending again",async()=>{
+ const value=queue();vi.mocked(prepareConsentCampaign).mockResolvedValue({...value,queue:{...value.queue,items:value.queue.items.map(item=>({...item,isReminder:true,state:"HELD",providerCheckState:"BLOCKED",providerCheckReason:"PROVIDER_SUPPRESSED"}))}});
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
+ await screen.findByText("Der Kontakt wird wegen einer Zustellsperre oder fehlgeschlagenen Zustellung nicht erneut angeschrieben.");expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+});
+it("explains unknown provider status without an automatic send retry",async()=>{
+ const value=queue();vi.mocked(prepareConsentCampaign).mockResolvedValue({...value,queue:{...value.queue,items:value.queue.items.map(item=>({...item,isReminder:true,providerCheckState:"UNKNOWN",providerCheckReason:"PROVIDER_UNAVAILABLE"}))}});
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
+ await screen.findByText("Die Zustellung konnte nicht sicher geprüft werden. Es wurde keine weitere E-Mail gesendet. Bitte später erneut versuchen.");expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
 });

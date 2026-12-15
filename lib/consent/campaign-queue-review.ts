@@ -34,7 +34,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
    email=mail.to;
    if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
   }
-  items.push({id:row.id,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
+  items.push({id:row.id,providerCheckState:row.providerCheckState,providerCheckReason:row.providerCheckReason,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
  }
  return {fingerprint,items};
 }

@@ -1,6 +1,6 @@
 # SCE-CONSENT-REMINDERS-01 — Selected consent reminders
 
-15 December 2026. Core workflow implemented; CI, deployed acceptance and provider suppression remain open. Required before launch.
+15 December 2026. Core workflow implemented; CI, deployed acceptance and operational provider read configuration remain open. Required before launch.
 
 ## Staff workflow
 
@@ -39,6 +39,6 @@ Forty-one targeted local native checks pass, including cooldown/count limits, re
 
 ## Remaining launch gates
 
-Provider bounce/complaint suppression and delivery feedback must be completed or verified before enabling reminders. Deployed role/recipient selection, renewal, review/send/recovery and responsive checks remain open, as do measured quality/performance gates, source reconciliation, live policy/configuration, key lifecycle and retention/purge handling for the new references.
+Provider suppression/delivery reads are implemented and checked at reminder handoff, with unknown results leaving delivery unsent and retryable. Operational read credentials/permissions must be verified before enabling reminders. See SCE-CONSENT-PROVIDER-CHECKS.md. Deployed role/recipient selection, renewal, review/send/recovery and responsive checks remain open, as do measured quality/performance gates, source reconciliation, live policy/configuration, key lifecycle and retention/purge handling for the new references.
 
 No emails sent, shared migrations applied, production variables changed, STAGE merge or promotion performed.
