@@ -1,0 +1,30 @@
+import {createPrivateKey,createPublicKey} from "node:crypto";
+export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
+ if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NODE_ENV==="test"||tenantId.startsWith("sce-consent-test-"))return null;
+ try{
+ const targets=JSON.parse(env.SCE_CONSENT_LIVE_TENANTS??"");
+ if(!targets||typeof targets!=="object"||Array.isArray(targets)||!Object.hasOwn(targets,tenantId))return null;
+ const raw=targets[tenantId],fields=["origin","policyVersionId","policyWordingHash","templateVersionId","templateWordingHash","approvalReference"];
+ if(!raw||typeof raw!=="object"||Object.keys(raw).length!==fields.length||fields.some(f=>typeof raw[f]!=="string"||!raw[f].trim()||raw[f].length>2000))return null;
+ const origin=new URL(raw.origin);
+ if(origin.protocol!=="https:"||origin.origin!==raw.origin||origin.username||origin.password)return null;
+ if(![raw.policyWordingHash,raw.templateWordingHash].every(v=>/^[a-f0-9]{64}$/.test(v)))return null;
+ if(![raw.policyVersionId,raw.templateVersionId].every(v=>/^[A-Za-z0-9_-]{1,180}$/.test(v)))return null;
+ const encoded=env.SCE_CONSENT_LIVE_CODE_SECRET??"",codeSecret=Buffer.from(encoded,"base64");
+ if(codeSecret.length!==32||codeSecret.toString("base64")!==encoded)return null;
+ const keyId=env.SCE_CONSENT_LIVE_SIGNING_KEY_ID??"";
+ if(!/^[A-Za-z0-9_-]{1,180}$/.test(keyId))return null;
+ const privateKey=createPrivateKey(env.SCE_CONSENT_LIVE_SIGNING_PRIVATE_KEY??"");
+ if(privateKey.asymmetricKeyType!=="ed25519")return null;
+ const configured=JSON.parse(env.SCE_CONSENT_LIVE_VERIFICATION_KEYS??"");
+ if(!configured||typeof configured!=="object"||Array.isArray(configured)||Object.keys(configured).length<1||Object.keys(configured).length>20)return null;
+ const publicKeys:Record<string,ReturnType<typeof createPublicKey>>={};
+ for(const [id,value] of Object.entries(configured)){
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id)||typeof value!=="string"||!value.startsWith("-----BEGIN PUBLIC KEY-----"))return null;
+  const key=createPublicKey(value);if(key.asymmetricKeyType!=="ed25519")return null;publicKeys[id]=key;
+ }
+ const active=publicKeys[keyId];
+ if(!active||!active.export({type:"spki",format:"der"}).equals(createPublicKey(privateKey).export({type:"spki",format:"der"})))return null;
+ return {tenantId,origin:raw.origin as string,policyVersionId:raw.policyVersionId as string,policyWordingHash:raw.policyWordingHash as string,templateVersionId:raw.templateVersionId as string,templateWordingHash:raw.templateWordingHash as string,approvalReference:raw.approvalReference as string,codeSecret,keyId,privateKey,publicKeys};
+ }catch{return null;}
+}

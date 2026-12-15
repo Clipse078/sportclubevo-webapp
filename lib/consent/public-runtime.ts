@@ -7,7 +7,11 @@ import {handleConsentPublicJourney} from "./public-flow-http";
 export async function handleConfiguredConsentRoute(request:Request,tenantId:string,env:Record<string,string|undefined>=process.env,loadDb?:(url:string)=>Promise<PrismaClient>){
  const policy=consentSyntheticRuntimePolicy(env,tenantId);
  const unavailable=()=>Response.json({ok:false,reason:"unavailable"},{status:503,headers:{"Cache-Control":"private, no-store, max-age=0","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"}});
- if(!policy||new URL(request.url).origin!==policy.origin)return unavailable();
+ if(!policy){
+  if(env.SCE_CONSENT_LIVE_ENABLED!=="true")return unavailable();
+  return (await import("./live-runtime")).handleLiveConsentRoute(request,tenantId,env);
+ }
+ if(new URL(request.url).origin!==policy.origin)return unavailable();
  try{
   const databaseUrl=env.SCE_CONSENT_DATABASE_URL;
   if(!databaseUrl)return unavailable();
