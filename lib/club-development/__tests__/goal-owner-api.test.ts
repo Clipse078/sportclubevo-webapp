@@ -7,7 +7,7 @@ const f = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: f.access }));
 vi.mock("@/lib/visibility/visibility-guards", () => ({ requireTargetAccess: f.guard }));
-vi.mock("@/lib/db/prisma", () => ({ prisma: { person: { findFirst: f.person }, target: { updateMany: f.update } } }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: (run: (tx:unknown)=>unknown)=>run({target:{updateMany:f.update}, auditLog:{create:vi.fn()}}), person: { findFirst: f.person }, target: { updateMany: f.update } } }));
 
 const request = (data: unknown) => PATCH(new NextRequest("https://test.invalid/api/club-development/targets/g/owner", {
   method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),

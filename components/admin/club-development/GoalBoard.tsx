@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { GoalHistory, GoalMetrics } from "./GoalTracking";
+import { GripVertical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PeoplePicker } from "@/components/shared/PeoplePicker";
@@ -12,7 +14,8 @@ import CreateTargetTaskContextualCollapsibleCard from "@/components/admin/target
 import StatusControl from "./VereinsentwicklungTaskStatusControl";
 import styles from "./GoalBoard.module.css";
 
-export default function GoalBoard({ goal, manage, editTasks, showTasks }: {
+export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHref, manageMetrics }: {
+  detailHref:string; manageMetrics:boolean;
   goal: StrategyTargetOverview; manage: boolean; editTasks: boolean; showTasks: boolean;
 }) {
   const router = useRouter();
@@ -22,6 +25,42 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks }: {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pick, setPick] = useState(false);
+  const [view,setView] = useState<"tasks"|"metrics"|"history">(showTasks ? "tasks" : "metrics");
+  const [drag,setDrag] = useState<string | null>(null);
+  const [over,setOver] = useState<string | null>(null);
+  const [moving,setMoving] = useState<string | null>(null);
+  const [notice,setNotice] = useState("");
+  function clearDrag(){ setDrag(null); setOver(null); }
+  async function move(task:TargetConnectedTaskRow,next:TargetConnectedTaskRow["status"]) {
+    clearDrag();
+    if(!editTasks || moving || next===task.status || task.status==="CANCELLED" || next==="CANCELLED") return;
+    setMoving(task.id);
+    setMessage("");
+    setNotice("Status wird gespeichert …");
+    try {
+      const response=await fetch("/api/club-development/tasks/"+encodeURIComponent(task.id)+"/status",{
+        method:"PATCH",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({status:next,currentStatus:task.status}),
+      });
+      if(!response.ok) {
+        const data=await response.json().catch(()=>({}));
+        setNotice("");
+        setMessage(data.error || "Status konnte nicht gespeichert werden.");
+        return;
+      }
+      setTasks(old=>old?.map(t=>t.id===task.id ? {...t,status:next}:t) ?? null);
+      setNotice(task.title+" · "+labels[next]);
+      requestAnimationFrame(()=>{
+        const moved=document.getElementById("goal-card-"+task.id);
+        moved?.querySelector("select")?.focus({preventScroll:true});
+        moved?.scrollIntoView({block:"nearest"});
+      });
+      router.refresh();
+    } catch {
+      setNotice("");
+      setMessage("Keine Verbindung. Bitte Status prüfen.");
+    } finally { setMoving(null); }
+  }
   const base = "/api/club-development/targets/" + encodeURIComponent(goal.id);
   useEffect(() => {
     if (!showTasks) return;
@@ -76,36 +115,54 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks }: {
         {goal.ownerId && <button type="button" onClick={()=>void assign(null)} disabled={saving}>Zuweisung entfernen</button>}
       </div>}
       {message && <p role="alert">{message}</p>}
+      <div className={styles.switcher} role="group" aria-label="Zielansicht">
+        {showTasks && <button type="button" aria-pressed={view==="tasks"} onClick={()=>setView("tasks")}>Board</button>}
+        <button type="button" aria-pressed={view==="metrics"} onClick={()=>setView("metrics")}>Kennzahlen ({goal.metrics.length})</button>
+        <button type="button" aria-pressed={view==="history"} onClick={()=>setView("history")} disabled={!!moving || saving}>Verlauf</button>
+        {goal.endsAt && <span>Bis {new Date(goal.endsAt).toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</span>}
+      </div>
+      <p className="sr-only" role="status">{notice}</p>
+      {view==="history" && <GoalHistory id={goal.id}/>}
+      {view==="metrics" && <GoalMetrics goal={goal} manage={manageMetrics} href={detailHref}/>}
+      <div hidden={view!=="tasks"}>
       {failed && <button type="button" onClick={()=>{setFailed(false); retry(attempt+1);}}>Aufgaben erneut laden</button>}
       {!failed && showTasks && !tasks && <p className={styles.loading} role="status">Aufgaben werden geladen …</p>}
       {tasks && <div className={styles.lanes}>
         {(["OPEN","IN_PROGRESS","WAITING","DONE"] as const).map(status=>{
           const cards = tasks.filter(t=>t.status===status);
-          return <div key={status} className={styles.lane} data-lane={status}>
+          return <div key={status} className={styles.lane} data-lane={status} data-hover={over===status}
+            onDragOver={e=>{if(drag && editTasks){e.preventDefault();e.dataTransfer.dropEffect="move";setOver(status);}}}
+            onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node | null))setOver(null);}}
+            onDrop={e=>{
+              if(!drag || !editTasks) return;
+              e.preventDefault();
+              const card=tasks.find(t=>t.id===drag);
+              if(card) void move(card,status);
+            }}>
             <h3>{labels[status]} <span>{cards.length}</span></h3>
-            {cards.map(task=><article key={task.id} id={"goal-card-" + task.id}>
-              <Link href={task.href} prefetch={false}>{task.title}</Link>
+            {cards.map(task=><article key={task.id} id={"goal-card-" + task.id}
+              draggable={editTasks && !moving} aria-busy={moving===task.id}
+              onDragStart={event=>{
+                if(!editTasks || moving || (event.target as HTMLElement).closest("select")) {event.preventDefault();return;}
+                event.dataTransfer.effectAllowed="move";
+                event.dataTransfer.setData("application/x-sce-task",task.id);
+                setDrag(task.id);
+              }} onDragEnd={clearDrag}>
+              {editTasks && <GripVertical className={styles.grip} size={16} aria-hidden/>}
+              <Link draggable={false} href={task.href} prefetch={false}>{task.title}</Link>
               {task.people?.length ? task.people.map((person,i)=>
                 <div key={i} className="flex items-center gap-2 text-xs">
                   <PersonAvatar name={person.name} imageUrl={person.imageUrl} size={24} />{person.name}
                 </div>) : <span className="text-xs">Nicht zugewiesen</span>}
               <StatusControl taskId={task.id} status={task.status} canEdit={editTasks}
-                fieldLabel={"Status · " + task.title} onError={setMessage}
-                onUpdated={next=>{
-                  requestAnimationFrame(()=>{
-                    const moved = document.getElementById("goal-card-" + task.id);
-                    moved?.querySelector("select")?.focus({preventScroll:true});
-                    moved?.scrollIntoView({block:"nearest"});
-                  });
-                  setMessage("");
-                  setTasks(old=>old?.map(t=>t.id===task.id ? {...t,status:next}:t) ?? null);
-                  router.refresh();
-                }} />
+                fieldLabel={"Status · " + task.title} disabled={Boolean(moving)}
+                onRequest={next=>void move(task,next)} />
             </article>)}
           </div>;
         })}
       </div>}
       {editTasks && <CreateTargetTaskContextualCollapsibleCard targetId={goal.id} canCreate />}
+      </div>
     </section>
   );
 }

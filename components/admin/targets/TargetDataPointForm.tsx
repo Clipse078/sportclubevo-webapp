@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PlusCircle, X, Loader2 } from "lucide-react";
 
@@ -19,6 +19,7 @@ export default function TargetDataPointForm({
   metricType,
   unit,
 }: TargetDataPointFormProps) {
+  const fields = useId();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -125,16 +126,16 @@ export default function TargetDataPointForm({
         </p>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
         <div>
-          <label className="block text-[11px] font-medium text-[var(--muted)] mb-1">
+          <label htmlFor={fields+"-value"} className="block text-[11px] font-medium text-[var(--muted)] mb-1">
             Wert {unitLabel ? `(${unitLabel})` : ""}
           </label>
           {metricType === "BOOLEAN" ? (
-            <select
+            <select id={fields+"-value"}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
               required
             >
               <option value="">Wählen…</option>
@@ -143,39 +144,39 @@ export default function TargetDataPointForm({
             </select>
           ) : (
             <input
-              type="number"
+              id={fields+"-value"} type="number"
               step="any"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder="0"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
               required
             />
           )}
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-[var(--muted)] mb-1">
+          <label htmlFor={fields+"-date"} className="block text-[11px] font-medium text-[var(--muted)] mb-1">
             Datum
           </label>
           <input
-            type="date"
+            id={fields+"-date"} type="date"
             value={measuredAt}
             onChange={(e) => setMeasuredAt(e.target.value)}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30"
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
           />
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-[var(--muted)] mb-1">
+          <label htmlFor={fields+"-note"} className="block text-[11px] font-medium text-[var(--muted)] mb-1">
             Notiz (optional)
           </label>
           <input
             type="text"
-            value={note}
+            id={fields+"-note"} value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Kurze Notiz…"
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30"
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
           />
         </div>
       </div>
@@ -191,7 +192,7 @@ export default function TargetDataPointForm({
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#0b4aa2] px-4 py-1.5 text-[12px] font-semibold text-white disabled:opacity-60 hover:bg-[#08357a]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sce-primary)] px-4 py-1.5 text-[12px] font-semibold text-white disabled:opacity-60 hover:brightness-90"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           Speichern

@@ -29,6 +29,7 @@ type DefaultValues = {
 };
 
 type Props = {
+  strategyId?: string;
   layout?: "page" | "composer";
   onSuccess?: (targetId: string, meta?: { title: string }) => void | Promise<void>;
   onCancel?: () => void;
@@ -36,6 +37,7 @@ type Props = {
 
 export default function TargetNewPageClient({
   layout = "page",
+  strategyId,
   onSuccess,
   onCancel,
 }: Props) {
@@ -77,6 +79,7 @@ export default function TargetNewPageClient({
       ) : null}
 
       <TargetForm
+        strategyId={strategyId}
         key={formKey}
         mode="create"
         layout={layout}

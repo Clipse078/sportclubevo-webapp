@@ -15,6 +15,8 @@ const PANEL_ID = "ziele-workspace-create-target-panel";
 const CARD_TEST_ID = "ziele-workspace-create-target-card";
 
 type Props = {
+  strategy?: {id:string; title:string};
+  onCreated?: (id:string)=>void;
   canCreate: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
@@ -22,6 +24,8 @@ type Props = {
 };
 
 function CreateTargetWorkspaceCollapsibleCardInner({
+  strategy,
+  onCreated,
   canCreate,
   expanded: expandedProp,
   onExpandedChange,
@@ -69,7 +73,7 @@ function CreateTargetWorkspaceCollapsibleCardInner({
     <div ref={cardRef} className="w-full">
         <SceClubDevelopmentContextualCreateCollapsibleShell
           actionLabel="+ Ziel anlegen"
-          contextLabel="Strategisches Ziel"
+          contextLabel={strategy?.title ?? "Strategisches Ziel"}
           expanded={expanded}
           onExpandedChange={guardedExpandedChange}
           panelDomId={PANEL_ID}
@@ -81,10 +85,11 @@ function CreateTargetWorkspaceCollapsibleCardInner({
           <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
             {(onCancel) => (
               <TargetNewPageClient
+                strategyId={strategy?.id}
                 key={formKey}
                 layout="composer"
                 onCancel={onCancel}
-                onSuccess={() => collapseAfterSuccess()}
+                onSuccess={id => {onCreated?.(id); collapseAfterSuccess();}}
               />
             )}
           </ClubDevelopmentComposerCancelBridge>

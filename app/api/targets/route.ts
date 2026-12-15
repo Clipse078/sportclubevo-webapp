@@ -65,6 +65,13 @@ export async function POST(request: NextRequest) {
 
     const tenantShortCode = await loadTenantPublicReferenceShortCode(prisma, tenantId);
 
+    const strategyId = typeof body?.strategyId === "string" ? body.strategyId.trim() : "";
+    if (strategyId && !await prisma.clubStrategy.findFirst({where: {id: strategyId, tenantId}, select: {id:true}})) {
+      return NextResponse.json({error: "Strategie nicht verfügbar."}, {status: 404});
+    }
+    if (body.startsAt && body.endsAt && new Date(body.endsAt) < new Date(body.startsAt)) {
+      return NextResponse.json({error: "Enddatum liegt vor dem Start."}, {status: 400});
+    }
     const created = await prisma.$transaction(async (tx) => {
       const refs = await allocateSceRecordReferenceFields(tx, tenantId);
       const row = await tx.target.create({
@@ -114,6 +121,12 @@ export async function POST(request: NextRequest) {
           entityId: row.id,
         });
       }
+      if (strategyId) {
+        const sortOrder = await tx.clubStrategyFocusTarget.count({where:{tenantId, clubStrategyId:strategyId}});
+        await tx.clubStrategyFocusTarget.create({data:{tenantId, clubStrategyId:strategyId, targetId:row.id, sortOrder}});
+      }
+      await tx.auditLog.create({data:{tenantId,actorUserId:access.context.actorUserId,moduleKey:"targets",
+        entityType:"Target",entityId:row.id,action:"GOAL_CREATED",metadataJson:{strategyId:strategyId || null}}});
       return row;
     });
 
@@ -123,7 +136,7 @@ export async function POST(request: NextRequest) {
       legacyScePublicNumber: created.scePublicNumber,
     });
 
-    return NextResponse.json({ target: { ...created, publicReference } }, { status: 201 });
+    return NextResponse.json({ target: { id: created.id, title: created.title, publicReference, scePublicNumber: created.scePublicNumber?.toString() ?? null, tenantPublicNumber: created.tenantPublicNumber?.toString() ?? null } }, { status: 201 });
   } catch (error) {
     console.error("Create target failed:", error);
     return NextResponse.json({ error: "Ziel konnte nicht erstellt werden." }, { status: 500 });

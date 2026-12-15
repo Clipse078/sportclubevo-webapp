@@ -23,9 +23,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     where: { id: body.personId, tenantId, isActive: true }, select: { id: true },
   });
   if (body.personId !== null && !person) return fail("Person nicht verfügbar.", 404);
-  const updated = await prisma.target.updateMany({
+  const updated = await prisma.$transaction(async tx => {
+    const result = await tx.target.updateMany({
     where: { id, tenantId, responsiblePersonId: body.previousId },
     data: { responsiblePersonId: person?.id ?? null },
+  });
+    if (result.count) await tx.auditLog.create({data:{tenantId, actorUserId:access.context.actorUserId,
+      moduleKey:"targets", entityType:"Target", entityId:id, action:person ? "GOAL_ASSIGNED" : "GOAL_UNASSIGNED",
+      beforeJson:{personId:body.previousId}, afterJson:{personId:person?.id ?? null}}});
+    return result;
   });
   if (!updated.count) return fail("Zuweisung wurde geändert. Bitte neu laden.", 409);
   return NextResponse.json({ ok: true });

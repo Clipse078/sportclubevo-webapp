@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db/prisma";
 import { auth } from "@/auth";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
-import { logAuditEvent } from "@/lib/audit/audit-log";
+
 
 async function requireSession() {
   const session = await auth();
@@ -59,29 +59,22 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
     const measuredAt = body?.measuredAt ? new Date(body.measuredAt) : new Date();
 
-    const dataPoint = await prisma.targetDataPoint.create({
-      data: {
-        metricId,
-        value,
-        note: body?.note?.trim() || null,
-        measuredAt,
-      },
-      select: { id: true, value: true, note: true, measuredAt: true },
+    if (Number.isNaN(measuredAt.getTime()) || (metric.type === "BOOLEAN" && ![0,1].includes(value))) {
+      return NextResponse.json({error:"Ungültiges Datum oder ungültiger Messwert."}, {status:400});
+    }
+    const dataPoint = await prisma.$transaction(async tx => {
+      // Serialize measurements per metric so backdated entries never replace a newer reading.
+      await tx.$queryRaw`SELECT id FROM "TargetMetric" WHERE id = ${metricId} AND "targetId" = ${id} FOR UPDATE`;
+      const entry = await tx.targetDataPoint.create({
+        data: { metricId, value, note: body?.note?.trim() || null, measuredAt },
+        select: { id:true, value:true, note:true, measuredAt:true },
+      });
+      const newer = await tx.targetDataPoint.findFirst({where:{metricId,measuredAt:{gt:measuredAt}},select:{id:true}});
+      if (!newer) await tx.targetMetric.update({where:{id:metricId},data:{currentValue:value}});
+      await tx.auditLog.create({data:{tenantId:actor.tenantId,actorUserId:actor.userId,moduleKey:"targets",entityType:"Target",
+        entityId:id,action:"DATAPOINT_CREATE",metadataJson:{metricId,value,measuredAt:measuredAt.toISOString()}}});
+      return entry;
     });
-
-    await prisma.targetMetric.update({
-      where: { id: metricId },
-      data: { currentValue: value },
-    });
-
-    void logAuditEvent({
-      actorUserId: actor.userId,
-      module: "targets",
-      entityId: id,
-      action: "DATAPOINT_CREATE",
-      metadata: { metricId, value, note: body?.note?.trim() || null, measuredAt: measuredAt.toISOString() },
-    });
-
     return NextResponse.json({ dataPoint }, { status: 201 });
   } catch (error) {
     console.error("Create datapoint failed:", error);

@@ -31,6 +31,7 @@ type MetricDraft = {
 };
 
 type TargetFormProps = {
+  strategyId?: string;
   mode: "create" | "edit";
   layout?: "page" | "composer";
   onSuccess?: (targetId: string, meta?: { title: string }) => void | Promise<void>;
@@ -147,6 +148,7 @@ function buildMetricPayloadForSubmit(metrics: MetricDraft[]) {
 export default function TargetForm({
   mode,
   layout = "page",
+  strategyId,
   onSuccess,
   onCancel,
   targetId,
@@ -263,6 +265,7 @@ export default function TargetForm({
 
     try {
       const payload = {
+        ...(mode === "create" && strategyId ? { strategyId } : {}),
         title: title.trim(),
         description: description.trim() || null,
         category,

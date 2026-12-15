@@ -52,6 +52,7 @@ export type StrategyTargetOverview = {
   title: string;
   status: string;
   responsibleLabel: string | null;
+  endsAt?: string | null;
   ownerId?: string | null;
   ownerImage?: string | null;
   orgUnitLabel: string | null;
@@ -66,6 +67,8 @@ export type StrategyTargetOverview = {
   metrics: {
     id: string;
     label: string;
+    unit?: string | null;
+    type?: import("@prisma/client").TargetMetricType;
     targetValue: number;
     currentValue: number;
     direction: string;
@@ -95,6 +98,7 @@ export async function loadStrategyOverview(
         id: true,
         createdAt: true,
         scePublicNumber: true,
+        endsAt: true,
         responsiblePersonId: true,
         responsiblePerson: { select: { tenantId: true, isActive: true, firstName: true, lastName: true, displayName: true, imageUrl: true } },
         title: true,
@@ -112,6 +116,7 @@ export async function loadStrategyOverview(
           select: {
             id: true,
             label: true,
+            type: true, unit: true,
             direction: true,
             targetValue: true,
             currentValue: true,
@@ -243,6 +248,7 @@ export async function loadStrategyOverview(
       title: target.title,
       status: target.status,
       responsibleLabel,
+      endsAt: target.endsAt?.toISOString() ?? null,
       ownerId: target.responsiblePersonId,
       ownerImage: owner?.imageUrl ?? null,
       orgUnitLabel,
@@ -256,7 +262,7 @@ export async function loadStrategyOverview(
       deliveryProgressUnknownReason: null,
       metrics: target.metrics.map((m) => ({
         id: m.id,
-        label: m.label,
+        label: m.label, type: m.type, unit: m.unit,
         targetValue: m.targetValue,
         currentValue: m.currentValue,
         direction: m.direction,

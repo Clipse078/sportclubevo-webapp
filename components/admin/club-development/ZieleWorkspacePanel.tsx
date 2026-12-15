@@ -94,8 +94,11 @@ export default function ZieleWorkspacePanel({
         testId="ziele-workspace-toolbar"
       />
 
+      {createOpen && strategy && <p className="text-sm font-medium">Neues Ziel für „{strategy.title}“</p>}
       {canManageTargets ? (
         <CreateTargetWorkspaceCollapsibleCard
+          strategy={strategy}
+          onCreated={id=>{setExpanded(id);setOnlyFree(false);}}
           canCreate
           expanded={createOpen}
           onExpandedChange={setCreateOpen}
@@ -104,7 +107,7 @@ export default function ZieleWorkspacePanel({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
-        <select aria-label="Nach Strategie filtern" className="min-h-11 min-w-0 max-w-full rounded-xl bg-[var(--surface-2)] px-3" value={filter}
+        <select disabled={createOpen} aria-label="Nach Strategie filtern" className="min-h-11 min-w-0 max-w-full rounded-xl bg-[var(--surface-2)] px-3" value={filter}
           onChange={event=>{setFilter(event.target.value);setExpanded(null);}}>
           <option value="">Alle Strategien</option>
           {strategies.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
@@ -211,7 +214,7 @@ export default function ZieleWorkspacePanel({
                     </Link>
                   }
                 />
-                {expanded === target.id && <GoalBoard goal={target} manage={canManageTargets && canPickOwner} editTasks={canCreateTargetTasks} showTasks={canReadTasks || canCreateTargetTasks} />}
+                {expanded === target.id && <GoalBoard detailHref={detailHref} manageMetrics={canManageTargets} goal={target} manage={canManageTargets && canPickOwner} editTasks={canCreateTargetTasks} showTasks={canReadTasks || canCreateTargetTasks} />}
                 </Fragment>
               );
             })}
