@@ -86,7 +86,7 @@ describe("COMM-03A addendum: contact email edit UX", () => {
       personMatch: null,
       contactedAt: null,
       archivedAt: new Date("2026-08-22T10:00:00.000Z"),
-      message: null,
+      message: "Bitte am Mittwoch anrufen.",
     } as unknown as ComponentProps<typeof RegistrationDetailDrawer>["registration"];
 
     render(
@@ -100,6 +100,7 @@ describe("COMM-03A addendum: contact email edit UX", () => {
     );
 
     expect(screen.getByText("wrong@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Bitte am Mittwoch anrufen.")).toBeVisible();
     const editButton = screen.getByRole("button", { name: "E-Mail-Adresse ändern" });
     expect(editButton).toBeEnabled();
 
@@ -152,7 +153,7 @@ describe("COMM-03A addendum: contact email edit UX", () => {
         phone: null,
         birthYear: null,
         birthDate: null,
-        message: null,
+        message: "Bitte am Mittwoch anrufen.",
         payloadJson: {},
         source: "WEBSITE",
         submittedAt: "2026-08-21T10:00:00.000Z",
@@ -186,6 +187,7 @@ describe("COMM-03A addendum: contact email edit UX", () => {
     }
 
     render(<Wrapper />);
+    expect(await screen.findByText("Bitte am Mittwoch anrufen.")).toBeVisible();
 
     expect(await screen.findByText("wrong@example.com")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "E-Mail-Adresse ändern" }));

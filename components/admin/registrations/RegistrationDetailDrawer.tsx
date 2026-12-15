@@ -1,4 +1,5 @@
 "use client";
+import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -564,6 +565,8 @@ export default function RegistrationDetailDrawer({
         <RegistrationDrawerTabBody>
           {activeTab === "overview" ? (
             <>
+              <TrialRemarks registration={registration} inset />
+
               {/* Vollständige Angaben — expandable secondary data section */}
               <div className="border-b border-[var(--border)]">
             <button
@@ -680,36 +683,41 @@ export default function RegistrationDetailDrawer({
                   </div>
                 </div>
 
-                {/* Zusätzliche Angaben */}
-                <div className="px-6 pt-4 pb-5 border-t border-[var(--border)]">
-                  <SectionLabel icon={MessageSquare}>Zusätzliche Angaben</SectionLabel>
-                  <div className="grid gap-4">
-                    <DataRow label="Nachricht">
-                      {fields.additional.message ? (
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
-                          {fields.additional.message}
-                        </p>
-                      ) : (
-                        <FieldValue value={null} />
-                      )}
-                    </DataRow>
-                    <LabeledField label="Bemerkungen" value={fields.additional.remarks} />
-                    {fields.additional.additionalRawData.length > 0 ? (
-                      <DataRow label="Notizen">
-                        <div className="grid gap-2">
-                          {fields.additional.additionalRawData.map((entry) => (
-                            <div key={entry.key} className="flex items-start gap-2 text-sm">
-                              <FileText className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-[var(--muted)]" aria-hidden />
-                              <span className="min-w-0 break-words text-[var(--text-2)]">
-                                <span className="font-medium">{entry.label}:</span> {entry.value}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </DataRow>
-                    ) : null}
+                {registration.type !== "PROBETRAINING" || fields.additional.additionalRawData.length > 0 ? (
+                  <div className="px-6 pt-4 pb-5 border-t border-[var(--border)]">
+                    <SectionLabel icon={MessageSquare}>Zusätzliche Angaben</SectionLabel>
+                    <div className="grid gap-4">
+                      {registration.type !== "PROBETRAINING" ? (
+                        <>
+                          <DataRow label="Nachricht">
+                            {fields.additional.message ? (
+                              <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
+                                {fields.additional.message}
+                              </p>
+                            ) : (
+                              <FieldValue value={null} />
+                            )}
+                          </DataRow>
+                          <LabeledField label="Bemerkungen" value={fields.additional.remarks} />
+                        </>
+                      ) : null}
+                      {fields.additional.additionalRawData.length > 0 ? (
+                        <DataRow label="Notizen">
+                          <div className="grid gap-2">
+                            {fields.additional.additionalRawData.map((entry) => (
+                              <div key={entry.key} className="flex items-start gap-2 text-sm">
+                                <FileText className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-[var(--muted)]" aria-hidden />
+                                <span className="min-w-0 break-words text-[var(--text-2)]">
+                                  <span className="font-medium">{entry.label}:</span> {entry.value}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </DataRow>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
+                ) : null}
 
                 {/* Einwilligungen */}
                 <div className="px-6 pt-4 pb-5 border-t border-[var(--border)]">

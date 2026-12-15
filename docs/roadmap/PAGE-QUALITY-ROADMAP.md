@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Trial registration remarks
+
+FC Allschwil sends notes as message on TRIAL_TRAINING. SCE stores the type as PROBETRAINING. Display the submitted message and distinct legacy remarks directly in the overview, detail page and waiting list, separate from staff notes. Exclude empty placeholders and duplicate text. No new queries, backfill or access changes. Existing records require stored remarks. Email-only submissions have no SCE record.
+
+Scoped types passed. 151 registration tests passed, including both drawers with a synthetic remark and explicit empty dashboard audiences in the waiting-list mock. The separate website branch codex/brand-trial-notification passed 19 checks including the submission contract. No customer records accessed. Isolated Preview and live mailbox verification pending.
+
 ## 15 December 2026 · Isolated PostgreSQL driver startup
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-544alkp9f-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 446c6035bd389e7bc5f32553e4c4cffa932468d8. Compare with bb7d9dfa3 below. No customer deployment or database changes.

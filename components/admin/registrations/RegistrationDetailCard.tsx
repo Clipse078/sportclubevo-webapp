@@ -1,4 +1,5 @@
 "use client";
+import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CommunicationSceIcon } from "@/components/icons/domain-sce-icon-components";
 
@@ -352,6 +353,8 @@ export default function RegistrationDetailCard({
             onUpdate={setRegistration}
           />
 
+          <TrialRemarks registration={registration} />
+
           {/* Spieler (Player) */}
           <div className="sce-detail-section">
             <div className="sce-detail-section-header">
@@ -492,47 +495,52 @@ export default function RegistrationDetailCard({
             </div>
           </div>
 
-          {/* Zusätzliche Angaben (Additional Information) */}
-          <div className="sce-detail-section">
-            <div className="sce-detail-section-header">
-              <div className="flex items-center gap-2">
-                <CommunicationSceIcon className="h-4 w-4 text-[var(--muted)]" />
-                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Zusätzliche Angaben
-                </p>
-              </div>
-            </div>
-            <div className="sce-detail-section-body space-y-4">
-              <div className="sce-data-field">
-                <span className="sce-data-label">Nachricht</span>
-                {fields.additional.message ? (
-                  <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
-                    {fields.additional.message}
+          {registration.type !== "PROBETRAINING" || fields.additional.additionalRawData.length > 0 ? (
+            <div className="sce-detail-section">
+              <div className="sce-detail-section-header">
+                <div className="flex items-center gap-2">
+                  <CommunicationSceIcon className="h-4 w-4 text-[var(--muted)]" />
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
+                    Zusätzliche Angaben
                   </p>
-                ) : (
-                  <span className="sce-data-value-empty">{NOT_PROVIDED}</span>
-                )}
+                </div>
               </div>
-              <DataField label="Bemerkungen" value={fields.additional.remarks} />
-              <div className="sce-data-field">
-                <span className="sce-data-label">Notizen von der Website</span>
-                {fields.additional.additionalRawData.length > 0 ? (
-                  <div className="mt-1 grid gap-2">
-                    {fields.additional.additionalRawData.map((entry) => (
-                      <div key={entry.key} className="flex items-start gap-2 text-sm">
-                        <FileText className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-[var(--muted)]" />
-                        <span className="min-w-0 break-words text-[var(--text-2)]">
-                          <span className="font-medium">{entry.label}:</span> {entry.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="sce-data-value-empty">{NOT_PROVIDED}</span>
-                )}
+              <div className="sce-detail-section-body space-y-4">
+                {registration.type !== "PROBETRAINING" ? (
+                  <>
+                    <div className="sce-data-field">
+                      <span className="sce-data-label">Nachricht</span>
+                      {fields.additional.message ? (
+                        <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
+                          {fields.additional.message}
+                        </p>
+                      ) : (
+                        <span className="sce-data-value-empty">{NOT_PROVIDED}</span>
+                      )}
+                    </div>
+                    <DataField label="Bemerkungen" value={fields.additional.remarks} />
+                  </>
+                ) : null}
+                <div className="sce-data-field">
+                  <span className="sce-data-label">Notizen von der Website</span>
+                  {fields.additional.additionalRawData.length > 0 ? (
+                    <div className="mt-1 grid gap-2">
+                      {fields.additional.additionalRawData.map((entry) => (
+                        <div key={entry.key} className="flex items-start gap-2 text-sm">
+                          <FileText className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-[var(--muted)]" />
+                          <span className="min-w-0 break-words text-[var(--text-2)]">
+                            <span className="font-medium">{entry.label}:</span> {entry.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="sce-data-value-empty">{NOT_PROVIDED}</span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          ) : null}
 
           {/* Einwilligungen (Consents) */}
           <div className="sce-detail-section">

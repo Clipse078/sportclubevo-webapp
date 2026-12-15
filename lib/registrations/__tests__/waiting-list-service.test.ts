@@ -54,7 +54,10 @@ vi.mock("@/lib/db/prisma", () => ({
     orgUnit: { findFirst: mocks.orgUnitFindFirst },
     teamSeason: { findFirst: mocks.teamSeasonFindFirst },
     person: { findFirst: mocks.personFindFirst },
+    personalDashboardReadModel: { findMany: vi.fn().mockResolvedValue([]) },
+    trainerTeamMember: { findMany: vi.fn().mockResolvedValue([]) },
     playerSquadMember: {
+      findMany: vi.fn().mockResolvedValue([]),
       findUnique: mocks.squadFindUnique,
       create: mocks.squadCreate,
     },

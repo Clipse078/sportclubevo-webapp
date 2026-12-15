@@ -1,4 +1,5 @@
 "use client";
+import { TrialRemarks } from "./TrialRemarks";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -403,6 +404,8 @@ export function WaitingListDetailDrawer({
                 });
               }}
             />
+
+            <TrialRemarks registration={entry.registration} />
 
             {/* Wartelisten-Eintrag */}
             <Section title="Wartelisten-Eintrag" icon={ClipboardList}>
