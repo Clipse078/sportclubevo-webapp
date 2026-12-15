@@ -54,14 +54,13 @@ export default async function VeranstaltungEditPage({ params }: Props) {
   const canManage = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
   const { eventId } = await params;
 
-  const event = await getClubEvent(tenantContext.id, eventId);
-  if (!event) notFound();
-
-  const [participationFields, facilities, initialFacilityAllocations] = await Promise.all([
+  const [event, participationFields, facilities] = await Promise.all([
+    getClubEvent(tenantContext.id, eventId),
     getClubEventParticipationFields(tenantContext.id, eventId),
     getFacilitiesForTenant(tenantContext.id),
-    listEventFacilityAllocations(tenantContext.id, eventId),
   ]);
+  if (!event) notFound();
+  const initialFacilityAllocations = await listEventFacilityAllocations(tenantContext.id, eventId);
 
   function facilityGroupsForTypes(types: readonly string[]): FacilityGroup[] {
     return facilities
@@ -212,7 +211,7 @@ export default async function VeranstaltungEditPage({ params }: Props) {
             <>
               {canManage ? <VeranstaltungEditTopSaveButton /> : null}
               {canManage ? <VeranstaltungEditTopCancelButton /> : null}
-              <Suspense fallback={<span aria-hidden className="inline-block h-10 w-24" />}>
+              <Suspense fallback={null}>
               <ContextualTaskCreateTriggerServer
                 contextType="CLUB_EVENT"
                 contextId={event.id}
@@ -227,7 +226,6 @@ export default async function VeranstaltungEditPage({ params }: Props) {
           }
         />
 
-        <p className="text-xs leading-snug text-[var(--text-2)]">{t("description")}</p>
 
         {!canManage ? (
           <div className="fca-status-box fca-status-box-warning" data-testid="veranstaltung-edit-readonly-notice">

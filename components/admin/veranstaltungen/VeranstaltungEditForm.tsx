@@ -299,12 +299,12 @@ export default function VeranstaltungEditForm({
       className="space-y-3"
       data-testid="veranstaltung-edit-form"
     >
-      <SportingActivityFormIdentitySummary
+      {isDirty && <SportingActivityFormIdentitySummary
         activityKind="VERANSTALTUNG"
         typeLabel="VERANSTALTUNG"
         title={title.trim() || event.title}
         scheduleLine={timingSummary}
-      />
+      />}
       {event.clubEventSeriesId ? (
         <p className="text-sm text-[var(--text-2)]" data-testid="veranstaltung-edit-series-indicator">
           Wiederkehrend · Teil einer Serienveranstaltung
