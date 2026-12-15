@@ -1174,6 +1174,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  consentInvitationDeliveries ConsentInvitationDelivery[]
   consentRateBuckets PersonConsentRateBucket[]
   consentSyntheticDeliveries PersonConsentSyntheticDelivery[]
  consentReceipts PersonConsentReceipt[]
@@ -13275,6 +13276,7 @@ model PersonConsentDecision {
 }
 
 model PersonConsentInvitationLink {
+  deliveries ConsentInvitationDelivery[]
  authorityDeclarations PersonConsentAuthorityDeclaration[]
  emailChallenges PersonConsentEmailChallenge[]
  @@unique([tenantId, id], map: "ConsentInvitation_tenant_id_key")
@@ -13424,4 +13426,27 @@ model PersonConsentSyntheticDelivery {
  expiresAt DateTime
  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade,map:"ConsentSynthetic_tenant_fkey")
  @@index([tenantId,expiresAt],map:"ConsentSynthetic_expiry_idx")
+}
+
+model ConsentInvitationDelivery {
+ id String @id
+ tenantId String
+ invitationId String
+ dedupeKey String @db.VarChar(64)
+ createdByPersonId String
+ state String @default("PREPARED") @db.VarChar(16)
+ envelopeJson Json?
+ attempts Int @default(0)
+ leaseToken String?
+ leaseUntil DateTime?
+ firstAttemptAt DateTime?
+ providerMessageId String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ expiresAt DateTime
+ tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+ invitation PersonConsentInvitationLink @relation(fields:[tenantId,invitationId],references:[tenantId,id],onDelete:Restrict)
+ @@unique([tenantId,dedupeKey])
+ @@unique([tenantId,invitationId])
+ @@index([tenantId,state,createdAt])
 }

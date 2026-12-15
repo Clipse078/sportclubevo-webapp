@@ -1,5 +1,5 @@
 import {createHash,randomBytes,randomUUID} from "node:crypto";
-import type {PrismaClient} from "@prisma/client";
+import type {Prisma,PrismaClient} from "@prisma/client";
 import type {ConsentWriteDependencies} from "./write-service";
 import {verifyConsentTemplateVersion} from "./template-version";
 export const MAX_CONSENT_LINK_SECONDS=7*24*60*60;
@@ -15,7 +15,7 @@ function identifier(value:unknown):asserts value is string{
 function clock(now:()=>Date):Date{const date=now();if(!(date instanceof Date)||!Number.isFinite(date.getTime()))throw Error("Invalid consent clock");return date;}
 type LinkIssueCommand={tenantId:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;lifetimeSeconds:number};
 /** Internal issuer. It neither verifies the responder nor sends or publishes the token. */
-export async function issueConsentInvitation(command:LinkIssueCommand,deps:ConsentWriteDependencies & {now:()=>Date}){
+export async function issueConsentInvitation(command:LinkIssueCommand,deps:ConsentWriteDependencies & {now:()=>Date;afterIssue?:(tx:Prisma.TransactionClient,issued:{invitationId:string;token:string;expiresAt:Date;actorPersonId:string})=>Promise<void>}){
  const auth=await deps.authorize("ISSUE_LINK");
  if(!auth||auth.tenantId!==command.tenantId)throw Error("Consent invitation access denied");
  for(const value of [command.tenantId,command.subjectPersonId,command.responderPersonId,command.templateVersionId,auth.actorPersonId])identifier(value);
@@ -30,7 +30,9 @@ export async function issueConsentInvitation(command:LinkIssueCommand,deps:Conse
   if(!template)throw Error("Consent invitation template unavailable");
   const verified=verifyConsentTemplateVersion({tenantId:auth.tenantId,versionId:command.templateVersionId},{tenantId:auth.tenantId,versionId:command.templateVersionId,wording:template.wordingJson,wordingHash:command.wordingHash});
   if(verified.wording.locale!==template.locale)throw Error("Consent invitation wording unavailable");
-  return tx.personConsentInvitationLink.create({data:{id:randomUUID(),tenantId:auth.tenantId,subjectPersonId:command.subjectPersonId,responderPersonId:command.responderPersonId,issuedByPersonId:auth.actorPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,tokenHash,createdAt,expiresAt},select:{id:true}});
+  const invitation=await tx.personConsentInvitationLink.create({data:{id:randomUUID(),tenantId:auth.tenantId,subjectPersonId:command.subjectPersonId,responderPersonId:command.responderPersonId,issuedByPersonId:auth.actorPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,tokenHash,createdAt,expiresAt},select:{id:true}});
+  await deps.afterIssue?.(tx,{invitationId:invitation.id,token,expiresAt,actorPersonId:auth.actorPersonId});
+  return invitation;
  },{isolationLevel:"Serializable"});
  // Return the raw token once, for an authorised delivery adapter; never log or persist it.
  return {invitationId:saved.id,token,expiresAt};

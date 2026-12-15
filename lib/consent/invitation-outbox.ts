@@ -1,0 +1,81 @@
+import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
+import {readConsentTemplateWording} from "./template-version";
+import {createHash,randomUUID} from "node:crypto";
+import type {Prisma,PrismaClient} from "@prisma/client";
+import {issueConsentInvitation} from "./invitation-links";
+import {normalizedConsentEmail} from "./email-code-core";
+import {encryptInvitationMail,decryptInvitationMail,type InvitationEnvelope,type InvitationMail} from "./invitation-outbox-crypto";
+import type {ConsentWriteDependencies} from "./write-service";
+export type ConsentOutboxDependencies=ConsentWriteDependencies&{
+ db:PrismaClient;now:()=>Date;encryptionKeyId:string;encryptionKey:(id:string)=>Uint8Array|undefined;
+ deliveryEnabled:boolean;deliver:(message:InvitationMail&{idempotencyKey:string})=>Promise<{providerMessageId:string}>;
+};
+type Prepare={tenantId:string;campaignKey:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;origin:string;from:string};
+const id=(v:unknown)=>typeof v==="string"&&!!v.trim()&&v.length<=180&&!/[\u0000-\u001f\u007f]/.test(v);
+function clock(deps:ConsentOutboxDependencies){const date=deps.now();if(!(date instanceof Date)||!Number.isFinite(date.getTime()))throw Error("Delivery clock unavailable");return date;}
+function canonicalOrigin(value:string){const url=new URL(value);if(url.protocol!=="https:"||url.origin!==value||url.username||url.password)throw Error("Invalid delivery origin");return url.origin;}
+function escape(value:string){const entities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};return value.replace(/[&<>"']/g,c=>entities[c]);}
+/** Trusted server-only preparation. No email is sent. afterIssue persists ciphertext in the issuer's transaction. */
+export async function prepareConsentInvitationDelivery(command:Prepare,deps:ConsentOutboxDependencies){
+ if(![command.tenantId,command.campaignKey,command.subjectPersonId,command.responderPersonId,command.templateVersionId].every(id)||!/^[a-f0-9]{64}$/.test(command.wordingHash))throw Error("Invalid campaign scope");
+ const auth=await deps.authorize("ISSUE_LINK");if(!auth||auth.tenantId!==command.tenantId)throw Error("Campaign access denied");
+ const origin=canonicalOrigin(command.origin),secret=deps.encryptionKey(deps.encryptionKeyId);if(!secret)throw Error("Delivery encryption unavailable");
+ const responder=await deps.db.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
+ const email=normalizedConsentEmail(responder?.email);if(!email)throw Error("Recipient unavailable");
+ if(command.subjectPersonId!==command.responderPersonId&&!await deps.db.guardianRelationship.findFirst({where:{tenantId:command.tenantId,childPersonId:command.subjectPersonId,guardianPersonId:command.responderPersonId,childPerson:{tenantId:command.tenantId,isActive:true},guardianPerson:{tenantId:command.tenantId,isActive:true}},select:{id:true}}))throw Error("Recipient association unavailable");
+ const dedupeKey=createHash("sha256").update(JSON.stringify(["sce-consent-campaign-v1",command.tenantId,command.campaignKey,command.subjectPersonId,command.responderPersonId,command.templateVersionId,command.wordingHash,email,origin,command.from])).digest("hex");
+ const prior=await deps.db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(prior)return {deliveryId:prior.id,state:prior.state,replayed:true};
+ const deliveryId=randomUUID();
+ try{
+ await issueConsentInvitation({tenantId:command.tenantId,subjectPersonId:command.subjectPersonId,responderPersonId:command.responderPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,lifetimeSeconds:604800},{...deps,afterIssue:async(tx,issued)=>{
+  if(await hasUnresolvedConsentAuthorityReview(tx,command.tenantId,command.subjectPersonId))throw Error("Authority review unresolved");
+  const policy=await tx.personConsentTemplateVersion.findFirst({where:{tenantId:command.tenantId,id:command.templateVersionId,wordingHash:command.wordingHash,status:"APPROVED"},select:{wordingJson:true}});
+  if(!policy||readConsentTemplateWording(policy.wordingJson).choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
+  const current=await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
+  if(normalizedConsentEmail(current?.email)!==email)throw Error("Recipient changed");
+  const url=origin+"/public/consent/"+encodeURIComponent(command.tenantId)+"#token="+issued.token;
+  const text="Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein";
+  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:"Bitte um Medienfreigabe – Bilder und Videos",text,html:"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
+  await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,dedupeKey,createdByPersonId:issued.actorPersonId,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
+ }});
+ }catch(error){
+  if(error&&typeof error==="object"&&"code" in error&&error.code==="P2002"){const duplicate=await deps.db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(duplicate)return {deliveryId:duplicate.id,state:duplicate.state,replayed:true};}
+  throw error;
+ }
+ return {deliveryId,state:"PREPARED",replayed:false};
+}
+/** Sends only explicitly selected queue items. No automatic timer or public endpoint invokes this service. */
+export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:string,deps:ConsentOutboxDependencies){
+ if(!id(tenantId)||!id(deliveryId)||deps.deliveryEnabled!==true)throw Error("Invitation delivery disabled");
+ const auth=await deps.authorize("ISSUE_LINK");if(!auth||auth.tenantId!==tenantId)throw Error("Delivery access denied");
+ const claim=await deps.db.$transaction(async tx=>{
+  await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${tenantId} AND "id"=${deliveryId} FOR UPDATE`;
+  const row=await tx.consentInvitationDelivery.findFirst({where:{id:deliveryId,tenantId}});if(!row)throw Error("Delivery unavailable");
+  const now=clock(deps);
+  if(row.state==="SENT")return {kind:"SENT" as const};
+  if(["CANCELLED","EXPIRED","HELD"].includes(row.state))return {kind:"HELD" as const};
+  if(row.state==="SENDING"&&row.leaseUntil&&row.leaseUntil>now)return {kind:"BUSY" as const};
+  if(row.expiresAt<=now){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"EXPIRED",envelopeJson:{},leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
+  if(row.attempts>=3||row.firstAttemptAt&&now.getTime()-row.firstAttemptAt.getTime()>=20*3600000){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
+  const link=await tx.personConsentInvitationLink.findFirst({where:{id:row.invitationId,tenantId,revokedAt:null,expiresAt:{gt:now},subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{responderPersonId:true,subjectPersonId:true,responder:{select:{email:true}}}});
+  if(!link)throw Error("Invitation no longer deliverable");
+  if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Recipient association changed");
+  const envelope=row.envelopeJson as unknown as InvitationEnvelope,secret=deps.encryptionKey(envelope?.keyId);if(!secret)throw Error("Delivery key unavailable");
+  const message=decryptInvitationMail({tenantId,deliveryId,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,secret,envelope.keyId);
+  if(normalizedConsentEmail(link.responder.email)!==message.to)throw Error("Recipient changed");
+  const leaseToken=randomUUID(),firstAttemptAt=row.firstAttemptAt??now;
+  await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",attempts:{increment:1},leaseToken,leaseUntil:new Date(now.getTime()+120000),firstAttemptAt}});
+  return {kind:"CLAIMED" as const,message,leaseToken,firstAttemptAt,expiresAt:row.expiresAt};
+ },{isolationLevel:"Serializable"});
+ if(claim.kind!=="CLAIMED")return {state:claim.kind};
+ try{
+  if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000)throw Error("Delivery retry window elapsed");
+  const result=await deps.deliver({...claim.message,idempotencyKey:"sce-consent-invitation-"+deliveryId});
+  if(!result.providerMessageId||result.providerMessageId.length>300)throw Error("Delivery confirmation unavailable");
+  const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"SENT",providerMessageId:result.providerMessageId,envelopeJson:{},leaseToken:null,leaseUntil:null}});
+  return {state:saved.count===1?"SENT":"UNCERTAIN"};
+ }catch{
+  await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"UNCERTAIN",leaseToken:null,leaseUntil:null}});
+  return {state:"UNCERTAIN"};
+ }
+}
