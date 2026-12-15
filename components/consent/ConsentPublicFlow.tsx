@@ -24,10 +24,10 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
  }
  function download(){
   if(!receipt)return;const blob=new Blob([JSON.stringify(receipt,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="consent-receipt.json";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+  const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="consent-receipt.json";document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- if(receipt)return <div className={s.root}><Card className={s.sheet}><h1>Bestätigung Ihrer Entscheidungen</h1><p>{receipt.payload.subjectName}</p><p>Abgegeben von {receipt.payload.actorName} am {receipt.payload.submittedAt} (UTC).</p>
- <p>Diese Bestätigung enthält Ihre Erklärung, die genaue Fassung und Ihre Entscheidungen. Das Plattformsiegel macht nachträgliche Änderungen prüfbar.</p><Button onClick={download}>Prüfbare Bestätigung herunterladen</Button><p>Das Plattformsiegel ist keine qualifizierte elektronische Unterschrift der antwortenden Person.</p></Card></div>;
+ if(receipt)return <div className={s.root}><Card className={s.sheet}><h1 className={s.title}>Bestätigung Ihrer Entscheidungen</h1><p>{receipt.payload.subjectName}</p><p>Abgegeben von {receipt.payload.actorName} am <time dateTime={receipt.payload.submittedAt}>{new Intl.DateTimeFormat("de-CH",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC",hourCycle:"h23"}).format(new Date(receipt.payload.submittedAt))} (UTC)</time>.</p>
+ <p>Diese Bestätigung enthält Ihre Erklärung, die genaue Fassung und Ihre Entscheidungen. Das Plattformsiegel macht nachträgliche Änderungen prüfbar.</p><Button className={s.action} onClick={download}>Prüfbare Bestätigung herunterladen</Button><p>Das Plattformsiegel ist keine qualifizierte elektronische Unterschrift der antwortenden Person.</p></Card></div>;
  if(!state)return <p role="status">Wird geladen…</p>;
  if(state.stage==="DECLARATION")return <ConsentDeclaration view={state.view} submit={transport.declare} onComplete={outcome=>{
   if(outcome!=="ACCEPTED"){setState({stage:outcome==="DECLINED"?"DECLINED":"REVIEW_REQUIRED"});return;}
