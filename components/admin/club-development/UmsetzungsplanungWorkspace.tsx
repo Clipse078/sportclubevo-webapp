@@ -1,8 +1,10 @@
 "use client";
 
+import { useWorkspaceReady } from "./useWorkspaceReady";
+
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import DevelopmentSprintCreateCard, {
   type DevelopmentSprintCreateCardHandle,
@@ -40,8 +42,6 @@ type Props = {
   plannedSprintRanks?: Record<string, number>;
 };
 
-const subscribeReady = () => () => {};
-
 function filterPhasesBySearch(items: UmsetzungsplanungPhaseCardItem[], query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return items;
@@ -54,7 +54,7 @@ export default function UmsetzungsplanungWorkspace({
   orgEinheitFilterLabel = null,
   plannedSprintRanks = {},
 }: Props) {
-  const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
+  const ready = useWorkspaceReady();
   const router = useRouter();
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);

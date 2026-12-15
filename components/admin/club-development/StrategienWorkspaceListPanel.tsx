@@ -1,4 +1,6 @@
 "use client";
+
+import { useWorkspaceReady } from "./useWorkspaceReady";
 import boardStyles from "./GoalBoard.module.css";
 
 import Link from "next/link";
@@ -45,6 +47,7 @@ export default function StrategienWorkspaceListPanel({
 }: Props) {
   const searchParams = useSearchParams();
   const orgQuery = searchParams.get(CD_WORKSPACE_ORG_UNIT_QUERY);
+  const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
 
   const primaryAction = canManage ? (
@@ -53,6 +56,7 @@ export default function StrategienWorkspaceListPanel({
       className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
       data-testid="strategien-toolbar-create"
       data-sce-contextual-create-flow="inline-collapsible"
+      disabled={!ready}
       onClick={() => setCreateOpen(true)}
     >
       + Strategie anlegen
@@ -92,6 +96,7 @@ export default function StrategienWorkspaceListPanel({
                 <button
                   type="button"
                   className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
+                  disabled={!ready}
                   onClick={() => setCreateOpen(true)}
                 >
                   + Strategie anlegen

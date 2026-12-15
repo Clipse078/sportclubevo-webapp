@@ -1,5 +1,7 @@
 "use client";
 
+import { useWorkspaceReady } from "./useWorkspaceReady";
+
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -79,6 +81,7 @@ export default function VorhabenAufgabenWorkspace({
   const [initiativeStatus, setInitiativeStatus] = useState("");
   const [taskStatus, setTaskStatus] = useState("");
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
+  const ready = useWorkspaceReady();
   const [taskCreateOpen, setTaskCreateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -158,6 +161,7 @@ export default function VorhabenAufgabenWorkspace({
         type="button"
         className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
         data-testid="aufgaben-toolbar-create"
+        disabled={!ready}
         onClick={() => setTaskCreateOpen(true)}
       >
         {CD_VORHABEN_WORKSPACE_COPY.createTaskAction}
@@ -356,6 +360,7 @@ export default function VorhabenAufgabenWorkspace({
                     <button
                       type="button"
                       className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
+                      disabled={!ready}
                       onClick={() => setTaskCreateOpen(true)}
                     >
                       {CD_VORHABEN_WORKSPACE_COPY.createTaskAction}

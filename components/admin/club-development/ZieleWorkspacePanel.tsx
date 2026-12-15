@@ -1,4 +1,6 @@
 "use client";
+
+import { useWorkspaceReady } from "./useWorkspaceReady";
 import boardStyles from "./GoalBoard.module.css";
 
 import { Fragment } from "react";
@@ -57,6 +59,7 @@ export default function ZieleWorkspacePanel({
   const strategy = strategies.find(s => s.id === filter);
   const scope = new Set(strategy?.focusTargetIds);
   const targets = allTargets.filter(t => (!strategy || scope.has(t.id)) && (!onlyFree || !t.responsibleLabel));
+  const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
 
   const strategyLinkByTargetId = useMemo(() => {
@@ -80,6 +83,7 @@ export default function ZieleWorkspacePanel({
       className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
       data-testid="ziele-toolbar-create"
       data-sce-contextual-create-flow="inline-collapsible"
+      disabled={!ready}
       onClick={() => setCreateOpen(true)}
     >
       + Ziel anlegen
@@ -128,6 +132,7 @@ export default function ZieleWorkspacePanel({
                 <button
                   type="button"
                   className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
+                  disabled={!ready}
                   onClick={() => setCreateOpen(true)}
                 >
                   + Ziel anlegen

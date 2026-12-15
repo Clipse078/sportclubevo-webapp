@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { GoalHistory, GoalMetrics } from "./GoalTracking";
 import { GripVertical } from "lucide-react";
 import Link from "next/link";
@@ -24,6 +24,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [ownerPreview, setOwnerPreview] = useState<{ id: string | null; name: string; image?: string | null } | null>(null);
   const [pick, setPick] = useState(false);
   const [view,setView] = useState<"tasks"|"metrics"|"history">(showTasks ? "tasks" : "metrics");
   const [drag,setDrag] = useState<string | null>(null);
@@ -79,9 +80,10 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
     return () => controller.abort();
   }, [base, attempt, showTasks]);
 
-  async function assign(personId: string | null) {
+  async function assign(personId: string | null, name = "Nicht zugewiesen", image?: string | null) {
     if (saving) return;
     setSaving(true);
+    setOwnerPreview({ id: personId, name, image });
     setPick(false);
     setMessage("");
     try {
@@ -90,25 +92,34 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
         body: JSON.stringify({ personId, previousId: goal.ownerId ?? null }),
       });
       if (!res.ok) {
+        setSaving(false);
+        setOwnerPreview(null);
         setPick(true);
         setMessage((await res.json()).error || "Zuweisung fehlgeschlagen.");
         if (res.status === 409) router.refresh();
         return;
       }
-      router.refresh();
-    } catch { setPick(true); setMessage("Keine Verbindung. Bitte erneut versuchen."); }
-    finally { setSaving(false); }
+      startTransition(() => {
+        router.refresh();
+        setOwnerPreview(null);
+        setSaving(false);
+      });
+    } catch { setSaving(false); setOwnerPreview(null); setPick(true); setMessage("Keine Verbindung. Bitte erneut versuchen."); }
+
   }
+  const pendingOwner = ownerPreview;
+  const ownerName = pendingOwner ? pendingOwner.name : goal.responsibleLabel;
+  const ownerPhoto = pendingOwner ? pendingOwner.image : goal.ownerImage;
   return (
     <section className={styles.board} aria-label={"Aufgaben · " + goal.title}>
       <div className={styles.bar}>
         <div className="min-w-0">
           <p className="text-xs text-[var(--text-2)]">Zielverantwortung</p>
           <div className="flex flex-wrap items-center gap-2">
-            {goal.responsibleLabel && <PersonAvatar name={goal.responsibleLabel} imageUrl={goal.ownerImage} size={28} />}
-            <strong>{goal.responsibleLabel || "Nicht zugewiesen"}</strong>
+            {(pendingOwner ? pendingOwner.id : goal.responsibleLabel) && <PersonAvatar name={ownerName ?? ""} imageUrl={ownerPhoto} size={28} />}
+            <strong>{ownerName || "Nicht zugewiesen"}</strong>
             {manage && <button disabled={saving} aria-expanded={pick} onClick={()=>setPick(!pick)} type="button">
-              {pick ? "Schliessen" : goal.ownerId ? "Ändern" : "Person zuweisen"}
+              {saving ? "Speichern …" : pick ? "Schliessen" : goal.ownerId ? "Ändern" : "Person zuweisen"}
             </button>}
           </div>
         </div>
@@ -117,7 +128,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
         </div>
       </div>
       {manage && pick && <div className="mb-3 max-w-md">
-        <PeoplePicker onSelect={person=>void assign(person.id)} disabled={saving} placeholder="Verantwortliche Person suchen …" />
+        <PeoplePicker onSelect={person=>void assign(person.id, person.displayName || [person.firstName, person.lastName].join(" "), person.imageUrl)} disabled={saving} placeholder="Verantwortliche Person suchen …" />
         {goal.ownerId && <button type="button" onClick={()=>void assign(null)} disabled={saving}>Zuweisung entfernen</button>}
       </div>}
       {message && <p role="alert">{message}</p>}
