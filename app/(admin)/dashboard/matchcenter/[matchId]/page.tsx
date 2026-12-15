@@ -1,3 +1,4 @@
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PLANNING_EDITOR_MAX_WIDTH_CLASS } from "@/components/admin/shared/planning-editor/planning-editor-layout";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -88,11 +89,12 @@ export default async function MatchcenterDetailPage({
   // Start independent reads after tenant authorization. Keep historical codes match-scoped.
   const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
   const [match, { pitches: activePitchOptions, rooms: activeDressingRoomOptions }, facilities,
-    tenantClubCrestUrl, integratedMatchSquadWorkspace] = await Promise.all([
+    tenantClubCrestUrl, commentGrants, integratedMatchSquadWorkspace] = await Promise.all([
     getMatchcenterMatchDetail(matchcenterDatabase, { tenantId, eventId: matchId }),
     getMatchResourceOptionsForTenant(tenantId),
     getFacilitiesForTenant(tenantId),
     getTenantClubCrestUrlCached(tenantId),
+    getRequestEffectivePermissions(userId, tenantId),
     userId
       ? resolveIntegratedMatchSquadWorkspace({
           tenantId,
@@ -213,7 +215,12 @@ export default async function MatchcenterDetailPage({
     <MatchSquadSection matchId={match.id} timeZone={timeZone} />
   ) : null;
 
-  const collaborationSection = (
+  // Match threads currently use the registration policy in internal-comment-api-access.
+  // Reuse request-scoped grants for presentation. Each API call checks live access.
+  const grants = new Set([...commentGrants.tenant, ...commentGrants.platform]);
+  const canWriteComments = grants.has(PERMISSIONS.REGISTRATIONS_EDIT);
+  const canReadComments = canWriteComments || grants.has(PERMISSIONS.REGISTRATIONS_VIEW);
+  const collaborationSection = canReadComments ? (
     <PlanningEditorCollaborationSection
       headingId="spiele-edit-collaboration-heading"
       testId="spiele-edit-collaboration-section"
@@ -221,12 +228,12 @@ export default async function MatchcenterDetailPage({
       tenantSlug={tenantContext.key}
       targetType="MATCH"
       targetId={match.id}
-      canEdit={canManageMappings}
+      canEdit={canManageMappings && canWriteComments}
       currentUserId={session.user?.id ?? null}
       locale={locale}
       timezone={timeZone}
     />
-  );
+  ) : null;
 
   const matchTitle = match.title?.trim() || "Spieldetail";
 

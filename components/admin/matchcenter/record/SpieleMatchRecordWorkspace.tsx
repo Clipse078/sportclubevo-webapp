@@ -353,6 +353,7 @@ export default function SpieleMatchRecordWorkspace({
     ...buildActivityTabNavigationConfig({
       kind: "MATCH",
       matchSquadAvailable: Boolean(matchSquadSection),
+      communicationAvailable: Boolean(collaborationSection),
       participationAvailable: match.status !== "CANCELLED" || Boolean(participantsSection),
     }),
     clientOnlyTabs: true,

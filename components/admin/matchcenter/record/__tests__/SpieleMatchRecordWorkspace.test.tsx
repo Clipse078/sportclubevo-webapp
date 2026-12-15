@@ -14,7 +14,7 @@ import type { MatchcenterMatchDetail } from "@/lib/matchcenter/types";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/dashboard/matchcenter/match-1",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 function renderWorkspace(ui: React.ReactElement) {
@@ -231,6 +231,39 @@ describe("SpieleMatchRecordWorkspace", () => {
     expect(screen.getByTestId("spiele-record-publication-panel")).toBeInTheDocument();
     expect(countHomeAwayIndicators(container)).toBe(1);
     expect(screen.queryByText(/^AUSWÄRTSSPIEL$/)).not.toBeInTheDocument();
+  });
+
+  it.each([false, true])("exposes the discussion tab only with a permitted panel (%s)", (allowed) => {
+    const workspace = () => (
+      <SpieleMatchRecordWorkspace
+        match={createMatch()}
+        locale="de-CH"
+        timezone="Europe/Zurich"
+        canManageMappings
+        canDelete={false}
+        pitchOptions={[]}
+        dressingRoomOptions={[]}
+        isProtectedSource={false}
+        wochenplanerHref="/dashboard/planner"
+        collaborationSection={allowed ? <div>Internal discussion</div> : null}
+      />
+    );
+    const view = renderWorkspace(workspace());
+    const tab = screen.queryByTestId("match-activity-nav-kommunikation");
+    expect(Boolean(tab)).toBe(allowed);
+    expect(screen.queryByText("Internal discussion")).toBeNull();
+    if (tab) {
+      const previous = window.location.href;
+      try {
+        fireEvent.click(tab);
+        expect(window.location.search).toContain("tab=kommunikation");
+        // Simulate Next updating useSearchParams after pushState.
+        view.rerender(<NextIntlClientProvider locale="de" messages={deMessages}>{workspace()}</NextIntlClientProvider>);
+        expect(screen.getByText("Internal discussion")).toBeVisible();
+      } finally {
+        window.history.replaceState(null, "", previous);
+      }
+    }
   });
 
   it("B. HOME header renders exactly one HOME/AWAY semantic indicator", () => {
