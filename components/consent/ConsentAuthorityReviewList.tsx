@@ -1,0 +1,42 @@
+"use client";
+import {useRef,useState} from "react";
+import {Card} from "@/components/ui/Card";
+import {Button} from "@/components/ui/Button";
+import {PersonAvatar} from "@/components/shared/PersonAvatar";
+import {decidePersonConsentReview,readPersonConsentReviews} from "@/app/(admin)/dashboard/persons/consent-review-actions";
+import s from "./ConsentForm.module.css";
+type Data=Extract<Awaited<ReturnType<typeof readPersonConsentReviews>>,{ok:true}>;
+const reasons:Record<string,string>={NAME_REVIEW:"Name prüfen",AUTHORITY_UNCERTAIN:"Vertretungsberechtigung klären",OBJECTION_REVIEW:"Bekannten Einwand klären",RESPONDER_REVIEW:"Antwortende Person prüfen",SUBJECT_RIGHTS_REVIEW:"Rechte der betroffenen Person prüfen",OPEN_REVIEW:"Weiterer Prüfbedarf"};
+export function ConsentAuthorityReviewList({personId,initial}:{personId:string;initial:Data}){
+ const [data,setData]=useState(initial),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ async function reload(){setBusy(true);setError("");try{const r=await readPersonConsentReviews(personId);if(r.ok)setData(r);else setError("Die Prüfungen konnten nicht geladen werden.");}catch{setError("Die Prüfungen konnten nicht geladen werden.");}finally{setBusy(false);}}
+ return <section aria-label="Medienfreigaben prüfen" className={s.root}><Card className={s.sheet}>
+ <h2>Medienfreigaben prüfen</h2><p>Prüfen Sie die Berechtigung anhand der Erklärung und der Ihnen vorliegenden Informationen. Die Prüfung erteilt noch keine Medienfreigabe; die betreffende Person entscheidet anschliessend selbst.</p>
+ <Button variant="secondary" className={s.action} disabled={busy} onClick={reload}>Aktualisieren</Button>
+ {error&&<p role="alert">{error}</p>}
+ {data.items.length===0?<p role="status">Keine offenen Berechtigungsprüfungen.</p>:data.items.map(item=><Review key={item.id} item={item} personId={personId} onSaved={reload}/>)}
+ {data.more&&<p>Weitere Prüfungen sind vorhanden. Nach der Bearbeitung aktualisieren.</p>}
+ </Card></section>;
+}
+function Review({item,personId,onSaved}:{item:Data["items"][number];personId:string;onSaved:()=>Promise<void>}){
+ const [reason,setReason]=useState(""),[authority,setAuthority]=useState(false),[objection,setObjection]=useState(false),[rights,setRights]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const flight=useRef(false),request=useRef<string|null>(null);
+ async function decide(decision:"APPROVED"|"REJECTED"){
+ if(flight.current||!reason.trim()||item.selfReview)return;flight.current=true;setBusy(true);setError("");request.current??=crypto.randomUUID();
+ try{const r=await decidePersonConsentReview({personId,declarationId:item.id,decision,reason,requestKey:request.current,expectedSequence:item.expectedSequence,resolution:{authorityConfirmed:authority,objectionResolved:objection,subjectRightsSatisfied:rights}});if(r.ok)await onSaved();else setError("Nicht gespeichert. Berechtigung oder Prüfstand hat sich geändert. Bitte aktualisieren.");}catch{setError("Verbindung unterbrochen. Bitte erneut versuchen.");}finally{flight.current=false;setBusy(false);}}
+ function changed(){request.current=null;}
+ return <fieldset className={s.purpose} disabled={busy}><legend><PersonAvatar name={item.name} size={24}/> {item.name}</legend>
+ <p>Eingegangen: <time dateTime={item.createdAt}>{new Intl.DateTimeFormat("de-CH",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC",hourCycle:"h23"}).format(new Date(item.createdAt))} UTC</time></p>
+ <ul>{item.reasons.map(code=><li key={code}>{reasons[code]??"Angaben klären"}</li>)}</ul>
+ <details className={s.details}><summary>Abgegebene Erklärung ansehen</summary><dl className={s.review}><div><dt>Unterzeichneter Name</dt><dd>{item.answer.signedName}</dd></div><div><dt>Antwortet</dt><dd>{item.answer.basis==="SELF"?"Für sich selbst":item.answer.basis==="GUARDIAN"?"Als gesetzliche Vertretung":"Berechtigung ungeklärt"}</dd></div><div><dt>Berechtigung bestätigt</dt><dd>{item.answer.authorityConfirmed?"Ja":"Nein"}</dd></div><div><dt>Bekannter Einwand</dt><dd>{item.answer.knownObjection==="NO"?"Nein":item.answer.knownObjection==="YES"?"Ja":"Ungeklärt"}</dd></div><div><dt>Erklärung bewusst abgegeben</dt><dd>{item.answer.intentConfirmed?"Ja":"Nein"}</dd></div></dl></details>
+ <div className={s.declarationForm}>
+ <label className={s.choice}><input type="checkbox" checked={authority} onChange={e=>{setAuthority(e.target.checked);changed();}}/>Vertretungsberechtigung geprüft und bestätigt</label>
+ <label className={s.choice}><input type="checkbox" checked={objection} onChange={e=>{setObjection(e.target.checked);changed();}}/>Bekannte Einwände sind geklärt</label>
+ <label className={s.choice}><input type="checkbox" checked={rights} onChange={e=>{setRights(e.target.checked);changed();}}/>Rechte und Wille der betroffenen Person sind berücksichtigt</label>
+ <label className={s.formField}>Begründung<textarea className={"fca-input "+s.textInput} maxLength={2000} value={reason} onChange={e=>{setReason(e.target.value);changed();}}/></label></div>
+ {item.selfReview&&<p className={s.notice}>Eine andere berechtigte Person muss Ihre eigene Erklärung prüfen.</p>}
+ {error&&<p role="alert" className={s.notice}>{error}</p>}
+ <div className={s.actions}><Button className={s.action} variant="secondary" disabled={busy||!reason.trim()||item.selfReview} onClick={()=>decide("REJECTED")}>Berechtigung ablehnen</Button>
+ <Button className={s.action} disabled={busy||!reason.trim()||!authority||!objection||!rights||item.selfReview} onClick={()=>decide("APPROVED")}>Berechtigung bestätigen</Button></div>
+ </fieldset>;
+}

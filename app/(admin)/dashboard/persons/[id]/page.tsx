@@ -1,3 +1,4 @@
+import {ConsentAuthorityReviewPanel} from "@/components/consent/ConsentAuthorityReviewPanel";
 /**
  * PERSON-UX-01 — Canonical Person 360° Workspace.
  *
@@ -324,6 +325,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
           criteria={tenantCriteria}
           documents={personDocuments}
         />
+        <ConsentAuthorityReviewPanel personId={person.id}/>
       </DetailPagePattern>
     </PageShell>
   );

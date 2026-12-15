@@ -77,10 +77,11 @@ export async function recordConsentAuthorityDeclaration(command:{tenantId:string
   return {declarationId:declaration.id,outcome:evaluation.outcome,replayed:false};
  });
 }
-export async function reviewConsentAuthorityDeclaration(command:{tenantId:string;declarationId:string;decision:"APPROVED"|"REJECTED";reason:string;requestKey:string;resolution:{authorityConfirmed:boolean;objectionResolved:boolean;subjectRightsSatisfied:boolean}},deps:ConsentWriteDependencies){
+export async function reviewConsentAuthorityDeclaration(command:{tenantId:string;declarationId:string;decision:"APPROVED"|"REJECTED";reason:string;requestKey:string;expectedSequence?:number;resolution:{authorityConfirmed:boolean;objectionResolved:boolean;subjectRightsSatisfied:boolean}},deps:ConsentWriteDependencies){
  const access=await deps.authorize("VERIFY_AUTHORITY");
  if(!access||access.tenantId!==command.tenantId)throw Error("Authority review access denied");
  if(![command.tenantId,command.declarationId,command.requestKey].every(validId)||!["APPROVED","REJECTED"].includes(command.decision)||typeof command.reason!=="string"||!command.reason.trim()||command.reason.length>2000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(command.reason))throw Error("Invalid authority review");
+ if(command.expectedSequence!==undefined&&(!Number.isSafeInteger(command.expectedSequence)||command.expectedSequence<0))throw Error("Invalid authority review sequence");
  const resolution=command.resolution;
  if(!resolution||Object.keys(resolution).length!==3||typeof resolution.authorityConfirmed!=="boolean"||typeof resolution.objectionResolved!=="boolean"||typeof resolution.subjectRightsSatisfied!=="boolean")throw Error("Invalid authority review resolution");
  return transact(deps.db,async tx=>{
@@ -93,6 +94,7 @@ export async function reviewConsentAuthorityDeclaration(command:{tenantId:string
   const prior=await tx.personConsentAuthorityReview.findFirst({where:{tenantId:access.tenantId,declarationId:declaration.id,requestKey:command.requestKey}});
   if(prior){if(prior.decision!==command.decision||prior.reason!==command.reason||prior.reviewerPersonId!==access.actorPersonId||(!prior.resolutionJson||typeof prior.resolutionJson!=="object"||Array.isArray(prior.resolutionJson)||Object.keys(prior.resolutionJson).length!==3||prior.resolutionJson.authorityConfirmed!==resolution.authorityConfirmed||prior.resolutionJson.objectionResolved!==resolution.objectionResolved||prior.resolutionJson.subjectRightsSatisfied!==resolution.subjectRightsSatisfied))throw Error("Conflicting authority review replay");return {reviewId:prior.id,sequence:prior.sequence,replayed:true};}
   const latest=await tx.personConsentAuthorityReview.findFirst({where:{tenantId:access.tenantId,declarationId:declaration.id},orderBy:{sequence:"desc"},select:{sequence:true}});
+  if(command.expectedSequence!==undefined&&(latest?.sequence??0)!==command.expectedSequence)throw Error("Authority review changed");
   const sequence=(latest?.sequence??0)+1;if(sequence>2147483647)throw Error("Authority review sequence exhausted");
   const review=await tx.personConsentAuthorityReview.create({data:{id:randomUUID(),tenantId:access.tenantId,declarationId:declaration.id,reviewerPersonId:access.actorPersonId,sequence,decision:command.decision,resolutionJson,reason:command.reason,requestKey:command.requestKey},select:{id:true}});
   return {reviewId:review.id,sequence,replayed:false};
