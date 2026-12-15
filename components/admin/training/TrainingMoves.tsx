@@ -3,12 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ChevronRight, Check } from "lucide-react";
-import { bestDays, type Slot } from "@/lib/training/activity-availability";
+import { shiftDay, localInterval, bestDays, type Slot } from "@/lib/training/activity-availability";
 import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
 import styles from "./TrainingMoves.module.css";
 
 export type SuggestionResult={original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
-type Time=Pick<Slot,"date"|"startsAt"|"endsAt">;
+type Time=Pick<Slot,"date"|"startsAt"|"endsAt"|"endDate"|"allDay">;
+const numeric=(d:string)=>d.split("-").reverse().join(".");
+export function moveLabel(t:Time){
+  if(!t.date)return "–";
+  const last=t.endDate&&t.allDay?shiftDay(t.endDate,-1):t.endDate;
+  if(t.allDay)return numeric(t.date)+(last&&last!==t.date?" – "+numeric(last):"")+" · Ganztägig";
+  return numeric(t.date)+" · "+t.startsAt+(last?" – "+numeric(last)+" · ":"–")+t.endsAt;
+}
 const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
 
@@ -37,11 +44,11 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
       .sort((a,b) => a.date.localeCompare(b.date) || a.startsAt.localeCompare(b.startsAt))
       .map(s => {
         const id = s.date+" "+s.startsAt;
-        return <option key={id} value={id}>{day(s.date)} · {s.startsAt}–{s.endsAt}</option>;
+        return <option key={id} value={id}>{moveLabel(s)}</option>;
       });
   }, [match, result, radius]);
   const original=result?.original??fallback;
-  if(result?.pending)return <div className={styles.note} role="status">Anfrage offen · {day(result.pending.date)}, {result.pending.startsAt}–{result.pending.endsAt}. Bis zur Bewilligung bleibt der bisherige Termin gültig.</div>;
+  if(result?.pending)return <div className={styles.note} role="status">Anfrage offen · {moveLabel(result.pending)}. Bis zur Bewilligung bleibt der bisherige Termin gültig.</div>;
   const slots=bestDays(result?.slots??[],radius);
   const wider=result?.slots.find(s=>Math.abs(s.offset)>radius);
   return <section className={styles.box} aria-label="Termin finden">
@@ -49,10 +56,10 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
       <select aria-label="Tage rund um den Termin" value={range} onChange={e=>{setResult(+e.target.value===2?initial??null:null);setError("");setRange(+e.target.value)}}>
         <option value={2}>± 2 Tage</option><option value={7}>± 7 Tage</option>
       </select></div>
-    <p>Bisher · {original.date ? day(original.date) : "–"} · {original.startsAt}–{original.endsAt}</p>
-    <div className={styles.tabs} aria-label="Abweichung vom Beginn" role="group">
+    <p>Bisher · {moveLabel(original)}</p>
+    {!original.allDay&&(!eventKind||!!result)&&<div className={styles.tabs} aria-label="Abweichung vom Beginn" role="group">
       {[0,30,60,120].map((m,i)=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>{if(match&&result)onLoad?.(result);setRadius(m)}}>{["Gleich","± 30 Min.","± 1 Std.","± 2 Std."][i]}</button>)}
-    </div>
+    </div>}
     <div aria-live="polite" aria-busy={!result && !error}>
       {error?<p>{error} <button type="button" onClick={()=>{setError("");setRetry(n=>n+1)}}>Erneut prüfen</button></p>:!result?<p>Belegungen werden geprüft …</p>:<>
       <p>{result.people?result.people+(eventKind?" Personen berücksichtigt":" Personen im Kader und Staff"):"Keine Personen hinterlegt"} · {result.resources.join(" · ")||"Keine Anlage zugeteilt"}</p>
@@ -60,8 +67,8 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
       {slots.map((s,i)=>{
         const on=s.date===value.date&&s.startsAt===value.startsAt&&s.endsAt===value.endsAt;
         return <button key={s.date} type="button" className={styles.slot} aria-pressed={on} onClick={()=>choose(s)}>
-          <span><b>{day(s.date)}</b><small>{i===0?"Empfohlen · ":""}{s.offset?Math.abs(s.offset)+" Min. "+(s.offset>0?"später":"früher"):"Wie bisher"}</small></span>
-          <b>{s.startsAt}–{s.endsAt}</b>{on?<Check size={17}/>:<ChevronRight size={17}/>}
+          <span><b>{s.endDate?moveLabel(s):day(s.date)}</b><small>{i===0?"Empfohlen · ":""}{s.offset?Math.abs(s.offset)+" Min. "+(s.offset>0?"später":"früher"):s.allDay?"Gleiche Dauer":"Wie bisher"}</small></span>
+          {!s.endDate&&<b>{s.startsAt}–{s.endsAt}</b>}{on?<Check size={17}/>:<ChevronRight size={17}/>}
         </button>
       })}
       </div>
@@ -83,8 +90,8 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
 type RequestRow={requester?:{name:string;imageUrl:string|null};id:string;summary:string;mine:boolean;originalStart:string;originalEnd:string;targetStart:string;targetEnd:string;timezone:string;status:string};
 const endpoint="/api/training-sessions/move-requests";
 const labels:Record<string,string>={PENDING:"Offen",REJECTED:"Abgelehnt",APPROVED:"Bewilligt",WITHDRAWN:"Zurückgezogen"};
-function period(a:string,b:string,timeZone:string){
-  return new Date(a).toLocaleString("de-CH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone})+"–"+new Date(b).toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit",timeZone});
+function period(a:string,b:string,timeZone:string,summary:string){
+  return moveLabel(localInterval(new Date(a),new Date(b),timeZone,summary.startsWith("Ganztägig · ")));
 }
 export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
   const router=useRouter();
@@ -126,8 +133,8 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
       <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
       {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
       <div className={styles.periods}>
-        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone)}</div>
-        <div><small>{r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone)}</div>
+        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone,r.summary)}</div>
+        <div><small>{r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
       </div>
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>
         <button key={d} type="button" disabled={saving} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>

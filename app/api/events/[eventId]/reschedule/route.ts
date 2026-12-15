@@ -4,7 +4,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { eventMoveSource } from "@/lib/training/event-move-source";
 import { trainingSuggestions } from "@/lib/training/training-availability";
 import { requestEventMove, moveFailure } from "@/lib/training/training-move-requests";
-import { isoToLocalDate, isoToLocalTime } from "@/lib/planning-hub/planner-time";
+import { localInterval } from "@/lib/training/activity-availability";
 import { prisma } from "@/lib/db/prisma";
 
 async function handle(req:NextRequest,{params}:{params:Promise<{eventId:string}>}){
@@ -30,7 +30,7 @@ async function handle(req:NextRequest,{params}:{params:Promise<{eventId:string}>
     }
     const pending=await prisma.trainingMoveRequest.findFirst({where:{tenantId,sessionId:kind+":"+eventId,status:"PENDING"},
       select:{targetStart:true,targetEnd:true}});
-    const local=(start:Date,end:Date)=>({date:isoToLocalDate(start,s.timezone),startsAt:isoToLocalTime(start,s.timezone),endsAt:isoToLocalTime(end,s.timezone)});
+    const local=(start:Date,end:Date)=>localInterval(start,end,s.timezone,s.event.allDay);
     const original=local(s.start,s.end);
     if(pending)return NextResponse.json({pending:local(pending.targetStart,pending.targetEnd),original,slots:[],people:0,resources:[]},{headers});
     const suggestions=await trainingSuggestions(tenantId,s,req.nextUrl.searchParams.get("days")==="7"?7:2);

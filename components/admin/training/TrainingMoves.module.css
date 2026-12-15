@@ -57,3 +57,5 @@
 .periods div:last-child{background:#fbf0e4;color:#70300d;font-weight:650}
 .periods small{display:block;font-size:12px;font-weight:500;margin-bottom:3px}
 .box button:disabled{opacity:.65;cursor:wait}
+
+.slot > span > b:last-of-type { white-space: normal; text-wrap: balance; }

@@ -1,3 +1,4 @@
+import { validEventInterval } from "./activity-availability";
 import { activeOccurrence } from "@/lib/events/club-occurrence";
 import type { EventMoveSource } from "./event-move-source";
 import type { MatchSource } from "@/lib/matchcenter/match-move-source";
@@ -67,14 +68,11 @@ export async function requestMatchMove(tenantId:string,requesterId:string,s:Matc
 
 function eventSummary(s:EventMoveSource,resources:string[]) {
   const label = s.event.clubEventSeriesId ? "Einzeltermin der Serie" : s.kind === "club" ? "Veranstaltung" : "Turnier";
-  return [label, s.event.title, ...resources].join(" · ");
+  return (s.event.allDay?"Ganztägig · ":"")+[label, s.event.title, ...resources].join(" · ");
 }
 
 export async function requestEventMove(tenantId:string,requesterId:string,s:EventMoveSource,targetStart:Date,targetEnd:Date){
-  if(!Number.isFinite(+targetStart)||+targetEnd-+targetStart!==+s.end-+s.start||
-    targetStart.getUTCSeconds()||targetStart.getUTCMilliseconds()||
-    isoToLocalDate(targetStart,s.timezone)!==isoToLocalDate(targetEnd,s.timezone))
-    throw new MoveError("Bitte die Dauer beibehalten und einen Termin am selben Kalendertag wählen.");
+  if(!validEventInterval(s,targetStart,targetEnd))throw new MoveError("Bitte Dauer und Anzahl Kalendertage beibehalten.");
   const resources=await check(tenantId,s,targetStart,targetEnd);
   return prisma.trainingMoveRequest.create({data:{tenantId,requesterId,sessionId:s.kind+":"+s.id,
     originalStart:s.start,originalEnd:s.end,sessionVersion:s.updatedAt,timezone:s.timezone,
@@ -99,6 +97,7 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
   if(source){
     if(source.timezone!==candidate.timezone||+source.updatedAt!==+candidate.sessionVersion||+source.start!==+candidate.originalStart||+source.end!==+candidate.originalEnd)
       throw new MoveError("Termin wurde geändert. Bitte neu anfragen.");
+    if("event" in source&&!validEventInterval(source,candidate.targetStart,candidate.targetEnd))throw new MoveError("Ungültiger Zeitraum.");
     const resources=await check(tenantId,source,candidate.targetStart,candidate.targetEnd);
     if(("event" in source?eventSummary(source,resources):"match" in source?matchSummary(source,resources):[source.teamSeason.displayName,...resources].join(" · "))!==candidate.summary)
       throw new MoveError("Belegung geändert. Bitte neu anfragen.");
@@ -125,14 +124,14 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
             clubEventOccurrenceDateKey: source.event.clubEventOccurrenceDateKey ?? null,
             ...(source.event.clubEventSeriesId && source.event.clubEventOccurrenceDateKey ? {
               clubEventSeries: { is: {
-                ...activeOccurrence(tenantId, source.id, source.event.clubEventOccurrenceDateKey),
+                ...activeOccurrence(tenantId, source.id, source.event.clubEventOccurrenceDateKey,source.event.allDay),
                 occurrences: { none: {
                   tenantId, id: { not: source.id }, status: { not: "CANCELLED" },
                   startAt: { lt: r.targetEnd }, endAt: { gt: r.targetStart },
                 } },
               } },
             } : {}),
-            allDay:false,tournamentBreaks:{none:{}},
+            allDay:source.event.allDay??false,tournamentBreaks:{none:{}},
             tournamentScheduleVersions:{none:{assignments:{some:{}}}}},
             data:{startAt:r.targetStart,endAt:r.targetEnd,meetingTime:shift(source.event.meetingTime)}});
           if(result.count!==1)throw new MoveError("Termin wurde inzwischen geändert.");

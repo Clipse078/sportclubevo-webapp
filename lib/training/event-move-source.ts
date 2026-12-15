@@ -1,7 +1,6 @@
 import { canMoveOccurrence } from "@/lib/events/club-occurrence";
 import { prisma } from "@/lib/db/prisma";
 import { resolveTenantEventTimezone } from "@/lib/events/tenant-local-datetime";
-import { isoToLocalDate } from "@/lib/planning-hub/planner-time";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { members, MoveError } from "./training-availability";
@@ -14,9 +13,9 @@ export async function eventMoveSource(tenantId: string, id: string, userId: stri
   if (!allowed) throw new MoveError("Keine Berechtigung für diesen Termin.");
   const event = await prisma.event.findFirst({
     where: { id, tenantId, type: kind === "club" ? "OTHER" : "TOURNAMENT",
-      source: "MANUAL", status: "SCHEDULED", allDay: false, ...(kind === "tournament" ? { clubEventSeriesId: null } : {}) },
+      source: "MANUAL", status: "SCHEDULED", ...(kind === "tournament" ? { clubEventSeriesId: null } : {}) },
     select: {
-      id: true, title: true, type: true, clubEventSeriesId: true, clubEventOccurrenceDateKey: true, teamId: true, seasonId: true, teamSeasonId: true,
+      allDay:true, id: true, title: true, type: true, clubEventSeriesId: true, clubEventOccurrenceDateKey: true, teamId: true, seasonId: true, teamSeasonId: true,
       updatedAt: true, startAt: true, endAt: true, meetingTime: true, participationResponseDueAt: true,
       pitchCode: true, homeDressingRoomCode: true, tenant: { select: { timezone: true } },
       eventFacilityAllocations: { where: { tenantId }, select: { facilityResourceId: true } },
@@ -36,8 +35,6 @@ export async function eventMoveSource(tenantId: string, id: string, userId: stri
   if (!await canMoveOccurrence(tenantId, event))
     throw new MoveError("Dieser Serientermin ist nicht mehr verfügbar.");
   const timezone = resolveTenantEventTimezone(event.tenant?.timezone);
-  if (isoToLocalDate(event.startAt, timezone) !== isoToLocalDate(event.endAt, timezone))
-    throw new MoveError("Mehrtägige Termine müssen separat koordiniert werden.");
   if (event.tournamentBreaks.length || event.tournamentScheduleVersions.length)
     throw new MoveError("Der Turnierplan enthält feste Zeiten. Bitte zuerst mit der Spielleitung abstimmen.");
   const teamIds = [...new Set([event.teamId, ...event.tournamentParticipants.map(p => p.teamId),

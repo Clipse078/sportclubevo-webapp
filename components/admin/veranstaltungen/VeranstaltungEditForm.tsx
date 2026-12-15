@@ -227,7 +227,7 @@ export default function VeranstaltungEditForm({
 
   const reserved = event.status !== "DRAFT";
   const canRequestMove = event.status === "SCHEDULED" && canManage && event.source === "MANUAL" &&
-    (event.occurrenceMovable ?? !event.clubEventSeriesId) && !event.allDay && !!event.endAt && +new Date(event.startAt) > Date.now();
+    (event.occurrenceMovable ?? !event.clubEventSeriesId) && !!event.endAt && +new Date(event.startAt) > Date.now();
   const submitLock = useRef(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

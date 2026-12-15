@@ -1,4 +1,6 @@
 "use client";
+import { moveLabel } from "../training/TrainingMoves";
+
 
 import { useCallback, useState } from "react";
 import ui from "./MatchMove.module.css";
@@ -23,9 +25,9 @@ export default function MatchMove({id,children,available,eventKind}:{eventKind?:
     setError("");
     try{
       const resolve=wallClock(data.timezone);
-      const iso=(time:string)=>new Date(resolve(slot.date,time)).toISOString();
+      const iso=(time:string,date=slot.date)=>new Date(resolve(date,time)).toISOString();
       const response=await fetch(eventKind?"/api/events/"+encodeURIComponent(id)+"/reschedule?kind="+eventKind:"/api/matchcenter/"+encodeURIComponent(id),{method:eventKind?"POST":"PATCH",
-        headers:{"Content-Type":"application/json"},body:JSON.stringify({startAt:iso(slot.startsAt),endAt:iso(slot.endsAt)})});
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({startAt:iso(slot.startsAt),endAt:iso(slot.endsAt,slot.endDate)})});
       const result=await response.json();
       if(response.status!==202||result.status!=="PENDING")throw new Error(result.error||"Anfrage fehlgeschlagen.");
       setSent(true);
@@ -42,12 +44,12 @@ export default function MatchMove({id,children,available,eventKind}:{eventKind?:
         <CalendarClock size={17} aria-hidden/>{sent?"Anfrage eingereicht":open?"Abbrechen":eventKind==="club"?"Veranstaltung verschieben":eventKind==="tournament"?"Turnier verschieben":"Spiel verschieben"}</button>}
     </div>
     {open&&<div className="mt-2">
-      {sent&&slot?<p className={styles.note} role="status">Beim Spielbetrieb eingereicht · {slot.date.split("-").reverse().join(".")} · {slot.startsAt}–{slot.endsAt}. Der bisherige Termin bleibt bis zur Freigabe gültig.</p>:
+      {sent&&slot?<p className={styles.note} role="status">Beim Spielbetrieb eingereicht · {moveLabel(slot)}. Der bisherige Termin bleibt bis zur Freigabe gültig.</p>:
       <div className={ui.editor} inert={saving} aria-busy={saving}>
         <TrainingMoveSuggestions match eventKind={eventKind} key={revision} sessionId={id} value={slot??{date:"",startsAt:"",endsAt:""}} choose={select} onLoad={loaded}/>
         {error&&<p role="alert">{error}</p>}
         {slot&&data?.timezone&&<button type="button" disabled={saving} onClick={send} className={ui.submit}>
-          {saving?"Wird eingereicht …":"Verschiebung anfragen · "+slot.date.split("-").reverse().join(".")+" · "+slot.startsAt}</button>}
+          {saving?"Wird eingereicht …":slot.endDate?"Verschiebung anfragen":"Verschiebung anfragen · "+slot.date.split("-").reverse().join(".")+" · "+slot.startsAt}</button>}
       </div>}
     </div>}
   </div>

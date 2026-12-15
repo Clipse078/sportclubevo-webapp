@@ -6,7 +6,7 @@ import { collectWeekplannerOccupiedResources } from "@/lib/weekplanner/conflict-
 import { facilityResourcesShareConflictCapacity } from "@/lib/weekplanner/pitch-capacity-overlap";
 import { isoToLocalDate } from "@/lib/planning-hub/planner-time";
 import { zonedTimeToUtc } from "./recurrence";
-import { optionsForActivity, minute, shiftDay, type Busy } from "./activity-availability";
+import { calendarSpan, optionsForActivity, minute, shiftDay, type Busy } from "./activity-availability";
 
 export class MoveError extends Error {}
 export const members = {
@@ -38,7 +38,7 @@ export async function trainingAvailability(tenantId:string,s:Source,center:strin
   const teamIds="teamIds" in s?s.teamIds:[s.teamSeason.teamId];
   if("called" in s)for(const p of s.called)ids.add(p.personId);
   const excluding=match||extra?{id:{not:s.id}}:{};
-  const days=Array.from({length:radius*2+3},(_,i)=>shiftDay(center,i-radius-1));
+  const days=Array.from({length:radius*2+3+(extra?calendarSpan(s.start,s.end,s.timezone):0)},(_,i)=>shiftDay(center,i-radius-1));
   const original=isoToLocalDate(s.start,s.timezone);
   const from=zonedTimeToUtc(days[0],"00:00",s.timezone);
   const to=zonedTimeToUtc(shiftDay(days[days.length-1],1),"00:00",s.timezone);
@@ -111,5 +111,5 @@ export async function trainingAvailability(tenantId:string,s:Source,center:strin
 export async function trainingSuggestions(tenantId:string, s:Source, range:2|7) {
   const date=isoToLocalDate(s.start,s.timezone);
   const {busy,people,resources,after}=await trainingAvailability(tenantId,s,date,range);
-  return {people,resources,slots:optionsForActivity(s.start,s.end,s.timezone,range,busy,after)};
+  return {people,resources,slots:optionsForActivity(s.start,s.end,s.timezone,range,busy,after,"event" in s && s.event.allDay)};
 }
