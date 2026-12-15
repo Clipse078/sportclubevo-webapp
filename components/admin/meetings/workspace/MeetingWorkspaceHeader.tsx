@@ -156,13 +156,14 @@ export default function MeetingWorkspaceHeader({
 
   const showPrimary =
     canManage &&
+    (primary.isGuidedSitzungsmodus || primary.targetSectionId !== "meeting-section-traktanden") &&
     (primary.isGuidedSitzungsmodus ||
       ("lifecycleAction" in primary && primary.lifecycleAction !== undefined) ||
       ("targetSectionId" in primary && primary.targetSectionId !== null));
 
   return (
-    <header className="space-y-2" data-testid="meeting-workspace-header">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+    <header className="space-y-4" data-testid="meeting-workspace-header">
+      <div className="flex items-start gap-3 sm:gap-5">
         <div className="flex shrink-0 flex-col items-center gap-1">
           <SceDateTile
             value={meeting.meetingDate}
@@ -170,7 +171,7 @@ export default function MeetingWorkspaceHeader({
             size="default"
             testId="meeting-header-date-tile"
           />
-          <span className="text-[0.65rem] font-medium tabular-nums text-[var(--foreground)]">
+          <span className="text-xs font-medium tabular-nums text-[var(--foreground)]">
             {formatTime(meeting.meetingDate, fmtCfg.timezone ?? "Europe/Zurich")} Uhr
           </span>
         </div>
@@ -186,7 +187,7 @@ export default function MeetingWorkspaceHeader({
                 className={
                   primary.isGuidedSitzungsmodus
                     ? MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS
-                    : "inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0b4aa2] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#093d87] disabled:opacity-50"
+                    : "inline-flex shrink-0 items-center gap-1.5 rounded-lg min-h-11 bg-[var(--sce-primary)] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
                 }
                 data-testid="meeting-primary-action"
               >
@@ -209,7 +210,7 @@ export default function MeetingWorkspaceHeader({
               {presence.onlineUrl ? (
                 <a
                   href={presence.onlineUrl}
-                  className="font-semibold text-[#0b4aa2] underline-offset-2 hover:underline"
+                  className="font-semibold text-[var(--sce-primary)] underline-offset-2 hover:underline"
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="meeting-online-link"
@@ -228,7 +229,7 @@ export default function MeetingWorkspaceHeader({
             <p className="text-[11px] text-[var(--muted)]">
               <Link
                 href={`/vereinsleitung/meetings/${slug}/edit`}
-                className="font-semibold text-[#0b4aa2]"
+                className="font-semibold text-[var(--sce-primary)]"
               >
                 Stammdaten bearbeiten
               </Link>
@@ -243,7 +244,7 @@ export default function MeetingWorkspaceHeader({
       </div>
 
       <dl
-        className="flex flex-wrap gap-2 text-xs"
+        className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3 text-xs"
         data-testid="meeting-workspace-status-chips"
       >
         <StatusChip label="Sitzung" value={lifecycle.lifecycleLabel} />
@@ -293,7 +294,7 @@ function StatusChip({
 function MeetingHeaderTitleBlock({ title }: { title: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-xl font-semibold tracking-tight text-[var(--foreground)] sm:text-2xl">
+      <p className="break-words text-lg font-bold leading-tight tracking-tight text-[var(--foreground)] sm:text-2xl">
         {title}
       </p>
     </div>

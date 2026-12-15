@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import type { SprintPlanningCatalogDto, SprintPlanningTaskDto } from "@/lib/club-development/sprints/sprint-planning-types";
+import type { SprintPlanningCatalogDto } from "@/lib/club-development/sprints/sprint-planning-types";
 import { flattenUnplannedCatalogTasks } from "@/lib/club-development/sprints/unplanned-catalog-flatten";
 import { applyUnplannedOrderToCatalog } from "@/lib/club-development/unplanned-catalog-reorder";
 import type { UmsetzungsplanungPhaseOption } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
@@ -175,6 +175,11 @@ export default function UmsetzungsplanungUnplannedPanel({
     [loadCatalog, serverSearch],
   );
 
+  useEffect(()=>{
+    const reload=(event:Event)=>{if(open && (event as CustomEvent).detail===null) void loadCatalog(serverSearch)};
+    window.addEventListener("sce:phase-tasks",reload);
+    return ()=>window.removeEventListener("sce:phase-tasks",reload);
+  },[open,loadCatalog,serverSearch]);
   const optimisticRemoveTask = useCallback((taskId: string) => {
     setCatalog((current) => {
       if (!current) return current;
@@ -202,7 +207,7 @@ export default function UmsetzungsplanungUnplannedPanel({
   }, [dragCtx, loadCatalog, optimisticRemoveTask, serverSearch]);
 
   const assignTaskToPhase = async (taskId: string, phaseId: string) => {
-    if (!phaseId || submittingRef.current || !schedulingCapable) return;
+    if (!phaseId || submittingRef.current || !schedulingCapable || assignDisabled || disabled) return;
     submittingRef.current = true;
     setAssigningTaskId(taskId);
     setError(null);
@@ -221,6 +226,7 @@ export default function UmsetzungsplanungUnplannedPanel({
         await loadCatalog(serverSearch);
         throw new Error(message);
       }
+      window.dispatchEvent(new CustomEvent("sce:phase-tasks",{detail:phaseId}));
       setInfo(CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.einplanenSuccess);
       await loadCatalog(serverSearch);
       onAssigned?.();
@@ -400,7 +406,7 @@ export default function UmsetzungsplanungUnplannedPanel({
             testId="umsetzungsplanung-unplanned-task-table"
             renderRowActions={(row) => {
               const task = filteredTasks.find((t) => t.id === row.taskId);
-              const canPlan = schedulingCapable && task?.selectable !== false;
+              const canPlan = schedulingCapable && !assignDisabled && !disabled && task?.selectable !== false;
               const isAssigning = assigningTaskId === row.taskId && pending;
               return (
                 <UmsetzungsplanungTaskScheduleMenu

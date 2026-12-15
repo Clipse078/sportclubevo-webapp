@@ -19,6 +19,7 @@ type FutureSprintOption = { id: string; title: string };
 type Props = {
   sprintId: string;
   memberships: MembershipPreview[];
+  inline?: boolean;
 };
 
 const GOAL_RESULTS: { value: DevelopmentSprintGoalResult; label: string }[] = [
@@ -33,13 +34,13 @@ const DEFAULT_DISPOSITIONS: { value: UnfinishedTaskDisposition; label: string }[
   { value: "FUTURE_SPRINT", label: `Ausgewählte Aufgaben in eine ${CD_SPRINT_WORKSPACE_COPY.futurePhase} verschieben` },
 ];
 
-export default function SprintClosePanel({ sprintId, memberships }: Props) {
+export default function SprintClosePanel({ sprintId, memberships, inline = false }: Props) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [goalResult, setGoalResult] = useState<DevelopmentSprintGoalResult>("PARTLY_ACHIEVED");
   const [reviewNotes, setReviewNotes] = useState("");
   const [defaultDisposition, setDefaultDisposition] =
-    useState<UnfinishedTaskDisposition>("RETAIN_HISTORICAL");
+    useState<UnfinishedTaskDisposition>("BACKLOG");
   const [moveTargets, setMoveTargets] = useState<Record<string, string>>({});
   const [futureSprints, setFutureSprints] = useState<FutureSprintOption[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -61,10 +62,12 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
         .filter((s: { id: string; status: string }) => s.id !== sprintId && s.status !== "COMPLETED")
         .map((s: { id: string; title: string }) => ({ id: s.id, title: s.title }));
       setFutureSprints(options);
-    })();
+    })().catch(()=>setError("Zielphasen konnten nicht geladen werden."));
   }, [expanded, sprintId]);
 
   const submitClose = () => {
+    if (pending || message) return;
+    if (defaultDisposition==="FUTURE_SPRINT" && unfinished.some(row=>!moveTargets[row.taskId])) {setError("Für jede offene Aufgabe eine Zielphase wählen.");return;}
     setError(null);
     setMessage(null);
     startTransition(async () => {
@@ -79,6 +82,7 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
               }))
           : undefined;
 
+      try {
       const res = await fetch(`/api/club-development/sprints/${sprintId}/close`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -98,19 +102,21 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
       setMessage(
         `Umsetzungsphase abgeschlossen. Erledigt: ${report?.finishedCount ?? 0}, offen: ${report?.unfinishedCount ?? 0}.`,
       );
+      for(const id of new Set([null,...Object.values(moveTargets)])) window.dispatchEvent(new CustomEvent("sce:phase-tasks",{detail:id}));
       router.refresh();
+      } catch { setError("Abschluss nicht bestätigt. Bitte die Planung neu laden."); }
     });
   };
 
   return (
     <section
-      id="sprint-close-panel"
+      id={inline ? "close-"+sprintId : "sprint-close-panel"}
       className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/50"
       data-testid="sprint-close-panel"
     >
       <button
         type="button"
-        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded} disabled={pending} onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
       >
         <span className="text-sm font-semibold text-[var(--foreground)]">{CD_SPRINT_WORKSPACE_COPY.closePhase}</span>
@@ -148,7 +154,7 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
               <label key={opt.value} className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
-                  name="goalResult"
+                  name={"goalResult-"+sprintId}
                   checked={goalResult === opt.value}
                   onChange={() => setGoalResult(opt.value)}
                 />
@@ -163,7 +169,7 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
               <label key={opt.value} className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
-                  name="defaultUnfinishedDisposition"
+                  name={"disposition-"+sprintId}
                   checked={defaultDisposition === opt.value}
                   onChange={() => setDefaultDisposition(opt.value)}
                 />
@@ -179,7 +185,7 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
                 <label key={row.taskId} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="min-w-[8rem]">{row.title}</span>
                   <select
-                    className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
+                    className="min-h-11 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-sm"
                     value={moveTargets[row.taskId] ?? ""}
                     onChange={(e) =>
                       setMoveTargets((prev) => ({ ...prev, [row.taskId]: e.target.value }))
@@ -207,7 +213,8 @@ export default function SprintClosePanel({ sprintId, memberships }: Props) {
             />
           </label>
 
-          <CloseActions pending={pending} message={message} onSubmit={submitClose} />
+          <p className="text-sm font-medium">Der Abschluss ist endgültig. Offene Aufgaben bleiben offen.</p>
+          <CloseActions pending={pending || !!message} message={message} onSubmit={submitClose} />
         </div>
       ) : null}
     </section>
@@ -229,7 +236,7 @@ function CloseActions({
         type="button"
         onClick={onSubmit}
         disabled={pending}
-        className="inline-flex items-center gap-2 rounded-lg border border-[var(--sce-primary)] bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--sce-primary)] bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         {CD_SPRINT_WORKSPACE_COPY.closePhase}

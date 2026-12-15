@@ -70,7 +70,7 @@ function MeetingWorkspaceSectionNavLinks() {
       data-testid="meeting-workspace-section-nav"
       className={cn(
         SCE_CONTEXT_TABS_NAV_CLASS,
-        "sticky z-20 -mx-1 bg-[var(--background)]/95 px-1 pb-0 pt-1 backdrop-blur-sm",
+        "sticky z-20 gap-1 overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/95 p-1 backdrop-blur-sm",
       )}
       style={{ top: "var(--sce-global-app-header-offset, 0px)" }}
       onKeyDown={onKeyDown}
@@ -83,7 +83,7 @@ function MeetingWorkspaceSectionNavLinks() {
             id={`meeting-workspace-nav-${tab.key}`}
             href={hrefForSection(tab.key)}
             aria-current={isCurrent ? "location" : undefined}
-            className={cn(sceContextTabClassName(isCurrent), "no-underline")}
+            className={cn(sceContextTabClassName(isCurrent), "min-h-11 shrink-0 rounded-xl border-0! px-4 font-sans! text-sm! font-semibold! normal-case! tracking-normal! no-underline", isCurrent ? "bg-white! text-[var(--sce-primary)]! shadow-sm" : "text-[var(--text-2)]!")}
             onClick={(event) => onNavClick(event, tab.key)}
             data-testid={`meeting-workspace-tab-${tab.key}`}
           >

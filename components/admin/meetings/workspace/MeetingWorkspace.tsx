@@ -18,8 +18,8 @@ import {
   MeetingParticipantsSection,
 } from "@/components/admin/meetings/workspace/MeetingWorkspaceSections";
 import MeetingPendenzenPanel from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
-import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
-import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+
+
 import type { PendenzListItem } from "@/lib/meetings/meeting-pendenzen";
 import { countOpenPendenzen, countOverduePendenzen, mergeMeetingPendenzen } from "@/lib/meetings/meeting-pendenzen";
 import { MEETING_ACTION_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
@@ -270,11 +270,8 @@ export default function MeetingWorkspace({
 
   const workspaceBody = (
     <div className="space-y-4" data-testid="meeting-workspace" data-meeting-workspace>
-        <SceClubDevelopmentSectionShell
-          title={CD_MEETINGS_WORKSPACE_COPY.summarySectionTitle}
-          bodyClassName="p-4 space-y-2"
-          testId="meeting-workspace-summary"
-        >
+        <section aria-label="Sitzungsübersicht" data-testid="meeting-workspace-summary"
+          className="rounded-[1.25rem] border border-[var(--border)] bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:p-6">
           <MeetingWorkspaceHeader
             title={title}
             meeting={meeting}
@@ -303,7 +300,7 @@ export default function MeetingWorkspace({
             openPendenzenCount={displayPendenzenOpenCount}
             overduePendenzenCount={displayPendenzenOverdueCount}
           />
-        </SceClubDevelopmentSectionShell>
+        </section>
 
         <MeetingWorkspaceSectionNav counts={sectionCounts}>
           <MeetingWorkspaceCollapsibleSection

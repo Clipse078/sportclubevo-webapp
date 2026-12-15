@@ -1,6 +1,4 @@
-﻿import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
+﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { notFound, redirect } from "next/navigation";
 import { getMeetingBySlug, getMeetingSubEntities } from "@/lib/meetings/queries";
 import { getMeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
@@ -114,25 +112,12 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
   const detailPage = (
     <DetailPagePattern
       className="meeting-detail-outer-chrome [&_[data-meeting-workspace-detail-header]_h1]:sr-only"
-      eyebrow="Vereinsleitung"
       title={pageTitle}
       breadcrumbs={[
         { label: "Vereinsleitung", href: "/vereinsleitung" },
         { label: "Sitzungen", href: "/vereinsleitung/meetings" },
         { label: pageTitle },
       ]}
-      headerActions={
-        <div className="flex items-center gap-2">
-          <Link
-            href="/vereinsleitung/meetings"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-            data-testid="meeting-workspace-back-to-list"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Zurück zu Sitzungen
-          </Link>
-        </div>
-      }
     >
       <VereinsleitungMeetingDetail
         dbMeeting={dbMeeting}

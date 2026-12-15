@@ -15,7 +15,6 @@ import {
   CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY,
 } from "@/lib/club-development/product-copy";
 import type { UmsetzungsplanungPhaseOption } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
-import { SprintBoardQuickLink } from "./DevelopmentSprintList";
 import DevelopmentSprintPhaseEditMenu from "./DevelopmentSprintPhaseEditMenu";
 import UmsetzungsplanungPhaseAssignedTasksPanel from "./UmsetzungsplanungPhaseAssignedTasksPanel";
 import UmsetzungsplanungPhaseScheduleDropZone from "./UmsetzungsplanungPhaseScheduleDropZone";
@@ -66,6 +65,8 @@ export default function UmsetzungsplanungPhaseCard({
   phaseReorder,
 }: PhaseCardProps) {
   const router = useRouter();
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
   const [, startTransition] = useTransition();
   const [assignedTasksExpandSignal, setAssignedTasksExpandSignal] = useState(0);
   const planningLabel =
@@ -87,6 +88,7 @@ export default function UmsetzungsplanungPhaseCard({
       if (!res.ok) {
         throw new Error(typeof data.error === "string" ? data.error : "Einplanen fehlgeschlagen.");
       }
+      window.dispatchEvent(new CustomEvent("sce:phase-tasks",{detail:sprint.id}));
       startTransition(() => router.refresh());
     },
     [allowTaskMoves, router, sprint.id],
@@ -149,6 +151,17 @@ export default function UmsetzungsplanungPhaseCard({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {allowTaskMoves && sprint.status==="PLANNED" && <button type="button" disabled={starting}
+            className="min-h-11 rounded-xl border border-[var(--border)] bg-white px-3 text-sm font-semibold text-[var(--sce-primary)]"
+            onClick={async()=>{
+              setStarting(true);setStartError("");
+              try {
+                const response=await fetch("/api/club-development/sprints/"+sprint.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"ACTIVE"})});
+                if(!response.ok) throw new Error((await response.json()).error);
+                router.refresh();
+              } catch {setStarting(false);setStartError("Start nicht bestätigt. Bitte die Planung neu laden.");}
+            }}>{starting?"Wird gestartet …":"Phase starten"}</button>}
+          {startError && <p role="alert">{startError}</p>}
           <DevelopmentSprintPhaseEditMenu
             sprint={{
               id: sprint.id,
@@ -183,7 +196,7 @@ export default function UmsetzungsplanungPhaseCard({
         </div>
       </div>
       <div className="flex flex-wrap gap-2 px-1">
-        <SprintBoardQuickLink slug={sprint.slug} />
+
         {sprint.status === "COMPLETED" || sprint.status === "ACTIVE" ? (
           <Link
             href={`/vereinsleitung/sprints/${sprint.slug}/rueckblick`}
@@ -201,7 +214,7 @@ export default function UmsetzungsplanungPhaseCard({
         canManageAssignments={allowTaskMoves}
         moveTargetPhases={moveTargets}
         schedulePhaseOptions={phaseOptions}
-        defaultExpanded={sprint.status === "ACTIVE" || sprint.status === "PLANNED"}
+        defaultExpanded={sprint.status === "ACTIVE"}
         expandSignal={assignedTasksExpandSignal}
       />
       </UmsetzungsplanungPhaseScheduleDropZone>

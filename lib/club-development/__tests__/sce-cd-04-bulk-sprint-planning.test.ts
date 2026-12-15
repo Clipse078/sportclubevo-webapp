@@ -41,7 +41,10 @@ vi.mock("@/lib/db/prisma", () => ({
 describe("SCE-CD-04 bulk sprint planning", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    prismaMocks.transaction.mockImplementation(async (fn) => fn(prismaMocks));
+    prismaMocks.transaction.mockImplementation(async (fn) => fn({
+      developmentSprint: { findFirst: prismaMocks.developmentSprintFindFirst },
+      developmentSprintTaskMembership: { findFirst: prismaMocks.developmentSprintTaskMembershipFindFirst, create: prismaMocks.developmentSprintTaskMembershipCreate, update: prismaMocks.developmentSprintTaskMembershipUpdate },
+    }));
   });
 
   it("dedupes initiative association filters by task id", () => {
