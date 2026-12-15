@@ -335,6 +335,7 @@ export default function RegistrationDetailCard({
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         {/* Main column */}
         <div className="space-y-5">
+          <TrialRemarks registration={registration} />
           <RegistrationWorkflowSteps registration={registration} locale={locale} timezone={timezone} />
 
           {/* REGISTRATION-01F: team recommendation actions, person lookup/
@@ -352,8 +353,6 @@ export default function RegistrationDetailCard({
             teamSeasons={teamSeasons}
             onUpdate={setRegistration}
           />
-
-          <TrialRemarks registration={registration} />
 
           {/* Spieler (Player) */}
           <div className="sce-detail-section">

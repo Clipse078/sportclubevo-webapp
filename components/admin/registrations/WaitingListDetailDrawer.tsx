@@ -333,6 +333,8 @@ export function WaitingListDetailDrawer({
         {activeTab === "overview" ? (
           <div className={cn("space-y-4", REGISTRATION_DRAWER_TAB_CONTENT_CLASS)}>
 
+            <TrialRemarks registration={entry.registration} />
+
             {/* Workflow & Status */}
             <WaitingListWorkflowSteps entry={entry} />
 
@@ -404,8 +406,6 @@ export function WaitingListDetailDrawer({
                 });
               }}
             />
-
-            <TrialRemarks registration={entry.registration} />
 
             {/* Wartelisten-Eintrag */}
             <Section title="Wartelisten-Eintrag" icon={ClipboardList}>

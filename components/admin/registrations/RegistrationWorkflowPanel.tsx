@@ -118,7 +118,7 @@ function QuickActionButton({
   variant?: "default" | "primary" | "danger";
 }) {
   const classes = cn(
-    "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold transition-colors",
+    "inline-flex min-h-8 items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
     disabled && "opacity-50 cursor-not-allowed",
     variant === "primary" && "border-[var(--tenant-primary)] bg-[var(--tenant-primary)] text-white hover:opacity-90",
     variant === "danger" && "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
@@ -581,7 +581,7 @@ export default function RegistrationWorkflowPanel({
             ))}
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-[var(--muted)]">Keine passende Person gefunden.</p>
             <QuickActionButton
               icon={UserPlus}

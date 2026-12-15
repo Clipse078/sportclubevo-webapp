@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
@@ -198,7 +199,7 @@ const SOURCE_ICON: Record<RegistrationSourceKey, ComponentType<{ className?: str
 /**
  * Goal 4 (REGISTRATION-01E): one compact "at a glance" item in the
  * registration summary strip (what / where / when / status / suggested
- * allocation) shown right below the header, before the scrollable body.
+ * allocation) share the scrollable overview with the submitted data.
  */
 function SummaryItem({
   icon: Icon,
@@ -383,7 +384,7 @@ export default function RegistrationDetailDrawer({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  if (!registration) return null;
+  if (!registration || typeof document === "undefined") return null;
 
   const initials = getInitials(registration.firstName, registration.lastName);
   const typeConfig = TYPE_CONFIG[registration.type] ?? TYPE_CONFIG.OTHER;
@@ -410,12 +411,12 @@ export default function RegistrationDetailDrawer({
   const classification = classifyRegistration(registration.birthYear, genderCode, registration.type);
   const addressLines = formatCompactAddressLines(fields.address);
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop — subtle on desktop, dark on mobile */}
       <div
         className={cn(
-          "fixed inset-0 z-40 transition-opacity duration-200",
+          "fixed inset-0 z-[85] transition-opacity duration-200",
           "bg-black/15 sm:bg-black/5",
           isVisible ? "opacity-100" : "opacity-0",
         )}
@@ -429,7 +430,7 @@ export default function RegistrationDetailDrawer({
         aria-modal="true"
         aria-label={`${registration.firstName} ${registration.lastName} — Details`}
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex max-h-[100dvh] flex-col",
+          "fixed inset-y-0 right-0 z-[90] flex max-h-[100dvh] flex-col",
           "w-full sm:max-w-[580px] lg:max-w-[620px]",
           "border-l border-[var(--border)] bg-[var(--surface)]",
           "shadow-[var(--shadow-xl)]",
@@ -534,38 +535,37 @@ export default function RegistrationDetailDrawer({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="flex-shrink-0 border-b border-[var(--border)] bg-[var(--surface-2)]/40 px-5 py-4 sm:px-6">
-            <RegistrationWorkflowSteps registration={registration} locale={locale} timezone={timezone} />
-            <div className="mt-4">
-              <RegistrationWorkflowPanel
-                registration={registration}
-                tenantSlug={tenantSlug}
-                canEdit={canEdit}
-                locale={locale}
-                timezone={timezone}
-                assignableUsers={assignableUsers}
-                eligibleCoordinators={eligibleCoordinators}
-                targetGroups={targetGroups}
-                orgUnits={orgUnits}
-                teamSeasons={teamSeasons}
-                showInlineTimeline={false}
-                onUpdate={(updated) => {
-                  setRegistration(updated);
-                  onUpdate(updated);
-                }}
-              />
-            </div>
-          </div>
-
         <RegistrationDetailDrawerTabs key={registration.id}>
           {({ activeTab, setActiveTab }) => (
             <>
         <RegistrationDrawerTabStrip activeTab={activeTab} onTabChange={setActiveTab} />
 
         <RegistrationDrawerTabBody>
+          {activeTab === "overview" ? <TrialRemarks registration={registration} inset /> : null}
+              <div hidden={activeTab !== "overview"} className="border-b border-[var(--border)] bg-[var(--surface-2)]/40 px-5 py-4 sm:px-6">
+                <RegistrationWorkflowSteps registration={registration} locale={locale} timezone={timezone} />
+                <div className="mt-4">
+                  <RegistrationWorkflowPanel
+                    registration={registration}
+                    tenantSlug={tenantSlug}
+                    canEdit={canEdit}
+                    locale={locale}
+                    timezone={timezone}
+                    assignableUsers={assignableUsers}
+                    eligibleCoordinators={eligibleCoordinators}
+                    targetGroups={targetGroups}
+                    orgUnits={orgUnits}
+                    teamSeasons={teamSeasons}
+                    showInlineTimeline={false}
+                    onUpdate={(updated) => {
+                      setRegistration(updated);
+                      onUpdate(updated);
+                    }}
+                  />
+                </div>
+              </div>
           {activeTab === "overview" ? (
             <>
-              <TrialRemarks registration={registration} inset />
 
               {/* Vollständige Angaben — expandable secondary data section */}
               <div className="border-b border-[var(--border)]">
@@ -868,6 +868,7 @@ export default function RegistrationDetailDrawer({
           </a>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
