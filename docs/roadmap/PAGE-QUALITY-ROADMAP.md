@@ -1,5 +1,21 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting rendering and repeat navigation
+
+[Isolated Preview](https://sportclubevo-webapp-stage-cdxb7hnl0-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 46899d1039cc2cc3944b283e73a9829b695fa704. No production or shared data changes.
+
+- Removed the meeting route loading boundary, retaining list link feedback. The deferred Pendenzen panel owns task form rendering. Agenda actions and guided mode load on demand. The timer stops polling outside an active session and preserves the initial countdown.
+- Compared a7fe61ef5 and this revision in Chromium using isolated synthetic data. Two fresh contexts per width per build, one full reload each and six returns per width from the meeting list through opening participants. Median times (ms), header measured at first nonzero DOM height, not full interactivity.
+
+| Width | Fresh header | Reload header | Return and open participants |
+| --- | --- | --- | --- |
+| 390 | 4560 → 4099 | 940 → 366 | 967 → 720 |
+| 1440 | 1377 → 830 | 954 → 382 | 1025 → 515 |
+| 3440 | 1279 → 591 | 1341 → 745 | 980 → 486 |
+
+- Overall median reload 953 → 435 ms, return 980 → 507 ms. First static transfers down only 3429 bytes. Request interception can affect caching. Mobile always ran first. Slowest return 2544 ms. Both extended bursts hit HTTP 429 on the background impersonation check. Keep live checks intact. Repeat-navigation goal met on medians, cold-start and tail latency remain open.
+- Build and scoped types passed. 218 distinct tests passed across runs, 7 skipped. A local interruption timed out two files, both passed on retry along with the timer tests. All widths passed navigation, person search and cancellation, agenda opening, guided mode entry and exit, and overflow checks. Fixtures removed. Next isolate fresh mobile server startup and background session rate limiting before a broader performance rating.
+
 ## 15 December 2026 · Meeting startup
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-7nzlw3pha-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · a7fe61ef55489bfa72272860b3d4f3e193885afa. No changes to production, STAGE or schema.
