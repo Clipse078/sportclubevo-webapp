@@ -6,12 +6,12 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 it("marks the preview synthetic and switches access and withdrawal states without real identities",()=>{
  render(<ConsentFormPreview/>);expect(screen.getByText(/Keine Speicherung und kein E-Mail-Versand/)).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Berechtigung offen",exact:true}));expect(screen.getByText("Berechtigung bestätigen")).toBeTruthy();expect(screen.queryByText("Sam Beispiel")).toBeNull();
- fireEvent.click(screen.getByRole("button",{name:"Widerruf",exact:true}));expect(screen.getAllByRole("radio",{name:"Unverändert lassen",exact:true})).toHaveLength(9);
+ fireEvent.click(screen.getByRole("button",{name:"Widerruf",exact:true}));expect(screen.getAllByRole("radio",{name:"Unverändert lassen",exact:true})).toHaveLength(1);
  fireEvent.click(screen.getByRole("button",{name:"Abgelaufen",exact:true}));expect(screen.getByText("Freigabelink nicht verfügbar")).toBeTruthy();
 });
 it("simulated saving never calls a business API or sends mail",async()=>{
  const fetch=vi.fn();vi.stubGlobal("fetch",fetch);render(<ConsentFormPreview/>);
- for(const radio of screen.getAllByRole("radio",{name:"Nicht zustimmen",exact:true}))fireEvent.click(radio);
+ for(const radio of screen.getAllByRole("radio",{name:"Nein, ich stimme nicht zu.",exact:true}))fireEvent.click(radio);
  fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen",exact:true}));
  fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern",exact:true}));
  await screen.findByText("Ihre Antworten wurden gespeichert.");expect(fetch).not.toHaveBeenCalled();
