@@ -383,6 +383,7 @@ export async function applyStandardPlanSchedulerDraft(
   if (item.type === "TOURNAMENT") {
     const tournamentMutationKinds: StandardPlanSchedulerApplyResult["mutationKinds"] = [];
     if (timeChanged(draft) && !isResourceOccupancyDraft(draft)) {
+      if (resourceChanged(draft)) throw new Error("Bitte die Verschiebung separat anfragen.");
       const { applyTournamentActivityTime } = await import(
         "@/lib/planning-hub/activity-rescheduling-mutations"
       );

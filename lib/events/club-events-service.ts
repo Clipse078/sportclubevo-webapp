@@ -243,7 +243,7 @@ export async function updateClubEvent(
 ): Promise<ClubEvent> {
   const existing = await prisma.event.findFirst({
     where: { id: eventId, type: "OTHER", tenantId },
-    select: { id: true, status: true, source: true },
+    select: { id: true, status: true, source: true, startAt: true, endAt: true, allDay: true },
   });
 
   if (!existing) {
@@ -286,9 +286,18 @@ export async function updateClubEvent(
   if (input.location !== undefined)
     data.location =
       input.location === null ? null : String(input.location).trim() || null;
-  if (input.startAt !== undefined) data.startAt = input.startAt;
-  if (input.endAt !== undefined) data.endAt = input.endAt;
-  if (input.allDay !== undefined) data.allDay = Boolean(input.allDay);
+  if (existing.status !== "DRAFT") {
+    if ((input.startAt !== undefined && +input.startAt !== +existing.startAt) ||
+        (input.endAt !== undefined && existing.endAt && +existing.endAt !== Number(input.endAt)) ||
+        (input.allDay !== undefined && input.allDay !== existing.allDay)) {
+      throw new ClubEventValidationError("Bitte die Verschiebung beim Spielbetrieb anfragen.", "startAt");
+    }
+    if (!existing.endAt && input.endAt) data.endAt = input.endAt;
+  } else {
+    if (input.startAt !== undefined) data.startAt = input.startAt;
+    if (input.endAt !== undefined) data.endAt = input.endAt;
+    if (input.allDay !== undefined) data.allDay = Boolean(input.allDay);
+  }
   if (input.organizerName !== undefined)
     data.organizerName =
       input.organizerName === null

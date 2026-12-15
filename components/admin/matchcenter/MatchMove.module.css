@@ -29,3 +29,7 @@
 @container(max-width:759px){.editor [aria-live="polite"][aria-busy="true"]{min-height:296px}}
 @container(max-width:340px){.editor [aria-live="polite"][aria-busy="true"]{min-height:330px}}
 .change svg{color:currentColor!important}
+
+.reservation{background:#fff;border:1px solid #e6dace;border-radius:16px;min-width:0;container-type:inline-size;margin-block:12px;color:#15243b}
+.reservation :focus-visible{outline:3px solid #216b9d;outline-offset:2px}
+.reservation [role=status]{margin:0 14px 14px}

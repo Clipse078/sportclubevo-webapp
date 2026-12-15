@@ -1,5 +1,7 @@
 "use client";
 
+import MatchMove from "@/components/admin/matchcenter/MatchMove";
+
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -222,6 +224,9 @@ export default function VeranstaltungEditForm({
     });
   }
 
+  const reserved = event.status !== "DRAFT";
+  const canRequestMove = event.status === "SCHEDULED" && canManage && event.source === "MANUAL" &&
+    !event.clubEventSeriesId && !event.allDay && !!event.endAt && +new Date(event.startAt) > Date.now();
   const submitLock = useRef(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -237,11 +242,13 @@ export default function VeranstaltungEditForm({
         title: title.trim(),
         description: description || null,
         location: location || null,
+        ...(!reserved || !event.endAt ? {
         allDay: schedule.allDay,
         startDate: schedule.startDate,
         endDate: schedule.allDay ? schedule.endDate || schedule.startDate : null,
         startTime: schedule.allDay ? null : schedule.startTime,
         endTime: schedule.allDay ? null : schedule.endTime || null,
+        } : {}),
         organizerName: organizerName || null,
         remarks: remarks || null,
         websiteVisible: ausspielung.websiteVisible,
@@ -303,6 +310,7 @@ export default function VeranstaltungEditForm({
           Wiederkehrend · Teil einer Serienveranstaltung
         </p>
       ) : null}
+      {canRequestMove && <MatchMove key={event.id} id={event.id} available eventKind="club" />}
       <ClubEventActivityTabShell
         isDirty={isDirty}
         uebersicht={
@@ -401,7 +409,7 @@ export default function VeranstaltungEditForm({
                 <VeranstaltungScheduleFields
                   values={schedule}
                   onChange={handleScheduleChange}
-                  disabled={isReadonly}
+                  disabled={isReadonly || (reserved && !!event.endAt)}
                 />
                 <label className="block space-y-2">
                   <span className="fca-label">{tf("location")}</span>

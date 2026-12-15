@@ -108,8 +108,8 @@ export async function applyTournamentActivityTime(
   startAt: Date,
   endAt: Date,
 ): Promise<void> {
-  const res = await fetch(`/api/tournaments/${eventId}`, {
-    method: "PATCH",
+  const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/reschedule?kind=tournament`, {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       startAt: startAt.toISOString(),
