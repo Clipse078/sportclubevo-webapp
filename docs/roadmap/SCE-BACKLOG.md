@@ -301,3 +301,7 @@ Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard
 ## 15 December 2026 · Editor performance follow-up
 
 Desktop scroll lab budget passed. Trace first mobile streamed response chunks against runtime initialization, session and database connection timestamps. Recheck repeat ultrawide LCP, communication tab and physical touch devices. See [measurements](PAGE-QUALITY-ROADMAP.md).
+
+## 15 December 2026 · After club startup trial
+
+Keep shell streaming opt-in. Compare server response flush and browser HTML arrival using matched deployments and cold worker samples. Profile participation list first fetch and desktop scroll variance. See [trial timings](PAGE-QUALITY-ROADMAP.md).

@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Editor startup instrumentation and streaming trial
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-huyo1nmt2-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 24f948df009889b2aee51be9d3ca8a193c21a129. Resolve permissions and tenant concurrently from the same cached session. Await both before event reads. Reuse capacity trial instrumentation for phase timings. SCE_STREAM_SHELL_TRIAL=1 only for this deployment. No production or shared settings changed. Keep shell trial off by default because this did not consistently improve startup.
+
+Mobile reference fb416fb81 measured 2774 ms to first byte, 4606 ms to observed HTML delivery, 5159 ms to visible editor. Candidate first visit 94 / 2896 / 3589 ms, LCP 3716 ms (previous run of fb416fb81 also saw 3296 ms). Browser network event times include transport and buffering. First pool connection 1158 ms, client setup 481 ms, engine startup 446 ms and authentication 1183 ms overlap. Permission and tenant phase completed 1399 ms after the auth timer began, editor reads at 1498 ms. Runtime process age is not deployment startup time. This is a lab comparison without forced restarts or a controlled causal attribution.
+
+390 / 1440 / 3440 px first LCP 3716 / 1192 / 1128 ms, repeat 476 / 1392 / 772 ms, suggestions 1699 / 374 / 604 ms, approval 374 / 309 / 364 ms. First participation tab 1934 / 1955 / 1421 ms, scroll frame p95 16.7 / 33.3 / 16.8 ms. CLS below 0.027. Two synthetic users, 1,000 invitees, search retention, late conflict, approval and history passed. No overflow. Additional repeat probe originally targeted an SFV-protected event and timed out. Reran on eligible fixtures and verified cleanup. Three more fresh Chromium contexts each on the running deployment, first / repeat LCP in ms by pair, mobile 2340/756, 1748/764, 972/732 and ultrawide 1116/832, 1036/748, 792/824.
+
+23 focused tests passed, lint and scoped TypeScript clean. 564/572 broad checks, same eight failures. No 9.5 sign-off. No live UAT.
+
 ## 15 December 2026 · Club editor startup and desktop scrolling
 
 [Frankfurt isolated Preview](https://sportclubevo-webapp-stage-dtld9f8mu-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · fb416fb81aa3416c759f8d5f3a3605acfec46b6e. Read the event and participation settings together, query tenant-scoped allocations in parallel and defer mounting Teilnahme and Kommunikation until first visit. Visited panels retain state. Scroll the chalk play with the editor from 1024 px.
