@@ -7,7 +7,7 @@ vi.mock("@/lib/permissions/resolve-request-any-permission",()=>({resolveRequestA
 vi.mock("@/lib/clubcorner/persist-member-graph",()=>({persistClubcornerMemberGraph:persist}));
 vi.mock("@/lib/clubcorner/upload-snapshot",()=>({loadClubcornerUploadSnapshot:load}));
 vi.mock("@/lib/tenants/active-tenant",()=>({getActiveTenant:vi.fn(async()=>({id:"tenant-a",timezone:"UTC"}))}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{}}));vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{clubcornerImportRun:{findMany:async()=>[]}}}));vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 const digest="a".repeat(64);
 beforeEach(()=>{
  vi.clearAllMocks();access.mockResolvedValue({tenantId:"tenant-a",actorUserId:"authenticated-actor",today:"2026-12-14"});permission.mockResolvedValue({kind:"granted"});

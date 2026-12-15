@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {ClubcornerHeldRecords} from "./ClubcornerHeldRecords";
 import {readClubcornerHistory} from "@/app/(admin)/dashboard/mitglieder/import-actions";
 import type {ClubcornerHistoryEntry} from "@/lib/clubcorner/import-history";
 import {SceDateTile} from "@/components/design-system/date/SceDateTile";
@@ -20,6 +21,7 @@ export function ClubcornerImportHistory({tenantId}:{tenantId:string}){
    <p>{entry.createdPeople} neue {entry.createdPeople===1?"Person":"Personen"} · {entry.matchedPeople} bestehende {entry.matchedPeople===1?"Person":"Personen"}</p>
    {entry.summary?<p>{entry.summary.memberships} neue Mitgliedschaften · {entry.summary.guardianPeople} neue Kontaktpersonen · {entry.summary.players} neue Kaderzuordnungen · {entry.summary.staff+entry.summary.functions} neue Funktionen · {entry.summary.contactFields} ergänzte Kontaktfelder</p>:<p>Weitere Zählwerte sind für diesen Import nicht vorhanden.</p>}
    {entry.heldCounts&&<p>{entry.heldCounts.people} Personen und {entry.heldCounts.players} Spielerregistrierungen zurückgestellt · nicht übernommen</p>}
+   {Boolean(entry.heldCounts&&(entry.heldCounts.people+entry.heldCounts.players)>0)&&<ClubcornerHeldRecords tenantId={tenantId} runId={entry.id}/>}
   </div></article>)}</div>}
   {status==="ready"&&cursor&&<button style={{minHeight:44}} type="button" onClick={()=>void load(true)}>Weitere Importe laden</button>}
  </section>;

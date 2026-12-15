@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Held-record history and exact import recovery — 15 December 2026
+
+Added a protected 50-row held-reference/reason viewer in completed import history and exact original-request replay recovery before post-import canonical checks. Recovery binds files, choices, actor, tenant, source and confirmation digest, and returns saved counts without another import. Read/search permissions are checked before protected reads. Seventy-one local Clubcorner checks plus 18 native execution checks pass; types/lint pass. New PostgreSQL held-subset replay assertions await CI. No new migration, real-data changes or sending. Operator exception decisions, campaign approval lifecycle/recovery, live setup and deployed measured acceptance remain open. See ../integrations/SCE-CLUBCORNER-HELD-RECOVERY.md.
+
+
 ## Canonical self-contact routing — 15 December 2026
 
 Added explicit verifier-reviewed self-contact routing for canonical members who can answer independently, without country/age or mailbox inference. Exact person/contact/policy bindings, bounded validity, revocation and audit history; UI, preparation, queue/send and reminder rechecks implemented. Forty consent UI/service tests, 32 native queue/outbox/reminder checks, focused types/lint/schema pass locally. Additive migration and new disposable SQL case await CI; not applied to shared databases. Held-source resolution/replay recovery, campaign approval lifecycle, live configuration/key/purge and deployed measured acceptance remain open. Sending remains disabled; no actual routing review/import/mail or release. See ../integrations/SCE-CONSENT-SELF-RECIPIENTS.md.

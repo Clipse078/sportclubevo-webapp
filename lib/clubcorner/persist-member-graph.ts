@@ -21,7 +21,7 @@ export type ClubcornerGraphEntry={
  functions:readonly {kind:FunctionKind;orgUnitId:string;functionKey:string}[];
  guardianResolutions:readonly {slot:number;guardianPersonId:string}[];
 };
-export type ClubcornerGraphInput={sourceReview?:ClubcornerSourceReview;contactMode?:ImportContactMode;newGuardians?:readonly NewGuardianChoice[];entries:readonly ClubcornerGraphEntry[];membershipTypes:readonly {source:string;target:MembershipKind}[]};
+export type ClubcornerGraphInput={requestFingerprint?:string;sourceReview?:ClubcornerSourceReview;contactMode?:ImportContactMode;newGuardians?:readonly NewGuardianChoice[];entries:readonly ClubcornerGraphEntry[];membershipTypes:readonly {source:string;target:MembershipKind}[]};
 export type ClubcornerGraphReview={contacts?:{snapshots:number;filledFields:number};digest:string;committed:boolean;replayed:boolean;issues:{personId:string;reason:string}[];people:number};
 const hash=(v:unknown)=>createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const date=(s:string)=>s.trim().replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,d,m,y)=>y+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0"));
@@ -40,7 +40,9 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
  if(newGuardians.some(g=>!entries.some(e=>e.guardianResolutions.some(r=>r.guardianPersonId===guardianDraftId(g)))))throw Error("Unused guardian draft");
  for(const entry of entries)for(const resolution of entry.guardianResolutions)if(resolution.guardianPersonId.startsWith("draft:")&&!draftIds.has(resolution.guardianPersonId))throw Error("Unknown guardian draft");
  const source="CLUBCORNER:"+context.clubNumber+":GRAPH";
- const fingerprint=hash(sourceReview?["member-graph-v4",context.tenantId,source,entries,input.membershipTypes,newGuardians,input.contactMode??"new-only",sourceReview]:["member-graph-v3",context.tenantId,source,entries,input.membershipTypes,newGuardians,input.contactMode??"new-only"]);
+ if(input.requestFingerprint!==undefined&&!/^[a-f0-9]{64}$/.test(input.requestFingerprint))throw Error("Invalid Clubcorner request fingerprint");
+ const graphFingerprint=hash(sourceReview?["member-graph-v4",context.tenantId,source,entries,input.membershipTypes,newGuardians,input.contactMode??"new-only",sourceReview]:["member-graph-v3",context.tenantId,source,entries,input.membershipTypes,newGuardians,input.contactMode??"new-only"]);
+ const fingerprint=input.requestFingerprint?hash(["member-graph-v5",graphFingerprint,input.requestFingerprint]):graphFingerprint;
  const execute=()=>db.$transaction(async tx=>{
   const identities=entries.map(e=>({...e.member,passNumber:e.passNumber}));
   const identityReview=await persistClubcornerPersonIdentitiesInTransaction(tx,context,identities);
@@ -143,7 +145,7 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
    const newIds=entries.filter((e,i)=>resolved[i].action==="create"&&active(e.member)).map(e=>personId(e.member.personId));
    if(newIds.length)await tx.person.updateMany({where:{tenantId:context.tenantId,id:{in:newIds}},data:{[field]:true}});
   }
-  const summaryJson={version:1,...(sourceReview?{sourceReview}:{}),people:entries.length,memberships:membershipData.length,guardianPeople:newGuardianPlan.creations.length,guardianLinks:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length,contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields};
+  const summaryJson={version:1,...(input.requestFingerprint?{requestFingerprint:input.requestFingerprint}:{}),...(sourceReview?{sourceReview}:{}),people:entries.length,memberships:membershipData.length,guardianPeople:newGuardianPlan.creations.length,guardianLinks:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length,contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields};
   const run=await tx.clubcornerImportRun.create({data:{summaryJson,tenantId:context.tenantId,source,fingerprint,reviewDigest:digest,actorUserId:context.actorUserId,createdCount:resolved.filter(p=>p.action==="create").length+newGuardianPlan.creations.length,matchedCount:resolved.filter(p=>p.action==="match").length}});
   await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.graph.import",metadataJson:{contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields,guardianPeople:newGuardianPlan.creations.length,memberships:membershipData.length,guardians:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length}}});
   return {...review,committed:true};

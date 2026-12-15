@@ -11,6 +11,8 @@ import {reviewClubcornerExecution} from "@/lib/clubcorner/review-execution";
 import {persistClubcornerMemberGraph} from "@/lib/clubcorner/persist-member-graph";
 import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
 import {listClubcornerImportHistory} from "@/lib/clubcorner/import-history";
+import {recoverClubcornerCommittedImport} from "@/lib/clubcorner/import-recovery";
+import {readClubcornerHeldRecords} from "@/lib/clubcorner/held-records";
 import {getActiveTenant} from "@/lib/tenants/active-tenant";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 
@@ -38,6 +40,7 @@ export async function confirmClubcorner(tenantId:string,data:FormData,confirmati
    policy:id=>clubcornerExecutionPolicy(process.env,id),inspect:inspectClubcornerUpload,
    loadSnapshot:tenant=>loadClubcornerUploadSnapshot(prisma,tenant),
    persist:(context,graph,digest)=>persistClubcornerMemberGraph(prisma,context,graph,digest),
+   recover:(context,fingerprint,digest)=>recoverClubcornerCommittedImport(prisma,context,fingerprint,digest),
   });
   if(result.committed)revalidatePath("/dashboard","layout");
   return {ok:true as const,result};
@@ -55,4 +58,12 @@ export async function readClubcornerHistory(tenantId:string,before?:string){
   if(error&&typeof error==="object"&&"code" in error&&error.code==="P2021")return {ok:true as const,available:false as const,timezone:tenant.timezone,entries:[],nextBefore:null};
   return {ok:false as const};
  }
+}
+
+export async function readClubcornerImportHolds(tenantId:string,runId:string,page=1){
+ const access=await importAccess();if(!access||access.tenantId!==tenantId)return {ok:false as const};
+ const audit=await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_AUDIT_VIEW],access.tenantId);
+ if(audit.kind!=="granted")return {ok:false as const};
+ try{return {ok:true as const,result:await readClubcornerHeldRecords(prisma,access.tenantId,runId,page)};}
+ catch{return {ok:false as const};}
 }

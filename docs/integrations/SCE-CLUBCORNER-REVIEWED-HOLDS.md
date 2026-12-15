@@ -14,7 +14,7 @@ The server creates a closed, bounded manifest containing both original-byte SHA-
 
 The new manifest participates in the graph-v4 fingerprint and existing fresh review digest. Editing even a held source record invalidates confirmation. Legacy imports without a manifest retain graph-v3 fingerprints and replay behavior. Only guardian drafts used by included records reach persistence.
 
-The completed transaction stores the manifest in the existing protected ClubcornerImportRun.summaryJson with actor/time and confirmation digest. No schema change is needed. The history projection returns hold counts only under existing import/audit permissions. Keep the original exports: later resolve the relevant source, person, membership, team or guardian choices and reupload for a fresh review. This is not automatic release of held records. A dedicated staff hold-detail/resolution view and recovery when post-import guardian-name checks change the eligible subset remain follow-up work; do not claim all exception lifecycle work complete.
+The completed transaction stores the manifest in the existing protected ClubcornerImportRun.summaryJson with actor/time and confirmation digest. No schema change is needed. The history projection returns hold counts only under existing import/audit permissions. Keep the original exports: later resolve the relevant source, person, membership, team or guardian choices and reupload for a fresh review. This is not automatic release of held records. The protected held-reference viewer and exact original-request recovery are now implemented; see SCE-CLUBCORNER-HELD-RECOVERY.md. Operator decisions and fresh reviewed reupload remain required; historical holds are never automatically released.
 
 ## Verification
 
