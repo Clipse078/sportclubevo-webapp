@@ -26,6 +26,16 @@ export async function handleConfiguredConsentRoute(request:Request,tenantId:stri
     return {allowed,retryAfterSeconds:900};
    },
   });
+  const submit=deps.submit;
+  deps.submit=async(...args)=>{
+   const started=Date.now();
+   try{return await submit(...args);}catch(error){
+    // Acceptance-only diagnostics: never log messages, SQL, tokens, identities or keys.
+    const code=error&&typeof error==="object"&&"code" in error&&typeof error.code==="string"&&/^P[0-9]{4}$/.test(error.code)?error.code:"UNAVAILABLE";
+    console.warn("SCE_CONSENT_SYNTHETIC_SAVE_FAILED",{code,elapsedMs:Date.now()-started});
+    throw error;
+   }
+  };
   return await handleConsentPublicJourney(request,tenantId,deps);
  }catch{return unavailable();}
 }

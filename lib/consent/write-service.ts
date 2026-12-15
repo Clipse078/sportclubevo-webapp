@@ -37,7 +37,7 @@ function retryable(error:unknown):boolean{
 }
 async function serializable<T>(deps:ConsentWriteDependencies,work:(tx:Prisma.TransactionClient)=>Promise<T>):Promise<T>{
  for(let attempt=0;;attempt++){
-  try{return await deps.db.$transaction(work,{isolationLevel:"Serializable"});}
+  try{return await deps.db.$transaction(work,{isolationLevel:"Serializable",maxWait:5000,timeout:15000});}
   catch(error){if(attempt>=2||!retryable(error))throw error;}
  }
 }
