@@ -34,8 +34,20 @@ function assertCanQueryRelatedTasks(ctx: TaskServiceContext): void {
   }
 }
 
+const relatedTaskInclude = {
+  ...TASK_AUTH_INCLUDE,
+  assignees: {
+    ...TASK_AUTH_INCLUDE.assignees,
+    include: { user: { select: {
+      ...TASK_AUTH_INCLUDE.assignees.include.user.select,
+      isActive: true,
+      person: { select: { tenantId: true, isActive: true, imageUrl: true } },
+    } } },
+  },
+} satisfies Prisma.TaskInclude;
+
 function mapSummary(
-  row: Prisma.TaskGetPayload<{ include: typeof TASK_AUTH_INCLUDE }>,
+  row: Prisma.TaskGetPayload<{ include: typeof relatedTaskInclude }>,
 ): ContextRelatedTaskSummaryDto {
   return {
     id: row.id,
@@ -46,6 +58,8 @@ function mapSummary(
     parentTaskId: row.parentTaskId,
     assignees: row.assignees.map((a) => ({
       userId: a.userId,
+      imageUrl: a.user.isActive && a.user.person?.isActive && a.user.person.tenantId === row.tenantId
+        ? a.user.person.imageUrl : null,
       firstName: a.user.firstName,
       lastName: a.user.lastName,
     })),
@@ -66,7 +80,7 @@ export async function listTasksForContext(
 
   const rows = await prisma.task.findMany({
     where: buildRelatedTaskWhere(ctx, contextType, contextId.trim(), options),
-    include: TASK_AUTH_INCLUDE,
+    include: relatedTaskInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: fetchSize,
   });

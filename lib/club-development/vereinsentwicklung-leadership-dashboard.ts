@@ -63,6 +63,7 @@ export type LeadershipActionRow = {
   title: string;
   href: string;
   meta: string;
+  owner?: { name: string; imageUrl?: string | null };
   scope: "me" | "club";
   kind: "task_overdue" | "task_mine" | "registration" | "meeting_action";
 };
@@ -337,7 +338,9 @@ export async function loadLeadershipActionRows(
     if (taskCtx) {
       const myOverdue = await loadOverduePersonalTasks(taskCtx, now);
       for (const task of myOverdue.slice(0, 5)) {
+        const owner = task.assignees?.find(person => person.userId === actor.userId);
         rows.push({
+          owner: owner ? { name: owner.displayName, imageUrl: owner.imageUrl } : undefined,
           id: `task-me-${task.id}`,
           title: task.title,
           href: `/dashboard/aufgaben/${encodeURIComponent(task.id)}`,

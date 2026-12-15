@@ -458,6 +458,7 @@ export default function VereinsentwicklungConnectedTaskTable({
           "hidden gap-3 border-b border-[var(--border)]/60 px-0 pb-2 text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)] sm:grid",
           gridCols,
         )}
+        data-sce-record-header={unifiedTaskLayout && !showHandleColumn ? "" : undefined}
         data-testid="vereinsentwicklung-task-table-header"
       >
         {showHandleColumn ? <span className="w-5" /> : null}

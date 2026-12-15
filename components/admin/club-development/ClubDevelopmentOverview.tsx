@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import styles from "./Overview.module.css";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, TrendingDown, TrendingUp } from "lucide-react";
@@ -99,12 +100,19 @@ export default function ClubDevelopmentOverview({
                   href={row.href}
                   className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-3 transition focus-visible:outline-2 hover:bg-[color-mix(in_srgb,var(--surface-2)_55%,transparent)]"
                 >
+                  {row.kind === "registration" && row.title !== "Anmeldung" && <PersonAvatar name={row.title} />}
                   <div className="min-w-0 flex-[1_1_14rem]">
                     <p className="text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                       {row.title}
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-2)]">{row.kind==="task_overdue"&&<CalendarDays size={14} aria-hidden/>}{row.meta}</p>
                   </div>
+                  {row.owner?.name && (
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-2 text-xs">
+                      <PersonAvatar name={row.owner.name} imageUrl={row.owner.imageUrl} size={24} />
+                      <span className="truncate">{row.owner.name}</span>
+                    </span>
+                  )}
                   <ScopeBadge label={row.scope === "me" ? "Meine Aufgaben" : "Vereinsweit"} />
                   <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-2)]" aria-hidden />
                 </Link>

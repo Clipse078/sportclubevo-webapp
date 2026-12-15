@@ -107,7 +107,7 @@ export async function listPrimaryInitiativeTasks(
       status: true,
       contextType: true,
       assignees: {
-        select: { user: { select: { firstName: true, lastName: true, person: { select: { tenantId: true, imageUrl: true } } } } },
+        select: { user: { select: { firstName: true, lastName: true, isActive: true, person: { select: { tenantId: true, imageUrl: true, isActive: true } } } } },
         take: 3,
         orderBy: { assignedAt: "asc" },
       },

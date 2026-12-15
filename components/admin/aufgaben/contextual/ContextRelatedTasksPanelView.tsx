@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -202,7 +204,10 @@ export default function ContextRelatedTasksPanelView({
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-x-3 text-xs text-[var(--text-2)]">
-                  <span>{assigneeLabel(task.assignees)}</span>
+                  <span className="inline-flex items-center gap-1">
+                    {task.assignees[0] && <PersonAvatar name={[task.assignees[0].firstName, task.assignees[0].lastName].join(" ")} imageUrl={task.assignees[0].imageUrl} size={20} />}
+                    {assigneeLabel(task.assignees)}
+                  </span>
                   <span>Fällig {formatDue(task.dueAt, locale)}</span>
                   <span>{TASK_PRIORITY_LABELS[task.priority]}</span>
                 </div>

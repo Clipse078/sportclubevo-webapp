@@ -78,7 +78,7 @@ const TASK_ROW_SELECT = {
   dueAt: true,
   createdAt: true,
   assignees: {
-    select: { user: { select: { firstName: true, lastName: true, person: { select: { tenantId: true, imageUrl: true } } } } },
+    select: { user: { select: { firstName: true, lastName: true, isActive: true, person: { select: { tenantId: true, imageUrl: true, isActive: true } } } } },
     take: 3,
     orderBy: { assignedAt: "asc" as const },
   },

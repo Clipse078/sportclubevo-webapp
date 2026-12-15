@@ -133,7 +133,7 @@ export default function ClubDevelopmentTaskSearchPicker({
             <li className="px-3 py-3 text-sm text-[var(--muted)]">Keine passenden Aufgaben.</li>
           ) : (
             results.map((task) => (
-              <li key={task.id} role="option">
+              <li key={task.id} role="option" aria-selected={false}>
                 <button
                   type="button"
                   onClick={() => pick(task)}
