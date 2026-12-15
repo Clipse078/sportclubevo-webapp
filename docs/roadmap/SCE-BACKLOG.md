@@ -2,9 +2,15 @@
 
 ## 15 December 2026 · Current priority
 
-Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. Keep this workstream on Spielbetrieb. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. After approval settings, switch to Vereinsentwicklung. Keep tournaments with fixed fixture times deferred. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
+Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. This workstream now covers Vereinsentwicklung and shared navigation. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. Keep tournaments with fixed fixture times deferred. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
 
-### Next · Vereinsentwicklung across every page
+### People across SCE · standing design requirement
+
+Every visible person needs a portrait in the same control as their name, including assignment results, selected chips, rows, activity, decisions and people search. Use PersonAvatar and the authorised, active person for this tenant. Preserve readable names, including accessible labels for compact stacks. Fall back to initials on missing or failed photos. Leave unassigned states explicit. Retrieve photos with the existing query or a scoped batch. Never match by name. Verify photo, fallback, long names, permissions and multiple selections at 390, 1440 and 3440 px.
+
+Shared picker support exists. Task menus, task previews, related tasks and initiative search received an initial pass. Audit independent selectors and remaining modules page by page. Check goal ownership before displaying a real person there. The current goal resolver returns no assigned person.
+
+### Current · Vereinsentwicklung across every page
 
 Target **9.5/10 each** for design, workflow and performance. Apply the [performance measurement budgets](PERFORMANCE-MANIFEST.md) separately on phone, desktop and ultrawide. Record worst cold and repeat times, interaction feedback, layout shifts and any unfinished scenarios. Use [existing visual primitives](../design/SCE-VEREINSENTWICKLUNG-VISUAL-ADOPTION.md). Keep the four main destinations. Preserve tenant boundaries and role checks.
 

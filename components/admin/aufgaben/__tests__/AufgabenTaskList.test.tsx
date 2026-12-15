@@ -4,6 +4,7 @@
 
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
+import { assignAufgabeAction } from "@/app/(admin)/dashboard/aufgaben/actions";
 import AufgabenTaskList from "../AufgabenTaskList";
 import type { TaskManagementListItem } from "@/lib/tasks/management-service";
 
@@ -115,4 +116,19 @@ describe("AufgabenTaskList", () => {
 
     expect(screen.getByText("↳ Heimturnier F2 vorbereiten")).toBeInTheDocument();
   });
+});
+
+it("shows a portrait in the assignment menu and submits the selected user", async () => {
+  const option = { userId: "qa-3", firstName: "Kim", lastName: "Test", displayName: "Kim Test", email: "", imageUrl: "/kim.png" };
+  render(<AufgabenTaskList items={[item]} locale="de-CH" timeZone="Europe/Zurich" canAssign canComplete
+    assigneeOptions={[option]} showParentContext={false} />);
+  fireEvent.click(screen.getByTestId("aufgaben-row-menu-task-1"));
+  fireEvent.click(screen.getByLabelText("Verantwortliche Person zuweisen"));
+  const person = screen.getByRole("button", { name: "Kim Test" });
+  expect(person.querySelector("img")?.src).toBe(new URL("/kim.png", document.baseURI).href);
+  fireEvent.click(person);
+  const form = vi.mocked(assignAufgabeAction).mock.calls.at(-1)?.[0] as FormData;
+  expect(form.get("assigneeUserId")).toBe("qa-3");
+  expect(form.get("taskId")).toBe("task-1");
+  await screen.findByTestId("aufgaben-row-menu-task-1");
 });

@@ -1,5 +1,20 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Vereinsentwicklung and navigation · isolated Preview
+
+[Overview](https://sportclubevo-webapp-stage-ozxby8y4w-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) · 8d2f3cc2670e6c874f5ceeaab6e24013e961e48d. No STAGE or production changes. Synthetic records removed after each run.
+
+One heading, urgent work first and direct overdue task links. Strategy, goal and task previews read independently after access checks. The empty reference track collapses across all three tables. Visible task header and title positions match at 1440 and 3440 px. The menu links single destinations directly and distinguishes Projektaufgaben from the general task list. Confirmed mobile search, desktop keyboard navigation, Finance links and hidden Finance for a restricted user on retry after the panel timed out.
+
+Three task avatars per viewport with initials in the fixture. Real portrait path and selection submission checked in local tests. Active same-club photos only for newly enriched assignment rows. No goal owner inferred. The personal attention row showed the personal scope badge without an owner in this fixture. App-wide coverage remains open.
+
+Two Chromium lab runs per width. First visit LCP in ms for 390 / 1440 / 3440 was 6104 / 1040 / 868 and 2812 / 1096 / 844. Repeat 744 / 888 / 564 and 708 / 656 / 1268. Menu click to visible 408 / 138 / 149 and 398 / 130 / 109. Zero observed shifts or horizontal overflow. Mobile ran first on each pass, so server startup and device effects remain coupled. Earlier baseline 8300 / 1084 / 2340 was one sample. No field performance claim.
+
+All three task detail titles verified. Mobile initially matched hidden breadcrumb text. A visibility-based check after the Preview rate limit cleared found the visible H1 and correct title. Extra mobile LCP 4356 / 648 ms, menu 377 ms.
+
+57 focused tests passed in 13 files with the additional assignment regression test. Targeted TypeScript clean. ESLint reported two existing unused declarations in AufgabenTaskList. Manual acceptance pending. Follow up on first mobile visit and menu responsiveness, then verify strategy through task completion.
+
+
 ## 15 December 2026 · Vereinsentwicklung · Overview first pass, local
 
 Show Handlungsbedarf first when work needs attention. Overdue personal tasks open their detail page. Group empty strategy, goal and task sections on wider displays. In the three-goal preview, apply visibility and department scope before selecting the newest three for progress computation. Full strategy lists retain their original behavior. Removed a duplicate task context lookup.
