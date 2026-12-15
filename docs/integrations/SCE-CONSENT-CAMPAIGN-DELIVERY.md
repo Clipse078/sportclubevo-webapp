@@ -40,3 +40,12 @@ Local targeted checks: 37 native checks pass across issuer, outbox, recipient re
 - Signed-in deployed workflow, responsive screenshots and independent measured performance/quality gates. All ratings remain Unverified.
 
 No real emails were sent, no production variables changed, no shared migration applied, and no STAGE merge or promotion was performed.
+
+
+## 15 December 2026 - Interrupted campaign delivery recovery
+
+Queue review now presents a SENDING row with an expired or missing worker lease as UNCERTAIN, without mutating the stored state, lease, attempt count or first-attempt time. This lets an authorized operator renew the 30-minute approval after a worker disappears. A live lease stays SENDING until its exact expiry. The sending service still locks and claims the original delivery, uses the same provider idempotency key and enforces the existing three-attempt / 20-hour limits. Unknown durable states fail before provider handoff. Queue approval also requires a recorded reviewer, matching the delivery service.
+
+Validation: 30 local native queue/outbox checks and six delivery UI checks pass. Changed service lint passes; focused TypeScript verification is recorded separately on completion. No schema or UI markup change. Read projection adds constant work per row to an existing queue bounded to 25; no new queries or external calls. Deployed latency and the independent 9.5 quality/performance gates remain Unverified. The preceding e65cab930 revision passed all three CI workflows including PostgreSQL; this increment needs its own current-head CI.
+
+Remaining lifecycle gaps include durable preparation intent for partial campaign construction, immutable approval history and cancellation recovery after policy/contact changes. Live configuration, shared migration planning, source exception resolution and signed-in deployed acceptance remain release blockers. No live import, sending, policy approval, provider lookup, environment change or promotion was performed.
