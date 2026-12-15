@@ -78,7 +78,7 @@ it("parents can recheck staff review and resume email verification without anoth
 });
 
 it("privacy notice acknowledgment is separate, initially off and required only for the new policy",async()=>{
- const submit=vi.fn(async()=>({ok:true as const,outcome:"ACCEPTED" as const})),done=vi.fn();
+ const submit=vi.fn(async(_input:{requestKey:string;answer:ConsentAuthorityAnswer})=>({ok:true as const,outcome:"ACCEPTED" as const})),done=vi.fn();
  render(<ConsentDeclaration view={{...declarationView,wording:{...policy,privacyNotice:"Synthetic privacy information"}}} submit={submit} onComplete={done}/>);
  const notice=screen.getByRole("switch",{name:"Die Datenschutzhinweise wurden mir bereitgestellt."});
  expect(notice.getAttribute("aria-checked")).toBe("false");
