@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {CONSENT_CATEGORIES,isConsentCategory,type ConsentCategory} from "./categories";
 export type ConsentTemplateWording={
- locale:string;title:string;introduction:string;controller:string;
+ choiceMode?:"CLUB_MEDIA";locale:string;title:string;introduction:string;controller:string;
  withdrawalInstructions:string;privacyNotice:string;
  purposes:ReadonlyArray<{category:ConsentCategory;label:string;description:string}>;
 };
@@ -22,7 +22,8 @@ function keys(record:Record<string,unknown>,expected:readonly string[]):void{
 /** Validate without trimming or Unicode/line-ending normalization: exact visible wording is retained. */
 export function readConsentTemplateWording(input:unknown):ConsentTemplateWording{
  const value=object(input);
- keys(value,["locale","title","introduction","controller","withdrawalInstructions","privacyNotice","purposes"]);
+ keys(value,["locale","title","introduction","controller","withdrawalInstructions","privacyNotice","purposes",...(Object.hasOwn(value,"choiceMode")?["choiceMode"]:[])]);
+ if(Object.hasOwn(value,"choiceMode")&&value.choiceMode!=="CLUB_MEDIA")throw Error("Invalid consent choice mode");
  const locale=textField(value.locale,35);
  if(!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(locale))throw Error("Invalid consent locale");
  if(!Array.isArray(value.purposes)||value.purposes.length!==CONSENT_CATEGORIES.length)throw Error("Missing independent consent purposes");
@@ -32,7 +33,7 @@ export function readConsentTemplateWording(input:unknown):ConsentTemplateWording
   if(!isConsentCategory(purpose.category)||purposes.has(purpose.category))throw Error("Invalid consent purpose");
   purposes.set(purpose.category,{category:purpose.category,label:textField(purpose.label,200),description:textField(purpose.description,6000)});
  }
- return {locale,title:textField(value.title,300),introduction:textField(value.introduction,12000),
+ return {...(value.choiceMode==="CLUB_MEDIA"?{choiceMode:"CLUB_MEDIA" as const}:{}),locale,title:textField(value.title,300),introduction:textField(value.introduction,12000),
   controller:textField(value.controller,2000),withdrawalInstructions:textField(value.withdrawalInstructions,6000),
   privacyNotice:textField(value.privacyNotice,12000),
   purposes:CONSENT_CATEGORIES.map(category=>purposes.get(category)!)};

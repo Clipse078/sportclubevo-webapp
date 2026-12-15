@@ -12,8 +12,9 @@ const modes:ReadonlyArray<{key:Mode;label:string}>=[
  {key:"verification",label:"Berechtigung offen"},{key:"expired",label:"Abgelaufen"},{key:"retry",label:"Verbindungsfehler"},
 ];
 const wording={
- locale:"de",title:"Foto- und Medienfreigaben",
- introduction:"Synthetische Vorschau: Prüfen Sie jeden Verwendungsbereich einzeln. Die folgenden Beispieltexte sind keine freigegebene Einverständniserklärung.",
+ choiceMode:"CLUB_MEDIA" as const,
+ locale:"de",title:"Medienfreigabe",
+ introduction:"Synthetische Vorschau: Der Demo-Verein darf Bilder und Videos von mir beziehungsweise meinem Kind für seine eigene Vereinskommunikation auf der offiziellen Website, den offiziellen Social-Media-Konten und in gedruckten Vereinspublikationen verwenden. Werbung Dritter und die Weitergabe an Sponsoren sind ausgeschlossen. Die Entscheidung ist freiwillig und widerrufbar; sie beeinflusst Mitgliedschaft, Training und Spiele nicht. Bei Einzelbildern können Bild und Kontext vor Veröffentlichung eingesehen werden. Keine echten Personen oder Einwilligungen.",
  controller:"Demonstration: SportClubEvo Demo-Verein. Es werden keine echten Personen- oder Vereinsdaten verwendet.",
  privacyNotice:"Diese Vorschau speichert keine Antworten und versendet keine E-Mails. Alle Personen sind frei erfunden.",
  withdrawalInstructions:"Demonstration: Ein Widerruf wäre im echten Ablauf für jeden Verwendungsbereich gesondert möglich.",

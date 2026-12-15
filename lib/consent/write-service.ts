@@ -1,3 +1,5 @@
+import {validateClubImageSelections} from "./club-images";
+import {readConsentTemplateWording} from "./template-version";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {randomUUID} from "node:crypto";
 import type {Prisma,PrismaClient} from "@prisma/client";
@@ -107,7 +109,8 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
    return {decisions:results,replayed:true,...receipt};
   }
   const current=await template(tx,auth.tenantId,command.templateVersionId,command.wordingHash);
-  if(current.status!=="APPROVED"&&!(current.status==="RETIRED"&&selections.every(s=>s.decision==="WITHDRAWN")))throw Error("Consent template does not accept decisions");
+  if(readConsentTemplateWording(current.wordingJson).choiceMode==="CLUB_MEDIA")validateClubImageSelections(selections);
+   if(current.status!=="APPROVED"&&!(current.status==="RETIRED"&&selections.every(s=>s.decision==="WITHDRAWN")))throw Error("Consent template does not accept decisions");
   const results:Array<{category:ConsentCategory;decisionId:string;sequence:number}>=[];
   for(const selection of selections){
    const latest=await tx.personConsentDecision.findFirst({where:{tenantId:auth.tenantId,personId:command.personId,category:selection.category},orderBy:{sequence:"desc"},select:{sequence:true}});

@@ -36,7 +36,9 @@ function ConsentFormSession({view,submit}:{view:VerifiedConsentFormView;submit:(
   return ()=>clearTimeout(timer);
  },[deadline]);
  useEffect(()=>{heading.current?.focus();},[step]);
- const selections=consentFormSelections(draft,view.withdrawalOnly);
+ const selections=consentFormSelections(draft,view.withdrawalOnly,view.wording.choiceMode);
+ const single=view.wording.choiceMode==="CLUB_MEDIA";
+ const purposes=single?[{category:"WEBSITE_GROUP_PHOTOS" as const,label:"Bilder und Videos für die Vereinskommunikation",description:"Website, offizielle Social-Media-Konten und gedruckte Vereinspublikationen. Keine Sponsorwerbung oder separate Namensfreigabe."}]:view.wording.purposes;
  const answered=CONSENT_CATEGORIES.filter(category=>draft[category]).length;
  const validWording=view.wording.purposes.length===CONSENT_CATEGORIES.length&&new Set(view.wording.purposes.map(p=>p.category)).size===CONSENT_CATEGORIES.length&&CONSENT_CATEGORIES.every(category=>view.wording.purposes.some(p=>p.category===category));
  if(step==="saved")return <div className={s.root}><Card className={s.sheet}><h1 ref={heading} tabIndex={-1} className={s.title}>Entscheidungen gespeichert</h1><p role="status">Ihre Antworten wurden gespeichert.</p><p className={s.copy}>{view.wording.withdrawalInstructions}</p></Card></div>;
@@ -65,14 +67,14 @@ function ConsentFormSession({view,submit}:{view:VerifiedConsentFormView;submit:(
    {view.withdrawalOnly&&<p className={s.notice}>Diese Fassung ist nicht mehr für neue Zustimmungen gültig. Sie können bestehende Freigaben widerrufen.</p>}
    {step==="choose"?<>
     <p className={s.copy}>{view.wording.introduction}</p>
-    <p className={s.progress} role="status">{answered} von {CONSENT_CATEGORIES.length} Bereichen beantwortet</p>
-    <p>Bitte wählen Sie für jeden Bereich eine Antwort. Es ist nichts vorausgewählt.</p>
-    <div className={s.purposes}>{view.wording.purposes.map(purpose=><fieldset key={purpose.category} className={s.purpose}>
+    <p className={s.progress} role="status">{single?(draft.WEBSITE_GROUP_PHOTOS?"Auswahl getroffen":"Noch keine Auswahl"):answered+" von "+CONSENT_CATEGORIES.length+" Bereichen beantwortet"}</p>
+    <p>{single?"Bitte wählen Sie Ja oder Nein. Es ist nichts vorausgewählt.":"Bitte wählen Sie für jeden Bereich eine Antwort. Es ist nichts vorausgewählt."}</p>
+    <div className={s.purposes}>{purposes.map(purpose=><fieldset key={purpose.category} className={s.purpose}>
      <legend>{purpose.label}</legend><p id={instance+"-"+purpose.category+"-description"} className={s.copy}>{purpose.description}</p>
      <div className={s.choices}>{options.map(answer=><label key={answer} className={s.choice}>
       <input type="radio" name={instance+"-"+purpose.category} value={answer} checked={draft[purpose.category]===answer} aria-describedby={instance+"-"+purpose.category+"-description"} onChange={()=>{
        setDraft(previous=>({...previous,[purpose.category]:answer}));request.current=null;setError("");
-      }}/><span>{answerLabel[answer]}</span>
+      }}/><span>{single&&!view.withdrawalOnly?(answer==="GRANTED"?"Ja, ich stimme zu.":"Nein, ich stimme nicht zu."):answerLabel[answer]}</span>
      </label>)}</div>
     </fieldset>)}</div>
     <details className={s.details}><summary>Verantwortliche Stelle, Datenschutz und Widerruf</summary>
@@ -80,11 +82,11 @@ function ConsentFormSession({view,submit}:{view:VerifiedConsentFormView;submit:(
      <h2>Datenschutz</h2><p className={s.copy}>{view.wording.privacyNotice}</p>
      <h2>Widerruf</h2><p className={s.copy}>{view.wording.withdrawalInstructions}</p>
     </details>
-    {view.withdrawalOnly&&answered===CONSENT_CATEGORIES.length&&!selections&&<p className={s.notice}>Wählen Sie mindestens eine Freigabe zum Widerrufen aus.</p>}
+    {view.withdrawalOnly&&(single?Boolean(draft.WEBSITE_GROUP_PHOTOS):answered===CONSENT_CATEGORIES.length)&&!selections&&<p className={s.notice}>Wählen Sie mindestens eine Freigabe zum Widerrufen aus.</p>}
     <div className={s.actions}><Button className={s.action} type="button" disabled={!selections} onClick={()=>setStep("review")}>Auswahl prüfen</Button></div>
    </>:<form onSubmit={save} aria-busy={busy}>
     <p>Prüfen Sie Ihre Antworten vor dem Speichern.</p>
-    <dl className={s.review}>{view.wording.purposes.map(purpose=><div key={purpose.category}><dt>{purpose.label}</dt><dd>{answerLabel[draft[purpose.category]!]}</dd></div>)}</dl>
+    <dl className={s.review}>{purposes.map(purpose=><div key={purpose.category}><dt>{purpose.label}</dt><dd>{answerLabel[draft[purpose.category]!]}</dd></div>)}</dl>
     {error&&<p role="alert" className={s.notice}>{error}</p>}
     <div className={s.actions}><Button className={s.action} type="button" variant="secondary" disabled={busy} onClick={()=>{setStep("choose");setError("");}}>Auswahl ändern</Button>
      <Button className={s.action} type="submit" loading={busy} disabled={busy||!selections}>{busy?"Wird gespeichert …":view.withdrawalOnly?"Ausgewählte Freigaben widerrufen":"Entscheidungen speichern"}</Button></div>
