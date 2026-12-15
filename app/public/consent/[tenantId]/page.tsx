@@ -5,5 +5,5 @@ export const dynamic="force-dynamic";
 /** Public account-free entry. Live collection remains disabled; API runtime defaults to unavailable. */
 export default async function ConsentInvitationPage({params}:{params:Promise<{tenantId:string}>}){
  const {tenantId}=await params;
- return <main className="sce-light-page sce-warm-layout min-h-screen"><ConsentInvitationEntry key={tenantId} tenantId={tenantId}/></main>;
+ return <main data-sce-theme="white" className="sce-light-page sce-warm-layout min-h-screen"><ConsentInvitationEntry key={tenantId} tenantId={tenantId}/></main>;
 }
