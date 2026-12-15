@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## SCE-wide creation consistency · 15 December 2026
+
+Apply the [creation standard](../design/SCE-CREATION.md) to every new flow. Existing forms need a route-by-route rollout and verification as detailed in the guide.
+
 ## 15 December 2026 · Current priority
 
 Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. This workstream now covers Vereinsentwicklung and shared navigation. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. Keep tournaments with fixed fixture times deferred. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
