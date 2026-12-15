@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Implementation phases and goal board
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-2rxnrd6pn-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · 16e877188163fb6e1219f1c49010690252649ab6. Production and shared STAGE unchanged.
+
+Phase creation uses the shared responsive panel with date validation, weekday labels, tenant-scoped owners, avatar display and external names. Search by title, goal or owner and filter by phase status. Inactive views defer work. Creation buttons wait for interaction readiness. Board moves give immediate feedback and restore the previous state on failure.
+
+102 tests passed. Lint had three unused imports in VorhabenAufgabenWorkspace. Chromium at 390, 1440 and 3440 px verified separate strategy creation, goal under a seeded strategy, linked task, progress history, owner update, stale-write rejection, four status transitions, simulated rollback, phase creation, date correction, draft protection and filters. Drag checked on the two wider screens. Restricted account received 403. Synthetic records and temporary access cleaned up. No background planning requests while inactive.
+
+Planning ready in 562 / 500 / 490 ms respectively in this run. First mobile strategy ready in 3048 ms. Normal mobile repeat passed saves but goal rows still shifted after owner change and insertion (0.198 and 0.397). No performance sign-off. Next reproduce with row positions and ordering across refresh, then verify task assignment to phases, reorder and phase completion. Broader creation adoption remains in the [inventory](../design/SCE-CREATION-INVENTORY.md).
+
 ## 15 December 2026 · Creation save verification
 
 [Isolated Preview](https://sportclubevo-webapp-stage-af3vt7m1q-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · d701a0a402ed9ad21fe13857d401e6b34a56ce6c · [creation inventory](../design/SCE-CREATION-INVENTORY.md). Replaces the incomplete f87770015 build. Shared STAGE and production unchanged.
