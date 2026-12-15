@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Spielbetrieb · One occurrence of a club series
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-aqkapjjy9-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 1ad0982b03a6727aead5256b592637f8b846141d. Managers can request a move for a future manually scheduled, timed, single-day occurrence in an active club series. The editor explains that other dates stay unchanged. The queue marks the request as Einzeltermin der Serie. Approval updates the materialized event by id and version, retaining the original date key and series rule. The write rechecks active status, cancellation exceptions and sibling conflicts. No schema change, whole-series edit, outbound message or production deployment.
+
+Two synthetic accounts, 1,000 direct invitees per occurrence, three separate series, Chromium widths 390 / 1440 / 3440. Verified original reservation until approval, independent approval, unchanged sibling times and recurrence rule, preserved occurrence key, history, replay and self-approval protection, participant search and paging. On mobile verified archive, cancelled date and late same-series collision without shared invitees or facilities. On ultrawide verified rejection, withdrawal and SFV protection. Cleaned up fixtures and temporary access. No physical device or owner sign-off.
+
+First LCP 7992 / 1860 / 1276 ms. Suggestions visible 797 / 728 / 300 ms. Approval plus database check 458 / 369 / 614 ms. Simulated scroll frame p95 16.8 / 16.8 / 33.4 ms. No overflow, CLS below 0.022. Performance 9/10 unverified. 26 focused tests passed. Scoped TypeScript and changed-file lint clean. Broad suite 566/574 with eight baseline failures.
+
 ## 15 December 2026 · Performance target and Members & Teams handoff
 
 Owner lowered the [performance minimum](PERFORMANCE-MANIFEST.md) to 9/10 for all SCE critical paths. UI and usability remain at 9.5/10. Timing budgets, evidence requirements and critical failure rules are unchanged. Earlier results retain their original context. Club editor profiling is deferred without a performance pass. No runtime change.
