@@ -1,4 +1,6 @@
 "use client";
+import { pendenzReference } from "@/lib/meetings/pendenz-reference";
+
 
 import Link from "next/link";
 import {
@@ -79,7 +81,7 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
       defaultOpen={false}
       summary={
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-medium text-[var(--foreground)]">{item.title}</span>
+          <span className="font-medium text-[var(--foreground)]"><small className="block font-mono text-xs">{pendenzReference(item.sourceKind, item.sourceId)}</small>{item.title}</span>
           <span className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
             Aufgabe
           </span>
@@ -410,7 +412,7 @@ export default function MeetingPendenzenPanel({
             return (
               <div key={row.dedupeKey} data-pendenz-source="massnahme" className="space-y-1">
                 <span className="inline-block rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                  Massnahme
+                  Massnahme · {pendenzReference(row.sourceKind, row.sourceId)}
                 </span>
                 <MeetingActionRow
                   action={action}

@@ -25,5 +25,5 @@ export default async function MeetingProtocolPrintPage({ params }: Props) {
   });
   if (!model) notFound();
 
-  return <MeetingProtocolPrintView model={model} />;
+  return <MeetingProtocolPrintView model={model} meetingSlug={slug} />;
 }

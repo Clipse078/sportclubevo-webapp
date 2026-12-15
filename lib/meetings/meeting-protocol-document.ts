@@ -1,3 +1,4 @@
+import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 import {
   ReviewWorkflowStage,
   type MeetingApprovalDecisionKind,
@@ -149,6 +150,7 @@ export const MEETING_PROTOCOL_PENDENZEN_OVERVIEW_FOOTNOTE =
   "Aktueller Stand zum Exportzeitpunkt. Enthält die dieser Sitzung zugeordneten offenen Massnahmen und Aufgaben.";
 
 export type MeetingProtocolPendenzRow = {
+  reference: string;
   sourceTypeLabel: "Massnahme" | "Aufgabe";
   title: string;
   ownerLabel: string;
@@ -366,6 +368,7 @@ function mapPendenzRowToProtocol(row: PendenzListItem, cfg: TenantFormatConfig):
     row.description?.trim()?.slice(0, 160) ||
     null;
   return {
+    reference: pendenzReference(row.sourceKind, row.sourceId),
     sourceTypeLabel: row.sourceKind === "MASSNAHME" ? "Massnahme" : "Aufgabe",
     title: row.title,
     ownerLabel: row.ownerLabel ?? PROTOCOL_NOT_RECORDED,
