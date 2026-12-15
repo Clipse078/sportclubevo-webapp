@@ -13,6 +13,7 @@
  */
 
 import { getRuntimeEnvironment } from "@/lib/env";
+import { consentCampaignRuntimePolicy } from "@/lib/consent/campaign-runtime-policy";
 import { classifyDatabaseTarget } from "@/lib/server/operational-database-guard";
 import { getDatabaseFingerprintFromUrl } from "@/lib/server/deployment-identity";
 import { resolveRuntimeIdentity } from "@/lib/server/runtime-identity";
@@ -143,13 +144,20 @@ export function runDeploymentPreflight(
   // ── (4) Canonical deployment/data identity ───────────────────────────────
   const isolatedPin = safeReadOptional(processEnv.SCE_ISOLATED_PREVIEW_FINGERPRINT);
   const identity = resolveRuntimeIdentity(processEnv);
+  const syntheticTenant = (() => {
+    try { return JSON.parse(processEnv.SCE_CONSENT_CAMPAIGN_ACCEPTANCE_TARGET ?? "").tenantId; }
+    catch { return null; }
+  })();
+  const syntheticCampaign = typeof syntheticTenant === "string"
+    ? consentCampaignRuntimePolicy(processEnv, syntheticTenant) : null;
+  const isolatedConsent = syntheticCampaign?.mode === "SYNTHETIC";
   const isolatedPreview = !!isolatedPin &&
     processEnv.VERCEL_ENV === "preview" &&
     identity.deploymentEnvironment === "PREVIEW" &&
     identity.dataEnvironment === "PREVIEW" &&
     identity.databaseFingerprint === isolatedPin &&
     !!rawDatabaseUrl &&
-    /^postgres(ql)?:\/\/[^/]+\/sce_[a-z0-9_]+_preview(?:\?|$)/i.test(rawDatabaseUrl) &&
+    (isolatedConsent || /^postgres(ql)?:\/\/[^/]+\/sce_[a-z0-9_]+_preview(?:\?|$)/i.test(rawDatabaseUrl)) &&
     (!processEnv.DIRECT_URL || processEnv.DIRECT_URL === rawDatabaseUrl) &&
     !processEnv.STAGE_DB_URL?.trim();
   if (isolatedPin && !isolatedPreview) {

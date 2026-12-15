@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -301,5 +302,41 @@ describe("isolated Staff Preview", () => {
       { SCE_ISOLATED_PREVIEW_FINGERPRINT: "" }, { SCE_DATA_DATABASE_FINGERPRINT: "wrong" }]) {
       expect(runDeploymentPreflight({ ...isolated, ...invalid }).pass).toBe(false);
     }
+  });
+});
+
+describe("isolated synthetic consent Preview", () => {
+  const database = "postgresql://u:p@synthetic.neon.tech/sce_consent_acceptance_20261215";
+  const tenantId = "sce-consent-test-20261215";
+  const origin = "https://synthetic.example.invalid";
+  const pin = getDatabaseFingerprintFromEffectivePrismaSource({ NODE_ENV: "production", DATABASE_URL: database })!;
+  const keys = generateKeyPairSync("ed25519");
+  const env = { ...VALID_PREVIEW_ENV, NODE_ENV: "production",
+    DATABASE_URL: database, DIRECT_URL: database, STAGE_DB_URL: "",
+    SCE_DATA_ENVIRONMENT: "PREVIEW", SCE_DATA_DATABASE_FINGERPRINT: pin,
+    SCE_ISOLATED_PREVIEW_FINGERPRINT: pin, VERCEL_GIT_COMMIT_REF: "feature/clubcorner-consent",
+    SCE_CONSENT_SYNTHETIC_ENABLED: "true", SCE_CONSENT_DATABASE_URL: database,
+    SCE_CONSENT_SYNTHETIC_TARGET: JSON.stringify({ tenantId, origin,
+      databaseHost: "synthetic.neon.tech", databaseName: "sce_consent_acceptance_20261215",
+      policyVersionId: "policy-v1", policyWordingHash: "a".repeat(64), keyId: "key-v1" }),
+    SCE_CONSENT_CAMPAIGN_ACCEPTANCE_TARGET: JSON.stringify({ tenantId,
+      templateVersionId: "template-v1", templateWordingHash: "b".repeat(64) }),
+    SCE_CONSENT_SIGNING_PRIVATE_KEY: keys.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    SCE_CONSENT_VERIFICATION_KEYS: JSON.stringify({ "key-v1": keys.publicKey.export({ type: "spki", format: "pem" }).toString() }),
+    SCE_CONSENT_CODE_SECRET: Buffer.alloc(32, 1).toString("base64"),
+    SCE_CONSENT_SYNTHETIC_INBOX_KEY: Buffer.alloc(32, 2).toString("base64"),
+  };
+  it("accepts the validated synthetic runtime with independently pinned Preview data", () => {
+    expect(runDeploymentPreflight(env).pass).toBe(true);
+  });
+  it.each([
+    { STAGE_DB_URL: STAGE_DATABASE_URL }, { DIRECT_URL: STAGE_DATABASE_URL },
+    { SCE_ISOLATED_PREVIEW_FINGERPRINT: "wrong" }, { SCE_DATA_DATABASE_FINGERPRINT: "wrong" },
+    { SCE_DATA_ENVIRONMENT: "STAGE" }, { VERCEL_ENV: "production" },
+    { VERCEL_GIT_COMMIT_REF: "another-branch" }, { SCE_CONSENT_SIGNING_PRIVATE_KEY: "" },
+    { SCE_CONSENT_DATABASE_URL: STAGE_DATABASE_URL }, { SCE_CONSENT_INVITATION_SEND_ENABLED: "true" },
+    { SCE_CONSENT_CAMPAIGN_ACCEPTANCE_TARGET: "{}" },
+  ])("rejects drift without relaxing ordinary Preview checks: %j", (drift) => {
+    expect(runDeploymentPreflight({ ...env, ...drift }).pass).toBe(false);
   });
 });
