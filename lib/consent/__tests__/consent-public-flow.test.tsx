@@ -42,6 +42,8 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  fireEvent.click(screen.getByRole("button",{name:"Code prüfen"}));
  await screen.findByRole("heading",{name:"Synthetic authority"});
  expect(screen.getAllByRole("radio").every(input=>!(input as HTMLInputElement).checked)).toBe(true);
+ expect(screen.queryByRole("radio",{name:"Ich bin unsicher",exact:true})).toBeNull();
+ expect(screen.getAllByRole("radio")).toHaveLength(4);
  fillDeclaration();
  await screen.findByRole("heading",{name:"Synthetic media"});
  for(const radio of screen.getAllByRole("radio",{name:"Nicht zustimmen",exact:true}))fireEvent.click(radio);
@@ -50,10 +52,10 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  await screen.findByRole("button",{name:"Prüfbare Bestätigung herunterladen"});
  expect(transport.declare).toHaveBeenCalledTimes(1);expect(transport.submit).toHaveBeenCalledTimes(1);
 });
-it("uncertain representation completes into club review and never shows media controls",async()=>{
+it("unconfirmed representation completes into club review with direct choices only",async()=>{
  const submit=vi.fn(async(_input:{requestKey:string;answer:ConsentAuthorityAnswer})=>({ok:true as const,outcome:"REVIEW_REQUIRED" as const})),done=vi.fn();
  render(<ConsentDeclaration view={declarationView} submit={submit} onComplete={done}/>);
- fireEvent.click(within(screen.getAllByRole("group")[0]).getByRole("radio",{name:"Ich bin unsicher",exact:true}));
+ fireEvent.click(within(screen.getAllByRole("group")[0]).getByRole("radio",{name:"Als gesetzliche Vertretung",exact:true}));
  fireEvent.click(screen.getByRole("radio",{name:"Ja",exact:true}));
  fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
  fireEvent.click(screen.getByRole("switch",{name:"Synthetic intent declaration"}));
@@ -62,6 +64,6 @@ it("uncertain representation completes into club review and never shows media co
  fireEvent.click(screen.getByRole("button",{name:"Erklärung verbindlich abgeben"}));
  await vi.waitFor(()=>expect(done).toHaveBeenCalledWith("REVIEW_REQUIRED"));
  expect(submit.mock.calls[0][0].answer.authorityConfirmed).toBe(false);
- expect(submit.mock.calls[0][0].answer.basis).toBe("UNSURE");
+ expect(submit.mock.calls[0][0].answer.basis).toBe("GUARDIAN");
  expect(screen.queryByText("WEBSITE_GROUP_PHOTOS")).toBeNull();
 });

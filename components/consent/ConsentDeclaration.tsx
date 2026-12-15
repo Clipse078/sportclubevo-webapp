@@ -12,7 +12,7 @@ export function ConsentDeclaration({view,submit,onComplete}:{view:ConsentDeclara
 }
 function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationView;submit:(input:{requestKey:string;answer:ConsentAuthorityAnswer})=>Promise<ConsentDeclarationResult>;onComplete:(outcome:Extract<ConsentDeclarationResult,{ok:true}>["outcome"])=>void}){
  const id=useId(),inFlight=useRef(false),requestKey=useRef<string|null>(null),alive=useRef(true);
- const [name,setName]=useState(""),[basis,setBasis]=useState<ConsentAuthorityAnswer["basis"]|null>(null),[objection,setObjection]=useState<ConsentAuthorityAnswer["knownObjection"]|null>(null);
+ const [name,setName]=useState(""),[basis,setBasis]=useState<"SELF"|"GUARDIAN"|null>(null),[objection,setObjection]=useState<"NO"|"YES"|null>(null);
  const [authority,setAuthority]=useState(false),[intent,setIntent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[review,setReview]=useState(false),[expired,setExpired]=useState(false);
  const deadline=Date.parse(view.expiresAt);
  useEffect(()=>{alive.current=true;const delay=deadline-Date.now();if(!Number.isFinite(delay)||delay<=0)setExpired(true);
@@ -33,11 +33,11 @@ function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationVie
  <p>Für: <strong>{view.subjectName}</strong> · Antwortende Person: <strong>{view.responderName}</strong></p>
  <p className={s.copy}>{view.wording.emailNotice}</p><form onSubmit={save} className={s.declarationForm}>
  <fieldset disabled={busy} className={s.declarationGroup}><legend>In welcher Eigenschaft antworten Sie?</legend>
- {([["SELF","Für mich selbst"],["GUARDIAN","Als gesetzliche Vertretung"],["UNSURE","Ich bin unsicher"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-basis"} checked={basis===value} onChange={()=>{setBasis(value);setAuthority(false);changed();}}/>{label}</label>)}
+ {([["SELF","Für mich selbst"],["GUARDIAN","Als gesetzliche Vertretung"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-basis"} checked={basis===value} onChange={()=>{setBasis(value);setAuthority(false);changed();}}/>{label}</label>)}
  </fieldset>
- {basis&&basis!=="UNSURE"&&<SwitchToggle id={id+"-authority"} disabled={busy} checked={authority} onChange={value=>{setAuthority(value);changed();}} label={basis==="SELF"?view.wording.selfDeclaration:view.wording.guardianDeclaration}/>}
+ {basis&&<SwitchToggle id={id+"-authority"} disabled={busy} checked={authority} onChange={value=>{setAuthority(value);changed();}} label={basis==="SELF"?view.wording.selfDeclaration:view.wording.guardianDeclaration}/>}
  <fieldset disabled={busy} className={s.declarationGroup}><legend>Besteht ein bekannter Einwand gegen Ihre Berechtigung oder diese Erklärung?</legend>
- {([["NO","Nein"],["YES","Ja"],["UNSURE","Ich bin unsicher"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-objection"} checked={objection===value} onChange={()=>{setObjection(value);changed();}}/>{label}</label>)}
+ {([["NO","Nein"],["YES","Ja"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-objection"} checked={objection===value} onChange={()=>{setObjection(value);changed();}}/>{label}</label>)}
  </fieldset><p className={s.copy}>{view.wording.reviewNotice}</p>
  <div className={s.formField}><label className="fca-label" htmlFor={id+"-name"}>Vollständiger Name</label><input className={"fca-input "+s.textInput} id={id+"-name"} autoComplete="name" maxLength={180} required value={name} disabled={busy} onChange={e=>{setName(e.target.value);changed();}}/></div>
  <SwitchToggle id={id+"-intent"} checked={intent} disabled={busy} onChange={value=>{setIntent(value);changed();}} label={view.wording.intentDeclaration}/>
