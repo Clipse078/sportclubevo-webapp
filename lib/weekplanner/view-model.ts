@@ -44,12 +44,22 @@ export function buildWeekplannerWeek(input: {
   nextParam: string;
   timeZone?: string;
   skipConflictAnnotation?: boolean;
+  occupancyOnly?: boolean;
 }): WeekplannerWeek {
   const timeZone = input.timeZone ?? WEEKPLANNER_DEFAULT_TIMEZONE;
   const annotated = input.skipConflictAnnotation ? input.items : annotateWeekplannerConflicts(input.items);
 
   const byDay = new Map<string, WeekplannerItem[]>();
   for (const item of annotated) {
+    // Availability consumes every overlap once, including bookings begun before the window.
+    // Keep the visible planner's per-day bucketing unchanged.
+    if (input.occupancyOnly && input.days.length) {
+      const first = input.days[0];
+      const bucket = byDay.get(first) ?? [];
+      bucket.push(item);
+      byDay.set(first, bucket);
+      continue;
+    }
     const dayKeys =
       item.type === "VERANSTALTUNG" && item.allDay
         ? allDayInclusiveDayKeys(item.startAt, item.endAt, timeZone)

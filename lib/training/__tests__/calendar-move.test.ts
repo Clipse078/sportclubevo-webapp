@@ -1,3 +1,4 @@
+import {buildWeekplannerWeek} from "../../weekplanner/view-model";
 import {it,expect} from "vitest";
 import {wallClock,validEventInterval,optionsForActivity} from "../activity-availability";
 const timezone="Europe/Zurich";
@@ -23,4 +24,11 @@ it("keeps both local clocks in step for overnight events",()=>{
   expect(validEventInterval(timed,at("2027-03-27","21:00"),at("2027-03-28","10:00"))).toBe(false);
   const slots=optionsForActivity(timed.start,timed.end,timezone,2,[],0);
   expect(slots[0]).toMatchObject({date:"2027-03-27",endDate:"2027-03-28",endsAt:"08:00"});
+});
+it("retains a booking already in progress at the search boundary",()=>{
+  const booking={type:"VERANSTALTUNG",startAt:start,endAt:end,allDay:false};
+  const input={items:[booking] as unknown as Parameters<typeof buildWeekplannerWeek>[0]["items"],
+    days:["2027-03-27"],timeZone:timezone,weekNumberLabel:"",rangeLabel:"",param:"",nextParam:"",previousParam:"",skipConflictAnnotation:true};
+  expect(buildWeekplannerWeek({...input,occupancyOnly:true}).days[0].items).toEqual([booking]);
+  expect(buildWeekplannerWeek(input).days[0].items).toHaveLength(0);
 });

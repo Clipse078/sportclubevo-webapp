@@ -4,6 +4,12 @@
 
 Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. Keep this workstream on Spielbetrieb. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). Next address all-day and multi-day moves with coordinator approval, then tournaments with fixed fixture times. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
 
+### Proposed approval settings · decision pending
+
+Under Spielbetrieb → Einstellungen → Verschiebungen, let a tenant administrator set “Freigabe durch Spielbetrieb erforderlich” separately for Training, Spiel, Turnier and Vereinsanlass. Default on for existing and new clubs. Apply the activity type independently of duration. A protected facility or an explicit coordinator requirement on an individual date can tighten the rule. Organisers cannot waive approval. Keep pending requests in the queue after any rule change.
+
+When off, show “Direkt verschieben” and explain why. Recheck identity, permissions, event version, protected sources, resources, participants and the complete time interval at save. Block conflicts. Record who changed the rule or moved the booking and which rule applied. When on, show “Verschiebung anfragen” and require a different coordinator. Do not send external messages automatically. Current implementation still requires approval throughout.
+
 Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAGE-QUALITY-ROADMAP.md) · [Finance](../finance/FINANCE-PERIOD-ROADMAP.md)
 
 Start each handoff here. Record incoming requests during work, keep older decisions linked, and distinguish proposed priorities from approved scope. Move an item to accepted only with revision, environment and owner sign-off. Record local, simulated, Preview, STAGE and live evidence separately. Keep real member details, credentials and bank data out of docs and fixtures.
