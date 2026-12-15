@@ -72,9 +72,12 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   if(row.state==="SENDING"&&row.leaseUntil&&row.leaseUntil>now)return {kind:"BUSY" as const};
   if(row.expiresAt<=now){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"EXPIRED",envelopeJson:{},leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
   if(row.attempts>=3||row.firstAttemptAt&&now.getTime()-row.firstAttemptAt.getTime()>=20*3600000){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
+  if(!row.campaignKey)throw Error("Campaign preparation unavailable");
   const campaignRows=await tx.consentInvitationDelivery.findMany({where:{tenantId,campaignKey:row.campaignKey},take:26,select:{dedupeKey:true,preparationFingerprint:true,preparationSize:true}});
   assertCompleteConsentCampaign(tenantId,row.campaignKey,campaignRows);
   if(!deps.reviewFingerprint||row.reviewFingerprint!==deps.reviewFingerprint||!row.reviewedAt||!row.reviewedByPersonId||row.reviewedAt>now||now.getTime()-row.reviewedAt.getTime()>1800000)throw Error("Fresh campaign review required");
+  const approval=await tx.consentCampaignAuditEvent.findFirst({where:{tenantId,campaignKey:row.campaignKey,kind:"APPROVED",queueFingerprint:row.reviewFingerprint,actorPersonId:row.reviewedByPersonId,createdAt:row.reviewedAt,validUntil:{gt:now},deliveryIdsJson:{array_contains:[row.id]}},select:{id:true}});
+  if(!approval)throw Error("Campaign approval audit unavailable");
   const link=await tx.personConsentInvitationLink.findFirst({where:{id:row.invitationId,tenantId,revokedAt:null,expiresAt:{gt:now},subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{templateVersionId:true,wordingHash:true,responderPersonId:true,subjectPersonId:true,responder:{select:{email:true}}}});
   if(!link)throw Error("Invitation no longer deliverable");
   if(link.subjectPersonId===link.responderPersonId&&!await currentConsentSelfRoute(tx,tenantId,link.subjectPersonId,link.templateVersionId,link.wordingHash,now))throw Error("Self recipient review unavailable");

@@ -582,3 +582,8 @@ Focused `tsc --noEmit -p tsconfig.clubcorner.json` and changed-service ESLint co
 ## 15 December 2026 - Atomic consent campaign preparation
 
 Whole invitation/reminder lists now commit atomically and persist exact-set fingerprints/counts. Incomplete or legacy queues cannot be approved/sent; changed-key requests fail and exact retries reuse the committed list. 223 native + 40 UI/service checks, focused TypeScript, lint and schema validation pass locally. Actual PostgreSQL rollback/concurrency and DDL checks are in CI, pending execution. Keep approval audit history, cancellation recovery, live configuration, source resolution, deployed acceptance and independent performance verification open. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md. No live import/delivery or promotion.
+
+
+## 15 December 2026 - Consent approval audit and recovery
+
+Implemented append-only approval/cancellation events, idempotent approval requests that preserve expiry, matching audit checks before sending, an authorized latest-50 history viewer and cancellation-only queue recovery without current mail configuration. Never-attempted links remain cancellable; attempted/uncertain delivery remains protected. 234 native + 44 UI/service checks pass locally, along with schema validation/client generation. Focused TypeScript/lint completion and current-head PostgreSQL/CI are tracked in the integration report. Eight synthetic component renders at 320/390/1440/3440 px passed overflow/control/privacy checks; full authenticated visuals and independent 9.5 performance remain Unverified. Prior 3227b081 passed all CI. Next: exact live configuration, migration plan, source exception decisions and deployed acceptance. Live import and sending remain disabled; no promotion.

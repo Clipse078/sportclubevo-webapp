@@ -1,4 +1,6 @@
 "use server";
+import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
+import {loadConsentCampaignRecovery} from "@/lib/consent/campaign-recovery";
 import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
 import {readCurrentConsentSelfRoutes} from "@/lib/consent/self-recipient-routing";
 import {reviewConsentSelfRecipient} from "@/lib/consent/self-recipient-review";
@@ -95,22 +97,23 @@ export async function prepareConsentCampaign(input:{campaignKey:string;selection
 }
 export async function readConsentCampaignQueue(campaignKey:string){
  try{
- validateConsentCampaignKey(campaignKey);const access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
- const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
- return {ok:true as const,campaignKey,queue,sendingEnabled:config.deliveryEnabled&&(!queue.items.some(item=>item.isReminder)||config.reminderDeliveryEnabled)};
+ validateConsentCampaignKey(campaignKey);const access=await campaignAccess();
+ try{
+  const config=await campaignRuntime(access.tenantId);
+  const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
+  return {ok:true as const,campaignKey,queue,recoveryOnly:false,sendingEnabled:config.deliveryEnabled&&(!queue.items.some(item=>item.isReminder)||config.reminderDeliveryEnabled)};
+ }catch{
+  const queue=await loadConsentCampaignRecovery(access.tenantId,campaignKey,prisma);
+  return {ok:true as const,campaignKey,queue,recoveryOnly:true,sendingEnabled:false};
+ }
  }catch{return {ok:false as const};}
 }
-export async function approveConsentCampaign(input:{campaignKey:string;expectedFingerprint:string;confirmed:boolean}){
+export async function approveConsentCampaign(input:{campaignKey:string;expectedFingerprint:string;confirmed:boolean;requestKey:string}){
  try{
- if(input.confirmed!==true||!/^[a-f0-9]{64}$/.test(input.expectedFingerprint))return {ok:false as const};
- const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
- await prisma.$transaction(async tx=>{
-  await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${access.tenantId} AND "campaignKey"=${campaignKey} ORDER BY "id" FOR UPDATE`;
-  const now=new Date(),queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,tx,now);
-  if(queue.fingerprint!==input.expectedFingerprint||queue.items.some(item=>!["PREPARED","UNCERTAIN","SENT"].includes(item.state)))throw Error("Campaign review changed");
-  await tx.consentInvitationDelivery.updateMany({where:{tenantId:access.tenantId,campaignKey,id:{in:queue.items.filter(item=>item.state!=="SENT").map(item=>item.id)}},data:{reviewFingerprint:queue.fingerprint,reviewedAt:now,reviewedByPersonId:access.actor.actorPersonId}});
- },{isolationLevel:"Serializable",maxWait:5000,timeout:15000});
- return readConsentCampaignQueue(campaignKey);
+ if(input.confirmed!==true)return {ok:false as const};
+ const access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ await approveConsentInvitationCampaign({...input,tenantId:access.tenantId},config,{...access.deps,db:prisma,now:()=>new Date()});
+ return readConsentCampaignQueue(input.campaignKey);
  }catch{return {ok:false as const};}
 }
 export async function sendConsentCampaignBatch(input:{campaignKey:string;expectedFingerprint:string}){
@@ -134,6 +137,14 @@ export async function listConsentCampaigns(){
  const rows=await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:{not:null}},orderBy:[{createdAt:"desc"},{id:"desc"}],take:100,select:{campaignKey:true,createdAt:true}});
  const seen=new Set<string>();
  return {ok:true as const,items:rows.filter(row=>row.campaignKey&&!seen.has(row.campaignKey)&&!!seen.add(row.campaignKey)).slice(0,20).map(row=>({campaignKey:row.campaignKey!,createdAt:row.createdAt.toISOString()}))};
+ }catch{return {ok:false as const};}
+}
+
+export async function readConsentCampaignAudit(campaignKey:string){
+ try{
+  validateConsentCampaignKey(campaignKey);const access=await campaignAccess();
+  const rows=await prisma.consentCampaignAuditEvent.findMany({where:{tenantId:access.tenantId,campaignKey},orderBy:[{createdAt:"desc"},{id:"desc"}],take:50,select:{id:true,kind:true,createdAt:true,validUntil:true,deliveryCount:true,actor:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true}}}});
+  return {ok:true as const,items:rows.map(row=>({id:row.id,kind:row.kind,createdAt:row.createdAt.toISOString(),validUntil:row.validUntil?.toISOString()??null,deliveryCount:row.deliveryCount,actor:{id:row.actor.id,name:row.actor.displayName?.trim()||[row.actor.firstName,row.actor.lastName].join(" "),imageUrl:row.actor.imageUrl}}))};
  }catch{return {ok:false as const};}
 }
 

@@ -1175,6 +1175,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+ consentCampaignAuditEvents ConsentCampaignAuditEvent[]
   consentSelfRoutes ConsentSelfRecipientRoute[]
   consentInvitationDeliveries ConsentInvitationDelivery[]
   consentRateBuckets PersonConsentRateBucket[]
@@ -2551,6 +2552,7 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+ consentCampaignAuditEvents ConsentCampaignAuditEvent[] @relation("CampaignAuditActor")
  selfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteSubject")
  reviewedSelfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteReviewer")
  consentReceipts PersonConsentReceipt[] @relation("ConsentReceiptSubject")
@@ -13511,4 +13513,22 @@ model TenantMovePolicy {
   club Boolean @default(true)
   revision Int @default(1)
   updatedAt DateTime @updatedAt
+}
+
+model ConsentCampaignAuditEvent {
+ id String @id
+ tenantId String
+ campaignKey String @db.VarChar(180)
+ kind String @db.VarChar(16)
+ requestKey String @db.VarChar(180)
+ queueFingerprint String @db.VarChar(64)
+ actorPersonId String
+ deliveryIdsJson Json
+ deliveryCount Int
+ createdAt DateTime @default(now())
+ validUntil DateTime?
+ tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Restrict,map:"CampaignAudit_tenant_fkey")
+ actor Person @relation("CampaignAuditActor",fields:[tenantId,actorPersonId],references:[tenantId,id],onDelete:Restrict,map:"CampaignAudit_actor_fkey")
+ @@unique([tenantId,campaignKey,requestKey],map:"CampaignAudit_request_key")
+ @@index([tenantId,campaignKey,createdAt,id],map:"CampaignAudit_history_idx")
 }

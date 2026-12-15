@@ -20,6 +20,9 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  include:{invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,revokedAt:true,expiresAt:true,subject:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,isActive:true}},responder:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,email:true,isActive:true}}}}}});
  assertCompleteConsentCampaign(tenantId,campaignKey,rows);
  const fingerprint=consentCampaignQueueFingerprint(tenantId,campaignKey,rows);
+ const reviewedRows=rows.filter(row=>row.reviewFingerprint===fingerprint&&row.reviewedAt&&row.reviewedByPersonId&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000);
+ const approvals=reviewedRows.length?await db.consentCampaignAuditEvent.findMany({where:{tenantId,campaignKey,kind:"APPROVED",queueFingerprint:fingerprint,createdAt:{in:reviewedRows.map(row=>row.reviewedAt!)},validUntil:{gt:now}},take:26,select:{actorPersonId:true,createdAt:true,validUntil:true,deliveryIdsJson:true}}):[];
+ if(approvals.length>25)throw Error("Campaign approval history requires review");
  const selfIds=[...new Set(rows.filter(r=>r.invitation.subjectPersonId===r.invitation.responderPersonId&&!["SENT","CANCELLED","EXPIRED"].includes(r.state)).map(r=>r.invitation.subjectPersonId))];
  const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));
  const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
@@ -44,7 +47,8 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   // uncertain so staff can renew approval without resetting durable attempt data.
   // Sending still claims the original row under lock and reuses its provider key.
   const state=row.state==="SENDING"&&(!row.leaseUntil||row.leaseUntil<=now)?"UNCERTAIN":row.state;
-  items.push({id:row.id,providerCheckState:row.providerCheckState,providerCheckReason:row.providerCheckReason,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedByPersonId&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
+  const reviewed=reviewedRows.includes(row)&&approvals.some(approval=>approval.actorPersonId===row.reviewedByPersonId&&approval.createdAt.getTime()===row.reviewedAt!.getTime()&&approval.validUntil&&approval.validUntil>now&&Array.isArray(approval.deliveryIdsJson)&&approval.deliveryIdsJson.includes(row.id));
+  items.push({id:row.id,providerCheckState:row.providerCheckState,providerCheckReason:row.providerCheckReason,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed});
  }
  return {fingerprint,items};
 }
