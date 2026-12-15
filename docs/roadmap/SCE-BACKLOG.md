@@ -570,3 +570,8 @@ Desktop scroll lab budget passed. Trace first mobile streamed response chunks ag
 ## 15 December 2026 · After club startup trial
 
 Keep shell streaming opt-in. Compare server response flush and browser HTML arrival using matched deployments and cold worker samples. Profile participation list first fetch and desktop scroll variance. See [trial timings](PAGE-QUALITY-ROADMAP.md).
+
+
+## 15 December 2026 - Consent campaign recovery
+
+Expired worker claims can be reviewed and resumed with existing provider idempotency and retry limits. Queue approval requires a recorded reviewer; unknown delivery states cannot send. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md for local evidence and remaining lifecycle gaps. Current-head CI, durable preparation intent, immutable approval history, live configuration, source resolution and deployed acceptance remain open. Live sending disabled; no STAGE merge or promotion.
