@@ -1,5 +1,22 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Registration detail and first load
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-4p9vk0t7n-mds-projects-462da62c.vercel.app/dashboard/registrations) at d55aff8f8b117bf405dcb2d91056888de575839a. Production unchanged. The mobile header keeps one visible title, compact metadata and a back control. No unused assignment list, editor-only waiting-list options, earlier inbox status filtering and streamed related tasks. Archive scope unchanged.
+
+Focused TypeScript passed. 153 tests passed in 21 files. Chromium with synthetic view access passed 12 checks across detail, inbox and waiting list at 320, 390, 1440 and 3440 px. The complete two-line remark now fits before scrolling at both phone sizes. Search, detail expansion, history, close, duplicate text and overflow checked. Both runs confirmed cleanup. Editor writes and email delivery were outside these checks.
+
+Detail LCP in milliseconds, five fresh browser contexts and five reloads per width. Nearest-rank p75, no device throttling. Fresh browser does not imply cold server.
+
+| CSS px | Fresh p75 | Reload p75 | Slowest fresh |
+| --- | ---: | ---: | ---: |
+| 320 | 920 | 488 | 2268 |
+| 390 | 2588 | 1960 | 7312 |
+| 1440 | 812 | 480 | 2244 |
+| 3440 | 632 | 460 | 2296 |
+
+Performance target still open. Both cold detail invocations were on 390 px (1849 and 1740 ms, CPU 1867 and 1800 ms). Browser response start/end for the first were 2893/6146 ms. Function time alone does not explain the delay. Prewarmed detail invocations took 1554–1786 ms. Profile route initialization and streamed delivery separately before tuning queries further. Repeat with cold instances per width. Then verify editor assignments and status transitions, registration email clients, meeting startup and Finance bank onboarding.
+
 ## 15 December 2026 · Trial remarks verified in isolated Preview
 
 [Registration inbox](https://sportclubevo-webapp-stage-fqpgr7klb-mds-projects-462da62c.vercel.app/dashboard/registrations) · [Waiting list](https://sportclubevo-webapp-stage-fqpgr7klb-mds-projects-462da62c.vercel.app/dashboard/registrations/warteliste) · bbe5597c3f896c0602840e03311b07acc7d335a8. No production deployment or customer data access.
