@@ -13,10 +13,7 @@ import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import { CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
-import {
-  workspaceGhostButtonClass,
-  workspacePrimaryButtonClass,
-} from "@/components/admin/meetings/workspace/meetingWorkspaceFieldClasses";
+import { sceFormSurfaceClasses } from "@/lib/design-system/sce-composer-form-surface";
 
 type Props = {
   canCreate: boolean;
@@ -166,23 +163,23 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
                 testIdPrefix="aufgaben-workspace-contextual"
                 showContextBanner
               />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  form={FORM_ID}
-                  className={workspacePrimaryButtonClass}
-                  disabled={pending || !title.trim()}
-                  data-testid="aufgaben-workspace-contextual-submit"
-                >
-                  {pending ? "Erstellen …" : "Aufgabe erstellen"}
-                </button>
+              <div data-sce-create-actions className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  className={workspaceGhostButtonClass}
+                  className={sceFormSurfaceClasses("composer").cancelButtonClass}
                   disabled={pending}
                   onClick={requestClose}
                 >
                   Abbrechen
+                </button>
+                <button
+                  type="submit"
+                  form={FORM_ID}
+                  className={sceFormSurfaceClasses("composer").submitButtonClass}
+                  disabled={pending || !title.trim()}
+                  data-testid="aufgaben-workspace-contextual-submit"
+                >
+                  {pending ? "Erstellen …" : "Aufgabe erstellen"}
                 </button>
               </div>
             </>

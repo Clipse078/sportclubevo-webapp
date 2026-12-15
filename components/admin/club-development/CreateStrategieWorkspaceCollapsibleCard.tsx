@@ -68,7 +68,7 @@ function CreateStrategieWorkspaceCollapsibleCardInner({
     <div ref={cardRef} className="w-full" data-sce-contextual-create-flow="inline-collapsible">
       <SceClubDevelopmentContextualCreateCollapsibleShell
         actionLabel="+ Strategie anlegen"
-        contextLabel="Strategie"
+        contextLabel={hideToolbarTrigger ? undefined : "Strategie"}
         expanded={expanded}
         onExpandedChange={guardedExpandedChange}
         panelDomId="strategien-workspace-create-strategy-panel"

@@ -29,11 +29,11 @@
   scroll-padding-bottom: 6rem;
 }
 
-.viewport [data-testid="target-form-actions"] {
+.viewport [data-sce-create-actions] {
   position: sticky;
   bottom: 0;
   z-index: 2;
-  background: var(--surface-1, white);
+  background: var(--surface, white);
   padding-block: .75rem;
 }
 

@@ -49,7 +49,6 @@ vi.mock("@/lib/notifications/task-producer", () => ({
       .map((userId) => ({ userId, assignedAt })),
 }));
 
-import { createTask } from "../task-service";
 
 const TENANT = "tenant-a";
 const ACTOR = "user-actor";
@@ -122,6 +121,19 @@ describe("AUFGABEN-06F1-A2 F27–F31 contextual create delegation", () => {
       };
       return fn(tx);
     });
+  });
+
+  it("rejects an unlinked person before creating or notifying", async () => {
+    mocks.person.mockResolvedValueOnce(null);
+    await expect(createTaskWithContextDefaults(
+      ctx([PERMISSIONS.TASKS_CREATE, PERMISSIONS.TASKS_ASSIGN, PERMISSIONS.EVENTS_VIEW]),
+      {
+        trustedContext: { contextType: TaskContextType.MATCH, contextId: MATCH_ID },
+        task: { title: "Unlinked", assigneeUserIds: [OTHER] },
+      },
+    )).rejects.toThrow(/eligible Person-linked members/i);
+    expect(mocks.taskCreate).not.toHaveBeenCalled();
+    expect(mocks.emitAssignment).not.toHaveBeenCalled();
   });
 
   it("F27 assignment without tasks.assign fails closed", async () => {

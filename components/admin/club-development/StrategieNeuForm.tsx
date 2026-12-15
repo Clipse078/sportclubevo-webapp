@@ -9,10 +9,7 @@ import {
   parseClubStrategyOrgScopeSelection,
   toCreateClubStrategyScopePayload,
 } from "@/lib/club-development/club-strategy-org-scope";
-import {
-  workspaceGhostButtonClass,
-  workspacePrimaryButtonClass,
-} from "@/components/admin/meetings/workspace/meetingWorkspaceFieldClasses";
+import { sceFormSurfaceClasses } from "@/lib/design-system/sce-composer-form-surface";
 import ClubStrategyOrgUnitScopePicker from "./ClubStrategyOrgUnitScopePicker";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import TaskDescriptionFormField from "@/components/admin/aufgaben/TaskDescriptionFormField";
@@ -149,23 +146,23 @@ export default function StrategieNeuForm({
         allowAdd
       />
       <TaskDeadlineFields timeZone={timeZone} dueAt={null} />
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          className={workspacePrimaryButtonClass}
-          disabled={pending}
-          data-testid="strategie-create-submit"
-        >
-          {pending ? pendingLabel : submitLabel}
-        </button>
+      <div data-sce-create-actions className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          className={workspaceGhostButtonClass}
+          className={sceFormSurfaceClasses("composer").cancelButtonClass}
           disabled={pending}
           onClick={onCancel}
           data-testid="strategie-create-cancel"
         >
           Abbrechen
+        </button>
+        <button
+          type="submit"
+          className={sceFormSurfaceClasses("composer").submitButtonClass}
+          disabled={pending}
+          data-testid="strategie-create-submit"
+        >
+          {pending ? pendingLabel : submitLabel}
         </button>
       </div>
     </form>

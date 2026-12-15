@@ -494,7 +494,7 @@ export default function TargetForm({
         ) : null}
 
         <p className="mb-4 text-[12px] text-[var(--muted)]">
-          Kennzahlen werden mit dem Ziel über „Änderungen speichern“ unten gesichert.
+          Die Kennzahlen werden zusammen mit dem Ziel gespeichert.
         </p>
 
         <div className="space-y-5">
@@ -644,6 +644,7 @@ export default function TargetForm({
             ? PLANNING_EDITOR_STICKY_FOOTER_CLASS
             : "flex items-center justify-between gap-4"
         }
+        data-sce-create-actions
         data-testid="target-form-actions"
       >
         <button
