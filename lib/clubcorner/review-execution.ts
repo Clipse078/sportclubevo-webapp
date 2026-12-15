@@ -1,6 +1,7 @@
 import type {inspectClubcornerUpload,ClubcornerUploadFiles,UploadPreviewDependencies} from "./upload-preview";
 import type {persistClubcornerMemberGraph} from "./persist-member-graph";
-import type {ClubcornerAcceptancePolicy} from "./acceptance-policy";
+import type {ClubcornerExecutionPolicy} from "./execution-policy";
+import {verifyClubcornerSourceBinding} from "./source-binding";
 import {buildReviewedClubcornerGraph} from "./build-reviewed-graph";
 export type ClubcornerImportAccess={tenantId:string;actorUserId:string;today:string};
 export type ClubcornerConfirmationReview={
@@ -10,7 +11,7 @@ export type ClubcornerConfirmationReview={
 type Worker=typeof persistClubcornerMemberGraph;
 export type ClubcornerExecutionDependencies={
  authorize:()=>Promise<ClubcornerImportAccess|null>;
- policy:(tenantId:string)=>ClubcornerAcceptancePolicy;
+ policy:(tenantId:string)=>ClubcornerExecutionPolicy;
  inspect:typeof inspectClubcornerUpload;
  loadSnapshot:UploadPreviewDependencies["loadSnapshot"];
  persist:(context:Parameters<Worker>[1],graph:Parameters<Worker>[2],confirmation:string)=>ReturnType<Worker>;
@@ -22,7 +23,7 @@ export async function reviewClubcornerExecution(expectedTenantId:string,readFile
  const policy=dependencies.policy(access.tenantId);
  if(!policy.enabled)throw Error("Clubcorner execution unavailable");
  if(typeof confirmation!=="string"||confirmation!==""&&!/^[a-f0-9]{64}$/.test(confirmation))throw Error("Invalid Clubcorner confirmation");
- const inspection=await dependencies.inspect(expectedTenantId,readFiles,1,{authorize:async()=>access,loadSnapshot:dependencies.loadSnapshot,today:()=>access.today});
+ const inspection=await dependencies.inspect(expectedTenantId,async()=>{const files=await readFiles();verifyClubcornerSourceBinding(files,policy);return files;},1,{authorize:async()=>access,loadSnapshot:dependencies.loadSnapshot,today:()=>access.today});
  const graph=buildReviewedClubcornerGraph(inspection.source),context={...access,clubNumber:policy.clubNumber};
  // A read-only worker review also recognises exact prior committed runs. This
  // permits recovery after a lost response even when the new guardian now exists.

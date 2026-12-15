@@ -42,20 +42,20 @@ Source-role flags describe export roles; they are not a canonical person/account
 
 The current reviewed-graph builder rejects any unresolved player group. Optional missing contact data also contributes to review blockers. No reviewed partial-import/held-exception path has yet been implemented, so the 680 contact-bearing records are not a claim that 680 invitations are ready.
 
-The two-file action still uses clubcornerAcceptancePolicy, which only enables an explicitly bound isolated Preview/test database. A separately verified live execution adapter is required; changing deployment or merging the branch does not enable production import. A distinct configured Clubcorner source namespace is also required; the SFV API club ID is not interchangeable with a Clubcorner club number.
+The two-file action now uses clubcornerExecutionPolicy. It preserves the isolated Preview/test adapter and adds a separately disabled live adapter with exact tenant/database/source fingerprints and an explicit approval reference. Changing deployment or merging does not enable import. A distinct configured Clubcorner source namespace is required; the SFV API club ID is not interchangeable with a Clubcorner club number. See SCE-CLUBCORNER-LIVE-EXECUTION.md.
 
 ## Next work
 
-1. Create a private record-level exception review from the source exports, with the 22 unmatched player groups, 44 missing-contact records and 50 unnamed guardian-contact cases; include only necessary fields and no national-ID data.
+1. Completed: private record-level HTML review saved to the user's Library, containing the 22 unmatched player groups, 44 missing-contact records and 50 unnamed guardian-contact cases. Necessary fields only; no national-ID data. No decisions have been applied.
 2. Implement explicit reviewed treatment of held records/relationships and unmatched player groups, preserving source provenance and digest-bound confirmation. Do not silently drop them or import unrelated identities.
 3. Complete canonical self-responder/guardian mapping and current-tenant team/role/membership review.
-4. Implement and test the live import adapter, kept disabled until exact tenant/source/database bindings and remaining release gates are verified.
+4. Implemented and tested: live import adapter. Keep disabled until exact tenant/source/database bindings and remaining release gates are verified.
 5. Complete live policy/provider read permissions, key lifecycle/purge and deployed workflow/performance acceptance before merge/promotion/invitations.
 
 ## Verification and execution status
 
 All three workflows passed for c4874417: import verification (including PostgreSQL), design governance and route lifecycle governance. This documentation-only update does not claim new runtime verification.
 
-The local workspace became unavailable after the aggregate source analysis completed. Record-level artifact generation and further local implementation/testing are blocked until it reconnects; no exception workbook has been created. GitHub work and the green integration revision remain available.
+The workspace reconnected. A private HTML exception review was generated and saved, with counts validated against the original parser output. The live execution adapter passes 18 focused native policy/execution checks; 10 action checks and focused ESLint pass. Current-head CI and deployed acceptance remain pending. No exception decisions were applied.
 
 No real member import, email, live settings, shared migration, STAGE merge or production promotion was performed.

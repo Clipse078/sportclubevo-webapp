@@ -6,7 +6,7 @@ import {previewClubcornerUpload,inspectClubcornerUpload} from "@/lib/clubcorner/
 import {loadClubcornerUploadSnapshot} from "@/lib/clubcorner/upload-snapshot";
 import {readClubcornerUploadForm} from "@/lib/clubcorner/read-upload-form";
 import {clubcornerActionError} from "@/lib/clubcorner/upload-action-error";
-import {clubcornerAcceptancePolicy} from "@/lib/clubcorner/acceptance-policy";
+import {clubcornerExecutionPolicy} from "@/lib/clubcorner/execution-policy";
 import {reviewClubcornerExecution} from "@/lib/clubcorner/review-execution";
 import {persistClubcornerMemberGraph} from "@/lib/clubcorner/persist-member-graph";
 import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
@@ -23,10 +23,10 @@ export async function checkMembers(tenant:string,rows:string,digest:string){
 export async function checkClubcorner(tenantId:string,data:FormData,page=1){
  try{
   const result=await previewClubcornerUpload(tenantId,()=>readClubcornerUploadForm(data),page,{authorize:importAccess,loadSnapshot:tenant=>loadClubcornerUploadSnapshot(prisma,tenant)});
-  return {ok:true as const,result:{...result,executionAvailable:clubcornerAcceptancePolicy(process.env,tenantId).enabled}};
+  return {ok:true as const,result:{...result,executionAvailable:clubcornerExecutionPolicy(process.env,tenantId).enabled}};
  }catch(error){return clubcornerActionError(error);}
 }
-/** Read-only with no digest. Mutations require an explicit acceptance binding. */
+/** Read-only without confirmation; writes require an exact environment/source binding. */
 export async function confirmClubcorner(tenantId:string,data:FormData,confirmation=""){
  try{
   const result=await reviewClubcornerExecution(tenantId,()=>readClubcornerUploadForm(data),confirmation,{
@@ -35,7 +35,7 @@ export async function confirmClubcorner(tenantId:string,data:FormData,confirmati
     const [view,manage]=await Promise.all([PERMISSIONS.ORG_VIEW,PERMISSIONS.ORG_MANAGE].map(permission=>resolveRequestAnyPermission([permission],access.tenantId)));
     return view.kind==="granted"&&manage.kind==="granted"?access:null;
    },
-   policy:id=>clubcornerAcceptancePolicy(process.env,id),inspect:inspectClubcornerUpload,
+   policy:id=>clubcornerExecutionPolicy(process.env,id),inspect:inspectClubcornerUpload,
    loadSnapshot:tenant=>loadClubcornerUploadSnapshot(prisma,tenant),
    persist:(context,graph,digest)=>persistClubcornerMemberGraph(prisma,context,graph,digest),
   });
