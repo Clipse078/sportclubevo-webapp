@@ -97,8 +97,9 @@ function CreateTargetWorkspaceCollapsibleCardInner({
                   key={formKey}
                   layout="composer"
                   onCancel={onCancel}
-                onSuccess={id => {onCreated?.(id); collapseAfterSuccess();}}
-              />
+                  onSuccess={showCreatedGoal}
+                />
+              </div>
             )}
           </ClubDevelopmentComposerCancelBridge>
         </SceClubDevelopmentContextualCreateCollapsibleShell>
