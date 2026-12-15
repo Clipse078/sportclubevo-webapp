@@ -288,3 +288,8 @@ Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard
 ## Matchcenter · 15 December 2026
 
 - Follow up cold mobile paint and intermittent slot visibility, planner drag and drop, concurrent resource edits and external notifications. Verify the existing planner theme test independently. Expand coordinator requests to tournaments and club events. See PAGE-QUALITY-ROADMAP.md for isolated Preview evidence.
+
+## 15 December 2026 · Spielbetrieb follow-up
+
+- Profile cold club event editor and initial availability load. Verify large invitee lists and permissions with synthetic people. Recheck the eight existing failures separately. See [page quality evidence](PAGE-QUALITY-ROADMAP.md).
+- Define approval semantics for recurring, multi-day and all-day events and tournament fixtures with fixed times before extending moves to those cases. No speculative hold or automatic external notification in this change.

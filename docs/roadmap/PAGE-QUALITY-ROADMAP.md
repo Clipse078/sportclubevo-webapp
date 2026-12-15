@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Coordinated tournament and club event moves
+
+[Isolated Preview](https://sportclubevo-webapp-stage-989iahg9b-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · 9183267da540b2228cbc75003ea733fae6c7349c. A manager can propose a new time for a future, manually scheduled, single-day tournament or club event with explicit start and end times. The original booking stays in force. A suggestion is not an exclusive hold. An independent Spielbetrieb coordinator rechecks availability at approval. Keep duration and meeting offset. Declines and withdrawals leave the original in place. Recurring, all-day, multi-day, external and fixed tournament schedules remain outside this workflow.
+
+Six focused checks passed. The broader run passed 551 of 559. All eight failures reproduced on the preceding revision in infoboard eligibility, audience mocks and the old combined date/time expectation. Matchcenter first-load work paused at the accepted 9.3 rating. No shared STAGE or production changes.
+
+Two synthetic accounts in Frankfurt Chromium Preview at 390, 1440 and 3440 CSS px per activity. Verified ±2/7 day searches, time filters, pending status, separate approval, meeting offset, history, duplicate and self-approval protection. Late pitch conflict checked on mobile, rejection, withdrawal and SFV protection on ultrawide. Direct time edits returned 400 and did not change the booking. Tournament fixture included seven people and a pitch. Club fixture had pitch and dressing room but no invitees. Initial tournament login throttled, retry succeeded. Synthetic bookings and temporary grants removed.
+
+No horizontal overflow. Observed layout shift below 0.013. First measured mobile LCP 5.244 s for club events and 2.100 s for tournaments. Subsequent mobile LCP 348 and 364 ms. Slot selection 39–153 ms and approval including database read 235–319 ms. Single samples, not field percentiles. Manual sign-off pending.
+
 ## 15 December 2026 · Inactive tabs and shared navigation
 
 [Frankfurt isolated Preview](https://sportclubevo-webapp-stage-mys3ncfdy-mds-projects-462da62c.vercel.app/dashboard/matchcenter) ec51c46f3d69eb2effe4bf3de576f18b8a56c514. Matchcenter defers Aufgebot and Kommunikation until first visit, then retains drafts across tab changes. Task panels stream separately but still run server reads. The shared navigation resolves its profile independently of ordinary page content. Impersonation continues to wait for the linked identity. No production change.
