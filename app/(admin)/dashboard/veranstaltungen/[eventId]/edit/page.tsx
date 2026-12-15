@@ -1,3 +1,4 @@
+import { dashboardPhase, dashboardStartup } from "@/lib/dashboard/preview-startup";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FormPagePattern } from "@/components/ui/patterns";
@@ -43,16 +44,16 @@ async function Invitees({ tenantId, eventId }: { tenantId: string; eventId: stri
 }
 
 export default async function VeranstaltungEditPage({ params }: Props) {
-  const session = await requireAnyPermission([
-    PERMISSIONS.EVENTS_VIEW,
-    PERMISSIONS.EVENTS_MANAGE,
+  // Both checks depend on the same request-scoped session. No editor data
+  // is queried until permission and active tenant resolution have completed.
+  const [session, tenantContext, { eventId }] = await Promise.all([
+    requireAnyPermission([PERMISSIONS.EVENTS_VIEW, PERMISSIONS.EVENTS_MANAGE]),
+    getActiveTenant(),
+    params,
   ]);
-
-  const tenantContext = await getActiveTenant();
   if (!tenantContext) notFound();
-
+  const authorizedAt = dashboardPhase();
   const canManage = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
-  const { eventId } = await params;
 
   const [editor, initialFacilityAllocations, facilities] = await Promise.all([
     getClubEventEditor(tenantContext.id, eventId),
@@ -61,6 +62,7 @@ export default async function VeranstaltungEditPage({ params }: Props) {
   ]);
   if (!editor) notFound();
   const { event, participationFields } = editor;
+  const editorAt = dashboardPhase();
 
   function facilityGroupsForTypes(types: readonly string[]): FacilityGroup[] {
     return facilities
@@ -196,6 +198,9 @@ export default async function VeranstaltungEditPage({ params }: Props) {
           { label: "Veranstaltungen", href: "/dashboard/veranstaltungen" },
         ])}
       >
+    {authorizedAt !== undefined && (
+      <span hidden data-sce-startup={dashboardStartup()} data-access-ms={authorizedAt} data-editor-ms={editorAt} />
+    )}
     <VeranstaltungEditSubmitProvider>
       <PlanningEditorShell testId="veranstaltung-edit-page">
         <VeranstaltungEditPlanningHeader
