@@ -77,7 +77,7 @@ const delegates = new Set([
 if (previewReader && capacityPreview()) {
   for (const name of [
     "meetingAgendaItem", "meetingDecision", "meetingDecisionApprovalVote",
-    "meetingProtocolApprovalVote", "meetingAction", "meetingParticipant",
+    "meetingProtocolApprovalVote", "meetingLifecycleEvent", "meetingAction", "meetingParticipant",
     "task", "taskAccessGrant", "taskAssignee",
   ]) delegates.add(name);
 }

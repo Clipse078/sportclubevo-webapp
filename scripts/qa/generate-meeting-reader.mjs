@@ -13,7 +13,7 @@ const models = new Set([
   "OrgUnit", "OrgUnitMembership", "TargetGroup", "Meeting", "Season",
   "PersonMembership", "NewsArticle", "MediaAsset", "TenantMatchOperationalPolicy",
   "MeetingAgendaItem", "MeetingDecision", "MeetingDecisionApprovalVote",
-  "MeetingProtocolApprovalVote", "MeetingAction", "MeetingParticipant", "Initiative",
+  "MeetingProtocolApprovalVote", "MeetingLifecycleEvent", "MeetingAction", "MeetingParticipant", "Initiative",
   "Task", "TaskAccessGrant", "TaskAssignee", "TaskFollower", "TaskSeries",
   "TaskSeriesAccessGrant", "TaskComment", "TaskDocumentReference",
   "FinanceConfiguration", "FinanceYear", "FinanceTenantCapability",

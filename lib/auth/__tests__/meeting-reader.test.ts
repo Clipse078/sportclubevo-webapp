@@ -1,10 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const spies = vi.hoisted(() => ({
-  agenda: vi.fn(), early: vi.fn(), season: vi.fn(), participation: vi.fn(), count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
+  history: vi.fn(), agenda: vi.fn(), early: vi.fn(), season: vi.fn(), participation: vi.fn(), count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
 }));
 vi.mock("pg", () => ({ Pool: class {
   constructor() { spies.pool(); }
+  on = vi.fn();
   once = vi.fn();
   connect = async () => ({ release() {} });
 } }));
@@ -13,7 +14,7 @@ vi.mock("@prisma/client", () => ({
   PrismaClient: class { $extends() { return this; } meetingAgendaItem = { create: spies.write, findMany: spies.ordinary }; userRole = { count: spies.ordinary, create: spies.write }; },
 }));
 vi.mock("@/lib/db/reader-factory", () => ({
-  PrismaClient: class { $extends() { return this; } meetingAgendaItem = { findMany: spies.agenda }; $connect = async () => spies.early(); userRole = { count: spies.count }; season = { findFirst: spies.season }; $queryRaw = spies.participation; },
+  PrismaClient: class { $extends() { return this; } meetingLifecycleEvent = { findFirst: spies.history }; meetingAgendaItem = { findMany: spies.agenda }; $connect = async () => spies.early(); userRole = { count: spies.count }; season = { findFirst: spies.season }; $queryRaw = spies.participation; },
 }));
 
 afterEach(() => {
@@ -71,7 +72,11 @@ it.each(["synthetic", "different"])("uses the extended reader only for matching 
   const compact = fingerprint === "synthetic";
   expect(spies.early).toHaveBeenCalledTimes(compact ? 1 : 0);
   expect(compact ? spies.agenda : spies.ordinary).toHaveBeenCalledWith({ where });
-  if (compact) expect(Reflect.get(globalThis, "prisma")).toBeUndefined();
+  if (compact) {
+    await prisma.meetingLifecycleEvent.findFirst({ where });
+    expect(spies.history).toHaveBeenCalledWith({ where });
+    expect(Reflect.get(globalThis, "prisma")).toBeUndefined();
+  }
   expect(prisma.meetingAgendaItem.create).toBeDefined();
   expect(Reflect.get(globalThis, "prisma")).toBeDefined();
   expect(spies.pool).toHaveBeenCalledOnce();
