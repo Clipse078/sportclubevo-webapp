@@ -1,5 +1,25 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Isolated PostgreSQL driver startup
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-544alkp9f-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 446c6035bd389e7bc5f32553e4c4cffa932468d8. Compare with bb7d9dfa3 below. No customer deployment or database changes.
+
+The local selective Next build timed out in PostCSS. Its partial server artefact spent 278 ms of 403 ms requiring the Next page runtime (inclusive), without rendering or querying. This is diagnostic only. Profiling the database dependencies separately identified many small module loads. Bundle pg and PrismaPg together so the adapter recognises the external pool. The disposable Preview build runs `node scripts/qa/bundle-preview-driver.mjs` before the usual reader generation and sets `SCE_BUNDLE_PG=1` in addition to the matching isolated trial flags. Default builds retain the installed drivers. The generator checks pool identity and zero open connections. Run `node scripts/qa/benchmark-preview-driver.mjs` after generating to compare ten fresh processes per variant in alternating order. Local Node 26 median wall time 65.5 → 39 ms, process CPU 63 → 23 ms (coarse Windows timer). These samples cover driver import and pool construction only. Scoped types and 261 tests across 72 files passed with archived copies excluded.
+
+Automated Chromium widths with intercepted same-origin QA headers. Two fresh contexts, ten repeat loads, five returns per width, ms. Nearest-rank p75. No shift in these two runs. Session probes 10/10 HTTP 200.
+
+| Width | Fresh LCP | Repeat LCP median / p75 / worst | Return p75 / worst |
+| --- | --- | --- | --- |
+| 390 | 5892 / 1060 | 826 / 920 / 1204 | 350 / 417 |
+| 1440 | 728 / 1020 | 616 / 680 / 1880 | 445 / 470 |
+| 3440 | 840 / 964 | 740 / 768 / 1344 | 377 / 469 |
+
+First mobile pool start 32 vs 238 ms from registration, adapter import 220 vs 310, authentication 219 vs 252, data ready 602 vs 664. First byte 2862 vs 173, response end 4845 vs 2234. Avoid attributing this gap to any one system. The invitation variant hit a desktop DOMContentLoaded timeout at 60 seconds after the server returned HTTP 200. Cleanup expired, reran successfully and confirmed temporary meeting and role removal. A second run timed out during mobile screenshot capture after fonts loaded, with cleanup confirmed. Increased only the screenshot timeout for another run.
+
+The next setup lost its database connection on the first transaction. Confirmed all three earlier runs had no residual test roles or meetings. Final invited-person test passed with no sends and cleanup confirmed. Mobile / desktop / ultrawide fresh LCP 2800 / 1872 / 1244, repeat p75 780 / 884 / 744, single returns 1032 / 981 / 462 ms.
+
+Vercel records for the 54 requests in the three completed runs showed two cold mobile starts (452 and 405 ms, CPU 1241 and 1257 vs 1355 previously), 51 hot (p75 CPU 126 vs 122), one prewarmed (CPU 1460). No confirmed cold desktop or ultrawide sample. Keep 9/10 open. Local savings did not consistently reduce full page latency. Next compare browser network and Vercel request timings from a stable independent runner before further changes. Keep the driver opt-in.
+
 ## 15 December 2026 · Meeting CPU and connection startup
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-9firshrve-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · bb7d9dfa39f969ecad4e9db99c0304c06abdfb3a. No production change. Split the bounded pool from Prisma. Use one speculative checkout instead of two on isolated capacity trials. Starting both imports together (89b0a3920) left just 3 ms between pool start and adapter import. First mobile LCP 5940 ms, including 2857 ms to first byte. Replacement begins the handshake before importing Prisma without waiting on network I/O. No user lookup at registration. 95 focused tests and scoped types passed.
