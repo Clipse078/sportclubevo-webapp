@@ -19,12 +19,13 @@ describe.skipIf(!raw)("consent staff authorization on PostgreSQL",()=>{
   const pool=new Pool({connectionString:raw,connectionTimeoutMillis:10000,max:2});
   const db=new PrismaClient({adapter:new PrismaPg(pool)});
   const prefix="sce-consent-test-"+randomUUID(),tenantId=prefix,foreign=prefix+"-foreign";
-  const operator=prefix+"-operator",restricted=prefix+"-restricted",password=randomUUID()+randomUUID();
+  const operator=prefix+"-operator",restricted=prefix+"-restricted",password=randomUUID();
   const permissionKeys=["people.view","people.contact.view","consent.link.issue","consent.evidence.verify"];
   const passwordHash=await hashPassword(password);
   const rollback=new Error("EXPECTED_STAFF_FIXTURE_ROLLBACK");
   try{
-   await expect(db.$transaction(async tx=>{
+   let rolledBack=false;
+   try{await db.$transaction(async tx=>{
     const client=tx as unknown as PrismaClient;
     await tx.tenant.createMany({data:[tenantId,foreign].map(id=>({id,key:id,name:"Synthetic staff acceptance",status:"ACTIVE"}))});
     await tx.user.createMany({data:[operator,restricted].map(id=>({id,email:id+"@example.invalid",passwordHash,firstName:"Synthetic",lastName:"Staff",tenantId}))});
@@ -44,7 +45,7 @@ describe.skipIf(!raw)("consent staff authorization on PostgreSQL",()=>{
     expect(auth.user.activeTenantId).toBe(tenantId);
     expect(auth.user.permissionKeys.slice().sort()).toEqual(permissionKeys.slice().sort());
     expect(auth.user.roleKeys).toEqual([operator+"-role"]);
-    expect((await authorizeCredentialsUser(client,{email:operator+"@example.invalid",password:password+"wrong"})).ok).toBe(false);
+    expect((await authorizeCredentialsUser(client,{email:operator+"@example.invalid",password:"wrong-"+password})).ok).toBe(false);
     const readOnly=await authorizeCredentialsUser(client,{email:restricted+"@example.invalid",password});
     expect(readOnly.ok).toBe(true);if(!readOnly.ok)throw Error("Restricted authentication failed");
     expect(readOnly.user.permissionKeys).toEqual(["people.view"]);
@@ -70,7 +71,8 @@ describe.skipIf(!raw)("consent staff authorization on PostgreSQL",()=>{
     expect((await authorizeCredentialsUser(client,{email:operator+"@example.invalid",password})).ok).toBe(false);
     expect(await authorizeConsentSessionWrite("ISSUE_LINK",tenantId,dependencies(operator))).toBeNull();
     throw rollback;
-   },{maxWait:10000,timeout:45000})).rejects.toBe(rollback);
+   },{maxWait:10000,timeout:45000});}catch(error){if(error!==rollback)throw error;rolledBack=true;}
+   expect(rolledBack).toBe(true);
    expect(await db.user.count({where:{id:{in:[operator,restricted]}}})).toBe(0);
    expect(await db.tenant.count({where:{id:{in:[tenantId,foreign]}}})).toBe(0);
   }finally{await db.$disconnect();await pool.end();}
