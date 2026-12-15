@@ -65,6 +65,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   const now=clock(deps);
   if(row.state==="SENT")return {kind:"SENT" as const};
   if(["CANCELLED","EXPIRED","HELD"].includes(row.state))return {kind:"HELD" as const};
+  if(!["PREPARED","UNCERTAIN","SENDING"].includes(row.state))throw Error("Unknown delivery state");
   if(row.state==="SENDING"&&row.leaseUntil&&row.leaseUntil>now)return {kind:"BUSY" as const};
   if(row.expiresAt<=now){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"EXPIRED",envelopeJson:{},leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
   if(row.attempts>=3||row.firstAttemptAt&&now.getTime()-row.firstAttemptAt.getTime()>=20*3600000){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
