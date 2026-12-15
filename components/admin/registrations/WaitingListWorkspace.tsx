@@ -44,6 +44,7 @@ import { RegistrationWorkspaceSearchInput } from "./RegistrationWorkspaceSearchI
 import type { WaitingListPriority, WaitingListScopeType, WaitingListStatus } from "@prisma/client";
 
 type Props = {
+  timezone?: string;
   tenantSlug: string;
   initialEntries: WaitingListEntryItem[];
   canEdit: boolean;
@@ -218,6 +219,7 @@ function scopeTypeLabel(entry: Pick<WaitingListEntryItem, "scopeType">) {
 }
 
 export function WaitingListWorkspace({
+  timezone,
   tenantSlug,
   initialEntries,
   canEdit,
@@ -642,7 +644,7 @@ export function WaitingListWorkspace({
                         <p className="text-[0.68rem] text-[var(--muted)]">{scopeTypeLabel(entry)}</p>
                       </td>
                       <td className="px-4 py-3 text-xs">
-                        <p className="text-[var(--foreground)]">{formatWaitingListDate(entry.addedAt)}</p>
+                        <p className="text-[var(--foreground)]">{formatWaitingListDate(entry.addedAt, timezone)}</p>
                         <p className="text-[var(--muted)]">{waitingListDuration(entry.addedAt)}</p>
                       </td>
                       <td className="px-4 py-3">
@@ -691,6 +693,7 @@ export function WaitingListWorkspace({
       {selectedEntry ? (
         <div className="w-full flex-shrink-0 overflow-hidden border-l border-[var(--border)] bg-[var(--card)] lg:w-[480px]">
           <WaitingListDetailDrawer
+            timezone={timezone}
             key={selectedEntry.id}
             entry={selectedEntry}
             tenantSlug={tenantSlug}

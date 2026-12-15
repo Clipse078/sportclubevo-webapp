@@ -304,7 +304,7 @@ export function WaitingListDetailDrawer({
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Warteliste · seit {formatWaitingListDate(entry.addedAt)} ({waitingListDuration(entry.addedAt)})
+            Warteliste · seit {formatWaitingListDate(entry.addedAt, timezone)} ({waitingListDuration(entry.addedAt)})
           </p>
         </div>
         <button
@@ -336,7 +336,7 @@ export function WaitingListDetailDrawer({
             <TrialRemarks registration={entry.registration} />
 
             {/* Workflow & Status */}
-            <WaitingListWorkflowSteps entry={entry} />
+            <WaitingListWorkflowSteps timezone={timezone} entry={entry} />
 
             {/* Bewerber/in — compact card */}
             <Section title="Bewerber/in" icon={User}>
@@ -424,7 +424,7 @@ export function WaitingListDetailDrawer({
                     </span>
                   }
                 />
-                <DataRow label="Seit" value={formatWaitingListDate(entry.addedAt)} />
+                <DataRow label="Seit" value={formatWaitingListDate(entry.addedAt, timezone)} />
                 <DataRow label="Wartezeit" value={waitingListDuration(entry.addedAt)} />
                 <DataRow label="Priorität" value={WAITING_LIST_PRIORITY_LABELS[entry.priority]} />
                 {entry.reason ? <DataRow label="Grund" value={entry.reason} /> : null}
@@ -600,7 +600,7 @@ export function WaitingListDetailDrawer({
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-[var(--muted)]">Eingegangen:</span>
-                  <span className="text-[var(--foreground)]">{formatWaitingListDateTime(entry.registration.submittedAt)}</span>
+                  <span className="text-[var(--foreground)]">{formatWaitingListDateTime(entry.registration.submittedAt, timezone)}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-[var(--muted)]">Status:</span>
@@ -627,7 +627,7 @@ export function WaitingListDetailDrawer({
                     <div>
                       <p className="text-sm font-semibold text-emerald-800">Erfolgreich platziert</p>
                       {entry.resolvedAt ? (
-                        <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt)}</p>
+                        <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt, timezone)}</p>
                       ) : null}
                     </div>
                   </div>
@@ -716,7 +716,7 @@ export function WaitingListDetailDrawer({
                   <div>
                     <p className="text-sm font-semibold text-emerald-800">Erfolgreich platziert</p>
                     {entry.resolvedAt ? (
-                      <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt)}</p>
+                      <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt, timezone)}</p>
                     ) : null}
                   </div>
                 </div>
@@ -783,7 +783,7 @@ export function WaitingListDetailDrawer({
                     <div className="min-w-0 flex-1 pb-4">
                       <p className="text-sm font-medium text-[var(--foreground)]">{event.label}</p>
                       <p className="mt-0.5 text-[0.7rem] text-[var(--muted)]">
-                        {formatWaitingListDateTime(event.occurredAt)}
+                        {formatWaitingListDateTime(event.occurredAt, timezone)}
                         {event.actorName ? ` · ${event.actorName}` : ""}
                       </p>
                     </div>

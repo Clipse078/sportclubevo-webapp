@@ -13,8 +13,8 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { listEligibleRegistrationCoordinatorsForTenant } from "@/lib/registrations/coordinator-queries";
 import { listWaitingListEntriesForTenant } from "@/lib/registrations/waiting-list-queries";
 import { requireTenantContextForSlug } from "@/lib/tenants/active-tenant";
-import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { PageShell } from "@/components/ui/page/PageShell";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import RegistrationWorkspaceTabs from "@/components/admin/registrations/RegistrationWorkspaceTabs";
 
 type Props = {
@@ -56,6 +56,7 @@ export default async function WartelistePage({ params }: Props) {
       >
       <WaitingListWorkspace
         tenantSlug={tenantSlug}
+        timezone={tenantContext.timezone ?? undefined}
         initialEntries={entries}
         canEdit={canEdit}
         canDelete={canDelete}
