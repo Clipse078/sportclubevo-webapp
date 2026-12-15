@@ -11,6 +11,7 @@ const models = new Set([
   "Tenant", "User", "TenantMembership", "Role", "Permission", "UserRole",
   "RolePermission", "UserPermissionOverride", "Person", "PersonAssignment",
   "OrgUnit", "OrgUnitMembership", "TargetGroup", "Meeting", "Season",
+  "Registration", "Team", "TeamSeason",
   "PersonMembership", "NewsArticle", "MediaAsset", "TenantMatchOperationalPolicy",
   "MeetingAgendaItem", "MeetingDecision", "MeetingDecisionApprovalVote",
   "MeetingProtocolApprovalVote", "MeetingLifecycleEvent", "MeetingAction", "MeetingParticipant", "Initiative",
@@ -41,4 +42,11 @@ execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "generate"
 });
 const meta = require("sce-meeting-reader").Prisma.dmmf.datamodel.models;
 assert.equal(meta.length, models.size);
+for (const [name, relations] of Object.entries({
+  Registration: ["tenant", "assignedToUser", "person", "duplicateIgnoredBy", "targetGroup"],
+  TeamSeason: ["team", "season"],
+})) {
+  const fields = meta.find(model => model.name === name).fields;
+  for (const relation of relations) assert(fields.some(field => field.name === relation), name + "." + relation);
+}
 console.log("Meeting reader models", meta.length, "of", all.size);

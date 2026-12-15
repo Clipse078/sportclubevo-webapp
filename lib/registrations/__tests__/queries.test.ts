@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
+  moduleReadClient: () => ({ registration: { findMany: mocks.registrationFindMany, findFirst: mocks.registrationFindFirst } }),
   prisma: {
     registration: {
       findMany: mocks.registrationFindMany,

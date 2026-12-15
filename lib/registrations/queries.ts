@@ -1,5 +1,5 @@
 import { Prisma, RegistrationStatus } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import { moduleReadClient, prisma } from "@/lib/db/prisma";
 import { requireTenant } from "@/lib/tenants/require-tenant";
 import { attachPersonMatchSummaries } from "@/lib/registrations/person-match";
 
@@ -137,7 +137,7 @@ async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
     return registrations.map((r) => ({ ...r, duplicateReference: null }));
   }
 
-  const references = await prisma.registration.findMany({
+  const references = await moduleReadClient().registration.findMany({
     where: { id: { in: referenceIds }, tenantId },
     select: { id: true, firstName: true, lastName: true, status: true, submittedAt: true },
   });
@@ -177,7 +177,7 @@ async function attachPersonMatches<
 export async function listRegistrationsForTenant(tenantSlug: string, statuses?: RegistrationStatus[]) {
   const tenant = await requireTenant(tenantSlug);
 
-  const registrations = await prisma.registration.findMany({
+  const registrations = await moduleReadClient().registration.findMany({
     where: {
       tenantId: tenant.id,
       ...(statuses ? { status: { in: statuses } } : {}),
@@ -197,7 +197,7 @@ export async function getRegistrationForTenant(
 ) {
   const tenant = await requireTenant(tenantSlug);
 
-  const registration = await prisma.registration.findFirst({
+  const registration = await moduleReadClient().registration.findFirst({
     where: {
       id: registrationId,
       tenantId: tenant.id,
