@@ -1,5 +1,22 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Meeting startup and background checks
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-o4mm669tw-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 327d20ddf9bb990bb0295f77d3a24f90e7b39d84. Shell streaming trial enabled on this Preview only. No live changes.
+
+- Overlap actor and tenant reads and skip empty decision vote lookups. Coalesce rapid route checks, honour Retry-After and preserve confirmed impersonation controls when a check fails. Server permissions and rate limits remain unchanged.
+- Matched Chromium runs against 46899d103. Six returns per width measured from meeting list click through opening participants. Overall median 507 → 464 ms. The four-return burst went from 13 background HTTP 429s to zero. All 18 observed probes across three runs returned 200.
+- Header visibility measured by nonzero DOM height in fresh contexts, in milliseconds. First two runs mobile first, third reversed. These are viewport simulations with request interception, without physical device or cellular throttling.
+
+| Width | First run | Second run | Reverse run | Median return, matched runs |
+| --- | ---: | ---: | ---: | ---: |
+| 390 | 6039 | 1172 | 1096 | 468 |
+| 1440 | 1081 | 1155 | 1110 | 464 |
+| 3440 | 1036 | 1133 | 2455 | 467 |
+
+- First mobile navigation regressed from 5502 to 6039 ms. First byte 2905 ms, response complete 5495 ms, first contentful paint 6088 ms. Reverse run started with a slow response on ultrawide. Only one first visit to the new deployment. The 9/10 target remains open. Next compare independent cold deployments with and without shell streaming, tracing server initialization and time to complete the authenticated response.
+- Build and scoped types passed. 66 tests passed including three new session checks. Three existing layout/menu assertions also failed on the baseline. All widths passed participant navigation, assignee search and cancellation, agenda and guided mode, and overflow checks. Synthetic fixtures removed.
+
 ## 15 December 2026 · Meeting rendering and repeat navigation
 
 [Isolated Preview](https://sportclubevo-webapp-stage-cdxb7hnl0-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 46899d1039cc2cc3944b283e73a9829b695fa704. No production or shared data changes.
