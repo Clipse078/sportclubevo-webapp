@@ -21,8 +21,8 @@ import { countAgendaLinkedTasksByAgendaId } from "@/lib/meetings/agenda-linked-t
 import { listAgendaLinkedTaskSummaries } from "@/lib/meetings/meeting-traktandum-tasks";
 import { serializeAgendaLinkedTaskSummaries } from "@/lib/meetings/agenda-linked-tasks-serialization";
 import { loadMeetingActionOriginMap } from "@/lib/meetings/meeting-outcome-origin";
-import { PageShell } from "@/components/ui/page";
-import { DetailPagePattern } from "@/components/ui/patterns";
+import { PageShell } from "@/components/ui/page/PageShell";
+import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
 import { getActiveTenant, requireActiveTenantId } from "@/lib/tenants/active-tenant";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 

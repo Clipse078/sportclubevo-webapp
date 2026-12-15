@@ -6,7 +6,7 @@ import {
   SceComposerDirtyCloseProvider,
   useOptionalSceComposerDirtyClose,
 } from "@/components/sce/composer/SceComposerDirtyCloseContext";
-import { useOptionalContextDirtyNavigation } from "@/lib/context-tabs";
+import { useOptionalContextDirtyNavigation } from "@/lib/context-tabs/ContextDirtyNavigationContext";
 
 function MeetingWorkspaceBeforeUnloadGuard() {
   const dirtyNav = useOptionalContextDirtyNavigation();
