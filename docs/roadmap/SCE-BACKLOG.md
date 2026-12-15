@@ -1,5 +1,10 @@
 # SCE product backlog
 
+## Canonical self-contact routing — 15 December 2026
+
+Added explicit verifier-reviewed self-contact routing for canonical members who can answer independently, without country/age or mailbox inference. Exact person/contact/policy bindings, bounded validity, revocation and audit history; UI, preparation, queue/send and reminder rechecks implemented. Forty consent UI/service tests, 32 native queue/outbox/reminder checks, focused types/lint/schema pass locally. Additive migration and new disposable SQL case await CI; not applied to shared databases. Held-source resolution/replay recovery, campaign approval lifecycle, live configuration/key/purge and deployed measured acceptance remain open. Sending remains disabled; no actual routing review/import/mail or release. See ../integrations/SCE-CONSENT-SELF-RECIPIENTS.md.
+
+
 ## Reviewed partial import and durable source holds — 15 December 2026
 
 Added explicit opt-in holding of whole directory records with open review reasons and unmatched player groups. Server-derived source fingerprints/references/reasons participate in confirmation and persist with completed import history; held records create no canonical profiles or assignments. Counts cover the full upload and changes require recheck. Local full Clubcorner tests, native execution checks, focused types and lint pass; new PostgreSQL/deployed acceptance remains pending. Existing 1cc2f438 passed all three workflows. Dedicated hold resolution, changed-subset replay recovery, adult self-recipient mapping, live policy/provider/key/purge configuration and deployed independent quality/performance gates remain open. Live operations remain disabled. See ../integrations/SCE-CLUBCORNER-REVIEWED-HOLDS.md.

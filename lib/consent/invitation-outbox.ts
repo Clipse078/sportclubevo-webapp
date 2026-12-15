@@ -1,4 +1,5 @@
 import type {ConsentDeliveryCheck} from "./provider-delivery-check";
+import {currentConsentSelfRoute} from "./self-recipient-routing";
 import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {readConsentTemplateWording} from "./template-version";
@@ -38,6 +39,7 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
    if(original.subjectPersonId!==command.subjectPersonId||original.responderPersonId!==command.responderPersonId||original.templateVersionId!==command.templateVersionId||original.wordingHash!==command.wordingHash)throw Error("Reminder binding changed");
   }
   if(await hasUnresolvedConsentAuthorityReview(tx,command.tenantId,command.subjectPersonId))throw Error("Authority review unresolved");
+  if(command.subjectPersonId===command.responderPersonId&&!await currentConsentSelfRoute(tx,command.tenantId,command.subjectPersonId,command.templateVersionId,command.wordingHash,clock(deps)))throw Error("Self recipient review unavailable");
   const policy=await tx.personConsentTemplateVersion.findFirst({where:{tenantId:command.tenantId,id:command.templateVersionId,wordingHash:command.wordingHash,status:"APPROVED"},select:{wordingJson:true}});
   if(!policy||readConsentTemplateWording(policy.wordingJson).choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
   const current=await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
@@ -69,6 +71,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   if(!deps.reviewFingerprint||row.reviewFingerprint!==deps.reviewFingerprint||!row.reviewedAt||!row.reviewedByPersonId||row.reviewedAt>now||now.getTime()-row.reviewedAt.getTime()>1800000)throw Error("Fresh campaign review required");
   const link=await tx.personConsentInvitationLink.findFirst({where:{id:row.invitationId,tenantId,revokedAt:null,expiresAt:{gt:now},subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{templateVersionId:true,wordingHash:true,responderPersonId:true,subjectPersonId:true,responder:{select:{email:true}}}});
   if(!link)throw Error("Invitation no longer deliverable");
+  if(link.subjectPersonId===link.responderPersonId&&!await currentConsentSelfRoute(tx,tenantId,link.subjectPersonId,link.templateVersionId,link.wordingHash,now))throw Error("Self recipient review unavailable");
   if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,link.subjectPersonId)){
    await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
    return {kind:"HELD" as const};

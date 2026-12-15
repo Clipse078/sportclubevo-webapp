@@ -1,5 +1,7 @@
 "use server";
 import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
+import {readCurrentConsentSelfRoutes} from "@/lib/consent/self-recipient-routing";
+import {reviewConsentSelfRecipient} from "@/lib/consent/self-recipient-review";
 import {createHash} from "node:crypto";
 import {assessConsentReminder} from "@/lib/consent/reminder-eligibility";
 import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader";
@@ -40,12 +42,24 @@ export async function reviewConsentCampaignRecipients(selection:unknown){
  const holds=new Map(await Promise.all(ids.map(async id=>[id,await hasUnresolvedConsentAuthorityReview(prisma,tenantId,id)] as const)));
  const identity=(p:{id:string;displayName:string|null;firstName:string;lastName:string;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const policy=policies[0];
- const review=buildCampaignRecipientReview({tenantId,templateVersionId:policy.id,wordingHash:policy.wordingHash},subjects.map(identity),links.map(l=>identity(l.guardianPerson)),links.map(l=>({tenantId,subjectPersonId:l.childPersonId,responderPersonId:l.guardianPersonId,associationId:l.id,email:l.guardianPerson.email,active:l.guardianPerson.isActive,hasOpenReview:holds.get(l.childPersonId)!})));
- return {ok:true as const,review,checkedAt:new Date().toISOString()};
+ const [selfRoutes,knownSelfRoutes]=await Promise.all([readCurrentConsentSelfRoutes(prisma,tenantId,ids,policy.id,policy.wordingHash,new Date()),prisma.consentSelfRecipientRoute.findMany({where:{tenantId,subjectPersonId:{in:ids}},take:26,select:{subjectPersonId:true}})]);
+ if(knownSelfRoutes.length>25)return {ok:false as const};
+ const selfIds=new Set(selfRoutes.map(r=>r.subjectPersonId)),knownSelfIds=new Set(knownSelfRoutes.map(r=>r.subjectPersonId));
+ // An expired/revoked self route stays held; never silently switch back to a parent.
+ const guardianLinks=links.filter(l=>!knownSelfIds.has(l.childPersonId));
+ const review=buildCampaignRecipientReview({tenantId,templateVersionId:policy.id,wordingHash:policy.wordingHash},subjects.map(identity),[...guardianLinks.map(l=>identity(l.guardianPerson)),...subjects.filter(p=>selfIds.has(p.id)).map(identity)],[...guardianLinks.map(l=>({tenantId,subjectPersonId:l.childPersonId,responderPersonId:l.guardianPersonId,associationId:l.id,email:l.guardianPerson.email,active:l.guardianPerson.isActive,hasOpenReview:holds.get(l.childPersonId)!})),...selfRoutes.map(r=>({tenantId,subjectPersonId:r.subjectPersonId,responderPersonId:r.subjectPersonId,associationId:"SELF:"+r.subjectPersonId,email:r.subject.email,active:true,hasOpenReview:holds.get(r.subjectPersonId)!}))]);
+ const canReviewSelf=!!await createSessionConsentWriteDependencies(tenantId).authorize("VERIFY_AUTHORITY");
+ return {ok:true as const,review,canReviewSelf,checkedAt:new Date().toISOString()};
  }catch{return {ok:false as const};}
 }
 
 
+export async function reviewConsentCampaignSelfContact(input:{personId:string;templateVersionId:string;wordingHash:string;reason:string;confirmed:boolean;revoke?:boolean}){
+ try{
+  const tenantId=await getActiveTenantId();if(!tenantId||!await reviewAccess(tenantId))return {ok:false as const};
+  return {ok:true as const,...await reviewConsentSelfRecipient({...input,tenantId},{...createSessionConsentWriteDependencies(tenantId),now:()=>new Date()})};
+ }catch{return {ok:false as const};}
+}
 async function campaignRuntime(tenantId:string){
  const config=consentInvitationRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
  const [template,authority]=await Promise.all([

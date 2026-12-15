@@ -1,4 +1,5 @@
 import type {Prisma} from "@prisma/client";
+import {currentConsentSelfRoute} from "./self-recipient-routing";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {verifyConsentTemplateVersion} from "./template-version";
@@ -14,6 +15,7 @@ export async function assessConsentReminder(tenantId:string,originalInvitationId
  const held=(reason:string)=>({eligible:false as const,reason,reminderCount:null as number|null,lastReminderAt:null as string|null,nextEligibleAt:null as string|null});
  const original=await db.personConsentInvitationLink.findFirst({where:{tenantId,id:originalInvitationId,revokedAt:null,subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,template:{select:{wordingHash:true,wordingJson:true}}}});
  if(!original)return held("INVITATION_REVOKED");
+ if(original.subjectPersonId===original.responderPersonId&&!await currentConsentSelfRoute(db,tenantId,original.subjectPersonId,original.templateVersionId,original.wordingHash,now))return held("SELF_CONTACT_REVIEW");
  const wording=verifyConsentTemplateVersion({tenantId,versionId:original.templateVersionId},{tenantId,versionId:original.templateVersionId,wording:original.template.wordingJson,wordingHash:original.wordingHash});
  if(original.template.wordingHash!==original.wordingHash||wording.wording.choiceMode!=="CLUB_MEDIA")return held("POLICY_REVIEW");
  if(await db.personConsentDecision.findFirst({where:{tenantId,personId:original.subjectPersonId,category:{in:[...CLUB_IMAGE_CATEGORIES]}},select:{id:true}}))return held("RESPONSE_RECORDED");

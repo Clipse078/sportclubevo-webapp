@@ -12,6 +12,7 @@ on:
       - 'prisma/migrations/20261215180000_consent_campaign_cancellation/**'
       - 'prisma/migrations/20261215190000_consent_reminder_rounds/**'
       - 'prisma/migrations/20261215200000_consent_provider_checks/**'
+      - 'prisma/migrations/20261215210000_consent_self_recipient_routes/**'
       - 'prisma/migrations/20261215020000_consent_public_runtime/**'
       - 'prisma/migrations/20261215010000_consent_receipts/**'
       - 'prisma/migrations/20261215003000_consent_authority_declarations/**'
@@ -96,7 +97,7 @@ jobs:
         run: node --test lib/clubcorner/contact-migration.postgres-check.mjs
       - name: Verify consent history DDL on disposable isolated schema
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}
-        run: node --test lib/consent/invitation-outbox.postgres-check.mjs lib/consent/storage.postgres-check.mjs lib/consent/write-service.postgres-check.mjs
+        run: node --test lib/consent/self-recipient.postgres-check.mjs lib/consent/invitation-outbox.postgres-check.mjs lib/consent/storage.postgres-check.mjs lib/consent/write-service.postgres-check.mjs
       - run: npx vitest run lib/clubcorner/__tests__ lib/consent/__tests__
       - run: node --test lib/clubcorner/persistence.postgres-check.mjs
         if: ${{ !cancelled() && steps.database.outcome == 'success' }}

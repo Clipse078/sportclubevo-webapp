@@ -1,4 +1,5 @@
 import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
+import {readCurrentConsentSelfRoutes} from "./self-recipient-routing";
 import {createHash} from "node:crypto";
 import type {Prisma} from "@prisma/client";
 import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
@@ -17,6 +18,8 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  const rows=await db.consentInvitationDelivery.findMany({where:{tenantId,campaignKey},orderBy:[{createdAt:"asc"},{id:"asc"}],take:26,
  include:{invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,revokedAt:true,expiresAt:true,subject:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,isActive:true}},responder:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,email:true,isActive:true}}}}}});
  const fingerprint=consentCampaignQueueFingerprint(tenantId,campaignKey,rows);
+ const selfIds=[...new Set(rows.filter(r=>r.invitation.subjectPersonId===r.invitation.responderPersonId&&!["SENT","CANCELLED","EXPIRED"].includes(r.state)).map(r=>r.invitation.subjectPersonId))];
+ const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));
  const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const items=[];
  for(const row of rows){
@@ -24,6 +27,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   if(!["SENT","CANCELLED","EXPIRED"].includes(row.state)){
    if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
    if(await hasUnresolvedConsentAuthorityReview(db,tenantId,link.subjectPersonId))throw Error("Campaign authority review required");
+   if(link.subjectPersonId===link.responderPersonId&&!selfRoutes.has(link.subjectPersonId))throw Error("Self recipient review unavailable");
    if(link.subjectPersonId!==link.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Campaign relationship changed");
    if(row.reminderOfInvitationId){
     const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,config.reminderPolicy,db,now,row.id);

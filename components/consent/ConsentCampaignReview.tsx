@@ -1,5 +1,6 @@
 "use client";
 import {ConsentCampaignDelivery} from "./ConsentCampaignDelivery";
+import {ConsentSelfContactReview} from "./ConsentSelfContactReview";
 import {useRef,useState} from "react";
 import {Button} from "@/components/ui/Button";
 import {Card} from "@/components/ui/Card";
@@ -28,9 +29,10 @@ export function ConsentCampaignReview({persons}:{persons:CampaignReviewPerson[]}
  <div className={s.actions}><Button className={s.action} disabled={busy||selected.length===0} onClick={review}>{busy?"Kontakte werden geprüft …":"Ausgewählte Kontakte prüfen"}</Button><Button variant="secondary" className={s.action} disabled={busy||selected.length===0} onClick={()=>{setSelected([]);setResult(null);setError("");}}>Auswahl leeren</Button></div>
  {error&&<p role="alert">{error}</p>}
  {result&&<div aria-live="polite"><h3>Ergebnis der Kontaktprüfung</h3><p>{result.review.subjectCount} Personen · {result.review.ready} geeignete Kontakte · {result.review.held} Zuordnungen benötigen Klärung.</p><p>Es wurde nichts versendet. Diese Momentaufnahme bestätigt keine Vertretungsberechtigung und keine Medienfreigabe.</p>
- {result.review.rows.map(row=><article key={JSON.stringify([row.subject.id,row.responder?.id??""])} className={s.purpose}><div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.subject.name} imageUrl={row.subject.imageUrl} size={24}/><strong className="break-words">{row.subject.name}</strong></div>
+ {result.review.rows.map((row,index)=><article key={JSON.stringify([row.subject.id,row.responder?.id??""])} className={s.purpose}><div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.subject.name} imageUrl={row.subject.imageUrl} size={24}/><strong className="break-words">{row.subject.name}</strong></div>
  {row.responder&&<div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.responder.name} imageUrl={row.responder.imageUrl} size={24}/><span className="break-words">Antwortende Person: {row.responder.name}</span></div>}
- {row.state==="READY"?<p className="break-all">Einladungskontakt: {row.email}</p>:<p>Zurückgestellt: {reasons[row.reason??""]??"Kontaktzuordnung prüfen."}</p>}</article>)}
+ {row.state==="READY"?<p className="break-all">Einladungskontakt: {row.email}</p>:<p>Zurückgestellt: {reasons[row.reason??""]??"Kontaktzuordnung prüfen."}</p>}
+ {result.canReviewSelf&&result.review.rows.findIndex(r=>r.subject.id===row.subject.id)===index&&<ConsentSelfContactReview personId={row.subject.id} name={row.subject.name} templateVersionId={result.review.templateVersionId} wordingHash={result.review.wordingHash} isSelf={row.subject.id===row.responder?.id} onReviewed={()=>void review()}/>}</article>)}
  </div>}
  <ConsentCampaignDelivery key={result?.review.fingerprint??"empty"} review={result?.review??null} selection={selected}/>
  </div>}

@@ -1175,6 +1175,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  consentSelfRoutes ConsentSelfRecipientRoute[]
   consentInvitationDeliveries ConsentInvitationDelivery[]
   consentRateBuckets PersonConsentRateBucket[]
   consentSyntheticDeliveries PersonConsentSyntheticDelivery[]
@@ -2550,6 +2551,8 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+ selfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteSubject")
+ reviewedSelfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteReviewer")
  consentReceipts PersonConsentReceipt[] @relation("ConsentReceiptSubject")
  approvedAuthorityPolicies PersonConsentAuthorityPolicyVersion[] @relation("ConsentAuthorityPolicyApprover")
  authorityDeclarationReviews PersonConsentAuthorityReview[] @relation("ConsentAuthorityDeclarationReviewer")
@@ -13211,7 +13214,30 @@ model PersonImportContactSnapshot {
 
 
 /// Internal consent records. Public submissions and email jobs cannot write these directly.
+model ConsentSelfRecipientRoute {
+ tenantId String
+ subjectPersonId String
+ reviewedByPersonId String
+ templateVersionId String
+ wordingHash String @db.VarChar(64)
+ policyVersionId String
+ policyWordingHash String @db.VarChar(64)
+ contactFingerprint String @db.VarChar(64)
+ reason String @db.VarChar(2000)
+ reviewedAt DateTime
+ validUntil DateTime
+ revokedAt DateTime?
+ tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Restrict,map:"ConsentSelfRoute_tenant_fkey")
+ subject Person @relation("ConsentSelfRouteSubject",fields:[tenantId,subjectPersonId],references:[tenantId,id],onDelete:Restrict,map:"ConsentSelfRoute_subject_fkey")
+ reviewer Person @relation("ConsentSelfRouteReviewer",fields:[tenantId,reviewedByPersonId],references:[tenantId,id],onDelete:Restrict,map:"ConsentSelfRoute_reviewer_fkey")
+ template PersonConsentTemplateVersion @relation(fields:[tenantId,templateVersionId,wordingHash],references:[tenantId,id,wordingHash],onDelete:Restrict,map:"ConsentSelfRoute_template_fkey")
+ policy PersonConsentAuthorityPolicyVersion @relation(fields:[tenantId,policyVersionId,policyWordingHash],references:[tenantId,id,wordingHash],onDelete:Restrict,map:"ConsentSelfRoute_policy_fkey")
+ @@id([tenantId,subjectPersonId],map:"ConsentSelfRoute_pkey")
+ @@index([tenantId,validUntil],map:"ConsentSelfRoute_expiry_idx")
+}
+
 model PersonConsentTemplateVersion {
+ selfRoutes ConsentSelfRecipientRoute[]
  receipts PersonConsentReceipt[]
  invitations PersonConsentInvitationLink[]
  id String @id @default(cuid())
@@ -13326,6 +13352,7 @@ model PersonConsentEmailChallenge {
 }
 
 model PersonConsentAuthorityPolicyVersion {
+ selfRoutes ConsentSelfRecipientRoute[]
  id String @id @default(cuid())
  tenantId String
  locale String @db.VarChar(35)
