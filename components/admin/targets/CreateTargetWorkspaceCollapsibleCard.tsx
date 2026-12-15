@@ -33,6 +33,7 @@ function CreateTargetWorkspaceCollapsibleCardInner({
 }: Props) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
+  const [savedId, setSavedId] = useState<string | null>(null);
   const discardPrompt = useSceInlineDiscardPrompt();
   const inlineDirtyClose = useOptionalSceClubDevelopmentInlineDirtyClose();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -43,25 +44,32 @@ function CreateTargetWorkspaceCollapsibleCardInner({
 
   const guardedExpandedChange = useCallback(
     (next: boolean) => {
-      if (refreshing) return;
+      if (refreshing || savedId) return;
       if (!next && expanded) {
         inlineDirtyClose?.requestClose(() => setExpanded(false));
         return;
       }
       setExpanded(next);
     },
-    [expanded, inlineDirtyClose, refreshing, setExpanded],
+    [expanded, inlineDirtyClose, refreshing, savedId, setExpanded],
   );
 
   function showCreatedGoal(id: string) {
-    // Reveal the new board together with the refreshed list, never the stale rows.
-    startRefresh(() => {
-      onCreated?.(id);
+    setSavedId(id);
+    startRefresh(() => router.refresh());
+  }
+
+  // Keep the form mounted until the new rows have committed behind it.
+  useEffect(() => {
+    if (!savedId || refreshing) return;
+    const frame = requestAnimationFrame(() => {
+      onCreated?.(savedId);
       setFormKey((k) => k + 1);
       setExpanded(false);
-      router.refresh();
+      setSavedId(null);
     });
-  }
+    return () => cancelAnimationFrame(frame);
+  }, [savedId, refreshing, onCreated, setExpanded]);
 
   useEffect(() => {
     if (expanded && !hideToolbarTrigger) {
@@ -85,13 +93,13 @@ function CreateTargetWorkspaceCollapsibleCardInner({
           panelDomId={PANEL_ID}
           cardTestId={CARD_TEST_ID}
           collapseToggleTestId="ziele-workspace-create-target"
-          discardPrompt={refreshing ? <p role="status" className="sr-only">Ziel gespeichert. Ansicht wird aktualisiert …</p> : discardPrompt}
+          discardPrompt={savedId ? <p role="status" className="sr-only">Ziel gespeichert. Ansicht wird aktualisiert …</p> : discardPrompt}
           workspaceCreate
           hideToggle={hideToolbarTrigger}
         >
           <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
             {(onCancel) => (
-              <div inert={refreshing} aria-busy={refreshing}>
+              <div inert={!!savedId} aria-busy={!!savedId}>
                 <TargetNewPageClient
                   strategyId={strategy?.id}
                   key={formKey}

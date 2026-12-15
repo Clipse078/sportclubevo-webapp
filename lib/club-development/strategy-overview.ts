@@ -124,7 +124,8 @@ export async function loadStrategyOverview(
           orderBy: { sortOrder: "asc" },
         },
       },
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      // Bulk-created goals can share a timestamp. An owner edit must not reorder peers.
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }, { id: "asc" }],
     }),
     prisma.initiativeTargetLink.findMany({
       where: { tenantId },

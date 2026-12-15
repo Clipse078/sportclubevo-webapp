@@ -3,7 +3,7 @@
 import { useWorkspaceReady } from "./useWorkspaceReady";
 import boardStyles from "./GoalBoard.module.css";
 
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import GoalBoard from "./GoalBoard";
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
@@ -61,6 +61,20 @@ export default function ZieleWorkspacePanel({
   const targets = allTargets.filter(t => (!strategy || scope.has(t.id)) && (!onlyFree || !t.responsibleLabel));
   const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
+  const createdBoardButton = useRef<HTMLButtonElement>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!createdId || createOpen) return;
+    // Let the dialog restore focus before handing it to the saved goal.
+    const frame = requestAnimationFrame(() => {
+      const button = createdBoardButton.current;
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: "center", behavior: "instant" });
+      setCreatedId(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [createdId, createOpen]);
 
   const strategyLinkByTargetId = useMemo(() => {
     const map = new Map<string, { title: string; href: string }>();
@@ -101,7 +115,7 @@ export default function ZieleWorkspacePanel({
       {canManageTargets ? (
         <CreateTargetWorkspaceCollapsibleCard
           strategy={strategy}
-          onCreated={id=>{setExpanded(id);setOnlyFree(false);}}
+          onCreated={id=>{setCreatedId(id);setExpanded(id);setOnlyFree(false);}}
           canCreate
           expanded={createOpen}
           onExpandedChange={setCreateOpen}
@@ -199,6 +213,7 @@ export default function ZieleWorkspacePanel({
                       testId={`ziele-task-progress-${target.id}`}
                     />
                     {(canReadTasks || (canManageTargets && canPickOwner) || canCreateTargetTasks) && <button type="button"
+                      ref={createdId === target.id ? createdBoardButton : undefined}
                       aria-expanded={expanded === target.id}
                       aria-label={"Aufgabenboard · " + target.title}
                       onClick={()=>setExpanded(expanded === target.id ? null : target.id)}
