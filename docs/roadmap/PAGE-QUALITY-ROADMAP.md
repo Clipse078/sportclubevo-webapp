@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Registration identity matching
+
+The legacy identity lookup predated tenant-scoped persons. Both individual and batch candidate queries now require the resolved club ID before matching names, phones or email addresses, including the create-person warning. Missing scope fails closed. 186 local tests passed across 29 files and the focused type check passed. No customer data inspected. This is a local fix pending isolated Preview and release. Review before promoting registration changes.
+
+For the preceding Preview, targeted Vercel invocation records show 469–709 ms of cold startup and function TTFB 1072–1200 ms, versus browser first byte 2844–2856 ms. These measurements may overlap. Do not attribute the entire gap to the database or Preview protection.
+
 ## 2026-12-16 · Registration editor, permissions and startup
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-hfb32sb7p-mds-projects-462da62c.vercel.app/dashboard/registrations) at 7c356a62fdb77091a6af0eed914002aa7fea2ed0. Narrowed the editor picker to eligible team and season labels. Isolated QA can now use the smaller reader for the selected registration projections. Full client for writes. No production changes.

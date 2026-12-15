@@ -157,23 +157,7 @@ async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
 
 // ── Person match enrichment (REGISTRATION-01F, Goal 2) ─────────────────────
 //
-// Wraps attachPersonMatchSummaries so both list + detail reads get the same
-// "NONE / POSSIBLE / CONFIRMED / LINKED" projection used to drive the
-// "Needs person" / "Already linked" filters (Goal 9) and the Person
-// section of the detail view.
-
-async function attachPersonMatches<
-  T extends {
-    personId: string | null;
-    email: string;
-    phone: string | null;
-    firstName: string;
-    lastName: string;
-  },
->(registrations: T[]) {
-  return attachPersonMatchSummaries(registrations);
-}
-
+// Resolve person candidates within the same tenant as the registration query.
 export async function listRegistrationsForTenant(tenantSlug: string, statuses?: RegistrationStatus[]) {
   const tenant = await requireTenant(tenantSlug);
 
@@ -188,7 +172,7 @@ export async function listRegistrationsForTenant(tenantSlug: string, statuses?: 
 
   const serialized = registrations.map(serializeRegistration);
   const withDuplicates = await attachDuplicateReferences(tenant.id, serialized);
-  return attachPersonMatches(withDuplicates);
+  return attachPersonMatchSummaries(tenant.id, withDuplicates);
 }
 
 export async function getRegistrationForTenant(
@@ -210,7 +194,7 @@ export async function getRegistrationForTenant(
   const [enriched] = await attachDuplicateReferences(tenant.id, [
     serializeRegistration(registration),
   ]);
-  const [withPersonMatch] = await attachPersonMatches([enriched]);
+  const [withPersonMatch] = await attachPersonMatchSummaries(tenant.id, [enriched]);
   return withPersonMatch;
 }
 
@@ -306,7 +290,7 @@ export async function updateRegistrationStatusForTenant(
     serializeRegistration(existing),
     serializeRegistration(updated),
   ]);
-  const [withMatchBefore, withMatchUpdated] = await attachPersonMatches([
+  const [withMatchBefore, withMatchUpdated] = await attachPersonMatchSummaries(tenant.id, [
     serializedBefore,
     serializedUpdated,
   ]);

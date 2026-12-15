@@ -68,7 +68,7 @@ export async function createPersonFromRegistration(
   }
 
   if (!options.confirmDespiteMatch) {
-    const match = await findPersonMatches({
+    const match = await findPersonMatches(tenant.id, {
       email: registration.email,
       phone: registration.phone,
       firstName: registration.firstName,

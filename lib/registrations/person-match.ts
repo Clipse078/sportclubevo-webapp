@@ -14,9 +14,7 @@
  *   - nothing found       → NONE
  *   - registration.personId already set → LINKED (no search needed)
  *
- * Person has no tenantId today (see prisma/schema.prisma) — matching is
- * intentionally global, consistent with every other Person lookup in the
- * codebase (search, picker, …). Not touched/fixed here (out of scope).
+ * Restrict identity matches to the resolved club before applying candidate limits.
  */
 
 import { prisma } from "@/lib/db/prisma";
@@ -138,7 +136,8 @@ function resultFromCandidates(candidates: PersonMatchCandidate[]): PersonMatchRe
  * fields. Used both by the detail view (Goal 2) and by the "Create Person"
  * safety check (Goal 11).
  */
-export async function findPersonMatches(input: MatchInput): Promise<PersonMatchResult> {
+export async function findPersonMatches(tenantId: string, input: MatchInput): Promise<PersonMatchResult> {
+  if (!tenantId) throw new Error("A tenant is required for registration matching");
   const normalizedPhone = normalizePhone(input.phone);
 
   const orConditions: Array<Record<string, unknown>> = [
@@ -158,7 +157,7 @@ export async function findPersonMatches(input: MatchInput): Promise<PersonMatchR
   }
 
   const persons = await prisma.person.findMany({
-    where: { OR: orConditions },
+    where: { tenantId, OR: orConditions },
     select: PERSON_MATCH_SELECT,
     take: 25,
   });
@@ -187,7 +186,8 @@ export async function attachPersonMatchSummaries<
     firstName: string;
     lastName: string;
   },
->(registrations: T[]): Promise<(T & { personMatch: PersonMatchResult })[]> {
+>(tenantId: string, registrations: T[]): Promise<(T & { personMatch: PersonMatchResult })[]> {
+  if (!tenantId) throw new Error("A tenant is required for registration matching");
   const unlinked = registrations.filter((r) => !r.personId);
 
   if (unlinked.length === 0) {
@@ -233,7 +233,7 @@ export async function attachPersonMatchSummaries<
 
   const persons = orConditions.length > 0
     ? await prisma.person.findMany({
-        where: { OR: orConditions },
+        where: { tenantId, OR: orConditions },
         select: PERSON_MATCH_SELECT,
         take: 500,
       })
