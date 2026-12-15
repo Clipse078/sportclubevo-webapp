@@ -49,14 +49,18 @@ function AssigneeCell({
       </span>
     );
   }
-  const primary = assignees[0]!;
+
   return (
     <div
-      className="flex min-w-0 w-full items-center gap-1.5"
+      className="flex min-w-0 w-full flex-wrap items-center gap-1.5"
       data-sce-overview-col={overviewCol ? "verantwortlich" : undefined}
     >
-      <PersonAvatar name={primary.displayName} imageUrl={primary.imageUrl} size={24} />
-      <span className="truncate text-xs text-[var(--text-2)]">{primary.displayName}</span>
+      {assignees.map(person => (
+        <span key={person.userId} title={person.displayName} className="flex min-w-0 items-center gap-1">
+          <PersonAvatar name={person.displayName} imageUrl={person.imageUrl} size={24} />
+          <span className={assignees.length === 1 ? "truncate text-xs text-[var(--text-2)]" : "sr-only"}>{person.displayName}</span>
+        </span>
+      ))}
     </div>
   );
 }

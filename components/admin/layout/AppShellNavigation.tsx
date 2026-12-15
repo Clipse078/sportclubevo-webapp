@@ -102,6 +102,13 @@ function AppShellNavigationInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedSeason = searchParams.get("season");
+  useEffect(() => {
+    if (!window.matchMedia?.("(max-width: 1023px)")?.matches) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
+    const timer = window.setTimeout(warmDrawer, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [globalNavDrawerOpen, setGlobalNavDrawerOpen] = useState(false);
   const [globalNavExplorerResetKey, setGlobalNavExplorerResetKey] = useState(0);
   const [overflowOpen, setOverflowOpen] = useState(false);

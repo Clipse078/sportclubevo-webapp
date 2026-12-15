@@ -1,3 +1,4 @@
+import { taskPortraits } from "./task-portraits";
 import "server-only";
 
 import { TaskContextType, type TaskContextType as TaskContextTypeValue } from "@prisma/client";
@@ -82,6 +83,7 @@ export type PrimaryInitiativeTaskRow = {
   status: string;
   statusLabel: string;
   assigneeLabels: string[];
+  assigneeImages?: (string | null)[];
   href: string;
   contextLabel: string | null;
 };
@@ -105,7 +107,7 @@ export async function listPrimaryInitiativeTasks(
       status: true,
       contextType: true,
       assignees: {
-        select: { user: { select: { firstName: true, lastName: true } } },
+        select: { user: { select: { firstName: true, lastName: true, person: { select: { tenantId: true, imageUrl: true } } } } },
         take: 3,
         orderBy: { assignedAt: "asc" },
       },
@@ -119,6 +121,7 @@ export async function listPrimaryInitiativeTasks(
     title: row.title,
     status: row.status,
     statusLabel: TASK_STATUS_LABELS[row.status],
+    assigneeImages: taskPortraits(row.assignees, tenantId),
     assigneeLabels: row.assignees
       .map((a) => `${a.user.firstName} ${a.user.lastName}`.trim())
       .filter(Boolean),

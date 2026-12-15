@@ -1,3 +1,4 @@
+import { taskPortraits } from "./task-portraits";
 import "server-only";
 
 import {
@@ -77,7 +78,7 @@ const TASK_ROW_SELECT = {
   dueAt: true,
   createdAt: true,
   assignees: {
-    select: { user: { select: { firstName: true, lastName: true } } },
+    select: { user: { select: { firstName: true, lastName: true, person: { select: { tenantId: true, imageUrl: true } } } } },
     take: 3,
     orderBy: { assignedAt: "asc" as const },
   },
@@ -124,6 +125,7 @@ export type VorhabenWorkspaceTaskRow = {
   dueAt: string | null;
   createdAt: string;
   assigneeLabels: string[];
+  assigneeImages?: (string | null)[];
   href: string;
   initiativeId: string | null;
   initiativeTitle: string | null;
@@ -240,6 +242,7 @@ async function resolveTaskOrFilters(
 }
 
 function mapTaskRows(
+  tenantId: string,
   rows: TaskRow[],
   initiativeById: Map<string, { id: string; title: string; slug: string }>,
   targetById: Map<string, string>,
@@ -263,6 +266,7 @@ function mapTaskRows(
       statusLabel: vereinsentwicklungTaskStatusLabel(row.status),
       dueAt: row.dueAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
+      assigneeImages: taskPortraits(row.assignees, tenantId),
       assigneeLabels: assigneeLabels(row),
       href: taskWorkspaceHref(row.id, { returnTo }),
       initiativeId: initiative?.id ?? initiativeId,
@@ -559,7 +563,7 @@ export async function loadVorhabenWorkspace(
       }
 
       const contextLabels = await loadTaskContextLabelBundles(actor.tenantId, taskRows);
-      const mappedTasks = mapTaskRows(taskRows, initiativeById, targetById, orgUnitLabels, contextLabels, returnTo);
+      const mappedTasks = mapTaskRows(actor.tenantId, taskRows, initiativeById, targetById, orgUnitLabels, contextLabels, returnTo);
       const childProgressMap = options?.previewTasksOnly ? null : await loadTaskChildRollupProgressMap(
         taskCtx,
         mappedTasks.map((t) => t.id),

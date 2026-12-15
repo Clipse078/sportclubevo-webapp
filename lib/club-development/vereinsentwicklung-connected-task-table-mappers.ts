@@ -26,7 +26,7 @@ export function mapVorhabenTaskRowToTableModel(row: VorhabenWorkspaceTaskRow): V
     assignees: row.assigneeLabels.map((displayName, index) => ({
       userId: `${row.id}-assignee-${index}`,
       displayName,
-      imageUrl: null,
+      imageUrl: row.assigneeImages?.[index] ?? null,
     })),
     progressHasChildRollup: row.progressHasChildRollup,
     progressCompletedCount: row.progressCompletedCount,

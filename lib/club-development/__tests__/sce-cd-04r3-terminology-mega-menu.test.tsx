@@ -48,6 +48,9 @@ vi.mock("@/lib/tasks/visibility", () => ({
   hasTaskPermission: vi.fn(() => false),
 }));
 
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  createEffectivePermissionResolver: () => ({ hasTenantDeletionAuthority: async () => false }),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/org-units",
   useSearchParams: () => new URLSearchParams(),
@@ -89,7 +92,8 @@ describe("SCE-CD-04R3 product copy anchors", () => {
       "Zurück zur Umsetzungsphase",
     );
     expect(CD_SPRINT_WORKSPACE_COPY.tabTaskBoard).toBe("Aufgabenboard");
-    expect(read("lib/nav/nav-config.ts")).toContain("Vorhaben & Prioritäten");
+    expect(read("lib/nav/nav-config.ts")).toContain('label: "Projektaufgaben"');
+    expect(read("lib/nav/nav-config.ts")).toContain("/vereinsleitung/vorhaben-und-umsetzung?ansicht=aufgaben");
     expect(read("lib/nav/nav-config.ts")).toContain("Umsetzungsplanung");
   });
 

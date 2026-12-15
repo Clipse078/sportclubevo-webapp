@@ -1,3 +1,4 @@
+import { taskPortraits } from "./task-portraits";
 import "server-only";
 
 import type { Prisma, TaskContextType, TaskStatus } from "@prisma/client";
@@ -13,6 +14,7 @@ export type ClubDevelopmentTaskCandidate = {
   status: TaskStatus;
   statusLabel: string;
   assigneeLabels: string[];
+  assigneeImages?: (string | null)[];
   initiativeTitle: string | null;
   initiativeSlug: string | null;
   contextLabel: string | null;
@@ -27,7 +29,7 @@ const CANDIDATE_SELECT = {
   primaryInitiativeId: true,
   assignees: {
     select: {
-      user: { select: { firstName: true, lastName: true } },
+      user: { select: { firstName: true, lastName: true, person: { select: { tenantId: true, imageUrl: true } } } },
     },
     take: 3,
     orderBy: { assignedAt: "asc" as const },
@@ -126,6 +128,7 @@ export async function searchClubDevelopmentTaskCandidates(
       title: row.title,
       status: row.status,
       statusLabel: TASK_STATUS_LABELS[row.status],
+      assigneeImages: taskPortraits(row.assignees, taskCtx.tenantId),
       assigneeLabels: assigneeLabelsFromRow(row),
       initiativeTitle: initiative.title,
       initiativeSlug: initiative.slug,

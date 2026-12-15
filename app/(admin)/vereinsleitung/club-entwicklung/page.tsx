@@ -10,10 +10,6 @@ import { getMeetings } from "@/lib/meetings/queries";
 import { getTargets } from "@/lib/targets/queries";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import {
-  connectedWorkspacePageMeta,
-  CD_CONNECTED_WORKSPACE_EYEBROW,
-} from "@/lib/club-development/vereinsentwicklung-workspace-page-meta";
-import {
   parseOrgEinheitQuery,
   resolveVereinsentwicklungOrgEinheitFilter,
 } from "@/lib/club-development/vereinsentwicklung-workspace-org-filter";
@@ -37,7 +33,6 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     actor,
     parseOrgEinheitQuery(query),
   );
-  const pageMeta = connectedWorkspacePageMeta("uebersicht");
   const now = new Date();
 
   const [dashboard, overviewPreview] = await Promise.all([
@@ -57,12 +52,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
 
   return (
     <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow={CD_CONNECTED_WORKSPACE_EYEBROW}
-        title={pageMeta.title}
-        description={pageMeta.description}
-        breadcrumbs={pageMeta.breadcrumbs}
-      >
+      <ListPagePattern title="Vereinsentwicklung">
         <ClubDevelopmentOverviewPageClient
           permissionKeys={actor.permissionKeys}
           hasPlanningAccess={hasSprintManagePermission(actor)}

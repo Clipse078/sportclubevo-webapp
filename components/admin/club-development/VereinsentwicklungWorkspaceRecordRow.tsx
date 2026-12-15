@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TargetStatus } from "@prisma/client";
@@ -132,7 +133,10 @@ export default function VereinsentwicklungWorkspaceRecordRow(props: Vereinsentwi
         </div>
         <div className="min-w-0 text-xs text-[var(--text-2)]" data-sce-overview-col="verantwortlich">
           <span className="sr-only">Verantwortlich: </span>
-          <span className="truncate">{formatTargetResponsiblePresentation(props.responsibleLabel)}</span>
+          <span className="flex min-w-0 items-center gap-1">
+            {props.responsibleLabel?.trim() && <PersonAvatar name={props.responsibleLabel} size={24} />}
+            <span className="truncate">{formatTargetResponsiblePresentation(props.responsibleLabel)}</span>
+          </span>
         </div>
         <div
           className="flex w-8 items-center justify-end gap-2 justify-self-end"

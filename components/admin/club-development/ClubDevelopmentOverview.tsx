@@ -84,7 +84,7 @@ export default function ClubDevelopmentOverview({
       {actionRows.length === 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
 
       <SceClubDevelopmentSectionShell
-        headerAside={actionRows.length ? <span className={styles.count}>{actionRows.length} angezeigt</span> : undefined}
+        headerAside={actionRows.length ? <span className={styles.count}>{actionRows.length}</span> : undefined}
         title="Handlungsbedarf"
         testId="vereinsentwicklung-section-handlungsbedarf"
         bodyClassName={SCE_CD_SECTION_BODY_COMPACT_CLASS}

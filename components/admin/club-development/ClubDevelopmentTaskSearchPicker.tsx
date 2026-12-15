@@ -1,4 +1,5 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { Loader2, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -8,6 +9,7 @@ export type ClubDevelopmentTaskPick = {
   title: string;
   statusLabel: string;
   assigneeLabels: string[];
+  assigneeImages?: (string | null)[];
   initiativeTitle: string | null;
   contextLabel: string | null;
 };
@@ -140,7 +142,12 @@ export default function ClubDevelopmentTaskSearchPicker({
                   <p className="text-sm font-medium text-[var(--foreground)]">{task.title}</p>
                   <p className="mt-0.5 text-xs text-[var(--muted)]">
                     {task.statusLabel}
-                    {task.assigneeLabels.length > 0 ? ` · ${task.assigneeLabels.join(", ")}` : ""}
+                    {task.assigneeLabels.map((name, index) => (
+                    <span key={index} className="ml-2 inline-flex items-center gap-1 align-middle">
+                      <PersonAvatar name={name} imageUrl={task.assigneeImages?.[index]} size={20} />
+                      {name}
+                    </span>
+                  ))}
                     {task.initiativeTitle ? ` · Vorhaben: ${task.initiativeTitle}` : ""}
                     {task.contextLabel && !task.initiativeTitle ? ` · ${task.contextLabel}` : ""}
                   </p>
