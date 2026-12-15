@@ -76,3 +76,20 @@ it("parents can recheck staff review and resume email verification without anoth
  expect(transport.state).toHaveBeenCalledTimes(2);
  expect(transport.sendCode).not.toHaveBeenCalled();expect(transport.declare).not.toHaveBeenCalled();expect(transport.submit).not.toHaveBeenCalled();
 });
+
+it("privacy notice acknowledgment is separate, initially off and required only for the new policy",async()=>{
+ const submit=vi.fn(async()=>({ok:true as const,outcome:"ACCEPTED" as const})),done=vi.fn();
+ render(<ConsentDeclaration view={{...declarationView,wording:{...policy,privacyNotice:"Synthetic privacy information"}}} submit={submit} onComplete={done}/>);
+ const notice=screen.getByRole("switch",{name:"Die Datenschutzhinweise wurden mir bereitgestellt."});
+ expect(notice.getAttribute("aria-checked")).toBe("false");
+ fireEvent.click(screen.getByRole("radio",{name:"Als gesetzliche Vertretung"}));
+ fireEvent.click(screen.getByRole("switch",{name:"Synthetic guardian declaration"}));
+ fireEvent.click(screen.getByRole("radio",{name:"Nein",exact:true}));
+ fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
+ fireEvent.click(screen.getByRole("switch",{name:"Synthetic intent declaration"}));
+ expect((screen.getByRole("button",{name:"Angaben prüfen"}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(notice);fireEvent.click(screen.getByRole("button",{name:"Angaben prüfen"}));
+ fireEvent.click(screen.getByRole("button",{name:"Erklärung verbindlich abgeben"}));
+ await vi.waitFor(()=>expect(submit).toHaveBeenCalledTimes(1));
+ expect(submit.mock.calls[0]?.[0]).toMatchObject({answer:{privacyNoticeAcknowledged:true}});
+});

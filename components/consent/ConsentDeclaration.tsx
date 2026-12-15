@@ -14,15 +14,16 @@ function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationVie
  const id=useId(),inFlight=useRef(false),requestKey=useRef<string|null>(null),alive=useRef(true);
  const [name,setName]=useState(""),[basis,setBasis]=useState<"SELF"|"GUARDIAN"|null>(null),[objection,setObjection]=useState<"NO"|"YES"|null>(null);
  const [authority,setAuthority]=useState(false),[intent,setIntent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[review,setReview]=useState(false),[expired,setExpired]=useState(false);
+ const [privacyRead,setPrivacyRead]=useState(false);
  const deadline=Date.parse(view.expiresAt);
  useEffect(()=>{alive.current=true;const delay=deadline-Date.now();if(!Number.isFinite(delay)||delay<=0)setExpired(true);
  const timer=setTimeout(()=>setExpired(true),Math.min(Math.max(0,delay||0),2147483647));return()=>{alive.current=false;clearTimeout(timer);};},[deadline]);
  function changed(){requestKey.current=null;setReview(false);setError("");}
  async function save(event:FormEvent){
-  event.preventDefault();if(inFlight.current||expired||Date.now()>=deadline||!name.trim()||!basis||!objection||!intent)return;
+  event.preventDefault();if(inFlight.current||expired||Date.now()>=deadline||!name.trim()||!basis||!objection||!intent||(Boolean(view.wording.privacyNotice)&&!privacyRead))return;
   if(!review){setReview(true);return;}
   inFlight.current=true;setBusy(true);setError("");requestKey.current??=crypto.randomUUID();
-  try{const result=await submit({requestKey:requestKey.current,answer:{signedName:name,basis,knownObjection:objection,authorityConfirmed:authority,intentConfirmed:intent}});
+  try{const result=await submit({requestKey:requestKey.current,answer:{...(view.wording.privacyNotice?{privacyNoticeAcknowledged:privacyRead}:{}),signedName:name,basis,knownObjection:objection,authorityConfirmed:authority,intentConfirmed:intent}});
    if(!alive.current||Date.now()>=deadline)return;
    if(result.ok)onComplete(result.outcome);else setError("Die Erklärung konnte noch nicht gespeichert werden. Bitte erneut versuchen.");
   }catch{if(alive.current)setError("Verbindung unterbrochen. Ihre Eingaben bleiben erhalten.");}
@@ -40,8 +41,9 @@ function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationVie
  {([["NO","Nein"],["YES","Ja"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-objection"} checked={objection===value} onChange={()=>{setObjection(value);changed();}}/>{label}</label>)}
  </fieldset><p className={s.copy}>{view.wording.reviewNotice}</p>
  <div className={s.formField}><label className="fca-label" htmlFor={id+"-name"}>Vollständiger Name</label><input className={"fca-input "+s.textInput} id={id+"-name"} autoComplete="name" maxLength={180} required value={name} disabled={busy} onChange={e=>{setName(e.target.value);changed();}}/></div>
+ {view.wording.privacyNotice&&<section aria-label="Datenschutzhinweise"><h2>Datenschutzhinweise</h2><p className={s.copy}>{view.wording.privacyNotice}</p><SwitchToggle id={id+"-privacy"} checked={privacyRead} disabled={busy} onChange={value=>{setPrivacyRead(value);changed();}} label="Die Datenschutzhinweise wurden mir bereitgestellt."/><p>Diese Kenntnisnahme ist keine Zustimmung zur Verwendung von Bildern und Videos. Darüber entscheiden Sie im nächsten Schritt.</p></section>}
  <SwitchToggle id={id+"-intent"} checked={intent} disabled={busy} onChange={value=>{setIntent(value);changed();}} label={view.wording.intentDeclaration}/>
  {review&&<p role="status">Bitte prüfen Sie Ihre Angaben. Die Erklärung Ihrer Berechtigung erteilt noch keine Medienfreigabe.</p>}
- {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||!name.trim()||!basis||!objection||!intent}>{busy?"Wird gespeichert…":review?"Erklärung verbindlich abgeben":"Angaben prüfen"}</Button>
+ {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||!name.trim()||!basis||!objection||!intent||(Boolean(view.wording.privacyNotice)&&!privacyRead)}>{busy?"Wird gespeichert…":review?"Erklärung verbindlich abgeben":"Angaben prüfen"}</Button>
  </form></Card></div>;
 }

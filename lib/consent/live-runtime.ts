@@ -19,6 +19,8 @@ export async function handleLiveConsentRoute(request:Request,tenantId:string,env
    db.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:policy.policyVersionId,wordingHash:policy.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}}),
   ]);
   if(!template?.approvedAt||!template.approvedByPersonId||!authority)return unavailable();
+  const authorityWording=readAuthorityPolicyWording(authority.wordingJson);
+  if(!authorityWording.privacyNotice)return unavailable();
   const checked=verifyConsentTemplateVersion({tenantId,versionId:policy.templateVersionId},{tenantId,versionId:policy.templateVersionId,wording:template.wordingJson,wordingHash:template.wordingHash});
   if(checked.wording.choiceMode!=="CLUB_MEDIA"||authorityPolicyHash(readAuthorityPolicyWording(authority.wordingJson))!==policy.policyWordingHash)return unavailable();
   const now=()=>new Date();
