@@ -25,8 +25,8 @@ async function handle(req:NextRequest,{params}:{params:Promise<{eventId:string}>
       if(typeof body?.startAt!=="string"||typeof body.endAt!=="string"||
         Object.keys(body).some(k=>k!=="startAt"&&k!=="endAt"))
         return NextResponse.json({error:"Bitte nur Beginn und Ende angeben."},{status:400});
-      const row=await requestEventMove(tenantId,user.id,s,new Date(body.startAt),new Date(body.endAt));
-      return NextResponse.json({id:row.id,status:row.status},{status:202,headers});
+      const row=await requestEventMove(tenantId,user.id,s,new Date(body.startAt),new Date(body.endAt),req.headers.get("x-sce-move")==="direct");
+      return NextResponse.json({id:row.id,status:row.status},{status:row.status==="DIRECT"?200:202,headers});
     }
     const pending=await prisma.trainingMoveRequest.findFirst({where:{tenantId,sessionId:kind+":"+eventId,status:"PENDING"},
       select:{targetStart:true,targetEnd:true}});

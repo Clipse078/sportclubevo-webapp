@@ -2,7 +2,7 @@
 
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { TrainingMoveSuggestions, type SuggestionResult } from "@/components/admin/training/TrainingMoves";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -68,6 +68,8 @@ export default function TrainingSessionEditForm({
   const [date, setDate] = useState(effectiveDate);
   const [startTime, setStartTime] = useState(effectiveStartTime);
   const [endTime, setEndTime] = useState(effectiveEndTime);
+  const [direct,setDirect]=useState(initialSuggestions?.direct===true);
+  const loaded=useCallback((r:SuggestionResult|null)=>setDirect(!!r?.direct),[]);
   const [submitted,setSubmitted]=useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -120,7 +122,7 @@ export default function TrainingSessionEditForm({
       });
       const res = await fetch(`/api/training-sessions/${sessionId}/reschedule`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",...(direct?{"x-sce-move":"direct"}:{}) },
         body: JSON.stringify(payload),
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -129,6 +131,7 @@ export default function TrainingSessionEditForm({
         throw new Error(data?.error ?? t("saveError"));
       }
 
+      if (res.status===200 && direct){toast.success("Training verschoben.");window.location.reload();return}
       if (res.status !== 202) applyMutationCollaboration(data, cycleRequested);
 
       setSubmitted(true);
@@ -161,7 +164,7 @@ export default function TrainingSessionEditForm({
         scheduleLine={scheduleLine}
       />
       {submitted && <p role="status" className="rounded-xl bg-[var(--surface-2)] p-3 text-sm">Verschiebung angefragt · Der bisherige Termin bleibt gültig. <a className="underline" href="/dashboard/training">Anfragen ansehen</a></p>}
-      {canManage && !submitted && <TrainingMoveSuggestions initial={initialSuggestions} key={sessionId} sessionId={sessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
+      {canManage && !submitted && <TrainingMoveSuggestions onLoad={loaded} initial={initialSuggestions} key={sessionId} sessionId={sessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
       <div className="space-y-0.5">
         <h2
           id="training-session-edit-datetime-heading"
@@ -241,7 +244,7 @@ export default function TrainingSessionEditForm({
             ) : (
               <>
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                {submitted ? "Angefragt" : "Verschiebung anfragen"}
+                {submitted ? "Angefragt" : direct?"Direkt verschieben":"Verschiebung anfragen"}
               </>
             )}
           </button>

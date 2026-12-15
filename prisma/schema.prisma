@@ -1175,6 +1175,7 @@ enum WorkspaceAccessLevel {
 }
 
 model Tenant {
+  movePolicy TenantMovePolicy?
   financeParties ClubFinanceParty[]
   bankOnboarding ClubBankOnboarding[]
   id        String       @id @default(cuid())
@@ -13114,4 +13115,15 @@ model TrainingMoveRequest {
   decidedAt DateTime?
   @@index([tenantId, status, requestedAt])
   @@index([tenantId, sessionId])
+}
+
+model TenantMovePolicy {
+  tenantId String @id
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  training Boolean @default(true)
+  match Boolean @default(true)
+  tournament Boolean @default(true)
+  club Boolean @default(true)
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt
 }

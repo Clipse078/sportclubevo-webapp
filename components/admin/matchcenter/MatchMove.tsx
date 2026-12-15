@@ -27,8 +27,9 @@ export default function MatchMove({id,children,available,eventKind}:{eventKind?:
       const resolve=wallClock(data.timezone);
       const iso=(time:string,date=slot.date)=>new Date(resolve(date,time)).toISOString();
       const response=await fetch(eventKind?"/api/events/"+encodeURIComponent(id)+"/reschedule?kind="+eventKind:"/api/matchcenter/"+encodeURIComponent(id),{method:eventKind?"POST":"PATCH",
-        headers:{"Content-Type":"application/json"},body:JSON.stringify({startAt:iso(slot.startsAt),endAt:iso(slot.endsAt,slot.endDate)})});
+        headers:{"Content-Type":"application/json",...(data.direct?{"x-sce-move":"direct"}:{})},body:JSON.stringify({startAt:iso(slot.startsAt),endAt:iso(slot.endsAt,slot.endDate)})});
       const result=await response.json();
+      if(response.ok&&result.status==="DIRECT"){window.location.reload();return}
       if(response.status!==202||result.status!=="PENDING")throw new Error(result.error||"Anfrage fehlgeschlagen.");
       setSent(true);
     }catch(e){setError(e instanceof Error?e.message:"Bitte erneut prüfen.");reload(n=>n+1);select(null)}
@@ -49,7 +50,7 @@ export default function MatchMove({id,children,available,eventKind}:{eventKind?:
         <TrainingMoveSuggestions match eventKind={eventKind} key={revision} sessionId={id} value={slot??{date:"",startsAt:"",endsAt:""}} choose={select} onLoad={loaded}/>
         {error&&<p role="alert">{error}</p>}
         {slot&&data?.timezone&&<button type="button" disabled={saving} onClick={send} className={ui.submit}>
-          {saving?"Wird eingereicht …":slot.endDate?"Verschiebung anfragen":"Verschiebung anfragen · "+moveDate(slot.date)+" · "+slot.startsAt}</button>}
+          {saving?"Wird gespeichert …":data.direct?"Direkt verschieben":slot.endDate?"Verschiebung anfragen":"Verschiebung anfragen · "+moveDate(slot.date)+" · "+slot.startsAt}</button>}
       </div>}
     </div>}
   </div>

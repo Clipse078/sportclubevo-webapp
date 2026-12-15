@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+import { allowsDirect } from "./move-policy";
 import { validEventInterval } from "./activity-availability";
 import { activeOccurrence } from "@/lib/events/club-occurrence";
 import type { EventMoveSource } from "./event-move-source";
@@ -36,7 +38,7 @@ async function check(tenantId:string,s:Source|MatchSource|EventMoveSource,start:
   return data.resources;
 }
 
-export async function requestMove(tenantId:string,requesterId:string,s:Source,data:Record<string,unknown>|null){
+export async function requestMove(tenantId:string,requesterId:string,s:Source,data:Record<string,unknown>|null,direct=false){
   let targetStart=s.startAt,targetEnd=s.endAt;
   if(data){
     const {date,startsAt,endsAt}=data;
@@ -46,24 +48,26 @@ export async function requestMove(tenantId:string,requesterId:string,s:Source,da
     targetStart=new Date(resolve(date,startsAt));
     targetEnd=new Date(resolve(date,endsAt));
   }
+  const before=direct?await prisma.trainingMoveRequest.count({where:{tenantId,status:{in:["APPROVED","DIRECT"]}}}):null;
   const resources=await check(tenantId,s,targetStart,targetEnd);
-  return prisma.trainingMoveRequest.create({data:{tenantId,sessionId:s.id,requesterId,
+  return submit(s,before,resources,{tenantId,sessionId:s.id,requesterId,
     originalStart:s.start,originalEnd:s.end,sessionVersion:s.updatedAt,targetStart,targetEnd,
-    timezone:s.timezone,summary:[s.teamSeason.displayName,...resources].join(" · ")}});
+    timezone:s.timezone,summary:[s.teamSeason.displayName,...resources].join(" · ")});
 }
 
 function matchSummary(s:MatchSource,resources:string[]){
   return ["Spiel",s.match.title,s.teamSeason.displayName,...resources].join(" · ");
 }
 
-export async function requestMatchMove(tenantId:string,requesterId:string,s:MatchSource,targetStart:Date,targetEnd:Date){
+export async function requestMatchMove(tenantId:string,requesterId:string,s:MatchSource,targetStart:Date,targetEnd:Date,direct=false){
   if(+targetEnd-+targetStart!==+s.end-+s.start || targetStart.getUTCSeconds() || targetStart.getUTCMilliseconds() ||
      !Number.isFinite(+targetStart) || isoToLocalDate(targetStart,s.timezone)!==isoToLocalDate(targetEnd,s.timezone))
     throw new MoveError("Bitte die Spieldauer beibehalten und einen Termin am selben Kalendertag wählen.");
+  const before=direct?await prisma.trainingMoveRequest.count({where:{tenantId,status:{in:["APPROVED","DIRECT"]}}}):null;
   const resources=await check(tenantId,s,targetStart,targetEnd);
-  return prisma.trainingMoveRequest.create({data:{tenantId,sessionId:"match:"+s.id,requesterId,
+  return submit(s,before,resources,{tenantId,sessionId:"match:"+s.id,requesterId,
     originalStart:s.start,originalEnd:s.end,sessionVersion:s.updatedAt,targetStart,targetEnd,
-    timezone:s.timezone,summary:matchSummary(s,resources)}});
+    timezone:s.timezone,summary:matchSummary(s,resources)});
 }
 
 function eventSummary(s:EventMoveSource,resources:string[]) {
@@ -71,12 +75,13 @@ function eventSummary(s:EventMoveSource,resources:string[]) {
   return (s.event.allDay?"Ganztägig · ":"")+[label, s.event.title, ...resources].join(" · ");
 }
 
-export async function requestEventMove(tenantId:string,requesterId:string,s:EventMoveSource,targetStart:Date,targetEnd:Date){
+export async function requestEventMove(tenantId:string,requesterId:string,s:EventMoveSource,targetStart:Date,targetEnd:Date,direct=false){
   if(!validEventInterval(s,targetStart,targetEnd))throw new MoveError("Bitte Dauer und Anzahl Kalendertage beibehalten.");
+  const before=direct?await prisma.trainingMoveRequest.count({where:{tenantId,status:{in:["APPROVED","DIRECT"]}}}):null;
   const resources=await check(tenantId,s,targetStart,targetEnd);
-  return prisma.trainingMoveRequest.create({data:{tenantId,requesterId,sessionId:s.kind+":"+s.id,
+  return submit(s,before,resources,{tenantId,requesterId,sessionId:s.kind+":"+s.id,
     originalStart:s.start,originalEnd:s.end,sessionVersion:s.updatedAt,timezone:s.timezone,
-    targetStart,targetEnd,summary:eventSummary(s,resources)}});
+    targetStart,targetEnd,summary:eventSummary(s,resources)});
 }
 
 export async function decideMove(tenantId:string,actor:string,id:string,decision:string){
@@ -86,7 +91,7 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
   if(decision==="WITHDRAWN"?candidate.requesterId!==actor:candidate.requesterId===actor||!await coordinator(tenantId,actor))
     throw new MoveError("Nur eine andere Spielbetrieb-Koordination kann entscheiden.");
   // Perform pooled planner reads before entering a short write transaction.
-  const latestApproval=()=>prisma.trainingMoveRequest.count({where:{tenantId,status:"APPROVED"}});
+  const latestApproval=()=>prisma.trainingMoveRequest.count({where:{tenantId,status:{in:["APPROVED","DIRECT"]}}});
   const before=decision==="APPROVED"?await latestApproval():0;
   const isMatch=candidate.sessionId.startsWith("match:");
   const kind=candidate.sessionId.startsWith("club:")?"club":candidate.sessionId.startsWith("tournament:")?"tournament":null;
@@ -108,12 +113,48 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
     const r=await tx.trainingMoveRequest.findFirst({where:{id,tenantId,status:"PENDING"}});
     if(!r)throw new MoveError("Anfrage nicht mehr offen.");
     if(source){
-      if(await tx.trainingMoveRequest.count({where:{tenantId,status:"APPROVED"}})!==before)
+      if(await tx.trainingMoveRequest.count({where:{tenantId,status:{in:["APPROVED","DIRECT"]}}})!==before)
         throw new MoveError("Eine andere Verschiebung wurde bewilligt. Bitte erneut prüfen.");
+      await applyMove(tx,tenantId,r,source,actor);
+    }
+    const updated=await tx.trainingMoveRequest.updateMany({where:{id,tenantId,status:"PENDING"},
+      data:{status:decision,decidedBy:actor,decidedAt:new Date()}});
+    if(updated.count!==1)throw new MoveError("Anfrage bereits bearbeitet.");
+    return r.sessionId;
+  },{timeout:15000});
+  if(decision==="APPROVED")await invalidateMove(tenantId,sessionId);
+}
+
+type MoveSource=Source|MatchSource|EventMoveSource;
+type Proposal={tenantId:string;requesterId:string;sessionId:string;originalStart:Date;originalEnd:Date;targetStart:Date;targetEnd:Date;sessionVersion:Date;timezone:string;summary:string};
+
+async function submit(source:MoveSource,before:number|null,resources:string[],data:Proposal){
+  if(before===null)return prisma.trainingMoveRequest.create({data});
+  const {tenantId,sessionId,requesterId}=data;
+  const activity="event" in source?source.kind:"match" in source?"match":"training";
+  const row=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT id FROM "Tenant" WHERE id=${tenantId} FOR UPDATE`;
+    const policy=await tx.tenantMovePolicy.findUnique({where:{tenantId}});
+    if(!policy||!allowsDirect(policy,activity,resources))
+      throw new MoveError("Freigabe erforderlich. Bitte Termine neu laden.");
+    if(await tx.trainingMoveRequest.count({where:{tenantId,status:{in:["APPROVED","DIRECT"]}}})!==before)
+      throw new MoveError("Belegung geändert. Bitte erneut prüfen.");
+    // The unique open-request index also prevents bypassing an older pending request.
+    const request=await tx.trainingMoveRequest.create({data});
+    await applyMove(tx,tenantId,data,source,null);
+    const moved=await tx.trainingMoveRequest.update({where:{id:request.id},data:{status:"DIRECT",decidedAt:new Date()}});
+    await tx.auditLog.create({data:{tenantId,actorUserId:requesterId,moduleKey:"spielbetrieb",entityType:"TrainingMoveRequest",
+      entityId:request.id,action:"MOVE_DIRECT",metadataJson:{activity,revision:policy.revision,sessionId}}});
+    return moved;
+  });
+  await invalidateMove(tenantId,sessionId);
+  return row;
+}
+async function applyMove(tx:Prisma.TransactionClient,tenantId:string,r:Proposal,source:MoveSource,coordinatorId:string|null){
       if(+r.targetStart<=Date.now())throw new MoveError("Termin bereits verstrichen.");
       if("match" in source||"event" in source){
         const e="event" in source?source.event:source.match;
-        if(!await tx.userRole.findFirst({where:{tenantId,userId:actor,orgUnitId:null,
+        if(coordinatorId&&!await tx.userRole.findFirst({where:{tenantId,userId:coordinatorId,orgUnitId:null,
           role:{tenantId,isArchived:false,key:{in:["pilot_spielbetrieb_koordinatorin","spielbetrieb_koordinator_"+tenantId]}}},select:{id:true}}))
           throw new MoveError("Keine Koordinationsberechtigung.");
         const shift=(d:Date|null)=>d?new Date(+d+(+r.targetStart-+r.originalStart)):null;
@@ -149,19 +190,17 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
         data:{overrideDate:reset||+date===+s.date?null:date,overrideStartAt:reset?null:r.targetStart,overrideEndAt:reset?null:r.targetEnd}});
       if(result.count!==1)throw new MoveError("Training wurde inzwischen geändert.");
       }
-    }
-    const updated=await tx.trainingMoveRequest.updateMany({where:{id,tenantId,status:"PENDING"},
-      data:{status:decision,decidedBy:actor,decidedAt:new Date()}});
-    if(updated.count!==1)throw new MoveError("Anfrage bereits bearbeitet.");
-    return r.sessionId;
-  },{timeout:15000});
-  if(decision==="APPROVED"&&kind){
+}
+async function invalidateMove(tenantId:string,sessionId:string){
+  const kind=sessionId.startsWith("club:")?"club":sessionId.startsWith("tournament:")?"tournament":null;
+  const isMatch=sessionId.startsWith("match:");
+  if(kind){
     const notify=await import("@/lib/dashboard/read-model/invalidate-audience");
     const eventId=sessionId.slice(kind.length+1);
     if(kind==="club")void notify.notifyPersonalDashboardForClubEventAudience(tenantId,eventId);
     else void notify.notifyPersonalDashboardForSportingEvent(tenantId,eventId);
-  }else if(decision==="APPROVED"&&isMatch){
+  }else if(isMatch){
     const {notifyPersonalDashboardForSportingEvent}=await import("@/lib/dashboard/read-model/invalidate-audience");
     void notifyPersonalDashboardForSportingEvent(tenantId,sessionId.slice(6));
-  }else if(decision==="APPROVED")void notifyPersonalDashboardForTrainingSession(tenantId,sessionId);
+  }else void notifyPersonalDashboardForTrainingSession(tenantId,sessionId);
 }

@@ -1,3 +1,4 @@
+import { allowsDirect } from "./move-policy";
 import type { EventMoveSource } from "./event-move-source";
 import type { MatchSource } from "@/lib/matchcenter/match-move-source";
 import { prisma } from "@/lib/db/prisma";
@@ -111,5 +112,7 @@ export async function trainingAvailability(tenantId:string,s:Source,center:strin
 export async function trainingSuggestions(tenantId:string, s:Source, range:2|7) {
   const date=isoToLocalDate(s.start,s.timezone);
   const {busy,people,resources,after}=await trainingAvailability(tenantId,s,date,range);
-  return {people,resources,slots:optionsForActivity(s.start,s.end,s.timezone,range,busy,after,"event" in s && s.event.allDay)};
+  const activity="event" in s?s.kind:"match" in s?"match":"training";
+  const direct=!resources.length&&allowsDirect(await prisma.tenantMovePolicy.findUnique({where:{tenantId}}),activity,resources);
+  return {people,resources,direct,slots:optionsForActivity(s.start,s.end,s.timezone,range,busy,after,"event" in s && s.event.allDay)};
 }

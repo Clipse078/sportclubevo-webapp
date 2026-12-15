@@ -212,8 +212,8 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       return NextResponse.json({error:"Bitte nur den vollständigen Spieltermin anfragen."},{status:400});
     try{
       const source=await matchSource(tenantId,matchId,userId);
-      const row=await requestMatchMove(tenantId,userId,source,new Date(patchBody.startAt),new Date(patchBody.endAt));
-      return NextResponse.json({id:row.id,status:row.status},{status:202});
+      const row=await requestMatchMove(tenantId,userId,source,new Date(patchBody.startAt),new Date(patchBody.endAt),req.headers.get("x-sce-move")==="direct");
+      return NextResponse.json({id:row.id,status:row.status},{status:row.status==="DIRECT"?200:202});
     }catch(error){return moveFailure(error)}
   }
   const beforeSnapshot = await loadMatchActivitySnapshot({ tenantId, matchId });

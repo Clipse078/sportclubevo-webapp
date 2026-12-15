@@ -23,7 +23,8 @@ async function handle(request:NextRequest,{params}:Params) {
     }
     const data=request.method==="DELETE"?null:await request.json().catch(()=>null);
     if(request.method!=="DELETE"&&!data)throw new MoveError("Datum und Uhrzeit fehlen.");
-    await requestMove(tenantId,actor,s,data);
+    const row=await requestMove(tenantId,actor,s,data,request.headers.get("x-sce-move")==="direct");
+    if(row?.status==="DIRECT")return NextResponse.json({status:"DIRECT"});
     return NextResponse.json({status:"PENDING",message:"Anfrage beim Spielbetrieb eingereicht. Der bisherige Termin bleibt gültig."},{status:202});
   } catch(err){return moveFailure(err)}
 }

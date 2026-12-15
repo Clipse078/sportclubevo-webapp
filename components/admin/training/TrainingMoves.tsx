@@ -7,7 +7,7 @@ import { shiftDay, localInterval, bestDays, type Slot } from "@/lib/training/act
 import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
 import styles from "./TrainingMoves.module.css";
 
-export type SuggestionResult={original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
+export type SuggestionResult={direct?:boolean;original?:Time;pending?:Time;timezone?:string;slots:Slot[];resources:string[];people:number};
 type Time=Pick<Slot,"date"|"startsAt"|"endsAt"|"endDate"|"allDay">;
 const weekday=new Intl.DateTimeFormat("de-CH",{weekday:"short",timeZone:"UTC"});
 export function moveDate(d:string){
@@ -87,13 +87,13 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
 
       </>}
     </div>
-    <div className={styles.note}>{match?"Spielbetrieb prüft die Belegung erneut.":"Nur diese Einheit · keine Teilnahmezusage."} Bis zur Freigabe gilt der bisherige Termin.</div>
+    <div className={styles.note}>{result?.direct?"Direkte Verschiebung ohne Freigabe. Die Verfügbarkeit wird beim Speichern erneut geprüft.":<>{match?"Spielbetrieb prüft die Belegung erneut.":"Nur diese Einheit · keine Teilnahmezusage."} Bis zur Freigabe gilt der bisherige Termin.</>}</div>
   </section>;
 }
 
 type RequestRow={requester?:{name:string;imageUrl:string|null};id:string;summary:string;mine:boolean;originalStart:string;originalEnd:string;targetStart:string;targetEnd:string;timezone:string;status:string};
 const endpoint="/api/training-sessions/move-requests";
-const labels:Record<string,string>={PENDING:"Offen",REJECTED:"Abgelehnt",APPROVED:"Bewilligt",WITHDRAWN:"Zurückgezogen"};
+const labels:Record<string,string>={DIRECT:"Direkt verschoben",PENDING:"Offen",REJECTED:"Abgelehnt",APPROVED:"Bewilligt",WITHDRAWN:"Zurückgezogen"};
 function period(a:string,b:string,timeZone:string,summary:string){
   return moveLabel(localInterval(new Date(a),new Date(b),timeZone,summary.startsWith("Ganztägig · ")));
 }
@@ -138,7 +138,7 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
       {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
       <div className={styles.periods}>
         <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone,r.summary)}</div>
-        <div><small>{r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
+        <div><small>{r.status==="DIRECT"?"Verschoben":r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
       </div>
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>
         <button key={d} type="button" disabled={saving} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
