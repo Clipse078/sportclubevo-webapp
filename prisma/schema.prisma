@@ -13430,6 +13430,11 @@ model PersonConsentSyntheticDelivery {
 
 model ConsentInvitationDelivery {
  id String @id
+ campaignKey String? @db.VarChar(180)
+ reviewFingerprint String? @db.VarChar(64)
+ reviewedAt DateTime?
+ reviewedByPersonId String?
+ lastAttemptByPersonId String?
  tenantId String
  invitationId String
  dedupeKey String @db.VarChar(64)
@@ -13449,4 +13454,5 @@ model ConsentInvitationDelivery {
  @@unique([tenantId,dedupeKey])
  @@unique([tenantId,invitationId])
  @@index([tenantId,state,createdAt])
+ @@index([tenantId,campaignKey,createdAt])
 }

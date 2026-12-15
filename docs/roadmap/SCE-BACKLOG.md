@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent campaign preparation and explicit sending — 15 December 2026
+
+Existing feature/clubcorner-consent / PR #1044. Added resumable encrypted preparation, token-free queue review, persistent reviewer/fingerprint/time metadata, a separate bounded send action, and recent-preparation recovery. Sending is disabled by default and requires pinned production live-policy/key configuration; no real email or configuration change. Thirty-seven targeted local native checks and Prisma validation pass. New UI and PostgreSQL review-metadata checks are queued for CI; signed-in deployed quality/performance remains Unverified. Adult self-recipients, held-exception persistence, approval history/cancellation, real-source reconciliation, key lifecycle/purge and release checks remain open. See ../integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md.
+
 ## Consent invitation contact review — 15 December 2026
 
 Existing feature/clubcorner-consent / PR #1044. Outbox revision 162c2aed passes all three workflows, including disposable PostgreSQL constraint checks. Directory contact review now supports explicit selection of up to 25 active people, named guardian/email results and held exceptions under consent issuance plus contact-view permission. Twelve local recipient/review tests pass; new UI tests and this revision await CI. Read-only review only: durable campaign approval/preparation, configured send controls and adult self-recipient path remain open. No real import, email campaign, STAGE merge or production promotion. Signed-in/responsive and 9.5/10 performance acceptance remain Unverified. See ../integrations/SCE-CONSENT-CAMPAIGN-REVIEW.md.

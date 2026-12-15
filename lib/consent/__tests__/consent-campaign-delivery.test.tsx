@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import {afterEach,it,expect,vi} from "vitest";
+import {render,screen,fireEvent,cleanup} from "@testing-library/react";
+import {ConsentCampaignDelivery} from "@/components/consent/ConsentCampaignDelivery";
+import {prepareConsentCampaign,approveConsentCampaign,sendConsentCampaignBatch} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
+vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn()}));
+const person={id:"child",name:"Sam Beispiel",imageUrl:null},parent={id:"parent",name:"Alex Beispiel",imageUrl:null};
+const review={fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"b".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:person,responder:parent,email:"alex@example.invalid",state:"READY" as const,reason:null}]};
+const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+it("prepares without approving or sending then requires confirmation and a separate send click",async()=>{
+ vi.mocked(prepareConsentCampaign).mockResolvedValue(queue());vi.mocked(approveConsentCampaign).mockResolvedValue(queue(true));vi.mocked(sendConsentCampaignBatch).mockResolvedValue({...queue(true),processed:1});
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
+ await screen.findByText("alex@example.invalid");expect(approveConsentCampaign).not.toHaveBeenCalled();expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+ expect(screen.getByRole("button",{name:"Versand freigeben"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("switch"));fireEvent.click(screen.getByRole("button",{name:"Versand freigeben"}));
+ await screen.findByText(/Diese Empfängerliste ist für 30 Minuten freigegeben/);expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Jetzt bis zu 1 Einladungen senden"}));
+ await vi.waitFor(()=>expect(sendConsentCampaignBatch).toHaveBeenCalledWith({campaignKey:queue().campaignKey,expectedFingerprint:"c".repeat(64)}));
+});
+it("retries preparation with the same idempotency campaign key after an uncertain response",async()=>{
+ vi.mocked(prepareConsentCampaign).mockRejectedValueOnce(Error("private")).mockResolvedValue(queue());
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));await screen.findByRole("alert");
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));await screen.findByText("alex@example.invalid");
+ expect(vi.mocked(prepareConsentCampaign).mock.calls[0][0].campaignKey).toBe(vi.mocked(prepareConsentCampaign).mock.calls[1][0].campaignKey);
+});
+it("cannot send when delivery is disabled even with a reviewed queue",async()=>{
+ vi.mocked(prepareConsentCampaign).mockResolvedValue(queue(true,false));
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));await screen.findByText("Der Versand ist noch nicht aktiviert.");
+ expect(screen.getByRole("button",{name:"Jetzt bis zu 1 Einladungen senden"})).toBeDisabled();expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+});

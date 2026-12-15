@@ -1,0 +1,40 @@
+# Consent invitation campaign controls — 15 December 2026
+
+The Personen directory now connects read-only contact review to durable invitation preparation, recorded reviewer approval, recovery and an explicit send action. All actions require a fresh active non-impersonated consent issuer and contact-view permission in the exact active tenant.
+
+## Workflow
+
+1. Select up to 25 active people and review existing guardian contact associations. Missing/invalid contacts, inactive contacts and unresolved authority objections remain held. Shared mailboxes do not merge people.
+2. Prepare up to 25 ready invitations using the server-pinned approved CLUB_MEDIA template. The reviewed recipient fingerprint must still match. Preparation creates encrypted outbox entries without sending. Retries reuse the same campaign key and dedupe bindings.
+3. Read the actual queued recipients, not only the earlier contact preview. The queue fingerprint binds tenant, campaign, exact invitation IDs, dedupe content and expiry. No raw link token or mail body is returned.
+4. Explicitly confirm the listed recipients and approve the queue. Reviewer and approval time are persisted on every selected outbox entry. Approval lasts 30 minutes. This is permission to send invitations, never a member's media consent.
+5. A separate button sends at most five pending entries. Each entry rechecks permission, review binding/freshness, current invitation, approved template, active identities, relationship, address and unresolved authority cases before claiming delivery. Provider uncertainty uses the existing bounded exact-payload/idempotency-key retry window.
+6. Recover recent preparations after a reload. The list reads the latest 100 tenant entries and shows up to 20 distinct campaign keys; it is a bounded recent list, not a complete campaign archive.
+
+## Server configuration
+
+No settings are installed by this change. Production-only live consent configuration must already pass consentLiveRuntimePolicy, including approved template, approved authority/privacy policy and signing/code keys.
+
+Additional server-only settings:
+- SCE_CONSENT_INVITATION_KEY_ID: active outbox encryption key identifier.
+- SCE_CONSENT_INVITATION_KEYS: JSON key-id to canonical base64 32-byte key map. Retain prior keys while envelopes need decryption.
+- EMAIL_FROM: existing verified platform sender.
+- SCE_CONSENT_INVITATION_SEND_ENABLED: exact true to enable invitation sending. Absent/false still permits configured preparation/review without delivery.
+
+The existing mailer additionally enforces its Resend external-side-effect controls. No endpoint, timer or page render automatically sends a campaign.
+
+## Migration and verification
+
+Additive migration 20261215170000_consent_campaign_review adds campaign/reviewer/last-attempt actor metadata and a tenant campaign index. A database check rejects partially populated review metadata. It is included in the pinned baseline rollback check and disposable PostgreSQL outbox checks. It has not been applied to shared, acceptance or production databases.
+
+Local targeted checks: 37 native checks pass across issuer, outbox, recipient review, queue review and invitation runtime configuration. Prisma schema validates. Three new delivery UI interaction checks cover explicit preparation/approval/send separation, idempotent preparation retry and disabled delivery; CI execution remains pending for this revision. Previous revision 27d7886 passed all three workflows.
+
+## Remaining release work
+
+- Real CSV identity/guardian reconciliation and reviewed import; no source records have been imported by this change.
+- Adult self-recipient path and durable storage/reporting of held source exceptions. Current preparation stores ready invitation rows; held exceptions remain in the reviewed source result.
+- Approved live policy/contact/provider details, production key lifecycle/publication/revocation, encrypted audit purge scheduling and environment setup.
+- Queue cancellation, immutable approval history and broader archive/operational reporting. Current rows retain the latest review metadata and latest attempt actor.
+- Signed-in deployed workflow, responsive screenshots and independent measured performance/quality gates. All ratings remain Unverified.
+
+No real emails were sent, no production variables changed, no shared migration applied, and no STAGE merge or promotion was performed.

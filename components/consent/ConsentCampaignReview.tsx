@@ -1,4 +1,5 @@
 "use client";
+import {ConsentCampaignDelivery} from "./ConsentCampaignDelivery";
 import {useRef,useState} from "react";
 import {Button} from "@/components/ui/Button";
 import {Card} from "@/components/ui/Card";
@@ -31,6 +32,7 @@ export function ConsentCampaignReview({persons}:{persons:CampaignReviewPerson[]}
  {row.responder&&<div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.responder.name} imageUrl={row.responder.imageUrl} size={24}/><span className="break-words">Antwortende Person: {row.responder.name}</span></div>}
  {row.state==="READY"?<p className="break-all">Einladungskontakt: {row.email}</p>:<p>Zurückgestellt: {reasons[row.reason??""]??"Kontaktzuordnung prüfen."}</p>}</article>)}
  </div>}
+ <ConsentCampaignDelivery key={result?.review.fingerprint??"empty"} review={result?.review??null} selection={selected}/>
  </div>}
  </Card></section>;
 }

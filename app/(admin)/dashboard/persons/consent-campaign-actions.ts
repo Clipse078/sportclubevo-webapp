@@ -1,4 +1,10 @@
 "use server";
+import {consentInvitationRuntimePolicy} from "@/lib/consent/invitation-runtime-policy";
+import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
+import {prepareConsentInvitationDelivery,sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
+import {deliverConsentInvitationWithSceMailer} from "@/lib/consent/invitation-outbox-mailer";
+import {authorityPolicyHash,readAuthorityPolicyWording} from "@/lib/consent/authority-policy";
+
 import {getActiveTenantId} from "@/lib/tenants/active-tenant";
 import {prisma} from "@/lib/db/prisma";
 import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write-dependencies";
@@ -31,5 +37,82 @@ export async function reviewConsentCampaignRecipients(selection:unknown){
  const policy=policies[0];
  const review=buildCampaignRecipientReview({tenantId,templateVersionId:policy.id,wordingHash:policy.wordingHash},subjects.map(identity),links.map(l=>identity(l.guardianPerson)),links.map(l=>({tenantId,subjectPersonId:l.childPersonId,responderPersonId:l.guardianPersonId,associationId:l.id,email:l.guardianPerson.email,active:l.guardianPerson.isActive,hasOpenReview:holds.get(l.childPersonId)!})));
  return {ok:true as const,review,checkedAt:new Date().toISOString()};
+ }catch{return {ok:false as const};}
+}
+
+
+async function campaignRuntime(tenantId:string){
+ const config=consentInvitationRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
+ const [template,authority]=await Promise.all([
+  prisma.personConsentTemplateVersion.findFirst({where:{tenantId,id:config.templateVersionId,wordingHash:config.templateWordingHash,status:"APPROVED"},select:{wordingJson:true,wordingHash:true}}),
+  prisma.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:config.policyVersionId,wordingHash:config.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}})
+ ]);
+ if(!template||!authority)throw Error("Campaign policy unavailable");
+ const wording=readAuthorityPolicyWording(authority.wordingJson);
+ if(!wording.privacyNotice||authorityPolicyHash(wording)!==config.policyWordingHash||verifyConsentTemplateVersion({tenantId,versionId:config.templateVersionId},{tenantId,versionId:config.templateVersionId,wording:template.wordingJson,wordingHash:template.wordingHash}).wording.choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
+ return config;
+}
+async function campaignAccess(){
+ const tenantId=await getActiveTenantId();if(!tenantId||!await reviewAccess(tenantId))throw Error("Campaign access denied");
+ const deps=createSessionConsentWriteDependencies(tenantId),actor=await deps.authorize("ISSUE_LINK");if(!actor)throw Error("Campaign access denied");
+ return {tenantId,actor,deps};
+}
+function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentInvitationRuntimePolicy>>,reviewFingerprint?:string){
+ return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,deliver:deliverConsentInvitationWithSceMailer};
+}
+export async function prepareConsentCampaign(input:{campaignKey:string;selection:unknown;expectedFingerprint:string}){
+ try{
+ const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ const result=await reviewConsentCampaignRecipients(input.selection);
+ if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
+ const deps=outboxDependencies(access,config);
+ for(const row of result.review.rows.filter(row=>row.state==="READY")){
+  if(!row.responder)throw Error("Campaign contact unavailable");
+  await prepareConsentInvitationDelivery({tenantId:access.tenantId,campaignKey,subjectPersonId:row.subject.id,responderPersonId:row.responder.id,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from},deps);
+ }
+ return readConsentCampaignQueue(campaignKey);
+ }catch{return {ok:false as const};}
+}
+export async function readConsentCampaignQueue(campaignKey:string){
+ try{
+ validateConsentCampaignKey(campaignKey);const access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
+ return {ok:true as const,campaignKey,queue,sendingEnabled:config.deliveryEnabled};
+ }catch{return {ok:false as const};}
+}
+export async function approveConsentCampaign(input:{campaignKey:string;expectedFingerprint:string;confirmed:boolean}){
+ try{
+ if(input.confirmed!==true||!/^[a-f0-9]{64}$/.test(input.expectedFingerprint))return {ok:false as const};
+ const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ await prisma.$transaction(async tx=>{
+  await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${access.tenantId} AND "campaignKey"=${campaignKey} ORDER BY "id" FOR UPDATE`;
+  const now=new Date(),queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,tx,now);
+  if(queue.fingerprint!==input.expectedFingerprint||queue.items.some(item=>!["PREPARED","UNCERTAIN","SENT"].includes(item.state)))throw Error("Campaign review changed");
+  await tx.consentInvitationDelivery.updateMany({where:{tenantId:access.tenantId,campaignKey,id:{in:queue.items.filter(item=>item.state!=="SENT").map(item=>item.id)}},data:{reviewFingerprint:queue.fingerprint,reviewedAt:now,reviewedByPersonId:access.actor.actorPersonId}});
+ },{isolationLevel:"Serializable",maxWait:5000,timeout:15000});
+ return readConsentCampaignQueue(campaignKey);
+ }catch{return {ok:false as const};}
+}
+export async function sendConsentCampaignBatch(input:{campaignKey:string;expectedFingerprint:string}){
+ try{
+ const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ if(!config.deliveryEnabled)return {ok:false as const};
+ const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
+ if(queue.fingerprint!==input.expectedFingerprint||queue.items.some(item=>item.state!=="SENT"&&!item.reviewed))return {ok:false as const};
+ const selected=queue.items.filter(item=>["PREPARED","UNCERTAIN","SENDING"].includes(item.state)).slice(0,5);
+ const results=[];
+ for(const item of selected)results.push(await sendConsentInvitationDelivery(access.tenantId,item.id,outboxDependencies(access,config,queue.fingerprint)));
+ const refreshed=await readConsentCampaignQueue(campaignKey);
+ if(!refreshed.ok)return {ok:false as const};
+ return {...refreshed,processed:results.length};
+ }catch{return {ok:false as const};}
+}
+
+export async function listConsentCampaigns(){
+ try{
+ const access=await campaignAccess();
+ const rows=await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:{not:null}},orderBy:[{createdAt:"desc"},{id:"desc"}],take:100,select:{campaignKey:true,createdAt:true}});
+ const seen=new Set<string>();
+ return {ok:true as const,items:rows.filter(row=>row.campaignKey&&!seen.has(row.campaignKey)&&!!seen.add(row.campaignKey)).slice(0,20).map(row=>({campaignKey:row.campaignKey!,createdAt:row.createdAt.toISOString()}))};
  }catch{return {ok:false as const};}
 }

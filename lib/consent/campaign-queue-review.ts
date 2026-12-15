@@ -1,0 +1,35 @@
+import {createHash} from "node:crypto";
+import type {Prisma} from "@prisma/client";
+import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
+import {normalizedConsentEmail} from "./email-code-core";
+import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
+import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
+type Config={origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
+const validKey=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+export function validateConsentCampaignKey(value:unknown):string{if(!validKey(value))throw Error("Invalid campaign key");return value;}
+export function consentCampaignQueueFingerprint(tenantId:string,campaignKey:string,rows:readonly {id:string;dedupeKey:string;expiresAt:Date}[]){
+ if(rows.length<1||rows.length>25)throw Error("Campaign must contain one to 25 deliveries");
+ return createHash("sha256").update(JSON.stringify(["sce-consent-queue-review-v1",tenantId,campaignKey,rows.map(r=>[r.id,r.dedupeKey,r.expiresAt.toISOString()]).sort((a,b)=>a[0].localeCompare(b[0]))])).digest("hex");
+}
+export async function loadConsentCampaignQueue(tenantId:string,campaignKey:string,config:Config,db:Prisma.TransactionClient,now:Date){
+ validateConsentCampaignKey(campaignKey);
+ const rows=await db.consentInvitationDelivery.findMany({where:{tenantId,campaignKey},orderBy:[{createdAt:"asc"},{id:"asc"}],take:26,
+ include:{invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,revokedAt:true,expiresAt:true,subject:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,isActive:true}},responder:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,email:true,isActive:true}}}}}});
+ const fingerprint=consentCampaignQueueFingerprint(tenantId,campaignKey,rows);
+ const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
+ const items=[];
+ for(const row of rows){
+  const link=row.invitation;let email:string|null=null;
+  if(row.state!=="SENT"){
+   if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
+   if(await hasUnresolvedConsentAuthorityReview(db,tenantId,link.subjectPersonId))throw Error("Campaign authority review required");
+   if(link.subjectPersonId!==link.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Campaign relationship changed");
+   const envelope=row.envelopeJson as unknown as InvitationEnvelope,key=config.encryptionKey(envelope?.keyId);if(!key)throw Error("Campaign encryption unavailable");
+   const mail=decryptInvitationMail({tenantId,deliveryId:row.id,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,key,envelope.keyId);
+   email=mail.to;
+   if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
+  }
+  items.push({id:row.id,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
+ }
+ return {fingerprint,items};
+}

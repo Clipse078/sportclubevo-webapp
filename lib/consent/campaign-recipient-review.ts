@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {prepareConsentRecipients,type ConsentRecipientCandidate} from "./recipient-preflight";
 export type CampaignReviewPerson={id:string;name:string;imageUrl:string|null};
 export function validateCampaignSelection(value:unknown):string[]{
@@ -13,5 +14,6 @@ export function buildCampaignRecipientReview(scope:{tenantId:string;templateVers
  ...plan.held.map(r=>({subject:people.get(r.subjectPersonId)!,responder:contacts.get(r.responderPersonId)!,email:null,state:"HELD" as const,reason:r.reason})),
  ...ids.filter(id=>!candidates.some(c=>c.subjectPersonId===id)).map(id=>({subject:people.get(id)!,responder:null,email:null,state:"HELD" as const,reason:"NO_RESPONDER" as const}))
  ].sort((a,b)=>a.subject.name.localeCompare(b.subject.name)||a.subject.id.localeCompare(b.subject.id)||(a.responder?.id??"").localeCompare(b.responder?.id??""));
- return {templateVersionId:scope.templateVersionId,wordingHash:scope.wordingHash,subjectCount:subjects.length,ready:plan.ready.length,held:rows.filter(r=>r.state==="HELD").length,rows};
+ const fingerprint=createHash("sha256").update(JSON.stringify(["sce-consent-contact-review-v1",scope,rows.map(r=>[r.subject.id,r.responder?.id??null,r.state,r.email,r.reason]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))])).digest("hex");
+ return {fingerprint,templateVersionId:scope.templateVersionId,wordingHash:scope.wordingHash,subjectCount:subjects.length,ready:plan.ready.length,held:rows.filter(r=>r.state==="HELD").length,rows};
 }
