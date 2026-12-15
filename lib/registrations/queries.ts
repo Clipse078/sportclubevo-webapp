@@ -174,12 +174,13 @@ async function attachPersonMatches<
   return attachPersonMatchSummaries(registrations);
 }
 
-export async function listRegistrationsForTenant(tenantSlug: string) {
+export async function listRegistrationsForTenant(tenantSlug: string, statuses?: RegistrationStatus[]) {
   const tenant = await requireTenant(tenantSlug);
 
   const registrations = await prisma.registration.findMany({
     where: {
       tenantId: tenant.id,
+      ...(statuses ? { status: { in: statuses } } : {}),
     },
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
     select: registrationSelect,

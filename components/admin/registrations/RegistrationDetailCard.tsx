@@ -260,19 +260,19 @@ export default function RegistrationDetailCard({
   const addressLines = formatCompactAddressLines(fields.address);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* ── Page header ────────────────────────────────────────────────────── */}
       <div className="rounded-[var(--radius-2xl)] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-sm)]">
-        <div className="flex items-start gap-4 px-6 py-5">
+        <div className="relative flex items-start gap-2.5 p-3.5 sm:gap-4 sm:px-6 sm:py-5">
           {/* Avatar */}
-          <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full border-2 bg-gradient-to-br from-[color-mix(in_srgb,var(--tenant-primary)_10%,white)] to-[color-mix(in_srgb,var(--tenant-primary)_20%,white)] font-bold uppercase tracking-wide text-[var(--tenant-primary)] border-[color-mix(in_srgb,var(--tenant-primary)_20%,white)]">
+          <div className="flex h-9 w-9 flex-shrink-0 text-sm sm:h-12 sm:w-12 sm:text-base items-center justify-center rounded-full border-2 bg-gradient-to-br from-[color-mix(in_srgb,var(--tenant-primary)_10%,white)] to-[color-mix(in_srgb,var(--tenant-primary)_20%,white)] font-bold uppercase tracking-wide text-[var(--tenant-primary)] border-[color-mix(in_srgb,var(--tenant-primary)_20%,white)]">
             {initials}
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h2
-                className="text-xl font-bold text-[var(--foreground)]"
+                className="w-full pr-10 text-lg font-bold leading-tight text-[var(--foreground)] [overflow-wrap:anywhere] sm:w-auto sm:pr-0 sm:text-xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {registration.firstName} {registration.lastName}
@@ -292,8 +292,8 @@ export default function RegistrationDetailCard({
                 </span>
               )}
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
-              <span className="flex items-center gap-1">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:-ml-[2.875rem] text-xs text-[var(--muted)]">
+              <span className="flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]">
                 <ProductDomainSceIcon name="communication" size={12} className="h-3 w-3" />
                 {registration.email}
               </span>
@@ -323,16 +323,17 @@ export default function RegistrationDetailCard({
 
           <Link
             href={backHref}
-            className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+            aria-label="Zurück zur Inbox"
+            className="max-sm:absolute max-sm:right-3 max-sm:top-2 max-sm:h-10 max-sm:w-10 max-sm:justify-center inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Zurück zur Inbox
+            <span className="hidden sm:inline">Zurück zur Inbox</span>
           </Link>
         </div>
       </div>
 
       {/* ── Content grid ──────────────────────────────────────────────────── */}
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* Main column */}
         <div className="space-y-5">
           <TrialRemarks registration={registration} />

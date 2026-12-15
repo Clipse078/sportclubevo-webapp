@@ -96,6 +96,14 @@ beforeEach(() => {
 });
 
 describe("listRegistrationsForTenant — duplicate reference enrichment", () => {
+  it("limits the source query to requested tenant statuses before enrichment", async () => {
+    mocks.registrationFindMany.mockResolvedValueOnce([]);
+    await listRegistrationsForTenant("fc-allschwil", ["NEW", "CONTACTED"]);
+    expect(mocks.registrationFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT_ID, status: { in: ["NEW", "CONTACTED"] } },
+    }));
+  });
+
   it("attaches duplicateReference:null when nothing is flagged as a duplicate (no extra query)", async () => {
     mocks.registrationFindMany.mockResolvedValueOnce([makeRegistration()]);
 

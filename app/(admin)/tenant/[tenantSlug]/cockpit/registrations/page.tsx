@@ -3,13 +3,12 @@ import { hasPermission } from "@/lib/permissions/has-permission";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { listEligibleRegistrationCoordinatorsForTenant } from "@/lib/registrations/coordinator-queries";
-import { getWaitingListScopeOptionsForTenant } from "@/lib/registrations/waiting-list-scope-options";
 import { listRegistrationsForTenant } from "@/lib/registrations/queries";
-import { isActiveInboxRegistrationStatus } from "@/lib/registrations/status";
+import { ACTIVE_INBOX_STATUSES } from "@/lib/registrations/status";
 import { requireTenantContextForSlug } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
-import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { PageShell } from "@/components/ui/page/PageShell";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import RegistrationWorkspaceTabs from "@/components/admin/registrations/RegistrationWorkspaceTabs";
 
 type Props = {
@@ -38,13 +37,9 @@ export default async function TenantRegistrationsPage({ params }: Props) {
     tenantId,
   );
 
-  const [allRegistrations, assignableUsers, eligibleCoordinators, targetGroups, scopeOptions] = await Promise.all([
-    listRegistrationsForTenant(tenantSlug),
-    prisma.user.findMany({
-      where: { isActive: true, tenantId },
-      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-      select: { id: true, firstName: true, lastName: true, email: true },
-    }),
+  const canEdit = hasPermission(session, PERMISSIONS.REGISTRATIONS_EDIT);
+  const [registrations, eligibleCoordinators, targetGroups, scopeOptions] = await Promise.all([
+    listRegistrationsForTenant(tenantSlug, ACTIVE_INBOX_STATUSES),
     listEligibleRegistrationCoordinatorsForTenant(tenantSlug),
     prisma.targetGroup.findMany({
       where: {
@@ -54,14 +49,13 @@ export default async function TenantRegistrationsPage({ params }: Props) {
       orderBy: { name: "asc" },
       select: { id: true, name: true, key: true },
     }),
-    getWaitingListScopeOptionsForTenant(tenantSlug),
+    canEdit
+      ? import("@/lib/registrations/waiting-list-scope-options").then(({ getWaitingListScopeOptionsForTenant }) =>
+          getWaitingListScopeOptionsForTenant(tenantSlug))
+      : { orgUnits: [], teamSeasons: [] },
   ]);
 
-  const registrations = allRegistrations.filter((registration) =>
-    isActiveInboxRegistrationStatus(registration.status),
-  );
 
-  const canEdit = hasPermission(session, PERMISSIONS.REGISTRATIONS_EDIT);
   // ADMIN-DELETE-03B: permanent delete authority — deliberately separate from
   // canEdit (registrations.edit authorizes status/workflow mutations but must
   // never imply permanent deletion). Club Admins can receive this permission
@@ -89,7 +83,6 @@ export default async function TenantRegistrationsPage({ params }: Props) {
         canDelete={canDelete}
         locale={tenantContext.locale ?? undefined}
         timezone={tenantContext.timezone ?? undefined}
-        assignableUsers={assignableUsers}
         eligibleCoordinators={eligibleCoordinators}
         targetGroups={targetGroups}
         orgUnits={scopeOptions.orgUnits}
