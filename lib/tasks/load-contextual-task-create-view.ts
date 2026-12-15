@@ -27,17 +27,20 @@ export async function loadContextualTaskCreateView(
   contextId: string,
   locale: string,
   timeZone: string,
+  options?: { meetingInline: true },
 ): Promise<ContextualTaskCreateViewDto | null> {
   const eligibility = await resolveContextualTaskCreateEligibility(ctx, contextType, contextId);
-  if (!eligibility.canCreate) {
+  const inline = contextType === "MEETING" && options?.meetingInline;
+  if (!eligibility.canCreate || (inline && !eligibility.canViewRelatedTasks)) {
     return null;
   }
 
   const [assigneeOptions, orgUnitOptions, presentation, tenantRow] = await Promise.all([
-    listEligibleTaskAssignees(ctx.tenantId),
+    // The inline meeting picker searches eligible people on demand.
+    inline ? [] : listEligibleTaskAssignees(ctx.tenantId),
     loadTaskOrgUnitMutationOptions(ctx),
     resolveTaskContextPresentation(ctx, contextType, contextId, locale, timeZone),
-    prisma.tenant.findUnique({
+    inline ? null : prisma.tenant.findUnique({
       where: { id: ctx.tenantId },
       select: { timezone: true },
     }),

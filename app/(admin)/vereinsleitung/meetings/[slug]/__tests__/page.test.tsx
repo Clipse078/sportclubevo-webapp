@@ -61,7 +61,7 @@ vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
 vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
 
 vi.mock("@/lib/tasks/server-context", () => ({
-  getTaskServiceContext: vi.fn(),
+  buildTaskServiceContextForActor: vi.fn(),
 }));
 
 vi.mock("@/lib/meetings/load-meeting-pendenzen", () => ({
@@ -80,7 +80,7 @@ vi.mock("@/components/admin/meetings/workspace/MeetingWorkspaceDirtyShell", () =
   ),
 }));
 
-vi.mock("@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel", () => ({
+vi.mock("@/components/admin/aufgaben/contextual/ContextRelatedTasksPanelView", () => ({
   default: () => <div data-testid="related-tasks-panel" />,
 }));
 
@@ -95,7 +95,7 @@ import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { getMeetingBySlug, getMeetingSubEntities } from "@/lib/meetings/queries";
 import { getMeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
 import { resolvePersonIdForUser } from "@/lib/meetings/meeting-person-payload";
-import { getTaskServiceContext } from "@/lib/tasks/server-context";
+import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadMeetingPendenzenSnapshot } from "@/lib/meetings/load-meeting-pendenzen";
 
 describe("/vereinsleitung/meetings/[slug] page loader", () => {
@@ -114,7 +114,7 @@ describe("/vereinsleitung/meetings/[slug] page loader", () => {
       permissionKeys: ["meetings.view"],
     } as never);
     vi.mocked(resolvePersonIdForUser).mockResolvedValue("person-1");
-    vi.mocked(getTaskServiceContext).mockResolvedValue({} as never);
+    vi.mocked(buildTaskServiceContextForActor).mockResolvedValue({} as never);
     vi.mocked(loadMeetingPendenzenSnapshot).mockResolvedValue({
       openCount: 0,
       overdueCount: 0,
@@ -185,6 +185,11 @@ describe("/vereinsleitung/meetings/[slug] page loader", () => {
     });
     render(ui);
 
+    expect(buildTaskServiceContextForActor).not.toHaveBeenCalled();
+    expect(loadMeetingPendenzenSnapshot).toHaveBeenCalledWith(expect.objectContaining({
+      actions: meetingDetailWorkspaceSubEntitiesFixture.actions,
+      taskCtx: null,
+    }));
     expect(screen.getByTestId("meeting-dirty-shell")).toBeTruthy();
     expect(screen.getByTestId("meeting-workspace")).toBeTruthy();
     expect(screen.getAllByText("Fixture Vorstandssitzung").length).toBeGreaterThan(0);

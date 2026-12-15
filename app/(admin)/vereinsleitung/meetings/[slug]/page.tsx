@@ -8,9 +8,9 @@ import { createEffectivePermissionResolver } from "@/lib/permissions/services/ef
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import VereinsleitungMeetingDetail from "@/components/admin/vereinsleitung/VereinsleitungMeetingDetail";
-import ContextRelatedTasksPanel from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel";
+import ContextRelatedTasksPanelView from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanelView";
 import { MeetingWorkspaceDirtyShell } from "@/components/admin/meetings/workspace/MeetingWorkspaceDirtyShell";
-import { getTaskServiceContext } from "@/lib/tasks/server-context";
+import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadContextualTaskCreateView } from "@/lib/tasks/load-contextual-task-create-view";
 import { TaskContextType } from "@prisma/client";
 import { loadMeetingPendenzenSnapshot } from "@/lib/meetings/load-meeting-pendenzen";
@@ -49,7 +49,9 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       tenantId,
     }),
     getActiveTenant(),
-    actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) ? getTaskServiceContext() : null,
+    actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) && session.user.id
+      ? buildTaskServiceContextForActor(session.user.id, tenantId)
+      : null,
   ]);
   const pageTitle = dbMeeting.title;
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
@@ -78,6 +80,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
             dbMeeting.id,
             taskPanelLocale,
             taskPanelTimeZone,
+            { meetingInline: true },
           )
         : null,
       loadMeetingPendenzenSnapshot({
@@ -88,6 +91,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
           meetingDate: dbMeeting.meetingDate,
         },
         taskCtx,
+        actions: subEntities.actions,
       }),
       taskCtx && actor.tenantId && agendaItemIds.length
         ? listAgendaLinkedTaskSummaries(actor.tenantId, dbMeeting.id, agendaItemIds, taskCtx)
@@ -140,12 +144,16 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
               }
             : null
         }
-        relatedTasksPanel={taskCtx ? (
-          <ContextRelatedTasksPanel
+        relatedTasksPanel={meetingTaskCreateView?.canCreate ? (
+          <ContextRelatedTasksPanelView
             contextType="MEETING"
             contextId={dbMeeting.id}
             locale={taskPanelLocale}
-            timeZone={taskPanelTimeZone}
+            actionableCount={initialPendenzenOpenCount}
+            tasks={[]}
+            hasMore={false}
+            canCreate
+            createDialogProps={meetingTaskCreateView}
             pendenzenEmbed
           />
         ) : null}

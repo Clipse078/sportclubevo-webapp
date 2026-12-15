@@ -2,6 +2,7 @@
  * SCE-MTG-PEND-01 — canonical permission-filtered Pendenzen load (API + SSR).
  */
 
+import type { MeetingSubEntities } from "./meeting-sub-entities-types";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { hasTaskPermission } from "@/lib/tasks/visibility";
 import { TaskContextType } from "@prisma/client";
@@ -28,8 +29,10 @@ export type MeetingPendenzenSnapshot = {
 export async function loadMeetingPendenzenSnapshot(input: {
   meeting: { id: string; title: string; slug: string; meetingDate: Date };
   taskCtx: TaskServiceContext | null;
+  /** Already authorized rows for this meeting, when building the initial counts. */
+  actions?: MeetingSubEntities["actions"];
 }): Promise<MeetingPendenzenSnapshot> {
-  const actions = await prisma.meetingAction.findMany({
+  const actions = input.actions ?? await prisma.meetingAction.findMany({
     where: { meetingId: input.meeting.id },
     orderBy: { updatedAt: "desc" },
     select: {

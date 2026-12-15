@@ -314,15 +314,17 @@ export default function MeetingPendenzenPanel({
             <Plus className="h-3.5 w-3.5" />
             <span className="ml-1">Massnahme erfassen</span>
           </button>
-          <button
-            type="button"
-            className={workspaceGhostButtonClass}
-            onClick={openAufgabeCreate}
-            data-testid="meeting-pendenzen-aufgabe-create-toggle"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span className="ml-1">Aufgabe erstellen</span>
-          </button>
+          {relatedTasksCreateSlot ? (
+            <button
+              type="button"
+              className={workspaceGhostButtonClass}
+              onClick={openAufgabeCreate}
+              data-testid="meeting-pendenzen-aufgabe-create-toggle"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="ml-1">Aufgabe erstellen</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
