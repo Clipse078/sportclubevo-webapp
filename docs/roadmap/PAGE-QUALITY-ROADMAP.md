@@ -1,5 +1,23 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Vercel function initialization
+
+[Isolated Preview](https://sportclubevo-webapp-stage-ba0227b5n-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · eee765dfd5ee362d3d586354992ddad35abc8694. No production, project settings, shared database or access changes. Inspected project and deployment via the signed-in Vercel CLI. Node 24, Fluid Compute enabled, project default iad1, isolated Preview pinned to fra1. Vercel documents [runtime-only VERCEL_REGION](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_region) and [production-only bytecode caching](https://vercel.com/docs/fluid-compute#bytecode-caching). Do not extrapolate Preview latency to customers.
+
+The previous AWS-only startup condition left pool start at auth. Allow the Vercel runtime signal, exclude builds and require explicit isolated Preview flags and matching fingerprints before importing the adapter. No additional pool, user read, timer or readiness wait. On first mobile visit, pool start moved 160 ms ahead of auth. Adapter import 282 ms, connection 400 ms overlapping auth (259 ms versus 469 previously). Auth start through data ready 558 ms versus 812. Browser LCP 3180 ms versus 5784 on f81f5e6b7. Vercel's own cold startup measurement barely changed (437 vs 440 ms). One cold observation per revision cannot establish a reliable improvement in cold latency.
+
+Matched 54 document IDs with CLI logs function-invocations filtered to deployment and meeting detail route. One cold (function duration 1217 ms), five prewarmed (1153–1309 ms), 48 hot (70–219 ms, p75 121 ms). Prewarmed instances can still pay for application initialization. Do not sum platform, application and browser times.
+
+Intercepted Chromium on synthetic records, mobile first then reversed. Two fresh contexts, ten repeat loads and five list returns per width. Nearest-rank p75, ms.
+
+| Width | Fresh LCP | Repeat LCP median / p75 / worst | Return p75 / worst |
+| --- | ---: | ---: | ---: |
+| 390 | 3180 / 932 | 788 / 936 / 2088 | 403 / 469 |
+| 1440 | 856 / 1356 | 636 / 656 / 1720 | 477 / 1151 |
+| 3440 | 980 / 1164 | 844 / 888 / 2000 | 406 / 507 |
+
+Additional invited-person run (18 loads) showed the invitation action on all widths, no sends. Participant navigation, agenda, task assignment cancellation, guided mode and overflow checks passed. Zero measured shift, all 14 observed session checks returned 200, fixtures removed. Build, scoped types and 93 tests passed. Keep 9/10 pending. The only true cold sample exceeded the 2500 ms goal. No true desktop or ultrawide cold sample. Next profile CPU during module evaluation on independent instances and repeat on a constrained physical phone before a release decision.
+
 ## 15 December 2026 · Meeting module loading and browser rendering
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-hwzyjrbvq-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · f81f5e6b7e7f378c9dc242efd1687e91210c8928. Narrowed shared page, pattern and navigation imports, split the agenda start button from the legacy panel, and deferred invitations, decision approvals and decision task controls. No production changes. Build and scoped types passed. The attendance test initially checked synchronously for the deferred button. After awaiting it, all 88 focused tests passed locally.
