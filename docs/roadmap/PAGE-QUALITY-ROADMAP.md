@@ -1,10 +1,20 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Trial remarks verified in isolated Preview
+
+[Registration inbox](https://sportclubevo-webapp-stage-fqpgr7klb-mds-projects-462da62c.vercel.app/dashboard/registrations) · [Waiting list](https://sportclubevo-webapp-stage-fqpgr7klb-mds-projects-462da62c.vercel.app/dashboard/registrations/warteliste) · bbe5597c3f896c0602840e03311b07acc7d335a8. No production deployment or customer data access.
+
+The first Preview rendered the text in a clipped drawer. The second placed it first but lost theme inheritance and two waiting-list clicks timed out. Final version mounts the drawer in the themed shell, keeps workflow controls scrollable, and stacks progress steps in narrow panels. Trial remarks precede workflow actions. The website source badge now reads Website.
+
+Scoped types and 152 registration tests passed. Chromium on Frankfurt Preview at 320, 390, 1440 and 3440 CSS px, synthetic saved record with two-line website message and separate internal note. Added only registrations.view to the synthetic user's existing permissions. All 12 page checks passed including top, middle and bottom visibility after scrolling, no horizontal overflow or duplicate text. Overview and waiting list showed the remark on opening. Full detail required scrolling on both phones. Exercised search, full-data expansion, history and overview switching, and close. Confirmed fixture and temporary access cleanup. No email sent or public form submitted. Website field mapping tested separately.
+
+One first mobile overview LCP was 6208 ms, CLS 0.056. This is not a performance sign-off. Follow up with repeated loading measurements and mobile detail header compaction. Real mailbox rendering and production rollout remain open.
+
 ## 15 December 2026 · Trial registration remarks
 
 FC Allschwil sends notes as message on TRIAL_TRAINING. SCE stores the type as PROBETRAINING. Display the submitted message and distinct legacy remarks directly in the overview, detail page and waiting list, separate from staff notes. Exclude empty placeholders and duplicate text. No new queries, backfill or access changes. Existing records require stored remarks. Email-only submissions have no SCE record.
 
-Scoped types passed. 151 registration tests passed, including both drawers with a synthetic remark and explicit empty dashboard audiences in the waiting-list mock. The separate website branch codex/brand-trial-notification passed 19 checks including the submission contract. No customer records accessed. Isolated Preview and live mailbox verification pending.
+Scoped types passed. 151 registration tests passed, including both drawers with a synthetic remark and explicit empty dashboard audiences in the waiting-list mock. The separate website branch codex/brand-trial-notification passed 19 checks including the submission contract. No customer records accessed. See the subsequent Preview results above. Live mailbox verification pending.
 
 ## 15 December 2026 · Isolated PostgreSQL driver startup
 
