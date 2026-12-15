@@ -77,6 +77,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
 
     const searches = screen.getAllByTestId("global-nav-explorer-search");
     expect(searches).toHaveLength(1);
@@ -93,6 +94,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
 
     const modulePane = screen.getByTestId("global-nav-explorer-module-pane");
     expect(modulePane.className).toMatch(/overflow-y-auto/);
@@ -104,6 +106,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
 
     const search = screen.getByTestId("global-nav-explorer-search");
     await user.type(search, "Train");
@@ -127,6 +130,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
       />,
     );
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
     await user.type(screen.getByTestId("global-nav-explorer-search"), "Website");
     expect(screen.queryByText("Website")).not.toBeInTheDocument();
   });
@@ -135,6 +139,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
     await user.type(screen.getByTestId("global-nav-explorer-search"), "Train");
     const searchResults = screen.getByTestId("global-nav-explorer-search-results");
     await user.click(within(searchResults).getByRole("link", { name: /Trainings/i }));
@@ -145,6 +150,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
 
     const workspace = screen.getByTestId("global-nav-explorer-workspace");
     expect(within(workspace).getByTestId("global-nav-explorer-domain-rail")).toBeInTheDocument();
@@ -155,6 +161,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
     await user.click(screen.getByTestId("global-nav-explorer-domain-club"));
 
     const expandButtons = within(screen.getByTestId("global-nav-drawer-tree")).queryAllByRole(
@@ -170,6 +177,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
 
     const drawer = screen.getByTestId("global-nav-drawer");
     expect(drawer).toHaveAttribute("role", "dialog");
@@ -179,10 +187,12 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     expect(screen.queryByTestId("global-nav-drawer")).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
     await user.keyboard("{Escape}");
     expect(screen.queryByTestId("global-nav-drawer")).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
     await user.click(screen.getByTestId("global-nav-drawer-backdrop"));
     expect(screen.queryByTestId("global-nav-drawer")).not.toBeInTheDocument();
   });
@@ -191,6 +201,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
 
     const drawer = screen.getByTestId("global-nav-drawer");
     const close = within(drawer).getByTestId("global-nav-drawer-close");
@@ -202,6 +213,7 @@ describe("SCE-VISUAL-06R1 application explorer polish", () => {
     const user = userEvent.setup();
     renderExplorerAdmin();
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-explorer-header");
     const moduleLink = within(screen.getByTestId("global-nav-drawer-tree")).getByRole("link", {
       name: "Wochenplaner",
     });

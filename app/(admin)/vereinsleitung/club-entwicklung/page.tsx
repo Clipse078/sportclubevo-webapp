@@ -40,25 +40,15 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const pageMeta = connectedWorkspacePageMeta("uebersicht");
   const now = new Date();
 
-  const [allTargets, allMeetings] = await Promise.all([
-    getTargets(actor),
-    getMeetings(actor),
-  ]);
-
-  const upcomingMeetings = filterUpcomingMeetings(allMeetings, now);
-
   const [dashboard, overviewPreview] = await Promise.all([
-    loadVereinsentwicklungLeadershipDashboard({
+    getMeetings(actor).then(meetings=>loadVereinsentwicklungLeadershipDashboard({
       actor,
-      upcomingMeetings,
-      orgEinheit: orgEinheitFilter,
+      upcomingMeetings:filterUpcomingMeetings(meetings,now),
+      orgEinheit:orgEinheitFilter,
       now,
-    }),
-    loadVereinsentwicklungOverviewPreview({
-      actor,
-      orgEinheit: orgEinheitFilter,
-      targetsForOrgScope: allTargets,
-    }),
+    })),
+    (orgEinheitFilter ? getTargets(actor) : Promise.resolve([])).then(targetsForOrgScope=>
+      loadVereinsentwicklungOverviewPreview({actor,orgEinheit:orgEinheitFilter,targetsForOrgScope})),
   ]);
 
   const orgEinheitQuery: Record<string, string> = orgEinheitFilter

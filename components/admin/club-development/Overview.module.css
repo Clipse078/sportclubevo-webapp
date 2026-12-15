@@ -1,0 +1,24 @@
+.overview{container-type:inline-size;min-width:0}
+.overview section{min-width:0;border-radius:18px;box-shadow:0 3px 12px #532e1005}
+.overview section>div:first-child{background:linear-gradient(105deg,#fdf8f1,#fff 88%);min-height:54px;padding:5px 18px}
+.overview section h2{font-size:1rem;letter-spacing:-.015em}
+.overview section>div:first-child a{min-height:44px;font-size:.8125rem}
+.overview a:focus-visible{outline:2px solid var(--sce-primary);outline-offset:-2px}
+.overview [data-testid="vereinsentwicklung-section-handlungsbedarf"] ul{display:grid;gap:2px 12px}
+.count{font-size:.8rem;color:#864011;padding:4px 10px;border-radius:9px;background:#f9ecdd}
+.context{display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{padding:12px;background:var(--surface-2);border-radius:12px;overflow-wrap:anywhere}
+.meeting{display:grid;align-items:center;grid-template-columns:auto 1fr;column-gap:14px;padding:12px 0;overflow-wrap:anywhere}
+.date{grid-row:span 2;background:#faf0e3;color:#904114;border-radius:13px;padding:12px;font-weight:650}
+.meeting:hover p:first-of-type{text-decoration:underline}
+@container(min-width:960px){
+  .context:has(>section+section){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  .overview [data-testid="vereinsentwicklung-section-handlungsbedarf"] ul:has(li:nth-child(4)){grid-template-columns:1fr 1fr}
+}
+@container(max-width:540px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:first-child{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}
+  .stat:first-child p:last-child{flex-basis:100%}
+  .overview section>div:first-child{padding-inline:12px}
+}

@@ -100,7 +100,9 @@ function ExplorerModuleCard({
       ),
     );
   const isExpanded = expandedModuleKey === module.key;
-  const hasChildren = module.children.length > 0;
+  const links=module.children.filter((child,index,all)=>child.href!==module.href &&
+    all.findIndex(other=>other.href===child.href)===index);
+  const hasChildren = links.length > 0;
 
   return (
     <li className="min-w-0 sm:col-span-1">
@@ -129,6 +131,7 @@ function ExplorerModuleCard({
             <button
               type="button"
               className="sce-icon-button min-h-[2.75rem] min-w-[2.75rem] shrink-0 text-[var(--muted)] hover:text-[var(--foreground)]"
+              aria-label={module.label+" – Untermenü"}
               aria-expanded={isExpanded}
               aria-controls={`${panelId}-module-${module.key}`}
               data-testid={`global-nav-explorer-expand-${module.key}`}
@@ -145,7 +148,7 @@ function ExplorerModuleCard({
             id={`${panelId}-module-${module.key}`}
             className="space-y-0.5 border-t border-[color-mix(in_srgb,var(--border)_65%,transparent)] px-1 py-0.5"
           >
-            {module.children.map((child) => {
+            {links.map((child) => {
               const childActive = isModuleLocalChildPrimaryActive(
                 pathname,
                 child,
@@ -367,7 +370,7 @@ function GlobalNavExplorerPanel({
                 >
                   <h3
                     id={`${panelId}-explorer-group-${group.id}`}
-                    className="mb-1.5 px-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-[var(--muted)]"
+                    className={group.modules.length===1 && group.modules[0].label.trim().toLowerCase()===group.label.trim().toLowerCase()?"sr-only":"mb-1.5 px-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-[var(--muted)]"}
                   >
                     {group.label}
                   </h3>

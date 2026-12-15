@@ -105,7 +105,8 @@ export async function loadVereinsentwicklungOverviewPreview(input: {
       {
         returnToPath: buildUebersichtHref(orgQuery),
         taskOrder: "createdAtDesc",
-        taskTake: 200,
+        taskTake: VEREINSENTWICKLUNG_OVERVIEW_PREVIEW_LIMIT,
+        previewTasksOnly: true,
       },
     );
     if (workspace.canViewTasks) {

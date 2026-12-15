@@ -10,7 +10,6 @@ import type { PersonalTaskDto } from "@/lib/tasks/types";
 import { ACTIVE_INBOX_STATUSES } from "@/lib/registrations/status";
 import { getOverdueActions, type OverdueActionItem } from "@/lib/dashboard/governance-overview";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
-import { getTaskManagementSummary } from "@/lib/tasks/management-service";
 import { listMyTasks as listMyTasksService } from "@/lib/tasks/task-service";
 import {
   computeStrategyDeliveryProgress,
@@ -403,22 +402,6 @@ export async function loadVereinsentwicklungLeadershipDashboard(input: {
     loadLeadershipActionRows(actor, now),
   ]);
 
-  let myOpenTaskCount: number | null = null;
-  let clubOverdueTaskCount: number | null = null;
-  if (actor.tenantId) {
-    const taskCtx = await buildTaskServiceContextForActor(actor.userId, actor.tenantId);
-    if (taskCtx) {
-      try {
-        const summary = await getTaskManagementSummary(taskCtx, "Europe/Zurich", now);
-        myOpenTaskCount = summary.myOpen;
-        clubOverdueTaskCount = summary.overdue;
-      } catch {
-        myOpenTaskCount = null;
-        clubOverdueTaskCount = null;
-      }
-    }
-  }
-
   const next = upcomingMeetings[0] ?? null;
   const nextMeeting: LeadershipNextMeeting = next
     ? { meeting: next, href: `/vereinsleitung/meetings/${encodeURIComponent(next.slug)}` }
@@ -429,8 +412,8 @@ export async function loadVereinsentwicklungLeadershipDashboard(input: {
     actionRows,
     nextMeeting,
     meetingsListHref: "/vereinsleitung/meetings",
-    myOpenTaskCount,
-    clubOverdueTaskCount,
+    myOpenTaskCount: null,
+    clubOverdueTaskCount: null,
   };
 }
 
