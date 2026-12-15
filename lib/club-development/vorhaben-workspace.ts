@@ -1,3 +1,4 @@
+import { taskPortraits } from "./task-portraits";
 import "server-only";
 
 import {
@@ -21,7 +22,7 @@ import {
   resolveCanonicalInitiativeIdForTask,
 } from "@/lib/club-development/initiative-associated-tasks";
 import { initiativeDeliveryProgressPercentFromSnapshot } from "@/lib/club-development/initiative-delivery-progress";
-import { computeInitiativeProgressSnapshot } from "@/lib/club-development/initiative-progress";
+import { computeInitiativeProgressSnapshots } from "@/lib/club-development/initiative-progress";
 import { loadTaskContextLabelBundles } from "@/lib/club-development/vereinsentwicklung-task-context-labels";
 import { listInitiativeBacklog } from "@/lib/club-development/initiative-backlog";
 import { loadTaskChildRollupProgressMap } from "@/lib/club-development/task-child-rollup-progress";
@@ -77,7 +78,7 @@ const TASK_ROW_SELECT = {
   dueAt: true,
   createdAt: true,
   assignees: {
-    select: { user: { select: { firstName: true, lastName: true } } },
+    select: { user: { select: { firstName: true, lastName: true, isActive: true, person: { select: { tenantId: true, imageUrl: true, isActive: true } } } } },
     take: 3,
     orderBy: { assignedAt: "asc" as const },
   },
@@ -124,6 +125,7 @@ export type VorhabenWorkspaceTaskRow = {
   dueAt: string | null;
   createdAt: string;
   assigneeLabels: string[];
+  assigneeImages?: (string | null)[];
   href: string;
   initiativeId: string | null;
   initiativeTitle: string | null;
@@ -240,6 +242,7 @@ async function resolveTaskOrFilters(
 }
 
 function mapTaskRows(
+  tenantId: string,
   rows: TaskRow[],
   initiativeById: Map<string, { id: string; title: string; slug: string }>,
   targetById: Map<string, string>,
@@ -263,6 +266,7 @@ function mapTaskRows(
       statusLabel: vereinsentwicklungTaskStatusLabel(row.status),
       dueAt: row.dueAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
+      assigneeImages: taskPortraits(row.assignees, tenantId),
       assigneeLabels: assigneeLabels(row),
       href: taskWorkspaceHref(row.id, { returnTo }),
       initiativeId: initiative?.id ?? initiativeId,
@@ -283,6 +287,7 @@ export type VorhabenWorkspaceLoadOptions = {
   returnToPath?: string;
   taskOrder?: "createdAtDesc" | "updatedAtDesc";
   taskTake?: number;
+  previewTasksOnly?: boolean;
 };
 
 export async function loadVorhabenWorkspace(
@@ -336,45 +341,49 @@ export async function loadVorhabenWorkspace(
       : initiativeRows;
     const sorted = [...filteredByInitiative].sort((a, b) => a.title.localeCompare(b.title, "de"));
 
-    const taskCtx = canViewTasks ? await getTaskServiceContext() : null;
-    const openCounts = new Map<string, number>();
+    if (options?.previewTasksOnly) {
+      // The overview renders only tasks. Keep the same visible initiative scope for task reads.
+      for (const { id,title,slug } of sorted) initiativeById.set(id,{id,title,slug});
+    } else {
+      const taskCtx = canViewTasks ? await getTaskServiceContext() : null;
+      const openCounts = new Map<string, number>();
 
-    if (taskCtx && sorted.length > 0) {
-      const ids = sorted.map((row) => row.id);
-      const taskOr = await resolveTaskOrFilters(actor.tenantId, ids, filters);
-      if (taskOr.length > 0) {
-        const openTasks = await prisma.task.findMany({
-          where: {
-            tenantId: actor.tenantId,
-            parentTaskId: null,
-            status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
-            ...orgUnitScopeWhere(filters.orgUnitId),
-            AND: [buildTaskReadWhere(taskCtx)],
-            OR: taskOr,
-          },
-          select: {
-            id: true,
-            contextType: true,
-            contextId: true,
-            primaryInitiativeId: true,
-          },
-        });
-        for (const task of openTasks) {
-          const key = resolveCanonicalInitiativeIdForTask(task);
-          if (!key || !ids.includes(key)) continue;
-          openCounts.set(key, (openCounts.get(key) ?? 0) + 1);
+      if (taskCtx && sorted.length > 0) {
+        const ids = sorted.map((row) => row.id);
+        const taskOr = await resolveTaskOrFilters(actor.tenantId, ids, filters);
+        if (taskOr.length > 0) {
+          const openTasks = await prisma.task.findMany({
+            where: {
+              tenantId: actor.tenantId,
+              parentTaskId: null,
+              status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] },
+              ...orgUnitScopeWhere(filters.orgUnitId),
+              AND: [buildTaskReadWhere(taskCtx)],
+              OR: taskOr,
+            },
+            select: {
+              id: true,
+              contextType: true,
+              contextId: true,
+              primaryInitiativeId: true,
+            },
+          });
+          for (const task of openTasks) {
+            const key = resolveCanonicalInitiativeIdForTask(task);
+            if (!key || !ids.includes(key)) continue;
+            openCounts.set(key, (openCounts.get(key) ?? 0) + 1);
+          }
         }
       }
-    }
 
-    const nextMilestoneById = await loadNextOpenMilestoneByInitiativeIds(
-      actor.tenantId,
-      sorted.map((row) => row.id),
-    );
+      const visibleIds = sorted.map(row => row.id);
+      const [nextMilestoneById, snapshots] = await Promise.all([
+        loadNextOpenMilestoneByInitiativeIds(actor.tenantId, visibleIds),
+        computeInitiativeProgressSnapshots(actor.tenantId, visibleIds),
+      ]);
 
-    const withProgress = await Promise.all(
-      sorted.map(async (row) => {
-        const snapshot = await computeInitiativeProgressSnapshot(actor.tenantId!, row.id);
+      const withProgress = sorted.map((row) => {
+        const snapshot = snapshots.get(row.id)!;
         initiativeById.set(row.id, { id: row.id, title: row.title, slug: row.slug });
         const workQuery = new URLSearchParams({ initiativeId: row.id });
         return {
@@ -391,9 +400,9 @@ export async function loadVorhabenWorkspace(
           detailHref: `/vereinsleitung/initiativen/${encodeURIComponent(row.slug)}`,
           workHref: `/vereinsleitung/vorhaben?${workQuery.toString()}`,
         } satisfies VorhabenWorkspaceInitiativeRow;
-      }),
-    );
-    initiatives = withProgress;
+      });
+      initiatives = withProgress;
+    }
   }
 
   let tasks: VorhabenWorkspaceTaskRow[] = [];
@@ -414,7 +423,7 @@ export async function loadVorhabenWorkspace(
       };
     }
 
-    const initiativeIds = initiatives.map((row) => row.id);
+    const initiativeIds = options?.previewTasksOnly ? [...initiativeById.keys()] : initiatives.map((row) => row.id);
     if (initiativeIds.length === 0 && filters.initiativeId?.trim()) {
       return {
         initiatives,
@@ -554,13 +563,13 @@ export async function loadVorhabenWorkspace(
       }
 
       const contextLabels = await loadTaskContextLabelBundles(actor.tenantId, taskRows);
-      const mappedTasks = mapTaskRows(taskRows, initiativeById, targetById, orgUnitLabels, contextLabels, returnTo);
-      const childProgressMap = await loadTaskChildRollupProgressMap(
+      const mappedTasks = mapTaskRows(actor.tenantId, taskRows, initiativeById, targetById, orgUnitLabels, contextLabels, returnTo);
+      const childProgressMap = options?.previewTasksOnly ? null : await loadTaskChildRollupProgressMap(
         taskCtx,
         mappedTasks.map((t) => t.id),
       );
       tasks = mappedTasks.map((task) => {
-        const rollup = childProgressMap.get(task.id);
+        const rollup = childProgressMap?.get(task.id);
         if (!rollup?.hasChildRollup) return task;
         return {
           ...task,

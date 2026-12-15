@@ -1,10 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db/prisma";
-import {
-  authorizeCredentialsUser,
-  type CredentialsInput,
-} from "@/lib/auth/credentials-authorize";
+import type { CredentialsInput } from "@/lib/auth/credentials-authorize";
 import {
   applyTokenToSessionUser,
   applyTrustedJwtState,
@@ -28,6 +25,7 @@ const authResult = NextAuth({
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
+        const { authorizeCredentialsUser } = await import("@/lib/auth/credentials-authorize");
         const result = await authorizeCredentialsUser(
           prisma,
           (credentials ?? {}) as CredentialsInput,

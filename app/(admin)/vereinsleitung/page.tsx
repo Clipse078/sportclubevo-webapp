@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import VereinsleitungDashboard from "@/components/admin/vereinsleitung/VereinsleitungDashboard";
 import { PageShell } from "@/components/ui/page";
@@ -49,7 +49,7 @@ async function getOperativeKpis(actor: ActorContext): Promise<KpiItem[]> {
 }
 
 export default async function VereinsleitungPage() {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);
@@ -57,7 +57,7 @@ export default async function VereinsleitungPage() {
   const [targets, meetings, initiatives, kpis, governance] = await Promise.all([
     getTargets(actor),
     getMeetings(actor),
-    getInitiatives(actor),
+    getInitiatives(actor, "overview"),
     getOperativeKpis(actor),
     Promise.all([
       getPendingApprovals(actor),
@@ -85,7 +85,7 @@ export default async function VereinsleitungPage() {
         <VereinsleitungDashboard
           targets={targets.slice(0, 3)}
           meetings={meetings.slice(0, 3)}
-          initiatives={initiatives.slice(0, 3)}
+          initiatives={initiatives}
           kpis={kpis}
           governance={governance}
         />

@@ -1,6 +1,6 @@
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import type { ComponentType } from "react";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { CommunicationSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
 import {
   Bell,

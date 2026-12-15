@@ -1,5 +1,5 @@
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";

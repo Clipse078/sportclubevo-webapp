@@ -2,6 +2,7 @@ import type { TaskContextType, TaskPriority, TaskStatus } from "@prisma/client";
 
 export type ContextRelatedTaskAssigneeSummary = {
   userId: string;
+  imageUrl?: string | null;
   firstName: string;
   lastName: string;
 };

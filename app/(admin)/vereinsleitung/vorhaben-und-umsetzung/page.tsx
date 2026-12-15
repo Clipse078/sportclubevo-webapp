@@ -1,6 +1,7 @@
+import { parseVorhabenUmsetzungView } from "@/lib/club-development/vereinsentwicklung-workspace-routing";
 import { Kanban } from "lucide-react";
 import type { InitiativeStatus, TaskStatus } from "@prisma/client";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { loadInitiativeDeliveryProgressPercentByIds } from "@/lib/club-development/initiative-delivery-progress";
@@ -62,7 +63,7 @@ function parseTaskStatus(raw: string | undefined): TaskStatus | undefined {
 }
 
 export default async function VorhabenUndUmsetzungPage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const query = (await searchParams) ?? {};
@@ -86,12 +87,14 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
   const backlogTargetId = query.targetId?.trim() || undefined;
   const showPrioritaetenDefault = query[CD_WORKSPACE_PRIORITAETEN_QUERY] === "1";
 
+  const view = parseVorhabenUmsetzungView(query.ansicht);
+  const planning = view === "umsetzungsphasen";
   const [snapshot, initiatives, sprints] = await Promise.all([
-    loadVorhabenWorkspace(actor, filters, {
+    planning ? null : loadVorhabenWorkspace(actor, filters, {
       returnToPath: query.returnTo?.trim() || "/vereinsleitung/vorhaben-und-umsetzung",
     }),
-    listInitiativeBacklog(actor, { targetId: backlogTargetId }),
-    listDevelopmentSprints(actor),
+    view === "vorhaben" && showPrioritaetenDefault ? listInitiativeBacklog(actor, { targetId: backlogTargetId }) : [],
+    planning ? listDevelopmentSprints(actor) : [],
   ]);
 
   const canManageInitiatives = actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE);
@@ -131,7 +134,7 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
   }));
 
   const filterTarget =
-    backlogTargetId && actor.tenantId
+    !planning && backlogTargetId && actor.tenantId
       ? await prisma.target.findFirst({
           where: { id: backlogTargetId, tenantId: actor.tenantId },
           select: { id: true, title: true },
@@ -139,10 +142,19 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
       : null;
 
   const plannedIds = sprints.filter((s) => s.status === "PLANNED").map((s) => s.id);
-  const plannedRankMap =
+  const ownerIds = [...new Set(sprints.flatMap(s => s.ownerPersonId ? [s.ownerPersonId] : []))];
+  const [plannedRankMap, portraits] = await Promise.all([
     actor.tenantId && plannedIds.length > 0
-      ? await loadPlannedSprintRankMap(actor.tenantId, plannedIds)
-      : new Map<string, number>();
+      ? loadPlannedSprintRankMap(actor.tenantId, plannedIds)
+      : new Map<string, number>(),
+    actor.tenantId && ownerIds.length
+      ? prisma.person.findMany({
+          where: { tenantId: actor.tenantId, isActive: true, id: { in: ownerIds } },
+          select: { id: true, imageUrl: true },
+        })
+      : [],
+  ]);
+  const photos = new Map(portraits.map(p => [p.id, p.imageUrl]));
   const plannedSprintRanks = Object.fromEntries(plannedRankMap);
 
   const sprintItems = sprints.map((sprint) => ({
@@ -152,6 +164,7 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
     goal: sprint.goal,
     status: sprint.status,
     owner: sprint.owner,
+    ownerImage: sprint.ownerPersonId ? photos.get(sprint.ownerPersonId) ?? null : null,
     startsAt: sprint.startsAt?.toISOString() ?? null,
     endsAt: sprint.endsAt?.toISOString() ?? null,
   }));

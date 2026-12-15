@@ -23,7 +23,7 @@ export default function NativeBillingCreateComposerDialog({
       onClose={onClose}
       title={title}
       description={description}
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

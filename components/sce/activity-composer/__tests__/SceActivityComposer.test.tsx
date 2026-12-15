@@ -203,6 +203,48 @@ describe("SceActivityComposer foundation (01B)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("preserves local edits across rerenders and resets when changing draft identity", () => {
+    const view = (draftId: string) => (
+      <SceActivityComposer
+        definition={previewDefinition()}
+        containerMode="page"
+        onClose={vi.fn()}
+        resumeDraft={{ draftId, baselineDraft: {
+          title: draftId, notes: "", forceValidationError: false, forceDraftSaveError: false,
+        } }}
+      />
+    );
+    const ui = render(view("first"));
+    fireEvent.change(screen.getByLabelText("Titel"), { target: { value: "Edited" } });
+    ui.rerender(view("first"));
+    expect(screen.getByLabelText("Titel")).toHaveValue("Edited");
+    ui.rerender(view("second"));
+    expect(screen.getByLabelText("Titel")).toHaveValue("second");
+  });
+
+  it.each(["", "Edited"])("handles Escape from a focused overlay control once (%s)", (title) => {
+    const onClose = vi.fn();
+    if (title) vi.mocked(window.confirm).mockReturnValueOnce(false);
+    render(
+      <SceActivityComposer
+        definition={previewDefinition()}
+        containerMode="overlay"
+        open
+        onClose={onClose}
+        draft={{ title, notes: "", forceValidationError: false, forceDraftSaveError: false }}
+      />,
+    );
+    const cancel = screen.getByText("Abbrechen");
+    cancel.focus();
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    if (title) {
+      expect(window.confirm).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+    } else {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("O — overlay mode exposes dialog semantics", () => {
     render(
       <SceActivityComposer

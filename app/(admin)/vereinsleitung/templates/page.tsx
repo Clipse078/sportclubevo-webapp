@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus, FileText, Sparkles } from "lucide-react";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getCommunicationTemplates } from "@/lib/communication/queries";
 import { PageShell } from "@/components/ui/page";
@@ -25,7 +25,7 @@ const STATUS_LABELS: Record<string, string> = { DRAFT: "Entwurf", ACTIVE: "Aktiv
 type PageProps = { searchParams?: Promise<{ status?: string }> };
 
 export default async function TemplatesPage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const params = (await searchParams) ?? {};

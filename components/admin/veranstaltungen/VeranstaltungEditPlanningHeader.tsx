@@ -43,8 +43,8 @@ export default function VeranstaltungEditPlanningHeader({
         </Link>
       )}
 
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1" data-testid={contextTestId}>
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-white p-4">
+        <div className="min-w-0 basis-full lg:flex-1" data-testid={contextTestId}>
           <SceClubEventCard
             model={model}
             density="STANDARD"
@@ -54,7 +54,7 @@ export default function VeranstaltungEditPlanningHeader({
             testId="veranstaltung-edit-context-presentation"
           />
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
     </header>
   );

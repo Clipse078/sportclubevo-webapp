@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import TemplateForm from "@/components/admin/templates/TemplateForm";
@@ -9,7 +9,7 @@ import { FormPagePattern } from "@/components/ui/patterns";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditTemplatePage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { id } = await params;

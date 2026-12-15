@@ -29,6 +29,7 @@ type DefaultValues = {
 };
 
 type Props = {
+  strategyId?: string;
   layout?: "page" | "composer";
   onSuccess?: (targetId: string, meta?: { title: string }) => void | Promise<void>;
   onCancel?: () => void;
@@ -36,6 +37,7 @@ type Props = {
 
 export default function TargetNewPageClient({
   layout = "page",
+  strategyId,
   onSuccess,
   onCancel,
 }: Props) {
@@ -65,7 +67,8 @@ export default function TargetNewPageClient({
     });
     setAppliedTemplate(template.title);
     setFormKey((k) => k + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const body = document.querySelector("[data-sce-create-panel] > :nth-child(2)");
+    (body ?? window).scrollTo({ top: 0 });
   }, []);
 
   return (
@@ -77,6 +80,7 @@ export default function TargetNewPageClient({
       ) : null}
 
       <TargetForm
+        strategyId={strategyId}
         key={formKey}
         mode="create"
         layout={layout}

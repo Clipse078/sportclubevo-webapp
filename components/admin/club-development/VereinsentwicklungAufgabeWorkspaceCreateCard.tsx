@@ -1,7 +1,9 @@
 "use client";
 
+import SceInlineDiscardConfirm from "@/components/sce/club-development/SceInlineDiscardConfirm";
+
 import { Loader2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TaskContextType } from "@prisma/client";
 import ContextualTaskCreateFormBody from "@/components/admin/aufgaben/contextual/ContextualTaskCreateFormBody";
 import { useContextualTaskCreateForm } from "@/components/admin/aufgaben/contextual/useContextualTaskCreateForm";
@@ -11,10 +13,7 @@ import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import { CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
-import {
-  workspaceGhostButtonClass,
-  workspacePrimaryButtonClass,
-} from "@/components/admin/meetings/workspace/meetingWorkspaceFieldClasses";
+import { sceFormSurfaceClasses } from "@/lib/design-system/sce-composer-form-surface";
 
 type Props = {
   canCreate: boolean;
@@ -38,42 +37,32 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
   onCreated,
 }: Props) {
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const [targetId, setTargetId] = useState(initialTargetId?.trim() || "");
-  const [targetTitle, setTargetTitle] = useState(initialTargetTitle?.trim() || "");
-  const [createView, setCreateView] = useState<ContextualTaskCreateViewDto | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const loadView = useCallback(async (nextTargetId: string) => {
-    if (!nextTargetId) {
-      setCreateView(null);
-      return;
-    }
-    setLoading(true);
-    setLoadError(null);
-    const result = await clubDevelopmentFetchJson<{ view: ContextualTaskCreateViewDto }>(
-      `/api/club-development/contextual-task-create?contextType=${TaskContextType.TARGET}&contextId=${encodeURIComponent(nextTargetId)}`,
-    );
-    setLoading(false);
-    if (!result.ok) {
-      setCreateView(null);
-      setLoadError(result.message);
-      return;
-    }
-    setCreateView(result.data.view);
-  }, []);
+  const [selection, selectTarget] = useState<{ id: string; title: string } | null>(null);
+  const targetId = initialTargetId?.trim() || selection?.id || "";
+  const targetTitle = initialTargetId?.trim() ? initialTargetTitle?.trim() : selection?.title;
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    view?: ContextualTaskCreateViewDto;
+    error?: string;
+  } | null>(null);
+  const current = loaded?.id === targetId ? loaded : null;
+  const loading = expanded && targetId && !current;
+  const loadError = current?.error;
+  const createView = current?.view;
 
   useEffect(() => {
     if (!expanded || !targetId) return;
-    void loadView(targetId);
-  }, [expanded, loadView, targetId]);
-
-  useEffect(() => {
-    if (initialTargetId?.trim()) {
-      setTargetId(initialTargetId.trim());
-      setTargetTitle(initialTargetTitle?.trim() || "");
-    }
-  }, [initialTargetId, initialTargetTitle]);
+    let active = true;
+    void clubDevelopmentFetchJson<{ view: ContextualTaskCreateViewDto }>(
+      "/api/club-development/contextual-task-create?contextType=" + TaskContextType.TARGET +
+      "&contextId=" + encodeURIComponent(targetId),
+    ).then(result => {
+      if (active) setLoaded(result.ok
+        ? { id: targetId, view: result.data.view }
+        : { id: targetId, error: result.message });
+    });
+    return () => { active = false; };
+  }, [expanded, targetId]);
 
   const {
     error: formError,
@@ -91,11 +80,29 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
     contextId: targetId,
     successMode: "refresh",
     onCreated: () => {
+      setDraftChanged(false);
+      setConfirmClose(false);
       onCreated?.();
+      setLoaded(null);
       clearDraft();
       onExpandedChange(false);
     },
   });
+
+  const [draftChanged, setDraftChanged] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  function discard() {
+    setConfirmClose(false);
+    setDraftChanged(false);
+    setLoaded(null);
+    clearDraft();
+    onExpandedChange(false);
+  }
+  function requestClose() {
+    if (pending) return;
+    if (draftChanged || title.trim() || assigneeUserIds.length) setConfirmClose(true);
+    else discard();
+  }
 
   if (!canCreate) return null;
 
@@ -105,13 +112,17 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
         actionLabel={CD_VORHABEN_WORKSPACE_COPY.createTaskAction}
         contextLabel="Zielbezug wählen oder beibehalten"
         expanded={expanded}
-        onExpandedChange={onExpandedChange}
+        onExpandedChange={next => next ? onExpandedChange(true) : requestClose()}
+        discardPrompt={confirmClose && (
+          <SceInlineDiscardConfirm onContinueEditing={() => setConfirmClose(false)} onDiscard={discard} />
+        )}
         panelDomId="aufgaben-workspace-create-panel"
         cardTestId="aufgaben-workspace-create-contextual-card"
         collapseToggleTestId="aufgaben-workspace-create-toggle"
+        workspaceCreate
         hideToggle={hideToolbarTrigger}
       >
-        <div className="space-y-3">
+        <div className="space-y-3" onChangeCapture={() => setDraftChanged(true)}>
           {targetId && targetTitle ? (
             <p className="text-xs text-[var(--text-2)]">
               Ziel: <span className="font-medium text-[var(--foreground)]">{targetTitle}</span>
@@ -120,8 +131,7 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
           {!initialTargetId ? (
             <ClubDevelopmentTargetSearchPicker
               onSelect={(target) => {
-                setTargetId(target.id);
-                setTargetTitle(target.title);
+                selectTarget(target);
               }}
               testId="aufgaben-workspace-target-picker"
             />
@@ -153,26 +163,23 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
                 testIdPrefix="aufgaben-workspace-contextual"
                 showContextBanner
               />
-              <div className="flex flex-wrap gap-2">
+              <div data-sce-create-actions className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className={sceFormSurfaceClasses("composer").cancelButtonClass}
+                  disabled={pending}
+                  onClick={requestClose}
+                >
+                  Abbrechen
+                </button>
                 <button
                   type="submit"
                   form={FORM_ID}
-                  className={workspacePrimaryButtonClass}
+                  className={sceFormSurfaceClasses("composer").submitButtonClass}
                   disabled={pending || !title.trim()}
                   data-testid="aufgaben-workspace-contextual-submit"
                 >
                   {pending ? "Erstellen …" : "Aufgabe erstellen"}
-                </button>
-                <button
-                  type="button"
-                  className={workspaceGhostButtonClass}
-                  disabled={pending}
-                  onClick={() => {
-                    clearDraft();
-                    onExpandedChange(false);
-                  }}
-                >
-                  Abbrechen
                 </button>
               </div>
             </>

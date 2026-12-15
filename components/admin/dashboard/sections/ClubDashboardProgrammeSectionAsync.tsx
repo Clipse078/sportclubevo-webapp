@@ -14,12 +14,11 @@ import {
 export default async function ClubDashboardProgrammeSectionAsync(
   props: ClubDashboardSectionsBaseProps,
 ) {
-  const tProgramme = await getTranslations("PersonalDashboard.programme");
-  const tSection = await getTranslations("PersonalDashboard.sectionStatus");
-
-  const outcome = await loadPersonalDashboardProgrammeSectionOutcome(
-    toPersonalDashboardSectionContext(props),
-  );
+  const [tProgramme, tSection, outcome] = await Promise.all([
+    getTranslations("PersonalDashboard.programme"),
+    getTranslations("PersonalDashboard.sectionStatus"),
+    loadPersonalDashboardProgrammeSectionOutcome(toPersonalDashboardSectionContext(props)),
+  ]);
 
   if (outcome.kind === "unavailable") {
     return (

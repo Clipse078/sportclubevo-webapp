@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import TenantLogo from "@/components/admin/branding/TenantLogo";
 import { cn } from "@/lib/cn";
 

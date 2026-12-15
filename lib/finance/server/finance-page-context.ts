@@ -1,12 +1,7 @@
-import { prisma } from "@/lib/db/prisma";
+import { financeWorkspaceSetup } from "./workspace-setup";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
-import { getEnabledFinanceCapabilities } from "@/lib/finance/services/finance-capability-service";
-import { loadFinanceSetupSnapshot } from "@/lib/finance/services/finance-configuration-service";
 import { resolveFinanceOverviewState } from "@/lib/finance/setup/finance-setup-state";
 import { resolveFinanceNavigation } from "@/lib/finance/navigation/finance-navigation";
-import { resolveFinanceOverviewReportingSlice } from "@/lib/finance/reporting/reporting-overview-state";
-import { loadCurrentForecastOverviewSummary } from "@/lib/finance/services/finance-forecast-query-service";
-import { loadApprovedBudgetReportingReadModel } from "@/lib/finance/services/finance-reporting-query-service";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -29,10 +24,10 @@ export async function loadFinanceWorkspaceContext() {
     permissionKeys,
   };
 
-  const snapshot = await loadFinanceSetupSnapshot(prisma, ctx);
+  const { snapshot, enabledCapabilities } = await financeWorkspaceSetup(ctx);
   const overviewState = resolveFinanceOverviewState(snapshot);
   const setupConfigured = snapshot.configuration?.setupStatus === "CONFIGURED";
-  const enabledCapabilities = await getEnabledFinanceCapabilities(prisma, tenant.id);
+
   const navigation = resolveFinanceNavigation({
     ctx,
     enabledCapabilities,
@@ -44,21 +39,6 @@ export async function loadFinanceWorkspaceContext() {
   const showForecastNav = navigation.some((item) => item.key === "forecast");
   const showReportingNav = navigation.some((item) => item.key === "reports");
   const showCommitmentsNav = navigation.some((item) => item.key === "commitments");
-
-  const reportingReadModel = await loadApprovedBudgetReportingReadModel(prisma, ctx, null);
-  const overviewReporting = resolveFinanceOverviewReportingSlice({
-    reporting: reportingReadModel,
-    forecastSummary:
-      showForecastNav &&
-      (permissionKeys.has(PERMISSIONS.FINANCE_VIEW) ||
-        permissionKeys.has(PERMISSIONS.FINANCE_FORECAST_VIEW))
-        ? await loadCurrentForecastOverviewSummary(
-            prisma,
-            ctx,
-            snapshot.configuration?.currentFinanceYearId ?? null,
-          )
-        : null,
-  });
 
   const formattingLocale = resolveFinanceFormattingLocale(tenant);
 
@@ -95,6 +75,5 @@ export async function loadFinanceWorkspaceContext() {
     canForecastManage:
       permissionKeys.has(PERMISSIONS.FINANCE_FORECAST_MANAGE) ||
       permissionKeys.has(PERMISSIONS.FINANCE_ADMIN),
-    overviewReporting,
   };
 }

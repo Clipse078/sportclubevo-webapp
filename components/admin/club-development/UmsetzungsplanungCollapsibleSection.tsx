@@ -102,8 +102,8 @@ export default function UmsetzungsplanungCollapsibleSection({
             className={`h-4 w-4 shrink-0 text-[var(--muted)] transition-transform ${open ? "rotate-180" : ""}`}
             aria-hidden
           />
-          <span className="min-w-0 truncate">{title}</span>
-          {sectionBadge}
+          <span className="min-w-0 break-words">{title}</span>
+          {sectionBadge && <span className="hidden sm:inline-flex">{sectionBadge}</span>}
           <span className="text-xs font-normal text-[var(--muted)]" data-testid={`${testId}-count`}>
             ({count ?? "—"})
           </span>

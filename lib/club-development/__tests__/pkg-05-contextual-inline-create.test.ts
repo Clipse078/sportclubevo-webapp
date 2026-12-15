@@ -37,11 +37,14 @@ describe("PKG-05 contextual inline collapsible create (SCE rule)", () => {
     expect(strategy).toContain('data-sce-contextual-create-flow="inline-collapsible"');
   });
 
-  it("shared shell exposes aria-expanded and aria-controls without Dialog portal", () => {
+  it("shared shell exposes aria-expanded and aria-controls and reserves Dialog for workspace launches", () => {
     const shell = read("components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell.tsx");
     expect(shell).toContain("aria-expanded");
     expect(shell).toContain("aria-controls");
-    expect(shell).not.toContain("Dialog");
+    expect(shell).toContain("workspaceCreate = false");
+    expect(shell).toMatch(/if \(workspaceCreate && hideToggle\) \{\s*return \(\s*<Dialog/);
+    expect(shell.slice(shell.indexOf("</Dialog>"))).not.toContain("<Dialog");
+    expect(shell).toContain('presentation="create"');
     expect(shell).not.toContain("overflow-y-auto");
     expect(shell).not.toContain("role=\"dialog\"");
   });

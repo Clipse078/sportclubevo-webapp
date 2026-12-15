@@ -29,20 +29,19 @@ import {
 export default async function ClubDashboardQuickAccessSectionAsync(
   props: ClubDashboardSectionsBaseProps,
 ) {
-  const tSecondary = await getTranslations("PersonalDashboard.secondary");
-  const tSection = await getTranslations("PersonalDashboard.sectionStatus");
   const locale = props.fmtCfg.locale ?? "de-CH";
-
-  const quickAccessBundle = await resolvePersonalQuickAccess({
-    tenantId: props.tenantId,
-    userId: props.userId,
-    permissionKeys: props.permissionKeys,
-    locale,
-  });
-
-  const secondaryOutcome = await loadPersonalDashboardSecondarySectionOutcome(
-    toPersonalDashboardSectionContext(props),
-  );
+  const [tSecondary, tSection, quickAccessBundle, secondaryOutcome, dashboardCreateMenu] = await Promise.all([
+    getTranslations("PersonalDashboard.secondary"),
+    getTranslations("PersonalDashboard.sectionStatus"),
+    resolvePersonalQuickAccess({
+      tenantId: props.tenantId,
+      userId: props.userId,
+      permissionKeys: props.permissionKeys,
+      locale,
+    }),
+    loadPersonalDashboardSecondarySectionOutcome(toPersonalDashboardSectionContext(props)),
+    loadDashboardCreateMenu(props),
+  ]);
 
   const activityTagMap: Record<
     PersonalDashboardSecondaryActivity["kind"],
@@ -91,33 +90,6 @@ export default async function ClubDashboardQuickAccessSectionAsync(
     };
   });
 
-  const canManageTrainings = props.permissionKeys.includes(PERMISSIONS.TRAININGS_MANAGE);
-  const canManageEvents = props.permissionKeys.includes(PERMISSIONS.EVENTS_MANAGE);
-  const createPermissions = resolveSceActivityCreatePermissionsFromFlags({
-    canManageTrainings,
-    canManageEvents,
-  });
-
-  let dashboardCreateMenu: ReactNode = null;
-  if (sceActivityCreatePermissionsHasAny(createPermissions)) {
-    const tenantLogoUrl = await getTenantClubCrestUrlCached(props.tenantId);
-    const menuProps = await buildSceActivityCreateMenuProps({
-      tenantId: props.tenantId,
-      userId: props.userId,
-      timeZone: props.fmtCfg.timezone ?? "Europe/Zurich",
-      tenantClubName: props.tenantClubName,
-      tenantLogoUrl,
-      permissions: createPermissions,
-    });
-    dashboardCreateMenu = (
-      <SceActivityCreateMenu
-        {...menuProps}
-        presentation="dashboard-strip"
-        hostOriginContext={{ kind: "DASHBOARD", pathname: "/dashboard" }}
-      />
-    );
-  }
-
   return (
     <>
       <PersonalQuickAccess
@@ -150,4 +122,34 @@ export default async function ClubDashboardQuickAccessSectionAsync(
       )}
     </>
   );
+}
+async function loadDashboardCreateMenu(props: ClubDashboardSectionsBaseProps) {
+  const canManageTrainings = props.permissionKeys.includes(PERMISSIONS.TRAININGS_MANAGE);
+  const canManageEvents = props.permissionKeys.includes(PERMISSIONS.EVENTS_MANAGE);
+  const createPermissions = resolveSceActivityCreatePermissionsFromFlags({
+    canManageTrainings,
+    canManageEvents,
+  });
+
+  let dashboardCreateMenu: ReactNode = null;
+  if (sceActivityCreatePermissionsHasAny(createPermissions)) {
+    const tenantLogoUrl = await getTenantClubCrestUrlCached(props.tenantId);
+    const menuProps = await buildSceActivityCreateMenuProps({
+      tenantId: props.tenantId,
+      userId: props.userId,
+      timeZone: props.fmtCfg.timezone ?? "Europe/Zurich",
+      tenantClubName: props.tenantClubName,
+      tenantLogoUrl,
+      permissions: createPermissions,
+    });
+    dashboardCreateMenu = (
+      <SceActivityCreateMenu
+        {...menuProps}
+        presentation="dashboard-strip"
+        hostOriginContext={{ kind: "DASHBOARD", pathname: "/dashboard" }}
+      />
+    );
+  }
+
+  return dashboardCreateMenu;
 }

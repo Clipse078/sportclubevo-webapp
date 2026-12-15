@@ -1,5 +1,7 @@
 "use client";
 
+import MatchMove from "@/components/admin/matchcenter/MatchMove";
+
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -57,6 +59,7 @@ type VeranstaltungEditFormProps = {
     status: string;
     source: string;
     clubEventSeriesId?: string | null;
+    occurrenceMovable?: boolean;
     websiteVisible: boolean;
     infoboardVisible: boolean;
     homepageVisible: boolean;
@@ -101,7 +104,7 @@ export default function VeranstaltungEditForm({
     "CLUB_EVENT",
     event.id,
   );
-  const { submitting, setSubmitting } = useVeranstaltungEditSubmitState();
+  const { setSubmitting } = useVeranstaltungEditSubmitState();
   const t = useTranslations("Veranstaltungen.editor");
   const tf = useTranslations("Veranstaltungen.editor.fields");
   const tz = resolveTenantEventTimezone(timeZone);
@@ -222,6 +225,9 @@ export default function VeranstaltungEditForm({
     });
   }
 
+  const reserved = event.status !== "DRAFT";
+  const canRequestMove = event.status === "SCHEDULED" && canManage && event.source === "MANUAL" &&
+    (event.occurrenceMovable ?? !event.clubEventSeriesId) && !!event.endAt && +new Date(event.startAt) > Date.now();
   const submitLock = useRef(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -237,11 +243,13 @@ export default function VeranstaltungEditForm({
         title: title.trim(),
         description: description || null,
         location: location || null,
+        ...(!reserved || !event.endAt ? {
         allDay: schedule.allDay,
         startDate: schedule.startDate,
         endDate: schedule.allDay ? schedule.endDate || schedule.startDate : null,
         startTime: schedule.allDay ? null : schedule.startTime,
         endTime: schedule.allDay ? null : schedule.endTime || null,
+        } : {}),
         organizerName: organizerName || null,
         remarks: remarks || null,
         websiteVisible: ausspielung.websiteVisible,
@@ -292,17 +300,18 @@ export default function VeranstaltungEditForm({
       className="space-y-3"
       data-testid="veranstaltung-edit-form"
     >
-      <SportingActivityFormIdentitySummary
+      {isDirty && <SportingActivityFormIdentitySummary
         activityKind="VERANSTALTUNG"
         typeLabel="VERANSTALTUNG"
         title={title.trim() || event.title}
         scheduleLine={timingSummary}
-      />
+      />}
       {event.clubEventSeriesId ? (
         <p className="text-sm text-[var(--text-2)]" data-testid="veranstaltung-edit-series-indicator">
-          Wiederkehrend · Teil einer Serienveranstaltung
+          {canRequestMove ? "Die Anfrage gilt nur für diesen Termin. Alle anderen Termine bleiben unverändert." : "Teil einer Terminserie"}
         </p>
       ) : null}
+      {canRequestMove && <MatchMove key={event.id} id={event.id} available eventKind="club" />}
       <ClubEventActivityTabShell
         isDirty={isDirty}
         uebersicht={
@@ -401,7 +410,7 @@ export default function VeranstaltungEditForm({
                 <VeranstaltungScheduleFields
                   values={schedule}
                   onChange={handleScheduleChange}
-                  disabled={isReadonly}
+                  disabled={isReadonly || (reserved && !!event.endAt)}
                 />
                 <label className="block space-y-2">
                   <span className="fca-label">{tf("location")}</span>

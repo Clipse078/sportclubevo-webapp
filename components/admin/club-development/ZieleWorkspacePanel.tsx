@@ -1,5 +1,10 @@
 "use client";
 
+import { useWorkspaceReady } from "./useWorkspaceReady";
+import boardStyles from "./GoalBoard.module.css";
+
+import { Fragment, useEffect, useRef } from "react";
+import GoalBoard from "./GoalBoard";
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -31,11 +36,16 @@ type Props = {
   focusTargetIds: ReadonlySet<string>;
   canManageTargets: boolean;
   canCreateTargetTasks?: boolean;
+  canReadTasks?: boolean;
+  canPickOwner?: boolean;
   orgEinheitFilterLabel?: string | null;
 };
 
 export default function ZieleWorkspacePanel({
-  targets,
+  targets: allTargets,
+  canCreateTargetTasks = false,
+  canReadTasks = false,
+  canPickOwner = false,
   strategies,
   focusTargetIds,
   canManageTargets,
@@ -43,7 +53,28 @@ export default function ZieleWorkspacePanel({
 }: Props) {
   const searchParams = useSearchParams();
   const orgQuery = searchParams.get(CD_WORKSPACE_ORG_UNIT_QUERY);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [filter, setFilter] = useState(searchParams.get("fokus") ?? "");
+  const [onlyFree, setOnlyFree] = useState(false);
+  const strategy = strategies.find(s => s.id === filter);
+  const scope = new Set(strategy?.focusTargetIds);
+  const targets = allTargets.filter(t => (!strategy || scope.has(t.id)) && (!onlyFree || !t.responsibleLabel));
+  const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
+  const createdBoardButton = useRef<HTMLButtonElement>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!createdId || createOpen) return;
+    // Let the dialog restore focus before handing it to the saved goal.
+    const frame = requestAnimationFrame(() => {
+      const button = createdBoardButton.current;
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: "center", behavior: "instant" });
+      setCreatedId(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [createdId, createOpen]);
 
   const strategyLinkByTargetId = useMemo(() => {
     const map = new Map<string, { title: string; href: string }>();
@@ -66,6 +97,7 @@ export default function ZieleWorkspacePanel({
       className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
       data-testid="ziele-toolbar-create"
       data-sce-contextual-create-flow="inline-collapsible"
+      disabled={!ready}
       onClick={() => setCreateOpen(true)}
     >
       + Ziel anlegen
@@ -82,6 +114,8 @@ export default function ZieleWorkspacePanel({
 
       {canManageTargets ? (
         <CreateTargetWorkspaceCollapsibleCard
+          strategy={strategy}
+          onCreated={id=>{setCreatedId(id);setExpanded(id);setOnlyFree(false);}}
           canCreate
           expanded={createOpen}
           onExpandedChange={setCreateOpen}
@@ -89,9 +123,19 @@ export default function ZieleWorkspacePanel({
         />
       ) : null}
 
-      <div className={SCE_CD_WORKSPACE_PANEL_CLASS}>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
+        <select disabled={createOpen} aria-label="Nach Strategie filtern" className="min-h-11 min-w-0 max-w-full rounded-xl bg-[var(--surface-2)] px-3" value={filter}
+          onChange={event=>{setFilter(event.target.value);setExpanded(null);}}>
+          <option value="">Alle Strategien</option>
+          {strategies.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+        <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>
+        <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} Zielen</span>
+      </div>
+      {/* The full-screen creator covers the list. Keep its scroll geometry while refreshed rows settle. */}
+      <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records + (createOpen ? " max-[48rem]:invisible" : "")}>
         {targets.length === 0 ? (
-          <SceClubDevelopmentEmptyState
+          strategy || onlyFree ? <p className="p-4">Keine Ziele für diese Auswahl.</p> : <SceClubDevelopmentEmptyState
             testId="ziele-workspace-empty"
             message={
               canManageTargets
@@ -103,6 +147,7 @@ export default function ZieleWorkspacePanel({
                 <button
                   type="button"
                   className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
+                  disabled={!ready}
                   onClick={() => setCreateOpen(true)}
                 >
                   + Ziel anlegen
@@ -145,8 +190,8 @@ export default function ZieleWorkspacePanel({
               const deliveryEmpty = target.deliveryProgressCaption === "Noch keine Aufgaben";
 
               return (
+                <Fragment key={target.id}>
                 <VereinsentwicklungWorkspaceRecordRow
-                  key={target.id}
                   variant="target"
                   publicReference={target.publicReference}
                   title={target.title}
@@ -154,10 +199,11 @@ export default function ZieleWorkspacePanel({
                   strategyLabel={strategyLabel}
                   strategyHref={strategyLink?.href ?? null}
                   orgUnitLabel={orgUnitLabel}
-                  responsibleLabel={target.responsibleLabel}
+                  responsibleLabel={target.responsibleLabel} responsibleImage={target.ownerImage}
                   status={target.status as TargetStatus}
                   statusLabel={formatTargetStatusLabel(target.status)}
                   progressSlot={
+                    <div>
                     <SceCompletionProgressInline
                       metricLabel={CD_STRATEGY_PROGRESS_COPY.taskProgressLabel}
                       countCaption={deliveryEmpty ? null : target.deliveryProgressCaption}
@@ -167,6 +213,15 @@ export default function ZieleWorkspacePanel({
                       captionPriority
                       testId={`ziele-task-progress-${target.id}`}
                     />
+                    {(canReadTasks || (canManageTargets && canPickOwner) || canCreateTargetTasks) && <button type="button"
+                      ref={createdId === target.id ? createdBoardButton : undefined}
+                      aria-expanded={expanded === target.id}
+                      aria-label={"Aufgabenboard · " + target.title}
+                      onClick={()=>setExpanded(expanded === target.id ? null : target.id)}
+                      className="min-h-11 text-xs font-semibold text-[var(--sce-primary)] hover:underline">
+                      {expanded === target.id ? "Board schliessen ↑" : "Aufgabenboard ↓"}
+                    </button>}
+                    </div>
                   }
                   testId={`ziele-row-${target.id}`}
                   trailing={
@@ -179,6 +234,8 @@ export default function ZieleWorkspacePanel({
                     </Link>
                   }
                 />
+                {expanded === target.id && <GoalBoard detailHref={detailHref} manageMetrics={canManageTargets} goal={target} manage={canManageTargets && canPickOwner} editTasks={canCreateTargetTasks} showTasks={canReadTasks || canCreateTargetTasks} />}
+                </Fragment>
               );
             })}
           </VereinsentwicklungBacklogTableShell>

@@ -1,3 +1,5 @@
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import styles from "./Overview.module.css";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, TrendingDown, TrendingUp } from "lucide-react";
 import SceClubDevelopmentEmptyState from "./SceClubDevelopmentEmptyState";
@@ -31,9 +33,6 @@ function formatSwissDate(date: Date) {
 function formatSwissDateTime(date: Date) {
   return new Intl.DateTimeFormat("de-CH", {
     weekday: "short",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Europe/Zurich",
@@ -58,9 +57,9 @@ function StatBlock({
   hint?: string;
 }) {
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)]">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-[var(--foreground)]">{value}</p>
+    <div className={styles.stat}>
+      <p className="text-xs font-medium text-[var(--text-2)]">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--foreground)]">{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-[var(--text-2)]">{hint}</p> : null}
     </div>
   );
@@ -82,10 +81,11 @@ export default function ClubDevelopmentOverview({
     ) : null;
 
   return (
-    <div className={SCE_CD_OVERVIEW_SECTION_STACK_CLASS} data-testid="vereinsentwicklung-leadership-dashboard">
-      <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />
+    <div className={styles.overview+" "+SCE_CD_OVERVIEW_SECTION_STACK_CLASS} data-testid="vereinsentwicklung-leadership-dashboard">
+      {actionRows.length === 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
 
       <SceClubDevelopmentSectionShell
+        headerAside={actionRows.length ? <span className={styles.count}>{actionRows.length}</span> : undefined}
         title="Handlungsbedarf"
         testId="vereinsentwicklung-section-handlungsbedarf"
         bodyClassName={SCE_CD_SECTION_BODY_COMPACT_CLASS}
@@ -98,15 +98,23 @@ export default function ClubDevelopmentOverview({
               <li key={row.id}>
                 <Link
                   href={row.href}
-                  className="flex items-start gap-3 py-2 transition hover:bg-[color-mix(in_srgb,var(--surface-2)_55%,transparent)]"
+                  className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-3 transition focus-visible:outline-2 hover:bg-[color-mix(in_srgb,var(--surface-2)_55%,transparent)]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[var(--foreground)] truncate">
+                  {row.kind === "registration" && row.title !== "Anmeldung" && <PersonAvatar name={row.title} />}
+                  <div className="min-w-0 flex-[1_1_14rem]">
+                    <p className="text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                       {row.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-[var(--text-2)]">{row.meta}</p>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-2)]">{row.kind==="task_overdue"&&<CalendarDays size={14} aria-hidden/>}{row.meta}</p>
                   </div>
+                  {row.owner?.name && (
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-2 text-xs">
+                      <PersonAvatar name={row.owner.name} imageUrl={row.owner.imageUrl} size={24} />
+                      <span className="truncate">{row.owner.name}</span>
+                    </span>
+                  )}
                   <ScopeBadge label={row.scope === "me" ? "Meine Aufgaben" : "Vereinsweit"} />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-2)]" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -114,6 +122,9 @@ export default function ClubDevelopmentOverview({
         )}
       </SceClubDevelopmentSectionShell>
 
+      {actionRows.length > 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
+
+      <div className={styles.context}>
       {canSeeMeetings ? (
         <SceClubDevelopmentSectionShell
           title="Nächste Sitzung"
@@ -127,9 +138,12 @@ export default function ClubDevelopmentOverview({
           ) : (
             <Link
               href={nextMeeting.href}
-              className="block py-1 transition hover:text-[var(--sce-primary)]"
+              className={styles.meeting}
             >
-              <p className="text-sm font-semibold text-[var(--foreground)]">{nextMeeting.meeting.title}</p>
+              <span aria-hidden className={styles.date}>
+                {new Intl.DateTimeFormat("de-CH",{day:"2-digit",month:"short",timeZone:"Europe/Zurich"}).format(new Date(nextMeeting.meeting.meetingDate))}
+              </span>
+              <p className="text-base font-semibold text-[var(--foreground)]">{nextMeeting.meeting.title}</p>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-2)]">
                 <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span>{formatSwissDateTime(new Date(nextMeeting.meeting.meetingDate))}</span>
@@ -156,7 +170,7 @@ export default function ClubDevelopmentOverview({
               Zahlen gelten für den gewählten Bereich ({membership.scopeLabel}). Die Personen-Übersicht
               übernimmt keinen automatischen Org-Einheit- oder Zeitraumfilter.
             </p>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className={styles.stats}>
               <StatBlock
                 label="Mitgliederbestand"
                 value={String(membership.headcount ?? "—")}
@@ -187,7 +201,7 @@ export default function ClubDevelopmentOverview({
             ) : null}
             <Link
               href={membership.drillDownHref}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sce-primary)] hover:underline"
+              className="flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-[var(--sce-primary)] hover:underline"
               data-testid="vereinsentwicklung-membership-open-persons"
             >
               {CD_LEADERSHIP_DASHBOARD_COPY.openPersonsAction}
@@ -196,6 +210,7 @@ export default function ClubDevelopmentOverview({
           </div>
         )}
       </SceClubDevelopmentSectionShell>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,40 @@
+// Build only in a disposable QA checkout after the main client has been generated.
+// Never migrate, introspect, or replace the canonical schema or client.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+const source = readFileSync("prisma/schema.prisma", "utf8").replaceAll("\r", "");
+const models = new Set([
+  "Tenant", "User", "TenantMembership", "Role", "Permission", "UserRole",
+  "RolePermission", "UserPermissionOverride", "Person", "PersonAssignment",
+  "OrgUnit", "OrgUnitMembership", "TargetGroup", "Meeting", "Season",
+  "PersonMembership", "NewsArticle", "MediaAsset", "TenantMatchOperationalPolicy",
+  "FinanceConfiguration", "FinanceYear", "FinanceTenantCapability",
+]);
+const blocks = [...source.matchAll(/^(generator|datasource|enum|model) (\w+) \{[\s\S]*?^\}/gm)];
+const all = new Set(blocks.filter(b => b[1] === "model").map(b => b[2]));
+for (const model of models) assert(all.has(model), model);
+const selected = blocks.filter(b => b[1] === "model" && models.has(b[2])).map(([block]) =>
+  block.split("\n").filter(line => {
+    const type = line.match(/^\s+\w+\s+(\w+)/)?.[1];
+    return !all.has(type) || models.has(type);
+  }).join("\n"));
+const used = new Set(selected.join("\n").match(/\w+/g));
+const schema = [
+  ...blocks.filter(b => b[1] === "generator" || b[1] === "datasource" ||
+    (b[1] === "enum" && used.has(b[2]))).map(([block]) =>
+      block.replace("generator client {", 'generator client {\n  previewFeatures = ["relationJoins"]\n  output = "../node_modules/sce-meeting-reader"')),
+  ...selected,
+].join("\n\n");
+assert(schema.includes('output = "../node_modules/sce-meeting-reader"'));
+mkdirSync("generated", { recursive: true });
+writeFileSync("generated/meeting-reader.prisma", schema);
+execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "generate", "--schema", "generated/meeting-reader.prisma"], {
+  stdio: "inherit",
+});
+const meta = require("sce-meeting-reader").Prisma.dmmf.datamodel.models;
+assert.equal(meta.length, models.size);
+console.log("Meeting reader models", meta.length, "of", all.size);

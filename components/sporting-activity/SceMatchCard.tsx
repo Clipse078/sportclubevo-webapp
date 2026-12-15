@@ -598,7 +598,7 @@ function SceMatchRichCardContent({
   showStatus: boolean;
 }) {
   const startAt = new Date(model.schedule.startAt);
-  const kickoffLabel = model.schedule.allDay ? undefined : formatFixtureTime(startAt, fmtCfg);
+  const kickoffLabel = model.kickoffKnown === false ? "Zeit offen" : model.schedule.allDay ? undefined : formatFixtureTime(startAt, fmtCfg);
   const teamContextLabel = buildProgrammeMatchOrganizationalContextLabel(model);
   const status = model.matchLifecycle ?? model.status;
   const contextBadges = model.contextBadges ?? [];
@@ -765,7 +765,7 @@ export function SceMatchCard({
         <div className="grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-x-1 gap-y-2 py-1">
           <ClubCrest identity={model.fixture.home} density="management" decorative />
           <SceMatchScorePresentation model={model} density={density}
-            kickoffLabel={model.schedule.allDay ? undefined : formatFixtureTime(start, fmtCfg)} />
+            kickoffLabel={model.kickoffKnown === false ? "Zeit offen" : model.schedule.allDay ? undefined : formatFixtureTime(start, fmtCfg)} />
           <ClubCrest identity={model.fixture.away} density="management" decorative />
           <div className="col-span-3 grid w-full grid-cols-2 gap-3 text-center text-sm font-semibold leading-snug">
             {[model.fixture.home, model.fixture.away].map((side, index) => (

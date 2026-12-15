@@ -1378,6 +1378,7 @@ export async function getWeekplannerWeek(
         buildWeekplannerWeek({
           timeZone: availabilityZone,
           skipConflictAnnotation: !!availabilityZone,
+          occupancyOnly: !!availabilityZone,
           items,
           days: window.days,
           weekNumberLabel: formatWeekNumberLabel(window.days),

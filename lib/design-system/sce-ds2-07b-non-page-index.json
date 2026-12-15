@@ -649,8 +649,20 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/club-development/targets/[id]/history/route.ts",
+    "urlPattern": "/api/club-development/targets/[id]/history",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/club-development/targets/[id]/initiative-links/route.ts",
     "urlPattern": "/api/club-development/targets/[id]/initiative-links",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/club-development/targets/[id]/owner/route.ts",
+    "urlPattern": "/api/club-development/targets/[id]/owner",
     "audience": "API"
   },
   {
@@ -1441,6 +1453,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/events/[eventId]/reschedule/route.ts",
+    "urlPattern": "/api/events/[eventId]/reschedule",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/events/[eventId]/route.ts",
     "urlPattern": "/api/events/[eventId]",
     "audience": "API"
@@ -1755,6 +1773,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/matchcenter/[matchId]/released-players/route.ts",
     "urlPattern": "/api/matchcenter/[matchId]/released-players",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/matchcenter/[matchId]/reschedule/route.ts",
+    "urlPattern": "/api/matchcenter/[matchId]/reschedule",
     "audience": "API"
   },
   {
@@ -4059,6 +4083,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/training-sessions/[sessionId]/route.ts",
     "urlPattern": "/api/training-sessions/[sessionId]",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/training-sessions/move-policy/route.ts",
+    "urlPattern": "/api/training-sessions/move-policy",
     "audience": "API"
   },
   {

@@ -19,12 +19,13 @@ describe("Personal dashboard loading UX", () => {
     expect(routeLoading).not.toContain("ClubDashboardCommandCenterSkeleton");
   });
 
-  it("streams command center through per-section Suspense", () => {
+  it("streams command center as one stable workspace", () => {
     const commandCenter = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
     expect(commandCenter).toContain("ClubDashboardAttentionSectionAsync");
     expect(commandCenter).toContain("ClubDashboardProgrammeSectionAsync");
     expect(commandCenter).toContain("ClubDashboardTasksSectionAsync");
-    expect(commandCenter).toContain('mode="programme"');
+    expect(commandCenter).toContain('mode="workspace"');
+    expect(commandCenter.match(/<Suspense /g)).toHaveLength(1);
     expect(commandCenter).toContain("Suspense");
   });
 

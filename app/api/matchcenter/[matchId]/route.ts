@@ -71,7 +71,8 @@ import {
   deleteMatchPermanently,
   getMatchDeletionImpact,
 } from "@/lib/matchcenter/match-lifecycle-service";
-import { parseTenantLocalDateTimeInput, resolveTenantEventTimezone } from "@/lib/events/tenant-local-datetime";
+import { matchSource } from "@/lib/matchcenter/match-move-source";
+import { requestMatchMove, moveFailure } from "@/lib/training/training-move-requests";
 import { loadMatchActivitySnapshot } from "@/lib/collaboration/match/match-activity-snapshot";
 import { buildCollaborationMutationResponse } from "@/lib/collaboration/activity-change/collaboration-mutation-result";
 import {
@@ -202,56 +203,21 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   const patchAuthResponse = await assertMatchPatchAuthorized(patchBody);
   if (patchAuthResponse) return patchAuthResponse;
 
-  const beforeSnapshot = await loadMatchActivitySnapshot({ tenantId, matchId });
-
-  const PROVIDER_PROTECTED_SOURCES = new Set(["SFV", "CLUBCORNER_FVNWS", "CSV_EXCEL_IMPORT"]);
-
   if ("startAt" in patchBody || "endAt" in patchBody) {
-    if (PROVIDER_PROTECTED_SOURCES.has(event.source)) {
-      return NextResponse.json(
-        { error: "Terminänderungen sind für synchronisierte Spiele nicht zulässig." },
-        { status: 403 },
-      );
-    }
+    if (event.source!=="MANUAL" || userId!==session.user.id)
+      return NextResponse.json({error:"Synchronisierte Spiele oder Stellvertretung sind ausgeschlossen."},{status:403});
+    if (Object.keys(patchBody).some(k=>k!=="startAt"&&k!=="endAt") ||
+      typeof patchBody.startAt!=="string" || typeof patchBody.endAt!=="string" ||
+      ![patchBody.startAt,patchBody.endAt].every(v=>/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{3})?)?Z$/.test(v)))
+      return NextResponse.json({error:"Bitte nur den vollständigen Spieltermin anfragen."},{status:400});
+    try{
+      const source=await matchSource(tenantId,matchId,userId);
+      const row=await requestMatchMove(tenantId,userId,source,new Date(patchBody.startAt),new Date(patchBody.endAt),req.headers.get("x-sce-move")==="direct");
+      return NextResponse.json({id:row.id,status:row.status},{status:row.status==="DIRECT"?200:202});
+    }catch(error){return moveFailure(error)}
   }
-
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { timezone: true },
-  });
-  const tenantTimeZone = resolveTenantEventTimezone(tenant?.timezone);
-
-  // Build the data object from allowed locally-managed fields only
+  const beforeSnapshot = await loadMatchActivitySnapshot({ tenantId, matchId });
   const data: Record<string, string | boolean | Date | null> = {};
-
-  if ("startAt" in patchBody) {
-    if (typeof patchBody.startAt !== "string" || !patchBody.startAt.trim()) {
-      return NextResponse.json({ error: "startAt muss ein ISO-Datum sein." }, { status: 400 });
-    }
-    const parsed =
-      parseTenantLocalDateTimeInput(patchBody.startAt, tenantTimeZone) ??
-      new Date(patchBody.startAt);
-    if (Number.isNaN(parsed.getTime())) {
-      return NextResponse.json({ error: "startAt ist ungültig." }, { status: 400 });
-    }
-    data.startAt = parsed;
-  }
-
-  if ("endAt" in patchBody) {
-    if (patchBody.endAt === null || patchBody.endAt === undefined || patchBody.endAt === "") {
-      data.endAt = null;
-    } else if (typeof patchBody.endAt === "string") {
-      const parsed =
-        parseTenantLocalDateTimeInput(patchBody.endAt, tenantTimeZone) ??
-        new Date(patchBody.endAt);
-      if (Number.isNaN(parsed.getTime())) {
-        return NextResponse.json({ error: "endAt ist ungültig." }, { status: 400 });
-      }
-      data.endAt = parsed;
-    } else {
-      return NextResponse.json({ error: "endAt muss ein String oder null sein." }, { status: 400 });
-    }
-  }
 
   for (const key of ALLOWED_STRING_KEYS) {
     if (key in patchBody) {
@@ -346,13 +312,6 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       infoboardVisible: true,
     },
   });
-
-  if ("startAt" in data || "endAt" in data) {
-    const { notifyPersonalDashboardForSportingEvent } = await import(
-      "@/lib/dashboard/read-model/invalidate-audience"
-    );
-    void notifyPersonalDashboardForSportingEvent(tenantId, matchId);
-  }
 
   // Invalidate the admin Matchcenter pages so the next visit reflects the saved state.
   revalidatePath("/dashboard/matchcenter");

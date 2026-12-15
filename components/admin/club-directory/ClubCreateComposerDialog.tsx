@@ -18,7 +18,7 @@ export default function ClubCreateComposerDialog({ open, onClose }: Props) {
       onClose={onClose}
       title="Neuer Verein"
       description="Manuell erfasster Verein — kann später mit einer Anbieter-Identität (z.B. SFV) verknüpft werden."
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

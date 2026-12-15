@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  compilerBuild = "small"
 }
 
 datasource db {
@@ -1190,6 +1191,7 @@ model Tenant {
   importContactSnapshots PersonImportContactSnapshot[]
   personExternalIdentities PersonExternalIdentity[]
   clubcornerImportRuns ClubcornerImportRun[]
+  movePolicy TenantMovePolicy?
   financeParties ClubFinanceParty[]
   bankOnboarding ClubBankOnboarding[]
   id        String       @id @default(cuid())
@@ -2562,6 +2564,7 @@ model Person {
   importContactSnapshots PersonImportContactSnapshot[]
   externalIdentities PersonExternalIdentity[]
   @@unique([tenantId, id])
+  ownedClubTargets Target[] @relation("ClubTargetOwner")
   id          String    @id @default(cuid())
   firstName   String
   lastName    String
@@ -6271,6 +6274,8 @@ model MeetingParticipant {
 }
 
 model Target {
+  responsiblePersonId String?
+  responsiblePerson Person? @relation("ClubTargetOwner", fields: [responsiblePersonId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   id            String         @id @default(cuid())
   tenantId      String
   scePublicNumber BigInt?
@@ -13466,4 +13471,15 @@ model ConsentInvitationDelivery {
  @@index([tenantId,campaignKey,createdAt])
  @@unique([tenantId,reminderOfInvitationId,campaignKey],map:"ConsentReminder_round_recipient_key")
  @@index([tenantId,reminderOfInvitationId,createdAt],map:"ConsentReminder_history_idx")
+}
+
+model TenantMovePolicy {
+  tenantId String @id
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  training Boolean @default(true)
+  match Boolean @default(true)
+  tournament Boolean @default(true)
+  club Boolean @default(true)
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt
 }

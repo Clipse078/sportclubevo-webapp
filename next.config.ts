@@ -9,7 +9,11 @@ const withNextIntl = createNextIntlPlugin();
 /** Force a single Yjs ESM entry in browser bundles (avoids mjs+cjs double init). */
 const YJS_BROWSER_ENTRY = path.join(process.cwd(), "node_modules/yjs/dist/yjs.mjs");
 
+const previewReader = process.env.VERCEL_ENV === "preview" &&
+  process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
+
 export const nextConfig: NextConfig = {
+  serverExternalPackages: previewReader ? ["sce-meeting-reader"] : [],
   poweredByHeader: false,
   transpilePackages: [
     "yjs",
@@ -19,6 +23,7 @@ export const nextConfig: NextConfig = {
   ],
   turbopack: {
     resolveAlias: {
+      ...(previewReader ? { "@/lib/db/reader-factory": "sce-meeting-reader" } : {}),
       yjs: "./node_modules/yjs/dist/yjs.mjs",
     },
   },

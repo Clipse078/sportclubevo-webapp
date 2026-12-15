@@ -129,9 +129,13 @@ export async function listEventFacilityAllocations(
   eventId: string,
 ): Promise<EventFacilityAllocationDto[]> {
   await requireClubEvent(tenantId, eventId);
+  return listClubEditorAllocations(tenantId, eventId);
+}
 
+// The editor checks for a missing event in parallel. Scope both sides of the relation here.
+export async function listClubEditorAllocations(tenantId: string, eventId: string) {
   const rows = await prisma.eventFacilityAllocation.findMany({
-    where: { tenantId, eventId },
+    where: { tenantId, eventId, event: { tenantId, type: "OTHER" }, facilityResource: { tenantId } },
     include: allocationInclude,
     orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
   });

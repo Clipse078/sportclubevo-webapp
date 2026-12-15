@@ -17,7 +17,8 @@ const mocks = vi.hoisted(() => ({
   auditCreate: vi.fn(),
   emitAssignment: vi.fn(),
   transaction: vi.fn(),
-  tenantMembershipFindMany: vi.fn(),
+  membership: vi.fn(),
+  person: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -30,7 +31,8 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     taskAssignee: { createMany: mocks.assigneeCreateMany },
     auditLog: { create: mocks.auditCreate },
-    tenantMembership: { findMany: mocks.tenantMembershipFindMany },
+    tenantMembership: { findUnique: mocks.membership },
+    person: { findUnique: mocks.person },
     $transaction: mocks.transaction,
   },
 }));
@@ -47,7 +49,6 @@ vi.mock("@/lib/notifications/task-producer", () => ({
       .map((userId) => ({ userId, assignedAt })),
 }));
 
-import { createTask } from "../task-service";
 
 const TENANT = "tenant-a";
 const ACTOR = "user-actor";
@@ -96,13 +97,21 @@ describe("AUFGABEN-06F1-A2 F27–F31 contextual create delegation", () => {
     vi.clearAllMocks();
     mocks.eventFindFirst.mockResolvedValue({ id: MATCH_ID });
     mocks.orgUnitFindFirst.mockResolvedValue({ status: "ACTIVE" });
-    mocks.tenantMembershipFindMany.mockResolvedValue([{ userId: OTHER }]);
+    mocks.membership.mockResolvedValue({ isActive: true });
+    mocks.person.mockResolvedValue({
+      id: "person-a", tenantId: TENANT, userId: OTHER, isActive: true,
+      firstName: "Lina", lastName: "Muster", displayName: null,
+      user: { id: OTHER, isActive: true, email: "test@example.invalid" },
+    });
     mocks.taskCreate.mockImplementation(async (data: { data: { title: string } }) => ({
       ...taskRow(),
       title: data.data.title,
     }));
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
       const tx = {
+        tenant: { findUnique: vi.fn().mockResolvedValue({ publicReferenceShortCode: null }) },
+        scePublicNumberSequence: { upsert: vi.fn().mockResolvedValue({ nextNumber: BigInt(2) }) },
+        scePublicNumberLedger: { create: vi.fn() },
         task: {
           create: mocks.taskCreate,
           findFirstOrThrow: vi.fn().mockResolvedValue(taskRow()),
@@ -112,6 +121,19 @@ describe("AUFGABEN-06F1-A2 F27–F31 contextual create delegation", () => {
       };
       return fn(tx);
     });
+  });
+
+  it("rejects an unlinked person before creating or notifying", async () => {
+    mocks.person.mockResolvedValueOnce(null);
+    await expect(createTaskWithContextDefaults(
+      ctx([PERMISSIONS.TASKS_CREATE, PERMISSIONS.TASKS_ASSIGN, PERMISSIONS.EVENTS_VIEW]),
+      {
+        trustedContext: { contextType: TaskContextType.MATCH, contextId: MATCH_ID },
+        task: { title: "Unlinked", assigneeUserIds: [OTHER] },
+      },
+    )).rejects.toThrow(/eligible Person-linked members/i);
+    expect(mocks.taskCreate).not.toHaveBeenCalled();
+    expect(mocks.emitAssignment).not.toHaveBeenCalled();
   });
 
   it("F27 assignment without tasks.assign fails closed", async () => {

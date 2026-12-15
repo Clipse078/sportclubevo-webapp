@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
-import Link from "next/link";
+import { VEREINSLEITUNG_PANEL_CLASS } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+import Link from "@/components/sce/navigation/IntentLink";
 import { Target, FileText } from "lucide-react";
 import type { StaleTargetItem, TemplateDraftItem } from "@/lib/dashboard/governance-overview";
 

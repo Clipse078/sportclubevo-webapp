@@ -510,15 +510,23 @@ export async function updateTournament(
   if (input.title !== undefined) data.title = input.title.trim();
   if (input.description !== undefined) data.description = input.description?.trim() || null;
   if (input.location !== undefined) data.location = input.location?.trim() || null;
-  if (input.startAt !== undefined) {
-    await assertEventStartCompatibleWithParticipationDue(
-      tenantId,
-      tournamentId,
-      input.startAt,
-    );
-    data.startAt = input.startAt;
+  if (existing.status !== "DRAFT") {
+    if ((input.startAt !== undefined && +input.startAt !== +existing.startAt) ||
+        (input.endAt !== undefined && existing.endAt && +existing.endAt !== Number(input.endAt))) {
+      throw new TournamentValidationError("Bitte die Verschiebung beim Spielbetrieb anfragen.");
+    }
+    if (!existing.endAt && input.endAt) data.endAt = input.endAt;
+  } else {
+    if (input.startAt !== undefined) {
+      await assertEventStartCompatibleWithParticipationDue(
+        tenantId,
+        tournamentId,
+        input.startAt,
+      );
+      data.startAt = input.startAt;
+    }
+    if (input.endAt !== undefined) data.endAt = input.endAt;
   }
-  if (input.endAt !== undefined) data.endAt = input.endAt;
   if (input.meetingTime !== undefined) data.meetingTime = input.meetingTime;
   if (input.organizerName !== undefined) data.organizerName = input.organizerName?.trim() || null;
   if (input.competitionLabel !== undefined) data.competitionLabel = input.competitionLabel?.trim() || null;

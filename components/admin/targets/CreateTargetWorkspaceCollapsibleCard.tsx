@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import TargetNewPageClient from "@/components/admin/targets/TargetNewPageClient";
 import { ClubDevelopmentComposerCancelBridge } from "@/components/sce/club-development/ClubDevelopmentComposerCancelBridge";
@@ -15,6 +15,8 @@ const PANEL_ID = "ziele-workspace-create-target-panel";
 const CARD_TEST_ID = "ziele-workspace-create-target-card";
 
 type Props = {
+  strategy?: {id:string; title:string};
+  onCreated?: (id:string)=>void;
   canCreate: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
@@ -22,12 +24,16 @@ type Props = {
 };
 
 function CreateTargetWorkspaceCollapsibleCardInner({
+  strategy,
+  onCreated,
   canCreate,
   expanded: expandedProp,
   onExpandedChange,
   hideToolbarTrigger = false,
 }: Props) {
   const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const [savedId, setSavedId] = useState<string | null>(null);
   const discardPrompt = useSceInlineDiscardPrompt();
   const inlineDirtyClose = useOptionalSceClubDevelopmentInlineDirtyClose();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -38,30 +44,42 @@ function CreateTargetWorkspaceCollapsibleCardInner({
 
   const guardedExpandedChange = useCallback(
     (next: boolean) => {
+      if (refreshing || savedId) return;
       if (!next && expanded) {
         inlineDirtyClose?.requestClose(() => setExpanded(false));
         return;
       }
       setExpanded(next);
     },
-    [expanded, inlineDirtyClose],
+    [expanded, inlineDirtyClose, refreshing, savedId, setExpanded],
   );
 
-  const collapseAfterSuccess = useCallback(() => {
-    setFormKey((k) => k + 1);
-    setExpanded(false);
-    router.refresh();
-  }, [router, setExpanded]);
+  function showCreatedGoal(id: string) {
+    setSavedId(id);
+    startRefresh(() => router.refresh());
+  }
+
+  // Keep the form mounted until the new rows have committed behind it.
+  useEffect(() => {
+    if (!savedId || refreshing) return;
+    const frame = requestAnimationFrame(() => {
+      onCreated?.(savedId);
+      setFormKey((k) => k + 1);
+      setExpanded(false);
+      setSavedId(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [savedId, refreshing, onCreated, setExpanded]);
 
   useEffect(() => {
-    if (expanded) {
+    if (expanded && !hideToolbarTrigger) {
       const frame = window.requestAnimationFrame(() => {
         cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
       return () => window.cancelAnimationFrame(frame);
     }
     return undefined;
-  }, [expanded]);
+  }, [expanded, hideToolbarTrigger]);
 
   if (!canCreate) return null;
 
@@ -69,23 +87,27 @@ function CreateTargetWorkspaceCollapsibleCardInner({
     <div ref={cardRef} className="w-full">
         <SceClubDevelopmentContextualCreateCollapsibleShell
           actionLabel="+ Ziel anlegen"
-          contextLabel="Strategisches Ziel"
+          contextLabel={strategy?.title ?? "Strategisches Ziel"}
           expanded={expanded}
           onExpandedChange={guardedExpandedChange}
           panelDomId={PANEL_ID}
           cardTestId={CARD_TEST_ID}
           collapseToggleTestId="ziele-workspace-create-target"
-          discardPrompt={discardPrompt}
+          discardPrompt={savedId ? <p role="status" className="sr-only">Ziel gespeichert. Ansicht wird aktualisiert …</p> : discardPrompt}
+          workspaceCreate
           hideToggle={hideToolbarTrigger}
         >
           <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
             {(onCancel) => (
-              <TargetNewPageClient
-                key={formKey}
-                layout="composer"
-                onCancel={onCancel}
-                onSuccess={() => collapseAfterSuccess()}
-              />
+              <div inert={!!savedId} aria-busy={!!savedId}>
+                <TargetNewPageClient
+                  strategyId={strategy?.id}
+                  key={formKey}
+                  layout="composer"
+                  onCancel={onCancel}
+                  onSuccess={showCreatedGoal}
+                />
+              </div>
             )}
           </ClubDevelopmentComposerCancelBridge>
         </SceClubDevelopmentContextualCreateCollapsibleShell>

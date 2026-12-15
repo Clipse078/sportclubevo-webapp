@@ -70,7 +70,7 @@ describe("SCE-DASHBOARD-V3-02A — today schedule href resolution", () => {
 
     it("keeps personal dashboard on ClubDashboardView without legacy schedule callbacks", () => {
       const source = readFileSync(
-        join(process.cwd(), "app/(admin)/dashboard/page.tsx"),
+        join(process.cwd(), "app/(admin)/dashboard/(personal-dashboard)/page.tsx"),
         "utf8",
       );
 

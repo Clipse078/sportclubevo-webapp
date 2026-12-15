@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenantSfvConfig: { findUnique: vi.fn().mockResolvedValue(null) },
     event: { findMany: vi.fn() },
     meeting: { findMany: vi.fn() },
     tenant: { findUnique: vi.fn() },

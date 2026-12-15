@@ -3,7 +3,7 @@ import {
   VEREINSLEITUNG_PANEL_CLASS,
 } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getTargetById } from "@/lib/targets/queries";
 import { getMeetingLinkOptions } from "@/lib/linking/queries";
@@ -23,7 +23,7 @@ type PageProps = {
 };
 
 export default async function EditTargetPage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { id } = await params;

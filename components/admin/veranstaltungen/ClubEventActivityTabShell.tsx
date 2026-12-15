@@ -31,13 +31,13 @@ function ClubEventTabPanels({ isDirty = false, ...panels }: Props) {
       <ActivityTabPanel tabKey="uebersicht" activeTab={activeTab}>
         {panels.uebersicht}
       </ActivityTabPanel>
-      <ActivityTabPanel tabKey="teilnahme" activeTab={activeTab}>
+      <ActivityTabPanel tabKey="teilnahme" activeTab={activeTab} deferUntilActive>
         {panels.teilnahme}
       </ActivityTabPanel>
       <ActivityTabPanel tabKey="planung" activeTab={activeTab}>
         {panels.planung}
       </ActivityTabPanel>
-      <ActivityTabPanel tabKey="kommunikation" activeTab={activeTab}>
+      <ActivityTabPanel tabKey="kommunikation" activeTab={activeTab} deferUntilActive>
         {panels.kommunikation}
       </ActivityTabPanel>
       <ActivityTabPanel tabKey="mehr" activeTab={activeTab}>

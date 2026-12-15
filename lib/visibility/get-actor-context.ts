@@ -1,3 +1,4 @@
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 /**
  * getActorContext — async actor factory that hydrates orgUnitIds and targetGroupIds from DB.
  *
@@ -70,6 +71,19 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
   let roleKeys = user.roleKeys ?? [];
   let permissionKeys = user.permissionKeys ?? [];
 
+  async function loadScope() {
+    if (trace) logSceHotfixLogin01Step("actor-org-scope");
+    try {
+      [orgUnitIds, targetGroupIds] = await Promise.all([
+        loadOrgUnitIds(user.id, tenantId),
+        loadTargetGroupIds(user.id, tenantId),
+      ]);
+      if (trace) logSceHotfixLogin01StepDone("actor-org-scope");
+    } catch {
+      // Missing scope tables grant no additional visibility.
+    }
+  }
+
   if (tenantId) {
     try {
       if (trace) {
@@ -77,16 +91,7 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
       }
       let membership: { id: string } | null;
       try {
-        membership = await prisma.tenantMembership.findFirst({
-          where: {
-            tenantId,
-            userId: user.id,
-            isActive: true,
-            user: { isActive: true },
-            tenant: { status: "ACTIVE" },
-          },
-          select: { id: true },
-        });
+        membership = await getActiveRenderMembership(prisma, user.id, tenantId);
         if (trace) {
           logSceHotfixLogin01StepDone("actor-membership");
         }
@@ -112,8 +117,13 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
       if (trace) {
         logSceHotfixLogin01Step("actor-permissions");
       }
+      const scopeStarted = performance.now();
+      const elapsed = () => Math.round(performance.now() - scopeStarted);
+      let permissionsMs = 0;
+      let orgMs = 0;
+      let rolesMs = 0;
       const [effective, assignments] = await Promise.all([
-        getRequestEffectivePermissions(user.id, tenantId),
+        getRequestEffectivePermissions(user.id, tenantId).then((p) => { permissionsMs = elapsed(); return p; }),
         prisma.userRole.findMany({
           where: {
             userId: user.id,
@@ -121,8 +131,13 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
             role: { scope: "TENANT", tenantId, isArchived: false },
           },
           select: { role: { select: { key: true } } },
-        }),
+        }).then((rows) => { rolesMs = elapsed(); return rows; }),
+        // Independent reads only after the active membership check succeeds.
+        loadScope().then(() => { orgMs = elapsed(); }),
       ]);
+      if (process.env.VERCEL_ENV === "preview" && elapsed() >= 100) {
+        console.info("[SCE-ACTOR]", { permissionsMs, orgMs, rolesMs });
+      }
       if (trace) {
         logSceHotfixLogin01StepDone("actor-permissions");
       }
@@ -141,21 +156,7 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
     }
   }
 
-  try {
-    if (trace) {
-      logSceHotfixLogin01Step("actor-org-scope");
-    }
-    [orgUnitIds, targetGroupIds] = await Promise.all([
-      loadOrgUnitIds(user.id, tenantId),
-      loadTargetGroupIds(user.id, tenantId),
-    ]);
-    if (trace) {
-      logSceHotfixLogin01StepDone("actor-org-scope");
-    }
-  } catch {
-    // Tables may not yet exist (pre-migration environment).
-    // [] is the documented safe default — no false-positive visibility grants.
-  }
+  if (!tenantId) await loadScope();
 
   const actor = buildActorContext(
     { id: user.id, roleKeys, permissionKeys },

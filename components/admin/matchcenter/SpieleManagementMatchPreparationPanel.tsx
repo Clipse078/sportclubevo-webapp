@@ -16,7 +16,7 @@ import {
   buildHomeReadinessChecklist,
   resolveSpieleStatusPresentation,
 } from "@/lib/matchcenter/management-view";
-import { computeAllocationWarning } from "@/components/admin/matchcenter/MatchcenterDetailOperational";
+import { computeAllocationWarning } from "@/lib/matchcenter/allocation-warning";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
 import type { MatchcenterOperationalAssessment } from "@/lib/matchcenter/operational-state";
 import {
@@ -136,31 +136,20 @@ function SpieleManagementMatchPreparationEditable({
   const { patchField, isFieldPending, isSaving } = useMatchOperationalInlinePatch(match.id);
   const publicationReady = publicationVisibilityState === "ready";
 
-  const [draft, setDraft] = useState(() => ({
+  const incoming = {
     pitchCode: match.operational.pitchCode?.trim() ?? "",
     homeDressingRoomCode: match.operational.homeDressingRoomCode?.trim() ?? "",
     awayDressingRoomCode: match.operational.awayDressingRoomCode?.trim() ?? "",
     infoboardVisible: publicationReady ? match.visibility.infoboardVisible : false,
-  }));
-
-  useEffect(() => {
-    if (!publicationReady || isSaving) return;
-    setDraft((prev) => ({
-      ...prev,
-      pitchCode: match.operational.pitchCode?.trim() ?? "",
-      homeDressingRoomCode: match.operational.homeDressingRoomCode?.trim() ?? "",
-      awayDressingRoomCode: match.operational.awayDressingRoomCode?.trim() ?? "",
-      infoboardVisible: match.visibility.infoboardVisible,
-    }));
-  }, [
-    publicationReady,
-    isSaving,
-    match.id,
-    match.operational.pitchCode,
-    match.operational.homeDressingRoomCode,
-    match.operational.awayDressingRoomCode,
-    match.visibility.infoboardVisible,
-  ]);
+  };
+  const [draft, setDraft] = useState(incoming);
+  // Synchronize a new server snapshot before painting, preserving edits during saves.
+  const source = JSON.stringify([match.id, publicationReady, incoming]);
+  const [previousSource, setPreviousSource] = useState(source);
+  if (!isSaving && publicationReady && source !== previousSource) {
+    setPreviousSource(source);
+    setDraft(incoming);
+  }
 
   const pitchGroupsByCode = useMemo(
     () => facilityGroupsWithCodeAsId(pitchHallFacilityGroups),

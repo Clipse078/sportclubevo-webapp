@@ -30,12 +30,7 @@ export async function resolveMatchSquadAccess(input: {
   teamId: string;
   teamSeasonId: string;
 }): Promise<MatchSquadAccess | null> {
-  const team = await prisma.team.findFirst({
-    where: { id: input.teamId, tenantId: input.tenantId },
-    select: { id: true },
-  });
-  if (!team) return null;
-
+  // The relation predicate validates both the team and its tenant in this read.
   const teamSeason = await prisma.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
@@ -47,27 +42,22 @@ export async function resolveMatchSquadAccess(input: {
   if (!teamSeason) return null;
 
   const effectiveResolver = createEffectivePermissionResolver(prisma);
-  const [isSuperAdmin, isClubAdmin, personId, hasEventsView, hasEventsManage, hasTeamsManage] =
+  const [isSuperAdmin, isClubAdmin, personId, permissions] =
     await Promise.all([
       isPlatformSuperAdmin(input.userId),
       isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
       resolvePersonIdForUser(input.userId, input.tenantId),
-      effectiveResolver.hasPermission({
+      effectiveResolver.getEffectivePermissions({
         userId: input.userId,
         tenantId: input.tenantId,
-        permission: PERMISSIONS.EVENTS_VIEW,
-      }),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.EVENTS_MANAGE,
-      }),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.TEAMS_MANAGE,
       }),
     ]);
+
+  // Evaluate all three capabilities against one tenant snapshot. Platform
+  // permissions must never be used as a tenant-wide grant here.
+  const hasEventsView = permissions.tenant.includes(PERMISSIONS.EVENTS_VIEW);
+  const hasEventsManage = permissions.tenant.includes(PERMISSIONS.EVENTS_MANAGE);
+  const hasTeamsManage = permissions.tenant.includes(PERMISSIONS.TEAMS_MANAGE);
 
   let isActiveTrainerOnTeamSeason = false;
   if (personId) {

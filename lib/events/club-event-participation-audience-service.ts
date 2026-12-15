@@ -81,6 +81,19 @@ export async function resolveClubEventInviteePersonIds(
     },
   });
 
+  return expandClubEventAudience(tenantId, entries);
+}
+
+export async function expandClubEventAudience(
+  tenantId: string,
+  entries: ReadonlyArray<{
+    kind: string;
+    personId: string | null;
+    teamId: string | null;
+    orgUnitId: string | null;
+    roleId: string | null;
+  }>,
+): Promise<string[]> {
   const personIds: string[] = [];
   const teamIds: string[] = [];
   const orgUnitIds: string[] = [];

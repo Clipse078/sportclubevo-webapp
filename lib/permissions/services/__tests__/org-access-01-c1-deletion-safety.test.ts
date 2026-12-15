@@ -44,6 +44,7 @@ function makeMockPrisma(overrides: {
     userRole: {
       findMany: overrides.userRoleFindMany ?? vi.fn().mockResolvedValue([]),
     },
+    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
     tenantMembership: {
       findUnique:
         overrides.tenantMembershipFindUnique ??
@@ -57,7 +58,7 @@ function makeMockPrisma(overrides: {
 }
 
 function activeMembership() {
-  return { isActive: true, tenant: { status: "ACTIVE" as const } };
+  return { isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" as const } };
 }
 
 function makeOrgUnit(
@@ -209,6 +210,7 @@ describe("ORG-ACCESS-01-C1 Deletion Safety", () => {
 
     const prisma = {
       userRole: { findMany: userRoleFindMany },
+      userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
       tenantMembership: { findUnique: tenantMembershipFindUnique },
     } as unknown as PrismaClient;
 
@@ -354,6 +356,7 @@ describe("ORG-ACCESS-01-C1 Deletion Safety", () => {
 
     const prisma = {
       userRole: { findMany: userRoleFindMany },
+      userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
       tenantMembership: { findUnique: tenantMembershipFindUnique },
     } as unknown as PrismaClient;
 

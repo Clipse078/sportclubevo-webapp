@@ -14,6 +14,7 @@ function formatPersonName(input: {
 export async function loadClubEventPlanningParticipants(
   tenantId: string,
   eventId: string,
+  options?: { reconcile: boolean },
 ): Promise<PlanningParticipantsPresentation> {
   const event = await prisma.event.findFirst({
     where: { id: eventId, tenantId, type: "OTHER" },
@@ -45,6 +46,9 @@ export async function loadClubEventPlanningParticipants(
     }),
   ]);
 
+  if (options?.reconcile) {
+    await createMissingResponses(tenantId, eventId, personIds, responses);
+  }
   const responseByPerson = new Map(responses.map((row) => [row.personId, row.status]));
 
   return {
@@ -73,6 +77,15 @@ export async function ensureClubEventParticipationResponses(
     where: { tenantId, eventId, eventKind: "CLUB_EVENT" },
     select: { personId: true },
   });
+  await createMissingResponses(tenantId, eventId, personIds, existing);
+}
+
+async function createMissingResponses(
+  tenantId: string,
+  eventId: string,
+  personIds: string[],
+  existing: { personId: string }[],
+) {
   const existingSet = new Set(existing.map((row) => row.personId));
   const missing = personIds.filter((id) => !existingSet.has(id));
   if (missing.length === 0) return;

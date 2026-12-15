@@ -228,7 +228,7 @@ async function loadSecondarySnapshot(args: {
 }
 
 /** Fail-soft boundary: secondary club news/activity must not break the personal dashboard. */
-async function loadSecondarySnapshotSafe(args: Parameters<typeof loadSecondarySnapshot>[0]): Promise<{
+export async function loadSecondarySnapshotSafe(args: Parameters<typeof loadSecondarySnapshot>[0]): Promise<{
   newsItems: CommandCenterNewsItem[];
   activitySources: PersonalDashboardSecondaryActivity[];
 }> {
@@ -462,42 +462,36 @@ export async function getPersonalCommandCenterData(args: {
     if (projectionRead.status === "hit" || projectionRead.status === "stale") {
       core = projectionRead.data;
     } else {
-      void schedulePersonalDashboardReadModelRebuild({
+      // A successful first-visit build needs no duplicate background job.
+      // Always read through the live permission filter before returning the snapshot.
+      const input = {
         tenantId: args.tenantId,
         userId: args.userId,
-      });
+        fmtCfg: args.fmtCfg,
+        calendarMonthParam: args.calendarMonthParam,
+        now: args.now,
+      };
+      let recovered: PersonalCommandCenterData | undefined;
       if (process.env.SCE_PERF_DASHBOARD_02_SYNC_REBUILD === "1") {
-        await rebuildPersonalDashboardReadModel({
-          tenantId: args.tenantId,
-          userId: args.userId,
-          fmtCfg: args.fmtCfg,
-          calendarMonthParam: args.calendarMonthParam,
-          now: args.now,
-        });
-        const retry = await readPersonalDashboardProjection({
-          tenantId: args.tenantId,
-          userId: args.userId,
-          permissionKeys,
-          fmtCfg: args.fmtCfg,
-          calendarMonthParam: args.calendarMonthParam,
-          now: args.now,
-        });
-        if (retry.status === "hit" || retry.status === "stale") {
-          core = retry.data;
-        } else {
-          core = buildDegradedPersonalCommandCenterData({
-            fmtCfg: args.fmtCfg,
-            calendarMonthParam: args.calendarMonthParam,
-            now: args.now,
-          });
+        try {
+          await rebuildPersonalDashboardReadModel(input);
+          const retry = await readPersonalDashboardProjection({ ...input, permissionKeys });
+          if (retry.status === "hit" || retry.status === "stale") recovered = retry.data;
+        } catch {
+          console.warn("[personal-dashboard] first visit rebuild failed");
         }
-      } else {
-        core = buildDegradedPersonalCommandCenterData({
-          fmtCfg: args.fmtCfg,
-          calendarMonthParam: args.calendarMonthParam,
-          now: args.now,
+      }
+      if (!recovered) {
+        void schedulePersonalDashboardReadModelRebuild({
+          tenantId: args.tenantId,
+          userId: args.userId,
         });
       }
+      core = recovered ?? buildDegradedPersonalCommandCenterData({
+        fmtCfg: args.fmtCfg,
+        calendarMonthParam: args.calendarMonthParam,
+        now: args.now,
+      });
     }
 
     const now = args.now ?? new Date();

@@ -1,3 +1,4 @@
+import { defaultMemberPage, memberPage } from "@/lib/dashboard/member-page-read";
 import {UploadCloud} from "lucide-react";
 import Link from "next/link";
 import {importAccess,availableTeams} from "@/lib/people/member-import-service";
@@ -20,7 +21,7 @@ import type { Prisma } from "@prisma/client";
 export const dynamic = "force-dynamic";
 
 type Params = { import?:string; q?: string; status?: string; type?: string; page?: string };
-const pageSize = 30;
+
 
 export default async function MitgliederPage({searchParams}: {searchParams: Promise<Params>}) {
   await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS);
@@ -62,17 +63,12 @@ async function directory(tenantId: string, displayName: string, params: Params, 
       return { OR: [{ memberNumber: term }, { person: { firstName: term } }, { person: { lastName: term } }] };
     }) : [],
   };
-  const [count,logoUrl] = await Promise.all([
-    prisma.personMembership.count({where}), getTenantClubCrestUrlCached(tenantId),
+  const [{count, pages, page, entries}, logoUrl] = await Promise.all([
+    !query && !status && !membershipType && !params.page
+      ? defaultMemberPage(tenantId)
+      : memberPage(where, params.page),
+    getTenantClubCrestUrlCached(tenantId),
   ]);
-  const pages = Math.max(1,Math.ceil(count/pageSize));
-  const page = Math.min(pages,Math.max(1,Math.trunc(Number(params.page)) || 1));
-  const entries = await prisma.personMembership.findMany({
-    where, take: pageSize, skip: (page-1)*pageSize,
-    orderBy: [{person:{lastName:"asc"}},{person:{firstName:"asc"}},{startsAt:"desc"},{id:"asc"}],
-    select: { id:true, membershipType:true, status:true, memberNumber:true,
-      person: { select: {id:true, firstName:true, lastName:true, imageUrl:true} } },
-  });
   return <MembershipDirectory club={buildClubIdentity({id:tenantId,displayName,logoUrl})}
     entries={entries} canImport={canImport} count={count} status={status} type={membershipType} query={query} pages={pages} page={page} />;
 }

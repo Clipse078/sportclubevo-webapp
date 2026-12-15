@@ -48,6 +48,14 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
     eventId,
   );
   const [entries, setEntries] = useState<AudienceEntry[]>([]);
+  const [filter, setFilter] = useState("");
+  const [page, setPage] = useState(0);
+  const size = 20;
+  const query = entries.length > size ? filter.trim().toLocaleLowerCase() : "";
+  const results = query
+    ? entries.filter(entry => formatClubEventParticipationAudienceEntryLabel(entry).toLocaleLowerCase().includes(query))
+    : entries;
+  const offset = Math.min(page, Math.max(0, Math.ceil(results.length / size) - 1)) * size;
   const [teams, setTeams] = useState<TeamOption[]>([]);
   const [teamId, setTeamId] = useState("");
   const [pending, setPending] = useState(false);
@@ -176,16 +184,31 @@ export const ClubEventParticipationAudienceEditorCore = forwardRef<
           </button>
         ) : null}
       </div>
+      {entries.length > size && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <input type="search" className="min-w-0 w-full sm:w-auto grow rounded-lg border px-3 py-2"
+            aria-label="Zielgruppe durchsuchen" placeholder="Zielgruppe durchsuchen"
+            value={filter} onChange={e => { setFilter(e.target.value); setPage(0); }}
+            onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }} />
+          <span role="status" className="tabular-nums">
+            {results.length ? (offset + 1) + "–" + Math.min(offset + size, results.length) + " von " + results.length : "Keine Treffer"}
+          </span>
+          <button type="button" className="fca-button-secondary min-h-10" disabled={!offset}
+            onClick={() => setPage(offset / size - 1)}>Zurück</button>
+          <button type="button" className="fca-button-secondary min-h-10" disabled={offset + size >= results.length}
+            onClick={() => setPage(offset / size + 1)}>Weiter</button>
+        </div>
+      )}
       {entries.length > 0 ? (
         <ul className="space-y-1 text-sm" data-testid="club-event-audience-list">
-          {entries.map((entry) => (
+          {results.slice(offset, offset + size).map((entry) => (
             <li
               key={entry.id}
               className="flex items-center justify-between gap-2 rounded-md border border-[var(--border)]/60 px-2 py-1.5"
               data-testid="club-event-audience-entry"
               data-audience-kind={entry.kind}
             >
-              <span>{formatClubEventParticipationAudienceEntryLabel(entry)}</span>
+              <span className="min-w-0 break-words">{formatClubEventParticipationAudienceEntryLabel(entry)}</span>
               {!disabled ? (
                 <button
                   type="button"

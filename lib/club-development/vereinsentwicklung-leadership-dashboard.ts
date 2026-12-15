@@ -10,7 +10,6 @@ import type { PersonalTaskDto } from "@/lib/tasks/types";
 import { ACTIVE_INBOX_STATUSES } from "@/lib/registrations/status";
 import { getOverdueActions, type OverdueActionItem } from "@/lib/dashboard/governance-overview";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
-import { getTaskManagementSummary } from "@/lib/tasks/management-service";
 import { listMyTasks as listMyTasksService } from "@/lib/tasks/task-service";
 import {
   computeStrategyDeliveryProgress,
@@ -64,6 +63,7 @@ export type LeadershipActionRow = {
   title: string;
   href: string;
   meta: string;
+  owner?: { name: string; imageUrl?: string | null };
   scope: "me" | "club";
   kind: "task_overdue" | "task_mine" | "registration" | "meeting_action";
 };
@@ -317,12 +317,9 @@ export async function loadLeadershipUmsetzung(
 }
 
 async function loadOverduePersonalTasks(
-  actor: ActorContext,
-  tenantId: string,
+  taskCtx: NonNullable<Awaited<ReturnType<typeof buildTaskServiceContextForActor>>>,
   now: Date,
 ): Promise<PersonalTaskDto[]> {
-  const taskCtx = await buildTaskServiceContextForActor(actor.userId, tenantId);
-  if (!taskCtx) return [];
   return listMyTasksService(taskCtx, { openOnly: true, limit: 20, now }).then((tasks) =>
     tasks.filter((t) => t.dueAt && new Date(t.dueAt) < now),
   );
@@ -339,12 +336,14 @@ export async function loadLeadershipActionRows(
   if (hasPermission(actor, PERMISSIONS.TASKS_VIEW) || hasPermission(actor, PERMISSIONS.TASKS_MANAGE)) {
     const taskCtx = await buildTaskServiceContextForActor(actor.userId, tenantId);
     if (taskCtx) {
-      const myOverdue = await loadOverduePersonalTasks(actor, tenantId, now);
+      const myOverdue = await loadOverduePersonalTasks(taskCtx, now);
       for (const task of myOverdue.slice(0, 5)) {
+        const owner = task.assignees?.find(person => person.userId === actor.userId);
         rows.push({
+          owner: owner ? { name: owner.displayName, imageUrl: owner.imageUrl } : undefined,
           id: `task-me-${task.id}`,
           title: task.title,
-          href: "/dashboard/aufgaben",
+          href: `/dashboard/aufgaben/${encodeURIComponent(task.id)}`,
           meta: task.dueAt ? `Fällig ${new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(task.dueAt))}` : "Überfällig",
           scope: "me",
           kind: "task_overdue",
@@ -406,22 +405,6 @@ export async function loadVereinsentwicklungLeadershipDashboard(input: {
     loadLeadershipActionRows(actor, now),
   ]);
 
-  let myOpenTaskCount: number | null = null;
-  let clubOverdueTaskCount: number | null = null;
-  if (actor.tenantId) {
-    const taskCtx = await buildTaskServiceContextForActor(actor.userId, actor.tenantId);
-    if (taskCtx) {
-      try {
-        const summary = await getTaskManagementSummary(taskCtx, "Europe/Zurich", now);
-        myOpenTaskCount = summary.myOpen;
-        clubOverdueTaskCount = summary.overdue;
-      } catch {
-        myOpenTaskCount = null;
-        clubOverdueTaskCount = null;
-      }
-    }
-  }
-
   const next = upcomingMeetings[0] ?? null;
   const nextMeeting: LeadershipNextMeeting = next
     ? { meeting: next, href: `/vereinsleitung/meetings/${encodeURIComponent(next.slug)}` }
@@ -432,8 +415,8 @@ export async function loadVereinsentwicklungLeadershipDashboard(input: {
     actionRows,
     nextMeeting,
     meetingsListHref: "/vereinsleitung/meetings",
-    myOpenTaskCount,
-    clubOverdueTaskCount,
+    myOpenTaskCount: null,
+    clubOverdueTaskCount: null,
   };
 }
 

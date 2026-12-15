@@ -106,7 +106,7 @@ export default function PlanningHubManipulationConfirm({
             disabled={saving}
             data-testid="planning-hub-manipulation-confirm-apply"
           >
-            {isActivityDraft && standard && draft.item.type==="TRAINING" ? "Verschiebung anfragen" : isActivityDraft ? "Termin verschieben" : "Änderung übernehmen"}
+            {isActivityDraft && standard && (draft.item.type === "TRAINING" || draft.item.type === "MATCH" || draft.item.type === "TOURNAMENT") ? "Verschiebung anfragen" : isActivityDraft ? "Termin verschieben" : "Änderung übernehmen"}
           </button>
         </>
       }

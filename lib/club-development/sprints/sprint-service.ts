@@ -38,6 +38,20 @@ export async function createDevelopmentSprint(
 ) {
   const title = input.title.trim();
   if (!title) throw new SprintServiceError("Titel ist erforderlich.");
+  if ([input.startsAt, input.endsAt].some(date => date && !Number.isFinite(date.getTime())) ||
+      (input.startsAt && input.endsAt && input.endsAt < input.startsAt)) {
+    throw new SprintServiceError("Bitte den Zeitraum prüfen.");
+  }
+  const ownerPersonId = input.ownerPersonId?.trim() || null;
+  let owner = input.owner?.trim() || null;
+  if (ownerPersonId) {
+    const person = await prisma.person.findFirst({
+      where: { tenantId, id: ownerPersonId, isActive: true },
+      select: { displayName: true, firstName: true, lastName: true },
+    });
+    if (!person) throw new SprintServiceError("Person ist nicht verfügbar.");
+    owner = person.displayName?.trim() || [person.firstName, person.lastName].join(" ").trim();
+  }
   const slug =
     (input.slug ?? "").trim() ||
     title
@@ -58,8 +72,8 @@ export async function createDevelopmentSprint(
       title,
       goal: input.goal?.trim() || null,
       status: input.status ?? DevelopmentSprintStatus.PLANNED,
-      owner: input.owner?.trim() || null,
-      ownerPersonId: input.ownerPersonId?.trim() || null,
+      owner,
+      ownerPersonId,
       startsAt: input.startsAt ?? null,
       endsAt: input.endsAt ?? null,
       visibilityScope: input.visibilityScope ?? VisibilityScope.ORGANISATION,

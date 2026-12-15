@@ -2,6 +2,8 @@
  * SCE-MTG-PEND-01 — canonical permission-filtered Pendenzen load (API + SSR).
  */
 
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { hasTaskPermission } from "@/lib/tasks/visibility";
 import { TaskContextType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { listTasksForContext } from "@/lib/tasks/list-tasks-for-context";
@@ -53,7 +55,7 @@ export async function loadMeetingPendenzenSnapshot(input: {
     contextReference: string | null;
   }> = [];
 
-  if (input.taskCtx) {
+  if (input.taskCtx && hasTaskPermission(input.taskCtx, PERMISSIONS.TASKS_VIEW)) {
     const page = await listTasksForContext(
       input.taskCtx,
       TaskContextType.MEETING,

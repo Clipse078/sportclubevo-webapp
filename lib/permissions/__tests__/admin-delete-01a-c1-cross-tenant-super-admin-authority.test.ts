@@ -86,6 +86,7 @@ function makeMockPrisma(overrides: {
     userRole: {
       findMany: overrides.userRoleFindMany ?? vi.fn().mockResolvedValue([]),
     },
+    userPermissionOverride: { findMany: vi.fn().mockResolvedValue([]) },
     tenantMembership: {
       findUnique:
         overrides.tenantMembershipFindUnique ?? vi.fn().mockResolvedValue(null),
@@ -124,7 +125,7 @@ function makePlatformSuperAdminRow(permissionKeys: string[]) {
 }
 
 function activeMembership(tenantStatus: "ACTIVE" | "INACTIVE" | "ARCHIVED" = "ACTIVE") {
-  return { isActive: true, tenant: { status: tenantStatus } };
+  return { isActive: true, user: { isActive: true }, tenant: { status: tenantStatus } };
 }
 
 const SUPER_ADMIN_USER = "super-admin-user-id";

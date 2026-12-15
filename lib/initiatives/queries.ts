@@ -11,7 +11,7 @@
 import { prisma } from "@/lib/db/prisma";
 import type { ActorContext } from "@/lib/visibility/actor-context";
 import { buildVisibilityWhere, applyVisibilityFilter, canSeeEntity } from "@/lib/visibility/visibility-filter";
-import { computeInitiativeProgressSnapshot } from "@/lib/club-development/initiative-progress";
+import { computeInitiativeProgressSnapshot, computeInitiativeProgressSnapshots } from "@/lib/club-development/initiative-progress";
 
 const INITIATIVE_LIST_SELECT = {
   id: true,
@@ -44,7 +44,7 @@ const INITIATIVE_LIST_SELECT = {
   disposition: true,
 } as const;
 
-export async function getInitiatives(actor: ActorContext) {
+export async function getInitiatives(actor: ActorContext, preview?: "overview") {
   if (
     !actor.tenantId ||
     !actor.permissionKeys.some((key) =>
@@ -57,17 +57,18 @@ export async function getInitiatives(actor: ActorContext) {
     select: INITIATIVE_LIST_SELECT,
   });
   const visible = applyVisibilityFilter(rows, actor);
-  return Promise.all(
-    visible.map(async (row) => {
-      const snapshot = await computeInitiativeProgressSnapshot(actor.tenantId!, row.id);
-      return {
-        ...row,
-        progress: snapshot.progress,
-        progressEligibleTaskCount: snapshot.eligibleCount,
-        progressCompletedTaskCount: snapshot.completedCount,
-      };
-    }),
-  );
+  // Visibility must run before truncation to avoid losing accessible rows.
+  const selected = preview === "overview" ? visible.slice(0, 3) : visible;
+  const snapshots = await computeInitiativeProgressSnapshots(actor.tenantId, selected.map(row => row.id));
+  return selected.map(row => {
+    const snapshot = snapshots.get(row.id)!;
+    return {
+      ...row,
+      progress: snapshot.progress,
+      progressEligibleTaskCount: snapshot.eligibleCount,
+      progressCompletedTaskCount: snapshot.completedCount,
+    };
+  });
 }
 
 const INITIATIVE_DETAIL_SELECT = {

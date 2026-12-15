@@ -1,3 +1,5 @@
+import { dashboardPhase, dashboardStartup } from "@/lib/dashboard/preview-startup";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FormPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
@@ -6,8 +8,8 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { getClubEvent } from "@/lib/events/club-events-service";
-import { listEventFacilityAllocations } from "@/lib/events/event-facility-allocation-service";
+import { getClubEventEditor } from "@/lib/events/club-events-service";
+import { listClubEditorAllocations } from "@/lib/events/event-facility-allocation-service";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import PlanningEditorShell from "@/components/admin/shared/planning-editor/PlanningEditorShell";
@@ -24,43 +26,43 @@ import ContextualTaskCreateTriggerServer from "@/components/admin/aufgaben/conte
 import PlanningEditorWorkSection from "@/components/admin/shared/planning-editor/PlanningEditorWorkSection";
 import PlanningEditorCollaborationSection from "@/components/admin/shared/planning-editor/PlanningEditorCollaborationSection";
 import PlanningEditorParticipantsSection from "@/components/admin/shared/planning-editor/PlanningEditorParticipantsSection";
-import PlanningParticipantsList from "@/components/admin/shared/planning-editor/PlanningParticipantsList";
+import ClubEventInvitees from "@/components/admin/veranstaltungen/ClubEventInvitees";
 import ContextRelatedRequirementsPanel from "@/components/admin/aufgaben/contextual/ContextRelatedRequirementsPanel";
 import { ParticipationRequestConfigEditor } from "@/components/admin/participation/ParticipationRequestConfigEditor";
 import {
-  ensureClubEventParticipationResponses,
   loadClubEventPlanningParticipants,
 } from "@/lib/planning/load-club-event-planning-participants";
-import { getClubEventParticipationFields } from "@/lib/events/club-event-participation-fields";
 import ClubEventParticipationAudienceEditor from "@/components/admin/veranstaltungen/ClubEventParticipationAudienceEditor";
 import { getTranslations } from "next-intl/server";
 
 type Props = { params: Promise<{ eventId: string }> };
 
+async function Invitees({ tenantId, eventId }: { tenantId: string; eventId: string }) {
+  const participants = await loadClubEventPlanningParticipants(tenantId, eventId, { reconcile: true });
+  // Avoid serializing identical role and badge metadata for every invitee.
+  return <ClubEventInvitees rows={participants.people.map(p => [p.id, p.displayName, p.participationStatus ?? "OPEN"])} />;
+}
+
 export default async function VeranstaltungEditPage({ params }: Props) {
-  const session = await requireAnyPermission([
-    PERMISSIONS.EVENTS_VIEW,
-    PERMISSIONS.EVENTS_MANAGE,
+  // Both checks depend on the same request-scoped session. No editor data
+  // is queried until permission and active tenant resolution have completed.
+  const [session, tenantContext, { eventId }] = await Promise.all([
+    requireAnyPermission([PERMISSIONS.EVENTS_VIEW, PERMISSIONS.EVENTS_MANAGE]),
+    getActiveTenant(),
+    params,
   ]);
-
-  const tenantContext = await getActiveTenant();
   if (!tenantContext) notFound();
-
+  const authorizedAt = dashboardPhase();
   const canManage = hasPermission(session, PERMISSIONS.EVENTS_MANAGE);
-  const { eventId } = await params;
 
-  const event = await getClubEvent(tenantContext.id, eventId);
-  if (!event) notFound();
-
-  await ensureClubEventParticipationResponses(tenantContext.id, eventId);
-
-  const [participantsPresentation, participationFields, facilities, initialFacilityAllocations] =
-    await Promise.all([
-    loadClubEventPlanningParticipants(tenantContext.id, eventId),
-    getClubEventParticipationFields(tenantContext.id, eventId),
+  const [editor, initialFacilityAllocations, facilities] = await Promise.all([
+    getClubEventEditor(tenantContext.id, eventId),
+    listClubEditorAllocations(tenantContext.id, eventId),
     getFacilitiesForTenant(tenantContext.id),
-    listEventFacilityAllocations(tenantContext.id, eventId),
   ]);
+  if (!editor) notFound();
+  const { event, participationFields } = editor;
+  const editorAt = dashboardPhase();
 
   function facilityGroupsForTypes(types: readonly string[]): FacilityGroup[] {
     return facilities
@@ -116,10 +118,9 @@ export default async function VeranstaltungEditPage({ params }: Props) {
       persisted
     >
       <ClubEventParticipationAudienceEditor eventId={event.id} disabled={!canManage} />
-      <PlanningParticipantsList
-        people={participantsPresentation.people}
-        teams={participantsPresentation.teams ?? []}
-      />
+      <Suspense fallback={<p role="status">Teilnehmende werden geladen …</p>}>
+        <Invitees tenantId={tenantContext.id} eventId={eventId} />
+      </Suspense>
     </PlanningEditorParticipantsSection>
   );
 
@@ -197,6 +198,9 @@ export default async function VeranstaltungEditPage({ params }: Props) {
           { label: "Veranstaltungen", href: "/dashboard/veranstaltungen" },
         ])}
       >
+    {authorizedAt !== undefined && (
+      <span hidden data-sce-startup={dashboardStartup()} data-access-ms={authorizedAt} data-editor-ms={editorAt} />
+    )}
     <VeranstaltungEditSubmitProvider>
       <PlanningEditorShell testId="veranstaltung-edit-page">
         <VeranstaltungEditPlanningHeader
@@ -212,6 +216,7 @@ export default async function VeranstaltungEditPage({ params }: Props) {
             <>
               {canManage ? <VeranstaltungEditTopSaveButton /> : null}
               {canManage ? <VeranstaltungEditTopCancelButton /> : null}
+              <Suspense fallback={null}>
               <ContextualTaskCreateTriggerServer
                 contextType="CLUB_EVENT"
                 contextId={event.id}
@@ -221,11 +226,11 @@ export default async function VeranstaltungEditPage({ params }: Props) {
                 timeZone={timeZone}
                 activation="inlinePanel"
               />
+              </Suspense>
             </>
           }
         />
 
-        <p className="text-xs leading-snug text-[var(--text-2)]">{t("description")}</p>
 
         {!canManage ? (
           <div className="fca-status-box fca-status-box-warning" data-testid="veranstaltung-edit-readonly-notice">
@@ -238,8 +243,8 @@ export default async function VeranstaltungEditPage({ params }: Props) {
           timeZone={tenantContext.timezone}
           canManage={canManage}
           operationalTeilnahmeSections={operationalTeilnahmeSections}
-          operationalPlanungSections={operationalPlanungSections}
-          operationalKommunikationSections={operationalKommunikationSections}
+          operationalPlanungSections={<Suspense fallback={<p role="status">Planung wird geladen …</p>}>{operationalPlanungSections}</Suspense>}
+          operationalKommunikationSections={<Suspense fallback={<p role="status">Kommunikation wird geladen …</p>}>{operationalKommunikationSections}</Suspense>}
           operationalRailSections={operationalRailSections}
           pitchHallFacilityGroups={pitchHallFacilityGroups}
           dressingRoomFacilityGroups={dressingRoomFacilityGroups}

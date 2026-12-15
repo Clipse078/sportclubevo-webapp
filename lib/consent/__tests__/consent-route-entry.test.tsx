@@ -8,6 +8,9 @@ import {handleConfiguredConsentRoute} from "@/lib/consent/public-runtime";
 vi.mock("@/lib/consent/public-runtime",()=>({handleConfiguredConsentRoute:vi.fn(async()=>new Response("unavailable",{status:503}))}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.clearAllMocks();window.history.replaceState({},"","/");});
 it("entry consumes the fragment once under StrictMode and keeps it out of URLs and browser storage",async()=>{
+ const browser=(globalThis as unknown as {jsdom:{window:Window}}).jsdom.window;
+ vi.stubGlobal("localStorage",browser.localStorage);vi.stubGlobal("sessionStorage",browser.sessionStorage);
+ browser.localStorage.clear();browser.sessionStorage.clear();
  const token="A".repeat(43),fetcher=vi.fn(async()=>Response.json({ok:true,state:{stage:"EMAIL_REQUIRED"}}));
  vi.stubGlobal("fetch",fetcher);window.history.replaceState({},"","/public/consent/sce-consent-test-ui#token="+token);
  render(<StrictMode><ConsentInvitationEntry tenantId="sce-consent-test-ui"/></StrictMode>);
@@ -17,7 +20,7 @@ it("entry consumes the fragment once under StrictMode and keeps it out of URLs a
   expect(url).toBe(window.location.origin+"/api/public/consent/sce-consent-test-ui");expect(url).not.toContain(token);
   expect(JSON.parse(options.body as string)).toEqual({action:"state",token});expect(options.credentials).toBe("same-origin");
  }
- expect(JSON.stringify(localStorage)).not.toContain(token);expect(JSON.stringify(sessionStorage)).not.toContain(token);
+ expect(JSON.stringify(browser.localStorage)).not.toContain(token);expect(JSON.stringify(browser.sessionStorage)).not.toContain(token);
 });
 it("missing invitation makes no public request",()=>{
  const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);

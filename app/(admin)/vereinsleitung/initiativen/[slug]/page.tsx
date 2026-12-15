@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ArrowLeft, Calendar, Flag } from "lucide-react";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getInitiativeBySlug } from "@/lib/initiatives/queries";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -74,7 +74,7 @@ function formatSwissDate(date: Date | string) {
 }
 
 export default async function InitiativeDetailPage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { slug } = await params;

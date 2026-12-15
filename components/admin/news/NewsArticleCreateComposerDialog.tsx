@@ -20,7 +20,7 @@ export default function NewsArticleCreateComposerDialog({
       onClose={onClose}
       title="Neue News"
       description="Newsartikel im Workspace-Composer anlegen. Fallback: /dashboard/website/news/new"
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

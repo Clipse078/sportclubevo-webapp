@@ -115,7 +115,7 @@ export default function PlanningHubActivityScheduleEditDialog({
             Termin ändern
           </p>
           <p className="mt-0.5 text-xs text-[var(--text-2)]">
-            {standard && item.type==="TRAINING" ? "Training verschieben · Freigabe erforderlich" : "Sporttermin ändern · Reservierungen folgen mit Puffer."}
+            {standard && (item.type==="TRAINING"||item.type==="MATCH") ? "Verschiebung · Freigabe erforderlich" : "Sporttermin ändern · Reservierungen folgen mit Puffer."}
           </p>
         </>
       }
@@ -151,7 +151,7 @@ export default function PlanningHubActivityScheduleEditDialog({
           setConfirmDraft(draft);
         }}
       >
-        {standard && item.type==="TRAINING" && <TrainingMoveSuggestions key={item.trainingSessionId} sessionId={item.trainingSessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
+        {standard && (item.type==="TRAINING"||item.type==="MATCH") && <TrainingMoveSuggestions match={item.type==="MATCH"} key={item.type==="MATCH"?item.eventId:item.trainingSessionId} sessionId={item.type==="MATCH"?item.eventId:item.trainingSessionId} value={{date,startsAt:startTime,endsAt:endTime}} choose={slot=>{setDate(slot.date);setStartTime(slot.startsAt);setEndTime(slot.endsAt)}} />}
         <label className="block text-xs font-semibold text-[var(--muted)]" htmlFor={`${formId}-date`}>
           Datum
         </label>

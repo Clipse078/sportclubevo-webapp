@@ -5,6 +5,7 @@ import { loadTeamEventProgrammeItems } from "../adapters/team-event-programme-ad
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenantSfvConfig: { findUnique: vi.fn().mockResolvedValue(null) },
     event: { findMany: vi.fn() },
     tenant: { findUnique: vi.fn() },
   },

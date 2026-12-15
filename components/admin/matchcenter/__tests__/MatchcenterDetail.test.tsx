@@ -2,15 +2,44 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { cleanup, render as renderComponent, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import MatchcenterDetail from "@/components/admin/matchcenter/MatchcenterDetail";
 import type { MatchcenterMatchDetail } from "@/lib/matchcenter/types";
+
+import { NextIntlClientProvider } from "next-intl";
+import messages from "@/messages/de.json";
+
+// Server-only slots arrive pre-rendered in Next. jsdom exercises the real tab panels.
+vi.mock("@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel", () => ({ default: () => null }));
+vi.mock("@/components/admin/aufgaben/contextual/ContextRelatedRequirementsPanel", () => ({ default: () => null }));
+vi.mock("@/components/admin/aufgaben/contextual/ContextualTaskCreateTriggerServer", () => ({ default: () => null }));
+
+let activeQuery = "";
+afterEach(() => { cleanup(); activeQuery = ""; });
+
+function renderTab(tab: "mehr" | "spielbetrieb", ui: React.ReactElement) {
+  activeQuery = "tab=" + tab;
+  return render(ui);
+}
+
+function render(ui: React.ReactElement) {
+  return renderComponent(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
+        {children}
+      </NextIntlClientProvider>
+    ),
+  });
+}
 
 // ADMIN-DELETE-02A: MatchcenterDetail now always renders MatchLifecycleCard
 // (hidden internally when canDelete is false), which calls useRouter() —
 // required so this suite doesn't need a mounted Next.js app router.
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard/matchcenter/match-1",
+  useSearchParams: () => new URLSearchParams(activeQuery),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -136,6 +165,13 @@ function createMatch(
   };
 }
 
+// Keep the fixture clock between the historical and upcoming kickoffs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-25T12:00:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
+
 describe("MatchcenterDetail", () => {
   it("renders the teams, status and back link", () => {
     render(<MatchcenterDetail match={createMatch()} />);
@@ -152,10 +188,10 @@ describe("MatchcenterDetail", () => {
       screen.getByTestId("matchcenter-detail-status"),
     ).toHaveTextContent("Geplant");
 
-    expect(screen.getByTestId("spiele-record-back-link")).toHaveAttribute(
-      "href",
-      "/dashboard/matchcenter",
-    );
+    // The parent detail page owns the return breadcrumb. Avoid duplicate navigation.
+    expect(screen.queryByTestId("spiele-record-back-link")).toBeNull();
+    const page = readFileSync("app/(admin)/dashboard/matchcenter/[matchId]/page.tsx", "utf8");
+    expect(page).toContain('{ label: "Spiele", href: "/dashboard/matchcenter" }');
   });
 
   it("does not show provider mapping administration for unresolved sides", () => {
@@ -290,7 +326,7 @@ describe("MatchcenterDetail", () => {
   });
 
   it("renders operational remarks inside technical details", () => {
-    render(<MatchcenterDetail match={createMatch()} />);
+    renderTab("mehr", <MatchcenterDetail match={createMatch()} />);
 
     expect(
       screen.getByTestId("matchcenter-technical-details"),
@@ -312,11 +348,13 @@ describe("MatchcenterDetail", () => {
     expect(screen.queryByText("Aktive Ausgabekanäle")).toBeNull();
     expect(screen.queryByText("Website (inkl. Homepage)")).toBeNull();
     expect(screen.queryByText("Trainingsplan")).toBeNull();
-    expect(screen.queryByText("Teamseite")).toBeNull();
+    // The editor stays mounted in the inactive Mehr panel to preserve unsaved edits.
+    expect(screen.getByText("Teamseite")).not.toBeVisible();
+    expect(screen.queryByRole("switch", { name: "Teamseite" })).toBeNull();
   });
 
   it("renders provider and synchronization metadata inside technical details", () => {
-    render(<MatchcenterDetail match={createMatch()} />);
+    renderTab("mehr", <MatchcenterDetail match={createMatch()} />);
 
     expect(screen.getByTestId("matchcenter-technical-details")).toBeInTheDocument();
     expect(screen.getAllByText("SFV").length).toBeGreaterThanOrEqual(1);
@@ -345,7 +383,7 @@ describe("MatchcenterDetail", () => {
   });
 
   it("renders null-value fallbacks", () => {
-    render(
+    renderTab("mehr",
       <MatchcenterDetail
         match={createMatch({
           location: null,
@@ -473,7 +511,7 @@ describe("MatchcenterDetail", () => {
   });
 
   it("renders the operational workspace section", () => {
-    render(
+    renderTab("spielbetrieb",
       <MatchcenterDetail
         match={createMatch()}
       />,
@@ -485,7 +523,7 @@ describe("MatchcenterDetail", () => {
   });
 
   it("passes operational cutoff to the operational workspace for past matches", () => {
-    render(
+    renderTab("spielbetrieb",
       <MatchcenterDetail
         match={createMatch({
           status: "COMPLETED",
@@ -584,7 +622,7 @@ describe("MatchcenterDetail — MATCHCENTER-FINAL-A3 mapping UX removal", () => 
 
   describe("A. FUTURE HOME", () => {
     it("keeps sporting hero and operational workspace without mapping UX", () => {
-      render(
+      renderTab("spielbetrieb",
         <MatchcenterDetail
           match={unresolvedAwayMatch()}
           canManageMappings
@@ -607,7 +645,7 @@ describe("MatchcenterDetail — MATCHCENTER-FINAL-A3 mapping UX removal", () => 
 
   describe("B. FUTURE AWAY", () => {
     it("keeps sporting hero without mapping UX or home facility planning", () => {
-      render(
+      renderTab("spielbetrieb",
         <MatchcenterDetail
           match={createMatch({
             homeAway: "AWAY",
@@ -644,7 +682,7 @@ describe("MatchcenterDetail — MATCHCENTER-FINAL-A3 mapping UX removal", () => 
 
   describe("C. COMPLETED", () => {
     it("keeps score and logos without mapping UX or operational pickers", () => {
-      render(
+      renderTab("spielbetrieb",
         <MatchcenterDetail
           match={createMatch({
             status: "COMPLETED",

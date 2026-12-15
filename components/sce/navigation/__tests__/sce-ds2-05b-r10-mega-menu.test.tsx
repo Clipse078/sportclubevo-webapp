@@ -141,6 +141,9 @@ describe("SCE-DS2-05B-R10 desktop mega menu", () => {
     expect(activeL2).toHaveAttribute("aria-current", "page");
     expect(activeL2.className).not.toMatch(/underline|border-l|border-s/);
 
+    const finance = within(frame).getByRole("link",{name:"Finanzen"});
+    expect(finance).toHaveAttribute("href","/dashboard/finance");
+    expect(within(frame).getAllByText("Finanzen")).toHaveLength(1);
     const top = panel.style.top;
     await user.click(
       within(frame).getByRole("button", { name: "Mitgliedschaft" }),

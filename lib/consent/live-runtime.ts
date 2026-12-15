@@ -4,7 +4,6 @@ import {consentLiveRuntimePolicy} from "./live-runtime-policy";
 import {consentPublicJourneyDependencies} from "./public-journey-service";
 import {handleConsentPublicJourney} from "./public-flow-http";
 import {consumeConsentRate} from "./shared-throttle";
-import {consentLinkTokenHash} from "./invitation-links";
 import {verifyConsentTemplateVersion} from "./template-version";
 import {authorityPolicyHash,readAuthorityPolicyWording} from "./authority-policy";
 const unavailable=()=>Response.json({ok:false,reason:"unavailable"},{status:503,headers:{"Cache-Control":"private, no-store, max-age=0","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"}});

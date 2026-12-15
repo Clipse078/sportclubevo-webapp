@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import {
   buildMatchcenterViewModel,
   normalizeMatchcenterActionFilter,
@@ -85,6 +85,13 @@ function createMatch(
     ...overrides,
   };
 }
+
+// Keep the fixture clock between the historical and upcoming kickoffs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-25T12:00:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("buildMatchcenterViewModel", () => {
   it("partitions COMPLETED matches into Resultate and everything else into Spielplanung", () => {

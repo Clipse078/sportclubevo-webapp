@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TargetStatus } from "@prisma/client";
@@ -15,6 +16,8 @@ import {
 export type VereinsentwicklungWorkspaceRecordRowProps =
   | {
       variant: "strategy";
+      responsibleLabel?: string | null;
+      responsibleImage?: string | null;
       publicReference?: string | null;
       title: string;
       titleHref?: string;
@@ -26,6 +29,7 @@ export type VereinsentwicklungWorkspaceRecordRowProps =
     }
   | {
       variant: "target";
+      responsibleImage?: string | null;
       publicReference?: string | null;
       title: string;
       titleHref?: string;
@@ -84,10 +88,12 @@ export default function VereinsentwicklungWorkspaceRecordRow(props: Vereinsentwi
         <div className="min-w-0 w-full" data-sce-overview-col="progress">
           {props.progressSlot}
         </div>
-        <VereinsentwicklungOverviewGridReservedSlot
-          column="verantwortlich"
-          testId={`${props.testId}-responsible-reserved`}
-        />
+        {props.responsibleLabel ? (
+          <span className="flex min-w-0 items-center gap-1 text-xs" data-sce-overview-col="verantwortlich">
+            <PersonAvatar name={props.responsibleLabel} imageUrl={props.responsibleImage} size={24} />
+            <span className="truncate" title={props.responsibleLabel}>{props.responsibleLabel}</span>
+          </span>
+        ) : <span className="text-xs text-[var(--text-2)]" data-sce-overview-col="verantwortlich" data-testid={`${props.testId}-responsible-reserved`}>Nicht zugewiesen</span>}
         <div
           className="flex w-8 items-center justify-end gap-2 justify-self-end"
           data-sce-overview-col="actions"
@@ -132,7 +138,10 @@ export default function VereinsentwicklungWorkspaceRecordRow(props: Vereinsentwi
         </div>
         <div className="min-w-0 text-xs text-[var(--text-2)]" data-sce-overview-col="verantwortlich">
           <span className="sr-only">Verantwortlich: </span>
-          <span className="truncate">{formatTargetResponsiblePresentation(props.responsibleLabel)}</span>
+          <span className="flex min-w-0 items-center gap-1">
+            {props.responsibleLabel?.trim() && <PersonAvatar name={props.responsibleLabel} imageUrl={props.responsibleImage} size={24} />}
+            <span className="truncate">{formatTargetResponsiblePresentation(props.responsibleLabel)}</span>
+          </span>
         </div>
         <div
           className="flex w-8 items-center justify-end gap-2 justify-self-end"

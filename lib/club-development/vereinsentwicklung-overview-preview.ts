@@ -66,50 +66,64 @@ export async function loadVereinsentwicklungOverviewPreview(input: {
   const showZiele = canAccessConnectedView("ziele", actor.permissionKeys, planningAccess);
   const showAufgaben = canAccessConnectedView("aufgaben", actor.permissionKeys, planningAccess);
 
-  let strategies: ClubStrategyListItemDto[] = [];
-  if (showStrategien) {
-    const all = await listClubStrategies(actor, { orgUnitId });
-    strategies = takeVereinsentwicklungOverviewPreview(all);
-  }
-
-  let targets: StrategyTargetOverview[] = [];
-  if (
-    showZiele &&
-    (actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) ||
-      actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE))
-  ) {
-    const { targets: overviewTargets } = await loadStrategyOverview(actor);
-    const orgScopedIds = new Set(
-      filterTargetsForOrgEinheit(targetsForOrgScope, orgEinheit).map((row) => row.id),
-    );
-    const scoped = orgEinheit
-      ? overviewTargets.filter((row) => orgScopedIds.has(row.id))
-      : overviewTargets;
-    targets = takeVereinsentwicklungOverviewPreview(scoped);
-  }
-
-  let tasks: VorhabenWorkspaceTaskRow[] = [];
-  if (
-    showAufgaben &&
-    (actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) ||
-      actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE) ||
-      actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_VIEW) ||
-      actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE))
-  ) {
-    const workspace = await loadVorhabenWorkspace(
-      actor,
-      { orgUnitId: orgUnitId ?? undefined },
-      {
-        returnToPath: buildUebersichtHref(orgQuery),
-        taskOrder: "createdAtDesc",
-        taskTake: 200,
-      },
-    );
-    if (workspace.canViewTasks) {
-      tasks = takeVereinsentwicklungOverviewPreview(workspace.tasks);
+  async function readStrategies() {
+    let strategies: ClubStrategyListItemDto[] = [];
+    if (showStrategien) {
+      const all = await listClubStrategies(actor, { orgUnitId });
+      strategies = takeVereinsentwicklungOverviewPreview(all);
     }
+    return strategies;
   }
 
+  async function readTargets() {
+    let targets: StrategyTargetOverview[] = [];
+    if (
+      showZiele &&
+      (actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) ||
+        actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE))
+    ) {
+      const orgScopedIds = new Set(
+        filterTargetsForOrgEinheit(targetsForOrgScope, orgEinheit).map((row) => row.id),
+      );
+      const { targets: overviewTargets } = await loadStrategyOverview(actor, {
+        ids: orgEinheit ? orgScopedIds : null,
+        limit: VEREINSENTWICKLUNG_OVERVIEW_PREVIEW_LIMIT,
+      });
+      const scoped = orgEinheit
+        ? overviewTargets.filter((row) => orgScopedIds.has(row.id))
+        : overviewTargets;
+      targets = takeVereinsentwicklungOverviewPreview(scoped);
+    }
+    return targets;
+  }
+
+  async function readTasks() {
+    let tasks: VorhabenWorkspaceTaskRow[] = [];
+    if (
+      showAufgaben &&
+      (actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) ||
+        actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE) ||
+        actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_VIEW) ||
+        actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE))
+    ) {
+      const workspace = await loadVorhabenWorkspace(
+        actor,
+        { orgUnitId: orgUnitId ?? undefined },
+        {
+          returnToPath: buildUebersichtHref(orgQuery),
+          taskOrder: "createdAtDesc",
+          taskTake: VEREINSENTWICKLUNG_OVERVIEW_PREVIEW_LIMIT,
+          previewTasksOnly: true,
+        },
+      );
+      if (workspace.canViewTasks) {
+        tasks = takeVereinsentwicklungOverviewPreview(workspace.tasks);
+      }
+    }
+    return tasks;
+  }
+
+  const [strategies, targets, tasks] = await Promise.all([readStrategies(), readTargets(), readTasks()]);
   return {
     strategies,
     targets,

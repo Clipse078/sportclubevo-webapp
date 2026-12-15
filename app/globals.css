@@ -3,6 +3,10 @@
 @import "./icon-paint.css";
 @import "./utility-icons.css";
 
+/* Documentation and test fixtures do not ship UI. Keep runtime source discovery automatic. */
+@source not "../docs";
+@source not "../**/__tests__";
+
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension
    These become available as Tailwind utilities: bg-brand-blue, text-brand-red, etc.

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 
 export type DashboardQuickAccessActorContext = {
@@ -9,7 +9,7 @@ export type DashboardQuickAccessActorContext = {
 };
 
 export async function getDashboardQuickAccessActorContext(): Promise<DashboardQuickAccessActorContext | null> {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user?.id) {
     return null;
   }

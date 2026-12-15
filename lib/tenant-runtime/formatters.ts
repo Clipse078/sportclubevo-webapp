@@ -125,17 +125,32 @@ export function formatDate(
   }
 }
 
+// Keep only formatting rules, never tenant records or formatted values.
+const compactFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function compactFormatter(cfg: TenantFormatConfig, kind: "date" | "time") {
+  const language = locale(cfg);
+  const timeZone = timezone(cfg);
+  const key = JSON.stringify([language, timeZone, kind]);
+  const hit = compactFormatters.get(key);
+  if (hit) return hit;
+  const formatter = new Intl.DateTimeFormat(language, kind === "date"
+    ? { day: "2-digit", month: "2-digit", year: "numeric", timeZone }
+    : { hourCycle: "h23", hour: "2-digit", minute: "2-digit", timeZone });
+  if (compactFormatters.size >= 32) {
+    const oldest = compactFormatters.keys().next().value;
+    if (oldest !== undefined) compactFormatters.delete(oldest);
+  }
+  compactFormatters.set(key, formatter);
+  return formatter;
+}
+
 /**
  * Short date: "03.06.2026"
  */
 export function formatDateShort(date: Date | string, cfg: TenantFormatConfig): string {
   try {
-    return new Intl.DateTimeFormat(locale(cfg), {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      timeZone: timezone(cfg),
-    }).format(toDate(date));
+    return compactFormatter(cfg, "date").format(toDate(date));
   } catch {
     return toDate(date).toISOString().split("T")[0];
   }
@@ -172,12 +187,7 @@ export function formatDateTimeCompact(date: Date | string, cfg: TenantFormatConf
  */
 export function formatTime(date: Date | string, cfg: TenantFormatConfig): string {
   try {
-    return new Intl.DateTimeFormat(locale(cfg), {
-      hourCycle: "h23",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: timezone(cfg),
-    }).format(toDate(date));
+    return compactFormatter(cfg, "time").format(toDate(date));
   } catch {
     return toDate(date).toISOString().slice(11, 16);
   }

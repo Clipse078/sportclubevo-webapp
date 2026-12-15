@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Edit, Workflow } from "lucide-react";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import {
@@ -39,7 +39,7 @@ function formatSwissDate(date: Date | string) {
 }
 
 export default async function ProcessDetailPage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { slug } = await params;

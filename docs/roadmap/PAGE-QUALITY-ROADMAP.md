@@ -1,5 +1,366 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Release candidate for 14–15 December
+
+[Isolated Preview](https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele) · 2024505ebf3475cd4c4be23dc6f5f3b54a02ac78. Includes the performance, rescheduling, navigation and Vereinsentwicklung work since d3f334363. STAGE is Vercel's production branch. Never promote the synthetic Preview itself.
+
+Equal-time goals now have stable ordering. After a save, focus moves to the new goal board. Chromium at 390, 1440 and 3440 px preserved order across owner changes. Creation, history, KPI readings, task moves, planning filters and access checks passed. Cleanup confirmed. Mobile goal flow shift fell from 0.397 to 0.0003 in the final sample. Desktop 0.088 and ultrawide 0.054 still show insertion movement. These samples are not a performance guarantee. End-to-end phase scheduling, reordering and closing remain separate follow-ups.
+
+[Spielbetrieb queue](https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) uses the shared page shell. Visually checked all three widths, keyboard switched Offen → Verlauf → Offen, confirmed settled headings and no overflow. No live decisions made. Recorded exact new route and updated counts without changing the baseline. Updated older component assertions for contextual inline creation, workspace panels, project task labels, meeting shortcut and detail links. Focused tests 105 passed. Route suite 44 passed. Design suite 470 passed and 2 skipped. The two governance suites overlap and ran with a local 30-second test timeout.
+
+Approved migrations only: 20261215083000_tenant_move_policy, 20261215084500_direct_move_history and 20261215141000_club_target_owner. All policies default to approval required. Legacy migration history differences predate this release. Do not reset, reconcile other data or use Preview credentials in production.
+
+## 15 December 2026 · Implementation phases and goal board
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-2rxnrd6pn-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · 16e877188163fb6e1219f1c49010690252649ab6. Production and shared STAGE unchanged.
+
+Phase creation uses the shared responsive panel with date validation, weekday labels, tenant-scoped owners, avatar display and external names. Search by title, goal or owner and filter by phase status. Inactive views defer work. Creation buttons wait for interaction readiness. Board moves give immediate feedback and restore the previous state on failure.
+
+102 tests passed. Lint had three unused imports in VorhabenAufgabenWorkspace. Chromium at 390, 1440 and 3440 px verified separate strategy creation, goal under a seeded strategy, linked task, progress history, owner update, stale-write rejection, four status transitions, simulated rollback, phase creation, date correction, draft protection and filters. Drag checked on the two wider screens. Restricted account received 403. Synthetic records and temporary access cleaned up. No background planning requests while inactive.
+
+Planning ready in 562 / 500 / 490 ms respectively in this run. First mobile strategy ready in 3048 ms. Normal mobile repeat passed saves but goal rows still shifted after owner change and insertion (0.198 and 0.397). No performance sign-off. Next reproduce with row positions and ordering across refresh, then verify task assignment to phases, reorder and phase completion. Broader creation adoption remains in the [inventory](../design/SCE-CREATION-INVENTORY.md).
+
+## 15 December 2026 · Creation save verification
+
+[Isolated Preview](https://sportclubevo-webapp-stage-af3vt7m1q-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · d701a0a402ed9ad21fe13857d401e6b34a56ce6c · [creation inventory](../design/SCE-CREATION-INVENTORY.md). Replaces the incomplete f87770015 build. Shared STAGE and production unchanged.
+
+Strategy, goal and task saves passed at 390, 1440 and 3440 px in Chromium. Each width created a strategy, added a goal to a seeded strategy and saved a task against that new goal. Checked stored links, single strategy and task records, draft retention, mobile last-field clearance, 44px actions, board transitions, wide-screen drag, filters, owner persistence, history, backdated readings, stale update rejection and independent restricted-user denials. Cleaned up synthetic data and temporary grants. 71 focused tests passed. ESLint, diff check and Preview build passed.
+
+The goal panel now closes with the refreshed board. Mobile shift remained 0.0014 from pre-submit through measurements in two runs. Warm strategy paint 888 / 748 / 964 ms, board ready 328 / 355 / 294 ms. Initial mobile paint reached 5800 ms and board shift reached 0.245 in the first run, then 0.042 in the repeat. First run wider tests stopped on duplicate task selectors after reusing the seeded goal. Repeat used a distinct new parent per task. Cold startup and intermittent board movement still need investigation before performance sign-off. Manual UAT remains open.
+
+## 15 December 2026 · Creation panels and goal tracking
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-gjbohe06n-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · e8c3b2a0d881bf4272a16b511d867cea058416a3 · isolated synthetic tenant only. See the [creation standard](../design/SCE-CREATION.md). No production or shared STAGE changes.
+
+Chromium at 390, 1440 and 3440 px. All three toolbar forms opened with cancel first and copper submit last. Strategy and task forms were opened and closed only. Goal creation persisted the strategy link, preserved a draft on cancelled dismissal and opened the new board. Verified owner assignment and removal, reload, strategy and unassigned filters, stale update rejection (409), restricted account owner and history denials (403), four status changes through completion and reopening, mouse drag on both wide sizes, mobile status picker, two recorded readings and retained latest value after backdating. Activity history reflected changes. Temporary records and grants cleaned up. 71 focused tests across 20 files, lint and Preview build passed.
+
+Observed initial strategy paint 2868 / 704 / 1048 ms, goals navigation 376 / 288 / 311 ms and board ready 924 / 294 / 279 ms. One run per width, mobile first. No horizontal overflow. Mobile shift rose from 0.001 to 0.397 between goal submission and first measurement dialog and held steady through both saves. Previous build did not reproduce it consistently. Trace the list refresh and board expansion next. Check mobile footer clearance, strategy and task save paths, real portraits and larger datasets before sign-off. Remaining modules tracked in the backlog. Manual UAT open.
+
+## 15 December 2026 · Vereinsentwicklung performance decision
+
+The owner accepts 9/10 as the performance threshold for Vereinsentwicklung. Design and workflow targets remain 9.5/10 each. The last strategy board assessment remains 8.7/10 for performance. Retest mobile startup and board opening against the existing timing budgets on the next pass.
+
+## 15 December 2026 · Strategy, goals and task boards
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-om5ypm33k-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · 16053c2e496160c6ffec5759622f7668e0b5d435. Only sce_staff_preview received the nullable owner column. No production or shared STAGE changes. Synthetic test records removed.
+
+Chromium 390, 1440 and 3440 px. A strategy opened two of three goals. All strategies showed three. The unassigned filter excluded the assigned goal. Person selection, stale change rejection (409), persisted owner on reload, removal and a separate restricted user's denial (403) passed. Each viewport moved an assigned task from open to in progress, waiting, done and back to open. Verified 100% delivery with goal still active and the reopened state persisted. Initial test used a superseded filter label. Corrected run passed all widths. Avatar evidence is initials in Preview and local portrait tests. 52 focused tests passed in 14 files. Targeted TypeScript and ESLint clean.
+
+First and second run strategy LCP ms by width 3152/800, 992/752, 688/588. Goals ready after navigation 282/356, 389/286, 239/244. Board readiness 926/303, 922/301, 393/1904. Worst observed shifts through completion 0.073, 0.017 and 0.006. No horizontal overflow. Lab observations only. Design 9.2, tested workflow 9.4, performance 8.7. Profile mobile first paint and slow board requests. Verify creation from scratch, multiple initiatives, real portrait loading and large boards before 9.5 sign-off.
+
+## 15 December 2026 · Vereinsentwicklung and navigation · isolated Preview
+
+[Overview](https://sportclubevo-webapp-stage-ozxby8y4w-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) · 8d2f3cc2670e6c874f5ceeaab6e24013e961e48d. No STAGE or production changes. Synthetic records removed after each run.
+
+One heading, urgent work first and direct overdue task links. Strategy, goal and task previews read independently after access checks. The empty reference track collapses across all three tables. Visible task header and title positions match at 1440 and 3440 px. The menu links single destinations directly and distinguishes Projektaufgaben from the general task list. Confirmed mobile search, desktop keyboard navigation, Finance links and hidden Finance for a restricted user on retry after the panel timed out.
+
+Three task avatars per viewport with initials in the fixture. Real portrait path and selection submission checked in local tests. Active same-club photos only for newly enriched assignment rows. No goal owner inferred. The personal attention row showed the personal scope badge without an owner in this fixture. App-wide coverage remains open.
+
+Two Chromium lab runs per width. First visit LCP in ms for 390 / 1440 / 3440 was 6104 / 1040 / 868 and 2812 / 1096 / 844. Repeat 744 / 888 / 564 and 708 / 656 / 1268. Menu click to visible 408 / 138 / 149 and 398 / 130 / 109. Zero observed shifts or horizontal overflow. Mobile ran first on each pass, so server startup and device effects remain coupled. Earlier baseline 8300 / 1084 / 2340 was one sample. No field performance claim.
+
+All three task detail titles verified. Mobile initially matched hidden breadcrumb text. A visibility-based check after the Preview rate limit cleared found the visible H1 and correct title. Extra mobile LCP 4356 / 648 ms, menu 377 ms.
+
+57 focused tests passed in 13 files with the additional assignment regression test. Targeted TypeScript clean. ESLint reported two existing unused declarations in AufgabenTaskList. Manual acceptance pending. Follow up on first mobile visit and menu responsiveness, then verify strategy through task completion.
+
+
+## 15 December 2026 · Vereinsentwicklung · Overview first pass, local
+
+Show Handlungsbedarf first when work needs attention. Overdue personal tasks open their detail page. Group empty strategy, goal and task sections on wider displays. In the three-goal preview, apply visibility and department scope before selecting the newest three for progress computation. Full strategy lists retain their original behavior. Removed a duplicate task context lookup.
+
+16 focused tests passed including 1,000 synthetic goals and ordering ties. Local static component renders at 390, 1440 and 3440 px showed no horizontal overflow with and without an overdue task. Limited design review 8/10. Full records, keyboard interaction, real navigation and page timings in isolated Preview still pending. Next trace strategy → goal → task with a linked initiative and a direct task. Rate design, workflow and performance independently against 9.5/10.
+
+## 15 December 2026 · Spielbetrieb · Tenant approval settings
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-7mu7qfpas-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · eba674b4c69ed0d52c7f75b3e421323e317705d9 plus the direct history database constraint applied to isolated QA. Both migrations are needed before rollout. Production and shared STAGE unchanged.
+
+Two synthetic users and 1,000 invitees. At 390, 1440 and 3440 px all four switches responded, the reviewer could not edit settings, and the layout fit. Verified stale save and invalid payload rejection. Mobile and ultrawide club events moved directly and wrote audit records. A desktop pitch and changing room booking rejected a forced direct request and moved only after coordinator approval. Returned all settings to on. Temporary test roles and bookings removed. Other types have unit coverage, with independent end-to-end runs pending. Cold phone settings ready in 5.93 s, repeat desktop and ultrawide about 1.28 s. Performance below target. Targeted types and lint clean. 59 of 60 tests passed, with a legacy training page layout expectation outstanding. Manual review pending.
+
+## 15 December 2026 · Spielbetrieb · All-day and multi-day moves
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-ga8ud5hei-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · dd55b45a2355d2cce749db483915185b1e6f0d0d. Show weekdays and inclusive dates on suggestions and decisions. Preserve local day boundaries across clock changes. Keep approval mandatory by a different coordinator. Availability includes occupied facilities even when the booking began before the search window. Fixed tournament schedules remain locked.
+
+Two synthetic users and 1,000 invitees at 390, 1440 and 3440 px. All-day and timed multi-day club requests, approvals, history, direct edit denial and weekday checks passed at each width. Late participant and ongoing pitch conflicts blocked approval on mobile. Rejection, withdrawal and protected source checks passed on ultrawide. Cleanup verified. A rate-limited test login passed on retry. Approval took 304–445 ms. Cold mobile editor took 6.1 s to show the button. Desktop suggestions reached 2.2 s once. Warm repeated suggestions took 143–326 ms. Keep performance open. UI review 9/10, timed ranges occasionally wrap the final clock onto its own line. No manual sign-off.
+
+Focused tests, including both Zurich clock changes and ongoing occupancy, passed. Targeted type check clean. Lint had warnings only. Broader run 569/578 passed with eight baseline failures and a login redirect failure that passed in isolation. Production and shared STAGE unchanged.
+
+## 15 December 2026 · Spielbetrieb · One occurrence of a club series
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-aqkapjjy9-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 1ad0982b03a6727aead5256b592637f8b846141d. Managers can request a move for a future manually scheduled, timed, single-day occurrence in an active club series. The editor explains that other dates stay unchanged. The queue marks the request as Einzeltermin der Serie. Approval updates the materialized event by id and version, retaining the original date key and series rule. The write rechecks active status, cancellation exceptions and sibling conflicts. No schema change, whole-series edit, outbound message or production deployment.
+
+Two synthetic accounts, 1,000 direct invitees per occurrence, three separate series, Chromium widths 390 / 1440 / 3440. Verified original reservation until approval, independent approval, unchanged sibling times and recurrence rule, preserved occurrence key, history, replay and self-approval protection, participant search and paging. On mobile verified archive, cancelled date and late same-series collision without shared invitees or facilities. On ultrawide verified rejection, withdrawal and SFV protection. Cleaned up fixtures and temporary access. No physical device or owner sign-off.
+
+First LCP 7992 / 1860 / 1276 ms. Suggestions visible 797 / 728 / 300 ms. Approval plus database check 458 / 369 / 614 ms. Simulated scroll frame p95 16.8 / 16.8 / 33.4 ms. No overflow, CLS below 0.022. Performance 9/10 unverified. 26 focused tests passed. Scoped TypeScript and changed-file lint clean. Broad suite 566/574 with eight baseline failures.
+
+## 15 December 2026 · Performance target and Members & Teams handoff
+
+Owner lowered the [performance minimum](PERFORMANCE-MANIFEST.md) to 9/10 for all SCE critical paths. UI and usability remain at 9.5/10. Timing budgets, evidence requirements and critical failure rules are unchanged. Earlier results retain their original context. Club editor profiling is deferred without a performance pass. No runtime change.
+
+Members & Teams baseline at 24f948df0 · 61 local Vitest checks passed across member import, guardians API and youth communication safeguards. Import fixture includes 1,000 members and 1,200 team assignments. Browser verification and manual acceptance remain separate.
+
+## 15 December 2026 · Editor startup instrumentation and streaming trial
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-huyo1nmt2-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 24f948df009889b2aee51be9d3ca8a193c21a129. Resolve permissions and tenant concurrently from the same cached session. Await both before event reads. Reuse capacity trial instrumentation for phase timings. SCE_STREAM_SHELL_TRIAL=1 only for this deployment. No production or shared settings changed. Keep shell trial off by default because this did not consistently improve startup.
+
+Mobile reference fb416fb81 measured 2774 ms to first byte, 4606 ms to observed HTML delivery, 5159 ms to visible editor. Candidate first visit 94 / 2896 / 3589 ms, LCP 3716 ms (previous run of fb416fb81 also saw 3296 ms). Browser network event times include transport and buffering. First pool connection 1158 ms, client setup 481 ms, engine startup 446 ms and authentication 1183 ms overlap. Permission and tenant phase completed 1399 ms after the auth timer began, editor reads at 1498 ms. Runtime process age is not deployment startup time. This is a lab comparison without forced restarts or a controlled causal attribution.
+
+390 / 1440 / 3440 px first LCP 3716 / 1192 / 1128 ms, repeat 476 / 1392 / 772 ms, suggestions 1699 / 374 / 604 ms, approval 374 / 309 / 364 ms. First participation tab 1934 / 1955 / 1421 ms, scroll frame p95 16.7 / 33.3 / 16.8 ms. CLS below 0.027. Two synthetic users, 1,000 invitees, search retention, late conflict, approval and history passed. No overflow. Additional repeat probe originally targeted an SFV-protected event and timed out. Reran on eligible fixtures and verified cleanup. Three more fresh Chromium contexts each on the running deployment, first / repeat LCP in ms by pair, mobile 2340/756, 1748/764, 972/732 and ultrawide 1116/832, 1036/748, 792/824.
+
+23 focused tests passed, lint and scoped TypeScript clean. 564/572 broad checks, same eight failures. No 9.5 sign-off. No live UAT.
+
+## 15 December 2026 · Club editor startup and desktop scrolling
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-dtld9f8mu-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · fb416fb81aa3416c759f8d5f3a3605acfec46b6e. Read the event and participation settings together, query tenant-scoped allocations in parallel and defer mounting Teilnahme and Kommunikation until first visit. Visited panels retain state. Scroll the chalk play with the editor from 1024 px.
+
+Synthetic 1,000-person club events, two accounts, fresh Chromium contexts at 390 / 1440 / 3440 px in that order. First LCP 3296 / 984 / 1268 ms, repeat 444 / 880 / 1192 ms, suggestion display 517 / 324 / 569 ms, approval check 367 / 345 / 549 ms, first participant tab 910 / 901 / 942 ms. Simulated scroll p95 intervals 16.8 / 16.7 / 16.8 ms. No horizontal overflow or header collisions. CLS under 0.018. Search persisted across tabs. Roster counts, paging, 1,000 responses, approval, late conflict, history, withdrawal, rejection and cleanup verified. No separate communication workflow or physical devices tested.
+
+First mobile TTFB 87 ms, document completion 3356 ms, last script 3257 ms. Three further fresh mobile contexts rendered in 636 / 656 / 728 ms on the warmed deployment. Diagnostic revision 55c02a484 had 2782 ms TTFB, 605 ms authorization and tenant phase, 87 ms editor reads and 5776 ms first LCP. The timings can overlap. No forced cold server or isolated database startup measurement. Temporary instrumentation removed. Initial mobile and repeat ultrawide budgets missed. No 9.5 claim. Broad suite 564/572, identical eight baseline failures. Changed-file lint clean. STAGE and production unchanged.
+
+## 15 December 2026 · Large club event audiences and editor startup
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-nmdaanpui-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 4b548ebd8cd113fe4a5488b471de01c464ef9ae6. Editor reads event metadata in parallel after authorization and streams operational sections. Reuse the audience and response reads when filling missing answers. Send compact participant tuples to the roster. Search and page audience entries in groups of 20 without restricting availability checks. Show the extra schedule summary during edits. Stack header actions on mobile. The chalk play scrolls with the editor from 1920 px.
+
+Reference 9183267da with 1,000 synthetic direct invitees per booking at 390 / 1440 / 3440 CSS px. LCP 2100 / 1164 / 2180 ms and suggestions visible in 1865 / 273 / 270 ms. The earlier 5244 ms observation had no invitees. First iteration mobile shift 0.169 with header overlap, rejected. Second iteration fixed overlap but ultrawide scroll p95 frame time reached 50 ms. Browser-only isolation measured 16.8 ms with scrolling chalk. Single-run lab measurements use a fresh Chromium context per width in that order, then revisit with ordinary cache. No forced server restart or device hardware measurements.
+
+19 targeted checks passed. Broad regression suite 564/572 with the same eight failing names as before. Scoped TypeScript passed. No lint errors, one existing unused submitting warning. No STAGE or production changes.
+
+Final measurements for 390 / 1440 / 3440 px in ms. LCP 2880 / 1088 / 2148, revisit 520 / 764 / 560, suggestions visible 595 / 354 / 295, approve and verify 337 / 378 / 319. Mobile document first byte 80, response end 3256. No proof of consistent cold startup improvement. Highest selection time 160 ms. Simulated 5.3 s scroll p95 frame interval 16.7 / 33.4 / 16.7 with no long tasks. CLS below 0.013. Header and action rectangles separated, artwork present, no horizontal overflow.
+
+Two synthetic accounts verified pending, duplicate and self-approval protections, original time, approval, history, ranges, 1,000 responses, keyboard paging, empty and last-person search on each width. One person alone (last synthetic invitee) blocked approval on mobile. Rejection, withdrawal and external schedule protection passed on ultrawide. Cleaned up test events, people and temporary grants. This is not a concurrent user load test. Physical device testing and manual sign-off pending. Performance 9.5 not established.
+
+## 15 December 2026 · Coordinated tournament and club event moves
+
+[Isolated Preview](https://sportclubevo-webapp-stage-989iahg9b-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · 9183267da540b2228cbc75003ea733fae6c7349c. A manager can propose a new time for a future, manually scheduled, single-day tournament or club event with explicit start and end times. The original booking stays in force. A suggestion is not an exclusive hold. An independent Spielbetrieb coordinator rechecks availability at approval. Keep duration and meeting offset. Declines and withdrawals leave the original in place. Recurring, all-day, multi-day, external and fixed tournament schedules remain outside this workflow.
+
+Six focused checks passed. The broader run passed 551 of 559. All eight failures reproduced on the preceding revision in infoboard eligibility, audience mocks and the old combined date/time expectation. Matchcenter first-load work paused at the accepted 9.3 rating. No shared STAGE or production changes.
+
+Two synthetic accounts in Frankfurt Chromium Preview at 390, 1440 and 3440 CSS px per activity. Verified ±2/7 day searches, time filters, pending status, separate approval, meeting offset, history, duplicate and self-approval protection. Late pitch conflict checked on mobile, rejection, withdrawal and SFV protection on ultrawide. Direct time edits returned 400 and did not change the booking. Tournament fixture included seven people and a pitch. Club fixture had pitch and dressing room but no invitees. Initial tournament login throttled, retry succeeded. Synthetic bookings and temporary grants removed.
+
+No horizontal overflow. Observed layout shift below 0.013. First measured mobile LCP 5.244 s for club events and 2.100 s for tournaments. Subsequent mobile LCP 348 and 364 ms. Slot selection 39–153 ms and approval including database read 235–319 ms. Single samples, not field percentiles. Manual sign-off pending.
+
+## 15 December 2026 · Inactive tabs and shared navigation
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-mys3ncfdy-mds-projects-462da62c.vercel.app/dashboard/matchcenter) ec51c46f3d69eb2effe4bf3de576f18b8a56c514. Matchcenter defers Aufgebot and Kommunikation until first visit, then retains drafts across tab changes. Task panels stream separately but still run server reads. The shared navigation resolves its profile independently of ordinary page content. Impersonation continues to wait for the linked identity. No production change.
+
+The existing match thread API checks registrations.view or registrations.edit for reading and registrations.edit for writing. The UI follows this rule and retains the event management requirement for composing. No new grants in live environments. Consider dedicated match discussion rights separately.
+
+366 focused checks, scoped TypeScript and ESLint passed. Two synthetic users, both screen orders. No background squad or discussion requests on overview in six runs. First panel switches took 55–84 ms before data completion. Verified squad GET, authorised comments load, unsent draft retention and no extra requests on revisit. Without registration grants, the tab was absent, deep links made no thread calls and direct thread reads returned 403. All six independent approvals, 30 selections, conflict, rejection, withdrawal and protected-source checks passed. Temporary matches, role grants and empty threads cleaned up. No comments sent.
+
+Chromium viewport first / repeat LCP in ms by test order
+- Authorised 390 px 3156 / 284, 1440 px 1880 / 620, 3440 px 2268 / 640.
+- Restricted 3440 px 2408 / 660, 1440 px 604 / 648, 390 px 516 / 312.
+
+No horizontal overflow. Maximum observed shift 0.0191. The first mobile visit exceeds 2500 ms. The earlier intermediate build reached 5588 ms. No claim of reliable cold-start improvement. Next compare server startup and initial delivery with controlled cold instances and equivalent grants.
+
+## 15 December 2026 · Matchcenter startup and squad access
+
+[Isolated Preview](https://sportclubevo-webapp-stage-h7yfivy3d-mds-projects-462da62c.vercel.app/dashboard/matchcenter) db271a478b466c5a9f9ca86e78910e34dfb3bc6c. Run fixture and squad context reads concurrently after tenant authorization. Fetch historical resource names only for missing codes. After event, team, season and tenant validation, reuse render-scoped tenant permissions for tab visibility. Retain trainer and admin fallback and independent live squad authorization. A single tenant permission snapshot replaces three separate permission calls per full squad check. No production, shared data or schema changes.
+
+Diagnostic build 445cd0504 measured 597 ms for session and permission checks and 140 ms for the slowest parallel match read (742 ms page data in total). Browser first byte took 2808 ms and response completed at 5027 ms. These timers have different origins and do not isolate all framework or hosting delays. Temporary timing markup removed before final verification.
+
+333 focused tests passed, scoped TypeScript and ESLint passed. Two synthetic users in Frankfurt Preview completed six requests and approvals, all 30 time picks (32–83 ms), conflict, rejection, withdrawal, history and protected-source checks. Temporary fixtures cleaned up. The Aufgebot panel had already requested data before the click on settled pages. Verified the rendered panel on each viewport. No horizontal overflow, max observed layout shift 0.013.
+
+First / repeat LCP in ms, Chromium viewport simulations in test order
+- 390 px 2960 / 1524, 1440 px 1720 / 652, 3440 px 812 / 640.
+- 3440 px 2420 / 680, 1440 px 1880 / 644, 390 px 492 / 392.
+
+Time to visible suggestions ranged from 219 to 1805 ms. No consistent first-load improvement established. The 9.5 target remains open. Next measure shared shell startup and readiness, and defer unnecessary hidden tab reads without dropping instant tab feedback. Recheck across independently cold instances.
+
+## 15 December 2026 · Matchcenter startup and time selection
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-gr86w08aa-mds-projects-462da62c.vercel.app/dashboard/matchcenter) at 9ff73c0a314dd603e3a75287bfb20c6d4bdce3c8. No production changes. Match detail starts independent reads after authorization, combines active room and pitch options into one ordered tenant query and reuses formatted slots. A busy region reserves space during range changes. Changing filters clears the chosen time. Keep the original reservation until independent approval.
+
+138 focused local tests passed. Two synthetic browser runs with opposite viewport order completed request, approval, history and cleanup. Tested late conflicts, duplicate requests, rejection, withdrawal and protected matches. All 30 recommended selections stayed visible (47–80 ms click to selected), ±2/7 day changes worked. No overflow, maximum measured layout shift 0.0192. Mobile range interaction shift fell from 0.135 on 9db7f4376 to 0.0095 or less.
+
+First navigation LCP / repeat in ms, ordered by run
+- 390 px 2848 / 2524, 1440 px 672 / 812, 3440 px 904 / 644.
+- 3440 px 2412 / 620, 1440 px 1596 / 668, 390 px 480 / 392.
+
+The first navigation was slowest both times. On the first 390 px visit the first byte arrived at 78 ms but response completion took 2594 ms. These observations do not establish cold process state or field percentiles. Keep the 9.5 performance target open. Next isolate streamed response waits by measuring tenant resolution, match details, crest lookup and squad access on first visits.
+
+## 15 December 2026 · Match rescheduling and central reservations
+
+[Matchcenter](https://sportclubevo-webapp-stage-cdxxr03cw-mds-projects-462da62c.vercel.app/dashboard/matchcenter) · [Spielbetrieb](https://sportclubevo-webapp-stage-cdxxr03cw-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · isolated Frankfurt Preview f14283ac71023e3b4341b5e0eabce6b02ad420f2. No production changes or schema migration. Synthetic fixtures are temporary.
+
+The match header groups both crests, kickoff or score, match status, date and location on a warm white card. Save appears for unsaved operational edits. Move opens an inline selector on demand. The planner and Matchcenter send standard-plan time edits for locally managed, upcoming scheduled matches through the same request path. Combined resource and time edits are split. Provider matches stay read-only for kickoff changes. A team season is required.
+
+The queue combines training sessions with matches. Existing TrainingMoveRequest.sessionId stores a training ID or a namespaced match:<eventId>. The tenant and session partial unique index enforces one pending request. No speculative hold on the proposed slot. The original reservation remains active until a different tenant-wide Spielbetrieb coordinator with allocation permission approves. Approval rechecks eligibility, version, timezone, resource summary, roster, Staff, squad and planner conflicts. Decisions share the tenant lock and approval counter with training. Time moves preserve duration, original end-time policy, meeting-point offset and existing response cutoff. Dashboard invalidation follows approval. No external messages sent.
+
+The resource read runs before the short write transaction. The tenant lock serializes queue approvals, not unrelated direct writes from other tools. No external opponent calendar or individual confirmation is inferred. For live rollout verify external notifications, the full planner drag workflow and concurrency with independent non-queue resource edits. Extend to tournaments and club events separately.
+
+Local verification included 92/92 focused checks, scoped TypeScript and no lint errors. Combined run 333/334. The unchanged PlanningHubActivityDetailSurface at baseline 997a8c9a5 lacks data-sce-theme expected by sce-planner-ux-08-07-responsive. No test exemptions added.
+
+
+Two synthetic users in Frankfurt Preview completed request, separate approval and history at 390, 1440 and 3440 px. Tested late conflict, duplicate, self-approval, rejection, withdrawal and protected source. Cleanup verified. No horizontal overflow. Initial 390 px paint 5600 ms and a recommended-button visibility timeout. Two subsequent runs showed visible choices after selection. Repeat match paint 2164/1656/1104 ms, suggestions 359/221/176 ms, approvals 297/265/293 ms in width order. Single-run observations only. Cold mobile performance and intermittent selection visibility need more evidence before 9.5 sign-off.
+
+## 14 December 2026 - First-visit Dashboard and delivery
+
+[Isolated Preview](https://sportclubevo-webapp-stage-3gi2l0k8q-mds-projects-462da62c.vercel.app/dashboard) at e541fa15bbb5f9576bd65066ef52a07dd443c7a8. [Measurements](dashboard-e541fa15b.csv) in ms. No live change. Prior resource trial 1a107e66f removed an unused hero lookup and excluded tests and docs from style generation. Compressed CSS fell from 78101 to 77766 bytes. First desktop LCP rose from 3136 to 4104 ms. No consistent cold gain established.
+
+108 protected Chromium measurements (new, same tab and reverse order) lacked a populated programme. A separate private meeting fixture on 1a107e66f still showed unavailable 18/18. On e541fa15b with SCE_PERF_DASHBOARD_02_SYNC_REBUILD=1 in isolated Preview only, 18/18 loads avoided that state. The first desktop display took 6496 ms. Repeat new-tab p75 was 500, 624 and 616 ms at 390, 1440 and 3440 px. No recorded layout shift. In three additional visits selecting Nächster Termin exposed the expected private meeting at every width. The agenda column counts matching meeting titles before selection except visit29 where measured afterwards. Synthetic accounts removed.
+
+Successful inline rebuilds skip duplicate queue work. Failures queue recovery. 281 targeted tests and four first-visit tests passed. One existing lint warning on dashboardContext. Prefer preparing snapshots before first visit. Verify queue worker, permission refresh, cold full pages and signed-in UAT before adoption. Keep 9.5 open.
+
+## 14 December 2026 - Dashboard shell streaming trial
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-d1aggprr7-mds-projects-462da62c.vercel.app/dashboard) at 9eee8d2531e890e53bce253bf99bd45467495dc5. [Measurements](dashboard-9eee8d253.csv). Production untouched. The follow-up local commit requires both isolated capacity mode and SCE_STREAM_SHELL_TRIAL=1, off by default. This deployment retains the experiment.
+
+A neutral Suspense fallback allowed the browser to request assets while the nested layout authenticated. A session cookie only hints at scheduling. No private content belongs in the fallback. Anonymous Preview request returned 307 to login. All 54 synthetic visits passed rendering and overflow checks with zero measured CLS, and all mobile drawer checks passed. Accounts removed. 266 local checks passed before the opt-in change. Four layout tests passed after it, including stale cookies and trial off.
+
+Same Chromium protocol as the startup comparison below. First visit in a fresh context per width followed by five repeats. Values in ms. Shell and greeting columns in CSV reflect DOM observation, not paint. Only one observed first pool connection.
+
+| SHA | Tab | Width | First LCP | Median repeat | p75 repeat | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 9eee8d253 | new | 390 | 832 | 1620 | 1648 | 1872 |
+| 9eee8d253 | new | 1440 | 5928 | 632 | 756 | 1052 |
+| 9eee8d253 | new | 3440 | 1332 | 688 | 752 | 924 |
+| 9eee8d253 | same | 390 | 796 | 200 | 472 | 632 |
+| 9eee8d253 | same | 1440 | 960 | 468 | 524 | 540 |
+| 9eee8d253 | same | 3440 | 904 | 564 | 600 | 604 |
+| 9eee8d253 | new repeat | 390 | 1180 | 756 | 908 | 992 |
+| 9eee8d253 | new repeat | 1440 | 2128 | 488 | 652 | 728 |
+| 9eee8d253 | new repeat | 3440 | 1104 | 636 | 696 | 1024 |
+
+Cold desktop request started at 2753 ms, fallback observed at 4959 ms, document complete at 5258 ms, last stylesheet at 5316 ms, visible greeting observed at 5751 ms and first paint at 5928 ms. The repeat 2128 ms desktop first visit reused the pool. Same-tab p75 worsened at every width versus 06286499b. Mobile new tabs were inconsistent. Do not enable by default. Next compare actual chunk arrival, CSS discovery and browser long tasks with lower interception overhead. Require balanced repeated cold samples and retest sustained load before 9.5 sign-off.
+
+## 14 December 2026 - Dashboard startup isolation
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-81avwdogf-mds-projects-462da62c.vercel.app/dashboard) at 06286499bd29dc8a30f6b60322a1f11a36c66691 compared with [previous Preview](https://sportclubevo-webapp-stage-npqv9ogdo-mds-projects-462da62c.vercel.app/dashboard). Production unchanged. [Sanitized measurements](dashboard-06286499b.csv).
+
+The isolated path starts Prisma engine readiness alongside authentication and existing bounded pool warmup. It records the first pool event from warmup start, including scheduling time. Verbose login tracing was off for this candidate, so this comparison covers both changes. No additional database connections were configured.
+
+- Browser launch, context and tab setup took 409, 171 and 233 ms on the first candidate desktop sample. They precede navigation. Request start shifted from 2824 to 57 ms between builds. Request start to document end stayed almost flat at 2286 vs 2299 ms. The first visible improvement cannot be credited to faster server execution.
+- The first candidate process registered at process clock 7983 ms. The gap to authentication was 270 ms including scheduling. Neither is a measurement of total platform startup. The first connection took 762 ms, overlapping client initialization (329 ms) and engine readiness (289 ms). From authentication start, authentication finished at 788 ms, greeting at 921 ms and panel authorization at 972 ms. Authorization precedes panel rendering. Reused process marks are historical. Only the first desktop sample in the initial run captured a new pool.
+- Across the following 17 new-tab run samples, median greeting was 26 ms, document end 142 ms and largest contentful paint (LCP) 952 ms. These are separate clocks. Investigate streamed HTML delivery, asset scheduling and browser main-thread work before changing pool size.
+
+Chromium with cache enabled, protected Preview interception and synthetic accounts. Each block starts with a fresh context at each width, then five visits sharing that context, either in new tabs or the same tab. Reverse run checks candidate first. Width order was 1440, 390 with touch, then 3440. First context does not imply cold server. Times in ms, nearest-rank p75. Repeated setup values describe the same launch or context.
+
+| Revision | Tab | Width | First LCP | Repeat median | Repeat p75 | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| a39b85592 | new | 390 | 884 | 552 | 588 | 972 |
+| a39b85592 | new | 1440 | 6180 | 864 | 936 | 952 |
+| a39b85592 | new | 3440 | 1412 | 1064 | 1132 | 1220 |
+| a39b85592 | same | 390 | 764 | 304 | 328 | 336 |
+| a39b85592 | same | 1440 | 1884 | 400 | 420 | 468 |
+| a39b85592 | same | 3440 | 1004 | 312 | 316 | 384 |
+| 06286499b | new | 390 | 956 | 764 | 864 | 1216 |
+| 06286499b | new | 1440 | 2936 | 1040 | 1296 | 3040 |
+| 06286499b | new | 3440 | 984 | 952 | 972 | 1028 |
+| 06286499b | same | 390 | 600 | 168 | 208 | 216 |
+| 06286499b | same | 1440 | 556 | 400 | 440 | 456 |
+| 06286499b | same | 3440 | 980 | 360 | 424 | 448 |
+| 06286499b | reverse new | 390 | 764 | 628 | 636 | 1132 |
+| 06286499b | reverse new | 1440 | 3224 | 748 | 780 | 1020 |
+| 06286499b | reverse new | 3440 | 788 | 904 | 932 | 968 |
+| a39b85592 | reverse new | 390 | 532 | 528 | 760 | 1244 |
+| a39b85592 | reverse new | 1440 | 3740 | 632 | 996 | 1172 |
+| a39b85592 | reverse new | 3440 | 1112 | 832 | 1008 | 1024 |
+
+The second new-pool desktop visit took 3224 ms to LCP. Browser request start was 415 ms, document end 2303 ms and first paint 2912 ms. The registration-to-auth gap was 274 ms, first connection 734 ms, client setup 304 ms and engine readiness 286 ms. Authentication finished at 755 ms, greeting at 905 ms and panel authorization at 959 ms. Both cold visits exceed 2500 ms. Same-tab p75 stayed below 1000 ms. Desktop new-tab p75 varied from 1296 to 780 ms, so the repeat target is still open.
+
+The protected comparison sign-in returned 429 before account creation on the reverse run. A cooldown and normal retry succeeded. New-tab p75 beat the control at all three widths on this run, but regressed on desktop and mobile in the initial run. The two runs do not establish a consistent speedup. All recorded navigations passed visibility, rendering, error and horizontal overflow checks with zero observed layout shift. Mobile drawer checks passed on the last repeat. Temporary grants and accounts removed. 260 targeted checks and three startup tests passed locally. Physical devices, field INP and sustained load were outside this trial. No 9.5 sign-off.
+
+## 14 December 2026 - Dashboard request reuse and startup trial
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-npqv9ogdo-mds-projects-462da62c.vercel.app/dashboard) at a39b855922c319123f6765a1f577d5ed5dc3293f. [36 browser observations](dashboard-a39b85592.csv). Production unchanged. Performance remains below the release target.
+
+Reused active membership in the same render with the database client, tenant and user as keys. Personal-context lookups now share primitive identity keys. The authenticated account artwork overlaps tenant resolution. Sporting fixtures no longer wait for the crest lookup after access checks. The Preview used SCE_MEETING_READER=0 to measure the full client alone. No shared configuration change. The changes were tested together, so individual contributions are unknown.
+
+| Navigation | Width | First LCP | Prior repeat p75 | Repeat median | Repeat p75 | Worst repeat |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| new tab | 390 | 1032 | 1144 | 760 | 904 | 908 |
+| new tab | 1440 | 11112 | 1296 | 876 | 1032 | 1156 |
+| new tab | 3440 | 1140 | 1456 | 916 | 1140 | 1392 |
+| same tab | 390 | 908 | 368 | 336 | 364 | 376 |
+| same tab | 1440 | 1532 | 496 | 388 | 400 | 444 |
+| same tab | 3440 | 1712 | 592 | 680 | 692 | 916 |
+
+Times in ms. Chromium, protected Preview, browser cache enabled, synthetic login, no throttling. Fresh browser context per width and scenario. Desktop first, phone and ultrawide afterwards. One visit and five repeats each. All pages rendered with zero CLS and no overflow. Both mobile drawer tests passed. No JS transfers on repeats. Temporary access removed. Historical comparison against 5b7ad5e4e, not randomized.
+
+First desktop LCP was 11112 ms. Browser request start was 7269 ms, response began at 7352 ms and the document ended at 9680 ms. The greeting painted at 11112 ms. Request start to document end was 2411 ms vs 2523 ms previously. This does not isolate runtime startup from network, authentication, rendering or database work. A fresh context with a warm deployment is not evidence of a cold server. No score until verified cold instances, first-load and new-tab budgets, and device interaction checks pass.
+
+Local checks: 8/8 personal-context checks passed. The initial 466-check run found 23 failures. The prior revision reproduced all 23. Fixture-only fixes and a targeted rerun cleared 16. Seven remain open across the runs, including two event disclosure checks blocked on an incomplete event mock, one training fixture and four UI expectations. Do not treat those cases as verified. Next measure request and stream phases on independently cold instances with separate browser startup traces.
+
+## 14 December 2026 - Dashboard startup and browser cache
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-816gwg8qr-mds-projects-462da62c.vercel.app/dashboard) at 5b7ad5e4e601717f40bcd330c85cf38e954768b8. Production unchanged. Rating pending. [Browser measurements](dashboard-5b7ad5e4e.csv).
+
+The four sections now receive one cache key per render. Legacy secondary data loads just the news and activity with the same permissions. Preparing the create menu overlaps independent reads. The mobile explorer loads on demand, with pointer and focus warmup. CSS references the chalk SVG through the build so it has a versioned static URL. No shared caching of authenticated HTML, identity, permissions or personalized data.
+
+Playwright Chromium, de-CH, Europe/Zurich. Temporary synthetic login removed after each run. Protected requests used a Preview-only header with browser caching enabled. A fresh context per width, first visit then five full navigations in a new tab or the same tab. Same-tab uses normal document navigation, not hard reload or in-app routing. Order was desktop, mobile, ultrawide. Only the first document in each run encountered a potentially idle server. No controlled instance reset, network throttling, physical device or field INP. Tests were sequential, not randomized.
+
+| Revision | Navigation | Width | First LCP ms | Repeat median | Repeat p75 | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| bc73a41ca | new-tab | 390 | 920 | 960 | 1040 | 1044 |
+| bc73a41ca | new-tab | 1440 | 7004 | 920 | 956 | 1216 |
+| bc73a41ca | new-tab | 3440 | 1452 | 1052 | 1052 | 1336 |
+| 5b7ad5e4e | new-tab | 390 | 1544 | 904 | 1144 | 1200 |
+| 5b7ad5e4e | new-tab | 1440 | 3928 | 1276 | 1296 | 1312 |
+| 5b7ad5e4e | new-tab | 3440 | 1568 | 1356 | 1456 | 1504 |
+| 5b7ad5e4e | same-tab | 390 | 1316 | 364 | 368 | 380 |
+| 5b7ad5e4e | same-tab | 1440 | 3476 | 480 | 496 | 680 |
+| 5b7ad5e4e | same-tab | 3440 | 1440 | 588 | 592 | 740 |
+| bc73a41ca | same-tab | 390 | 952 | 428 | 528 | 620 |
+| bc73a41ca | same-tab | 1440 | 4552 | 512 | 552 | 848 |
+| bc73a41ca | same-tab | 3440 | 1316 | 584 | 604 | 732 |
+
+36/36 candidate pages rendered with CLS 0, no horizontal overflow and both phone drawer checks passed. Measured script transfers dropped from 424383 to 421405 bytes on first visit, with zero transferred on all 30 candidate revisits. The baseline also reused scripts. New-tab repeat p75 missed 1000 ms at every width. The earlier cache-disabled run cannot be used as a like-for-like baseline. Server first-byte timing alone misses streaming delays. Candidate desktop new-tab request started at 109 ms, headers arrived at 125 ms and response ended at 2632 ms. A pool listener installed after pool startup can measure the next connection long after a page is done, so its elapsed time cannot establish request latency.
+
+Dashboard and proxy suite 211/211 locally, including current layout and permissions tests. The broader run initially failed 15 of 628 assertions, all reproduced on the previous Preview source. One obsolete Dashboard assertion now expects a single coordinated workspace and four shared contexts. Fourteen navigation checks are still outstanding. Before promotion profile per-request database client initialization and the slowest streamed section and retest fresh visits and new tabs.
+
+## 14 December 2026 - Dashboard stability and Matchcenter regression review
+
+[Frankfurt QA Preview](https://sportclubevo-webapp-stage-lxdai0quo-mds-projects-462da62c.vercel.app/dashboard) at bc73a41ca762dd19a08e436913161334d73a9d89. Production unchanged. Synthetic tenant only. Performance target still open.
+
+Dashboard checks active membership and effective permissions before granting capabilities, skipping role and group reads unused by these panels. The greeting streams separately. The grid reveals together so empty optional panels cannot move visible rows. This trades early partial rendering for stability. Finance overlaps timing and event reads. Matchcenter overlaps the schedule with teams, crest and facility reads. Omitted schedule inputs fall back to supplied matches, explicit empty lists stay empty, and unknown kickoffs show Zeit offen.
+
+[54 browser loads](preview-pages-bc73a41ca.csv) in Chromium, protected requests with routing and browser cache disabled, no mobile CPU or network throttling. First per width and route then five repeats. All rendered, no horizontal overflow. Max CLS 0 vs 0.56 previously. LCP within 2500 ms on 41/54 vs 43/54 previously. No repeat met 1000 ms. Separate runs, no controlled cold instance or physical device evidence.
+
+| Width | Route | First LCP ms | Repeat median | Repeat p75 | Worst repeat |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 390 | /dashboard | 1348 | 2572 | 3040 | 9532 |
+| 390 | /dashboard/finance | 1204 | 1504 | 1608 | 2728 |
+| 390 | /dashboard/matchcenter | 1260 | 1412 | 1636 | 1688 |
+| 1440 | /dashboard | 6552 | 2296 | 2884 | 2912 |
+| 1440 | /dashboard/finance | 2524 | 1776 | 1828 | 2176 |
+| 1440 | /dashboard/matchcenter | 1040 | 2004 | 2024 | 2616 |
+| 3440 | /dashboard | 1912 | 1688 | 2328 | 3356 |
+| 3440 | /dashboard/finance | 1932 | 1536 | 1688 | 3084 |
+| 3440 | /dashboard/matchcenter | 3084 | 2056 | 2416 | 2580 |
+
+[Separate diagnostic trace](preview-network-bc73a41ca.csv) includes request start and document end measured from navigation start. On the first desktop Dashboard request, 3008 ms preceded the request, first byte arrived at 3041 ms, document finished at 5292 ms and LCP was 7220 ms. Do not extrapolate this breakdown to the 9532 ms mobile outlier. Browser interception and concurrent local tests can affect these timings. Compare with native browser cache and request-correlated runtime traces before scoring.
+
+651 scoped tests passed locally after updating date fixtures, German provider, server-only slots and checks for current tabs, readiness controls, result links and filters. Breadcrumb ownership checked in source. These tests do not verify a populated fixture or a write in Preview. Next verify the populated match workflow, measure cold initialization independently and profile the slowest Dashboard panel before release.
+
+## 14 December 2026 · Loading and interaction roadmap
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-euckpyc0h-mds-projects-462da62c.vercel.app/dashboard) · d5b2abe81 · synthetic tenant only. No promotion.
+
+- Dashboard streams the greeting before the actor finishes loading. Widgets still await permission resolution.
+- Finance reuses the tenant's local date, skips unused budget and forecast summaries in the workspace context and retains the decision model.
+- Matchcenter can read season and match policy together. Only results request the designated team setting. The preparation panel imports the allocation helper directly. An experimental deferred panel broke immediate keyboard expansion and was removed. An acknowledged pitch selection survives a refresh until a different server snapshot arrives.
+
+### Remaining work in order
+
+1. Profile first document response and main-content paint in separate, fresh browser and application sessions. Check Dashboard greeting, Finance summaries and Matchcenter scripts before widening rollout.
+2. Triage inherited Matchcenter failures against expected fixture dates, statuses, team filtering and interactions. Keep checks intact. Confirm pitch assignments on a populated synthetic season.
+3. Recheck 1,000-member search, multi-team import and the 800-member fee run with representative data. Exercise cross-club access, payment reconciliation and the two-person supplier workflow.
+4. Check navigation, scrolling and saves on physical mobile and desktop devices. Repeat mixed traffic, verify recovery and review the remaining module backlog before release.
+
+### Verification
+
+[54 authenticated Chromium observations](preview-pages-d5b2abe81.csv). One navigation plus five repeats per route at 390, 1440 and 3440 CSS pixels. Each page reached its expected route and finished rendering the checked content without a page error or horizontal overflow. One 390 px Dashboard observation had CLS 0.56. Record shift sources before assigning a cause. The browser intercepted requests for origin-scoped Preview access, which disables normal HTTP caching. No physical-device claim. The pages used a synthetic QA identity and a small dataset. Temporary access removed. No production changes.
+
+| Page | First desktop LCP | Phone p75 repeat | Desktop p75 repeat | Ultrawide p75 repeat |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard | 5972 ms | 2132 ms | 1996 ms | 2820 ms |
+| Finance | 3280 ms | 1868 ms | 2172 ms | 2304 ms |
+| Matchcenter | 3104 ms | 2244 ms | 2048 ms | 2652 ms |
+
+43 of 54 paints were within 2500 ms, zero of 45 repeats within 1000 ms under interception. Previous Preview 37b6d0060 first desktop Dashboard 6908 ms, Finance 2352 ms and Matchcenter 1052 ms. The order and environment varied, so an overall improvement is unproven. Matchcenter transferred 702621 bytes on first desktop load versus 715827 on the previous reverse-order sweep. Profile the slowest page using resource waterfalls and layout shift attribution, including a cache-enabled check. The 9.5 target is open.
+
+Dashboard, Finance and Matchcenter suite comparison against 37b6d0060 found the same 60 failing test names among 651 (591 passing). MatchcenterDetail required a rerun in the main checkout due to import resolution in the archive. Includes timing, operational state, rescheduling, view model, overview and detail failures. All 24 focused preparation and responsive tests passed. Do not promote while the performance and regression review is open.
+
+
 [Current SCE requests, evidence and blockers](SCE-BACKLOG.md)
 
 This is the current page-by-page work plan alongside the [v1 product roadmap](01-roadmap.md). The order below is a recommendation for the quality review. It does not change the agreed product milestones.
@@ -383,3 +744,264 @@ Added a non-visual consent decision core with twelve passing native cases. Publi
 - Reused warm/tactics layout, shared Card/Button/PersonAvatar and corrected title font to --font-display from the root layout.
 - Two preview DOM cases added, pending CI. Public HTTP native checks pass; generated route-governance check passes locally.
 - No actual deployed screenshot or width/keyboard/performance measurement obtained. All visual/UX/performance/overall ratings remain Unverified. Use the existing required width matrix for the next rendered review.
+
+## Dashboard performance · 14 December 2026 · Preview only
+
+[Frankfurt Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) · isolated synthetic manager, no production change. Overlap independent dashboard reads, stream the permission-aware header after authentication and identity, defer sporting details and creation forms. Phone shortcut labels now fit. Preserve same-draft edits, reset on draft change and confirm dirty Escape synchronously before dismissal.
+
+- Paired browser comparison 752b76f3f vs bab527809 before the keyboard refinements. 18 navigations each, six per width in alternating blocks. Dashboard script transfer 665 to 510 KiB, observed median largest paint 554 to 590 ms, nearest-rank p75 1216 to 844 ms. Cold visits remain variable.
+- Final Chromium Preview sample, 390 / 1440 / 3440 px. Three full dashboard visits per width, browser cache disabled by routing, no network throttling. Largest paint in ms 3484/544/2312, 1100/516/588, 940/600/584. Zero observed shift or horizontal overflow. Short observation window through 700 ms after load. Training editor reached at each width. Customise opened. Training was the only permitted creation form. Clean Escape and immediate edited Escape with declined discard passed five times, including three on mobile. No submission. Programme unavailable for this identity. Other forms, populated programme, real devices and other modules outstanding.
+- 280 focused tests passed. Wider earlier run found 79 failures reproduced unchanged on d3f334363, two new layout contract failures corrected and retested. No all-suite pass claimed.
+- Performance assessment 8/10, target 9.5. Final cold dashboard request took 2486 ms to headers. Vercel reported 390 ms startup and 1737 ms to first byte inside the function. Prewarmed outlier 1800 ms inside function vs 41-91 ms hot. Next instrument server imports, first database connection and initial authenticated reads separately, then compare before expanding coverage. Keep production unchanged.
+
+### 14 December 2026 - Shared navigation and dashboard performance
+
+[Frankfurt Preview eef0f152c](https://sportclubevo-webapp-stage-jgrar3plc-mds-projects-462da62c.vercel.app/dashboard) on the isolated synthetic tenant. The shell reuses its permission-filtered model and waits for a domain panel to stay open for 150 ms. Dashboard and shell links opt into automatic prefetch on mouse entry or focus. Slow 2G and data saver skip it. Inter remains preloaded and display faces load as needed.
+
+Chromium, synthetic admin, no network throttling. Alternated ed1a2d27d and eef0f152c in four blocks per width with three visits each. Observed LCP through 700 ms after load, six observations per revision per width. These are lab results, not field percentiles.
+
+| Width | Prior p75 LCP | New p75 LCP | First visit in separate new build run |
+| --- | ---: | ---: | ---: |
+| 390 | 2128 ms | 652 ms | 3864 ms |
+| 1440 | 924 ms | 960 ms | 2800 ms |
+| 3440 | 1080 ms | 1028 ms | 952 ms |
+
+Overall p75 1080 to 960 ms, median 862 to 888 ms. Maximum measured layout shift 0.041 to zero. Median script transfer 510 to 382 KiB. Separate mobile idle probe after 3.4 s showed 76 to 39 resources, 822 to 546 KiB and 213 to 80 KiB of fonts. No speculative phone routes remained. Desktop and ultrawide loaded only the intended weekly planner route on hover or keyboard focus during the interaction check.
+
+286 focused tests passed and lint clean on the changed files. Verified touch, mouse and keyboard weekly planner navigation and back, customization dialog, training editor, clean Escape and draft preservation at all three widths. No overflow. The account has no personal programme. Real hardware, populated agenda and wider role coverage remain open.
+
+Assessment 8.8/10. The 9.5 goal requires consistent first loads as well as fast repeat visits. First phone response headers took 2862 ms. Local process with the QA pool reached imports at 240 ms, client construction at 522 ms, connection at 1128 ms and first synthetic missing-user lookup at 1144 ms. Next measure these phases inside Frankfurt before changing connection lifecycle. Preserve live session checks. Production deployment unchanged.
+
+### 14 December 2026 - First authenticated request and shared translations
+
+[Preview d995b7df3](https://sportclubevo-webapp-stage-c6511iprj-mds-projects-462da62c.vercel.app/dashboard) on synthetic Frankfurt QA. The credentials module loads only for sign-in. The existing live permission checks are unchanged. The regression test follows requireAnyPermission into resolveRequestAnyPermission and checks both request session and effective permissions. A shared fixed German catalog now serves client and server with the server time zone. Keep locale routing and catalog selection together if languages change.
+
+Rejected cece084b0 early engine startup. Preparing the client also ran on instances that did not connect. Cold function time to first byte was 1748 ms vs 1662 ms before. The replacement removes the trial and timing hooks. Neither deployment was promoted.
+
+36 alternating Chromium dashboard visits, 6 per width per revision vs eef0f152c. Observed LCP through 700 ms after load. No device or network throttling. Overall median 704 to 666 ms and p75 1008 to 960 ms. No shifts in this comparison.
+
+| Width | Prior p75 | Candidate p75 | Separate initial visit |
+| --- | ---: | ---: | ---: |
+| 390 | 828 ms | 720 ms | 6644 ms |
+| 1440 | 968 ms | 968 ms | 868 ms |
+| 3440 | 1020 ms | 960 ms | 2816 ms |
+
+HTML transfer fell from 47 to 15 KiB while scripts rose from 382 to 414 KiB. Total median 602 KiB on both. Routed automation downloaded scripts again, so no warm browser cache savings claimed. Desktop median LCP rose from 628 to 774 ms. Separate phone run had one CLS 0.453. Cold phone response headers 5756 ms, Vercel startup 412 ms and function TTFB 2233 ms. Do not attribute the entire delay to Prisma. Verify request routing and the gap before function entry, plus mobile loading fallback geometry, before release.
+
+358 focused tests passed, lint clean. Inspected screenshots and verified customization, training edit surface, weekly planner via tap/click/keyboard and return, training creation and Escape / unsaved draft retention on all widths. No writes to live data. Personal agenda unavailable to synthetic role. Assessment remains 8.8/10 with first visits unresolved. Production deployment dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.
+
+### 14 December 2026 - Vereinsleitung and shared dashboard reads
+
+[Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung) and [dashboard](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/dashboard), Frankfurt, isolated QA. No production deployment or permission change.
+
+- Share session resolution on 26 Vereinsleitung pages. Memoize workspace access within the render only, keyed by user and tenant. Run group and role reads together after active membership validation. The dashboard quick-access helper uses the shared session resolver.
+- Batch agenda, decision and task reads for initiative progress. Apply visibility before limiting overview progress to three rows. Vorhaben loads milestones and progress together. Keep the single-item path and task leaf rules. The underlying overview still loads candidates before filtering.
+- Replace demo records and inactive menu buttons with actual figures, links and empty states. Intent-based navigation on overview cards.
+- 401 focused checks passed across 62 files. Scoped TypeScript and lint clean. Synthetic 1,000-ID test with two tasks, one agenda item and one decision used three reads. Standalone comparison against the isolated QA database for 30 deliberately absent IDs gave identical output. Old 60 reads in 319/114 ms vs batch 2 reads in 33/31 ms. These are not full page timings.
+- Local Chromium component checks with empty and populated examples at 390, 1440 and 3440 px showed no horizontal overflow. Protected Preview signed-out checks returned 307 to login for dashboard, Vereinsleitung and meetings, login returned 200. No signed-in browser result. Previous development access expired and no synthetic test account held the required role.
+- Next verify signed-in allowed and denied sessions, populated dashboard first visits and layout stability. Leave the 9.5 target open. Production dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.
+
+### 14 December 2026 - Signed-in Preview follow-up for 961ebf9c3
+
+[Dashboard](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/dashboard) and [Vereinsleitung](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung). Supersedes the outstanding access checks above. An isolated synthetic viewer was temporarily given tenant-only board workspace access. A different signed-in account saw 404 and zero board cards. Meetings opened by tap, click and keyboard, and Back returned to the overview. The temporary assignment and role were deleted and checked absent. On fresh sign-in the former viewer received 404 with zero protected cards. No permanent permissions or production changes.
+
+Chromium emulation, three full visits per viewport and route, observed LCP in ms through 700 ms after load. First / second / third in chronological order.
+
+| Width | Dashboard | Vereinsleitung |
+| --- | --- | --- |
+| 390 | 1844 / 576 / 512 | 2796 / 484 / 476 |
+| 1440 | 648 / 808 / 832 | 548 / 452 / 428 |
+| 3440 | 780 / 444 / 740 | 692 / 500 / 800 |
+
+All 18 checks within viewport horizontally. Max observed CLS 0.065 on board, zero to three decimals on dashboard. Vercel classified only the first board visit as cold, with 296 ms startup and 1774 ms function TTFB. First dashboard request still took 1432 ms to first byte inside a hot function. The viewer had no visible strategic records and no personal programme. These are sparse data checks. Repeated visits are encouraging but the 9.5 target remains open pending populated data, cold starts and real device coverage. Production deployment dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4 unchanged.
+
+## 2026-12-14 · Sitzungen and Traktanden performance
+
+Use the [performance manifest](PERFORMANCE-MANIFEST.md) for every feature. The original performance target was 9.5/10. This run remains provisional.
+
+Protected Frankfurt Preview [9337c7cb2](https://sportclubevo-webapp-stage-pgfcla2re-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) compared with [961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). One fresh browser context per width and build, synthetic viewer with meetings.view, 48 private meetings, 24 agenda items and 24 actions on one meeting. Scripted Chromium scroll down and back over 5.2 seconds. Times in ms. Feedback measures click event to the animation frame after the pending indicator appeared in DOM, a proxy only.
+
+| Width | LCP prior → current | CLS current | Prefetch requests prior → current | Feedback | Frame gap p95 / max |
+| --- | --- | --- | --- | --- | --- |
+| 390 | 3172 → 3140 | 0 | 13 → 2 | 47 | 17 / 17 |
+| 1440 | 2312 → 2772 | 0.038 | 16 → 2 | 34 | 17 / 33 |
+| 3440 | 1272 → 1164 | 0 | 25 → 2 | 10 | 33 / 50 |
+
+No horizontal overflow or observed scroll long tasks. Frame gaps matched baseline. Desktop load was slower in this sample. Investigate both smaller widths and profile ultrawide before claiming improvement. No field INP or physical device evidence.
+
+Both deployments failed meeting detail for viewers without tasks.view. Local 0987486db guards the task queries and panel, including linked task visibility. 326 tests passed across 85 files. Targeted types and lint clean. Automatic review blocked transferring the QA connection to a replacement Preview. Recheck detail, agenda and task visibility there, then repeat timings per manifest. Temporary grants and fixtures removed. Production unchanged.
+
+## 2026-12-14 · Replacement meetings Preview
+
+[ca11d3f82 in Frankfurt](https://sportclubevo-webapp-stage-jlmc08gz3-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) includes the reader fix, bounded tenant formatter reuse, deferred form loading and offscreen rendering for groups above 20 rows. Local type and lint checks and 326 tests passed. Comparing 328f14f5d and ca11d3f82 locally, 11 runs of formatting 48 dates and times had medians 8.75 and 0.17 ms. Output matched for three locales including daylight-saving transitions, a bad zone and cache eviction.
+
+Protected Preview, Chromium emulation, one viewer with meetings.view without tasks.view, 48 private meetings, 24 agenda items and 24 actions. All 18 opens reached the detail header. No task panel or horizontal overflow. Checked agenda rendering across all widths. Temporary records and grants removed. No production changes. Initial instrumentation run discarded due to duplicate test binding.
+
+| Width | Two fresh LCPs | Repeat LCP median / p75 / max | Open detail median / p75 / max | Max feedback | Max CLS |
+| --- | --- | --- | --- | --- | --- |
+| 390 touch | 1052, 2940 | 604 / 612 / 2472 | 486.5 / 561 / 988 | 64 | 0.065 |
+| 1440 mouse | 576, 820 | 504 / 556 / 692 | 488.5 / 538 / 1020 | 45 | 0.038 |
+| 3440 keyboard | 712, 808 | 588 / 632 / 740 | 436.5 / 474 / 746 | 13 | 0.016 |
+
+Milliseconds except CLS. Five repeat document visits and six detail opens per width, nearest-rank p75. Feedback is click to animation frame after indicator DOM insertion. Navigation includes automation overhead through visible back link. Browser routing disabled HTTP caching. Four 5.2-second scripted sweeps per width showed 17 ms p95 intervals, worst 50 ms and zero observed long tasks. Three paired sweeps on 9337c7cb2 also reached 17 ms p95, so the earlier 33 ms ultrawide result was variable. No causal speedup claimed.
+
+9.5 remains unverified. Trace mobile first paint and shifts across cold starts, check real devices, manager creation and permitted task visibility, server query timings and field responsiveness. Production remained dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+## 2026-12-14 · Meeting entry and task permissions
+
+Protected Frankfurt Preview [92b47c149](https://sportclubevo-webapp-stage-lkxboz3pj-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) after [d15f5c25a](https://sportclubevo-webapp-stage-ipvghv8e5-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and ca11d3f82. No production or shared settings changes. Confirmed production dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+The old header shifted content from y=1 to y=56 during hydration. Reserve its primary row and borders outside focus mode. Reuse tenant metadata within the request, select just card and visibility fields, defer scheduling services and mount the editor only on expansion. Local cache import loaded 102 modules instead of 251. The final Preview did not mount a hidden editor.
+
+Chromium emulation with HTTP cache disabled by routing. Synthetic QA club with 48 private meetings, 24 agenda items and 24 actions. Each width had five fresh contexts, five repeats and six detail opens. Only the initial mobile sample had the first post-deployment server start. Other fresh contexts do not establish server cold performance. Times in ms. Nearest-rank p75.
+
+| Width | Fresh LCP median / p75 / max | Repeat LCP median / p75 / max | Detail p75 / max | Feedback max | Editor open |
+| --- | --- | --- | --- | --- | --- |
+| 390 | 876 / 952 / 6592 | 548 / 572 / 608 | 663 / 668 | 32 | 384 |
+| 1440 | 540 / 648 / 736 | 528 / 528 / 2264 | 452 / 471 | 24 | 439 |
+| 3440 | 644 / 644 / 736 | 492 / 504 / 520 | 496 / 532 | 15 | 401 |
+
+Zero observed list CLS and horizontal overflow across 30 visits. Each 5.2 s scripted scroll measured p95 17 ms, max 33 ms, zero observed long tasks. 18 detail headers opened, agenda inspected at each width. Feedback is the pending indicator frame proxy, not field INP.
+
+Same synthetic user under two successive permission sets, no invitees. Reader without tasks.view had no create control, server POST 403 and neither linked task title in the detail response. With meetings.manage and tasks.view only their own task appeared, never the unrelated assignees-only task. One visible editor on opening, one private record per width (201), 17:45 Zurich stored as 15:45 UTC on 12 April 2027. Verified removal of temporary records and permissions.
+
+384 targeted tests passed in 96 files with Node browser storage disabled for jsdom. Targeted type and lint checks passed on final changes. Ten separate AdminSidebar failures also reproduced on the unchanged ca11d3f82 archive. Keep those open. Updated the AppTopNav test to exercise the working bell and its dialog.
+
+**9.5 pending.** First mobile LCP 6772 → 6592 across two deployments. Single samples, no reliable cold win. Browser first byte 2772, document complete 5490. Vercel first cold invocation reported 437 startup and 1864 TTFB vs 508 and 1995 on d15f5c25a. Do not sum overlapping timings. One desktop repeat had first byte 22 yet document complete 2026. Next correlate protected request IDs, response streaming, server/database spans and resource delivery to isolate the long tail. Recheck physical devices and repeated cold starts before sign-off.
+
+## 2026-12-14 · Server startup and delivery
+
+Use [routing Preview b247aca3f](https://sportclubevo-webapp-stage-ieblhq1lv-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Local d134d26eb has the same tree. Compare [92b47c149](https://sportclubevo-webapp-stage-lkxboz3pj-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). The proxy sets a path for the admin permission layout. Restrict it to /dashboard/admin and descendants. Eleven tests exercise the Next matcher and pathname forwarding. All 395 focused tests in 97 files passed. Targeted types and lint passed. No production or project-wide changes. Confirmed production dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+Frankfurt protected Preview, Chromium emulation with browser routing and HTTP cache disabled. Temporary isolated viewer, 48 synthetic private meetings, 24 agenda items and actions. Milliseconds. Each width had five repeat document loads, six detail opens and a 5.2 s scripted scroll. Nearest-rank p75. Real row means the first meeting link had a layout box, sampled by animation frame in a separate five-fresh-context comparison.
+
+| Width | Previous repeat LCP median | Retained repeat LCP median / p75 / max | Fresh real row median / p75 / max | Detail open max | Feedback max |
+| --- | --- | --- | --- | --- | --- |
+| 390 | 548 | 364 / 416 / 420 | 505 / 506 / 2765 | 582 | 50 |
+| 1440 | 528 | 364 / 384 / 496 | 410 / 422 / 572 | 424 | 21 |
+| 3440 | 492 | 408 / 424 / 440 | 439 / 497 / 516 | 493 | 10 |
+
+No horizontal overflow or list layout shift measured. Frame gap p95 17 ms on all widths. All 18 details opened. Feedback is click to pending indicator frame, not field INP. Reader creation hidden and POST denied with 403. No linked task titles for reader. Manager with tasks.view saw only the permitted task and saved exactly one private meeting at each width (201). Temporary permissions and test fixtures removed. A rate-limited run was cleaned up before retry.
+
+**Cold startup is still below target.** The initial post-deployment visit was mobile first. LCP 6592 → 6344. Its first response started at 2852 and completed at 5356 for 11038 compressed bytes. Matched Vercel log reported cold startup 424, invocation 1805, TTFB 1800. Do not sum overlapping timings. Three cold invocations took 1726–1818. Later fresh mobile LCP reached 2548 and 2884 on cold instances. The browser's responseStart can indicate interim headers. Use finalResponseHeadersStart and responseEnd as well as first visible row and request ID. Warm final responses are distinct from early hints. No general claim about physical phones or production.
+
+**Rejected experiment.** [830fb4bba](https://sportclubevo-webapp-stage-hfh1s1yrm-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) streamed a placeholder. Initial LCP 3660, first row 3463. Five fresh-context first-row medians 780 / 761 / 769, slower than the retained build at every width. Reverted the experiment. Local mock-adapter compiler comparison over five fresh processes per variant showed 549 vs 492 ms median to first simulated read. No database traffic, no compiler change. Next profile cold app initialization, session, query compilation and SSR separately on isolated Preview and repeat with physical devices. 9.5 is unverified.
+
+### 2026-12-14 · Meeting startup trial 2d6ddb8bd
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings), isolated QA, 48 synthetic meetings. Compiler wasm 3,674,727 → 1,851,580 bytes locally. Alternating five fresh processes each, median first security read 738 → 723 ms, six reads 813 → 822 ms. No model change. Concurrent direct membership, staff and group reads, with linked person shared only inside a React request by tenant, user and optional person. Preview timing logs carry durations only.
+
+First 390 visit in ms, navigation to request start 2829, final headers 5267, row 5703, LCP 6172. Server logged cold start 456 and invocation 1656. Page session 843, scope 350, list 20. Pool milestones across instances were cumulative from pool setup, client 300–435, connected 630–785, first release 634–790. These overlap with request phases. Previous Preview first LCP 6344, insufficient paired cold samples to attribute improvement. Reordering after idle also exposed a slow ultrawide load.
+
+Chromium lab, fresh browser n=9 per width including initial visit, repeat n=5 per width. No physical device or field sign-off. LCP milliseconds median / nearest-rank p75 / worst.
+
+| CSS px | Fresh | Repeat | First after idle |
+|---|---|---|---|
+|390|856 / 1184 / 6172|384 / 420 / 472|2716|
+|1440|668 / 1144 / 2756|324 / 332 / 392|2756|
+|3440|712 / 1108 / 2676|396 / 412 / 424|2676|
+
+No measured layout shift or horizontal overflow. All 18 detail opens ≤724 ms. Across all widths reader creates denied 403, editor private saves 201, restricted tasks hidden, allowed tasks visible only to editor. Synthetic cleanup verified. Focused lint, types and 477 tests passed locally including follow-up tests 4646ebe2a. Production unchanged. Cold budget missed. Next isolate pre-request connection setup with browser network timing and compare client initialization against a reduced generated client in an isolated benchmark before changing authentication. No persistent permission cache or keepalive.
+
+### 2026-12-14 · Cold initialization comparison
+
+Retain [2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). [7e8f65123](https://sportclubevo-webapp-stage-fy8cq7unl-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) was an isolated trial only. Revert 427bc1eb2 restored the previous tree exactly. Do not promote the newer Preview.
+
+Two alternating Chromium passes with opposite deployment and width order, Frankfurt, fresh browser contexts, no deliberate throttling, synthetic private list of 48 meetings. All 72 lists rendered 48 rows. Each cell is LCP ms median / nearest-rank p75 / worst over 12 visits. Fresh contexts can hit warm functions.
+
+| CSS px | Retained | Trial |
+|---|---|---|
+|390|762 / 848 / 2820|854 / 1004 / 2676|
+|1440|706 / 960 / 1408|782 / 1012 / 1572|
+|3440|934 / 1464 / 2536|806 / 968 / 2356|
+
+Sharing membership across guards did not reliably improve delivery. Overall median request-to-final-headers 143 → 153 ms and first row 623 → 650 ms. Mobile and desktop median LCP regressed >10%. Both exceeded cold budget. Independent initial trial visit outside comparison took 6828 ms. DNS began at 2824 ms and took 15 ms, connection ended at 2902 ms, request started at 2906 ms, final headers 5719 ms, first row 6406 ms. Server logs show 515 ms cold start and 1979 ms invocation. Time before DNS remains unattributed. Test harness and browser startup need controlled comparison on a reused network connection. No evidence to change DNS or production settings.
+
+Local CPU profile showed substantial parameterization graph decoding. Two-model microbenchmark first-read median 2113 vs 4413 ms under variable machine load. Cannot substitute for all 322 models and would still require full initialization. Separate full-schema alternating runs (five per version) 7.7.0 median 880 ms vs 7.10.1 990 ms. No dependency changes. Trial passed 480 tests. Reader denied at three widths, initial editor login rate limited. Fixtures cleaned.
+
+Retained Preview after cooldown passed all three widths, viewer POST 403, private editor saves 201, no restricted tasks shown, no form overflow. Editor opened in 453 / 489 / 1032 ms. QA cleanup verified. Production deployment unchanged.
+
+### 2026-12-14 · Connection reuse and pool trial
+
+Keep [2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Do not promote [f0072c798](https://sportclubevo-webapp-stage-l3npbwdk0-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Trial limited pg to five connections in this isolated Frankfurt Preview, verified by startup logs. 349 focused tests passed. Revert 332d77a35 matches 4b398682d exactly. Production ID unchanged.
+
+[84 synthetic observations](meeting-startup-2026-12-14.csv). Chromium at 390, 1440 and 3440 CSS px, 48 private meetings per list, no deliberate throttling, no device or field sign-off. All lists returned 48 rows. Fixtures removed. Navigation offsets in ms, response wait is final headers minus request start. Sequence identifies round for socket tests and visit group for pool tests. Some concurrent visits registered layout shifts. Shared test machine load affects browser timings.
+
+- 24 separate contexts, alternating fresh vs same-origin static SVG first. CDP confirmed connection reuse only for the latter. Median request start 56 → 16 ms, median response wait 120 → 127 ms. The static request itself is outside these timings. A fresh connection alone does not explain the long startup.
+- Earlier pool connection before Prisma construction failed to improve median first QA read (1592 → 1706 ms). A temporary four-connection limit shifted the cost to the second burst. No keepalive or speculative connection added.
+- Alternating deployed trials below used the static SVG and verified connection reuse. Individual tests rotated the first width. Concurrent groups navigated three contexts together using one QA identity. Each cell is LCP median / nearest-rank p75 / worst in ms.
+
+| Scenario | Retained | Five connections |
+|---|---|---|
+| Individual, 18 per revision | 694 / 832 / 2444 | 768 / 872 / 4828 |
+| Concurrent, 12 per revision | 2204 / 2816 / 4152 | 1944 / 2720 / 3872 |
+
+Trial slow visit showed session 792 ms, scope 1812 ms and list 48 ms. Scope includes actor, tenant context and search parameters. Other scope readings 197–212 ms. Association does not establish which operation caused the delay. Next split timing for membership, effective permissions, assignments and tenant context, including pool checkout wait, preserving all active checks. No score awarded.
+
+### 2026-12-14 · Shared membership and cold start
+
+[908ab7a8a, isolated Frankfurt Preview](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) vs [2d6ddb8bd control](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Keep the candidate under evaluation only. No promotion. The workspace gate, actor loader and request permission resolver can now share one live active membership lookup per database, effective user and tenant in a server render. This reduces cold database work. Direct resolver calls still use independent checks. No shared grants, persistent cache, database schema or pool changes. Slow Preview diagnostics separate actor scope and tenant reads.
+
+[120 observations](meeting-scope-2026-12-14.csv) in Chromium, 390/1440/3440 CSS pixels, 48 synthetic private meetings, alternating deployments in two orders. Static same-origin SVG before each visit, verified reused connections. Individual groups rotate widths. Parallel groups use three synchronized contexts for the same synthetic identity, not distinct users. Shared host, no deliberate throttling. All lists returned 48 rows. Timing starts with list navigation. Each cell reports LCP median / nearest-rank p75 / worst in ms.
+
+| Scenario per revision | Control | Candidate |
+|---|---|---|
+| 390 individual, n=12 | 684 / 736 / 3056 | 664 / 768 / 3752 |
+| 1440 individual, n=12 | 668 / 784 / 1324 | 624 / 744 / 2552 |
+| 3440 individual, n=12 | 834 / 1080 / 2752 | 934 / 1180 / 2212 |
+| Individual, n=36 | 700 / 844 / 3056 | 676 / 968 / 3752 |
+| Parallel, n=24 | 1996 / 2384 / 3132 | 1734 / 2588 / 3360 |
+
+Candidate parallel median response wait 274 vs 301 ms. Vercel confirmed parallel cold starts at each width in both orders. Candidate cold LCP pairs were 2588/3068 mobile, 2728/2832 desktop and 3360/2500 ultrawide. Corresponding server cold initialization times 341/305, 345/285 and 328/300 ms. Slow samples showed tenant reads 95–146 ms and session reads 692–1031 ms. Database client creation to first release took up to 904 ms including connection setup. Overlapping spans are not additive. First and second runs disagreed on ultrawide. Tail delays and the concurrent 2.5 s miss block 9.5. Next benchmark session initialization and browser work after the response independently, keeping the prior deployment as control.
+
+388 focused checks passed. The wider run reproduced 47 failing tests on archived control plus a new source assertion mismatch. Test-only a873112cc completed missing user and override fixtures and asserted both resolver branches. All 355 wider tests then passed. Suites overlap. Targeted type check passed, lint reported one existing unused helper. After login cooldown readers were denied creation (403), editors saved private meetings (201), restricted tasks stayed hidden, no form overflow. Editor opens 498/577/960 ms. Fixtures removed. Production remained dpl_9m7D4QXw7WQTZG3gcV5S7fECojq4.
+
+### 2026-12-14 · Meetings rendering comparison
+
+[908ab7a8a](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) remains the development reference, with [2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) as the earlier control. Do not promote c40f6d067 or 6f145cb39. Revert 46a9a2c5b restores the pre-trial runtime and keeps coverage for all links in a 49-row list. All 309 meeting tests passed after rollback, plus focused types and lint.
+
+[189 anonymous observations](meeting-render-2026-12-14.csv), isolated Frankfurt Chromium with 48 synthetic private records and reused connections. CSS widths 390, 1440, 3440. Version base is 2d6ddb8bd, scope is 908ab7a8a, new is c40f6d067 for split and 6f145cb39 for initial. Single groups rotated widths and deployments. Parallel groups started all widths together for one QA identity. Repeated parallel initial in reverse order. Every run showed 48 rows. Host load varied. Compare variants within each experiment. No field or hardware claims.
+
+- Local interception of SVG versus cached lossless WebP did not give a consistent paint improvement. Kept vector artwork.
+- Split hydration in groups of eight reduced HTML but pushed the median first rendered link to 711 ms vs 466 ms for scope and 450 ms for base across 18 individual visits each. Rejected.
+- Initial stylesheet and synchronous list cut decoded HTML from 257849 to 222779 bytes. LCP medians for individual 390/1440/3440 visits were 812/772/728 ms vs scope 626/632/860 and base 854/608/838. Parallel first-row medians 1769 vs 1491 and 1157 ms respectively. Parallel LCP p75 3592 vs 2716 and 3060 ms (18 per revision). First parallel cold LCP 3688/3228/3692 ms. Correlated Vercel cold starts 432/356/451 ms with function durations 1548/1400/1762 ms. These measurements overlap. The cold target remains open.
+- Both trials opened the final row by keyboard at all widths. Initial trial had no measured overflow or layout shift, reader denial 403, private editor saves 201, restricted tasks hidden. Editor opened in 564/643/1217 ms. Temporary fixtures removed. Original production deployment confirmed unchanged.
+
+Next isolate cold session initialization from browser contention with separate load generators and a single foreground measured browser. Keep the existing access guards and first visible row as completion criteria.
+
+### Meetings · foreground browser with HTTP load · 2026-12-14
+
+[Measurements](meeting-isolated-load-2026-12-14.csv) compare retained [scope 908ab7a8a](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and [base 2d6ddb8bd](https://sportclubevo-webapp-stage-9k95g8q8g-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). No application or production change.
+
+Import measureMeetings from scripts/qa/measure-meetings.mjs. Pass { page, origin, peers, expectedRows: 48 } with a fresh signed-in Playwright Chromium page, exact isolated Preview origin and zero or two independent authenticated APIRequestContexts. Close all contexts after each sample. Use only synthetic fixtures. Four rounds alternate deployment and load order, rotating viewport order. The probe primes transport with a static file, dispatches peers on navigation and samples 700 ms after load. One host and one synthetic identity. This tests concurrent reads, not different users or device hardware.
+
+All 48 visits and 48 peer reads returned 48 links. Zero observed layout shift or horizontal overflow. Cleanup verified. All 96 requests matched Frankfurt invocations. CSV uses ms, shift in thousandths, overflow and width in px, parallel=1 for two peers, peers is their max elapsed, cold=-1 when absent. Row measures first link with layout, after is LCP minus responseEnd. IDs omitted.
+
+- Scope median LCP alone / with peers 626 / 658 ms, p75 1144 / 748 ms (12 per condition, nearest rank). Loaded medians 658 / 610 / 708 ms at 390 / 1440 / 3440 px. Base loaded median 744 ms. Different startup mixes limit comparison.
+- Prior simultaneous three-browser scope LCP median 2130 ms. Single rendering with peers had 438 ms post-response median vs 1113 ms previously. Consistent with local contention. No application speedup inferred.
+- Scope cold mobile with peers and desktop alone waited 1923 / 1815 ms for headers, LCP 2580 / 2188 ms. Session 759 / 781 ms, tenant 135 / 97 ms, scope 283 / 179 ms and list 14 / 25 ms. No confirmed cold foreground ultrawide.
+- Even hot ultrawide and desktop invocations waiting 1223 / 1175 ms reported database connected at 655 / 709 ms within session 750 / 796 ms. Overlapping timings must not be summed. Next trace first connection per process and client reuse independently of function startup. Keep authorization request-scoped. 9.5 remains unverified.
+
+### Independent meetings sessions · 2026-12-14
+
+[60 foreground visits](meeting-independent-2026-12-14.csv) plus 72 concurrent document reads on protected Frankfurt Previews. Control scope [908ab7a8a](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Run 12 tested [da751e9e0](https://sportclubevo-webapp-stage-5arglq2ij-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and run 13 tested [6200e81dd](https://sportclubevo-webapp-stage-58zgocawc-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). Both experiments withdrawn locally. No production change.
+
+- Three distinct synthetic sign-ins with the same read role, each owning 48 private meetings. Checked expected owner markers and absence of other owners in browser text and peer responses. All passed, zero observed shift or overflow. Fixtures and grants removed. Same host, CSS viewports, no physical-device or field evidence.
+- Use measureMeetings with a fresh context per foreground visit. Browser mode launches all widths together. HTTP mode measures one browser with two independent authenticated peers. Rotate actors and widths, alternate deployment order and reverse starting order between runs. Sample 0 had confirmed cold invocations across all widths. CSV follows the isolated-load units, i denotes the synthetic actor index, elapsedMs is membership duration. Missing diagnostics are blank. Overlapping timings must not be added.
+- Run 12 sent the signed actor read before Prisma construction and joined membership checks. Median cold session 743 → 458 ms but scope 184 → 500 ms and header wait 1776 → 2136 ms. Run 13 also started the engine concurrently. Median cold header wait 1742 → 2531 ms. Rejected both changes on full request evidence.
+- Retained control LCP in ms at 390 / 1440 / 3440. Warm HTTP medians 838 / 662 / 738. Concurrent cold 2640 / 2476 / 2864 and 4752 / 2932 / 3596. Rendering contention affects concurrent LCP. Only one of six cold visits met 2500 ms. No 9.5 sign-off.
+- Next measure a smaller route-specific database client against the same control, keeping the shared pool, live actor checks, active tenant rules and override semantics. Validate the full route before any release.
+- Retained code passed 441 tests across 53 files, including a new simultaneous signed-subject regression check.
+
+### Meetings compact client · 14 December 2026
+
+[Anonymized results](meeting-reader-2026-12-14.csv) · [capacity decision](CAPACITY-READINESS.md) · [isolated candidate](https://sportclubevo-webapp-stage-1m884a7j1-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · [control](https://sportclubevo-webapp-stage-are8u4f70-mds-projects-462da62c.vercel.app/vereinsleitung/meetings)
+
+Run 14 (1422fb873) and 15 (fc2d68e48) initialized both clients. Adding the club-admin count alone was insufficient. Run 16 (2d67016c0) includes season and participation navigation. Only the compact client initialized on the three confirmed cold meeting reads, taking 19 / 16 / 17 ms at 390 / 1440 / 3440 px. Session timings 286 / 272 / 314 ms. Effective scope 236 / 204 / 204 ms. Use the same units and modes as the [independent sessions benchmark](meeting-independent-2026-12-14.csv). Scope is 908ab7a8a. Sample 0 cold and 4 warm used simultaneous browser contexts. HTTP samples used two independent peers alongside one foreground browser.
+
+- Median cold function duration 1402 → 1028 ms. Start duration 217 → 416 ms. Response header wait 1691 → 1829 ms. Timings may overlap. Three simultaneous browser LCP observations 3972 / 4628 / 3596 → 3148 / 3008 / 3608 ms. One cold observation per width per version. Warm HTTP median LCP 832 → 844 ms across widths. Shared Chromium host. No field or scale claim. 9.5 target missed.
+- 90 visits plus 108 peer reads across three comparisons. Three independent synthetic readers, 48 private records each. No owner-marker leakage, shift or overflow observed. Creation rejected with 403, revoked account got 404 on all three widths in each trial. Temporary rows and grants removed. 445 focused tests passed. Production ID unchanged.
+- QA only. Run the generator after install and before the normal build on a disposable isolated Frankfurt Preview with SCE_MEETING_READER=1 and verified isolated database fingerprint. The generated schema is for client generation only. Never migrate it. Do not promote this broad model dispatcher. Other pages may request excluded relations or depend on full-client transactions. Default builds use the canonical client.
+- Next narrow the reader to typed operations and measure cold delivery and rendering on separate devices. Test capacity and recovery before wider rollout.
+
+14 December · [P0 capacity trial](CAPACITY-READINESS.md). Single-user Preview verified. 100 paced synthetic local users passed on two repeats. Simultaneous demand exceeded one runtime. No release sign-off.

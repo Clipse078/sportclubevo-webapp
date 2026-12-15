@@ -7,7 +7,7 @@ import CreateMeetingInlineCollapsibleCard from "@/components/admin/meetings/Crea
 import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import SceClubDevelopmentEmptyState from "@/components/admin/club-development/SceClubDevelopmentEmptyState";
 import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import type { MeetingListItem } from "@/lib/meetings/queries";
+import type { MeetingRow } from "./VereinsleitungMeetingsList";
 import type { VisibilityScopeValue } from "@/components/admin/shared/VisibilityScopeSelect";
 
 type MeetingCreateDefaults = {
@@ -17,7 +17,7 @@ type MeetingCreateDefaults = {
 };
 
 type Props = {
-  meetings: MeetingListItem[];
+  meetings: MeetingRow[];
   canManage: boolean;
   locale: string;
   timezone: string;

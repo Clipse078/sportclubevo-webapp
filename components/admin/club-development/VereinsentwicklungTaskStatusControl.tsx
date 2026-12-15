@@ -16,6 +16,7 @@ export type VereinsentwicklungTaskStatusControlProps = {
   disabled?: boolean;
   /** Defaults to `/api/club-development/tasks/{taskId}/status`. */
   patchUrl?: string;
+  onRequest?: (next:TaskStatus)=>void;
   onUpdated?: (status: TaskStatus) => void;
   onError?: (message: string) => void;
   className?: string;
@@ -29,6 +30,7 @@ export default function VereinsentwicklungTaskStatusControl({
   canEdit,
   disabled = false,
   patchUrl,
+  onRequest,
   onUpdated,
   onError,
   className,
@@ -75,6 +77,7 @@ export default function VereinsentwicklungTaskStatusControl({
         onChange={async (event) => {
           const nextStatus = event.target.value as TaskStatus;
           if (nextStatus === committedStatus.current) return;
+          if (onRequest) { onRequest(nextStatus); return; }
           const previousStatus = committedStatus.current;
           setDisplayStatus(nextStatus);
           setBusy(true);

@@ -325,6 +325,7 @@ export async function applyStandardPlanSchedulerDraft(
           validation.reason ?? "Zeitänderung für dieses Spiel ist nicht verfügbar.",
         );
       }
+      if (resourceChanged(draft)) throw new Error("Spieltermin und Platz bitte getrennt ändern.");
       await applyMatchPatch(item.eventId, {
         startAt: draft.proposedStart.toISOString(),
         endAt: draft.proposedEnd.toISOString(),
@@ -382,6 +383,7 @@ export async function applyStandardPlanSchedulerDraft(
   if (item.type === "TOURNAMENT") {
     const tournamentMutationKinds: StandardPlanSchedulerApplyResult["mutationKinds"] = [];
     if (timeChanged(draft) && !isResourceOccupancyDraft(draft)) {
+      if (resourceChanged(draft)) throw new Error("Bitte die Verschiebung separat anfragen.");
       const { applyTournamentActivityTime } = await import(
         "@/lib/planning-hub/activity-rescheduling-mutations"
       );

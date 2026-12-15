@@ -1,4 +1,5 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
@@ -10,6 +11,7 @@ type PrimaryTaskRow = {
   title: string;
   statusLabel: string;
   assigneeLabels: string[];
+  assigneeImages?: (string | null)[];
   href: string;
   contextLabel: string | null;
 };
@@ -109,7 +111,12 @@ export default function InitiativePrimaryTasksSection({ initiativeId, canManage 
                 </Link>
                 <p className="text-xs text-[var(--muted)]">
                   {row.statusLabel}
-                  {row.assigneeLabels.length > 0 ? ` · ${row.assigneeLabels.join(", ")}` : ""}
+                  {row.assigneeLabels.map((name, index) => (
+                    <span key={index} className="ml-2 inline-flex items-center gap-1 align-middle">
+                      <PersonAvatar name={name} imageUrl={row.assigneeImages?.[index]} size={20} />
+                      {name}
+                    </span>
+                  ))}
                   {row.contextLabel ? ` · Kontext: ${row.contextLabel}` : ""}
                 </p>
               </div>

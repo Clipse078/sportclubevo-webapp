@@ -1,5 +1,7 @@
 "use client";
 
+import MatchMove from "@/components/admin/matchcenter/MatchMove";
+
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useCollaborationMutation } from "@/lib/collaboration/client/use-collaboration-mutation";
 
@@ -265,6 +267,9 @@ export default function TurniereTournamentRecordWorkspace({
   const lifecycleOpen =
     tournament.status !== "ARCHIVED" && tournament.status !== "COMPLETED";
   const isEditable = canManage && lifecycleOpen;
+  const reserved = tournament.status !== "DRAFT";
+  const canRequestMove = tournament.status === "SCHEDULED" && isEditable && tournament.source === "MANUAL" &&
+    !!tournament.endAt && new Date(tournament.startAt).getTime() > Date.now();
   const isAllocationEditable = canManageOperationalAllocations && lifecycleOpen;
 
   const assessment = useMemo(() => assessTournamentOperationalState(tournament), [tournament]);
@@ -366,8 +371,7 @@ export default function TurniereTournamentRecordWorkspace({
         organizerName: organizerNameFromPickerSelection(organizerSelection),
         competitionLabel: competitionLabel.trim() || null,
         location: location.trim() || null,
-        startAt,
-        endAt: endAt || null,
+        ...(!reserved ? {startAt, endAt: endAt || null} : !tournament.endAt && endAt ? {endAt} : {}),
         meetingTime: meetingTime || null,
         description: description.trim() || null,
         resultLabel: resultLabel.trim() || null,
@@ -601,7 +605,7 @@ export default function TurniereTournamentRecordWorkspace({
     <>
       <TurniereRecordWorkspaceShell
         breadcrumbs={breadcrumbs}
-        header={header}
+        header={<>{header}{canRequestMove && <MatchMove key={tournament.id} id={tournament.id} available eventKind="tournament" />}</>}
         testId="turniere-tournament-record-workspace"
       >
         <TurniereTournamentActivityTabShell
@@ -731,7 +735,7 @@ export default function TurniereTournamentRecordWorkspace({
                 <SceClockField withDate
                   value={startAt}
                   onChange={(clockText) => setStartAt(clockText)}
-                  disabled={!isEditable || saving}
+                  disabled={!isEditable || saving || reserved}
                   className="fca-input"
                   required
                   aria-label="Start"
@@ -743,7 +747,7 @@ export default function TurniereTournamentRecordWorkspace({
                 <SceClockField withDate
                   value={endAt}
                   onChange={(clockText) => setEndAt(clockText)}
-                  disabled={!isEditable || saving}
+                  disabled={!isEditable || saving || (reserved && !!tournament.endAt)}
                   className="fca-input"
                   aria-label="Ende"
                 />

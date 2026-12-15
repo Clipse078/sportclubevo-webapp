@@ -6,7 +6,7 @@ import {
 } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getTargetById } from "@/lib/targets/queries";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -58,7 +58,7 @@ type PageProps = {
 };
 
 export default async function TargetDetailPage({ params, searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { id } = await params;

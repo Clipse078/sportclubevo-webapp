@@ -1,4 +1,4 @@
-import {currentFinanceSeason} from "@/lib/finance/server/current-finance-season";
+import { localDay } from "@/lib/finance/finance-season";
 import { ReceiptText, ArrowUpRight } from "lucide-react";
 import styles from "@/components/admin/finance/overview.module.css";
 import Link from "next/link";
@@ -16,8 +16,7 @@ import { prisma } from "@/lib/db/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function FinanceOverviewPage() {
-  const t = await getTranslations("Finance");
-  const workspace = await loadFinanceWorkspaceContext();
+  const [t, workspace] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext()]);
 
   const decisionModel = await loadFinanceOverviewDecisionIntelligenceReadModel(
     prisma,
@@ -25,7 +24,7 @@ export default async function FinanceOverviewPage() {
     {
       financeYearId: null,
       includeTrends:true,
-      trendDay:(await currentFinanceSeason()).day,
+      trendDay: localDay(new Date(), workspace.tenant.timezone),
       forecastingCapabilityEnabled: workspace.enabledCapabilities.has("FORECASTING"),
       reportingCapabilityEnabled: workspace.enabledCapabilities.has("REPORTING"),
       canBudgetManage: workspace.canBudgetManage,

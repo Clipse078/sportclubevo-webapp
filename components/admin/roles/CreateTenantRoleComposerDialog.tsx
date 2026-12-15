@@ -26,7 +26,7 @@ export default function CreateTenantRoleComposerDialog({
       onClose={onClose}
       title="Neue Rolle"
       description="Dreistufiger Berechtigungs-Composer — ohne die Rollenübersicht zu verlassen."
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

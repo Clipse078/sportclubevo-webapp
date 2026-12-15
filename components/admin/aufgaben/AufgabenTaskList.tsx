@@ -1,4 +1,6 @@
 "use client";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useMemo, useState, useTransition } from "react";
@@ -41,13 +43,11 @@ function AssigneeCompact({ assignees }: { assignees: TaskDto["assignees"] }) {
   }
   const first = assignees[0]!;
   const firstName = formatAssigneeName(first.firstName, first.lastName, first.displayName);
-  if (assignees.length === 1) {
-    return <span className="truncate text-[0.8125rem] text-[var(--text-2)]">{firstName}</span>;
-  }
   return (
-    <span className="truncate text-[0.8125rem] text-[var(--text-2)]">
-      {firstName}{" "}
-      <span className="text-[var(--muted)]">+{assignees.length - 1}</span>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-[0.8125rem] text-[var(--text-2)]">
+      <PersonAvatar name={firstName} imageUrl={first.imageUrl} size={24} />
+      <span className="truncate">{firstName}</span>
+      {assignees.length > 1 && <span className="text-[var(--muted)]">+{assignees.length - 1}</span>}
     </span>
   );
 }
@@ -152,30 +152,30 @@ function TaskRowActions({
               <p className="mt-2 px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
                 Verantwortlich
               </p>
-              <select
-                className="fca-input mx-2 mb-1 w-[calc(100%-1rem)] text-xs"
-                defaultValue={task.assignees[0]?.userId ?? ""}
-                onChange={(e) =>
-                  run(() =>
-                    assignAufgabeAction(
-                      (() => {
-                        const fd = new FormData();
-                        fd.set("taskId", task.id);
-                        fd.set("assigneeUserId", e.target.value);
-                        return fd;
-                      })(),
-                    ),
-                  )
-                }
-                aria-label="Verantwortliche Person zuweisen"
-              >
-                <option value="">Nicht zugewiesen</option>
-                {assigneeOptions.map((a) => (
-                  <option key={a.userId} value={a.userId}>
-                    {a.displayName || `${a.firstName} ${a.lastName}`.trim()}
-                  </option>
-                ))}
-              </select>
+              <details className="mx-2 mb-1 text-xs">
+                <summary className="cursor-pointer py-2" aria-label="Verantwortliche Person zuweisen">
+                  <AssigneeCompact assignees={task.assignees} />
+                </summary>
+                <div className="max-h-56 overflow-y-auto">
+                  {[null, ...assigneeOptions].map(person => {
+                    const name = person ? formatAssigneeName(person.firstName, person.lastName, person.displayName) : "Nicht zugewiesen";
+                    return (
+                      <button key={person?.userId ?? "none"} type="button" disabled={pending}
+                        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-[var(--surface-2)] aria-pressed:font-bold"
+                        aria-pressed={(task.assignees[0]?.userId ?? null) === (person?.userId ?? null)}
+                        onClick={() => {
+                          const fd = new FormData();
+                          fd.set("taskId", task.id);
+                          fd.set("assigneeUserId", person?.userId ?? "");
+                          run(() => assignAufgabeAction(fd));
+                        }}>
+                        {person && <PersonAvatar name={name} imageUrl={person.imageUrl} size={24} />}
+                        <span className="truncate">{name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
             </>
           ) : null}
         </div>

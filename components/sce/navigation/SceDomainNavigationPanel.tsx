@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
 import type { MouseEvent, RefObject } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +12,6 @@ import {
   resolveDomainNavigationPanelInitialL2Key,
   resolveDomainNavigationPanelUsesHierarchy,
   resolveDomainPanelRightColumnEntries,
-  resolveSecondaryNavItemModuleLocalChildren,
 } from "@/lib/nav/app-navigation-model";
 import type { NavItemChild } from "@/lib/nav/nav-config";
 import {
@@ -86,7 +85,7 @@ function useStableDomainNavOverlay(
 /**
  * SCE-DS2-05B-R7 — portalled Cham-style domain navigation overlay.
  * SCE-DS2-05B-R10 — title, categories, and destinations share one centered frame.
- * SCE-DS2-05B-R11 — that frame is always three columns. Direct L2 domains leave column 3 empty.
+ * Direct destinations skip disclosure. The domain title remains available to screen readers.
  * Anchored below the primary header row; out of document flow.
  */
 export function SceDomainNavigationPanel({
@@ -122,15 +121,18 @@ export function SceDomainNavigationPanel({
   useStableDomainNavOverlay(open, headerRef, panelRef);
 
 
+  const entries = useMemo(() => new Map(items.map(item => [
+    item.key, hierarchical ? resolveDomainPanelRightColumnEntries(domain,item) : [],
+  ])), [domain,items,hierarchical]);
   const selectedItem = useMemo(
-    () => items.find((item) => item.key === selectedL2Key) ?? null,
-    [items, selectedL2Key],
+    () => items.find(item=>item.key===selectedL2Key && (entries.get(item.key)?.length??0)>1) ?? null,
+    [items, selectedL2Key, entries],
   );
 
   const rightColumnEntries = useMemo(() => {
     if (!hierarchical || !selectedItem) return [];
-    return resolveDomainPanelRightColumnEntries(domain, selectedItem);
-  }, [domain, hierarchical, selectedItem]);
+    return entries.get(selectedItem.key) ?? [];
+  }, [entries, hierarchical, selectedItem]);
 
   if (!open || items.length === 0 || typeof document === "undefined") {
     return null;
@@ -176,14 +178,12 @@ export function SceDomainNavigationPanel({
           <div className="sce-domain-nav-panel-l2" data-sce-domain-nav-column="2">
             <ul className="sce-domain-nav-panel-list">
               {items.map((item) => {
-                const l3Children = resolveSecondaryNavItemModuleLocalChildren(
-                  domain,
-                  item,
-                );
-                const hasL3 = l3Children.length > 0;
+                const destinations=entries.get(item.key)??[];
+                const hasL3 = destinations.length>1;
+                const direct=destinations.length===1?destinations[0]:null;
                 const active = isL2Active(item);
                 const selected =
-                  hierarchical && hasL3 && selectedL2Key === item.key;
+                  hierarchical && hasL3 && selectedItem?.key === item.key;
                 if (hierarchical && hasL3) {
                   return (
                     <li key={item.key}>
@@ -197,6 +197,17 @@ export function SceDomainNavigationPanel({
                         )}
                         data-nav-destination={item.key}
                         aria-expanded={selected}
+                        aria-controls={selected ? panelId+"-destinations" : undefined}
+                        onPointerEnter={event=>{
+                          if(showRightColumn && event.pointerType==="mouse" && !panelRef.current?.querySelector(".sce-domain-nav-panel-l3 :focus"))
+                            setSelection({scope,key:item.key});
+                        }}
+                        onKeyDown={event=>{
+                          if(event.key!=="ArrowRight")return;
+                          event.preventDefault();
+                          setSelection({scope,key:item.key});
+                          requestAnimationFrame(()=>panelRef.current?.querySelector<HTMLAnchorElement>(".sce-domain-nav-panel-l3 a")?.focus());
+                        }}
                         onClick={() => setSelection({scope,key:item.key})}
                       >
                         <span className="sce-domain-nav-panel-l2-label inline-flex min-w-0 items-center gap-2">
@@ -215,7 +226,7 @@ export function SceDomainNavigationPanel({
                 return (
                   <li key={item.key}>
                     <Link
-                      href={resolveHref(item.href)}
+                      href={resolveHref(direct?.href??item.href)}
                       className={cn(
                         "sce-domain-nav-panel-l2-link",
                         active && "sce-domain-nav-panel-l2-link--active",
@@ -223,7 +234,7 @@ export function SceDomainNavigationPanel({
                       aria-current={active ? "page" : undefined}
                       data-nav-destination={item.key}
                       onClick={(event) => {
-                        onNavigateSibling(event, {
+                        onNavigateSibling(event, direct??{
                           key: item.key,
                           label: item.label,
                           href: item.href,
@@ -245,6 +256,13 @@ export function SceDomainNavigationPanel({
           {showRightColumn && selectedItem ? (
             <div
               className="sce-domain-nav-panel-l3"
+              id={panelId+"-destinations"}
+              onKeyDown={event=>{
+                if(event.key==="ArrowLeft"){
+                  event.preventDefault();
+                  panelRef.current?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus();
+                }
+              }}
               data-sce-domain-nav-column="3"
               aria-label={selectedItem.label}
             >

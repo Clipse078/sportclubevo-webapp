@@ -1012,7 +1012,7 @@ export function PlanningHubManipulationProvider({
           throw new Error("Planungsänderung konnte nicht gespeichert werden.");
         }
 
-        if (isStandardplan && draft.item.type === "TRAINING" && isActivityTimeDraft(draft)) {
+        if (isStandardplan && (draft.item.type === "TRAINING" || draft.item.type === "MATCH" || draft.item.type === "TOURNAMENT") && isActivityTimeDraft(draft)) {
           toast.success("Anfrage beim Spielbetrieb eingereicht. Der bisherige Termin bleibt gültig.");
         } else {
           await fetch("/api/planning-hub/planner-revalidate", { method: "POST" });

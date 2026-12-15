@@ -121,17 +121,6 @@ export async function loadPersonalProgramme(
     permissionKeys = [...platform, ...tenant];
   }
 
-  const tenantBranding = await loadTenantProgrammeBranding(args.tenantId);
-
-  const adapterCtx: PersonalProgrammeAdapterContext = {
-    personal: personalContext,
-    permissionKeys,
-    timeZone: args.timeZone,
-    rangeStart: range.rangeStart,
-    rangeEnd: range.rangeEnd,
-    tenantBranding,
-  };
-
   const loadAdapter = async (step: string, loader: () => Promise<PersonalProgrammeItem[]>) => {
     if (trace) {
       markSceHotfixLogin01StepStart(step);
@@ -150,7 +139,7 @@ export async function loadPersonalProgramme(
     }
   };
 
-  const [programmeQuery, meetings] = await Promise.all([
+  const [programmeQuery, { meetings, tenantBranding }] = await Promise.all([
     loadAdapter("programme-engine-person", () =>
       loadPersonScopeSportingProgrammeItems({
         tenantId: args.tenantId,
@@ -163,7 +152,20 @@ export async function loadPersonalProgramme(
         permissionKeys: permissionKeys ?? [],
       }),
     ),
-    loadAdapter("programme-meetings", () => loadMeetingProgrammeItems(adapterCtx)),
+    (async () => {
+      const tenantBranding = await loadTenantProgrammeBranding(args.tenantId);
+
+      const adapterCtx: PersonalProgrammeAdapterContext = {
+        personal: personalContext,
+        permissionKeys,
+        timeZone: args.timeZone,
+        rangeStart: range.rangeStart,
+        rangeEnd: range.rangeEnd,
+        tenantBranding,
+      };
+      const meetings = await loadAdapter("programme-meetings", () => loadMeetingProgrammeItems(adapterCtx));
+      return { meetings, tenantBranding };
+    })(),
   ]);
 
   if (trace) {

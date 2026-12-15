@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getClubDevelopmentProcessBySlug } from "@/lib/club-development/process-queries";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -13,7 +13,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 type PageProps = { params: Promise<{ slug: string }> };
 
 export default async function EditProcessPage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { slug } = await params;

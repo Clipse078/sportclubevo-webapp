@@ -4,7 +4,7 @@ import {
   VEREINSLEITUNG_SECONDARY_CHROME_LINK,
 } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { renderTemplate, buildSampleContext, extractVariableKeys, TEMPLATE_VARIABLES } from "@/lib/communication/variables";
@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default async function TemplateDetailPage({ params }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const { id } = await params;

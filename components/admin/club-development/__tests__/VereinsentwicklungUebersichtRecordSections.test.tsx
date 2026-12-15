@@ -92,9 +92,18 @@ describe("VereinsentwicklungUebersichtRecordSections unified grid", () => {
     const reserved = screen.getAllByTestId(/reserved/);
     expect(reserved.length).toBeGreaterThan(0);
     for (const slot of reserved) {
-      expect(slot.textContent).toBe("");
+      const ownership = slot.getAttribute("data-testid")?.endsWith("-responsible-reserved");
+      expect(slot.textContent).toBe(ownership ? "Nicht zugewiesen" : "");
     }
     expect(screen.queryByText("—", { selector: "[data-sce-overview-reserved]" })).toBeNull();
+  });
+
+  it("renders an assigned strategy owner with their portrait instead of the empty slot", () => {
+    const strategies = preview.strategies.map(row => ({ ...row, responsibleLabel: "Mia Test", responsibleImage: "/mia.png" }));
+    render(<VereinsentwicklungUebersichtRecordSections preview={{ ...preview, strategies }} orgEinheitQuery={{}} />);
+    const owner = screen.getByText("Mia Test").parentElement;
+    expect(owner?.querySelector("img")?.src).toBe(new URL("/mia.png", document.baseURI).href);
+    expect(screen.queryByTestId(/responsible-reserved/)).toBeNull();
   });
 
   it("shows mixed progress: Zielerreichung bar and empty Ziel delivery caption", () => {

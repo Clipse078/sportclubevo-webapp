@@ -74,12 +74,13 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     expect(result.evaluation.tracked.length).toBe(0);
     expect(result.summary.blockingCount).toBe(0);
     expect(result.summary.unassignedCount).toBe(0);
-    expect(result.summary.introducedAfterBaselineCount).toBe(5);
+    expect(result.summary.introducedAfterBaselineCount).toBe(6);
     const added = SCE_DS2_07B_ROUTE_REGISTRY.filter((entry) => entry.introducedAfterBaseline);
     expect(added.map((entry) => entry.sourceFile).sort()).toEqual([
       "app/(admin)/dashboard/finance/banking/page.tsx",
       "app/(admin)/dashboard/finance/invoices/page.tsx",
       "app/(admin)/dashboard/finance/planning/page.tsx",
+      "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx",
       "app/public/consent/[tenantId]/page.tsx",
       "app/sce-preview/consent/page.tsx",
     ]);
@@ -91,8 +92,8 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     expect(preview?.exceptionId).toBe(EXCEPTION_IDS.PREVIEW);
     expect(preview?.visualVerificationStatus).toBe("NOT_APPLICABLE");
     expect(isVerifiedAuthenticatedVisual(preview!)).toBe(false);
-    expect(result.summary.verifiedAuthenticatedVisualCount).toBe(6);
-    expect(result.summary.verifiedAuthenticatedVisualPercent).toBe(2.6);
+    expect(result.summary.verifiedAuthenticatedVisualCount).toBe(7);
+    expect(result.summary.verifiedAuthenticatedVisualPercent).toBe(3);
     expect(result.summary.architecturalCanonicalCount).toBeGreaterThan(0);
     expect(result.summary.architecturalCanonicalPercent).not.toBe(
       result.summary.verifiedAuthenticatedVisualPercent,
@@ -101,11 +102,11 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
   });
 
   it("accounts for every authenticated page, public page, redirect, handler, and framework file", () => {
-    expect(SCE_DS2_06_ROUTE_INVENTORY).toHaveLength(SCE_DS2_07A_ROUTE_DISCOVERY_BASELINE + 3);
+    expect(SCE_DS2_06_ROUTE_INVENTORY).toHaveLength(SCE_DS2_07A_ROUTE_DISCOVERY_BASELINE + 4);
     const adminPages = SCE_DS2_07B_ROUTE_REGISTRY.filter((entry) =>
       entry.sourceFile.startsWith("app/(admin)/"),
     );
-    expect(adminPages).toHaveLength(SCE_DS2_07A_ROUTE_DISCOVERY_BASELINE + 3);
+    expect(adminPages).toHaveLength(SCE_DS2_07A_ROUTE_DISCOVERY_BASELINE + 4);
     expect(new Set(SCE_DS2_07B_ROUTE_REGISTRY.map((entry) => entry.sourceFile)).size).toBe(
       SCE_DS2_07B_ROUTE_REGISTRY.length,
     );

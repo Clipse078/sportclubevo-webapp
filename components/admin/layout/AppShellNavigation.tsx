@@ -4,7 +4,7 @@
 
 import { SCE_ICON_REGISTRY_NAMES } from "@/components/design-system/icons/registry";
 import { SceIcon } from "@/components/design-system/icons/SceIcon";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -17,7 +17,7 @@ import {
   type MouseEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import GlobalNavDrawer from "@/components/admin/layout/GlobalNavDrawer";
+import dynamic from "next/dynamic";
 import {
   buildAppNavigationModelForUser,
   buildNavigationHref,
@@ -83,6 +83,10 @@ const DOMAIN_MESSAGE_KEY: Record<AppNavigationDomainId, `domains.${string}`> = {
   "platform-operations": "domains.platformOperations",
 };
 
+const loadDrawer = () => import("@/components/admin/layout/GlobalNavDrawer");
+const GlobalNavDrawer = dynamic(loadDrawer, { ssr: false });
+const warmDrawer = () => { void loadDrawer().catch(() => undefined); };
+
 function AppShellNavigationInner({
   permissionKeys,
   workspaceContext = "club",
@@ -98,6 +102,13 @@ function AppShellNavigationInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedSeason = searchParams.get("season");
+  useEffect(() => {
+    if (!window.matchMedia?.("(max-width: 1023px)")?.matches) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
+    const timer = window.setTimeout(warmDrawer, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [globalNavDrawerOpen, setGlobalNavDrawerOpen] = useState(false);
   const [globalNavExplorerResetKey, setGlobalNavExplorerResetKey] = useState(0);
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -126,12 +137,6 @@ function AppShellNavigationInner({
       ),
     [permissionKeys, workspaceContext, navCapabilities],
   );
-
-  usePermissionAwareRoutePrefetch({
-    permissionKeys: permissionKeys as PermissionKey[],
-    workspaceContext,
-    navCapabilities,
-  });
 
   const active = useMemo(
     () => resolveActiveAppNavigation(pathname, model),
@@ -248,6 +253,8 @@ function AppShellNavigationInner({
     if (!openDomainPanelId) return null;
     return model.domains.find((domain) => domain.id === openDomainPanelId) ?? null;
   }, [model.domains, openDomainPanelId]);
+
+  usePermissionAwareRoutePrefetch(model, openDomainPanelId, selectedSeason, pathname);
 
   const openDomainPanelItems = useMemo(
     () => resolveDomainSecondaryNavItems(openDomainPanel),
@@ -461,6 +468,8 @@ function AppShellNavigationInner({
           aria-expanded={globalNavDrawerOpen}
           aria-controls={globalNavDrawerId}
           data-testid="global-nav-mobile-menu"
+          onFocus={warmDrawer}
+          onPointerEnter={warmDrawer}
           onClick={openGlobalNavDrawer}
         >
           <SceIcon name="more" size={20} artwork="tulip" />
@@ -468,24 +477,26 @@ function AppShellNavigationInner({
         </button>
       </nav>
 
-      <GlobalNavDrawer
-        panelId={globalNavDrawerId}
-        open={globalNavDrawerOpen}
-        onClose={closeGlobalNavDrawer}
-        model={model}
-        active={active}
-        pathname={pathname}
-        locationSearch={searchParams}
-        resolveHref={resolveHref}
-        domainLabel={domainLabel}
-        title={t("drawerTitle")}
-        closeLabel={t("closeDrawer")}
-        searchPlaceholder={t("searchModulesPlaceholder")}
-        searchNoResultsLabel={t("searchNoResults")}
-        explorerEmptyDomainLabel={t("explorerEmptyDomain")}
-        mobileBackLabel={t("explorerBackToDomains")}
-        resetKey={globalNavExplorerResetKey}
-      />
+      {globalNavDrawerOpen ? (
+        <GlobalNavDrawer
+          panelId={globalNavDrawerId}
+          open={globalNavDrawerOpen}
+          onClose={closeGlobalNavDrawer}
+          model={model}
+          active={active}
+          pathname={pathname}
+          locationSearch={searchParams}
+          resolveHref={resolveHref}
+          domainLabel={domainLabel}
+          title={t("drawerTitle")}
+          closeLabel={t("closeDrawer")}
+          searchPlaceholder={t("searchModulesPlaceholder")}
+          searchNoResultsLabel={t("searchNoResults")}
+          explorerEmptyDomainLabel={t("explorerEmptyDomain")}
+          mobileBackLabel={t("explorerBackToDomains")}
+          resetKey={globalNavExplorerResetKey}
+        />
+      ) : null}
     </>
   );
 }

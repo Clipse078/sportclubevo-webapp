@@ -1,10 +1,10 @@
 ﻿import { CalendarDays } from "lucide-react";
 import CreateMeetingTrigger from "@/components/admin/meetings/CreateMeetingTrigger";
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
-import { getMeetings } from "@/lib/meetings/queries";
+import { getMeetingCards } from "@/lib/meetings/queries";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getTenantContextFromSession } from "@/lib/tenants/context";
+import { getCurrentTenantContextByIdCached } from "@/lib/server/request-cache";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import VereinsleitungMeetingsWorkspaceClient from "@/components/admin/vereinsleitung/VereinsleitungMeetingsWorkspaceClient";
 import { PageShell } from "@/components/ui/page";
@@ -14,21 +14,45 @@ import { getVereinsleitungMeetingCreateDefaults } from "@/lib/meetings/meeting-c
 
 type PageProps = { searchParams?: Promise<{ status?: string }> };
 
-export default async function VereinsleitungMeetingsPage({ searchParams }: PageProps) {
-  const session = await auth();
+async function loadMeetingsPage({ searchParams }: PageProps) {
+  const started = performance.now();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
-  const params = (await searchParams) ?? {};
-
-  const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);
-  const tenantContext = await getTenantContextFromSession(session.user?.activeTenantId);
+  const tenantId = session.user.activeTenantId;
+  const authenticated = performance.now();
+  let tenantMs = 0;
+  const [actor, tenantContext, search] = await Promise.all([
+    getActorContext(session.user, tenantId ?? undefined),
+    tenantId ? getCurrentTenantContextByIdCached(tenantId).then((tenant) => {
+      tenantMs = Math.round(performance.now() - authenticated);
+      return tenant;
+    }) : null,
+    searchParams,
+  ]);
+  const params = search ?? {};
   const locale = "de-CH";
   const timezone = tenantContext?.timezone ?? "Europe/Zurich";
-  const meetings = await getMeetings(actor);
   const canManage = actor.permissionKeys.includes(PERMISSIONS.MEETINGS_MANAGE);
-  const tenantId = session.user.activeTenantId;
-  const defaults = tenantId ? await getVereinsleitungMeetingCreateDefaults(tenantId) : null;
+  const authorized = performance.now();
+  const [meetings, defaults] = await Promise.all([
+    getMeetingCards(actor),
+    canManage && tenantId ? getVereinsleitungMeetingCreateDefaults(tenantId) : null,
+  ]);
 
+  if (process.env.VERCEL_ENV === "preview" && performance.now() - started > 300) {
+    console.info("[SCE-MEETING-START]", {
+      sessionMs: Math.round(authenticated - started),
+      tenantMs,
+      scopeMs: Math.round(authorized - authenticated),
+      listMs: Math.round(performance.now() - authorized),
+    });
+  }
+  return { meetings, defaults, params, locale, timezone, canManage };
+}
+
+export default async function VereinsleitungMeetingsPage(props: PageProps) {
+  const { meetings, defaults, params, locale, timezone, canManage } = await loadMeetingsPage(props);
   const visibilityHint =
     defaults?.vereinsleitungOrgUnitLabel != null
       ? `Standard: eingeschränkt auf «${defaults.vereinsleitungOrgUnitLabel}». Sie können die Sichtbarkeit in den erweiterten Einstellungen anpassen.`
@@ -45,7 +69,6 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Sitzungen"
         title="Sitzungen"
         description={CD_MEETINGS_WORKSPACE_COPY.pageSubtitle}
         breadcrumbs={[
@@ -72,7 +95,11 @@ export default async function VereinsleitungMeetingsPage({ searchParams }: PageP
           </div>
         ) : null}
         <VereinsleitungMeetingsWorkspaceClient
-          meetings={meetings}
+          meetings={meetings.map(({ slug, title, meetingDate, location, attendeeCount,
+            plannedDurationMin, status, reviewStage, visibilityScope }) => ({
+            slug, title, meetingDate, location, attendeeCount, plannedDurationMin,
+            status, reviewStage, visibilityScope,
+          }))}
           canManage={canManage}
           locale={locale}
           timezone={timezone}

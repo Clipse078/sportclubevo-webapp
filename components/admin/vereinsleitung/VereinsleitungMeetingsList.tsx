@@ -8,7 +8,8 @@
  */
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
+import { useLinkStatus } from "next/link";
 import { ChevronRight, Clock3, Edit, MapPin } from "lucide-react";
 import ReviewStageBadge from "@/components/admin/shared/ReviewStageBadge";
 import VisibilityScopeBadge from "@/components/admin/shared/VisibilityScopeBadge";
@@ -40,12 +41,27 @@ function formatPlannedDuration(minutes: number | null | undefined) {
   return rest > 0 ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
+export type MeetingRow = Pick<MeetingListItem,
+  "slug" | "title" | "meetingDate" | "location" | "attendeeCount" |
+  "plannedDurationMin" | "status" | "reviewStage" | "visibilityScope"
+>;
+
 type VereinsleitungMeetingsListProps = {
-  meetings: MeetingListItem[];
+  meetings: MeetingRow[];
   canManage?: boolean;
   locale?: string;
   timezone?: string;
 };
+
+function MeetingLinkFeedback() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span role="status" className="pointer-events-none absolute inset-0 rounded-lg bg-[var(--surface-2)] ring-1 ring-inset ring-[var(--sce-primary)]">
+      <span className="sr-only">Sitzung wird geladen</span>
+      <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-full bg-[var(--sce-primary)] motion-safe:animate-pulse" />
+    </span>
+  ) : null;
+}
 
 export default function VereinsleitungMeetingsList({
   meetings,
@@ -62,22 +78,24 @@ export default function VereinsleitungMeetingsList({
         const durationLabel = formatPlannedDuration(meeting.plannedDurationMin);
 
         return (
-          <li key={meeting.slug}>
+          <li key={meeting.slug} className={meetings.length > 20 ? "[content-visibility:auto] [contain-intrinsic-block-size:auto_120px] sm:[contain-intrinsic-block-size:auto_70px]" : undefined}>
             <article
               className={`group relative ${SCE_CD_RECORD_ROW_CLASS}`}
               data-testid={`vereinsleitung-meeting-card-${meeting.slug}`}
             >
               <Link
                 href={detailHref}
-                className="absolute inset-0 z-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
+                className="absolute inset-0 z-0 rounded-lg active:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
                 aria-label={`${meeting.title} — Sitzung öffnen`}
                 data-testid="vereinsleitung-meeting-card-link"
-              />
+              >
+                <MeetingLinkFeedback />
+              </Link>
 
-              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1 pr-2">
                   <h3
-                    className="text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
+                    className="break-words text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
                     data-testid="vereinsleitung-meeting-card-title"
                   >
                     {meeting.title}
@@ -115,8 +133,8 @@ export default function VereinsleitungMeetingsList({
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:max-w-[50%] sm:flex-col sm:items-end">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                     <Badge variant={STATUS_VARIANTS[meeting.status]} size="sm">
                       {STATUS_LABELS[meeting.status]}
                     </Badge>

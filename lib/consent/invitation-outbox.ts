@@ -100,7 +100,9 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:providerMetadata});
   if(recorded.count!==1)return {state:"BUSY"};
   try{
-   if(clock(deps).getTime()-claim.reviewedAt.getTime()>1800000)throw Error("Campaign review expired");
+   if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000||clock(deps).getTime()-claim.reviewedAt.getTime()>1800000)throw Error("Campaign review or invitation expired");
+   const fresh=await deps.authorize("ISSUE_LINK");
+   if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)throw Error("Reminder authorization changed");
    await deps.db.$transaction(tx=>requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,clock(deps),deliveryId),{isolationLevel:"Serializable"});
   }catch{
    await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"HELD",attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});

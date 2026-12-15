@@ -1,7 +1,7 @@
 import "server-only";
 
 import {
-  computeInitiativeProgressSnapshot,
+  computeInitiativeProgressSnapshots,
 } from "@/lib/club-development/initiative-progress";
 import { initiativeDeliveryProgressPercentFromSnapshot } from "@/lib/club-development/initiative-delivery-progress-presentation";
 
@@ -14,12 +14,8 @@ export async function loadInitiativeDeliveryProgressPercentByIds(
   tenantId: string,
   initiativeIds: readonly string[],
 ): Promise<Map<string, number>> {
-  const unique = [...new Set(initiativeIds)];
-  const pairs = await Promise.all(
-    unique.map(async (id) => {
-      const snapshot = await computeInitiativeProgressSnapshot(tenantId, id);
-      return [id, initiativeDeliveryProgressPercentFromSnapshot(snapshot)] as const;
-    }),
-  );
-  return new Map(pairs);
+  const snapshots = await computeInitiativeProgressSnapshots(tenantId, initiativeIds);
+  return new Map([...snapshots].map(([id, snapshot]) =>
+    [id, initiativeDeliveryProgressPercentFromSnapshot(snapshot)] as const,
+  ));
 }

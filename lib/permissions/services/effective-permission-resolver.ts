@@ -1,3 +1,4 @@
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 /**
  * RPERM-03 — Effective Permission Resolver
  *
@@ -407,9 +408,14 @@ async function loadTenantWidePermissionOverrides(
   userId: string,
   tenantId: string,
 ): Promise<PermissionOverrideRow[]> {
-  const rows = await prisma.userPermissionOverride.findMany({
+  return mapOverrideRows(await overrideRows(prisma, userId, tenantId));
+}
+
+function overrideRows(prisma: PrismaClient, userId: string | { in: string[] }, tenantId: string) {
+  return prisma.userPermissionOverride.findMany({
     where: { tenantId, userId },
     select: {
+      userId: true,
       effect: true,
       permission: {
         select: {
@@ -420,7 +426,9 @@ async function loadTenantWidePermissionOverrides(
       },
     },
   });
+}
 
+function mapOverrideRows(rows: Awaited<ReturnType<typeof overrideRows>>) {
   const overrides: PermissionOverrideRow[] = [];
   for (const row of rows) {
     const p = row.permission;
@@ -442,7 +450,11 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
   userId: string,
   tenantId: string,
 ): Promise<{ platform: Set<string>; tenantRoleBaseline: Set<string> }> {
-  const userRoles = await prisma.userRole.findMany({
+  return mapRoleRows(await roleRows(prisma, userId, tenantId), tenantId);
+}
+
+function roleRows(prisma: PrismaClient, userId: string | { in: string[] }, tenantId: string) {
+  return prisma.userRole.findMany({
     where: {
       userId,
       OR: [
@@ -467,6 +479,7 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
       ],
     },
     select: {
+      userId: true,
       tenantId: true,
       role: {
         select: {
@@ -484,7 +497,9 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
       },
     },
   });
+}
 
+function mapRoleRows(userRoles: Awaited<ReturnType<typeof roleRows>>, tenantId: string) {
   const platform = new Set<string>();
   const tenantRoleBaseline = new Set<string>();
 
@@ -594,7 +609,10 @@ async function resolveEffectiveTenantPermissionKeys(
  * application singleton from `lib/db/prisma`. In tests, pass a mock client.
  */
 export class EffectivePermissionResolver {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly requestScoped = false,
+  ) {}
 
   /**
    * Returns `true` if and only if the user holds the given permission.
@@ -784,21 +802,23 @@ export class EffectivePermissionResolver {
       };
     }
 
-    const [roleKeys, membership, overrides] = await Promise.all([
+    const [roleKeys, active, overrides] = await Promise.all([
       resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId),
-      this.prisma.tenantMembership.findUnique({
-        where: { tenantId_userId: { tenantId, userId } },
-        select: {
-          isActive: true,
-          tenant: { select: { status: true } },
-          user: { select: { isActive: true } },
-        },
-      }),
+      this.requestScoped
+        ? getActiveRenderMembership(this.prisma, userId, tenantId).then(Boolean)
+        : this.prisma.tenantMembership.findUnique({
+            where: { tenantId_userId: { tenantId, userId } },
+            select: {
+              isActive: true,
+              tenant: { select: { status: true } },
+              user: { select: { isActive: true } },
+            },
+          }).then(tenantMembershipGrantsAccess),
       loadTenantWidePermissionOverrides(this.prisma, userId, tenantId),
     ]);
 
     let tenantKeys = new Set<string>();
-    if (tenantMembershipGrantsAccess(membership)) {
+    if (active) {
       tenantKeys = roleKeys.tenantRoleBaseline;
       if (overrides.length > 0) {
         tenantKeys = applyPermissionOverrides(tenantKeys, overrides);
@@ -837,6 +857,32 @@ export class EffectivePermissionResolver {
  */
 export function createEffectivePermissionResolver(
   prisma: PrismaClient,
+  options?: { requestScoped: boolean },
 ): EffectivePermissionResolver {
-  return new EffectivePermissionResolver(prisma);
+  return new EffectivePermissionResolver(prisma, options?.requestScoped);
+}
+
+// Same grant predicates and override rules as getEffectivePermissions.
+// Only used by isolated Preview request reads, never by mutation transactions.
+export async function readPermissionBatch(db: PrismaClient, tenantId: string, ids: string[]) {
+  const users = { in: ids };
+  const [members, roles, overrides] = await Promise.all([
+    db.tenantMembership.findMany({
+      where: { tenantId, userId: users, isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } },
+      select: { userId: true },
+    }),
+    roleRows(db, users, tenantId),
+    overrideRows(db, users, tenantId),
+  ]);
+  const active = new Set(members.map(m => m.userId));
+  const result = new Map<string, EffectivePermissionsResult>();
+  for (const id of ids) {
+    const role = mapRoleRows(roles.filter(row => row.userId === id), tenantId);
+    const individual = mapOverrideRows(overrides.filter(row => row.userId === id));
+    result.set(id, {
+      platform: [...role.platform].sort(),
+      tenant: active.has(id) ? [...applyPermissionOverrides(role.tenantRoleBaseline, individual)].sort() : [],
+    });
+  }
+  return result;
 }

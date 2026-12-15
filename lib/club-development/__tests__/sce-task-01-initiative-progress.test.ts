@@ -17,13 +17,33 @@ vi.mock("@/lib/db/prisma", () => ({
   },
 }));
 
-import { computeInitiativeProgressSnapshot } from "../initiative-progress";
+import { computeInitiativeProgressSnapshot, computeInitiativeProgressSnapshots } from "../initiative-progress";
 
 describe("SCE-TASK-01 initiative progress", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.meetingAgendaItemFindMany.mockResolvedValue([]);
     mocks.meetingDecisionFindMany.mockResolvedValue([]);
+  });
+
+  it("batches 1000 initiatives with shared tasks and tenant-scoped decisions in three reads", async () => {
+    mocks.meetingAgendaItemFindMany.mockResolvedValue([{ id: "a", initiativeId: "i1" }]);
+    mocks.meetingDecisionFindMany.mockResolvedValue([{ id: "d", sourceAgendaItemId: "a" }]);
+    mocks.taskFindMany.mockResolvedValue([
+      { id: "shared", contextType: "MEETING_DECISION", contextId: "d", primaryInitiativeId: "i2", status: TaskStatus.DONE },
+      { id: "once", contextType: "INITIATIVE", contextId: "i2", primaryInitiativeId: "i2", status: TaskStatus.OPEN },
+    ]);
+    const result = await computeInitiativeProgressSnapshots("club", Array.from({ length: 1000 }, (_, i) => "i" + i));
+    expect(result.size).toBe(1000);
+    expect(result.get("i1")?.progress).toBe(100);
+    expect(result.get("i2")?.progress).toBe(50);
+    expect(result.get("i3")?.eligibleCount).toBe(0);
+    for (const read of [mocks.meetingAgendaItemFindMany, mocks.meetingDecisionFindMany]) {
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(read.mock.calls[0][0].where.meeting.tenantId).toBe("club");
+    }
+    expect(mocks.taskFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.taskFindMany.mock.calls[0][0].where).toMatchObject({ tenantId: "club", status: { not: TaskStatus.CANCELLED } });
   });
 
   it("counts subtasks instead of parent for initiative-linked work", async () => {

@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import ClubDevelopmentOverviewPageClient from "@/components/admin/club-development/ClubDevelopmentOverviewPageClient";
 import { hasSprintManagePermission } from "@/lib/club-development/sprints/queries";
@@ -9,10 +9,6 @@ import { loadVereinsentwicklungOverviewPreview } from "@/lib/club-development/ve
 import { getMeetings } from "@/lib/meetings/queries";
 import { getTargets } from "@/lib/targets/queries";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
-import {
-  connectedWorkspacePageMeta,
-  CD_CONNECTED_WORKSPACE_EYEBROW,
-} from "@/lib/club-development/vereinsentwicklung-workspace-page-meta";
 import {
   parseOrgEinheitQuery,
   resolveVereinsentwicklungOrgEinheitFilter,
@@ -25,7 +21,7 @@ type PageProps = {
 };
 
 export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const tenantId = session.user.activeTenantId;
@@ -37,28 +33,17 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     actor,
     parseOrgEinheitQuery(query),
   );
-  const pageMeta = connectedWorkspacePageMeta("uebersicht");
   const now = new Date();
 
-  const [allTargets, allMeetings] = await Promise.all([
-    getTargets(actor),
-    getMeetings(actor),
-  ]);
-
-  const upcomingMeetings = filterUpcomingMeetings(allMeetings, now);
-
   const [dashboard, overviewPreview] = await Promise.all([
-    loadVereinsentwicklungLeadershipDashboard({
+    getMeetings(actor).then(meetings=>loadVereinsentwicklungLeadershipDashboard({
       actor,
-      upcomingMeetings,
-      orgEinheit: orgEinheitFilter,
+      upcomingMeetings:filterUpcomingMeetings(meetings,now),
+      orgEinheit:orgEinheitFilter,
       now,
-    }),
-    loadVereinsentwicklungOverviewPreview({
-      actor,
-      orgEinheit: orgEinheitFilter,
-      targetsForOrgScope: allTargets,
-    }),
+    })),
+    (orgEinheitFilter ? getTargets(actor) : Promise.resolve([])).then(targetsForOrgScope=>
+      loadVereinsentwicklungOverviewPreview({actor,orgEinheit:orgEinheitFilter,targetsForOrgScope})),
   ]);
 
   const orgEinheitQuery: Record<string, string> = orgEinheitFilter
@@ -67,12 +52,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
 
   return (
     <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow={CD_CONNECTED_WORKSPACE_EYEBROW}
-        title={pageMeta.title}
-        description={pageMeta.description}
-        breadcrumbs={pageMeta.breadcrumbs}
-      >
+      <ListPagePattern title="Vereinsentwicklung">
         <ClubDevelopmentOverviewPageClient
           permissionKeys={actor.permissionKeys}
           hasPlanningAccess={hasSprintManagePermission(actor)}

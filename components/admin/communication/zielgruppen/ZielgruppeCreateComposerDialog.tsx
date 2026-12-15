@@ -21,7 +21,7 @@ export default function ZielgruppeCreateComposerDialog({ open, onClose }: Props)
       onClose={onClose}
       title="Neue Zielgruppe"
       description="Bestimme, wer zu dieser Zielgruppe gehört."
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

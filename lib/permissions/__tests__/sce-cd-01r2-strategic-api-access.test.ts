@@ -71,6 +71,24 @@ describe("requireStrategicApiContext (SCE-CD-01R2)", () => {
     mocks.userRoleFindMany.mockResolvedValue([]);
   });
 
+  it("uses one matching live actor and denies revocation or mismatched identity", async () => {
+    const role = { userId: "user-1", tenantId: "tenant-1", permissionKeys: [PERMISSIONS.MEETINGS_VIEW] };
+    const read = () => requireStrategicApiContext([PERMISSIONS.MEETINGS_VIEW], "live-meeting-list");
+    mocks.getActorContext.mockResolvedValueOnce(role);
+    const allowed = await read();
+    expect(allowed.ok && allowed.context.actor).toBe(role);
+    expect(mocks.getActorContext).toHaveBeenCalledWith(
+      { id: "user-1", roleKeys: [], permissionKeys: [] }, "tenant-1",
+    );
+    for (const actor of [{ ...role, permissionKeys: [] }, { ...role, userId: "other" }, { ...role, tenantId: "other" }]) {
+      mocks.getActorContext.mockResolvedValueOnce(actor);
+      const denied = await read();
+      expect(!denied.ok && denied.response.status).toBe(403);
+    }
+    expect(mocks.requireApiTenantPermissionContext).not.toHaveBeenCalled();
+    expect(mocks.auth).toHaveBeenCalledTimes(4);
+  });
+
   it("returns 403 when VL workspace policy denies", async () => {
     mocks.userHasVereinsleitungWorkspaceAccess.mockResolvedValue(false);
     const result = await requireStrategicApiContext([PERMISSIONS.TARGETS_VIEW]);

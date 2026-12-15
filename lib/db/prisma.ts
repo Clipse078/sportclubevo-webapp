@@ -1,3 +1,5 @@
+import { capacityPreview, monitorPool, poolLimits } from "./preview-capacity";
+import { PrismaClient as Reader } from "@/lib/db/reader-factory";
 ﻿import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { Pool } from "pg";
@@ -17,15 +19,12 @@ import {
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
   prismaPool?: Pool;
+  meetingReader?: PrismaClient;
 };
 let modulePrisma: PrismaClient | undefined;
 
-function getPrismaClient(): PrismaClient {
-  const existing = modulePrisma ?? globalForPrisma.prisma;
-  if (existing) {
-    return existing;
-  }
-
+function getPool(): Pool {
+  if (globalForPrisma.prismaPool) return globalForPrisma.prismaPool;
   // Vitest must never inherit a runtime DATABASE_URL. Any test that actually
   // uses the application client must first prove an explicit local test target.
   const runtimeConnection = getEffectivePrismaRuntimeConnectionSource();
@@ -41,13 +40,67 @@ function getPrismaClient(): PrismaClient {
   }
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
-  const pool = new Pool({ connectionString });
+  const limited = capacityPreview();
+  const pool = new Pool({ connectionString, ...(limited ? poolLimits : {}) });
+  if (limited) monitorPool(pool);
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
       recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);
     });
   }
-  let client: PrismaClient = new PrismaClient({
+  globalForPrisma.prismaPool = pool;
+  if (limited) {
+    // Start two of the eight bounded handshakes while Prisma initializes.
+    // Release immediately. Never hold a connection across auth or user work.
+    // Attach before either warm checkout. Later idle reconnects are not startup.
+    performance.mark("sce-pool-start");
+    pool.once("connect", () => { performance.mark("sce-pool-connected"); });
+    const started = performance.now();
+    for (let i = 0; i < 2; i++) {
+      void pool.connect().then(client => {
+        client.release();
+        if (!i) console.info("[SCE-POOL-START]", { ms: Math.round(performance.now() - started) });
+      }, () => console.warn("[SCE-POOL-START]", { failed: true }));
+    }
+  }
+  return pool;
+}
+
+const previewReader = process.env.VERCEL_ENV === "preview" &&
+  process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
+const delegates = new Set([
+  "tenant", "user", "tenantMembership", "role", "permission", "userRole",
+  "rolePermission", "userPermissionOverride", "person", "personAssignment",
+  "orgUnit", "orgUnitMembership", "targetGroup", "meeting", "season",
+]);
+const reads = new Set(["findFirst", "findMany", "findUnique"]);
+
+// Benchmark only. Pass the complete query through, including tenant and visibility
+// filters. Mutations, transactions and all other delegates retain the full client.
+function previewDelegate(model: string) {
+  return new Proxy({}, {
+    get(_, method) {
+      const reader = (typeof method === "string" && reads.has(method)) ||
+        (model === "userRole" && method === "count");
+      const client = getPrismaClient(reader);
+      const delegate = Reflect.get(client, model);
+      const value = Reflect.get(delegate, method);
+      return typeof value === "function" ? value.bind(delegate) : value;
+    },
+  });
+}
+
+function getPrismaClient(read = false): PrismaClient {
+  const existing = read ? globalForPrisma.meetingReader : modulePrisma ?? globalForPrisma.prisma;
+  if (existing) {
+    return existing;
+  }
+
+  const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
+  const pool = getPool();
+  if (!read && capacityPreview()) performance.mark("sce-client-start");
+  const Client = read ? Reader : PrismaClient;
+  let client: PrismaClient = new Client({
     adapter: new PrismaPg(pool),
   });
   if (sceHotfixLogin01TraceEnabled()) {
@@ -56,9 +109,19 @@ function getPrismaClient(): PrismaClient {
   if (isWeekQueryProfileEnabled()) {
     client = extendPrismaClientWithWeekQueryProfile(client);
   }
+  if (started !== null) {
+    // Cumulative milestones. No connection strings, query text or user data.
+    const elapsed = () => Math.round(performance.now() - started);
+    const clientMs = elapsed();
+    if (previewReader) console.info("[SCE-READER]", { read, compact: Client !== PrismaClient, clientMs });
+    if (!read && capacityPreview()) performance.mark("sce-client-ready");
+  }
+  if (read) {
+    globalForPrisma.meetingReader = client;
+    return client;
+  }
   modulePrisma = client;
   globalForPrisma.prisma = client;
-  globalForPrisma.prismaPool = pool;
 
   return client;
 }
@@ -79,7 +142,10 @@ export const prisma = new Proxy({} as PrismaClient, {
     if (sceHotfixLogin01TraceEnabled() && firstPrismaProxyAccessMs == null) {
       firstPrismaProxyAccessMs = Date.now();
     }
-    const client = getPrismaClient();
+    if (previewReader && typeof property === "string" && delegates.has(property)) {
+      return previewDelegate(property);
+    }
+    const client = getPrismaClient(previewReader && property === "$queryRaw");
     if (
       sceHotfixLogin01TraceEnabled() &&
       firstPrismaProxyAccessMs != null &&
@@ -92,3 +158,23 @@ export const prisma = new Proxy({} as PrismaClient, {
     return typeof value === "function" ? value.bind(client) : value;
   },
 });
+
+// Explicit opt-in for the projected module reads. Other queries may need relations
+// absent from the compact client and must continue through the normal facade.
+export function moduleReadClient() {
+  return previewReader && capacityPreview() ? getPrismaClient(true) : prisma;
+}
+
+export function startPreviewPool() {
+  if (capacityPreview() && !globalForPrisma.prismaPool) getPool();
+}
+
+// Only the single-client QA path. Engine startup overlaps session decoding and the
+// existing bounded handshakes. Normal authenticated reads still own error handling.
+export function preparePreviewEngine() {
+  if (!capacityPreview() || previewReader || globalForPrisma.prisma) return;
+  void getPrismaClient().$connect().then(
+    () => { performance.mark("sce-engine-ready"); },
+    () => { console.warn("[SCE-DB] Preview engine startup failed"); },
+  );
+}

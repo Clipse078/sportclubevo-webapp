@@ -141,6 +141,18 @@
         "functional": "Playwright protected Preview with temporary synthetic QA administrator, open the Raiffeisen disclosure and reveal the request button without submitting. No live transactions.",
         "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to open the Raiffeisen disclosure and reveal the request button without submitting. No full WCAG audit."
       }
+    },
+    "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "15 December 2026 authenticated Playwright Chromium review of cd51-queue390.jpg, cd51-queue1440.jpg and cd51-queue3440.jpg at https://sportclubevo-webapp-stage-d0hazrrb2-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen (2024505eb).",
+        "responsive": "Playwright isolated Preview at 390, 1440 and 3440 px. Checked page width before and after queue switches.",
+        "functional": "Playwright synthetic coordinator opened Verlauf and returned to Offen at each width. No decisions submitted.",
+        "accessibility": "Keyboard focus and Enter on both queue controls, verified pressed state at all widths. Limited check, no full WCAG audit."
+      }
     }
   }
 }

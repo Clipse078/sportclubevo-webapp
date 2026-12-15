@@ -313,7 +313,7 @@ export default function SpieleMatchRecordTabPanels({
       </ActivityTabPanel>
 
       {matchSquadSection ? (
-        <ActivityTabPanel tabKey="aufgebot" activeTab={activeTab}>
+        <ActivityTabPanel tabKey="aufgebot" activeTab={activeTab} deferUntilActive>
           {matchSquadSection}
         </ActivityTabPanel>
       ) : null}
@@ -387,7 +387,7 @@ export default function SpieleMatchRecordTabPanels({
         </SceFeatureCard>
       </ActivityTabPanel>
 
-      <ActivityTabPanel tabKey="kommunikation" activeTab={activeTab}>
+      <ActivityTabPanel tabKey="kommunikation" activeTab={activeTab} deferUntilActive>
         {collaborationSection}
       </ActivityTabPanel>
 

@@ -593,7 +593,7 @@ export const NAV_SECTIONS: NavSection[] = [
           },
           {
             key: "club-entwicklung-aufgaben",
-            label: "Aufgaben",
+            label: "Projektaufgaben",
             href: "/vereinsleitung/vorhaben-und-umsetzung?ansicht=aufgaben",
             navContexts: ["club"],
             permissionKeys: [

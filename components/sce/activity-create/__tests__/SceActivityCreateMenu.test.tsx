@@ -35,7 +35,7 @@ const trainingComposer: TrainingComposerCreateSurfaceProps = {
 };
 
 describe("SceActivityCreateMenu", () => {
-  it("opens Training composer overlay from canonical trigger", () => {
+  it("opens Training composer overlay from canonical trigger", async () => {
     render(
       <SceActivityCreateMenu
         permissions={{ training: true, match: false, tournament: false, veranstaltung: false }}
@@ -46,7 +46,7 @@ describe("SceActivityCreateMenu", () => {
 
     fireEvent.click(screen.getByTestId("sce-activity-create"));
     fireEvent.click(screen.getByTestId("sce-activity-create-training-overlay"));
-    expect(screen.getByTestId("training-create-form-mock")).toHaveAttribute(
+    expect(await screen.findByTestId("training-create-form-mock")).toHaveAttribute(
       "data-container-mode",
       "overlay",
     );

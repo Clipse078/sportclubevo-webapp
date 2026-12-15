@@ -5,6 +5,13 @@ import {
   shouldRenderMatchTeilnehmerDetailedPlayerRoster,
 } from "../integrated-workspace";
 
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+
+vi.mock("@/lib/permissions/request-effective-permissions", () => ({
+  getRequestEffectivePermissions: vi.fn(),
+}));
+
 vi.mock("@/lib/match-squad/event-context", () => ({
   resolveMatchSquadEventContext: vi.fn(),
 }));
@@ -55,6 +62,7 @@ describe("shouldRenderMatchTeilnehmerDetailedPlayerRoster", () => {
 
 describe("resolveIntegratedMatchSquadWorkspace", () => {
   beforeEach(() => {
+    vi.mocked(getRequestEffectivePermissions).mockReset().mockResolvedValue({ tenant: [], platform: [] });
     vi.mocked(resolveMatchSquadEventContext).mockReset();
     vi.mocked(resolveMatchSquadAccess).mockReset();
   });
@@ -95,6 +103,22 @@ describe("resolveIntegratedMatchSquadWorkspace", () => {
     });
   });
 
+  it("reuses request grants for the view tab only after tenant event validation", async () => {
+    vi.mocked(resolveMatchSquadEventContext).mockResolvedValue({
+      eventId: "ev-1", tenantId: "tenant-1", teamId: "team-1", teamSeasonId: "ts-1",
+      seasonId: "season-1", status: "SCHEDULED", title: "Test",
+      teamSeasonStatus: "ACTIVE", teamDisplayName: "Team",
+    });
+    vi.mocked(getRequestEffectivePermissions).mockResolvedValue({ tenant: [PERMISSIONS.EVENTS_VIEW], platform: [] });
+    const input = { tenantId: "tenant-1", tenantKey: "fc", userId: "user-1", matchEventId: "ev-1" };
+    expect(await resolveIntegratedMatchSquadWorkspace(input)).toEqual({
+      available: true, teamId: "team-1", teamSeasonId: "ts-1",
+    });
+    expect(resolveMatchSquadEventContext).toHaveBeenCalledWith("tenant-1", "ev-1");
+    expect(getRequestEffectivePermissions).toHaveBeenCalledWith("user-1", "tenant-1");
+    expect(resolveMatchSquadAccess).not.toHaveBeenCalled();
+  });
+
   it("returns unavailable when event context cannot be resolved", async () => {
     vi.mocked(resolveMatchSquadEventContext).mockRejectedValue(
       new MatchSquadValidationError("no team", "NO_OWN_TEAM"),
@@ -122,6 +146,7 @@ describe("resolveIntegratedMatchSquadWorkspace", () => {
       teamSeasonStatus: "ACTIVE",
       teamDisplayName: null,
     });
+    vi.mocked(getRequestEffectivePermissions).mockResolvedValue({ tenant: [], platform: [PERMISSIONS.EVENTS_VIEW] });
     vi.mocked(resolveMatchSquadAccess).mockResolvedValue(null);
 
     await expect(

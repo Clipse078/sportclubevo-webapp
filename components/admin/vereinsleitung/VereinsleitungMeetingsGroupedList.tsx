@@ -8,7 +8,7 @@ import {
   MEETING_LIST_CATEGORY_LABELS,
   type MeetingListCategory,
 } from "@/lib/meetings/meeting-list-categories";
-import type { MeetingListItem } from "@/lib/meetings/queries";
+import type { MeetingRow } from "./VereinsleitungMeetingsList";
 
 const CATEGORY_ORDER: MeetingListCategory[] = [
   "upcoming",
@@ -18,7 +18,7 @@ const CATEGORY_ORDER: MeetingListCategory[] = [
 ];
 
 type Props = {
-  meetings: MeetingListItem[];
+  meetings: MeetingRow[];
   canManage?: boolean;
   locale?: string;
   timezone?: string;

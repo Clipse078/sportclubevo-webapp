@@ -16,7 +16,7 @@
  * modified by MATCHCENTER-UX-01 — this suite only proves the presentation
  * layer behaves correctly given that guarantee.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { getMatchcenterLifecycleStage, getMatchcenterResultLabel } from "../match-lifecycle";
 import { assessMatchOperationalState } from "../operational-state";
 import { buildMatchcenterViewModel } from "../view-model";
@@ -104,6 +104,13 @@ function matchAtStage(
     ...overrides,
   };
 }
+
+// Keep the fixture clock between the historical and upcoming kickoffs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-08-25T12:00:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe("MATCHCENTER-UX-01-V — SCHEDULED -> POSTPONED -> SCHEDULED(new date) lifecycle", () => {
   it("Stage 1: initially SCHEDULED, ready, in Spielplanung, no score", () => {

@@ -16,6 +16,17 @@ describe("listAgendaLinkedTaskSummaries after Beschluss delete", () => {
     vi.clearAllMocks();
   });
 
+  it("does not query tasks without task visibility or for another tenant", async () => {
+    for (const ctx of [
+      { tenantId: "club", userId: "viewer", permissionKeys: [] },
+      { tenantId: "other", userId: "viewer", permissionKeys: ["tasks.view"] },
+    ]) {
+      expect(await listAgendaLinkedTaskSummaries("club", "meeting", ["topic"], ctx)).toEqual([]);
+    }
+    expect(prismaListMock.task.findMany).not.toHaveBeenCalled();
+    expect(prismaListMock.meetingDecision.findMany).not.toHaveBeenCalled();
+  });
+
   it("surfaces MEETING-context task via traktandum bridge under correct agendaItemId", async () => {
     const tenantId = "t1";
     const meetingId = "m1";
@@ -44,7 +55,8 @@ describe("listAgendaLinkedTaskSummaries after Beschluss delete", () => {
     });
     prismaListMock.meetingDecision.findMany.mockResolvedValue([]);
 
-    const rows = await listAgendaLinkedTaskSummaries(tenantId, meetingId, [agendaItemId]);
+    const rows = await listAgendaLinkedTaskSummaries(tenantId, meetingId, [agendaItemId], { tenantId, userId: "viewer", permissionKeys: ["tasks.view"] });
+    expect(prismaListMock.task.findMany.mock.calls[0][0].where.AND).toHaveLength(1);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: "task-1",

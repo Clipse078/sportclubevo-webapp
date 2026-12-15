@@ -23,25 +23,16 @@ import type { MeetingSubEntities } from "@/lib/meetings/meeting-sub-entities-typ
 
 export type { MeetingSubEntities } from "@/lib/meetings/meeting-sub-entities-types";
 
-const MEETING_LIST_SELECT = {
+const MEETING_CARD_SELECT = {
   id: true,
   slug: true,
   title: true,
-  description: true,
   meetingDate: true,
   location: true,
   attendeeCount: true,
   plannedDurationMin: true,
   status: true,
-  conductedAt: true,
-  closedAt: true,
-  protocolApprovalRequired: true,
-  protocolApprovalRule: true,
-  protocolApproverPersonIds: true,
-  protocolContentRevision: true,
-  lastReopenReason: true,
   reviewStage: true,
-  requiresFourEyeReview: true,
   visibilityScope: true,
   createdByUserId: true,
   visibleRoleRefs: true,
@@ -53,20 +44,42 @@ const MEETING_LIST_SELECT = {
   visibleTargetGroupRefs: true,
 } as const;
 
-export async function getMeetings(actor: ActorContext) {
-  if (
-    !actor.tenantId ||
-    !actor.permissionKeys.some((key) =>
-      ["meetings.view", "meetings.manage"].includes(key),
-    )
-  ) return [];
-  const rows = await prisma.meeting.findMany({
+export const MEETING_LIST_SELECT = {
+  ...MEETING_CARD_SELECT,
+  description: true,
+  conductedAt: true,
+  closedAt: true,
+  protocolApprovalRequired: true,
+  protocolApprovalRule: true,
+  protocolApproverPersonIds: true,
+  protocolContentRevision: true,
+  lastReopenReason: true,
+  requiresFourEyeReview: true,
+} as const;
+
+function meetingListQuery(actor: ActorContext) {
+  if (!actor.tenantId || !actor.permissionKeys.some((key) =>
+    ["meetings.view", "meetings.manage"].includes(key),
+  )) return null;
+  return {
     where: { tenantId: actor.tenantId, ...buildVisibilityWhere(actor) },
-    orderBy: { meetingDate: "desc" },
-    select: MEETING_LIST_SELECT,
-  });
-  const visible = applyVisibilityFilter(rows, actor);
-  return sortMeetingsForList(visible);
+    orderBy: { meetingDate: "desc" as const },
+  };
+}
+
+export async function getMeetings(actor: ActorContext) {
+  const query = meetingListQuery(actor);
+  if (!query) return [];
+  const rows = await prisma.meeting.findMany({ ...query, select: MEETING_LIST_SELECT });
+  return sortMeetingsForList(applyVisibilityFilter(rows, actor));
+}
+
+// Skip protocol and description fields while retaining every visibility reference.
+export async function getMeetingCards(actor: ActorContext) {
+  const query = meetingListQuery(actor);
+  if (!query) return [];
+  const rows = await prisma.meeting.findMany({ ...query, select: MEETING_CARD_SELECT });
+  return sortMeetingsForList(applyVisibilityFilter(rows, actor));
 }
 
 const MEETING_DETAIL_SELECT = {

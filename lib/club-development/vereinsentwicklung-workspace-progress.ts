@@ -58,6 +58,37 @@ async function loadTasksForRollup(
   return dedupeTasksById(rows);
 }
 
+/** One security context and a shared task read across visible goals. */
+export async function readGoalWork(actor: ActorContext, ids: string[], links: Map<string, Set<string>>) {
+  const tenantId = actor.tenantId;
+  const groups = new Map(ids.map(id => [id, new Set<string>()]));
+  const owners = new Map<string, Set<string>>();
+  for (const id of ids) for (const initiative of links.get(id) ?? []) {
+    if (!owners.has(initiative)) owners.set(initiative, new Set());
+    owners.get(initiative)!.add(id);
+  }
+  const ctx = tenantId && ids.length ? await buildTaskServiceContextForActor(actor.userId, tenantId) : null;
+  const initiatives = [...owners.keys()];
+  const rows = tenantId && ctx ? await prisma.task.findMany({
+    where: { tenantId, AND: [buildTaskReadWhere(ctx)], OR: [
+      { contextType: "TARGET", contextId: { in: ids } },
+      { contextType: "INITIATIVE", contextId: { in: initiatives } },
+      { primaryInitiativeId: { in: initiatives } },
+    ] },
+    select: { ...TASK_PROGRESS_SELECT, contextType: true, contextId: true, primaryInitiativeId: true },
+  }) : [];
+  const byId = new Map(rows.map(r => [r.id, r]));
+  for (const row of rows) {
+    if (row.contextType === "TARGET" && row.contextId) groups.get(row.contextId)?.add(row.id);
+    for (const key of [row.primaryInitiativeId, row.contextType === "INITIATIVE" && row.contextId]) {
+      if (key) for (const id of owners.get(key) ?? []) groups.get(id)?.add(row.id);
+    }
+  }
+  const units = new Map([...groups].map(([id, keys]) =>
+    [id, collectEligibleProgressLeafUnits([...keys].map(key => byId.get(key)!))]));
+  return (targets: readonly string[]) => snapshotFromUnits(dedupeTasksById(targets.flatMap(id => units.get(id) ?? [])));
+}
+
 /**
  * Roll up eligible task leaves for one Ziel (direct TARGET context + tasks via linked Vorhaben).
  */
@@ -120,7 +151,7 @@ export function formatProgressCountLabel(snapshot: VereinsentwicklungProgressSna
   return `${snapshot.completedCount} von ${snapshot.totalCount} Aufgaben erledigt`;
 }
 
-const TARGET_VISIBILITY_SELECT = {
+export const TARGET_VISIBILITY_SELECT = {
   id: true,
   status: true,
   visibilityScope: true,
@@ -151,6 +182,10 @@ export async function computeStrategyGoalAchievementProgress(
     select: TARGET_VISIBILITY_SELECT,
   });
   const visible = applyVisibilityFilter(rows, actor) as TargetVisibilityRow[];
+  return goalCompletion(visible);
+}
+
+export function goalCompletion(visible: {status: TargetStatus}[]): VereinsentwicklungProgressSnapshot {
   const completedCount = visible.filter((t) => t.status === TargetStatus.COMPLETED).length;
   const totalCount = visible.length;
   const percent =

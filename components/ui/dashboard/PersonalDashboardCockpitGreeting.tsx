@@ -1,5 +1,5 @@
 import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { cn } from "@/lib/cn";
 import { DashboardCompactWelcome } from "./DashboardCompactWelcome";
 

@@ -16,7 +16,7 @@ export default function TenantCreateComposerDialog({ open, onClose, onCreated }:
       onClose={onClose}
       title="Neuer Tenant"
       description="Neue Vereinsinstanz anlegen. Fallback: /dashboard/admin/tenants/new"
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

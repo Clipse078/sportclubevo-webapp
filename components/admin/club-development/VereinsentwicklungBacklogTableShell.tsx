@@ -19,6 +19,7 @@ export default function VereinsentwicklungBacklogTableShell({
   return (
     <div data-testid={testId} className={cn("min-w-0", className)}>
       <div
+        data-sce-record-header=""
         className={cn(
           "mb-1 hidden gap-3 border-b border-[var(--border)]/60 px-0 pb-2 text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)] sm:grid",
           gridClassName,

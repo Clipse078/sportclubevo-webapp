@@ -89,6 +89,7 @@ export function resolveSceMatchPresentation(
     resourceKey,
     typeLabel: "SPIEL",
     schedule: legacyPresentation.schedule,
+    kickoffKnown: match.kickoffKnown,
     location,
     route: buildSceActivityRoute("MATCH", resourceKey),
     status: legacyPresentation.status

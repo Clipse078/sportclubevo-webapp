@@ -1699,6 +1699,18 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "action": "DS2-07: align header/tabs tokens"
   },
   {
+    "route": "/dashboard/spielbetrieb/anfragen",
+    "source": "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/dashboard/sponsoring/[id]",
     "source": "app/(admin)/dashboard/sponsoring/[id]/page.tsx",
     "pageArchitecture": "canonical",

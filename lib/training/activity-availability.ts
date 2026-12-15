@@ -1,6 +1,6 @@
 import { isoToLocalDate, isoToLocalTime } from "@/lib/planning-hub/planner-time";
 
-export type Slot = { date: string; startsAt: string; endsAt: string; offset: number; days: number };
+export type Slot = { date: string; endDate?:string; allDay?:boolean; startsAt: string; endsAt: string; offset: number; days: number };
 export type Busy = { start: number; end: number; reason: "team" | "people" | "pitch" | "room" };
 export const minute = 60000;
 
@@ -38,22 +38,50 @@ export function conflict(busy: Busy[], start:number, end:number) {
   return busy.find(b=>b.start<end && start<b.end)?.reason;
 }
 
-export function optionsForActivity(start:Date,end:Date,zone:string,range:number,busy:Busy[],after:number) {
+
+export function calendarSpan(start:Date,end:Date,zone:string){
+  return (Date.parse(isoToLocalDate(end,zone))-Date.parse(isoToLocalDate(start,zone)))/86400000;
+}
+export function localInterval(start:Date,end:Date,zone:string,allDay=false){
+  const date=isoToLocalDate(start,zone), endDate=isoToLocalDate(end,zone);
+  return {date, startsAt:isoToLocalTime(start,zone), endsAt:isoToLocalTime(end,zone),
+    ...(date!==endDate?{endDate}:{}), ...(allDay?{allDay}:{})};
+}
+function minutesAt(d:Date,z:string){
+  const [h,m]=isoToLocalTime(d,z).split(":").map(Number);
+  return h*60+m;
+}
+export function validEventInterval(s:{start:Date;end:Date;timezone:string;event:{allDay?:boolean}},a:Date,b:Date){
+  const z=s.timezone;
+  if(!(b>a)||!Number.isFinite(+a)||!Number.isFinite(+b)||b.getUTCFullYear()>9999)return false;
+  const wall=wallClock(z);
+  if([a,b].some(d=>wall(isoToLocalDate(d,z),isoToLocalTime(d,z))!==+d))return false;
+  const span=calendarSpan(s.start,s.end,z);
+  if(span!==calendarSpan(a,b,z))return false;
+  if(s.event.allDay)return span>0&&[s.start,s.end,a,b].every(d=>minutesAt(d,z)===0);
+  if(!span)return +b-+a===+s.end-+s.start;
+  return minutesAt(a,z)-minutesAt(s.start,z)===minutesAt(b,z)-minutesAt(s.end,z);
+}
+
+export function optionsForActivity(start:Date,end:Date,zone:string,range:number,busy:Busy[],after:number,allDay=false) {
   const date=isoToLocalDate(start,zone);
   const [h,m]=isoToLocalTime(start,zone).split(":").map(Number);
-  const length=(+end-+start)/minute;
+  const span=calendarSpan(start,end,zone);
+  const length=span?minutesAt(end,zone)-h*60-m:(+end-+start)/minute;
+  if(!(end>start)||(allDay&&(!span||h||m||length)))return [];
   const wall=wallClock(zone);
   const slots:Slot[]=[];
   const clock=(n:number)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   for(let days=-range;days<=range;days++){
     const day=shiftDay(date,days);
+    const endDate=shiftDay(day,span);
     for(let offset=-120;offset<=120;offset+=15){
       const t=h*60+m+offset;
-      if ((!days&&!offset)||t<0||length<=0||t+length>=1440) continue;
+      if ((!days&&!offset)||(allDay&&offset!==0)||t<0||t>=1440||t+length<0||t+length>=1440) continue;
       const startsAt=clock(t), endsAt=clock(t+length);
-      const from=wall(day,startsAt), to=wall(day,endsAt);
-      if (!(from>after) || to-from!==length*minute || conflict(busy,from,to)) continue;
-      slots.push({date:day,startsAt,endsAt,offset,days});
+      const from=wall(day,startsAt), to=wall(endDate,endsAt);
+      if (!(from>after) || !(to>from)||(!span&&to-from!==length*minute) || conflict(busy,from,to)) continue;
+      slots.push({date:day,...(span?{endDate}:{}),...(allDay?{allDay}:{}),startsAt,endsAt,offset,days});
     }
   }
   const cost=(s:Slot)=>Math.abs(s.offset)*4+Math.abs(s.days)*15+Number(s.days<0);

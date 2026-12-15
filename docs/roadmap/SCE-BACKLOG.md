@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent current-STAGE integration — 15 December 2026
+
+Synchronized STAGE e9817466 into existing feature/clubcorner-consent after 134 commits of drift. Preserved both workstreams' schema/instructions/evidence; regenerated the route inventory. Local checks: 276 native cases, 12 route lifecycle cases, focused types/lint/schema pass. UI suite had 86/87 passing; corrected Node 26 browser-storage test setup and all three affected cases pass on rerun. CI/SQL/Preview pending; deployed interaction and independent quality/performance scores remain Unverified. No real import, provider call/email, shared migration, STAGE merge or promotion. See ../integrations/SCE-CONSENT-RELEASE-INTEGRATION.md.
+
 ## Consent provider delivery checks and STAGE drift — 15 December 2026
 
 Added mandatory reminder-handoff suppression/delivery reads using stored tenant-bound provider IDs and exact recipient matching. Blocked addresses are held; unknown/permission/rate-limit failures restore the retryable queue without consuming a send attempt. Minimal state/reason/time metadata and staff feedback added. Thirty-one local targeted checks and schema validation pass; UI/SQL/CI operational verification remains open. No provider lookups/messages/settings/shared migration. Found actual STAGE e9817466 is 134 commits ahead of the feature merge base; PR is unmergeable and recent head workflow runs absent (Vercel successful on 77d49d7). Next integrate STAGE on this existing feature branch, preserve parallel work and rerun gates. See ../integrations/SCE-CONSENT-PROVIDER-CHECKS.md.
@@ -56,6 +60,43 @@ Draft PR #1044 now includes pure membership and explicit guardian-link planning,
 
 Existing branch feature/clubcorner-consent, draft PR #1044. [Implementation and verification status](../integrations/CLUBCORNER-CONSENT-STATUS.md). Internal transactional person/external-identity foundation added; memberships, guardians, all assignments, UI and consent remain outstanding. Twenty earlier local Node checks passed; final checkpoint and real PostgreSQL verification pending focused CI. Workstation unavailable. No shared migration, production write or email campaign. Four quality gates remain Unverified; owner UAT and release approval remain required.
 
+## SCE-wide creation consistency · 15 December 2026
+
+Apply the [creation standard](../design/SCE-CREATION.md) to every new flow. Existing forms need a route-by-route rollout and verification as detailed in the guide.
+
+## 15 December 2026 · Current priority
+
+Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. This workstream now covers Vereinsentwicklung and shared navigation. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. Keep tournaments with fixed fixture times deferred. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
+
+### People across SCE · standing design requirement
+
+Every visible person needs a portrait in the same control as their name, including assignment results, selected chips, rows, activity, decisions and people search. Use PersonAvatar and the authorised, active person for this tenant. Preserve readable names, including accessible labels for compact stacks. Fall back to initials on missing or failed photos. Leave unassigned states explicit. Retrieve photos with the existing query or a scoped batch. Never match by name. Verify photo, fallback, long names, permissions and multiple selections at 390, 1440 and 3440 px.
+
+Shared picker support exists. Task menus, task previews, related tasks and initiative search received an initial pass. Audit independent selectors and remaining modules page by page. Goal ownership uses Target.responsiblePersonId. Display the active same-club person or a clear empty state. Assignment requires goal write access and permission to search people. Ownership never grants record access.
+
+### Strategy to execution · 15 December 2026
+
+From Strategien choose Ziele anzeigen to filter by strategy. Alle Strategien removes the filter. Nicht zugewiesen finds gaps in ownership. Expand a goal's Aufgabenboard to pick, replace or remove the goal owner, create a linked task, open task detail or move existing work through Offen, In Arbeit, Wartet and Erledigt. Use the status selector for mouse, keyboard and touch. Keep previous-owner conflict detection. Goal owners and task assignees may differ.
+
+Task delivery counts eligible leaves once, including work shared through an initiative. Completed tasks do not close a goal. Goal achievement depends on the goal's explicit completion status, and metrics measure outcomes separately. No automatic stage changes, new permission grants or external notifications.
+
+The migration 20261215141000_club_target_owner is additive and was applied only in the isolated QA database. Apply through normal release controls before deploying application code to another environment. Review owner display in detailed goal forms, direct task creation, cross-initiative boards and long lists before declaring the whole module complete.
+
+### Current · Vereinsentwicklung across every page
+
+Target **9.5/10 for design and workflows** and **9/10 for performance** across Vereinsentwicklung, consistent with the SCE performance minimum. Apply the [performance measurement budgets](PERFORMANCE-MANIFEST.md) separately on phone, desktop and ultrawide. Record worst cold and repeat times, interaction feedback, layout shifts and any unfinished scenarios. Use [existing visual primitives](../design/SCE-VEREINSENTWICKLUNG-VISUAL-ADOPTION.md). Keep the four main destinations. Preserve tenant boundaries and role checks.
+
+1. **Übersicht** — show goals needing attention and the next task with its owner, due date and supporting evidence. Link through to the underlying records.
+2. **Strategie & Ziele** — verify strategy creation, selection, goal creation, goal detail, edit, metrics, KPIs and links to existing records. Follow one goal from strategy through completion. Verify how direct tasks relate to goals before adding data relationships.
+3. **Vorhaben & Umsetzung** — use the existing initiative links, task lists, backlog, sprint detail, board and retrospective. Test assign, reprioritise, block, move, complete and reopen using pointer, keyboard and touch. Keep status, filters, owner avatars, due dates and history consistent when changing views. Retain a simple path for clubs that do not plan sprints.
+4. **Sitzungen and documentation** — trace a decision from meeting agenda and minutes to a responsible person, goal and task. Review meeting create, detail, edit, templates, print, process and guideline pages. Check document access and change history.
+5. Check redirects, deep links, empty and error states, restricted roles, concurrent edits and larger boards. Report each route and workflow separately. Preview evidence and manual acceptance remain distinct.
+
+### Spielbetrieb approval settings · implementation
+
+Under Spielbetrieb → Anfragen → Freigabe für Verschiebungen, tenant administrators with both roles.manage and planning.allocations.manage can set the approval rule separately for Training, Spiel, Turnier and Vereinsanlass. Default on for existing and new clubs. Apply the activity type independently of duration. All assigned facilities require approval. Individual date overrides are deferred. Organisers cannot waive approval. Keep pending requests in the queue after any rule change.
+
+When off, show “Direkt verschieben” and explain why. Recheck identity, permissions, event version, protected sources, resources, participants and the complete time interval at save. Block conflicts. Record who changed the rule or moved the booking and which rule applied. When on, show “Verschiebung anfragen” and require a different coordinator. Do not send external messages automatically. See the page quality log for isolated verification and remaining checks.
 
 Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAGE-QUALITY-ROADMAP.md) · [Finance](../finance/FINANCE-PERIOD-ROADMAP.md)
 
@@ -210,7 +251,7 @@ Local visual sample at 12 widths from 320 to 5120 px shows one or two lines per 
 
 - The synthetic user was redirected from Mitglieder. Timings there are excluded. No personal data or real club transactions used. These small samples do not establish production percentiles.
 - Local follow-up outside both builds reuses the existing per-request session, overlaps independent shell, dashboard and directory work, batches tenant-filtered player lookups and loads availability alongside the authorised roster. Preserves current permissions. Updated outdated route test paths and pinned the release fixture clock within its validity dates. Scoped TypeScript, 144 squad and 21 dashboard checks passed.
-- Next benchmark the combined changes in Frankfurt, profile dashboard data and background route prefetch, and repeat with authorised directory access and realistic rosters. Proposed 9.5/10 performance goals at p75 on representative devices are <200 ms for loaded tab changes, <1.5 s to a useful dashboard and <2 s to an interactive roster. Validate with a larger sample and production observations before scoring the whole application.
+- Next benchmark the combined changes in Frankfurt, profile dashboard data and background route prefetch, and repeat with authorised directory access and realistic rosters. Original performance goals (score target superseded on 15 December 2026) at p75 on representative devices are <200 ms for loaded tab changes, <1.5 s to a useful dashboard and <2 s to an interactive roster. Validate with a larger sample and production observations before scoring the whole application.
 
 ## 24-hour clock · 13 December 2026
 
@@ -391,3 +432,122 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - db60af7 governance jobs passed. Import verification exposed P2010/40001 raw row-lock serialization and unknown challenge-ID typing; shared bounded retry classification and explicit type guard fixed, with dedicated tests. Unrelated SQL failures stay non-retryable.
 - Next: explicit approved-policy provenance for automated proofs, concrete rights/representation policy and declaration UI, secure cookies/public route/household flow, publication holds/conflicting responder choices, receipt/seal/IP evidence, onboarding outbox/reminders and delivery previews.
 - No shared migration, real data import, real mail, production release or new permission grant.
+
+## 14 December 2026 · Delivery order after STAGE d3f334363
+
+1. Confirm live domain and build identity. Smoke-test logged-out entry and protected redirects. Keep authenticated UAT separate.
+2. Performance. Measure first and repeat login, dashboard and training loads on the same Frankfurt Preview setup. Dashboard translations, shortcuts and secondary reads now start together locally. 227 dashboard tests passed. Measure latency and database load before further promotion.
+3. Spielbetrieb. Extend the training request workflow to matches, tournaments and club events. Prioritise nearby dates within two hours of the original time. Check people and places, recheck conflicts on coordinator approval and leave the original reservation intact on rejection. Keep 24-hour time.
+4. Members and teams. Verify 1,000-person imports, duplicate handling, guardians, multiple team assignments, directory filters, staff permissions, squad transfers and availability notes.
+5. Finance. Exercise populated planning, two-user approvals and 800-member fee batches. Complete Swiss QR validation and the Raiffeisen pilot before live automatic matching or reminders. Tulip Digital remains deferred.
+6. Communication. Check calendar add, replies, proposed times, sender identity and club branding across Outlook, Gmail and Apple Mail.
+7. Documents, sponsoring, governance, website, InfoBoard and administration. Review accessibility, visual states and performance page by page on mobile, desktop and ultrawide. Target 9.5/10 for UI and usability and 9/10 for performance.
+
+### Release confirmed · 14 December 2026
+
+STAGE fast-forwarded 103 commits to d3f334363. [Production deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/9m7D4QXw7WQTZG3gcV5S7fECojq4) Ready and verified on fcallschwil.sportclubevo.com. Read-only Finance redirect reached branded login with HTTP 200 and no overflow at 390, 1440 and 3440 px. No signed-in production UAT. All 12 migrations applied with zero unfinished and unchanged user and tenant totals. Older unmatched migration history remains. Individual permission reconciliation timed out twice. Two aggregate checks confirmed 3,080/3,080 required assignments. Optimise reconciliation before next migration. Dashboard changes d47af7912 remain local.
+
+### 14 December · Dashboard speed
+
+[Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) verified on three widths. See [measurements](PAGE-QUALITY-ROADMAP.md). Prioritise first authenticated request timings, populated agenda and other role-gated creation flows. Production unchanged.
+
+### 14 December - Shared navigation performance
+
+[Preview eef0f152c](https://sportclubevo-webapp-stage-jgrar3plc-mds-projects-462da62c.vercel.app/dashboard) verified across three widths. [Results and next steps](PAGE-QUALITY-ROADMAP.md). Follow up on first authenticated request timing, desktop variability, populated agenda and broader route coverage. No production changes.
+
+### 14 December - First visit remains open
+
+[Candidate d995b7df3](https://sportclubevo-webapp-stage-c6511iprj-mds-projects-462da62c.vercel.app/dashboard) and [paired comparison](PAGE-QUALITY-ROADMAP.md). Keep lazy engine startup. Next isolate protected Preview overhead, measure real cached reloads and reproduce the phone shift with a populated agenda. No promotion.
+
+### 14 December - Vereinsleitung and dashboard
+
+[Isolated Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung). Query batching and responsive card checks completed. [Verification record](PAGE-QUALITY-ROADMAP.md). Pending signed-in performance, permitted and denied sessions and dashboard first visits. No production changes.
+
+### 14 December - Signed-in dashboard and Vereinsleitung
+
+[Preview 961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung) passed allowed, denied and revoked access checks. [18 visit measurements](PAGE-QUALITY-ROADMAP.md). Next measure populated records and first request delays. No temporary grants remain.
+
+- 2026-12-14 · [Performance manifest](PERFORMANCE-MANIFEST.md) applies to all modules. Sitzungen remains below target. Verify local 0987486db with and without task access in isolated Preview, investigate initial loads and ultrawide frame gaps, then repeat with populated lists. See [measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--sitzungen-and-traktanden-performance).
+
+- 2026-12-14 · Replacement ca11d3f82 verified reader navigation and agenda across three widths. [Measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--replacement-meetings-preview). Remaining work includes variable mobile entry and layout shift, manager and task-authorized flows, cold traces and physical device verification.
+
+- 2026-12-14 · [Meeting entry results](PAGE-QUALITY-ROADMAP.md#2026-12-14--meeting-entry-and-task-permissions) on 92b47c149. Header stability, private creation and task access verified in synthetic Preview. Keep the cold first mobile request, slow desktop response tail, physical device validation and ten baseline sidebar test failures open.
+
+- 2026-12-14 · [Server startup and delivery](PAGE-QUALITY-ROADMAP.md#2026-12-14--server-startup-and-delivery). Use b247aca3f for QA. The later placeholder experiment was reverted locally. Keep cold startup open, correlate server phases with final response headers and first real row. Validate device performance before assigning 9.5.
+
+- 2026-12-14 · Cold startup remains open after 2d6ddb8bd. See [meeting measurements](PAGE-QUALITY-ROADMAP.md#2026-12-14--meeting-startup-trial-2d6ddb8bd). All three first-after-idle LCPs exceeded 2.5 s. Separate browser connection setup from database client initialization before scoring 9.5. No promotion.
+
+- 2026-12-14 · Keep 2d6ddb8bd for meetings. Membership trial reverted after mobile and desktop slowdowns. Compare cold startup with reused browser connections, recording pre-DNS time separately. [72-visit evidence](PAGE-QUALITY-ROADMAP.md#2026-12-14--cold-initialization-comparison). 9.5 remains open.
+
+- 2026-12-14 · [Connection reuse and pool trial](PAGE-QUALITY-ROADMAP.md#2026-12-14--connection-reuse-and-pool-trial). Keep 2d6ddb8bd. Reverted five-connection experiment. Trace access and tenant reads separately before changing pool settings. Cold target open.
+
+- 2026-12-14 · [Shared membership trial](PAGE-QUALITY-ROADMAP.md#2026-12-14--shared-membership-and-cold-start). Keep 908ab7a8a in Preview only. Median parallel LCP improved but p75 reached 2588 ms. Separate first session initialization from browser rendering before deciding on release.
+
+- 2026-12-14 · [Meetings rendering comparison](PAGE-QUALITY-ROADMAP.md#2026-12-14--meetings-rendering-comparison). Reject c40f6d067 and 6f145cb39. Keep 908ab7a8a as development reference, 2d6ddb8bd as control. Isolate load generation from foreground paint before further changes.
+
+- Meetings performance follow-up · [isolated load](meeting-isolated-load-2026-12-14.csv). Measure first database connection on hot workers separately from cold starts. Recheck all widths including confirmed ultrawide cold and distinct synthetic accounts before scoring.
+
+- Independent meetings sessions verified. [Cold evidence](meeting-independent-2026-12-14.csv) rejects both startup trials. Next benchmark a smaller client with equivalent live authorization.
+
+- [Multi-club capacity and recovery](CAPACITY-READINESS.md) pending. Compact client stays QA only until typed read coverage and cold end-to-end budgets pass.
+
+- P0 capacity follow-up. Reduce 24 local checkouts per list read, enforce tenant fairness and test bounded read backoff. Organize an approved hosted capacity test before claiming a concurrency limit.
+
+- 2026-12-14 · [Meeting read capacity](CAPACITY-READINESS.md) passed four local 100-request bursts with synthetic sessions. Pending sustained mixed traffic, restricted-club load and multi-instance checks before rollout.
+
+- 2026-12-14 · [Mixed capacity trial](CAPACITY-READINESS.md) passed 300/300 reads and 642 regression checks. Warm p95 passed. Fresh application pool missed 750 ms. Next isolate connection latency before full-page testing.
+
+- 2026-12-14 · [Cold pool and full-page checks](CAPACITY-READINESS.md) · 44,623 reads passed in 60 s locally. Isolated Preview 37b6d0060 had 3 LCP misses in 24 loads. Trace the first Dashboard document and repeat with populated clubs before scoring.
+
+- 14 December 2026 · [Page performance roadmap](PAGE-QUALITY-ROADMAP.md) · Preview d5b2abe81, 54 authenticated observations. Open mobile Dashboard shift, first paint and repeat timing, 60 inherited Matchcenter failures.
+
+## 14 December 2026 - Preview performance follow-up
+
+[Dashboard, Finance and Matchcenter evidence](PAGE-QUALITY-ROADMAP.md). Layout shift cleared in synthetic checks. Keep 9.5 pending for first and repeat paint, populated match interactions, cold instance attribution and device checks. No promotion.
+
+## 14 December 2026 - Dashboard delivery
+
+[Frankfurt evidence](PAGE-QUALITY-ROADMAP.md). Same-tab repeats meet the lab budget. Keep cold first paint, new-tab latency, the inherited navigation checks and device interaction verification open. No production promotion.
+
+## 14 December 2026 - Dashboard startup trial
+
+[Preview evidence](PAGE-QUALITY-ROADMAP.md). Recheck cold starts with correlated request and browser traces. Desktop and ultrawide new tabs remain over budget. Keep the reader comparison confined to Preview.
+
+## 14 December 2026 - Dashboard startup follow-up
+
+Keep 9.5 open. Trace server response chunks through first paint and asset execution on multiple fresh instances. Repeat protected new-tab checks with order balanced and collect interaction latency. See [startup comparison](PAGE-QUALITY-ROADMAP.md#14-december-2026---dashboard-startup-isolation).
+
+## Dashboard shell trial - 14 December 2026
+
+Keep early streaming opt-in only. Profile browser pre-send time, response chunks, CSS and long tasks. See [trial results](PAGE-QUALITY-ROADMAP.md#14-december-2026---dashboard-shell-streaming-trial).
+
+## 14 December 2026 - Resume product delivery after performance work
+
+Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard evidence](dashboard-e541fa15b.csv) and [capacity report](CAPACITY-READINESS.md). No promotion of performance trials.
+
+1. Close cold-start and Dashboard first-visit gaps alongside product work. Check Vereinsleitung tasks and meeting creation and permission reconciliation.
+2. Next product milestone is Spielbetrieb. Extend training rescheduling to matches, tournaments and club events. Suggest nearby days within ±2 h of the original time. Recheck people, facilities and buffers on coordinator approval. Keep the original booking until approved. Verify notifications and history.
+3. Close member and team acceptance with 1,000 people, duplicates, guardians, multi-team assignments, staff permissions, transfers, private notes and season rollover.
+4. Exercise Finance with populated planning, two-user approvals, 800 member fees, group rates, Swiss QR validation, reconciliation exceptions and reminders. Pilot Raiffeisen first. Tulip Digital deferred.
+5. Verify email invitations, replies and calendar links in Outlook, Gmail and Apple Mail. Continue with documents, sponsorship, volunteers, publishing, InfoBoard and administration at all three widths.
+
+## Matchcenter · 15 December 2026
+
+- Follow up cold mobile paint and intermittent slot visibility, planner drag and drop, concurrent resource edits and external notifications. Verify the existing planner theme test independently. Expand coordinator requests to tournaments and club events. See PAGE-QUALITY-ROADMAP.md for isolated Preview evidence.
+
+## 15 December 2026 · Spielbetrieb follow-up
+
+- Profile cold club event editor and initial availability load. Verify large invitee lists and permissions with synthetic people. Recheck the eight existing failures separately. See [page quality evidence](PAGE-QUALITY-ROADMAP.md).
+- Define approval semantics for recurring, multi-day and all-day events and tournament fixtures with fixed times before extending moves to those cases. No speculative hold or automatic external notification in this change.
+
+## 15 December 2026 · Club event performance after large group verification
+
+- [Preview evidence](PAGE-QUALITY-ROADMAP.md) covers 1,000 direct invitees. Profile the interval between first byte and editor delivery with separate function initialization, query, serialization and hydration timing. Repeat cold mobile trials, desktop wheel traces and touch input on physical devices before rating. Preserve the eligibility checks and original booking. Team and role expansion at equivalent scale is still open.
+
+## 15 December 2026 · Editor performance follow-up
+
+Desktop scroll lab budget passed. Trace first mobile streamed response chunks against runtime initialization, session and database connection timestamps. Recheck repeat ultrawide LCP, communication tab and physical touch devices. See [measurements](PAGE-QUALITY-ROADMAP.md).
+
+## 15 December 2026 · After club startup trial
+
+Keep shell streaming opt-in. Compare server response flush and browser HTML arrival using matched deployments and cold worker samples. Profile participation list first fetch and desktop scroll variance. See [trial timings](PAGE-QUALITY-ROADMAP.md).

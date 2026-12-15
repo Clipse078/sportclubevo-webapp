@@ -1,3 +1,4 @@
+import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PLANNING_EDITOR_MAX_WIDTH_CLASS } from "@/components/admin/shared/planning-editor/planning-editor-layout";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
@@ -26,7 +27,7 @@ import {
 import { loadMatchPlanningParticipants } from "@/lib/planning/load-match-planning-participants";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import {
-  getActiveResourceOptionsForTenant,
+  getMatchResourceOptionsForTenant,
   getFacilityResourcesByCodesForTenant,
   getFacilitiesForTenant,
   withRequiredCodes,
@@ -85,13 +86,24 @@ export default async function MatchcenterDetailPage({
   const matchcenterDatabase =
     prisma as unknown as MatchcenterQueryDatabase;
 
-  const match = await getMatchcenterMatchDetail(
-    matchcenterDatabase,
-    {
-      tenantId,
-      eventId: matchId,
-    },
-  );
+  // Start independent reads after tenant authorization. Keep historical codes match-scoped.
+  const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
+  const [match, { pitches: activePitchOptions, rooms: activeDressingRoomOptions }, facilities,
+    tenantClubCrestUrl, commentGrants, integratedMatchSquadWorkspace] = await Promise.all([
+    getMatchcenterMatchDetail(matchcenterDatabase, { tenantId, eventId: matchId }),
+    getMatchResourceOptionsForTenant(tenantId),
+    getFacilitiesForTenant(tenantId),
+    getTenantClubCrestUrlCached(tenantId),
+    getRequestEffectivePermissions(userId, tenantId),
+    userId
+      ? resolveIntegratedMatchSquadWorkspace({
+          tenantId,
+          tenantKey: tenantContext.key,
+          userId,
+          matchEventId: matchId,
+        })
+      : { available: false as const },
+  ]);
 
   if (!match) {
     notFound();
@@ -114,7 +126,6 @@ export default async function MatchcenterDetailPage({
   const isProtectedSource = PROTECTED_SOURCES.has(match.source.eventSource);
   // isCoordinator drives validate/reopen; submit is shown for non-coordinator
   // on DRAFT records (the actual authz check happens server-side in the endpoint).
-  const isCoordinatorForPlanning = canManageMappings;
   const canSubmitPlanning = !isProtectedSource && !canManageMappings && match.reviewStage === "DRAFT";
   const canValidatePlanning = !isProtectedSource && canManageMappings;
 
@@ -130,25 +141,14 @@ export default async function MatchcenterDetailPage({
     match.operational.awayDressingRoomCode,
   ];
 
-  const historicalCodes = [...requiredPitchCodes, ...requiredRoomCodes].filter(
-    (code): code is string => Boolean(code),
-  );
-  const userId = session.user?.effectiveUserId ?? session.user?.id ?? "";
-  const [activePitchOptions, activeDressingRoomOptions, facilities, historicalNamesByCode, tenantClubCrestUrl, integratedMatchSquadWorkspace] = await Promise.all([
-    getActiveResourceOptionsForTenant(tenantId, "PITCH_HALL"),
-    getActiveResourceOptionsForTenant(tenantId, "DRESSING_ROOM"),
-    getFacilitiesForTenant(tenantId),
-    getFacilityResourcesByCodesForTenant(historicalCodes, tenantId),
-    getTenantClubCrestUrlCached(tenantId),
-    userId
-      ? resolveIntegratedMatchSquadWorkspace({
-          tenantId: tenantContext.id,
-          tenantKey: tenantContext.key,
-          userId,
-          matchEventId: match.id,
-        })
-      : { available: false as const },
-  ]);
+  // Only archived or renamed allocations require a historical lookup.
+  const historicalCodes = [
+    ...requiredPitchCodes.filter(code => !activePitchOptions.some(option => option.code === code)),
+    ...requiredRoomCodes.filter(code => !activeDressingRoomOptions.some(option => option.code === code)),
+  ].filter((code): code is string => Boolean(code));
+  const historicalNamesByCode = historicalCodes.length
+    ? await getFacilityResourcesByCodesForTenant(historicalCodes, tenantId)
+    : undefined;
 
   function buildFacilityGroups(group: "PITCH_HALL" | "DRESSING_ROOM"): FacilityGroup[] {
     return facilities
@@ -215,7 +215,12 @@ export default async function MatchcenterDetailPage({
     <MatchSquadSection matchId={match.id} timeZone={timeZone} />
   ) : null;
 
-  const collaborationSection = (
+  // Match threads currently use the registration policy in internal-comment-api-access.
+  // Reuse request-scoped grants for presentation. Each API call checks live access.
+  const grants = new Set([...commentGrants.tenant, ...commentGrants.platform]);
+  const canWriteComments = grants.has(PERMISSIONS.REGISTRATIONS_EDIT);
+  const canReadComments = canWriteComments || grants.has(PERMISSIONS.REGISTRATIONS_VIEW);
+  const collaborationSection = canReadComments ? (
     <PlanningEditorCollaborationSection
       headingId="spiele-edit-collaboration-heading"
       testId="spiele-edit-collaboration-section"
@@ -223,12 +228,12 @@ export default async function MatchcenterDetailPage({
       tenantSlug={tenantContext.key}
       targetType="MATCH"
       targetId={match.id}
-      canEdit={canManageMappings}
+      canEdit={canManageMappings && canWriteComments}
       currentUserId={session.user?.id ?? null}
       locale={locale}
       timezone={timeZone}
     />
-  );
+  ) : null;
 
   const matchTitle = match.title?.trim() || "Spieldetail";
 
@@ -236,9 +241,7 @@ export default async function MatchcenterDetailPage({
     <ToastProvider>
       <DetailPagePattern
         className={PLANNING_EDITOR_MAX_WIDTH_CLASS}
-        eyebrow="Planung"
-        title={matchTitle}
-        description="Spieldetail und operative Vorbereitung."
+        title="Matchcenter"
         breadcrumbs={buildPlanningActivitiesBreadcrumbs(matchTitle, [
           { label: "Spiele", href: "/dashboard/matchcenter" },
         ])}

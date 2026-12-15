@@ -12,6 +12,7 @@ export type TargetConnectedTaskRow = {
   title: string;
   status: TaskStatus;
   statusLabel: string;
+  people?: { name: string; imageUrl: string | null }[];
   responsibleLabel: string | null;
   href: string;
 };
@@ -36,7 +37,7 @@ export async function loadTargetConnectedTasks(
       status: true,
       assignees: {
         select: {
-          user: { select: { firstName: true, lastName: true } },
+          user: { select: { firstName: true, lastName: true, isActive: true, person: { select: {tenantId:true, isActive:true, imageUrl:true} } } },
         },
       },
     },
@@ -59,6 +60,10 @@ export async function loadTargetConnectedTasks(
         status: row.status,
         statusLabel: TASK_STATUS_LABELS[row.status] ?? row.status,
         responsibleLabel,
+        people: row.assignees.map(({user}) => ({
+          name: [user.firstName, user.lastName].join(" ").trim(),
+          imageUrl: user.isActive && user.person?.isActive && user.person.tenantId === tenantId ? user.person.imageUrl : null,
+        })),
         href: taskWorkspaceHref(row.id, { returnTo }),
       };
     });

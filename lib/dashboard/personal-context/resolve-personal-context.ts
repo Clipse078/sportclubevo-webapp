@@ -1,3 +1,4 @@
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 import { PersonAssignmentStatus } from "@prisma/client";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
@@ -85,25 +86,16 @@ function mergeOrgRelationship(
  * Does not evaluate resource visibility or permissions.
  */
 async function resolvePersonalContextUncached(
-  input: ResolvePersonalContextInput,
+  tenantId: string,
+  userId: string,
 ): Promise<PersonalContext> {
   recordSceHotfixLogin01DuplicateProbe("resolvePersonalContext");
-  const { tenantId, userId } = input;
   const now = new Date();
   const expiryFilter = { OR: [{ endsAt: null }, { endsAt: { gt: now } }] };
   const activeOrgFilter = { orgUnit: { status: { not: "ARCHIVED" as const } } };
 
   const [membership, person] = await Promise.all([
-    prisma.tenantMembership.findFirst({
-      where: {
-        tenantId,
-        userId,
-        isActive: true,
-        user: { isActive: true },
-        tenant: { status: "ACTIVE" },
-      },
-      select: { id: true },
-    }),
+    getActiveRenderMembership(prisma, userId, tenantId),
     prisma.person.findFirst({
       where: { tenantId, userId },
       select: { id: true },
@@ -318,7 +310,11 @@ async function resolvePersonalContextUncached(
   };
 }
 
-export const resolvePersonalContext = cache(resolvePersonalContextUncached);
+// Key by primitive identities so independent callers in this render share the lookup.
+const readPersonalContext = cache(resolvePersonalContextUncached);
+export function resolvePersonalContext({ tenantId, userId }: ResolvePersonalContextInput) {
+  return readPersonalContext(tenantId, userId);
+}
 
 /** Backwards-compatible alias for implementation plan naming. */
 export const resolvePersonalDashboardContext = resolvePersonalContext;

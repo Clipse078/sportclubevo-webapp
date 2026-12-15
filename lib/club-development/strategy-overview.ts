@@ -1,3 +1,4 @@
+import { selectOverviewTargets, type OverviewScope } from "./overview-target-selection";
 import "server-only";
 
 import { prisma } from "@/lib/db/prisma";
@@ -12,11 +13,10 @@ import {
   describeOutcomeProgressUnknown,
 } from "./strategy-progress-presentation";
 import {
-  computeTargetDeliveryProgress,
+  readGoalWork,
   formatProgressCountLabel,
 } from "./vereinsentwicklung-workspace-progress";
 import { resolveStrategyTitle } from "./club-strategy-service";
-import { resolveTargetAssigneeLabelsById } from "./vereinsentwicklung-target-responsible-display";
 import { scePublicReferenceFromNumber } from "./sce-public-reference";
 
 type JsonInitiativeRef = { slug?: string; title?: string };
@@ -52,6 +52,9 @@ export type StrategyTargetOverview = {
   title: string;
   status: string;
   responsibleLabel: string | null;
+  endsAt?: string | null;
+  ownerId?: string | null;
+  ownerImage?: string | null;
   orgUnitLabel: string | null;
   outcomeProgressPercent: number | null;
   linkedInitiativeCount: number;
@@ -64,6 +67,8 @@ export type StrategyTargetOverview = {
   metrics: {
     id: string;
     label: string;
+    unit?: string | null;
+    type?: import("@prisma/client").TargetMetricType;
     targetValue: number;
     currentValue: number;
     direction: string;
@@ -73,6 +78,7 @@ export type StrategyTargetOverview = {
 
 export async function loadStrategyOverview(
   actor: ActorContext,
+  preview?: OverviewScope,
 ): Promise<{ targets: StrategyTargetOverview[] }> {
   if (
     !actor.tenantId ||
@@ -92,6 +98,9 @@ export async function loadStrategyOverview(
         id: true,
         createdAt: true,
         scePublicNumber: true,
+        endsAt: true,
+        responsiblePersonId: true,
+        responsiblePerson: { select: { tenantId: true, isActive: true, firstName: true, lastName: true, displayName: true, imageUrl: true } },
         title: true,
         status: true,
         linkedInitiativeRefs: true,
@@ -107,6 +116,7 @@ export async function loadStrategyOverview(
           select: {
             id: true,
             label: true,
+            type: true, unit: true,
             direction: true,
             targetValue: true,
             currentValue: true,
@@ -114,7 +124,8 @@ export async function loadStrategyOverview(
           orderBy: { sortOrder: "asc" },
         },
       },
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      // Bulk-created goals can share a timestamp. An owner edit must not reorder peers.
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }, { id: "asc" }],
     }),
     prisma.initiativeTargetLink.findMany({
       where: { tenantId },
@@ -160,7 +171,6 @@ export async function loadStrategyOverview(
   ]);
 
   const orgUnitNameById = new Map(orgUnits.map((row) => [row.id, row.name]));
-  const assigneeLabelByTargetId = resolveTargetAssigneeLabelsById(targetRows);
 
   const focusMetaByTargetId = new Map<
     string,
@@ -191,7 +201,7 @@ export async function loadStrategyOverview(
     });
   }
 
-  const visibleTargets = applyVisibilityFilter(targetRows, actor);
+  const visibleTargets = selectOverviewTargets(applyVisibilityFilter(targetRows, actor),preview);
   const visibleInitiatives = applyVisibilityFilter(initiatives, actor);
   const visibleInitiativeIds = new Set(visibleInitiatives.map((i) => i.id));
   const slugToInitiativeId = new Map(
@@ -207,6 +217,7 @@ export async function loadStrategyOverview(
   }
 
   const targets: StrategyTargetOverview[] = [];
+  const progress = await readGoalWork(actor, visibleTargets.map(t => t.id), linksByTarget);
 
   for (const target of visibleTargets) {
     const initiativeIds = new Set(linksByTarget.get(target.id) ?? []);
@@ -217,7 +228,7 @@ export async function loadStrategyOverview(
       }
     }
 
-    const delivery = await computeTargetDeliveryProgress(actor, target.id);
+    const delivery = progress([target.id]);
     const deliveryProgressCaption = formatProgressCountLabel(delivery);
     const deliveryProgressPercent =
       delivery.totalCount > 0 ? delivery.percent : delivery.totalCount === 0 ? 0 : null;
@@ -225,7 +236,9 @@ export async function loadStrategyOverview(
     const outcomeProgressPercent = computeTargetOutcomePercent(target.metrics);
 
     const focusMeta = focusMetaByTargetId.get(target.id);
-    const responsibleLabel = assigneeLabelByTargetId.get(target.id) ?? null;
+    const p = target.responsiblePerson;
+    const owner = p?.isActive && p.tenantId === tenantId ? p : null;
+    const responsibleLabel = owner ? owner.displayName || [owner.firstName, owner.lastName].join(" ") : null;
     const orgUnitLabel =
       focusMeta?.orgUnitLabel ?? firstOrgUnitLabelFromVisibilityRefs(target.visibleOrgUnitRefs);
 
@@ -236,6 +249,9 @@ export async function loadStrategyOverview(
       title: target.title,
       status: target.status,
       responsibleLabel,
+      endsAt: target.endsAt?.toISOString() ?? null,
+      ownerId: target.responsiblePersonId,
+      ownerImage: owner?.imageUrl ?? null,
       orgUnitLabel,
       outcomeProgressPercent,
       linkedInitiativeCount: initiativeIds.size,
@@ -247,7 +263,7 @@ export async function loadStrategyOverview(
       deliveryProgressUnknownReason: null,
       metrics: target.metrics.map((m) => ({
         id: m.id,
-        label: m.label,
+        label: m.label, type: m.type, unit: m.unit,
         targetValue: m.targetValue,
         currentValue: m.currentValue,
         direction: m.direction,

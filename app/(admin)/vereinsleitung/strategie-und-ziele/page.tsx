@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import {
@@ -13,7 +13,6 @@ import { getMeetingDecisionLinkOptions, getMeetingLinkOptions } from "@/lib/link
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
 import {
   connectedWorkspacePageMeta,
-  CD_CONNECTED_WORKSPACE_EYEBROW,
   resolveConnectedViewFromStrategieUndZieleAnsicht,
 } from "@/lib/club-development/vereinsentwicklung-workspace-page-meta";
 import {
@@ -31,7 +30,7 @@ type PageProps = {
 };
 
 export default async function StrategieUndZielePage({ searchParams }: PageProps) {
-  const session = await auth();
+  const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
   const query = (await searchParams) ?? {};
@@ -43,32 +42,28 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
     actor,
     parseOrgEinheitQuery(query),
   );
-  const strategies = await listClubStrategies(actor, { orgUnitId: orgEinheitFilter?.id });
-  const selectedStrategyId = query.strategyId?.trim() || null;
+  const selectedStrategyId = connectedView === "ziele" ? null : query.strategyId?.trim() || null;
 
-  const taskCtx =
-    actor.tenantId && actorUserId
-      ? await buildTaskServiceContextForActor(actorUserId, actor.tenantId)
-      : null;
+  const options =
+    connectedView !== "ziele" && actor.tenantId && actorUserId
+      ? buildTaskServiceContextForActor(actorUserId, actor.tenantId).then(ctx => ctx ? loadTaskOrgUnitMutationOptions(ctx) : [])
+      : [];
 
-  const [authoring, { targets }, availableMeetings, availableDecisions, allFocusTargetIds, orgUnitOptions] =
+  const [authoring, { targets }, availableMeetings, availableDecisions, allFocusTargetIds, orgUnitOptions, strategies, tenantRow] =
     await Promise.all([
       selectedStrategyId
         ? loadClubStrategyAuthoring(actor, actorUserId, selectedStrategyId)
         : Promise.resolve(null),
-      loadStrategyOverview(actor),
-      getMeetingLinkOptions(actor),
-      getMeetingDecisionLinkOptions(actor),
-      listAllFocusTargetIds(actor),
-      taskCtx ? loadTaskOrgUnitMutationOptions(taskCtx) : Promise.resolve([]),
+      selectedStrategyId || connectedView === "ziele" ? loadStrategyOverview(actor) : { targets: [] },
+      selectedStrategyId ? getMeetingLinkOptions(actor) : [],
+      selectedStrategyId ? getMeetingDecisionLinkOptions(actor) : [],
+      connectedView === "ziele" ? listAllFocusTargetIds(actor) : [],
+      options,
+      listClubStrategies(actor, { orgUnitId: orgEinheitFilter?.id, skipDelivery: connectedView === "ziele" }),
+      actor.tenantId ? prisma.tenant.findUnique({
+        where: { id: actor.tenantId }, select: { timezone: true },
+      }) : null,
     ]);
-
-  const tenantRow = actor.tenantId
-    ? await prisma.tenant.findUnique({
-        where: { id: actor.tenantId },
-        select: { timezone: true },
-      })
-    : null;
   const timeZone = tenantRow?.timezone ?? "Europe/Zurich";
 
   const canManageTargets = actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE);
@@ -83,10 +78,7 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow={CD_CONNECTED_WORKSPACE_EYEBROW}
         title={pageMeta.title}
-        description={pageMeta.description}
-        breadcrumbs={pageMeta.breadcrumbs}
         isEmpty={false}
       >
         <StrategieUndZieleWorkspaceClient

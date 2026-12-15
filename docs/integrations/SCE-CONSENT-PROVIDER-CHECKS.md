@@ -31,4 +31,4 @@ References: [Retrieve sent email](https://resend.com/docs/api-reference/emails/r
 
 ## Branch integration finding
 
-STAGE advanced 134 commits to e981746649c6f2235da57f68ab14f0ef7567bf23 while this feature retained merge base d3f334363561fef85a876c890fbef88d6c648eae. GitHub currently reports the PR unmergeable and no recent head workflow runs, despite Vercel success on 77d49d7. Synchronize current STAGE into the existing feature branch, resolve conflicts without losing parallel work, and rerun required checks. No merge to STAGE or promotion is authorized by a successful provider unit test.
+STAGE advanced 134 commits to e981746649c6f2235da57f68ab14f0ef7567bf23 while this feature retained merge base d3f334363561fef85a876c890fbef88d6c648eae. That drift produced real merge conflicts and no recent head workflow runs, despite Vercel success on 77d49d7. Current STAGE has now been integrated on the existing feature branch, preserving both workstreams and passing local native/schema/type/lint/route checks. CI and Preview on the integration commit remain pending. See SCE-CONSENT-RELEASE-INTEGRATION.md. No merge to STAGE or promotion was performed.

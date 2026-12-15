@@ -67,8 +67,8 @@ describe("SCE-DS2-07D communication and website CMS migration", () => {
   it("accounts for every assigned route and moves it to canonical DS2-07G", () => {
     expect(SCE_DS2_07D_ASSIGNED_SOURCES).toHaveLength(38);
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07D"]).toBe(0);
-    expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(6);
-    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(232);
+    expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(7);
+    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(233);
     expect(SCE_DS2_07B_SUMMARY.architecture.PARTIAL).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.architecture.LEGACY).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07E"]).toBe(0);

@@ -813,6 +813,7 @@ export function deriveSpieleManagementPresentation(
     actionFilter: "ALLE",
     wochenplanFilter,
     teamFilter,
+    now,
   });
 
   const cancelledRows = buildCancelledSpielplanungRows(matches, now);

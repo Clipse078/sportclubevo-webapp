@@ -18,7 +18,7 @@ export default function PlatformUserCreateComposerDialog({ open, onClose }: Prop
       onClose={onClose}
       title="Neuer Benutzer"
       description="Plattform-Benutzerkonto anlegen. Deep-Link-Fallback: /dashboard/users/new"
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

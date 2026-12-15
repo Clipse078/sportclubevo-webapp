@@ -1,7 +1,9 @@
 "use client";
 
+import styles from "../MatchMove.module.css";
+import MatchMove from "../MatchMove";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { House, Loader2, Lock, MapPin, Radio } from "lucide-react";
+import { CalendarDays, House, Loader2, Lock, MapPin, Radio } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MatchcenterMatchDetail } from "@/lib/matchcenter/types";
 import type { FacilityResourceOption } from "@/lib/facilities/resource-options";
@@ -182,9 +184,9 @@ export default function SpieleMatchRecordWorkspace({
   const headerMetaLine = useMemo(() => {
     const parts: string[] = [];
     if (match.competitionLabel) parts.push(match.competitionLabel);
-    parts.push(formatSpieleRecordDateTimeLineForMatch(match, locale, timezone));
+    parts.push(headlineResult||match.kickoffKnown===false?formatSpieleRecordDateTimeLineForMatch(match, locale, timezone):new Intl.DateTimeFormat("de-CH",{weekday:"short",day:"numeric",month:"long",year:"numeric",timeZone:timezone}).format(match.startAt));
     return parts.join(" · ");
-  }, [match, locale, timezone]);
+  }, [match, locale, timezone, headlineResult]);
 
   const breadcrumbs = [
     { label: "Spiele", href: "/dashboard/matchcenter" },
@@ -192,13 +194,37 @@ export default function SpieleMatchRecordWorkspace({
   ];
 
   const header = (
-    <div className="flex flex-col gap-4 pt-1 lg:flex-row lg:items-start lg:justify-between">
-      <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-2)]">
-          <span>Spiel</span>
-          <span className="text-[var(--muted)]" aria-hidden>
-            ·
-          </span>
+    <div className={styles.fixture}>
+      <div className={styles.top}>
+        <div className={styles.tags}>
+            {homeAwayLabel ? (
+              <span
+                className={cn(
+                  "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold",
+                  match.homeAway?.trim().toUpperCase() === "HOME"
+                    ? "border-sky-200 bg-sky-50 text-sky-900"
+                    : "border-slate-200 bg-slate-50 text-slate-800",
+                )}
+                data-testid="matchcenter-detail-homeaway"
+              >
+                {match.homeAway?.trim().toUpperCase() === "HOME" ? (
+                  <House aria-hidden className="size-3.5" />
+                ) : (
+                  <MapPin aria-hidden className="size-3.5" />
+                )}
+                {homeAwayLabel}
+              </span>
+            ) : null}
+            {shouldShowSpieleRecordHeaderReadinessPill(match.homeAway, assessment) ? (
+              <SpieleMatchRecordReadinessPill
+                assessment={assessment}
+                homeAway={match.homeAway}
+                className="normal-case"
+              />
+            ) : null}
+
+        </div>
+        <div className={styles.tags}>
           <Badge variant={statusVariant} data-testid="matchcenter-detail-status">
             {lifecycleClassification.lifecycle === "LIVE" ? (
               <Radio className="h-3.5 w-3.5" aria-hidden />
@@ -230,8 +256,10 @@ export default function SpieleMatchRecordWorkspace({
               </span>
             </>
           ) : null}
-        </div>
 
+        </div>
+      </div>
+      <div className={styles.stage}>
         <div
           className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-1 sm:items-center sm:gap-4"
           data-testid="matchcenter-detail-hero"
@@ -240,7 +268,7 @@ export default function SpieleMatchRecordWorkspace({
             <div className="min-w-0 sm:text-right">
               <p
                 className={cn(
-                  "text-balance text-sm font-semibold [overflow-wrap:anywhere] sm:text-lg",
+                  "text-balance text-sm font-semibold [overflow-wrap:anywhere] sm:text-xl",
                   match.home.isOwnTeam && "font-bold text-[var(--foreground)]",
                 )}
                 data-testid="matchcenter-detail-home-team"
@@ -254,15 +282,13 @@ export default function SpieleMatchRecordWorkspace({
           <div className="flex min-h-12 flex-col items-center justify-center px-1">
                 {headlineResult ? (
                   <div
-                    className="rounded-xl bg-[var(--foreground)] px-2 py-2 text-lg font-bold tabular-nums text-[var(--background)] sm:px-5 sm:text-2xl"
+                    className="rounded-xl bg-stone-100 px-2 py-2 text-lg font-bold tabular-nums text-stone-700 sm:px-5 sm:text-2xl"
                     data-testid="matchcenter-detail-result"
                   >
                     {headlineResult}
                   </div>
             ) : (
-              <span className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-                vs
-              </span>
+              <span className={styles.kickoff}>{match.kickoffKnown===false?"vs":new Intl.DateTimeFormat("de-CH",{timeZone:timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(match.startAt)}</span>
             )}
             {match.intermediateResultLabel ? (
               <p className="mt-1 text-xs text-[var(--muted)]" data-testid="matchcenter-detail-intermediate-result">
@@ -276,7 +302,7 @@ export default function SpieleMatchRecordWorkspace({
             <div className="min-w-0">
               <p
                 className={cn(
-                  "text-balance text-sm font-semibold [overflow-wrap:anywhere] sm:text-lg",
+                  "text-balance text-sm font-semibold [overflow-wrap:anywhere] sm:text-xl",
                   match.away.isOwnTeam && "font-bold text-[var(--foreground)]",
                 )}
                 data-testid="matchcenter-detail-away-team"
@@ -287,49 +313,20 @@ export default function SpieleMatchRecordWorkspace({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-[var(--text-2)]">
-          <span data-testid="matchcenter-detail-start">{headerMetaLine}</span>
-          {match.location ? (
-            <span className="text-[var(--text-2)]">{match.location}</span>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2 empty:hidden">
-            {homeAwayLabel ? (
-              <span
-                className={cn(
-                  "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold",
-                  match.homeAway?.trim().toUpperCase() === "HOME"
-                    ? "border-sky-200 bg-sky-50 text-sky-900"
-                    : "border-slate-200 bg-slate-50 text-slate-800",
-                )}
-                data-testid="matchcenter-detail-homeaway"
-              >
-                {match.homeAway?.trim().toUpperCase() === "HOME" ? (
-                  <House aria-hidden className="size-3.5" />
-                ) : (
-                  <MapPin aria-hidden className="size-3.5" />
-                )}
-                {homeAwayLabel}
-              </span>
-            ) : null}
-            {shouldShowSpieleRecordHeaderReadinessPill(match.homeAway, assessment) ? (
-              <SpieleMatchRecordReadinessPill
-                assessment={assessment}
-                homeAway={match.homeAway}
-                className="normal-case"
-              />
-            ) : null}
-          </div>
+
+        <div className={styles.meta}>
+          <span data-testid="matchcenter-detail-start"><CalendarDays size={16} aria-hidden/>{headerMetaLine}</span>
+          {(match.location || match.operational.pitchCode) && <span><MapPin size={16} aria-hidden/>{[match.location,match.operational.pitchCode].filter(Boolean).join(" · ")}</span>}
         </div>
       </div>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <MatchMove id={match.id} key={match.id} available={canManageMappings && !isProtectedSource && match.status==="SCHEDULED" && operationallyActionable}>
         <SpieleMatchRecordContextMenu
           wochenplanerHref={wochenplanerHref}
           createTaskAction={createTaskAction}
           canDelete={canDelete}
           onDeleteRequest={canDelete ? () => setDeleteOpen(true) : undefined}
         />
-        {canManageOperationalAllocations ? (
+        {canManageOperationalAllocations && (isDirty || saving) ? (
           <button
             type="button"
             disabled={saving || !isDirty}
@@ -344,7 +341,8 @@ export default function SpieleMatchRecordWorkspace({
             Speichern
           </button>
         ) : null}
-      </div>
+
+      </MatchMove>
     </div>
   );
 
@@ -355,6 +353,7 @@ export default function SpieleMatchRecordWorkspace({
     ...buildActivityTabNavigationConfig({
       kind: "MATCH",
       matchSquadAvailable: Boolean(matchSquadSection),
+      communicationAvailable: Boolean(collaborationSection),
       participationAvailable: match.status !== "CANCELLED" || Boolean(participantsSection),
     }),
     clientOnlyTabs: true,

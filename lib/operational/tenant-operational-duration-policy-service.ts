@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/db/prisma";
+import { capacityPreview } from "@/lib/db/preview-capacity";
+import { sharedClubRead } from "@/lib/db/shared-club-read";
+import { prisma, moduleReadClient } from "@/lib/db/prisma";
 import {
   mapTenantOperationalDurationPolicyRow,
   type TenantOperationalDurationPolicyResolved,
@@ -12,10 +14,11 @@ export type {
 
 export { mapTenantOperationalDurationPolicyRow, tenantOperationalPolicyToDefaultDurationsMinutes } from "./map-tenant-operational-duration-policy";
 
-export async function getTenantOperationalDurationPolicy(
+async function loadOperationalPolicy(
   tenantId: string,
 ): Promise<TenantOperationalDurationPolicyResolved> {
-  const row = await prisma.tenantMatchOperationalPolicy.findUnique({
+  const db = capacityPreview() ? moduleReadClient() : prisma;
+  const row = await db.tenantMatchOperationalPolicy.findUnique({
     where: { tenantId },
     select: {
       defaultMatchDurationMinutes: true,
@@ -70,3 +73,5 @@ export async function upsertTenantOperationalDurationPolicy(
   });
   return mapTenantOperationalDurationPolicyRow(row);
 }
+
+export const getTenantOperationalDurationPolicy = sharedClubRead(loadOperationalPolicy);

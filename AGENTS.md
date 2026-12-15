@@ -60,3 +60,7 @@ Repeat baseline → measure → optimize → remeasure → rate. Record performa
 
 ## International member import
 Keep shared person, member and consent workflows provider- and country-neutral. CSV is the default. Surface optional import adapters only when the corresponding tenant integration is explicitly enabled, never inferred from country. Clubcorner/SFV-specific rules belong in that adapter.
+
+## Performance for all future SCE work
+
+Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before changing a feature, workflow, shared component, module, API or job. Aim for at least **9/10 on every critical path**. Define budgets, compare baseline and candidate, check clicks, taps and scrolling with realistic data at the relevant device sizes, and record evidence and unresolved gaps. Keep incomplete scores provisional and preserve tenant and role checks.

@@ -19,7 +19,7 @@ vi.mock("@/lib/meetings/queries", () => ({
 
 import { prisma } from "@/lib/db/prisma";
 import { canSeeMeeting } from "@/lib/meetings/queries";
-import { resolveMeetingActionOrigin } from "@/lib/meetings/meeting-outcome-origin";
+import { loadMeetingActionOriginMap, resolveMeetingActionOrigin } from "@/lib/meetings/meeting-outcome-origin";
 import { buildDecisionOutcomeOrigin } from "@/lib/meetings/meeting-outcome-origin-client";
 
 const actor = {
@@ -46,6 +46,29 @@ describe("meeting outcome origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(canSeeMeeting).mockReturnValue(true);
+  });
+
+  it("resolves 1,000 references from the visible meeting with one visibility check", async () => {
+    const actions = Array.from({ length: 1000 }, (_, i) => ({
+      id: String(i), linkedRefs: { agendaItemId: "a1", decisionId: "d1" },
+    }));
+    const result = await loadMeetingActionOriginMap(actor, meeting, actions,
+      [{ id: "a1", title: "Budget", orderIndex: 3 }], [{ id: "d1", title: "Freigabe" }]);
+    expect(Object.keys(result)).toHaveLength(1000);
+    expect(result["999"].links.map(link => link.label)).toEqual([meeting.title, "Traktandum 1: Budget", "Freigabe"]);
+    expect(canSeeMeeting).toHaveBeenCalledTimes(1);
+    expect(prisma.meetingAgendaItem.findFirst).not.toHaveBeenCalled();
+    expect(prisma.meetingDecision.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("hides restricted metadata and ignores references outside the meeting", async () => {
+    const actions = [{ id: "x", linkedRefs: { agendaItemId: "a", decisionId: "d" } }];
+    const unknown = await loadMeetingActionOriginMap(actor, meeting, actions, [], []);
+    expect(unknown.x.links.map(link => link.label)).toEqual([meeting.title]);
+    vi.mocked(canSeeMeeting).mockReturnValue(false);
+    const hidden = await loadMeetingActionOriginMap(actor, meeting, actions,
+      [{ id: "a", title: "Private", orderIndex: 0 }], [{ id: "d", title: "Secret" }]);
+    expect(hidden.x.links).toEqual([{ label: "Sitzung", href: null, restricted: true }]);
   });
 
   it("builds decision origin chain with meeting, Traktandum and Beschluss", () => {

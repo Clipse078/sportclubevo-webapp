@@ -30,6 +30,13 @@ vi.mock("@/lib/db/prisma", () => ({
   },
 }));
 
+// The branding fixture represents a signed-in organiser with an active grant.
+vi.mock("@/lib/visibility/get-actor-context", () => ({
+  getActorContext: async (user: { id: string }, tenantId: string) => ({
+    userId: user.id, tenantId, permissionKeys: [PERMISSIONS.MEETINGS_VIEW], roleKeys: [], orgUnitIds: [], targetGroupIds: [],
+  }),
+}));
+
 vi.mock("@/lib/meetings/queries", () => ({
   canSeeMeeting: vi.fn(() => true),
 }));

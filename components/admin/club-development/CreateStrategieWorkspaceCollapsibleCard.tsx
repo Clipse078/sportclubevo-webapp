@@ -53,14 +53,14 @@ function CreateStrategieWorkspaceCollapsibleCardInner({
   );
 
   useEffect(() => {
-    if (expanded) {
+    if (expanded && !hideToolbarTrigger) {
       const frame = window.requestAnimationFrame(() => {
         cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
       return () => window.cancelAnimationFrame(frame);
     }
     return undefined;
-  }, [expanded]);
+  }, [expanded, hideToolbarTrigger]);
 
   if (!canCreate) return null;
 
@@ -68,13 +68,14 @@ function CreateStrategieWorkspaceCollapsibleCardInner({
     <div ref={cardRef} className="w-full" data-sce-contextual-create-flow="inline-collapsible">
       <SceClubDevelopmentContextualCreateCollapsibleShell
         actionLabel="+ Strategie anlegen"
-        contextLabel="Strategie"
+        contextLabel={hideToolbarTrigger ? undefined : "Strategie"}
         expanded={expanded}
         onExpandedChange={guardedExpandedChange}
         panelDomId="strategien-workspace-create-strategy-panel"
         cardTestId="strategien-workspace-create-strategy-card"
         collapseToggleTestId="strategien-workspace-create-strategy"
         discardPrompt={discardPrompt}
+        workspaceCreate
         hideToggle={hideToolbarTrigger}
       >
         <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>

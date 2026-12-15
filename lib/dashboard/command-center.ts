@@ -1,3 +1,4 @@
+import { latestClubNews } from "./latest-club-news";
 /**
  * SCE-DASHBOARD-V3-01 — Command Center data layer.
  *
@@ -370,11 +371,6 @@ export async function getCommandCenterData(args: {
 
   const newsWhere = canSeeNews ? tWhere : { tenantId: "__none__" };
 
-  const publishedNewsWhere = {
-    tenantId: args.tenantId,
-    status: "PUBLISHED" as const,
-    publishedAt: { not: null, lte: now },
-  };
 
   const [
     tenant,
@@ -524,21 +520,7 @@ export async function getCommandCenterData(args: {
           },
         })
       : Promise.resolve([]),
-    prisma.newsArticle.findMany({
-      where: publishedNewsWhere,
-      orderBy: [{ publishedAt: "desc" }, { title: "asc" }],
-      take: 3,
-      select: {
-        id: true,
-        title: true,
-        excerpt: true,
-        imageUrl: true,
-        publishedAt: true,
-        heroMedia: {
-          select: { url: true, altText: true },
-        },
-      },
-    }),
+    latestClubNews(args.tenantId, now),
   ]);
 
   const tenantClubName = tenant?.name ?? "Verein";

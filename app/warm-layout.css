@@ -54,7 +54,7 @@
   .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
   .sce-warm-layout.sce-auth-canvas::before,
   .sce-warm-layout.sce-light-page:not(:has(.sce-chalk-play))::before {
-    background: url("/images/branding/sce-chalk-play.svg") center / contain no-repeat;
+    background: url("../public/images/branding/sce-chalk-play.svg") center / contain no-repeat;
     pointer-events: none;
     opacity: .21;
   }
@@ -119,5 +119,18 @@
       width: min(86%, calc((50svh - 16.5rem) * 2.42));
       opacity: .16;
     }
+  }
+}
+
+@media screen and (min-width: 1024px) and (forced-colors: none) {
+  /* Scroll the play with the editor to avoid repainting a fixed overlay on wide screens. */
+  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:has([data-testid="veranstaltung-edit-page"]) {
+    position: relative;
+  }
+  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:has([data-testid="veranstaltung-edit-page"]):not(:has(.sce-chalk-play))::before {
+    position: absolute;
+    bottom: auto;
+    top: 50svh;
+    transform: translateY(-50%);
   }
 }

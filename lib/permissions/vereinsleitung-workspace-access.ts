@@ -1,3 +1,5 @@
+import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
+import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { isTenantClubAdmin } from "@/lib/roles/is-tenant-club-admin";
 import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
@@ -12,7 +14,7 @@ import { isPlatformSuperAdmin } from "@/lib/security/platform-superadmin";
  *
  * All other users are denied. Queries remain tenant-scoped via `tenantId`.
  */
-export async function userHasVereinsleitungWorkspaceAccess(
+export const userHasVereinsleitungWorkspaceAccess = cache(async function userHasVereinsleitungWorkspaceAccess(
   userId: string,
   tenantId: string,
 ): Promise<boolean> {
@@ -20,16 +22,7 @@ export async function userHasVereinsleitungWorkspaceAccess(
     return true;
   }
 
-  const membership = await prisma.tenantMembership.findFirst({
-    where: {
-      tenantId,
-      userId,
-      isActive: true,
-      tenant: { status: "ACTIVE" },
-      user: { isActive: true },
-    },
-    select: { tenant: { select: { key: true } } },
-  });
+  const membership = await getActiveRenderMembership(prisma, userId, tenantId);
   if (!membership?.tenant?.key) return false;
 
   const tenantKey = membership.tenant.key;
@@ -66,4 +59,4 @@ export async function userHasVereinsleitungWorkspaceAccess(
   });
 
   return vlAssignment !== null;
-}
+});

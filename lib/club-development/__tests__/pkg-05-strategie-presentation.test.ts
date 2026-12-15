@@ -42,7 +42,8 @@ describe("PKG-05 Strategie presentation", () => {
   it("page shell titles Strategie and authoring panel supports read/edit", () => {
     const workspacePage = read("app/(admin)/vereinsleitung/strategie-und-ziele/page.tsx");
     expect(workspacePage).not.toContain("Strategische Übersicht");
-    expect(workspacePage).toContain("CD_STRATEGY_AUTHORING_COPY.workspacePageDescription");
+    expect(workspacePage).toContain("connectedWorkspacePageMeta(connectedView)");
+    expect(workspacePage).toContain("title={pageMeta.title}");
     expect(workspacePage).not.toContain("lokale Ansichten");
 
     const panel = read("components/admin/club-development/StrategyAuthoringPanel.tsx");
@@ -50,7 +51,8 @@ describe("PKG-05 Strategie presentation", () => {
     expect(panel).toContain("hasPersistedClubStrategy");
     expect(panel).toContain('data-testid="strategy-narrative-read"');
     expect(panel).toContain('data-testid="strategy-unsaved"');
-    expect(panel).toContain("TargetZieleCollapsibleCard");
+    expect(panel).toContain("focusTargetOverviews.map");
+    expect(panel).toContain("<CreateTargetContextualCollapsibleCard");
     expect(panel).toContain("StrategySupportingMaterialsCard");
     expect(panel).toContain('data-testid="strategy-meta-read-line"');
     expect(panel).not.toContain("StrategyOverviewPanel");

@@ -16,3 +16,12 @@ Automation is authoritative — run `npm run test:design-system` locally before 
 ## Testing
 
 <!-- Commands run, regression areas -->
+
+## Performance · target 9/10 or higher
+
+Follow the [SCE performance manifest](../docs/roadmap/PERFORMANCE-MANIFEST.md). For documentation-only changes, state why there is no runtime impact.
+
+- [ ] Identify the critical workflows, representative scale and performance budgets.
+- [ ] Link before/after evidence by revision, device or job, environment and sample size. Separate cold and repeat visits.
+- [ ] Record click and tap feedback, scrolling smoothness, layout stability, transfer, query growth, correctness and access checks as applicable.
+- [ ] Report the lowest verified score and pending checks. Document regressions and the next improvement.

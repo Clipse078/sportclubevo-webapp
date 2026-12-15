@@ -1,9 +1,5 @@
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
+
 ﻿/**
  * TODO: Initiative contribution scoring
  * Each initiative may carry a contributionWeight toward a parent Target.
@@ -13,8 +9,8 @@ import {
  * Replace Target.linkedInitiativeRefs JSONB with TargetInitiative junction table.
  */
 
-import Link from "next/link";
-import { Flag, MoreHorizontal, TrendingUp } from "lucide-react";
+import Link from "@/components/sce/navigation/IntentLink";
+import { TrendingUp } from "lucide-react";
 import type { InitiativeListItem } from "@/lib/initiatives/queries";
 
 type VereinsleitungInitiativesCardProps = {
@@ -35,11 +31,6 @@ const DB_STATUS_LABELS: Record<string, string> = {
   ON_HOLD: "Pausiert", COMPLETED: "Abgeschlossen", CANCELLED: "Abgesagt",
 };
 
-const MOCK_INITIATIVES = [
-  { title: "Website Relaunch", owner: "Michael S.", status: "In Arbeit", progress: 60 },
-  { title: "Neues Clubhaus Konzept", owner: "Sarah W.", status: "Geplant", progress: 10 },
-  { title: "Sponsorenlauf 2025", owner: "Thomas K.", status: "On Track", progress: 80 },
-];
 
 function getStatusClass(status: string): string {
   return DB_STATUS_CLASSES[status] ?? "border-slate-200 bg-slate-50 text-[var(--text-2)]";
@@ -49,17 +40,13 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
   const hasRealData = initiatives && initiatives.length > 0;
 
   return (
-    <section className="rounded-[30px] border border-slate-200/80 bg-[var(--surface-2)] p-7 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+    <section className={VEREINSLEITUNG_PANEL_CLASS}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">Vorhaben</h3>
-          {!hasRealData ? <p className="mt-0.5 text-[11px] text-slate-400">Demo-Daten</p> : null}
         </div>
         <div className="flex items-center gap-2">
           <Link href="/vereinsleitung/initiativen" className="rounded-full border border-slate-200 bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)] hover:bg-slate-50 hover:text-slate-700">Alle</Link>
-          <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-[var(--surface-2)] text-slate-400 hover:bg-slate-50">
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
         </div>
       </div>
 
@@ -93,34 +80,7 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
                 ) : null}
               </Link>
             ))
-          : MOCK_INITIATIVES.map((ini) => (
-              <div key={ini.title} className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-[#0b4aa2]/10">
-                      <Flag className="h-4 w-4 text-[#0b4aa2]" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-[var(--foreground)]">{ini.title}</p>
-                      <p className="mt-0.5 text-xs text-[var(--text-2)]">{ini.owner}</p>
-                    </div>
-                  </div>
-                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
-                    ini.status === "In Arbeit" ? "border-blue-200 bg-blue-50 text-blue-700" :
-                    ini.status === "On Track" ? "border-emerald-200 bg-emerald-50 text-emerald-700" :
-                    "border-slate-200 bg-slate-50 text-[var(--text-2)]"
-                  }`}>{ini.status}</span>
-                </div>
-                <div className="pl-11">
-                  <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 rounded-full bg-slate-100">
-                      <div className="h-1.5 rounded-full bg-[#0b4aa2]" style={{ width: `${ini.progress}%` }} />
-                    </div>
-                    <span className="shrink-0 text-[11px] font-semibold text-[var(--text-2)]">{ini.progress}%</span>
-                  </div>
-                </div>
-              </div>
-            ))}
+          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Vorhaben.</p>}
       </div>
     </section>
   );

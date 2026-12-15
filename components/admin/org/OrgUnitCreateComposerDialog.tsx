@@ -31,7 +31,7 @@ export default function OrgUnitCreateComposerDialog({
       onClose={onClose}
       title="Neue Organisationseinheit"
       description="Einheit im Organigramm anlegen — übergeordnete Einheit ist vorausgefüllt, wenn aus dem Organigramm gewählt."
-      size="workspace"
+      size="workspace" presentation="create"
       bodyLayout="flex"
       footer={null}
     >

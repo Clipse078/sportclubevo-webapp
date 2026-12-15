@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import MeetingForm from "@/components/admin/meetings/MeetingForm";
+import dynamic from "next/dynamic";
 import { ClubDevelopmentComposerCancelBridge } from "@/components/sce/club-development/ClubDevelopmentComposerCancelBridge";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import {
@@ -13,6 +13,10 @@ import {
 } from "@/components/sce/club-development/SceClubDevelopmentInlineDirtyCloseProvider";
 import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import type { VisibilityScopeValue } from "@/components/admin/shared/VisibilityScopeSelect";
+
+const MeetingForm = dynamic(() => import("@/components/admin/meetings/MeetingForm"), {
+  loading: () => <p role="status" className="py-4 text-sm">Formular wird geladen…</p>,
+});
 
 const PANEL_ID = "vereinsleitung-meetings-create-panel";
 const CARD_TEST_ID = "vereinsleitung-meetings-create-card";
@@ -102,30 +106,32 @@ function CreateMeetingInlineCollapsibleCardInner({
         collapseToggleTestId="vereinsleitung-meetings-create-toggle"
         discardPrompt={discardPrompt}
       >
-        <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
-          {(onCancel) => (
-            <MeetingForm
-              key={formKey}
-              mode="create"
-              layout="composer"
-              onCancel={onCancel}
-              defaultValues={{
-                visibilityScope: defaults?.visibilityScope ?? "RESTRICTED",
-                visibleOrgUnitRefs: defaults?.visibleOrgUnitRefs ?? [],
-                visibilityHint: defaults?.visibilityHint ?? null,
-              }}
-              onSuccess={(slug) => {
-                setFormKey((k) => k + 1);
-                setExpanded(false);
-                if (slug) {
-                  router.push(`/vereinsleitung/meetings/${slug}`);
-                } else {
-                  router.refresh();
-                }
-              }}
-            />
-          )}
-        </ClubDevelopmentComposerCancelBridge>
+        {expanded && (
+          <ClubDevelopmentComposerCancelBridge onClose={() => setExpanded(false)}>
+            {(onCancel) => (
+              <MeetingForm
+                key={formKey}
+                mode="create"
+                layout="composer"
+                onCancel={onCancel}
+                defaultValues={{
+                  visibilityScope: defaults?.visibilityScope ?? "RESTRICTED",
+                  visibleOrgUnitRefs: defaults?.visibleOrgUnitRefs ?? [],
+                  visibilityHint: defaults?.visibilityHint ?? null,
+                }}
+                onSuccess={(slug) => {
+                  setFormKey((k) => k + 1);
+                  setExpanded(false);
+                  if (slug) {
+                    router.push(`/vereinsleitung/meetings/${slug}`);
+                  } else {
+                    router.refresh();
+                  }
+                }}
+              />
+            )}
+          </ClubDevelopmentComposerCancelBridge>
+        )}
       </SceClubDevelopmentContextualCreateCollapsibleShell>
     </div>
   );

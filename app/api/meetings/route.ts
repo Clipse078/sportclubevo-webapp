@@ -1,3 +1,6 @@
+import { auth } from "@/auth";
+import { previewMeetingList } from "@/lib/meetings/preview-meeting-list";
+import { capacityPreview, guardMeetingReads, guardPreviewBurst, unavailable } from "@/lib/db/preview-capacity";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { MeetingStatus } from "@prisma/client";
@@ -14,10 +17,24 @@ import {
 } from "@/lib/meetings/meeting-datetime";
 
 export async function GET() {
-  const access = await requireStrategicApiContext([
-    PERMISSIONS.MEETINGS_VIEW,
-    PERMISSIONS.MEETINGS_MANAGE,
-  ]);
+  if (!capacityPreview()) return listMeetings();
+  return guardPreviewBurst(async () => {
+    const session = await auth();
+    const tenant = session?.user?.activeTenantId;
+    const id = session?.user?.effectiveUserId ?? session?.user?.id;
+    if (!tenant || !id) return guardMeetingReads(listMeetings);
+    const meetings = await previewMeetingList(tenant, id);
+    if (meetings === null) return unavailable();
+    if (meetings === undefined) return guardMeetingReads(listMeetings);
+    return NextResponse.json({ meetings });
+  });
+}
+
+async function listMeetings() {
+  const permissions = [PERMISSIONS.MEETINGS_VIEW, PERMISSIONS.MEETINGS_MANAGE] as const;
+  const access = capacityPreview()
+    ? await requireStrategicApiContext(permissions, "live-meeting-list")
+    : await requireStrategicApiContext(permissions);
   if (!access.ok) return access.response;
   const meetings = await getMeetings(access.context.actor);
   return NextResponse.json({ meetings });

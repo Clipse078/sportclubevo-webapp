@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { useTranslations } from "next-intl";
 import { CalendarDays } from "lucide-react";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";

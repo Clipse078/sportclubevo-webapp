@@ -148,8 +148,8 @@ export default function SpieleManagementWorkspace({
   calendarMonthWindow,
   resultateMonthParam,
   spielplanungListMonthFilter = null,
-  spielplanMatches = [],
-  resultateMonthMatches = [],
+  spielplanMatches = matches,
+  resultateMonthMatches = matches,
   spielplanungPagination = {
     total: 0,
     hasMore: false,

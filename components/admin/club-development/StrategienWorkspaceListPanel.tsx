@@ -1,5 +1,8 @@
 "use client";
 
+import { useWorkspaceReady } from "./useWorkspaceReady";
+import boardStyles from "./GoalBoard.module.css";
+
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
 import { useState } from "react";
@@ -18,8 +21,12 @@ import {
   SCE_CD_WORKSPACE_PANEL_CLASS,
 } from "./sce-club-development-surface-styles";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
-import CreateStrategieWorkspaceCollapsibleCard from "./CreateStrategieWorkspaceCollapsibleCard";
+import dynamic from "next/dynamic";
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
+
+const CreateStrategieWorkspaceCollapsibleCard = dynamic(() => import("./CreateStrategieWorkspaceCollapsibleCard"), {
+  loading: () => <span role="status">Formular wird geladen …</span>,
+});
 
 type Props = {
   strategies: ClubStrategyListItemDto[];
@@ -40,6 +47,7 @@ export default function StrategienWorkspaceListPanel({
 }: Props) {
   const searchParams = useSearchParams();
   const orgQuery = searchParams.get(CD_WORKSPACE_ORG_UNIT_QUERY);
+  const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
 
   const primaryAction = canManage ? (
@@ -48,6 +56,7 @@ export default function StrategienWorkspaceListPanel({
       className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}
       data-testid="strategien-toolbar-create"
       data-sce-contextual-create-flow="inline-collapsible"
+      disabled={!ready}
       onClick={() => setCreateOpen(true)}
     >
       + Strategie anlegen
@@ -62,7 +71,7 @@ export default function StrategienWorkspaceListPanel({
         testId="strategien-workspace-toolbar"
       />
 
-      {canManage ? (
+      {canManage && createOpen ? (
         <CreateStrategieWorkspaceCollapsibleCard
           canCreate
           orgUnitOptions={orgUnitOptions}
@@ -73,7 +82,7 @@ export default function StrategienWorkspaceListPanel({
         />
       ) : null}
 
-      <div className={SCE_CD_WORKSPACE_PANEL_CLASS} data-testid="strategien-workspace-list-surface">
+      <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records} data-testid="strategien-workspace-list-surface">
         {strategies.length === 0 ? (
           <SceClubDevelopmentEmptyState
             testId="strategien-workspace-empty"
@@ -87,6 +96,7 @@ export default function StrategienWorkspaceListPanel({
                 <button
                   type="button"
                   className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
+                  disabled={!ready}
                   onClick={() => setCreateOpen(true)}
                 >
                   + Strategie anlegen
@@ -105,7 +115,7 @@ export default function StrategienWorkspaceListPanel({
                 <span>Org-Einheit</span>
                 <span aria-hidden />
                 <span>{CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}</span>
-                <span aria-hidden />
+                <span>Verantwortlich</span>
                 <span className="sr-only">Aktionen</span>
               </>
             }
@@ -125,12 +135,14 @@ export default function StrategienWorkspaceListPanel({
                   className={isSelected ? "bg-[color-mix(in_srgb,var(--sce-primary)_6%,transparent)]" : undefined}
                 >
                   <VereinsentwicklungWorkspaceRecordRow
-                    variant="strategy"
+                    variant="strategy" responsibleLabel={strategy.responsibleLabel} responsibleImage={strategy.responsibleImage}
                     publicReference={strategy.publicReference}
                     title={strategy.title}
                     titleHref={href}
                     orgUnitLabel={strategy.scopeOrgUnitLabel}
-                    progressSlot={
+                    progressSlot={<Link prefetch={false} href={buildStrategieUndZieleHref("ziele", { ...params, strategyId: undefined, fokus: strategy.id })}
+                      className="block rounded-lg px-2 py-1 hover:bg-[var(--surface-2)]" aria-label={"Ziele anzeigen · " + strategy.title}>
+                      <span className="text-xs font-semibold text-[var(--sce-primary)]">Ziele anzeigen →</span>{
                       strategy.goalAchievementTotalCount > 0 ? (
                         <SceCompletionProgressInline
                           metricLabel={CD_STRATEGY_PROGRESS_COPY.goalAchievementLabel}
@@ -152,7 +164,7 @@ export default function StrategienWorkspaceListPanel({
                           testId={`strategien-goal-progress-${strategy.id}`}
                         />
                       )
-                    }
+                    }</Link>}
                     testId={`strategien-row-${strategy.id}`}
                     trailing={
                       <Link

@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./CreationPanel.module.css";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useSceModalDialog } from "@/lib/ui/use-sce-modal-dialog";
 import { X } from "lucide-react";
@@ -38,6 +39,7 @@ export type DialogProps = {
   footer?: ReactNode;
   /** Maximum width preset. @default "md" */
   size?: DialogSize;
+  presentation?: "center" | "create";
   /** When "flex", body does not scroll — child layout owns a single scroll region. */
   bodyLayout?: "scroll" | "flex";
   /** Optional override for dialog body layout classes. */
@@ -97,6 +99,7 @@ export function Dialog({
   children,
   footer,
   size = "md",
+  presentation = "center",
   bodyLayout = "scroll",
   bodyClassName,
   panelClassName,
@@ -122,6 +125,7 @@ export function Dialog({
 
   return (
     <SceModalOverlay
+      contentViewportClassName={presentation === "create" ? styles.viewport : undefined}
       open={open}
       onBackdropClick={onClose}
       initialFocusRef={titleRef}
@@ -141,6 +145,7 @@ export function Dialog({
           sizeClass[size],
           panelClassName,
         )}
+        data-sce-create-panel={presentation === "create" ? "true" : undefined}
         data-sce-dialog-shell
         data-sce-dialog-mobile-adaptive="true"
       >

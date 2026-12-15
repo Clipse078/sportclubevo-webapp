@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
@@ -67,7 +67,7 @@ export function PersonalQuickAccess({
       title={t("title")}
       headerAside={customizeControl}
       testId="personal-quick-access"
-      bodyClassName="p-5"
+      bodyClassName="p-3 sm:p-5"
     >
       <div
         className={cn("grid gap-2 min-[380px]:grid-cols-2", className)}
@@ -81,10 +81,10 @@ export function PersonalQuickAccess({
               href={item.href}
               className={cn(
                 SCE_WORKSPACE_RECORD_ROW_CLASS,
-                "flex min-w-0 items-center gap-2 px-2.5 no-underline sm:px-4",
+                "flex min-w-0 items-center gap-2 px-2 no-underline sm:px-4",
               )}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 {sceIconName ? (
                   <span className="inline-flex shrink-0 text-[var(--sce-primary)]" aria-hidden>
                     <NavDestinationSceIcon
@@ -93,7 +93,7 @@ export function PersonalQuickAccess({
                     />
                   </span>
                 ) : null}
-                <span className="text-[0.8125rem] font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
+                <span className="text-[0.8125rem] font-semibold text-[var(--foreground)] hyphens-auto [overflow-wrap:anywhere]">
                   {item.label}
                 </span>
               </div>
