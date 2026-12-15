@@ -1,4 +1,5 @@
 "use client";
+import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {useRef,useState} from "react";
 import {Card} from "@/components/ui/Card";
 import {Button} from "@/components/ui/Button";
@@ -30,9 +31,9 @@ function Review({item,personId,onSaved}:{item:Data["items"][number];personId:str
  <ul>{item.reasons.map(code=><li key={code}>{reasons[code]??"Angaben klären"}</li>)}</ul>
  <details className={s.details}><summary>Abgegebene Erklärung ansehen</summary><dl className={s.review}><div><dt>Unterzeichneter Name</dt><dd>{item.answer.signedName}</dd></div><div><dt>Antwortet</dt><dd>{item.answer.basis==="SELF"?"Für sich selbst":item.answer.basis==="GUARDIAN"?"Als gesetzliche Vertretung":"Berechtigung ungeklärt"}</dd></div><div><dt>Berechtigung bestätigt</dt><dd>{item.answer.authorityConfirmed?"Ja":"Nein"}</dd></div><div><dt>Bekannter Einwand</dt><dd>{item.answer.knownObjection==="NO"?"Nein":item.answer.knownObjection==="YES"?"Ja":"Ungeklärt"}</dd></div><div><dt>Erklärung bewusst abgegeben</dt><dd>{item.answer.intentConfirmed?"Ja":"Nein"}</dd></div></dl></details>
  <div className={s.declarationForm}>
- <label className={s.choice}><input type="checkbox" checked={authority} onChange={e=>{setAuthority(e.target.checked);changed();}}/>Vertretungsberechtigung geprüft und bestätigt</label>
- <label className={s.choice}><input type="checkbox" checked={objection} onChange={e=>{setObjection(e.target.checked);changed();}}/>Bekannte Einwände sind geklärt</label>
- <label className={s.choice}><input type="checkbox" checked={rights} onChange={e=>{setRights(e.target.checked);changed();}}/>Rechte und Wille der betroffenen Person sind berücksichtigt</label>
+ <SwitchToggle id={item.id+"-authority"} label="Vertretungsberechtigung geprüft und bestätigt" checked={authority} disabled={busy} onChange={value=>{setAuthority(value);changed();}}/>
+ <SwitchToggle id={item.id+"-objection"} label="Bekannte Einwände sind geklärt" checked={objection} disabled={busy} onChange={value=>{setObjection(value);changed();}}/>
+ <SwitchToggle id={item.id+"-rights"} label="Rechte und Wille der betroffenen Person sind berücksichtigt" checked={rights} disabled={busy} onChange={value=>{setRights(value);changed();}}/>
  <label className={s.formField}>Begründung<textarea className={"fca-input "+s.textInput} maxLength={2000} value={reason} onChange={e=>{setReason(e.target.value);changed();}}/></label></div>
  {item.selfReview&&<p className={s.notice}>Eine andere berechtigte Person muss Ihre eigene Erklärung prüfen.</p>}
  {error&&<p role="alert" className={s.notice}>{error}</p>}
