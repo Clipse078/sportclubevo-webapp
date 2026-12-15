@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Spielbetrieb · Tenant approval settings
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-7mu7qfpas-mds-projects-462da62c.vercel.app/dashboard/spielbetrieb/anfragen) · eba674b4c69ed0d52c7f75b3e421323e317705d9 plus the direct history database constraint applied to isolated QA. Both migrations are needed before rollout. Production and shared STAGE unchanged.
+
+Two synthetic users and 1,000 invitees. At 390, 1440 and 3440 px all four switches responded, the reviewer could not edit settings, and the layout fit. Verified stale save and invalid payload rejection. Mobile and ultrawide club events moved directly and wrote audit records. A desktop pitch and changing room booking rejected a forced direct request and moved only after coordinator approval. Returned all settings to on. Temporary test roles and bookings removed. Other types have unit coverage, with independent end-to-end runs pending. Cold phone settings ready in 5.93 s, repeat desktop and ultrawide about 1.28 s. Performance below target. Targeted types and lint clean. 59 of 60 tests passed, with a legacy training page layout expectation outstanding. Manual review pending.
+
 ## 15 December 2026 · Spielbetrieb · All-day and multi-day moves
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-ga8ud5hei-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · dd55b45a2355d2cce749db483915185b1e6f0d0d. Show weekdays and inclusive dates on suggestions and decisions. Preserve local day boundaries across clock changes. Keep approval mandatory by a different coordinator. Availability includes occupied facilities even when the booking began before the search window. Fixed tournament schedules remain locked.

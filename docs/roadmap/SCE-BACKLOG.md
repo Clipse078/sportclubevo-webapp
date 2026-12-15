@@ -2,13 +2,23 @@
 
 ## 15 December 2026 · Current priority
 
-Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. Keep this workstream on Spielbetrieb. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. Next decide approval settings, then address tournaments with fixed fixture times. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
+Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. The separate “Anweisungen und CSVs lesen” workstream owns member import, guardian and media consent workflows, invitation delivery and consent administration. Keep this workstream on Spielbetrieb. Single-occurrence club series moves verified in [isolated Preview](PAGE-QUALITY-ROADMAP.md). All-day and multi-day club moves verified with mandatory coordinator approval in isolated Preview. After approval settings, switch to Vereinsentwicklung. Keep tournaments with fixed fixture times deferred. Preserve local date boundaries, facility conflicts and other bookings. No automatic external communications.
 
-### Proposed approval settings · decision pending
+### Next · Vereinsentwicklung across every page
 
-Under Spielbetrieb → Einstellungen → Verschiebungen, let a tenant administrator set “Freigabe durch Spielbetrieb erforderlich” separately for Training, Spiel, Turnier and Vereinsanlass. Default on for existing and new clubs. Apply the activity type independently of duration. A protected facility or an explicit coordinator requirement on an individual date can tighten the rule. Organisers cannot waive approval. Keep pending requests in the queue after any rule change.
+Target **9.5/10 each** for design, workflow and performance. Apply the [performance measurement budgets](PERFORMANCE-MANIFEST.md) separately on phone, desktop and ultrawide. Record worst cold and repeat times, interaction feedback, layout shifts and any unfinished scenarios. Use [existing visual primitives](../design/SCE-VEREINSENTWICKLUNG-VISUAL-ADOPTION.md). Keep the four main destinations. Preserve tenant boundaries and role checks.
 
-When off, show “Direkt verschieben” and explain why. Recheck identity, permissions, event version, protected sources, resources, participants and the complete time interval at save. Block conflicts. Record who changed the rule or moved the booking and which rule applied. When on, show “Verschiebung anfragen” and require a different coordinator. Do not send external messages automatically. Current implementation still requires approval throughout.
+1. **Übersicht** — show goals needing attention and the next task with its owner, due date and supporting evidence. Link through to the underlying records.
+2. **Strategie & Ziele** — verify strategy creation, selection, goal creation, goal detail, edit, metrics, KPIs and links to existing records. Follow one goal from strategy through completion. Verify how direct tasks relate to goals before adding data relationships.
+3. **Vorhaben & Umsetzung** — use the existing initiative links, task lists, backlog, sprint detail, board and retrospective. Test assign, reprioritise, block, move, complete and reopen using pointer, keyboard and touch. Keep status, filters, owner avatars, due dates and history consistent when changing views. Retain a simple path for clubs that do not plan sprints.
+4. **Sitzungen and documentation** — trace a decision from meeting agenda and minutes to a responsible person, goal and task. Review meeting create, detail, edit, templates, print, process and guideline pages. Check document access and change history.
+5. Check redirects, deep links, empty and error states, restricted roles, concurrent edits and larger boards. Report each route and workflow separately. Preview evidence and manual acceptance remain distinct.
+
+### Spielbetrieb approval settings · implementation
+
+Under Spielbetrieb → Anfragen → Freigabe für Verschiebungen, tenant administrators with both roles.manage and planning.allocations.manage can set the approval rule separately for Training, Spiel, Turnier and Vereinsanlass. Default on for existing and new clubs. Apply the activity type independently of duration. All assigned facilities require approval. Individual date overrides are deferred. Organisers cannot waive approval. Keep pending requests in the queue after any rule change.
+
+When off, show “Direkt verschieben” and explain why. Recheck identity, permissions, event version, protected sources, resources, participants and the complete time interval at save. Block conflicts. Record who changed the rule or moved the booking and which rule applied. When on, show “Verschiebung anfragen” and require a different coordinator. Do not send external messages automatically. See the page quality log for isolated verification and remaining checks.
 
 Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAGE-QUALITY-ROADMAP.md) · [Finance](../finance/FINANCE-PERIOD-ROADMAP.md)
 
