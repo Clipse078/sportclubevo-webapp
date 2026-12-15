@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Club editor startup and desktop scrolling
+
+[Frankfurt isolated Preview](https://sportclubevo-webapp-stage-dtld9f8mu-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · fb416fb81aa3416c759f8d5f3a3605acfec46b6e. Read the event and participation settings together, query tenant-scoped allocations in parallel and defer mounting Teilnahme and Kommunikation until first visit. Visited panels retain state. Scroll the chalk play with the editor from 1024 px.
+
+Synthetic 1,000-person club events, two accounts, fresh Chromium contexts at 390 / 1440 / 3440 px in that order. First LCP 3296 / 984 / 1268 ms, repeat 444 / 880 / 1192 ms, suggestion display 517 / 324 / 569 ms, approval check 367 / 345 / 549 ms, first participant tab 910 / 901 / 942 ms. Simulated scroll p95 intervals 16.8 / 16.7 / 16.8 ms. No horizontal overflow or header collisions. CLS under 0.018. Search persisted across tabs. Roster counts, paging, 1,000 responses, approval, late conflict, history, withdrawal, rejection and cleanup verified. No separate communication workflow or physical devices tested.
+
+First mobile TTFB 87 ms, document completion 3356 ms, last script 3257 ms. Three further fresh mobile contexts rendered in 636 / 656 / 728 ms on the warmed deployment. Diagnostic revision 55c02a484 had 2782 ms TTFB, 605 ms authorization and tenant phase, 87 ms editor reads and 5776 ms first LCP. The timings can overlap. No forced cold server or isolated database startup measurement. Temporary instrumentation removed. Initial mobile and repeat ultrawide budgets missed. No 9.5 claim. Broad suite 564/572, identical eight baseline failures. Changed-file lint clean. STAGE and production unchanged.
+
 ## 15 December 2026 · Large club event audiences and editor startup
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-nmdaanpui-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 4b548ebd8cd113fe4a5488b471de01c464ef9ae6. Editor reads event metadata in parallel after authorization and streams operational sections. Reuse the audience and response reads when filling missing answers. Send compact participant tuples to the roster. Search and page audience entries in groups of 20 without restricting availability checks. Show the extra schedule summary during edits. Stack header actions on mobile. The chalk play scrolls with the editor from 1920 px.

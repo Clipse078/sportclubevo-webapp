@@ -297,3 +297,7 @@ Last recorded production release d3f334363. Signed-in UAT still open. [Dashboard
 ## 15 December 2026 · Club event performance after large group verification
 
 - [Preview evidence](PAGE-QUALITY-ROADMAP.md) covers 1,000 direct invitees. Profile the interval between first byte and editor delivery with separate function initialization, query, serialization and hydration timing. Repeat cold mobile trials, desktop wheel traces and touch input on physical devices before rating. Preserve the eligibility checks and original booking. Team and role expansion at equivalent scale is still open.
+
+## 15 December 2026 · Editor performance follow-up
+
+Desktop scroll lab budget passed. Trace first mobile streamed response chunks against runtime initialization, session and database connection timestamps. Recheck repeat ultrawide LCP, communication tab and physical touch devices. See [measurements](PAGE-QUALITY-ROADMAP.md).
