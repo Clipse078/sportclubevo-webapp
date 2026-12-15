@@ -1,5 +1,21 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Authenticated meeting delivery
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-d34cfb7y5-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · dcf9356adbd0cf787fd71f1138acde7fd0930171. No live changes. After visibility passes, approval, action origins and task reads now wait only for their dependencies. Tested SCE_EARLY_ENGINE=1 (isolated function startup only) with SCE_STREAM_SHELL_TRIAL=0. The combined experiment cannot establish individual effects or prove the startup hook ran remotely.
+
+Chromium with intercepted requests, no cellular or CPU throttling. One mobile-first run with four returns per width. Then previous 327d20ddf and candidate, ultrawide first, fresh contexts plus five same-page navigations each. Largest contentful paint sampled before leaving the page. Milliseconds, nearest-rank p75.
+
+| Width | First run LCP | Repeat p75 previous → candidate | Candidate repeat median / worst | Repeat first byte p75 |
+| --- | ---: | ---: | ---: | ---: |
+| 390 | 6412 | 1088 → 872 | 800 / 888 | 62 |
+| 1440 | 892 | 864 → 836 | 820 / 1868 | 79 |
+| 3440 | 1188 | 1708 → 2128 | 1104 / 2592 | 83 |
+
+- Deployment first request on mobile reached first byte at 3188, response end 5448, header 5676 (previous 6039). Only one deployment-first sample. Reversed fresh contexts 2764 / 840 / 1032 in run order. Two slow ultrawide repeats reached first byte at 40 / 193 but response end at 1669 / 2113. Pool logs include 690–789 ms startup observations without queueing. Do not attribute all delay to DB or viewport. Next measure each authenticated server branch and function instance reuse before retaining early startup. Cold and repeat budgets missed, 9/10 unverified.
+- Candidate list-to-participant navigation p75 over the first four returns per width 394 / 467 / 474, worst desktop 2456. Zero observed layout shift and no background 429. Initial static bytes unchanged. Navigation, assignee cancellation, agenda, guided mode and overflow checks passed. Synthetic fixtures removed.
+- Preview build and scoped type check passed. 41 focused tests plus five runtime gate tests passed. The earlier three unrelated layout/menu failures were outside this run. Hardware, sustained load and full failure-path scoring pending.
+
 ## 15 December 2026 · Meeting startup and background checks
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-o4mm669tw-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) · 327d20ddf9bb990bb0295f77d3a24f90e7b39d84. Shell streaming trial enabled on this Preview only. No live changes.
