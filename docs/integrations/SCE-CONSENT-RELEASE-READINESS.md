@@ -1,0 +1,58 @@
+# Consent release configuration and acceptance - 15 December 2026
+
+## Verified checkpoint
+
+PR #1044, feature/clubcorner-consent. d9f074616 passed all three CI workflows, including the audit migration/immutability and real PostgreSQL preparation rollback/concurrency checks. The prior audit fixture failure was PostgreSQL parameter inference in the test INSERT; explicit text casts corrected it. No application constraint was weakened.
+
+Read-only browser inspection reached MD's projects / sportclubevo-webapp-stage even though this connection's Vercel API grant could not. The connector returned 403, team authorization returned 404 and its team list was empty. The existing browser session remained signed in. No access/security setting or secret value was changed/revealed.
+
+The project's filtered SCE_CONSENT_ list contained seven existing branch-scoped synthetic variables: SYNTHETIC_ENABLED, SYNTHETIC_TARGET, DATABASE_URL, CODE_SECRET, SIGNING_PRIVATE_KEY, VERIFICATION_KEYS and SYNTHETIC_INBOX_KEY. Each is in Preview for feature/clubcorner-consent. No live consent/outbox configuration appeared in that project list. Searching SCE_CLUBCORNER returned no results. This is metadata/presence evidence for this project, not a validation of secret values or every Vercel project.
+
+The deployed branch-alias public verification-key endpoint returned SCE-CONSENT-VERIFICATION-KEYS-1 for sce-consent-test-20261215, containing its public Ed25519 key only. The branch alias is mutable; this is a deployed registry smoke check, not revision-pinned signed-in campaign acceptance.
+
+## Isolated database update completed
+
+Project sportclubevo-acceptance (crimson-wave-79566060), branch sce-consent-acceptance-20261215 (br-silent-truth-b21et4s2), database sce_consent_acceptance_20261215.
+
+Before the change: exactly one synthetic tenant, two people, no users or tenant memberships; outbox, self-contact routing and campaign audit tables were absent. The database identity and absence of non-synthetic tenants were rechecked inside the migration transaction. Eight exact committed additive migrations, 20261215160000 through 20261215230000, were applied together with bounded lock/statement timeouts. Their source was d9f074616, not a reconstructed schema or db push. The first transaction attempt rejected multi-statement prepared inputs and left no outbox table; the verified retry split statements correctly and committed atomically.
+
+Post-checks confirm the campaign audit and self-contact tables, both preparation columns and enabled append-only/no-truncate audit triggers. No live member import, provider request, production/main acceptance database migration or production environment update occurred. This was the explicitly isolated synthetic database only.
+
+The public runtime uses SCE_CONSENT_DATABASE_URL. Admin sessions and campaigns use the main Prisma DATABASE_URL. Updating the former alone does not isolate or enable signed-in admin acceptance. This database has no staff login/membership fixture yet; do not claim signed-in campaign UAT.
+
+## Code changes for live configuration
+
+The existing verification-key route now supports a strict production tenant/origin-bound public registry. Retained public keys remain available when collection/sending are paused, without requiring or returning private signing keys. Invalid targets, preview contexts, synthetic tenants, private material and non-Ed25519 keys fail closed. The independent receipt verifier and live registry share the existing live runtime's twenty-key bound.
+
+Run the offline configuration inspection in the intended server environment:
+
+```powershell
+node scripts/consent/check-release-configuration.mjs TENANT_ID
+```
+
+It reports required variable names/presence, binding validity and actual activation states. It neither prints values nor connects to a database/provider, changes variables or activates anything. Configuration validity is not release approval. Missing/invalid configuration exits 1. The missing-settings smoke test did so without exposing secrets.
+
+## Concrete configuration plan
+
+| Area | Settings / required evidence | Activation |
+| --- | --- | --- |
+| Target and immutable policies | SCE_CONSENT_LIVE_TENANTS: exact tenant, canonical HTTPS origin, approved template/authority IDs and hashes, approval reference; verify against the target database | Prepare only after target/policy review |
+| Code verification | SCE_CONSENT_LIVE_CODE_SECRET: independently generated canonical 32-byte secret | Never copy synthetic secrets |
+| Receipt signing | SCE_CONSENT_LIVE_SIGNING_KEY_ID, SCE_CONSENT_LIVE_SIGNING_PRIVATE_KEY, SCE_CONSENT_LIVE_VERIFICATION_KEYS; retain old public keys as required | Public verification survives collection pause |
+| Encrypted invitations | SCE_CONSENT_INVITATION_KEY_ID and SCE_CONSENT_INVITATION_KEYS; retain decryption keys for pending deliveries | Preparation only until sending is approved |
+| Provider | Existing verified EMAIL_FROM and RESEND_API_KEY; provider read permission via SCE_CONSENT_PROVIDER_READ_KEY or the existing key; check sender/domain/tracking and suppression/delivery access | No verification email to real members during setup |
+| Reminders | SCE_CONSENT_REMINDER_MIN_INTERVAL_SECONDS, SCE_CONSENT_REMINDER_MAX_COUNT | Separate approval/enabling from original invitations |
+| Import adapter | SCE_CLUBCORNER_LIVE_TARGET: exact tenant/database, independently verified Clubcorner namespace, original source hashes and approval reference | Do not infer source club number from SFV API IDs |
+| Retention | Defined purge operation/schedule, ownership and key lifecycle for expiring private/encrypted operational material | Still pending; no invented completed schedule |
+
+Keep SCE_CONSENT_LIVE_ENABLED, SCE_CONSENT_LIVE_DELIVERY_ENABLED, SCE_CONSENT_INVITATION_SEND_ENABLED, SCE_CONSENT_REMINDER_SEND_ENABLED and SCE_CLUBCORNER_LIVE_ENABLED disabled until their respective release decision.
+
+## Remaining acceptance and release decisions
+
+1. Configure a genuinely isolated full-app admin Preview with synthetic staff/session fixtures and a compatible synthetic campaign adapter. Current campaign preparation requires the live production runtime; do not spoof VERCEL_ENV or enable real-provider sending to pass Preview tests.
+2. Exercise authorized, denied, revoked and foreign-tenant sessions; full import holds/replay; adult/guardian routing; atomic preparation; approval retry/expiry/history; cancellation recovery; selected reminders and provider-unknown states.
+3. Run the public mailbox/declaration/Yes-No/withdrawal/receipt journey with synthetic delivery and independently retrieved public verification keys.
+4. Measure actual signed-in layouts and performance at the manifest's phone/desktop/ultrawide conditions. The independent 9.5 gates remain Unverified.
+5. Resolve the real source exceptions and approve policy/provider/key/retention values, then review the exact shared migration and release plan. No STAGE merge or production promotion is authorized by a passing check alone.
+
+New registry/preflight code: 19 focused local registry/receipt/runtime checks passed. Full local TypeScript/lint completion was interrupted by workspace disconnection; current-head CI must supply final verification. The existing 278-check audit/campaign checkpoint is already CI green. No new UI markup is included.
