@@ -59,6 +59,7 @@ type VeranstaltungEditFormProps = {
     status: string;
     source: string;
     clubEventSeriesId?: string | null;
+    occurrenceMovable?: boolean;
     websiteVisible: boolean;
     infoboardVisible: boolean;
     homepageVisible: boolean;
@@ -103,7 +104,7 @@ export default function VeranstaltungEditForm({
     "CLUB_EVENT",
     event.id,
   );
-  const { submitting, setSubmitting } = useVeranstaltungEditSubmitState();
+  const { setSubmitting } = useVeranstaltungEditSubmitState();
   const t = useTranslations("Veranstaltungen.editor");
   const tf = useTranslations("Veranstaltungen.editor.fields");
   const tz = resolveTenantEventTimezone(timeZone);
@@ -226,7 +227,7 @@ export default function VeranstaltungEditForm({
 
   const reserved = event.status !== "DRAFT";
   const canRequestMove = event.status === "SCHEDULED" && canManage && event.source === "MANUAL" &&
-    !event.clubEventSeriesId && !event.allDay && !!event.endAt && +new Date(event.startAt) > Date.now();
+    (event.occurrenceMovable ?? !event.clubEventSeriesId) && !event.allDay && !!event.endAt && +new Date(event.startAt) > Date.now();
   const submitLock = useRef(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -307,7 +308,7 @@ export default function VeranstaltungEditForm({
       />}
       {event.clubEventSeriesId ? (
         <p className="text-sm text-[var(--text-2)]" data-testid="veranstaltung-edit-series-indicator">
-          Wiederkehrend · Teil einer Serienveranstaltung
+          {canRequestMove ? "Die Anfrage gilt nur für diesen Termin. Alle anderen Termine bleiben unverändert." : "Teil einer Terminserie"}
         </p>
       ) : null}
       {canRequestMove && <MatchMove key={event.id} id={event.id} available eventKind="club" />}

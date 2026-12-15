@@ -53,6 +53,38 @@ describe.each(["club","tournament"] as const)("%s approval", kind => {
     expect(write).not.toHaveBeenCalled();
     expect(decide).not.toHaveBeenCalled();
   });
+  if (kind === "club") {
+    it("limits approval to the original slot of an active series", async () => {
+      const event = { ...s.event, clubEventSeriesId: "weekly", clubEventOccurrenceDateKey: "2034-08-08" };
+      const occurrence = { ...s, event };
+      await requestEventMove("tenant", "owner", occurrence, next, finish);
+      const request = create.mock.calls[1][0].data;
+      expect(request.summary).toContain("Einzeltermin der Serie");
+      expect(write).not.toHaveBeenCalled();
+      read.mockResolvedValue(occurrence);
+      find.mockResolvedValue({ ...request, id: "r", status: "PENDING" });
+      await apply();
+      const { where, data } = write.mock.calls[0][0];
+      expect(where).toMatchObject({ id: "e", tenantId: "tenant", clubEventSeriesId: "weekly",
+        clubEventOccurrenceDateKey: "2034-08-08", clubEventSeries: { is: {
+          status: "ACTIVE", tenantId: "tenant", allDay: false,
+          occurrences: { none: { id: { not: "e" }, startAt: { lt: finish }, endAt: { gt: next } } },
+          occurrenceExceptions: { none: { OR: [{ occurrenceDateKey: "2034-08-08" }, { eventId: "e" }] } },
+        } },
+      });
+      expect(data).toEqual({startAt: next, endAt: finish, meetingTime: new Date(+next-1800000)});
+    });
+    it("refuses a stale series or a conflicting occurrence without approving", async () => {
+      const event = { ...s.event, clubEventSeriesId: "weekly", clubEventOccurrenceDateKey: "2034-08-08" };
+      const occurrence = { ...s, event };
+      await requestEventMove("tenant","owner",occurrence,next,finish);
+      find.mockResolvedValue({ ...create.mock.calls[1][0].data, id: "r", status: "PENDING" });
+      read.mockResolvedValue(occurrence);
+      write.mockResolvedValue({count:0});
+      await expect(apply()).rejects.toThrow(/geändert/);
+      expect(decide).not.toHaveBeenCalled();
+    });
+  }
   it("leaves times untouched for rejection and withdrawal", async()=>{
     await decideMove("tenant","coordinator","r","REJECTED");
     await decideMove("tenant","owner","r","WITHDRAWN");

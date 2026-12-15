@@ -1,3 +1,4 @@
+import { canMoveOccurrence } from "./club-occurrence";
 import { clubEventParticipationSelect } from "./club-event-participation-fields";
 /**
  * CLUB-EVENTS-01: Service layer for tenant-managed Veranstaltungen (EventType.OTHER).
@@ -205,7 +206,7 @@ export async function getClubEventEditor(tenantId: string, eventId: string) {
     select: { ...CLUB_EVENT_SELECT, ...clubEventParticipationSelect },
   });
   if (!row) return null;
-  return { event: mapClubEventRow(row), participationFields: {
+  return { event: { ...mapClubEventRow(row), occurrenceMovable: await canMoveOccurrence(tenantId, row) }, participationFields: {
     participationResponseDueAt: row.participationResponseDueAt,
     participationReminder1At: row.participationReminder1At,
     participationReminder2At: row.participationReminder2At,

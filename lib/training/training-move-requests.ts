@@ -1,3 +1,4 @@
+import { activeOccurrence } from "@/lib/events/club-occurrence";
 import type { EventMoveSource } from "./event-move-source";
 import type { MatchSource } from "@/lib/matchcenter/match-move-source";
 import { NextResponse } from "next/server";
@@ -65,7 +66,8 @@ export async function requestMatchMove(tenantId:string,requesterId:string,s:Matc
 }
 
 function eventSummary(s:EventMoveSource,resources:string[]) {
-  return [s.kind==="club"?"Veranstaltung":"Turnier",s.event.title,...resources].join(" · ");
+  const label = s.event.clubEventSeriesId ? "Einzeltermin der Serie" : s.kind === "club" ? "Veranstaltung" : "Turnier";
+  return [label, s.event.title, ...resources].join(" · ");
 }
 
 export async function requestEventMove(tenantId:string,requesterId:string,s:EventMoveSource,targetStart:Date,targetEnd:Date){
@@ -119,7 +121,18 @@ export async function decideMove(tenantId:string,actor:string,id:string,decision
         if("event" in source){
           const result=await tx.event.updateMany({where:{tenantId,id:source.id,type:source.event.type,
             source:"MANUAL",status:"SCHEDULED",updatedAt:source.updatedAt,startAt:source.start,endAt:source.end,
-            clubEventSeriesId:null,allDay:false,tournamentBreaks:{none:{}},
+            clubEventSeriesId: source.event.clubEventSeriesId ?? null,
+            clubEventOccurrenceDateKey: source.event.clubEventOccurrenceDateKey ?? null,
+            ...(source.event.clubEventSeriesId && source.event.clubEventOccurrenceDateKey ? {
+              clubEventSeries: { is: {
+                ...activeOccurrence(tenantId, source.id, source.event.clubEventOccurrenceDateKey),
+                occurrences: { none: {
+                  tenantId, id: { not: source.id }, status: { not: "CANCELLED" },
+                  startAt: { lt: r.targetEnd }, endAt: { gt: r.targetStart },
+                } },
+              } },
+            } : {}),
+            allDay:false,tournamentBreaks:{none:{}},
             tournamentScheduleVersions:{none:{assignments:{some:{}}}}},
             data:{startAt:r.targetStart,endAt:r.targetEnd,meetingTime:shift(source.event.meetingTime)}});
           if(result.count!==1)throw new MoveError("Termin wurde inzwischen geändert.");
