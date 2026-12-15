@@ -67,3 +67,12 @@ it("unconfirmed representation completes into club review with direct choices on
  expect(submit.mock.calls[0][0].answer.basis).toBe("GUARDIAN");
  expect(screen.queryByText("WEBSITE_GROUP_PHOTOS")).toBeNull();
 });
+
+it("parents can recheck staff review and resume email verification without another declaration or save",async()=>{
+ const transport:ConsentPublicFlowTransport={state:vi.fn().mockResolvedValueOnce({stage:"REVIEW_REQUIRED"}).mockResolvedValueOnce({stage:"EMAIL_REQUIRED"}),sendCode:vi.fn(async()=>true),verifyCode:vi.fn(async()=>false),declare:vi.fn(async()=>({ok:false as const})),submit:vi.fn(async()=>({ok:false as const,reason:"unavailable" as const}))};
+ render(<ConsentPublicFlow transport={transport}/>);
+ fireEvent.click(await screen.findByRole("button",{name:"Status prüfen"}));
+ await screen.findByRole("button",{name:"Code anfordern"});
+ expect(transport.state).toHaveBeenCalledTimes(2);
+ expect(transport.sendCode).not.toHaveBeenCalled();expect(transport.declare).not.toHaveBeenCalled();expect(transport.submit).not.toHaveBeenCalled();
+});

@@ -1,3 +1,4 @@
+import {assessLiveConsentAuthority} from "./live-authority-assessment";
 import {createHash} from "node:crypto";
 import {consentLiveRuntimePolicy} from "./live-runtime-policy";
 import {consentPublicJourneyDependencies} from "./public-journey-service";
@@ -29,8 +30,8 @@ export async function handleLiveConsentRoute(request:Request,tenantId:string,env
     await sendMail({to:input.recipient,subject:"SportClubEvo – Bestätigungscode für Medienfreigabe",text,html:"<p>"+text.replaceAll("\n","<br>")+"</p>",idempotencyKey:"consent-code-"+createHash("sha256").update(JSON.stringify([tenantId,input.recipient,input.code,input.expiresAt.toISOString()])).digest("hex")});
    }};
   const deps=consentPublicJourneyDependencies(request,{enabled:true,tenantId,allowedOrigin:policy.origin,db,mail,policyVersionId:policy.policyVersionId,policyWordingHash:policy.policyWordingHash,
-   // A verified mailbox alone is insufficient; a staff decision is required for every live declaration.
-   assess:async()=>({subjectRights:"REVIEW_REQUIRED",expectedResponder:false}),
+   // Mailbox ownership alone is insufficient. Reuse only an exact prior staff assessment.
+   assess:assessLiveConsentAuthority,
    keys:{keyId:policy.keyId,privateKey:policy.privateKey,publicKeys:policy.publicKeys},
    throttle:async(_request,hash)=>({allowed:await consumeConsentRate(db,tenantId,policy.codeSecret,"TENANT","0".repeat(64),1500)&&await consumeConsentRate(db,tenantId,policy.codeSecret,"HTTP",hash,120),retryAfterSeconds:900}),
   });

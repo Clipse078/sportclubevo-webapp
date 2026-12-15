@@ -22,6 +22,12 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
   }catch{if(alive.current)setError("Verbindung unterbrochen. Bitte erneut versuchen.");}
   finally{flight.current=false;if(alive.current)setBusy(false);}
  }
+ async function refreshStatus(){
+  if(flight.current)return;flight.current=true;setBusy(true);setError("");
+  try{const next=await transport.state();if(alive.current){setState(next);if(next.stage==="EMAIL_REQUIRED"){setSent(false);setCode("");}}}
+  catch{if(alive.current)setError("Der Status konnte nicht geladen werden. Bitte erneut versuchen.");}
+  finally{flight.current=false;if(alive.current)setBusy(false);}
+ }
  function download(){
   if(!receipt)return;const blob=new Blob([JSON.stringify(receipt,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="consent-receipt.json";document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -41,5 +47,6 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
  <form onSubmit={email} className={s.declarationForm}>{sent&&<label className={s.formField}><span className="fca-label">Bestätigungscode</span><input className={"fca-input "+s.textInput} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,""))} disabled={busy} required/></label>}
  {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||(sent&&code.length!==6)}>{busy?"Bitte warten…":sent?"Code prüfen":"Code anfordern"}</Button>
  {sent&&<Button type="button" disabled={busy} onClick={()=>{setCode("");setSent(false);}}>Neuen Code anfordern</Button>}</form></Card></div>;
- return <Card><h1>{state.stage==="REVIEW_REQUIRED"?"Prüfung durch den Verein":state.stage==="DECLINED"?"Erklärung nicht bestätigt":"Link nicht verfügbar"}</h1><p>{state.stage==="REVIEW_REQUIRED"?"Ihre Angaben benötigen eine Prüfung. Bis dahin können keine neuen Medienfreigaben erteilt werden.":"Bitte wenden Sie sich bei Fragen an den Verein."}</p></Card>;
+ const awaitingReview=state.stage==="REVIEW_REQUIRED";
+ return <div className={s.root}><Card className={s.sheet}><h1 className={s.title}>{awaitingReview?"Prüfung durch den Verein":state.stage==="DECLINED"?"Erklärung nicht bestätigt":"Link nicht verfügbar"}</h1><p>{awaitingReview?"Ihre Angaben benötigen eine Prüfung durch den Verein. Danach können Sie hier Ihre Medienfreigabe abgeben. Prüfen Sie den Status erneut oder öffnen Sie später den ursprünglichen Link aus Ihrer E-Mail.":"Bitte wenden Sie sich bei Fragen an den Verein."}</p>{awaitingReview&&<Button className={s.action} disabled={busy} onClick={refreshStatus}>{busy?"Bitte warten…":"Status prüfen"}</Button>}{error&&<p role="alert">{error}</p>}</Card></div>;
 }
