@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## FCA exact-source reconciliation and live-import gap — 15 December 2026
+
+All three c4874417 integration workflows passed, including PostgreSQL. Actual exports parse: 724 directory identities; 609 player rows / 582 pass numbers; 560 passes matched (587 rows), 22 unmatched with no narrow directory candidate. After both files: 680 directory records have usable email, 44 do not (all 44 have active source-role flags); 50 guardian-email records lack a name in the matching slot. No invalid email values or matched-source field conflicts found. These are source counts, not invitation eligibility. Current graph rejects unresolved player groups; reviewed holds/partial execution is not implemented. Two-file execution remains acceptance-only: live execution adapter and distinct source binding are explicit remaining code work. Local workspace disconnected after aggregate audit, blocking record-level review artifacts and further local tests; none created. No real import/send/settings/migration/release. See ../integrations/FCA-SOURCE-RECONCILIATION-20261215.md.
+
 ## Consent current-STAGE integration — 15 December 2026
 
 Synchronized STAGE e9817466 into existing feature/clubcorner-consent after 134 commits of drift. Preserved both workstreams' schema/instructions/evidence; regenerated the route inventory. Local checks: 276 native cases, 12 route lifecycle cases, focused types/lint/schema pass. UI suite had 86/87 passing; corrected Node 26 browser-storage test setup and all three affected cases pass on rerun. CI/SQL/Preview pending; deployed interaction and independent quality/performance scores remain Unverified. No real import, provider call/email, shared migration, STAGE merge or promotion. See ../integrations/SCE-CONSENT-RELEASE-INTEGRATION.md.
