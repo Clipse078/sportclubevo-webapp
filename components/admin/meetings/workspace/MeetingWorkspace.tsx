@@ -12,7 +12,7 @@ import MeetingWorkspaceHeader from "@/components/admin/meetings/workspace/Meetin
 import MeetingWorkspaceStatusBar from "@/components/admin/meetings/workspace/MeetingWorkspaceStatusBar";
 import MeetingWorkspaceSectionNav from "@/components/admin/meetings/workspace/MeetingWorkspaceSectionNav";
 import MeetingWorkspaceCollapsibleSection from "@/components/admin/meetings/workspace/MeetingWorkspaceCollapsibleSection";
-import MeetingWorkspaceDetailsSection from "@/components/admin/meetings/workspace/MeetingWorkspaceDetailsSection";
+import { shouldOfferGuidedSitzungsmodusSummary } from "@/lib/meetings/sitzungsmodus/meeting-guided-summary-action";
 import type { MeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
 import { canEditMeetingDocumentation } from "@/lib/meetings/meeting-workspace-lock";
 import {
@@ -56,6 +56,10 @@ import {
   reconcileAgendaLinkedTasksWithServer,
 } from "@/lib/meetings/agenda-linked-task-state";
 import type { MeetingOutcomeOrigin } from "@/lib/meetings/meeting-outcome-origin-types";
+
+const MeetingWorkspaceDetailsSection = dynamic(() => import("./MeetingWorkspaceDetailsSection"), {
+  loading: () => <p role="status" className="py-3 text-sm">Sitzungsdetails werden geladen …</p>,
+});
 
 const MeetingPendenzenPanel = dynamic(() => import("./MeetingPendenzenPanel"), {
   loading: () => <p role="status" className="py-3 text-sm">Pendenzen werden geladen …</p>,
@@ -312,6 +316,7 @@ export default function MeetingWorkspace({
         <MeetingWorkspaceSectionNav counts={sectionCounts}>
           <MeetingWorkspaceCollapsibleSection
             sectionId="teilnehmer"
+            lazy
             title={sectionLabels.teilnehmer}
             collapsedPreview={teilnehmerCollapsedPreview && (
               <span className="flex min-w-0 items-center gap-2">
@@ -343,6 +348,12 @@ export default function MeetingWorkspace({
             title={sectionLabels.traktanden}
           >
             <MeetingAgendaSection
+              hasHeaderStart={shouldOfferGuidedSitzungsmodusSummary({
+                canManage: effectiveCanManage,
+                hasTimerScope: Boolean(timerScope),
+                agendaCount: agendaItems.length,
+                status: meeting.status ?? "PLANNED",
+              })}
               meetingId={meeting.id}
               meetingSlug={slug}
               meetingTitle={meeting.title}
@@ -364,6 +375,7 @@ export default function MeetingWorkspace({
 
           <MeetingWorkspaceCollapsibleSection
             sectionId="beschluesse"
+            lazy
             title={sectionLabels.beschluesse}
           >
             <MeetingDecisionsSection
@@ -421,7 +433,7 @@ export default function MeetingWorkspace({
             />
           </MeetingWorkspaceCollapsibleSection>
 
-          <MeetingWorkspaceCollapsibleSection sectionId="details" title={sectionLabels.details}>
+          <MeetingWorkspaceCollapsibleSection sectionId="details" title={sectionLabels.details} lazy>
             <MeetingWorkspaceDetailsSection
               meeting={meeting}
               slug={slug}

@@ -256,7 +256,10 @@ function buildMetadataRows(
   const rows: MeetingProtocolMetadataRow[] = [
     {
       label: "Datum",
-      value: formatDateShort(meeting.meetingDate, cfg),
+      value: new Intl.DateTimeFormat("de-CH", {
+        weekday: "short", day: "2-digit", month: "2-digit", year: "numeric",
+        timeZone: cfg.timezone || "Europe/Zurich",
+      }).format(new Date(meeting.meetingDate)),
     },
     {
       label: "Beginn (geplant)",

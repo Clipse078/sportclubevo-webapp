@@ -113,6 +113,7 @@ function validMinutes(value: string) {
 }
 
 export function MeetingAgendaSection({
+  hasHeaderStart = false,
   meetingId,
   meetingSlug,
   meetingTitle,
@@ -130,6 +131,7 @@ export function MeetingAgendaSection({
   agendaLinkedTasks,
   onTasksChanged,
 }: SectionProps<AgendaItem> & {
+  hasHeaderStart?: boolean;
   meetingSlug: string;
   meetingTitle: string;
   meetingPlannedDurationMin?: number | null;
@@ -230,7 +232,7 @@ export function MeetingAgendaSection({
       {canManage ? (
         <div className="mb-3 w-full min-w-0">
           <MeetingSitzungsmodusCompactResume agendaItems={items} actions={actions} />
-          <MeetingSitzungsmodusStartButton />
+          {!hasHeaderStart && <MeetingSitzungsmodusStartButton />}
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--sce-sand)] px-4 py-3">
