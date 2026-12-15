@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import MeetingPendenzenPanel from "../MeetingPendenzenPanel";
 
 afterEach(() => {
@@ -25,4 +25,29 @@ it("only refetches when refreshed, using the latest parent callback", async () =
   await waitFor(() => expect(latest).toHaveBeenCalledTimes(1));
   expect(request).toHaveBeenCalledTimes(2);
   expect(first).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the search in place while loading and ignores a late response after refresh", async () => {
+  const pending: Array<(response: Response) => void> = [];
+  const request = vi.fn((_url: string, _options: RequestInit) =>
+    new Promise<Response>((resolve) => pending.push(resolve)));
+  vi.stubGlobal("fetch", request);
+  const report = vi.fn();
+  const props = {
+    meetingId: "qa", meetingSlug: "qa", meetingTitle: "Sitzung", meetingDate: new Date(),
+    actions: [], canManage: false, onActionsChange: vi.fn(), onSnapshot: report,
+  };
+  const view = render(<MeetingPendenzenPanel {...props} />);
+  const input = view.getByRole("searchbox");
+  fireEvent.change(input, { target: { value: "Muster" } });
+  fireEvent.click(view.getByRole("button", { name: "Alle" }));
+  expect(request).toHaveBeenCalledTimes(1);
+  view.rerender(<MeetingPendenzenPanel {...props} refreshToken={1} />);
+  expect(request.mock.calls[0][1].signal?.aborted).toBe(true);
+  await act(async () => pending[1](Response.json({ items: [], openCount: 2 })));
+  await act(async () => pending[0](Response.json({ items: [], openCount: 5 })));
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(report).toHaveBeenCalledWith(expect.objectContaining({ openCount: 2 }));
+  expect(view.getByRole("searchbox")).toBe(input);
+  expect(view.getByRole("status").textContent).toContain("0 Treffer");
 });

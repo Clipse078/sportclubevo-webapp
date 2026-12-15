@@ -13,7 +13,7 @@ import {
   useTransition,
   type ComponentProps,
 } from "react";
-import { Loader2, Plus, RefreshCw } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { SceExpandablePanel } from "@/components/sce/page/SceExpandablePanel";
 import {
   MeetingWorkspacePeopleField,
@@ -109,7 +109,7 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
         ) : null}
         <Link
           href={taskWorkspaceHref(item.sourceId)}
-          className="inline-flex text-xs font-semibold text-[#0b4aa2] hover:underline"
+          className="inline-flex text-xs font-semibold text-[var(--sce-primary)] hover:underline"
           data-testid={`pendenz-task-open-${item.sourceId}`}
         >
           Im Aufgaben-Center bearbeiten
@@ -160,14 +160,19 @@ export default function MeetingPendenzenPanel({
     snapshotRef.current = onSnapshot;
   }, [onSnapshot]);
 
+  const currentRequest = useRef<AbortController | null>(null);
   const load = useCallback(
     async (mode: "initial" | "refresh") => {
+      currentRequest.current?.abort();
+      const controller = new AbortController();
+      currentRequest.current = controller;
       if (mode === "initial") setInitialLoading(true);
       else setRefreshing(true);
       setError(null);
       try {
-        const res = await fetch(`/api/meetings/${meetingId}/pendenzen`);
+        const res = await fetch(`/api/meetings/${meetingId}/pendenzen`, { signal: controller.signal });
         const data = await res.json();
+        if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(data?.error ?? "Laden fehlgeschlagen");
         const nextItems = Array.isArray(data.items) ? data.items : [];
         setItems(nextItems);
@@ -178,11 +183,15 @@ export default function MeetingPendenzenPanel({
           items: deserialized,
         });
       } catch (e) {
+        if (controller.signal.aborted) return;
         setError(e instanceof Error ? e.message : "Fehler");
         if (mode === "initial") setItems([]);
       } finally {
-        if (mode === "initial") setInitialLoading(false);
-        else setRefreshing(false);
+        if (!controller.signal.aborted) {
+          currentRequest.current = null;
+          setInitialLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [deserializeItems, meetingId],
@@ -193,6 +202,7 @@ export default function MeetingPendenzenPanel({
     const mode = firstLoad.current ? "initial" : "refresh";
     firstLoad.current = false;
     void load(mode);
+    return () => currentRequest.current?.abort();
   }, [load, refreshToken]);
 
   useEffect(() => {
@@ -284,34 +294,41 @@ export default function MeetingPendenzenPanel({
       className="space-y-3"
       data-testid="meeting-section-pendenzen"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[var(--text-2)]" aria-live="polite">
-          {search.trim() ? `${filtered.length} Treffer · ` : ""}{openCountLabel}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {refreshing ? (
-            <span className="inline-flex items-center gap-1 text-[var(--muted)]" aria-live="polite">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              Aktualisiere…
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className={`min-h-10 rounded-lg px-3 py-1 font-medium ${filter === "open" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
-            aria-pressed={filter === "open"}
-            onClick={() => setFilter("open")}
-          >
-            Offen
-          </button>
-          <button
-            type="button"
-            className={`min-h-10 rounded-lg px-3 py-1 font-medium ${filter === "all" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
-            aria-pressed={filter === "all"}
-            onClick={() => setFilter("all")}
-          >
-            Alle
-          </button>
+      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div role="group" aria-label="Status der Pendenzen" className="flex gap-1 rounded-xl bg-[var(--surface-2)] p-1 sm:col-start-2 sm:row-start-1">
+          {(["open", "all"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] ${filter === value ? "bg-[var(--sce-primary)] text-white shadow-sm" : "text-[var(--text-2)] hover:bg-[var(--surface)]"}`}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {value === "open" ? "Offen" : "Alle"}
+            </button>
+          ))}
         </div>
+        <div className="relative min-w-0 sm:col-start-1 sm:row-start-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden />
+          <input
+            type="search"
+            aria-label="Pendenzen nach Nummer, Titel oder Person suchen"
+            placeholder="Nummer, Titel oder Person"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-2 text-base text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <p className="flex min-h-5 items-center gap-2 text-xs text-[var(--text-2)] sm:col-span-2" role="status">
+          {initialLoading || refreshing ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden />
+              {initialLoading ? "Pendenzen werden geladen…" : "Aktualisiere…"}
+            </>
+          ) : (
+            <>{search.trim() ? `${filtered.length} Treffer · ` : ""}{openCountLabel}</>
+          )}
+        </p>
       </div>
 
       {canManage ? (
@@ -387,24 +404,6 @@ export default function MeetingPendenzenPanel({
 
       {relatedTasksCreateSlot ? <div className="min-w-0"><ContextRelatedTasksPanelView {...relatedTasksCreateSlot} /></div> : null}
 
-      {initialLoading && actions.length === 0 && items.length === 0 ? (
-        <p className="flex items-center gap-2 text-sm text-[var(--text-2)]">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          Pendenzen werden geladen…
-        </p>
-      ) : null}
-
-      {initialLoading && (actions.length > 0 || items.length > 0) ? (
-        <p
-          className="flex items-center gap-2 text-xs text-[var(--muted)]"
-          aria-live="polite"
-          data-testid="meeting-pendenzen-tasks-loading"
-        >
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-          Verknüpfte Aufgaben werden ergänzt…
-        </p>
-      ) : null}
-
       {error ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-red-600">
           <span>{error}</span>
@@ -414,18 +413,7 @@ export default function MeetingPendenzenPanel({
         </div>
       ) : null}
 
-      {!initialLoading && (mergedForDisplay.length > 0 || search) ? (
-        <input
-          type="search"
-          aria-label="Pendenzen nach Nummer, Titel oder Person suchen"
-          placeholder="Nummer, Titel oder Person suchen"
-          className={workspaceInputClass}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      ) : null}
-
-      {!initialLoading && filtered.length === 0 ? (
+      {!initialLoading && !error && filtered.length === 0 ? (
         <p className="text-sm text-[var(--text-2)]">{search.trim() ? "Keine Treffer im gewählten Filter." : "Keine Pendenzen für den gewählten Filter."}</p>
       ) : null}
 
