@@ -1,5 +1,24 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Registration editor, permissions and startup
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-hfb32sb7p-mds-projects-462da62c.vercel.app/dashboard/registrations) at 7c356a62fdb77091a6af0eed914002aa7fea2ed0. Narrowed the editor picker to eligible team and season labels. Isolated QA can now use the smaller reader for the selected registration projections. Full client for writes. No production changes.
+
+181 focused tests and TypeScript passed. Synthetic QA on 320, 390, 1440 and 3440 px. On every width, verified assignment, removal, reassignment, contacted and archive via UI with saved data checks, reloads and five audit entries. Read-only PATCH returned 403 on every width. Temporary roles and registrations removed, audit history retained. No email sent. The two-line remark remained visible on opening all 12 views. Waiting list triggered React 418 at all widths shortly after Swiss midnight. Verify the follow-up tenant time zone fix on a new Preview.
+
+| CSS px | Fresh LCP p75 ms | Reload p75 ms | Confirmed cold LCP ms | Cold function ms |
+| --- | ---: | ---: | ---: | ---: |
+| 320 | 840 | 528 | 6116 | 1224 |
+| 390 | 1812 | 496 | 6156 | 1309 |
+| 1440 | 1032 | 492 | 5876 | 1287 |
+| 3440 | 848 | 428 | 5836 | 1239 |
+
+Five sessions and five reloads per width. First four sessions ran concurrently. All four were cold per Vercel request IDs. Detail CLS below 0.001. Cold functions previously took 1740–1849 ms on mobile. Cold first byte around 2820 ms and response end around 4700 ms still miss the target. Separate Preview protection and platform startup from application time. Do not count warm p75 alone as 9/10.
+
+Midnight follow-up [isolated Preview](https://sportclubevo-webapp-stage-1jvmgf95m-mds-projects-462da62c.vercel.app/dashboard/registrations) at 025867d54bf65ee1d8cc148f8fa53e3c3e8b8a2f. Tenant timezone applied to list, drawer, timeline and workflow. TypeScript passed. 184 local tests passed including an additional team-picker regression test. Browser rerun passed on all four widths with a fixed timestamp at 00:05 Swiss time. No React 418 or other page errors. All 12 view checks, 20 editor writes with audit counts and four read-only denials passed again. Fixtures and temporary access removed.
+
+Replacement Preview measurements in width order 320 / 390 / 1440 / 3440, five fresh contexts and five reloads each. Fresh LCP p75 676 / 1880 / 888 / 744 ms. Reload p75 400 / 464 / 404 / 396 ms. Confirmed cold functions 1097 / 1180 / 1238 / 1239 ms, browser cold LCP 6308 / 5876 / 6148 / 5864 ms. All four cold first bytes took 2844–2856 ms. Performance remains open. Next isolate first-request overhead from Preview protection, response delivery and browser work before further deployments. Continue with synthetic registration email review and meeting workflows. Do not promote.
+
 ## 2026-12-16 · Registration detail and first load
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-4p9vk0t7n-mds-projects-462da62c.vercel.app/dashboard/registrations) at d55aff8f8b117bf405dcb2d91056888de575839a. Production unchanged. The mobile header keeps one visible title, compact metadata and a back control. No unused assignment list, editor-only waiting-list options, earlier inbox status filtering and streamed related tasks. Archive scope unchanged.
