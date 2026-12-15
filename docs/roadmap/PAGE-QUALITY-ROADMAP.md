@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Creation save verification
+
+[Isolated Preview](https://sportclubevo-webapp-stage-af3vt7m1q-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · d701a0a402ed9ad21fe13857d401e6b34a56ce6c · [creation inventory](../design/SCE-CREATION-INVENTORY.md). Replaces the incomplete f87770015 build. Shared STAGE and production unchanged.
+
+Strategy, goal and task saves passed at 390, 1440 and 3440 px in Chromium. Each width created a strategy, added a goal to a seeded strategy and saved a task against that new goal. Checked stored links, single strategy and task records, draft retention, mobile last-field clearance, 44px actions, board transitions, wide-screen drag, filters, owner persistence, history, backdated readings, stale update rejection and independent restricted-user denials. Cleaned up synthetic data and temporary grants. 71 focused tests passed. ESLint, diff check and Preview build passed.
+
+The goal panel now closes with the refreshed board. Mobile shift remained 0.0014 from pre-submit through measurements in two runs. Warm strategy paint 888 / 748 / 964 ms, board ready 328 / 355 / 294 ms. Initial mobile paint reached 5800 ms and board shift reached 0.245 in the first run, then 0.042 in the repeat. First run wider tests stopped on duplicate task selectors after reusing the seeded goal. Repeat used a distinct new parent per task. Cold startup and intermittent board movement still need investigation before performance sign-off. Manual UAT remains open.
+
 ## 15 December 2026 · Creation panels and goal tracking
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-gjbohe06n-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=strategie) · e8c3b2a0d881bf4272a16b511d867cea058416a3 · isolated synthetic tenant only. See the [creation standard](../design/SCE-CREATION.md). No production or shared STAGE changes.
