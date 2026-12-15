@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 15 December 2026 · Current priority
+
+Use the [9/10 performance minimum](PERFORMANCE-MANIFEST.md) across SCE. Keep UI and usability at 9.5/10. Pause dedicated club editor tuning. Keep its timing gaps open for the next editor change. Continue with Members & Teams, starting with the large import. Verify mapping, duplicate resolution, guardian links and multi-team assignments in isolated Preview before accepting the workflow.
+
 Updated 13 December 2026 · [Release plan](01-roadmap.md) · [Page evidence](PAGE-QUALITY-ROADMAP.md) · [Finance](../finance/FINANCE-PERIOD-ROADMAP.md)
 
 Start each handoff here. Record incoming requests during work, keep older decisions linked, and distinguish proposed priorities from approved scope. Move an item to accepted only with revision, environment and owner sign-off. Record local, simulated, Preview, STAGE and live evidence separately. Keep real member details, credentials and bank data out of docs and fixtures.
@@ -153,7 +157,7 @@ Local visual sample at 12 widths from 320 to 5120 px shows one or two lines per 
 
 - The synthetic user was redirected from Mitglieder. Timings there are excluded. No personal data or real club transactions used. These small samples do not establish production percentiles.
 - Local follow-up outside both builds reuses the existing per-request session, overlaps independent shell, dashboard and directory work, batches tenant-filtered player lookups and loads availability alongside the authorised roster. Preserves current permissions. Updated outdated route test paths and pinned the release fixture clock within its validity dates. Scoped TypeScript, 144 squad and 21 dashboard checks passed.
-- Next benchmark the combined changes in Frankfurt, profile dashboard data and background route prefetch, and repeat with authorised directory access and realistic rosters. Proposed 9.5/10 performance goals at p75 on representative devices are <200 ms for loaded tab changes, <1.5 s to a useful dashboard and <2 s to an interactive roster. Validate with a larger sample and production observations before scoring the whole application.
+- Next benchmark the combined changes in Frankfurt, profile dashboard data and background route prefetch, and repeat with authorised directory access and realistic rosters. Original performance goals (score target superseded on 15 December 2026) at p75 on representative devices are <200 ms for loaded tab changes, <1.5 s to a useful dashboard and <2 s to an interactive roster. Validate with a larger sample and production observations before scoring the whole application.
 
 ## 24-hour clock · 13 December 2026
 
@@ -195,7 +199,7 @@ Include all changes since d4eae0cfc. Preview 752b76f3f on dpl_HzgNF6e1A6tv57RheW
 4. Members and teams. Verify 1,000-person imports, duplicate handling, guardians, multiple team assignments, directory filters, staff permissions, squad transfers and availability notes.
 5. Finance. Exercise populated planning, two-user approvals and 800-member fee batches. Complete Swiss QR validation and the Raiffeisen pilot before live automatic matching or reminders. Tulip Digital remains deferred.
 6. Communication. Check calendar add, replies, proposed times, sender identity and club branding across Outlook, Gmail and Apple Mail.
-7. Documents, sponsoring, governance, website, InfoBoard and administration. Review accessibility, visual states and performance page by page on mobile, desktop and ultrawide. Track 9.5 as a target until measured.
+7. Documents, sponsoring, governance, website, InfoBoard and administration. Review accessibility, visual states and performance page by page on mobile, desktop and ultrawide. Target 9.5/10 for UI and usability and 9/10 for performance.
 
 ### Release confirmed · 14 December 2026
 

@@ -1,6 +1,6 @@
 # SCE performance manifest
 
-**Minimum target · 9.5/10 for every new or changed feature, module and critical workflow.** Applies to shared components, authenticated pages, mobile interactions, APIs, imports, scheduled jobs and integrations. This is an SCE engineering standard, separate from design ratings and manual acceptance. It grants no deployment or data access.
+**Minimum target · 9/10 for every new or changed feature, module and critical workflow.** Applies to shared components, authenticated pages, mobile interactions, APIs, imports, scheduled jobs and integrations. This is an SCE engineering standard, separate from design ratings and manual acceptance. It grants no deployment or data access.
 
 ## How to work
 
@@ -48,7 +48,7 @@ Start with ten checks worth one point each. A measured pass earns 1. A documente
 | 9 | Slow, empty, error and retry paths preserve work and stay responsive |
 | 10 | Core functionality, tenant separation, role checks and data correctness pass |
 
-A minimum of 9.5 and no unresolved critical failures is required to claim the target. Broken access checks, data loss, wrong results, unusable controls or a confirmed regression over 10% on a critical path block a pass regardless of points. Review regressions against comparable runs, repeat noisy results and explain tradeoffs. A Preview may be used to investigate failures. A score never promotes a release. Automated checks, owner visual review and live UAT remain separate.
+A minimum of 9/10 and no unresolved critical failures is required to claim the target. Broken access checks, data loss, wrong results, unusable controls or a confirmed regression over 10% on a critical path block a pass regardless of points. Review regressions against comparable runs, repeat noisy results and explain tradeoffs. A Preview may be used to investigate failures. A score never promotes a release. Automated checks, owner visual review and live UAT remain separate.
 
 ## Implementation rules
 

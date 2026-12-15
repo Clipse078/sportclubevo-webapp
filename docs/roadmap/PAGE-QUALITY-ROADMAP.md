@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15 December 2026 · Performance target and Members & Teams handoff
+
+Owner lowered the [performance minimum](PERFORMANCE-MANIFEST.md) to 9/10 for all SCE critical paths. UI and usability remain at 9.5/10. Timing budgets, evidence requirements and critical failure rules are unchanged. Earlier results retain their original context. Club editor profiling is deferred without a performance pass. No runtime change.
+
+Members & Teams baseline at 24f948df0 · 61 local Vitest checks passed across member import, guardians API and youth communication safeguards. Import fixture includes 1,000 members and 1,200 team assignments. Browser verification and manual acceptance remain separate.
+
 ## 15 December 2026 · Editor startup instrumentation and streaming trial
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-huyo1nmt2-mds-projects-462da62c.vercel.app/dashboard/veranstaltungen) · 24f948df009889b2aee51be9d3ca8a193c21a129. Resolve permissions and tenant concurrently from the same cached session. Await both before event reads. Reuse capacity trial instrumentation for phase timings. SCE_STREAM_SHELL_TRIAL=1 only for this deployment. No production or shared settings changed. Keep shell trial off by default because this did not consistently improve startup.
@@ -652,7 +658,7 @@ All 18 checks within viewport horizontally. Max observed CLS 0.065 on board, zer
 
 ## 2026-12-14 · Sitzungen and Traktanden performance
 
-Use the [performance manifest](PERFORMANCE-MANIFEST.md) for every feature. Target 9.5/10 minimum. This run remains provisional.
+Use the [performance manifest](PERFORMANCE-MANIFEST.md) for every feature. The original performance target was 9.5/10. This run remains provisional.
 
 Protected Frankfurt Preview [9337c7cb2](https://sportclubevo-webapp-stage-pgfcla2re-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) compared with [961ebf9c3](https://sportclubevo-webapp-stage-681kfgc9c-mds-projects-462da62c.vercel.app/vereinsleitung/meetings). One fresh browser context per width and build, synthetic viewer with meetings.view, 48 private meetings, 24 agenda items and 24 actions on one meeting. Scripted Chromium scroll down and back over 5.2 seconds. Times in ms. Feedback measures click event to the animation frame after the pending indicator appeared in DOM, a proxy only.
 

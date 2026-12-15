@@ -17,7 +17,7 @@ Automation is authoritative — run `npm run test:design-system` locally before 
 
 <!-- Commands run, regression areas -->
 
-## Performance · target 9.5/10 or higher
+## Performance · target 9/10 or higher
 
 Follow the [SCE performance manifest](../docs/roadmap/PERFORMANCE-MANIFEST.md). For documentation-only changes, state why there is no runtime impact.
 
