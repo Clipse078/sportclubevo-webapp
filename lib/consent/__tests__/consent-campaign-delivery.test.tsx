@@ -3,10 +3,10 @@ import {afterEach,it,expect,vi} from "vitest";
 import {render,screen,fireEvent,cleanup} from "@testing-library/react";
 import {ConsentCampaignDelivery} from "@/components/consent/ConsentCampaignDelivery";
 import {prepareConsentCampaign,approveConsentCampaign,sendConsentCampaignBatch,cancelConsentCampaign} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
-vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn(),cancelConsentCampaign:vi.fn(),previewConsentCampaignReminders:vi.fn()}));
+vi.mock("@/app/(admin)/dashboard/persons/consent-campaign-actions",()=>({prepareConsentCampaign:vi.fn(),readConsentCampaignQueue:vi.fn(),approveConsentCampaign:vi.fn(),sendConsentCampaignBatch:vi.fn(),listConsentCampaigns:vi.fn(),cancelConsentCampaign:vi.fn(),previewConsentCampaignReminders:vi.fn(),prepareConsentReminderRound:vi.fn()}));
 const person={id:"child",name:"Sam Beispiel",imageUrl:null},parent={id:"parent",name:"Alex Beispiel",imageUrl:null};
 const review={fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"b".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:person,responder:parent,email:"alex@example.invalid",state:"READY" as const,reason:null}]};
-const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",attempts:0,state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
+const queue=(reviewed=false,sendingEnabled=true)=>({ok:true as const,campaignKey:"ad14d8c2-3523-45eb-91fc-8bc44cb113ba",sendingEnabled,queue:{fingerprint:"c".repeat(64),items:[{id:"delivery",isReminder:false,attempts:0,state:"PREPARED",subject:person,responder:parent,email:"alex@example.invalid",expiresAt:"2026-12-22T12:00:00Z",reviewed}]}});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it("prepares without approving or sending then requires confirmation and a separate send click",async()=>{
  vi.mocked(prepareConsentCampaign).mockResolvedValue(queue());vi.mocked(approveConsentCampaign).mockResolvedValue(queue(true));vi.mocked(sendConsentCampaignBatch).mockResolvedValue({...queue(true),processed:1});

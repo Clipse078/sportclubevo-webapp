@@ -1,3 +1,4 @@
+import {readConsentReminderLimits} from "./reminder-eligibility";
 import {consentLiveRuntimePolicy} from "./live-runtime-policy";
 export function consentInvitationRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
  const live=consentLiveRuntimePolicy(env,tenantId);if(!live)return null;
@@ -11,6 +12,6 @@ export function consentInvitationRuntimePolicy(env:Record<string,string|undefine
  }
  const from=env.EMAIL_FROM?.trim();
  if(!keys.has(keyId)||!from||from.length>320||/[\r\n]/.test(from)||!from.includes("@"))return null;
- return {...live,from,encryptionKeyId:keyId,encryptionKey:(id:string)=>keys.get(id),deliveryEnabled:env.SCE_CONSENT_INVITATION_SEND_ENABLED==="true"};
+ return {...live,from,encryptionKeyId:keyId,encryptionKey:(id:string)=>keys.get(id),reminderPolicy:readConsentReminderLimits(env)??undefined,reminderDeliveryEnabled:env.SCE_CONSENT_REMINDER_SEND_ENABLED==="true",deliveryEnabled:env.SCE_CONSENT_INVITATION_SEND_ENABLED==="true"};
  }catch{return null;}
 }

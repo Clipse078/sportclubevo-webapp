@@ -1,10 +1,11 @@
+import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {createHash} from "node:crypto";
 import type {Prisma} from "@prisma/client";
 import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
 import {normalizedConsentEmail} from "./email-code-core";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
-type Config={origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
+type Config={reminderPolicy?:ConsentReminderLimits;origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
 const validKey=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 export function validateConsentCampaignKey(value:unknown):string{if(!validKey(value))throw Error("Invalid campaign key");return value;}
 export function consentCampaignQueueFingerprint(tenantId:string,campaignKey:string,rows:readonly {id:string;dedupeKey:string;expiresAt:Date}[]){
@@ -24,12 +25,16 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
    if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
    if(await hasUnresolvedConsentAuthorityReview(db,tenantId,link.subjectPersonId))throw Error("Campaign authority review required");
    if(link.subjectPersonId!==link.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Campaign relationship changed");
+   if(row.reminderOfInvitationId){
+    const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,config.reminderPolicy,db,now,row.id);
+    if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId)throw Error("Reminder binding changed");
+   }
    const envelope=row.envelopeJson as unknown as InvitationEnvelope,key=config.encryptionKey(envelope?.keyId);if(!key)throw Error("Campaign encryption unavailable");
    const mail=decryptInvitationMail({tenantId,deliveryId:row.id,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,key,envelope.keyId);
    email=mail.to;
-   if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
+   if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
   }
-  items.push({id:row.id,attempts:row.attempts,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
+  items.push({id:row.id,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state:row.state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed:row.reviewFingerprint===fingerprint&&!!row.reviewedAt&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000});
  }
  return {fingerprint,items};
 }

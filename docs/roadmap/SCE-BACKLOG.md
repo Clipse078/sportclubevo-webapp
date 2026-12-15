@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent 1:n reminder rounds and reviewed delivery — 15 December 2026
+
+Implemented one/many/all eligible selection per bounded campaign, durable original-invitation/round references, accepted-send timestamps, known reminder counts/times, explicit interval/count limits, secure renewed links, reviewed outbox preparation and separate delivery. Original-row serialization and tenant/round uniqueness prevent duplicate preparation; retry excludes its own row. Eligibility is re-read after claim immediately before provider handoff. Forty-one targeted native checks and schema validation pass locally; updated UI/SQL/CI and deployed acceptance remain pending. Sending stays disabled and no settings/migrations/email/release were performed. Bounce/complaint suppression, delivered-role/UX/performance review and remaining data/configuration/key/purge gates remain open. Six release phases remain. See ../integrations/SCE-CONSENT-REMINDERS-01.md.
+
 ## Consent reminder response preview — 15 December 2026
 
 Implemented a permission-scoped, read-only reminder candidate preview in the campaign workspace. Completed Yes/No/withdrawal responses are excluded; partial answers, stale/invalid contacts, inactive/missing relationships, uncertain/cancelled source sends and unresolved authority cases remain held. Expired links are flagged for renewal. Fourteen local core/reader checks pass; three new UI checks await CI. This is not reminder sending: durable rounds/history, one/many/all selection, frequency/count/bounce suppression, link renewal, outbox preparation and immediate pre-send response checks remain open. No sends, shared migrations or releases. Six release phases remain; reminder completion belongs to phase 2.

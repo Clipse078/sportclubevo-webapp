@@ -1,40 +1,44 @@
 # SCE-CONSENT-REMINDERS-01 — Selected consent reminders
 
-Status: Required before launch; response-preview slice implemented, reminder preparation and delivery not implemented.
-Requested by Michael on 15 December 2026.
+15 December 2026. Core workflow implemented; CI, deployed acceptance and provider suppression remain open. Required before launch.
 
-Staff must be able to send a consent reminder to one selected responder or many selected responders (1:n), within the existing consent campaign workspace. Keep the public response account-free.
+## Staff workflow
 
-## Workflow
+Open a campaign and explicitly check response status. Select one contact, several contacts or all currently eligible contacts in that campaign (maximum 25). Completed Yes/No responses and withdrawals are excluded; partial responses and unresolved authority/contact/relationship cases remain held. Selection is by subject/responder invitation binding, never by shared email address.
 
-- Show outstanding subject/responder invitation bindings, original invitation date, last reminder, delivery status and current response status. Pair identities with authorised avatars and visible names.
-- Support one recipient, a selected group, and all currently eligible outstanding recipients within the chosen campaign, with bounded pagination and processing.
-- Review the exact recipient list and held exceptions before explicitly sending. Preparing or opening the page must never send reminders.
-- Use the current approved Bilder und Videos wording and the same mailbox verification/authority/privacy journey. An expired invitation must be securely renewed; a revoked or cancelled invitation must not be silently revived.
-- A refusal is a completed response. Exclude both completed Yes and No decisions, withdrawals and unresolved objections/authority cases. Re-evaluate eligibility immediately before every send; do not send a reminder after a response arrives between preparation and delivery.
-- Preserve subject/responder identities when people share an email address. Do not merge siblings or guardians by mailbox.
-- Reuse the encrypted outbox, active tenant permissions, current contact/relationship/policy checks and explicit send controls.
-- Bind each explicit reminder round and recipient to a stable dedupe key. Retries must not produce another reminder round. Resolve uncertain/in-flight delivery before resending.
-- Record reminder round, original invitation/campaign binding, initiator, preparation/review/send time and delivery outcome. Display reminder counts and last-sent time.
-- Apply configurable reminder frequency and count limits; define their concrete values before enabling reminders. No automatic schedule is included in this request.
+Prepare the selected reminder round without sending. It opens in the existing token-free queued-recipient review, persistent reviewer approval and separate bounded send flow. A new personal invitation is issued under the original exact approved CLUB_MEDIA template. Expired originals can be renewed; revoked/cancelled originals cannot be silently revived. No SCE account is required.
 
-## Acceptance
+## Durable history and duplicate protection
 
-Verify single and multi-recipient selection, all eligible recipients across pages, completed Yes/No/withdrawal exclusions, response-after-preview races, new objections, changed email/relationship, expired/revoked/cancelled links, shared mailboxes, cross-tenant denial, repeated clicks/retries and provider uncertainty. Use synthetic recipients only for verification.
+The encrypted outbox stores original invitation reference, campaign/round key and provider-accepted send timestamp. Tenant-scoped foreign keys bind the original, and a unique key permits only one entry per original invitation and round. Preparation serializes on the original invitation. Retries retain the same round and payload/key; the current entry excludes itself from reminder limits during retry/recovery.
 
-## Roadmap
+The UI displays known accepted reminder counts and last-send time. Unavailable history is distinct from zero. Pending/in-flight/uncertain rounds block another preparation. Unused cancelled rounds do not consume the send limit. Provider SENT means accepted for sending, not verified mailbox delivery.
 
-Include this work in release step 2 (recipient and campaign completion). The roadmap remains six release phases; reminder implementation and verification add work within that phase. No live reminder has been sent.
+## Eligibility and handoff checks
 
+Require original normal invitation SENT, active exact identities/relationship, approved unchanged policy, no media decision/withdrawal and no unresolved authority case. Enforce configured minimum interval and reminder count. Bound history reads at 101 entries and hold overflow.
 
-## Implemented response-preview slice
+Recheck at preparation, queued review and claim. Re-read eligibility again after claim, immediately before handing the message to the provider; a newly observed response or objection holds delivery without calling the provider. This is not an atomic transaction across the database and external mail provider: a response committing after the final check can still race with handoff.
 
-Staff with active consent issuance and contact-view permission can explicitly inspect the response status for a loaded campaign. The read-only preview uses at most 25 same-tenant source deliveries, bounded response history and fresh guardian/authority checks. A shared mailbox does not merge subject/responder bindings.
+## Server configuration
 
-Completed grants, denials, mixed legacy responses and withdrawals exclude reminder candidates. Partial responses, revoked/cancelled or unconfirmed original sends, inactive identities, removed associations, open authority cases and invalid addresses remain held. Expired original links are flagged for secure renewal, never silently revived. Existing media responses are considered conservatively across template versions; only a separately reviewed new consent campaign may request a new policy decision.
+Existing production live consent and invitation configuration remain required. No settings were installed.
 
-The displayed candidates are not final send eligibility. This slice has no reminder preparation/send control and no frequency, round-history or provider bounce check. Original SENT means the provider accepted the message for sending, not confirmed delivery to the mailbox.
+- SCE_CONSENT_REMINDER_MIN_INTERVAL_SECONDS: required positive integer, at most one year.
+- SCE_CONSENT_REMINDER_MAX_COUNT: required positive integer, at most 100.
+- SCE_CONSENT_REMINDER_SEND_ENABLED: exact true additionally enables reminder delivery. Default is disabled.
+- Existing SCE_CONSENT_INVITATION_SEND_ENABLED and live-policy/key/mail controls still apply.
 
-Fourteen native core/reader checks pass locally, including a fresh database read after a Yes or No response, scope/overflow rejection, shared-mailbox isolation and objection/relationship changes. Three rendered UI interaction checks are included for CI. Deployed signed-in and responsive/performance checks remain unverified.
+Recommended initial operational values are seven days and two reminders; they have not been configured. No automatic schedule is implemented.
 
-Next: durable reminder rounds/history, one/many/all eligible selection, interval/count and bounce suppression, secure link renewal, reviewed outbox preparation and immediate pre-send response rechecks. No reminders or original emails have been sent by this change.
+## Storage and verification
+
+Additive migration 20261215190000_consent_reminder_rounds adds original invitation reference, send timestamp, tenant/round uniqueness and history index. Included in disposable baseline/SQL verification; not applied to shared, acceptance or production databases.
+
+Forty-one targeted local native checks pass, including cooldown/count limits, retries, tenant/relationship/authority checks, prior responses and a response arriving between lease claim and provider handoff. Prisma schema validates. Five updated reminder UI interaction checks and SQL round-binding tests await CI; no deployed signed-in or performance score is claimed.
+
+## Remaining launch gates
+
+Provider bounce/complaint suppression and delivery feedback must be completed or verified before enabling reminders. Deployed role/recipient selection, renewal, review/send/recovery and responsive checks remain open, as do measured quality/performance gates, source reconciliation, live policy/configuration, key lifecycle and retention/purge handling for the new references.
+
+No emails sent, shared migrations applied, production variables changed, STAGE merge or promotion performed.

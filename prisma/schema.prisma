@@ -13276,7 +13276,8 @@ model PersonConsentDecision {
 }
 
 model PersonConsentInvitationLink {
-  deliveries ConsentInvitationDelivery[]
+  deliveries ConsentInvitationDelivery[] @relation("ConsentDeliveryInvitation")
+  reminderDeliveries ConsentInvitationDelivery[] @relation("ConsentReminderOriginal")
  authorityDeclarations PersonConsentAuthorityDeclaration[]
  emailChallenges PersonConsentEmailChallenge[]
  @@unique([tenantId, id], map: "ConsentInvitation_tenant_id_key")
@@ -13430,6 +13431,9 @@ model PersonConsentSyntheticDelivery {
 
 model ConsentInvitationDelivery {
  id String @id
+ reminderOfInvitationId String?
+ sentAt DateTime?
+ reminderOf PersonConsentInvitationLink? @relation("ConsentReminderOriginal",fields:[tenantId,reminderOfInvitationId],references:[tenantId,id],onDelete:Restrict,map:"ConsentReminder_original_fkey")
  campaignKey String? @db.VarChar(180)
  reviewFingerprint String? @db.VarChar(64)
  reviewedAt DateTime?
@@ -13452,9 +13456,11 @@ model ConsentInvitationDelivery {
  updatedAt DateTime @updatedAt
  expiresAt DateTime
  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Restrict)
- invitation PersonConsentInvitationLink @relation(fields:[tenantId,invitationId],references:[tenantId,id],onDelete:Restrict)
+ invitation PersonConsentInvitationLink @relation("ConsentDeliveryInvitation",fields:[tenantId,invitationId],references:[tenantId,id],onDelete:Restrict)
  @@unique([tenantId,dedupeKey])
  @@unique([tenantId,invitationId])
  @@index([tenantId,state,createdAt])
  @@index([tenantId,campaignKey,createdAt])
+ @@unique([tenantId,reminderOfInvitationId,campaignKey],map:"ConsentReminder_round_recipient_key")
+ @@index([tenantId,reminderOfInvitationId,createdAt],map:"ConsentReminder_history_idx")
 }
