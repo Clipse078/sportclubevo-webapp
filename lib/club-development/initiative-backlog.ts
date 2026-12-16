@@ -44,13 +44,13 @@ export type InitiativeBacklogFilters = {
 };
 
 export function sortInitiativeBacklogRows<
-  T extends { backlogPriority: number; updatedAt: Date },
+  T extends { id?: string; backlogPriority: number; updatedAt: Date },
 >(rows: T[]): T[] {
   return [...rows].sort((a, b) => {
     if (b.backlogPriority !== a.backlogPriority) {
       return b.backlogPriority - a.backlogPriority;
     }
-    return b.updatedAt.getTime() - a.updatedAt.getTime();
+    return b.updatedAt.getTime() - a.updatedAt.getTime() || (a.id ?? "").localeCompare(b.id ?? "", "en");
   });
 }
 

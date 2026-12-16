@@ -9,6 +9,7 @@ import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { mapBacklogRowToVorhabenCardSummary } from "@/lib/club-development/vorhaben-workspace-card-mappers";
 import type { VorhabenWorkspaceCardNextMilestone } from "@/lib/club-development/vorhaben-workspace-card-types";
+import BacklogOrder from "./BacklogOrder";
 import VorhabenWorkspaceCardList from "./VorhabenWorkspaceCardList";
 import VorhabenWorkspaceToolbar from "./VorhabenWorkspaceToolbar";
 import VorhabenZielFilterChip, { buildVorhabenZielFilterRemoveHref } from "./VorhabenZielFilterChip";
@@ -127,6 +128,7 @@ export default function InitiativeBacklogWorkspace({
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [ranking, setRanking] = useState(false);
   const [pending, setPending] = useState(false);
   const skipInitialFetchRef = useRef(true);
 
@@ -204,6 +206,13 @@ export default function InitiativeBacklogWorkspace({
   );
 
   if (!canView) return null;
+  const canRank = canManage && loadOnOpen && !hasFilters && !targetIdFilter && !filterTarget && !pending && !initializing && !loadFailed && rows.length > 1;
+  if (canRank && ranking) return (
+    <BacklogOrder rows={rows} onClose={reload => {
+      setRanking(false);
+      if (reload) void fetchBacklog();
+    }} />
+  );
   return (
     <div className="space-y-4" data-testid="initiative-backlog-workspace">
       {filterTarget ? (
@@ -234,6 +243,10 @@ export default function InitiativeBacklogWorkspace({
           searchPlaceholder="Vorhaben suchen …"
         />
 
+        {canRank && <button type="button" onClick={() => setRanking(true)}
+          className="mb-3 min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--sce-primary)]">
+          Reihenfolge bearbeiten
+        </button>}
         {secondaryFiltersOpen ? (
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block">

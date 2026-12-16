@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:07 · proposal ranking
+
+Managers can reorder an unfiltered proposal list using arrows or a numeric position, then save or cancel. Saving reuses sorted priority values, separating ties when needed. The server compares the complete visible ID and revision set in a serializable transaction. It rejects missing, stale and duplicate rows and changes only visible records. No schema changes. 28 local tests passed including permissions, failed writes, stale revisions, tie handling and touch controls. Scoped types passed. Executed the batch SQL against synthetic in-memory PostgreSQL with tenant isolation, unchanged rows and rollback verified. Local component fixtures order215-edit-* and order215-moved-* passed at four widths. Heuristic 9/10 for the rank mode. Authenticated end-to-end saving and live concurrency still unverified. Next verify the full filtered workspace integration and continue the planner review.
+
 ## 15:57 · phase completion
 
 The phase close form requires an explicit decision for unfinished work. Completed and cancelled items need no destination. Local checks covered bulk and individual phase choices, failed destination loading, phase order and task creation. 36 tests passed in seven suites plus scoped TypeScript. No live close performed. Next add a focused rank mode for managers on the unfiltered proposal backlog. The existing model sorts backlogPriority descending then updatedAt descending. Preserve permissions and reject stale writes.
