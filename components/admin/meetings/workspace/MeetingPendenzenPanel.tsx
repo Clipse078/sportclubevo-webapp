@@ -58,6 +58,7 @@ type Props = {
   actions: MeetingAction[];
   onActionsChange: (actions: MeetingAction[]) => void;
   relatedTasksCreateSlot?: MeetingTaskPanelProps | null;
+  expectedOpenCount?: number;
   refreshToken?: number;
   onSnapshot?: (snapshot: {
     openCount: number;
@@ -131,6 +132,7 @@ export default function MeetingPendenzenPanel({
   actions,
   onActionsChange,
   relatedTasksCreateSlot,
+  expectedOpenCount = 0,
   refreshToken = 0,
   onSnapshot,
   actionOrigins = {},
@@ -253,9 +255,11 @@ export default function MeetingPendenzenPanel({
     [filter, mergedForDisplay, search],
   );
 
-  const openCountLabel = formatOpenPendenzenCountLabel(
-    mergedForDisplay.filter((row) => !row.isTerminal).length,
-  );
+  const openCount = mergedForDisplay.filter(row => !row.isTerminal).length;
+  const openCountLabel = formatOpenPendenzenCountLabel(openCount);
+  // Avoid showing a partial sort that will move actions under the pointer.
+  // Keep existing results visible during later background refreshes.
+  const waitingForTasks = initialLoading && (expectedOpenCount > openCount || filter === "all");
 
   function openAufgabeCreate() {
     window.dispatchEvent(new CustomEvent("meeting-open-inline-task-create"));
@@ -420,8 +424,14 @@ export default function MeetingPendenzenPanel({
         <p className="text-sm text-[var(--text-2)]">{search.trim() ? "Keine Treffer im gewählten Filter." : "Keine Pendenzen für den gewählten Filter."}</p>
       ) : null}
 
-      <div className="space-y-2">
-        {filtered.map((row) => {
+      <div className="space-y-2" aria-busy={initialLoading || refreshing}>
+        {waitingForTasks ? (
+          <div aria-hidden="true" className="space-y-2">
+            {[0, 1, 2].map(key => (
+              <div key={key} className="h-16 rounded-xl bg-[var(--surface-2)] motion-safe:animate-pulse" />
+            ))}
+          </div>
+        ) : filtered.map((row) => {
           if (row.sourceKind === "MASSNAHME") {
             const action = actionById.get(row.sourceId);
             if (!action) return null;

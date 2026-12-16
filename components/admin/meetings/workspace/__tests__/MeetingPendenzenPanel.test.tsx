@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import MeetingPendenzenPanel from "../MeetingPendenzenPanel";
 
+vi.mock("../MeetingWorkspaceSections", () => ({ MeetingActionRow: () => <span>Demo action</span> }));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -50,4 +52,19 @@ it("keeps the search in place while loading and ignores a late response after re
   expect(report).toHaveBeenCalledWith(expect.objectContaining({ openCount: 2 }));
   expect(view.getByRole("searchbox")).toBe(input);
   expect(view.getByRole("status").textContent).toContain("0 Treffer");
+});
+
+it("does not flash an incomplete action list while waiting for authorized tasks", async () => {
+  let finish!: (response: Response) => void;
+  vi.stubGlobal("fetch", () => new Promise<Response>(resolve => { finish = resolve; }));
+  const view = render(<MeetingPendenzenPanel
+    meetingId="qa" meetingSlug="qa" meetingTitle="Test" meetingDate={new Date()}
+    actions={[{id:"qa", title:"Demo action", description:null, expectedOutcome:null, owner:null, ownerPersonId:null, dueDate:null, status:"OPEN", linkedRefs:null}]} canManage={false} onActionsChange={vi.fn()} expectedOpenCount={3}
+  />);
+  expect(view.container.querySelector('[aria-busy="true"] [aria-hidden="true"]')).toBeTruthy();
+  expect(view.queryByText("Demo action")).toBeNull();
+  expect(view.getByRole("searchbox").hasAttribute("disabled")).toBe(false);
+  await act(async () => finish(Response.json({ items: [] })));
+  expect(view.container.querySelector('[aria-busy="true"]')).toBeNull();
+  expect(view.getByText("Demo action")).toBeTruthy();
 });

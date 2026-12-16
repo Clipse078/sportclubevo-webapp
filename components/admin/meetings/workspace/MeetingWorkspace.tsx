@@ -335,6 +335,7 @@ export default function MeetingWorkspace({
             {/* Keep the search field anchored when a long list shrinks below the viewport. */}
             <div className={displayPendenzenOpenCount >= 6 ? "min-h-[calc(100svh-9rem)]" : undefined}>
               <MeetingPendenzenPanel
+                expectedOpenCount={displayPendenzenOpenCount}
                 meetingId={meeting.id}
                 meetingTitle={meeting.title}
                 meetingSlug={slug}
