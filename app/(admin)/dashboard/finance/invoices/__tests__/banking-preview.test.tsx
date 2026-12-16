@@ -63,6 +63,8 @@ it("shows 40 rows at a time, keeps original positions and clears exceptions-only
   fireEvent.click(screen.getByText(/Weitere Buchungen anzeigen/));
   expect(screen.getByText("Position 80")).toBeTruthy();
   fireEvent.click(screen.getByText("Nur Abweichungen anzeigen"));
+  expect(screen.getByRole("heading", { name: "1 Abweichung" })).toBeTruthy();
+  expect(screen.getByText(/799 Treffer ausgeblendet/)).toBeTruthy();
   expect(screen.getByText("Position 71")).toBeTruthy();
   expect(screen.queryByText(/Treffer verbuchen/)).toBeNull();
   fireEvent.click(screen.getByText("November"));

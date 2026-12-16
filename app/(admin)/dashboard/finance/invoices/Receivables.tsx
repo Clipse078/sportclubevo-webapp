@@ -292,8 +292,12 @@ function StatementReview({ review, discard, confirm }: {
       {period.active && <p>Undatierte Positionen bleiben sichtbar. Für den Import alle Monate auswählen.</p>}
       <div className={s.bar}>
         <div aria-live="polite">
-          <h2>{ready.length} Treffer · {amount}</h2>
-          <p>{review.file.name} · {issues.length} nicht zugeordnet</p>
+          <h2>{issuesOnly
+            ? `${issues.length} ${issues.length === 1 ? "Abweichung" : "Abweichungen"}`
+            : `${ready.length} Treffer · ${amount}`}</h2>
+          <p>{review.file.name} · {issuesOnly
+            ? `${ready.length} Treffer ausgeblendet`
+            : `${issues.length} nicht zugeordnet`}</p>
         </div>
         {issues.length > 0 && (
           <button type="button" aria-pressed={issuesOnly} onClick={() => {

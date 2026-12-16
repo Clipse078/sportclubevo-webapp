@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import s from "./planning.module.css";
-import {useEffect} from "react";
 import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
 import { SceContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
 import {
@@ -52,13 +51,6 @@ export function FinanceWorkspaceTabs({
   const year = params?.get("yearId");
   const period = year ? "?yearId=" + encodeURIComponent(year) : "";
   const t = useTranslations("Finance.financeHub");
-  useEffect(()=>{
-    const tab=document.querySelector<HTMLElement>('[data-testid="finance-workspace-tabs"] [role="tab"][aria-selected="true"]')
-    const strip=tab?.closest<HTMLElement>('[role="tablist"]')
-    if(!strip||!tab)return
-    const edge=tab.getBoundingClientRect().right-strip.getBoundingClientRect().right
-    if(edge>0)strip.scrollLeft+=edge+16
-  },[path])
   const config = buildFinanceTabNavigationConfig({
     showStructure,
     showReporting,

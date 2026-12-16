@@ -14,7 +14,7 @@ import {
   type Appearance,
 } from "@/lib/finance/invoicing/theme";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -163,8 +163,11 @@ export function InvoiceWorkspace({
   const [error, fail] = useState("");
   const [limit, setLimit] = useState(25);
   const [edit, setEdit] = useState("");
+  const avatars = useMemo(() => new Map(people.map(p => [p.key, p.imageUrl])), [people]);
+  const term = query.trim().toLowerCase().replace(/\s+/g, " ");
+  const compactReference = term.replace(/\s/g, "");
   const matches = (...values: string[]) =>
-    values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+    !term || values.join(" ").toLowerCase().includes(term);
   const candidates =
     category === "manual"
       ? [manual]
@@ -183,9 +186,15 @@ export function InvoiceWorkspace({
             : filter === "Zu erinnern"
               ? eligible(r, "remind", day)
               : state(r, day) === filter)) &&
-      matches(r.batch, r.title, r.number, r.name, r.reference, r.email),
+      (matches(r.batch, r.title, r.number, r.name, r.reference, r.email) ||
+        r.reference.replace(/\s/g, "").toLowerCase().includes(compactReference)),
   );
-  const chosen = visible.filter((r) => picked.includes(r.id));
+  const selectedIds = new Set(picked);
+  const chosen = visible.filter(r => selectedIds.has(r.id));
+  const selectable = {
+    send: visible.filter(r => eligible(r, "send", day)),
+    remind: visible.filter(r => eligible(r, "remind", day)),
+  };
   const [saved, setSaved] = useState(tariffs);
   const [products, setProducts] = useState(initialProducts);
   const [lineVersion, resetLines] = useState(0);
@@ -966,6 +975,7 @@ export function InvoiceWorkspace({
                     value={query}
                     onChange={(e) => {
                       search(e.target.value);
+                      setLimit(25);
                       pick([]);
                       setOperation(null);
                     }}
@@ -976,6 +986,7 @@ export function InvoiceWorkspace({
                   value={filter}
                   onChange={(e) => {
                     setFilter(e.target.value);
+                    setLimit(25);
                     pick([]);
                     setOperation(null);
                   }}
@@ -996,6 +1007,15 @@ export function InvoiceWorkspace({
                   ))}
                 </select>
               </div>
+              <div className={styles.bar}>
+                <small role="status">
+                  {Math.min(limit, visible.length)} von {visible.length} angezeigt
+                  {visible.length > limit && " · Auswahl gilt für alle Treffer"}
+                </small>
+                {(query || filter) && (
+                  <button onClick={() => { reset(); setFilter(""); }}>Suche und Status zurücksetzen</button>
+                )}
+              </div>
               {visible.length > 0 && (
                 <div className={styles.actions}>
                   {chosen.length > 0 && (
@@ -1011,18 +1031,14 @@ export function InvoiceWorkspace({
                   {(["send", "remind"] as const).map((action) => (
                     <button
                       key={action}
-                      disabled={!visible.some((r) => eligible(r, action, day))}
+                      disabled={!selectable[action].length}
                       onClick={() => {
-                        pick(
-                          visible
-                            .filter((r) => eligible(r, action, day))
-                            .map((r) => r.id),
-                        );
+                        pick(selectable[action].map(r => r.id));
                         setOperation(null);
                       }}
                     >
                       {action === "send" ? "Für Versand" : "Zum Erinnern"}{" "}
-                      wählen
+                      wählen ({selectable[action].length})
                     </button>
                   ))}
                 </div>
@@ -1084,12 +1100,12 @@ export function InvoiceWorkspace({
                 <article key={r.id} className={styles.row}>
                   <SceCheckbox
                     aria-label={r.number + " auswählen"}
-                    checked={picked.includes(r.id)}
+                    checked={selectedIds.has(r.id)}
                     disabled={r.status !== "OPEN" || !!r.dispatch}
                     onChange={() => {
                       setOperation(null);
                       pick(
-                        picked.includes(r.id)
+                        selectedIds.has(r.id)
                           ? picked.filter((v) => v !== r.id)
                           : [...picked, r.id],
                       );
@@ -1097,7 +1113,7 @@ export function InvoiceWorkspace({
                   />
                   <PersonAvatar
                     name={r.name}
-                    imageUrl={people.find((p) => p.key === r.target)?.imageUrl}
+                    imageUrl={avatars.get(r.target)}
                     size={36}
                   />
                   <div>

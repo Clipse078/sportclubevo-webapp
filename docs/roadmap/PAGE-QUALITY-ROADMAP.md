@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+### Finance · mobile navigation and review scope · 16 Dec 2026
+- Keep the selected Finance destination visible on narrow screens. Remaining authorized destinations move into Mehr and return when space allows. The exceptions view now identifies unmatched entries and counts hidden matches separately.
+- Invoice review shows the displayed and matching counts, distinguishes bulk selection across pages, accepts spaced reference searches and clears pending confirmation when filters change. Indexed avatar and selection lookups replace repeated list scans.
+- Local checks passed across 7 suites (26 tests) and scoped TypeScript. Synthetic 800-invoice case selected 796 eligible rows, opened confirmation, then changed search without invoking a command. No real payments or communication. Browser checks follow separately.
+
 ## 2026-12-16 · Banking browser review
 
 [Isolated Frankfurt Banking](https://sportclubevo-webapp-stage-nrrtcvumq-mds-projects-462da62c.vercel.app/dashboard/finance/banking) at 0b3d150a0. Chromium 390 / 1440 / 3440 / 320 px loaded the authorized page with no additional Finance POSTs and no document overflow. Observed LCP 4060 / 752 / 740 / 2272 ms. Initial shift below 0.001 at each width. First phone load still above target. The initial harness failed to forward protected Preview access for page reads. Restored the existing authenticated browser route and all four checks passed.
