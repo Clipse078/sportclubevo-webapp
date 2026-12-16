@@ -28,19 +28,34 @@ export function monthKeys(dates: (string|null|undefined)[]) {
 
 export function useFinanceRange(dates:(string|null|undefined)[], locale:string, label:string, onChange?:()=>void, expandSeason=false) {
   const current=useSeason();
-  const keys=monthKeys(expandSeason&&current?[...dates,current.start,current.end]:dates);
+  // Registers default to the club's current day. Keep future documents available
+  // through the month editor and All without inventing empty future months.
+  const today=expandSeason ? current?.day : undefined;
+  const keys=monthKeys(expandSeason&&current?[...dates,current.start,today??current.end]:dates);
   const season=seasonSlice(keys,current);
-  const [selected,setRange] = useState<string[]|null>(null);
-  const range=selected??[season?.start??"",season?.end??""];
   const first=keys[0]??"", last=keys.at(-1)??"";
-  const valid=keys.includes(range[0]) && keys.includes(range[1]);
-  const start=valid?range[0]:first, end=valid?range[1]:last;
-  const active=start!==first||end!==last;
-  const contains=useCallback((date:string|null|undefined)=>!active||!!date&&date.slice(0,7)>=start&&date.slice(0,7)<=end,[active,start,end]);
-  const control=keys.length>1 ? <div className={s.period} role="group" aria-label={label}>
+  const anchor=today?.slice(0,7);
+  const seasonEnd=anchor&&season&&anchor<season.end?anchor:season?.end;
+  const [selected,setRange]=useState<{from:string;to:string;rolling?:number}|null>(null);
+  const rollingEnd=anchor?keys.indexOf(anchor):-1;
+  const rolling=selected?.rolling&&rollingEnd>=0?selected.rolling:0;
+  const from=rolling?keys[Math.max(0,rollingEnd+1-rolling)]:selected?.from??season?.start;
+  const to=rolling?anchor:selected?.to??seasonEnd;
+  const valid=!!from&&!!to&&keys.includes(from)&&keys.includes(to)&&from<=to;
+  const start=valid?from:first, end=valid?to:last;
+  const cutoff=today&&end===anchor&&(!selected||rolling)?today:null;
+  const future=keys.length>0&&!!today&&dates.some(date=>date&&date.slice(0,10)>today);
+  const active=start!==first||end!==last||(!!cutoff&&future);
+  const contains=useCallback((date:string|null|undefined)=>{
+    if(!active) return true;
+    if(!date) return false;
+    const month=date.slice(0,7);
+    return month>=start && month<=end && (!cutoff||date.slice(0,10)<=cutoff);
+  },[active,start,end,cutoff]);
+  const control=keys.length>1||future ? <div className={s.period} role="group" aria-label={label}>
     <span className={s.basis}>{label}</span>
-    <FinancePeriod key={first+last} {...{keys,locale,start,end}} cutoff={null}
-      update={(a,b)=>{setRange([a,b]);onChange?.()}}/>
+    <FinancePeriod key={first+last} {...{keys,locale,start,end}} cutoff={cutoff} anchor={anchor} future={future}
+      update={(from,to,rolling)=>{setRange(rolling===0?null:{from,to,rolling});onChange?.()}}/>
   </div>:null;
   return {active,contains,control,start,end};
 }
