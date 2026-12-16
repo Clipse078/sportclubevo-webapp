@@ -23,7 +23,7 @@ export function moveLabel(t:Time){
 const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
 
-export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad,eventKind}:{eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
+export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad,eventKind,training=false}:{training?:boolean;eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
   const [fallback]=useState(value);
   const [range,setRange]=useState(2);
   const [radius,setRadius]=useState(120);
@@ -34,14 +34,14 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
     if(initial && range===2 && !retry)return;
     const controller=new AbortController();
     onLoad?.(null);
-    fetch(eventKind?"/api/events/"+encodeURIComponent(sessionId)+"/reschedule?kind="+eventKind+"&days="+range:(match?"/api/matchcenter/":"/api/training-sessions/")+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
+    fetch(eventKind?"/api/events/"+encodeURIComponent(sessionId)+"/reschedule?kind="+eventKind+"&days="+range:(match&&!training?"/api/matchcenter/":"/api/training-sessions/")+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
     .then(async res=>{
       const data=await res.json();
       if(!res.ok)throw new Error(data.error);
       if(!controller.signal.aborted){setResult(data);onLoad?.(data);}
     }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Termine konnten nicht geladen werden.")});
     return ()=>controller.abort();
-  },[sessionId,range,retry,initial,match,onLoad,eventKind]);
+  },[sessionId,range,retry,initial,match,onLoad,eventKind,training]);
   const options = useMemo(() => {
     if (!match || !result) return null;
     return result.slots.filter(s => Math.abs(s.offset) <= radius)

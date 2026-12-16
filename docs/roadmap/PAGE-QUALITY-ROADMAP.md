@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:18 · Spielbetrieb · Resolve resource conflicts and move activities from the day view
+
+Coordinator priority is now rescheduling and resource allocation. Show affected bookings, exact overlaps and conflicting resources, including the separate home and guest rooms. The timeline highlights the affected booking, not unrelated resources. Verschieben opens the existing suggestions on demand, only for domain managers and excluding externally owned or unscheduled matches. Training uses the local-time request API. Approval remains server-controlled.
+
+Local only. 15 focused tests passed serially after two initial timeouts, including training submission, role restrictions, protected matches and conflict focus. Scoped type check clean. Synthetic Chromium checked conflict focus/reset, room controls and training/match suggestions at 320, 390, 1440 and 3440 (wk216). Narrow warning chevron subsequently hidden to allow more space. Next check exact overlap shading, focus after expansion, pending states and narrow screens. Isolated redeployment still blocked. No live changes.
+
 ## 16:07 · proposal ranking
 
 Managers can reorder an unfiltered proposal list using arrows or a numeric position, then save or cancel. Saving reuses sorted priority values, separating ties when needed. The server compares the complete visible ID and revision set in a serializable transaction. It rejects missing, stale and duplicate rows and changes only visible records. No schema changes. 28 local tests passed including permissions, failed writes, stale revisions, tie handling and touch controls. Scoped types passed. Executed the batch SQL against synthetic in-memory PostgreSQL with tenant isolation, unchanged rows and rollback verified. Local component fixtures order215-edit-* and order215-moved-* passed at four widths. Heuristic 9/10 for the rank mode. Authenticated end-to-end saving and live concurrency still unverified. Next verify the full filtered workspace integration and continue the planner review.

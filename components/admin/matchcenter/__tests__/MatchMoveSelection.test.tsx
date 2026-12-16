@@ -38,3 +38,20 @@ it("retains selected times without refetching and clears them when filters chang
   expect(screen.queryByRole("button", { name: /Verschiebung anfragen/ })).toBeNull();
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it("requests training approval with local time and preserves the current booking",async()=>{
+  const training={date:"2027-03-03",startsAt:"17:30",endsAt:"19:00",timezone:"Europe/Zurich"};
+  const slot={date:"2027-03-04",startsAt:"17:30",endsAt:"19:00",offset:0,days:1};
+  const request=vi.fn().mockResolvedValueOnce(Response.json({resources:["Platz 1"],people:15,slots:[slot]}))
+    .mockResolvedValueOnce(Response.json({status:"PENDING"},{status:202}));
+  vi.stubGlobal("fetch",request);
+  render(<MatchMove id="t1" available planner={{training,close:vi.fn()}}/>);
+  fireEvent.click(await screen.findByRole("button",{name:/Empfohlen/}));
+  expect(request.mock.calls[0][0]).toBe("/api/training-sessions/t1/reschedule?days=2");
+  fireEvent.click(screen.getByRole("button",{name:/Verschiebung anfragen/}));
+  expect(await screen.findByText(/Beim Spielbetrieb eingereicht/)).toBeVisible();
+  expect(request.mock.calls[1]).toEqual(["/api/training-sessions/t1/reschedule",{
+    method:"PATCH", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({date:slot.date,startsAt:slot.startsAt,endsAt:slot.endsAt}),
+  }]);
+});

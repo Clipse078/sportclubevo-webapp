@@ -58,6 +58,7 @@ import { dayKeyInTimeZone } from "@/lib/planning-hub/scheduler/time-zone";
 import { getPlanningHubItemHref } from "@/lib/planning-hub/planning-navigation";
 import { canOpenPlanningHubItem } from "@/lib/planning-hub/planning-navigation-access";
 import {
+  canDomainManagePlannerItem,
   canOpenPlannerCanonicalEditor,
   type PlannerCanonicalEditAccess,
 } from "@/lib/planning-hub/planner-canonical-edit-access";
@@ -539,6 +540,10 @@ function WeekPlannerWorkspaceBody({
           {isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
             <DailyAllocationBoard key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
               selectedDay={daily?.selectedDay} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
+              canMove={item => {
+                const access = plannerEditAccess();
+                return !!access && canDomainManagePlannerItem(item, access);
+              }}
               canEdit={canEditPlannerItem} onEdit={handleEdit} onConflict={handleReviewConflictForItem}>
               {weeklyContent}
             </DailyAllocationBoard>

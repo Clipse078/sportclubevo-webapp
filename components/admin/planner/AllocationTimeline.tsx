@@ -23,6 +23,12 @@ export function stackBookings(segments: ResourceOccupancySegment[]) {
   });
 }
 
+function hasConflict(b: ResourceOccupancySegment) {
+  return b.item.conflicts.some(c => c.facilityResourceId === b.resource.facilityResourceId);
+}
+const bookingStyle = (b: ResourceOccupancySegment) => hasConflict(b) ? "bg-red-100 text-red-950 ring-1 ring-inset ring-red-300" : shades[b.item.type];
+const bookingTitle = (b: ResourceOccupancySegment) => (hasConflict(b) ? "Konflikt · " : "") + b.item.title;
+
 function CurrentTime({ start, end }: { start: number; end: number }) {
   const [now, setNow] = useState<number>();
   useEffect(() => {
@@ -76,11 +82,11 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
             <span className="w-36 shrink-0 break-words py-1 pr-3 text-sm font-semibold" title={row.facilityName}>{row.name}</span>
             <div className="relative flex-1" style={{height: (1+Math.max(...row.bookings.map(b=>b.lane)))*38}}>
               {row.bookings.map(b => <button key={b.segmentId} type="button"
-                className={"absolute h-8 truncate rounded-lg px-1 text-xs font-semibold hover:ring-1 focus-visible:z-20 focus-visible:ring-2 " + shades[b.item.type]}
+                className={"absolute h-8 truncate rounded-lg px-1 text-xs font-semibold hover:ring-1 focus-visible:z-20 focus-visible:ring-2 " + bookingStyle(b)}
                 style={{top: 3+b.lane*38, left:percent(+b.startAt-start), width:percent(+b.endAt-+b.startAt)}}
-                title={row.facilityName+" · "+row.name+" · "+range(b)+" · "+b.item.title}
-                aria-label={row.name+" · "+range(b)+" · "+b.item.title}
-                onClick={()=>select(b.item)}>{b.item.title}</button>)}
+                title={row.facilityName+" · "+row.name+" · "+range(b)+" · "+bookingTitle(b)}
+                aria-label={row.name+" · "+range(b)+" · "+bookingTitle(b)}
+                onClick={()=>select(b.item)}>{bookingTitle(b)}</button>)}
             </div>
           </div>)}
         </div>
@@ -89,8 +95,8 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
         {rows.map(row => <div key={row.resourceId} className="py-2 text-sm">
           <strong>{row.name}</strong> · {row.facilityName}
           {row.bookings.map(b => <button key={b.segmentId} type="button" onClick={()=>select(b.item)}
-            className={"mt-1 block min-h-11 w-full rounded-lg p-2 text-left [overflow-wrap:anywhere] "+shades[b.item.type]}>
-            <span className="font-semibold tabular-nums">{range(b)}</span> · {b.item.title}
+            className={"mt-1 block min-h-11 w-full rounded-lg p-2 text-left [overflow-wrap:anywhere] "+bookingStyle(b)}>
+            <span className="font-semibold tabular-nums">{range(b)}</span> · {bookingTitle(b)}
           </button>)}
         </div>)}
       </div>
