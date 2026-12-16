@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Bulk invoice preparation
+- Local 0a98c5711 and 3ab56f560. Five edits to a batch name with 800 synthetic recipients no longer repeat 4,000 debtor checks. Local jsdom sample 98 to 35 ms for the sequence. Reuse identical itemized quotes while continuing to calculate member tariffs individually. Skip hidden ledger filtering in the editor.
+- Adressen prüfen focuses the first invalid input, including recipients beyond the visible page or outside the current search. After correction continue to the next incomplete address. Changes stay on this draft. Checked quantity and total changes, removing and restoring a 200-person team, search, corrections at indices 32 and 799 and unchanged source contacts. 45 local Finance tests and scoped TypeScript passed. No invoice commands or shared writes.
+- Next verify mobile, desktop and ultrawide layout in Chromium with a local synthetic issuer and disabled actions. No new Preview or measured browser rating for these changes yet.
+
 ## 16 December 2026 · Registration types and waiting-list delivery
 
 - [Isolated waiting-list Preview](https://sportclubevo-webapp-stage-4u3hz4w20-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations/warteliste) cfc46eb343e4591c26f7043fc40c88ca72eced5e includes 4721713a1 and 25b75c9c2. Added membership, volunteer, referee, camp and event filters. Deduplicated repeated club/team/coordinator projections within each response. Fixed split dates, type, priority and status text, removed duplicate team names and redundant headings. 201 local tests plus scoped types passed.
