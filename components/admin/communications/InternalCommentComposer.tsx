@@ -66,6 +66,7 @@ export function InternalCommentComposer({
 
   const [body, setBody] = useState(initialBody);
   const [mentionedUserIds, setMentionedUserIds] = useState<string[]>(initialMentionedUserIds);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [mentionOpen, setMentionOpen] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
@@ -149,6 +150,7 @@ export function InternalCommentComposer({
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    setSubmitFailed(false);
     setSubmitting(true);
     try {
       await onSubmit({ body: trimmedBody, mentionedUserIds });
@@ -156,6 +158,8 @@ export function InternalCommentComposer({
         setBody("");
         setMentionedUserIds([]);
       }
+    } catch {
+      setSubmitFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -262,6 +266,11 @@ export function InternalCommentComposer({
         )}
       </PopoverContent>
 
+      {submitFailed && (
+        <p className="mt-2 text-sm text-[var(--sce-danger)]" role="alert">
+          Speichern nicht bestätigt. Dein Text bleibt erhalten. Bitte vor dem erneuten Senden den Verlauf prüfen.
+        </p>
+      )}
       <div className="mt-2 flex items-center justify-end gap-2">
         {onCancel ? (
           <button
