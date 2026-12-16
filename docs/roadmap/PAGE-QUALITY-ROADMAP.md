@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · 11:21 Paris · consolidated Preview verified
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-bvtdqqkdk-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) from 874f00044. Preview ready, no deployment pending. Synthetic QA cleanup confirmed. STAGE and production unchanged. No messages sent.
+
+- 390, 1440, 3440 and 320 px in that order. All 16 legacy entry checks passed. Goal, task, backlog and implementation sections and phase search retention passed. Queue history, return, simulated 503 and retry passed at each width. Inbox search, quick filter and clear passed. No page overflow. Matchcenter list loaded. Local screenshots in SCE-preview-qa/desk191-{overview,summary,tasks,priorities,phases,queue,retry,inbox,filtered,games}-{width}.jpg.
+- Browser LCP in ms for each width in that order. Goals 8108 / 892 / 976 / 1772. Queue 1672 / 680 / 960 / 1040. Inbox 1776 / 884 / 1212 / 876. Games 548 / 1152 / 1620 / 832. Max observed CLS 0.014. One sample per width. The slow first visit is unexplained. Performance 9/10 remains unverified. No delivery, live approvals or training form submissions exercised in Preview.
+- Next simplify ZieleWorkspacePanel when there are no strategies or everyone lacks an owner, and provide recovery for empty filtered results. Review mobile toolbar spacing in Kommunikation and Spielbetrieb. Budget time for a second cold versus warm browser sample before 11:50. The isolated script .tmp/desk191-test.cjs can be reused, with unique screenshot names. Stop by 12:00 Paris.
+
 ## 16 December 2026 · Spielbetrieb training times and verification
 
 - The shared 24-hour field now prevents invalid Enter submissions and blocks native form submission after invalid blur. Correcting the time clears the error. Tab uses blur once, avoiding duplicate schedule updates. Compact fields no longer reference hidden helper text.
