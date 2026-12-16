@@ -35,8 +35,8 @@ describe("TrainingWeekdayScheduleEditor — HH:MM display integrity", () => {
       />,
     );
 
-    expect(screen.getByTestId("training-series-weekday-wednesday-start")).toHaveValue("19:45");
-    expect(screen.getByTestId("training-series-weekday-wednesday-end")).toHaveValue("21:15");
+    expect(screen.getByTestId("training-series-weekday-wednesday-start-input")).toHaveValue("19:45");
+    expect(screen.getByTestId("training-series-weekday-wednesday-end-input")).toHaveValue("21:15");
     expect(screen.getByText("1 h 30 min")).toBeInTheDocument();
   });
 
@@ -46,11 +46,32 @@ describe("TrainingWeekdayScheduleEditor — HH:MM display integrity", () => {
       <TrainingWeekdayScheduleEditor rows={ROWS} onToggle={vi.fn()} onTimeChange={onTimeChange} />,
     );
 
-    fireEvent.change(screen.getByLabelText("Mittwoch Beginn"), { target: { value: "08:00" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Mittwoch Beginn/ }), { target: { value: "08:00" } });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: /^Mittwoch Beginn/ }), { key: "Tab" });
+    fireEvent.blur(screen.getByRole("textbox", { name: /^Mittwoch Beginn/ }));
     expect(onTimeChange).toHaveBeenCalledWith("WEDNESDAY", "startsAt", "08:00");
 
-    fireEvent.change(screen.getByLabelText("Mittwoch Ende"), { target: { value: "23:59" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Mittwoch Ende/ }), { target: { value: "23:59" } });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: /^Mittwoch Ende/ }), { key: "Tab" });
+    fireEvent.blur(screen.getByRole("textbox", { name: /^Mittwoch Ende/ }));
+    expect(onTimeChange).toHaveBeenCalledTimes(2);
     expect(onTimeChange).toHaveBeenCalledWith("WEDNESDAY", "endsAt", "23:59");
+  });
+
+  it("blocks invalid times and recovers when corrected", () => {
+    const change = vi.fn();
+    render(<TrainingWeekdayScheduleEditor rows={ROWS} onToggle={vi.fn()} onTimeChange={change} />);
+    const end = screen.getByRole("textbox", { name: /^Mittwoch Ende/ });
+    fireEvent.change(end, { target: { value: "25:00" } });
+    expect(fireEvent.keyDown(end, { key: "Enter" })).toBe(false);
+    expect(end).toBeInvalid();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.change(end, { target: { value: "2205" } });
+    fireEvent.blur(end);
+    expect(end).toBeValid();
+    expect(end).toHaveValue("22:05");
+    expect(change).toHaveBeenCalledWith("WEDNESDAY", "endsAt", "22:05");
   });
 
   it("supports additional canonical wall-clock samples", () => {
@@ -70,12 +91,12 @@ describe("TrainingWeekdayScheduleEditor — HH:MM display integrity", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Montag Beginn")).toHaveValue("17:00");
-    expect(screen.getByLabelText("Montag Ende")).toHaveValue("18:30");
+    expect(screen.getByRole("textbox", { name: /^Montag Beginn/ })).toHaveValue("17:00");
+    expect(screen.getByRole("textbox", { name: /^Montag Ende/ })).toHaveValue("18:30");
     expect(screen.getByText("1 h 30 min")).toBeInTheDocument();
   });
 
-  it("uses layout contract wide enough for native time inputs (7rem Von/Bis tracks)", () => {
+  it("uses layout contract wide enough for 24-hour time inputs (7rem Von/Bis tracks)", () => {
     render(
       <TrainingWeekdayScheduleEditor rows={ROWS} onToggle={vi.fn()} onTimeChange={vi.fn()} />,
     );
@@ -86,7 +107,7 @@ describe("TrainingWeekdayScheduleEditor — HH:MM display integrity", () => {
     const row = screen.getByTestId("training-weekday-wednesday");
     expect(row.className).toMatch(/sm:grid-cols-\[minmax\(0,1\.2fr\)_7rem_7rem/);
 
-    const startInput = screen.getByLabelText("Mittwoch Beginn");
+    const startInput = screen.getByRole("textbox", { name: /^Mittwoch Beginn/ });
     for (const token of TRAINING_FORM_COMPACT_TIME_INPUT_CLASS.split(" ")) {
       expect(startInput.className).toContain(token);
     }

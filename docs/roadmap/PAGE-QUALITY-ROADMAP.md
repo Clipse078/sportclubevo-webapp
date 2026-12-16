@@ -1,5 +1,12 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Spielbetrieb training times and verification
+
+- The shared 24-hour field now prevents invalid Enter submissions and blocks native form submission after invalid blur. Correcting the time clears the error. Tab uses blur once, avoiding duplicate schedule updates. Compact fields no longer reference hidden helper text.
+- Fixed the audience test clock and missing test-only cache and roster data (8e8abb425). Updated training coverage to exercise the actual labelled inputs, shared layout, secondary publication panel and both resource assignments on the current creation route.
+- Local synthetic checks passed across 114 suites (1,125 tests, 88.53 s) for training, Matchcenter, activity times and communication. After refining external value resets, 43 focused checks and scoped lint passed. No delivery, database integration or production work. Browser navigation is not supported by the unit environment.
+- Next publish the consolidated local work to one isolated Frankfurt Preview. Recheck training validation, Spielbetrieb request history, communication search and the single-page board at mobile, desktop and ultrawide widths. Record actual navigation times separately from test duration.
+
 ## 16 December 2026 · Spielbetrieb and Kommunikation morning handoff
 
 Branch codex/sce-vereinsentwicklung-workspace. Base STAGE 9f6846c07. Local follow-up to 5838c5539. Registration of a move still uses the existing server policy. Embedded queues now wait for first open, distinguish history and current requests, and retry failed reads. Matchcenter removes duplicate season text. Inbox cancels superseded reads, skips signature fetching for read-only roles and avoids refreshing mailbox counts for every search. Larger controls, a vector star and simpler mobile heading. No sending or live changes.

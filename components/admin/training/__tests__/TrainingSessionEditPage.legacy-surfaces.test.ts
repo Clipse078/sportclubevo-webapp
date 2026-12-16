@@ -18,9 +18,11 @@ describe("Training session edit route — SCE workspace", () => {
     return readFileSync(pagePath, "utf8");
   }
 
-  it("uses canonical operational workspace with primary resources and rail publication", () => {
+  it("uses canonical operational workspace with primary resources and secondary publication", () => {
     const source = readPage();
-    expect(source).toContain("PlanningEditorOperationalWorkspace");
+    expect(source).toContain("<PlanningPublicationPanel");
+    expect(source).toContain("training-session-edit-mehr-publication");
+    expect(source).toContain("training-session-edit-publication-panel");
     expect(source).toContain("training-session-edit-operational-workspace");
     expect(source).toContain("training-session-edit-datetime-panel");
     expect(source).toContain("training-session-edit-participation-panel");
