@@ -246,7 +246,7 @@ export function SponsorOrganisationWorkspace({
         ) : null}
 
         {canManage ? (
-          <div className="mt-6 rounded-xl border border-dashed border-[var(--border)] p-4">
+          <div id="neuer-kontakt" tabIndex={-1} className="mt-6 scroll-mt-24 rounded-xl border border-dashed border-[var(--border)] p-4">
             <h3 className="text-sm font-semibold text-[var(--foreground)]">Neuer Kontakt</h3>
             <ContactFields
               value={{

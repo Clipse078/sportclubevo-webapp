@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type {} from "@testing-library/jest-dom/vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -44,6 +44,7 @@ describe("Sponsoring organisations list page", () => {
       {
         id: "org-1",
         name: "Müller AG",
+        logoUrl: "/sponsor.png",
         status: "ACTIVE",
         categoryId: null,
         category: null,
@@ -55,5 +56,23 @@ describe("Sponsoring organisations list page", () => {
 
     const link = screen.getByRole("link", { name: /Müller AG/i });
     expect(link).toHaveAttribute("href", "/dashboard/sponsoring/org-1");
+    expect(link.querySelector("img")).toHaveAttribute("src", "/sponsor.png");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "missing" } });
+    expect(screen.queryByText("Müller AG")).toBeNull();
+    fireEvent.click(screen.getByText("Filter zurücksetzen"));
+    expect(screen.getByText("Müller AG")).toBeInTheDocument();
   });
+});
+it("only offers the direct new-contact action to managers", async () => {
+  mocks.listSponsorOrganisationsForTenant.mockResolvedValue([
+    { id:"org-a", name:"Test AG", status:"ACTIVE", logoUrl:null, category:null, _count:{ contacts:0 } },
+  ]);
+  const ui = render(await SponsoringPage());
+  expect(screen.getByRole("link", { name:/Kontakt hinzufügen für Test AG/ })).toHaveAttribute("href","/dashboard/sponsoring/org-a#neuer-kontakt");
+  mocks.requireSponsorRouteAccess.mockResolvedValueOnce({
+    tenant:{id:"tenant-1"}, authorization:{canViewSponsorData:true, canManageSponsorData:false}
+  });
+  ui.rerender(await SponsoringPage());
+  expect(screen.queryByRole("link", { name:/Kontakt hinzufügen/ })).toBeNull();
+  expect(screen.getByText("Kein aktiver Kontakt")).toBeTruthy();
 });

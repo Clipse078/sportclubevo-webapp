@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Sponsoring
+
+Live FC Allschwil sponsor-only import complete. Preserved the existing organisation and logo. Added 23 missing organisations and verified 24 active records. Cross-site image protection on the source site required hosting the original images in SCE asset storage. Verified all new files byte-for-byte. Do not repeat the import. No contacts, contracts or financial changes.
+
+Local app change only. Directory has search, filters, logos and permission-aware contact links. 20 focused tests passed. Local Chromium component checks rendered 24/24 logo images and exercised search and filtering without horizontal overflow at 320, 390, 1440 and 3440 px. Full authenticated Preview and contact navigation still pending.
+
 ## 17 December 2026 · Finance at 500 lines and two signed-in users
 
 [Baseline](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/Cnn7u2qAyWhcg7zjVd6nCUdnbBZv) 6831baa5b and [candidate](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/C9xu77F1xr8FxCCHtzGTMDDUrVRh) 443d0bd77 used Frankfurt QA wrappers. Product f5f2f60e9 renders the first 25 accounts per section and expands in place. All lines still participate in totals and approvals. Budget actions reuse the identity and authorization checks without loading navigation. 281 tests passed.

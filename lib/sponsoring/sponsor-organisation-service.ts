@@ -7,6 +7,7 @@ export async function listSponsorOrganisationsForTenant(tenantId: string) {
     select: {
       id: true,
       name: true,
+      logoUrl: true,
       status: true,
       categoryId: true,
       category: { select: { id: true, name: true } },
