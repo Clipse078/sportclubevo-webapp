@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17:29 · Budget save ordering and approval
+
+Serialise saves for each account and allow different accounts to save independently. Editing invalidates outstanding acknowledgements immediately. Superseded queued writes are skipped. Unchanged focus and blur no longer write to the budget. Network errors keep the affected row dirty and block approval until saved. Avoid submitting duplicate saves from approval.
+
+73 focused tests passed across 10 local suites including deferred responses and explicit recovery. Scoped TypeScript passed. No remote writes. Next guard whole-unit amount entry against malformed pastes and check invalid/empty draft recovery.
+
 ## 17:19 · Remove duplicate dashboard budget reads
 
 The dashboard now derives the initial draft from its existing tenant-scoped read. It no longer opens the whole editing workspace to obtain totals. Draft summaries are opt-in, require budget visibility and are withheld for approved revisions, an empty draft, a currency mismatch or missing tenant accounts. No draft amounts flow into approved comparisons or trends.

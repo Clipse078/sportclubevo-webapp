@@ -1,4 +1,5 @@
 "use client";
+import { BudgetLineQueue } from "@/lib/finance/budget/budget-line-queue";
 import { DepartmentPlan } from "./DepartmentPlan";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
@@ -6,7 +7,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useTransition,
   useId,
@@ -33,7 +33,6 @@ import {
 import {
   buildBudgetDraftAmounts,
   budgetTotalsFromDraft,
-  isStaleBudgetSaveResult,
   mergeBudgetDraftAmount,
   type BudgetDraftAmounts,
 } from "@/lib/finance/budget/budget-draft-editing";
@@ -489,13 +488,7 @@ function BudgetWorkspaceEditor(props: {
   const [dirtyAccountCount, setDirtyAccountCount] = useState(0);
   const [inFlightSaveCount, setInFlightSaveCount] = useState(0);
   const [approveOpen, setApproveOpen] = useState(false);
-  const dirtyAccountIdsRef = useRef(new Set<string>());
-  const saveGenerationRef = useRef(new Map<string, number>());
-  const pendingSavePromisesRef = useRef(new Set<Promise<void>>());
-
-  const syncDirtyAccountCount = useCallback(() => {
-    setDirtyAccountCount(dirtyAccountIdsRef.current.size);
-  }, []);
+  const [queue] = useState(() => new BudgetLineQueue());
 
   const persistencePhase = useMemo(
     () =>
@@ -524,91 +517,45 @@ function BudgetWorkspaceEditor(props: {
     [props.snapshot.rows, draftAmounts],
   );
 
-  const persistLine = useCallback(
-    async (accountId: string, amountMinor: number) => {
-      const versionId = props.snapshot.versionId;
-      if (!versionId || props.readOnly) return;
-      const nextGen = (saveGenerationRef.current.get(accountId) ?? 0) + 1;
-      saveGenerationRef.current.set(accountId, nextGen);
-
-      setInFlightSaveCount((count) => count + 1);
-      const savePromise = (async () => {
-        try {
-          const result = await saveBudgetLineAction({
-            budgetVersionId: versionId,
-            financialAccountId: accountId,
-            amountMinor,
-          });
-          if (isStaleBudgetSaveResult(accountId, nextGen, saveGenerationRef.current)) {
-            return;
-          }
-          if (result.ok) {
-            dirtyAccountIdsRef.current.delete(accountId);
-            syncDirtyAccountCount();
-            setLineErrors((prev) => {
-              if (!prev[accountId]) return prev;
-              const next = { ...prev };
-              delete next[accountId];
-              return next;
-            });
-          } else {
-            setLineErrors((prev) => ({ ...prev, [accountId]: result.error }));
-          }
-        } finally {
-          setInFlightSaveCount((count) => Math.max(0, count - 1));
-        }
-      })();
-
-      pendingSavePromisesRef.current.add(savePromise);
-      await savePromise.finally(() => {
-        pendingSavePromisesRef.current.delete(savePromise);
-      });
-    },
-    [props.readOnly, props.snapshot.versionId, syncDirtyAccountCount],
-  );
-
-  const flushPendingLineSaves = useCallback(async () => {
-    await Promise.all([...pendingSavePromisesRef.current]);
-  }, []);
-
-  const flushDirtyDraftsToServer = useCallback(
-    async (amounts: BudgetDraftAmounts) => {
-      const dirtyIds = [...dirtyAccountIdsRef.current];
-      for (const accountId of dirtyIds) {
-        const amountMinor = amounts[accountId];
-        if (amountMinor !== null) {
-          await persistLine(accountId, amountMinor);
-        }
-      }
-    },
-    [persistLine],
-  );
-
-  const ensurePersistedForApproval = useCallback(async () => {
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    await flushDirtyDraftsToServer(draftAmounts);
-    await flushPendingLineSaves();
-    return dirtyAccountIdsRef.current.size === 0;
-  }, [draftAmounts, flushDirtyDraftsToServer, flushPendingLineSaves]);
-
   const updateLocalDraftAmount = useCallback(
     (accountId: string, amountMinor: number | null) => {
+      queue.edit(accountId);
+      setDirtyAccountCount(queue.dirtyCount);
       setDraftAmounts((prev) => mergeBudgetDraftAmount(prev, accountId, amountMinor));
-      dirtyAccountIdsRef.current.add(accountId);
-      syncDirtyAccountCount();
     },
-    [syncDirtyAccountCount],
+    [queue],
   );
 
   const persistDraftAmount = useCallback(
     (accountId: string, amountMinor: number | null) => {
-      updateLocalDraftAmount(accountId, amountMinor);
-      if (amountMinor !== null) {
-        void persistLine(accountId, amountMinor);
+      const versionId = props.snapshot.versionId;
+      if (!versionId || props.readOnly || amountMinor === null) return;
+      const pending = queue.save(
+        accountId,
+        () => saveBudgetLineAction({ budgetVersionId: versionId, financialAccountId: accountId, amountMinor }),
+        t("persistence.error"),
+        (result) => {
+          setDirtyAccountCount(queue.dirtyCount);
+          setLineErrors((prev) => {
+            const next = { ...prev };
+            if (result.ok) delete next[accountId];
+            else next[accountId] = result.error;
+            return next;
+          });
+        },
+      );
+      if (pending) {
+        setInFlightSaveCount(queue.pendingCount);
+        void pending.then(() => setInFlightSaveCount(queue.pendingCount));
       }
     },
-    [persistLine, updateLocalDraftAmount],
+    [props.readOnly, props.snapshot.versionId, queue, t],
   );
+
+  const ensurePersistedForApproval = useCallback(async () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    return queue.readyForApproval();
+  }, [queue]);
 
   const readinessIssues = props.snapshot.approvalReadiness?.issues ?? [];
   const canApproveByReadiness = props.snapshot.approvalReadiness?.canApprove ?? true;
@@ -1030,10 +977,7 @@ function BudgetAmountRow(props: {
               }}
               onBlur={() => {
                 setFocused(false);
-                if (editValue.trim() === "") {
-                  props.onLocalDraftChange(props.row.accountId, null);
-                  return;
-                }
+                if (editValue.trim() === "") return;
                 const minor = parseBudgetInputToMinor(editValue);
                 if (minor === null) return;
                 props.onPersist(props.row.accountId, minor);
