@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search, Star, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { CommunicationInboxViewControl } from "@/components/admin/communication/inbox/CommunicationInboxViewControl";
 import type { InboxMailboxView } from "@/lib/communication/inbox/inbox-mailbox-constants";
@@ -60,7 +60,7 @@ export function CommunicationInboxToolbar({
             id="inbox-mailbox-select"
             value={mailbox}
             onChange={(event) => onMailboxChange(event.target.value as InboxMailboxView)}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+            className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
           >
             {INBOX_MAILBOX_NAV_ITEMS.map((item) => (
               <option key={item.id} value={item.id}>
@@ -86,13 +86,13 @@ export function CommunicationInboxToolbar({
                 aria-selected={active}
                 onClick={() => onMailboxChange(item.id)}
                 className={cn(
-                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
+                  "min-h-11 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
                   active
-                    ? "border-[var(--sce-primary)]/50 bg-[var(--surface-2)] text-[var(--foreground)]"
+                    ? "border-[var(--sce-primary)]/40 bg-[var(--surface-2)] text-[var(--sce-primary)]"
                     : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]/60",
                 )}
               >
-                {item.id === "STARRED" ? "⭐ " : ""}
+                {item.id === "STARRED" && <Star size={14} aria-hidden className="mr-1 inline-block" />}
                 {item.label}
                 {typeof count === "number" ? (
                   <span className="ml-1 tabular-nums text-[var(--text-2)]">({count})</span>
@@ -104,8 +104,8 @@ export function CommunicationInboxToolbar({
       </nav>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-        <label className="relative block min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <label className="relative block min-w-[min(100%,16rem)] flex-1">
           <span className="sr-only">Konversationen durchsuchen</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-2)]"
@@ -116,7 +116,7 @@ export function CommunicationInboxToolbar({
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Konversationen durchsuchen …"
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+            className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
           />
         </label>
         <CommunicationInboxViewControl
@@ -153,9 +153,9 @@ export function CommunicationInboxToolbar({
               aria-pressed={active}
               onClick={() => onFilterChange(item.id)}
               className={cn(
-                "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
+                "min-h-11 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
                 active
-                  ? "border-[var(--sce-primary)]/50 bg-[var(--surface-2)] text-[var(--foreground)]"
+                  ? "border-[var(--sce-primary)]/40 bg-[var(--surface-2)] text-[var(--sce-primary)]"
                   : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]/60",
               )}
             >

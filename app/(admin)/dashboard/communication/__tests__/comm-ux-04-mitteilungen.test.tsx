@@ -214,16 +214,17 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
   it("shows empty state and Neue Mitteilung for senders", async () => {
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Noch keine Mitteilungen")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Neue Mitteilung" })).toHaveAttribute(
-      "href",
-      "/dashboard/communication/mitteilungen/new",
-    );
+    const create = screen.getByRole("button", { name: "Neue Mitteilung" });
+    expect(create).toHaveAttribute("data-sce-create-flow", "modal");
+    fireEvent.click(create);
+    expect(await screen.findByRole("dialog")).toBeVisible();
   });
 
   it("hides Neue Mitteilung without send permission on list toolbar", async () => {
     mocks.resolveClubCommunicationAuthorization.mockResolvedValue({ canSend: false });
     mocks.listClubCommunications.mockResolvedValue([sampleItem]);
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("button", { name: "Neue Mitteilung" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Neue Mitteilung" })).not.toBeInTheDocument();
   });
 

@@ -227,16 +227,17 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
   it("empty state offers Neue Kampagne for senders", async () => {
     render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Noch keine Kampagnen")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Neue Kampagne" })).toHaveAttribute(
-      "href",
-      "/dashboard/communication/kampagnen/new",
-    );
+    const create = screen.getByRole("button", { name: "Neue Kampagne" });
+    expect(create).toHaveAttribute("data-sce-create-flow", "modal");
+    fireEvent.click(create);
+    expect(await screen.findByRole("dialog")).toBeVisible();
   });
 
   it("hides Neue Kampagne without send permission", async () => {
     mocks.resolveCampaignAuthorization.mockResolvedValue({ canSend: false });
     mocks.listCampaigns.mockResolvedValue([sampleCampaign]);
     render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("button", { name: "Neue Kampagne" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Neue Kampagne" })).not.toBeInTheDocument();
   });
 

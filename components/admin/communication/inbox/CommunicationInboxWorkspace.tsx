@@ -103,8 +103,8 @@ export default function CommunicationInboxWorkspace({
         /* ignore */
       }
     }
-    void loadSignaturePreference();
-  }, []);
+    if (canReply) void loadSignaturePreference();
+  }, [canReply]);
 
   useEffect(() => {
     if (
@@ -126,8 +126,13 @@ export default function CommunicationInboxWorkspace({
     }
   }, []);
 
+  const listRead = useRef<AbortController | null>(null);
   const loadList = useCallback(
     async (mode: "replace" | "append" = "replace", cursor?: string | null) => {
+      listRead.current?.abort();
+      const controller = new AbortController();
+      listRead.current = controller;
+      const { signal } = controller;
       if (mode === "append") {
         setLoadingMore(true);
       } else {
@@ -138,7 +143,8 @@ export default function CommunicationInboxWorkspace({
         const params = new URLSearchParams({ filter, mailbox });
         if (debouncedSearch) params.set("search", debouncedSearch);
         if (cursor) params.set("cursor", cursor);
-        const res = await fetch(`/api/communication/inbox/conversations?${params.toString()}`);
+        const res = await fetch(`/api/communication/inbox/conversations?${params.toString()}`, { signal });
+        if (signal.aborted) return;
         if (!res.ok) {
           setListError("Konversationen konnten nicht geladen werden.");
           if (mode === "replace") {
@@ -151,14 +157,18 @@ export default function CommunicationInboxWorkspace({
           items?: InboxConversationListItem[];
           nextCursor?: string | null;
         };
+        if (signal.aborted) return;
         const items = data.items ?? [];
         setNextCursor(data.nextCursor ?? null);
         setConversations((prev) => (mode === "append" ? [...prev, ...items] : items));
       } catch {
+        if (signal.aborted) return;
         setListError("Konversationen konnten nicht geladen werden.");
       } finally {
-        setLoadingList(false);
-        setLoadingMore(false);
+        if (!signal.aborted) {
+          setLoadingList(false);
+          setLoadingMore(false);
+        }
       }
     },
     [filter, debouncedSearch, mailbox],
@@ -166,9 +176,13 @@ export default function CommunicationInboxWorkspace({
 
   useEffect(() => {
     void loadList("replace");
-    void loadMailboxCounts();
     setSelectedIds(new Set());
-  }, [loadList, loadMailboxCounts]);
+    return () => listRead.current?.abort();
+  }, [loadList]);
+
+  useEffect(() => {
+    void loadMailboxCounts();
+  }, [loadMailboxCounts, mailbox]);
 
   const loadDetail = useCallback(async (conversationId: string) => {
     setLoadingDetail(true);

@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Spielbetrieb and Kommunikation morning handoff
+
+Branch codex/sce-vereinsentwicklung-workspace. Base STAGE 9f6846c07. Local follow-up to 5838c5539. Registration of a move still uses the existing server policy. Embedded queues now wait for first open, distinguish history and current requests, and retry failed reads. Matchcenter removes duplicate season text. Inbox cancels superseded reads, skips signature fetching for read-only roles and avoids refreshing mailbox counts for every search. Larger controls, a vector star and simpler mobile heading. No sending or live changes.
+
+Local scoped types passed. 17 queue and inbox checks and 35 announcement and campaign checks passed. The latter two creation tests were looking for links. They now click the real modal triggers and check both trigger and link absence for restricted users. Initial wider run 1074 passed and 17 failed before fixes. 14 training failures still to triage, plus unhandled errors in session-allocation mocks. Inspect .tmp/morning190-test.log and compare with STAGE. Preserve permission and audience safety, including guardians. No disposable test database configured.
+
+Next verify these latest changes in a new isolated Frankfurt Preview using synthetic data only. Prior signed-in baseline screenshots are desk189-* in SCE-preview-qa. The existing isolated QA utilities in .tmp are local only. Never publish test scripts, logs or credentials. Review mobile, desktop and ultrawide. Continue simplifying Spielbetrieb and Kommunikation, then revisit populated Vereinsentwicklung states and cold startup. Finish by 12:00 Europe/Paris on 16 December 2026. Production stays unchanged.
+
 ## 16 December 2026 · One-page Vereinsentwicklung
 
 Board direction supersedes the five-view design. The overview now combines leadership, strategies, goals, tasks, initiative priorities and phase scheduling. Keep multiple areas open, retain local drafts when collapsing and jump directly to a section. Existing explicit view links redirect with their filters. The phase planner opens unplanned work first. Record detail pages remain available.
