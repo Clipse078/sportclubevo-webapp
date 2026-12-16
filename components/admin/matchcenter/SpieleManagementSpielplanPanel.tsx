@@ -132,10 +132,7 @@ export default function SpieleManagementSpielplanPanel({
         className="text-xs text-[var(--muted)]"
         data-testid="matchcenter-spielplan-scope-label"
       >
-        Spielplanumfang: {scheduleScopeLabel}
-        {scheduleScopeSource === "default-range"
-          ? " — Datumsbereich via scopeFrom/scopeTo anpassbar."
-          : null}
+        {scheduleScopeLabel.replace(/^Saison\s+Saison\s+/i, "Saison ")}
       </p>
       <SpieleManagementSpielplanScheduleNav
         basePath={basePath}
