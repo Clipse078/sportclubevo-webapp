@@ -30,6 +30,7 @@ export function useGoalLinks(
   function close() {
     edit(null);
     trigger.current?.focus();
+    trigger.current = null;
   }
 
   function assign(targetId: string, clubStrategyId: string) {
@@ -37,7 +38,8 @@ export function useGoalLinks(
     const destination = strategies.find(s => s.id === clubStrategyId)!;
     saving.current = true;
     drag(null);
-    close();
+    edit(null);
+    trigger.current = null;
     announce("Verknüpfung wird gespeichert …");
     transition(async () => {
       try {
@@ -59,12 +61,18 @@ export function useGoalLinks(
 
   return {
     editing, pending, message, close, assign,
+    dismiss() {
+      trigger.current = null;
+      edit(null);
+      drag(null);
+    },
     open(id: string, button: HTMLButtonElement) {
       trigger.current = button;
       announce("");
       edit(editing === id ? null : id);
     },
     start(id: string, transfer: DataTransfer) {
+      trigger.current = null;
       transfer.setData(dragType, id);
       transfer.effectAllowed = "link";
       edit(null);

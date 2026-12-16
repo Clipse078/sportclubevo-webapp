@@ -99,3 +99,15 @@ it("accepts only local goal drops and links once without deleting other relation
   }));
   expect(refresh).toHaveBeenCalledTimes(1);
 });
+
+it("dismisses a pending selection when changing views without writing or reopening it", () => {
+  const post = vi.fn();
+  vi.stubGlobal("fetch", post);
+  const ui = mount(true);
+  fireEvent.click(ui.getByRole("button", { name: /Ohne sichtbare Strategie/ }));
+  fireEvent.click(ui.getByRole("button", { name: /Turnier mit Strategie/ }));
+  fireEvent.change(ui.getByLabelText("Strategie auswählen"), { target: { value: "a" } });
+  fireEvent.click(ui.getByRole("button", { name: "Alle Ziele als Liste" }));
+  expect(ui.queryByLabelText("Strategie auswählen")).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+});

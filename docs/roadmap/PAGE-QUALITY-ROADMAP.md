@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Goal assignment checks
+
+Local Chromium with synthetic component data passed 320/390 px touch selection and 1440/3440 px desktop drag. Escape restored focus, cancellation sent nothing, submission sent one expected mocked POST at each width. Fixed mobile action wrapping and stale selection across views. 35 tests passed in six suites, including service mocks for reader denial, tenant isolation and preserving existing links. Focused ESLint passed. Evidence in .tmp/goallink/{width}.png. No disposable TEST_DATABASE_URL was configured, so real database persistence remains unverified. Next continue Sponsoring, then Dokumentation and Workspace.
+
 ## 17 December 2026 · Linking goals to strategies
 
 Managers can drag Verknüpfen onto a visible strategy or use the inline selector by touch or keyboard. This adds a focus link through the existing permission-checked endpoint and preserves other links. Escape cancels the selector. A cancelled drag, foreign payload or already linked destination makes no request. 19 local tests passed in five suites with mocked writes, including a denied save. Focused ESLint passed. No live changes. Next verify browser interaction at phone, desktop and ultrawide sizes and synthetic persistence for goals and tasks. Then continue Sponsoring, Dokumentation and Workspace.

@@ -71,6 +71,7 @@ export default function ZieleWorkspacePanel({
   const strategy = strategies.find(s => s.id === selected?.id);
   const targets = selected?.goals ?? visibleGoals;
   function selectBranch(id: string) {
+    assignment.dismiss();
     setFilter(id);
     setExpanded(null);
   }
@@ -247,19 +248,19 @@ export default function ZieleWorkspacePanel({
                   }
                 />
                 {assignment.editing === target.id && choices.length > 0 && (
-                  <form className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--surface-2)] p-3 text-sm"
+                  <form className="flex flex-wrap items-center justify-end gap-3 rounded-xl bg-[var(--surface-2)] p-3 text-sm"
                     onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); assignment.close(); } }}
                     onSubmit={event => {
                       event.preventDefault();
                       assignment.assign(target.id, String(new FormData(event.currentTarget).get("strategy") ?? ""));
                     }}>
                     <select autoFocus required name="strategy" aria-label="Strategie auswählen" defaultValue=""
-                      className="min-h-11 min-w-0 max-w-full flex-auto rounded-lg border bg-white px-2">
+                      className="min-h-11 min-w-0 max-w-full basis-full rounded-lg border border-[var(--border)] bg-white px-2 sm:flex-1">
                       <option value="" disabled>Strategie auswählen</option>
                       {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.title}</option>)}
                     </select>
                     <button type="button" className="min-h-11 px-2" onClick={assignment.close}>Abbrechen</button>
-                    <button type="submit" className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}>Verknüpfen</button>
+                    <button type="submit" className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS + " min-h-11"}>Verknüpfen</button>
                   </form>
                 )}
                 {expanded === target.id && <GoalBoard detailHref={detailHref} manageMetrics={canManageTargets} goal={target} manage={canManageTargets && canPickOwner} editTasks={canCreateTargetTasks} showTasks={canReadTasks || canCreateTargetTasks} />}
@@ -293,7 +294,7 @@ export default function ZieleWorkspacePanel({
             {grouped ? "Alle Ziele" : "Gruppieren"}
           </button>
         )}
-        {showOwnerFilter && <button type="button" disabled={createOpen} aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>}
+        {showOwnerFilter && <button type="button" disabled={createOpen} aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>{ assignment.dismiss(); setOnlyFree(!onlyFree); }}>Nicht zugewiesen</button>}
         <span className="ml-auto text-xs tabular-nums" data-filtered={onlyFree} aria-live="polite">{visibleGoals.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
       </div>}
       {grouped ? (
