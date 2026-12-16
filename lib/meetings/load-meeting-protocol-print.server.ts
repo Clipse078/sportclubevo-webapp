@@ -16,7 +16,7 @@ import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries
 import { listMeetingTaskPages } from "./list-meeting-task-pages";
 import { getTaskServiceContext } from "@/lib/tasks/server-context";
 import type { ContextRelatedTaskSummaryDto } from "@/lib/tasks/context-related-task-types";
-import { formatDateShort, type TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
+import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 
 function mapTaskSummary(
   task: ContextRelatedTaskSummaryDto,
@@ -27,13 +27,13 @@ function mapTaskSummary(
     id: task.id,
     title: task.title,
     status: task.status,
-    dueAt: task.dueAt ? formatDateShort(task.dueAt, cfg) : null,
+    dueAt: task.dueAt ? new Date(task.dueAt) : null,
     assignees: task.assignees.map((a) => ({
       firstName: a.firstName,
       lastName: a.lastName,
     })),
     contextReference,
-  });
+  }, cfg);
 }
 
 async function loadAuthorizedTasks(

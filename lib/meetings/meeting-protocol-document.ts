@@ -597,10 +597,10 @@ export function mapContextTaskToProtocolRow(task: {
   id: string;
   title: string;
   status: TaskStatus;
-  dueAt: string | null;
+  dueAt: Date | null;
   assignees: Array<{ firstName: string; lastName: string }>;
   contextReference?: string | null;
-}): MeetingProtocolTaskRow {
+}, cfg: TenantFormatConfig): MeetingProtocolTaskRow {
   const assigneeLabels = task.assignees
     .map((a) => `${a.firstName} ${a.lastName}`.trim())
     .filter(Boolean);
@@ -610,8 +610,8 @@ export function mapContextTaskToProtocolRow(task: {
     description: null,
     status: task.status,
     statusLabel: TASK_STATUS_LABELS[task.status],
-    dueAtLabel: task.dueAt ? task.dueAt : null,
-    dueAtInstant: task.dueAt ? new Date(task.dueAt) : null,
+    dueAtLabel: formatOptionalDate(task.dueAt, cfg),
+    dueAtInstant: task.dueAt,
     assigneeLabels,
     contextReference: task.contextReference ?? null,
   };
