@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Finance through today and person creation checks
+
+- 4d210f271 and 56455731b · [Debitoren](https://sportclubevo-webapp-stage-36snhmx2i-mds-projects-462da62c.vercel.app/dashboard/finance/invoices?register=customers) and [Kreditoren](https://sportclubevo-webapp-stage-36snhmx2i-mds-projects-462da62c.vercel.app/dashboard/finance/invoices?register=suppliers). The synthetic club starts in August. Registers now end on the club day (16 December) with the current month as the latest preset. Future invoices remain reachable through explicit ranges and All. The warning can reveal other open documents directly. Compact contact search and visible active preset. 31 local tests and scoped types passed, including same-month future records and season rollover.
+- Isolated Chromium Preview 56455731b at 390 / 1440 / 3440 / 320 px. Club date, archive toggling, 30 to 80 pagination, searching 800 customers, contact detail, approval filter and revealing prior pending bills passed without overflow or financial writes. Search 27 / 67 / 76 / 24 ms. Single customer LCP 5672 / 2472 / 884 / 432 ms, supplier 2428 / 648 / 620 / 312 ms. Max observed shift under 0.007. First phone load remains slow. 320 px date wraps and add icon is faint. Temporary data and role cleanup confirmed.
+- 2ff01d365 · local only. Person creation now shares the tenant-scoped paged lookup so 25 namesakes cannot crowd out an email match. Added exact common grouped Swiss phone formats before normalized comparison. 195 local registration tests passed with scoped types. No live records, shared services or production changed.
+
 ## 16 December 2026 · Meeting list stability and Finance registers
 
 Isolated [Frankfurt Preview](https://sportclubevo-webapp-stage-63gidvgpt-mds-projects-462da62c.vercel.app) at ddbf1b6b4818107f06bdf14bd449a6b045cec18c. Chromium widths 390 / 1440 / 3440 / 320. Temporary synthetic records and permissions removed and checked. Production unchanged.
