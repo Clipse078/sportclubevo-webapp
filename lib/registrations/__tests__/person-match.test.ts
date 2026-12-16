@@ -175,3 +175,37 @@ describe("registration matching is club-specific", () => {
     expect(mocks.personFindMany).not.toHaveBeenCalled();
   });
 });
+
+describe("large inbox candidate lookup", () => {
+  it("continues past the first 500 and ranks later matches without duplicating a person", async () => {
+    const first = Array.from({ length: 500 }, (_, i) => person({
+      id: "p" + String(i).padStart(4, "0"), email: "other@example.invalid", phone: null,
+    }));
+    mocks.personFindMany.mockResolvedValueOnce(first).mockResolvedValueOnce([person({ id: "p0500" })]);
+    const identity = { firstName: "Lara", lastName: "Muster", phone: "0791234567", email: "LARA.MUSTER@example.ch" };
+    const result = await attachPersonMatchSummaries("club-a", [
+      { ...identity, personId: null }, { ...identity, personId: "already-linked" },
+      { ...identity, firstName: "Other", lastName: "Person", email: "x@example.invalid", personId: null },
+    ]);
+    expect(mocks.personFindMany.mock.calls.map(([q]) => q.where.tenantId)).toEqual(["club-a", "club-a"]);
+    expect(mocks.personFindMany.mock.calls[1][0].where.id).toEqual({ gt: "p0499" });
+    expect(result[0].personMatch.status).toBe("CONFIRMED");
+    expect(result[0].personMatch.candidates.map(candidate => candidate.id)).toEqual(["p0500", "p0000", "p0001", "p0002", "p0003"]);
+    expect(result[0].personMatch.candidates[0].reasons).toEqual(["EMAIL", "PHONE", "NAME"]);
+    expect(result[1].personMatch).toEqual({ status: "LINKED", candidates: [] });
+    expect(result[2].personMatch.candidates[0].reasons).toEqual(["PHONE"]);
+  });
+
+  it("keeps names paired and distinguishes literal separators", async () => {
+    mocks.personFindMany.mockResolvedValueOnce([person({ firstName: "A|B", lastName: "C" })]);
+    const common = { personId: null, email: "qa@example.invalid", phone: null };
+    const rows = await attachPersonMatchSummaries("club-a", [
+      { ...common, firstName: "A|B", lastName: "C" }, { ...common, firstName: "A", lastName: "B|C" },
+      { ...common, firstName: " A|B ", lastName: "D" },
+    ]);
+    expect(rows.map(row => row.personMatch.status)).toEqual(["POSSIBLE", "NONE", "NONE"]);
+    expect(mocks.personFindMany.mock.calls[0][0].where.OR).toContainEqual({
+      firstName: { equals: "a|b", mode: "insensitive" }, lastName: { in: ["c", "d"], mode: "insensitive" },
+    });
+  });
+});

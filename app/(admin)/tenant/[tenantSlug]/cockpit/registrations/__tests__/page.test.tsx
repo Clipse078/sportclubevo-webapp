@@ -15,6 +15,7 @@
  */
 
 import "@testing-library/jest-dom/vitest";
+import TenantRegistrationArchivePage from "../archiv/page";
 import TenantRegistrationsPage from "../page";
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -150,5 +151,21 @@ describe("TenantRegistrationsPage — tenant-slug isolation", () => {
       }),
     );
     expect(screen.getByTestId("registration-inbox")).toHaveTextContent("tenantSlug=tenant-a");
+  });
+});
+
+describe("registration archive read scope", () => {
+  it.each([false, true])("requests only terminal records and respects edit access (%s)", async canEdit => {
+    mocks.requireTenantContextForSlug.mockResolvedValue(TENANT_A_CONTEXT);
+    mocks.requireAnyPermission.mockResolvedValue({ user: { id: "user-1" } });
+    mocks.hasPermission.mockImplementation((_, key) => canEdit && key === "registrations.edit");
+    await TenantRegistrationArchivePage({ params: Promise.resolve({ tenantSlug: "tenant-a" }) });
+    expect(mocks.requireAnyPermission).toHaveBeenCalledWith(expect.any(Array), TENANT_A_ID);
+    expect(mocks.listRegistrationsForTenant).toHaveBeenCalledExactlyOnceWith("tenant-a", ["ACCEPTED", "REJECTED", "ARCHIVED"]);
+    expect(mocks.membershipFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: TENANT_A_ID, isActive: true }),
+    }));
+    if (canEdit) expect(mocks.scopes).toHaveBeenCalledWith("tenant-a");
+    else expect(mocks.scopes).not.toHaveBeenCalled();
   });
 });

@@ -173,88 +173,84 @@ export async function findPersonMatches(tenantId: string, input: MatchInput): Pr
   return resultFromCandidates(candidates);
 }
 
+function identityKeys(input: Pick<PersonMatchRow, "firstName" | "lastName" | "email" | "phone">) {
+  const keys = [JSON.stringify([input.firstName.trim().toLowerCase(), input.lastName.trim().toLowerCase()])];
+  if (input.email) keys.push("email:" + input.email.trim().toLowerCase());
+  const phone = normalizePhone(input.phone);
+  if (phone) keys.push("phone:" + phone);
+  return keys;
+}
+
 /**
- * Batched variant for list views (inbox) — one Person query for the whole
- * list instead of N. Registrations already linked to a Person short-circuit
- * to "LINKED" without being searched.
+ * Match each candidate only with registrations sharing a normalized identity.
+ * The tenant predicate applies to every page, including clubs with >500 matches.
  */
-export async function attachPersonMatchSummaries<
-  T extends {
-    personId: string | null;
-    email: string;
-    phone: string | null;
-    firstName: string;
-    lastName: string;
-  },
->(tenantId: string, registrations: T[]): Promise<(T & { personMatch: PersonMatchResult })[]> {
+export async function attachPersonMatchSummaries<T extends MatchInput & { personId: string | null }>(
+  tenantId: string, registrations: T[],
+): Promise<(T & { personMatch: PersonMatchResult })[]> {
   if (!tenantId) throw new Error("A tenant is required for registration matching");
-  const unlinked = registrations.filter((r) => !r.personId);
+  const lookups = new Map<string, number[]>();
+  const emails = new Set<string>();
+  const names = new Map<string, Set<string>>();
+  const suffixes = new Set<string>();
+  const matches = registrations.map((): PersonMatchCandidate[] => []);
 
-  if (unlinked.length === 0) {
-    return registrations.map((r) => ({
-      ...r,
-      personMatch: r.personId
-        ? ({ status: "LINKED", candidates: [] } as PersonMatchResult)
-        : ({ status: "NONE", candidates: [] } as PersonMatchResult),
-    }));
-  }
-
-  const emails = Array.from(new Set(unlinked.map((r) => r.email.trim().toLowerCase()).filter(Boolean)));
-  const namePairs = Array.from(
-    new Set(unlinked.map((r) => `${r.firstName.trim().toLowerCase()}|${r.lastName.trim().toLowerCase()}`)),
-  ).map((pair) => {
-    const [firstName, lastName] = pair.split("|");
-    return { firstName, lastName };
+  registrations.forEach((row, index) => {
+    if (row.personId) return;
+    for (const key of identityKeys(row)) {
+      const indices = lookups.get(key);
+      if (indices) indices.push(index);
+      else lookups.set(key, [index]);
+    }
+    const email = row.email.trim().toLowerCase();
+    if (email) emails.add(email);
+    const phone = normalizePhone(row.phone);
+    if (phone) suffixes.add(phone.slice(-9));
+    const first = row.firstName.trim().toLowerCase();
+    const last = row.lastName.trim().toLowerCase();
+    const surnames = names.get(first);
+    if (surnames) surnames.add(last);
+    else names.set(first, new Set([last]));
   });
-  const phoneSuffixes = Array.from(
-    new Set(
-      unlinked
-        .map((r) => normalizePhone(r.phone))
-        .filter((p): p is string => !!p)
-        .map((p) => p.slice(-9)),
-    ),
-  );
 
-  const orConditions: Array<Record<string, unknown>> = [];
-  if (emails.length > 0) {
-    orConditions.push({ email: { in: emails, mode: "insensitive" } });
-  }
-  for (const pair of namePairs) {
-    orConditions.push({
-      AND: [
-        { firstName: { equals: pair.firstName, mode: "insensitive" } },
-        { lastName: { equals: pair.lastName, mode: "insensitive" } },
-      ],
+  const conditions: Array<Record<string, unknown>> = [];
+  if (emails.size) conditions.push({ email: { in: [...emails], mode: "insensitive" } });
+  for (const [first, last] of names) {
+    conditions.push({
+      firstName: { equals: first, mode: "insensitive" },
+      lastName: { in: [...last], mode: "insensitive" },
     });
   }
-  for (const suffix of phoneSuffixes) {
-    orConditions.push({ phone: { contains: suffix } });
-  }
+  for (const suffix of suffixes) conditions.push({ phone: { contains: suffix } });
 
-  const persons = orConditions.length > 0
-    ? await prisma.person.findMany({
-        where: { tenantId, OR: orConditions },
-        select: PERSON_MATCH_SELECT,
-        take: 500,
-      })
-    : [];
-
-  return registrations.map((r) => {
-    if (r.personId) {
-      return { ...r, personMatch: { status: "LINKED", candidates: [] } as PersonMatchResult };
-    }
-    const candidates: PersonMatchCandidate[] = [];
-    for (const person of persons) {
-      const reasons = scoreCandidate(person, {
-        email: r.email,
-        phone: r.phone,
-        firstName: r.firstName,
-        lastName: r.lastName,
-      });
-      if (reasons.length > 0) {
-        candidates.push(toCandidate(person, reasons));
+  const pageSize = 500;
+  let after: string | undefined;
+  while (conditions.length > 0) {
+    const people: PersonMatchRow[] = await prisma.person.findMany({
+      where: { tenantId, OR: conditions, ...(after ? { id: { gt: after } } : {}) },
+      select: PERSON_MATCH_SELECT,
+      orderBy: { id: "asc" },
+      take: pageSize,
+    });
+    for (const person of people) {
+      const indices = new Set(identityKeys(person).flatMap(key => lookups.get(key) ?? []));
+      for (const index of indices) {
+        const reasons = scoreCandidate(person, registrations[index]);
+        if (reasons.length) matches[index].push(toCandidate(person, reasons));
       }
     }
-    return { ...r, personMatch: resultFromCandidates(candidates) };
-  });
+    if (people.length < pageSize) break;
+    after = people[people.length - 1].id;
+    // Only the best five can affect the final result, even on later pages.
+    matches.forEach((candidates, index) => {
+      if (candidates.length > 5) matches[index] = resultFromCandidates(candidates).candidates;
+    });
+  }
+
+  return registrations.map((row, index) => ({
+    ...row,
+    personMatch: row.personId
+      ? { status: "LINKED" as const, candidates: [] }
+      : resultFromCandidates(matches[index]),
+  }));
 }

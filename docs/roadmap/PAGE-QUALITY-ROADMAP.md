@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Registration archive and identity lookup
+
+Archive reads now select archived statuses in the tenant query and skip unused directory reads. Batch duplicate checks index name, email and phone candidates and continue beyond the first 500 matching club members. The existing five best matches per registration remain visible. 187 focused tests and scoped TypeScript passed. Local CPU comparison with mocked database reads, 1,000 synthetic requests and 499 people returned identical matches in 5–11 ms versus 169–186 ms over four warm runs. Database and browser timings are separate.
+
 ## 16 December 2026 · Registration lists in isolated Preview
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-67gxa3nyz-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at 2a696d68b. 1,000 new registrations, 50 waiting-list entries and 50 archived records. The 12 Chromium checks covered 390 / 1440 / 3440 / 320 px with no document or tab overflow. Row 31 received focus after expansion. Search found distant records in 28–153 ms, Enter opened each detail, close and return worked. Verified type and coordinator filtering, combined ended status, individual rejection and urgent priority. Synthetic fixtures and temporary reader role removed.
