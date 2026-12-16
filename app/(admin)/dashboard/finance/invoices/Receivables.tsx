@@ -2,7 +2,7 @@
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
 import { useState } from "react";
-import { BankLinks } from "./BankLinks";
+import { BankLinks, type BankOverview } from "./BankLinks";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   Landmark,
@@ -33,6 +33,7 @@ export function Receivables({
   select,
   tenantId,
   bankOnly = false,
+  initialBank,
 }: {
   rows: Row[];
   day: string;
@@ -40,6 +41,7 @@ export function Receivables({
   select?: (v: string) => void;
   tenantId: string;
   bankOnly?: boolean;
+  initialBank?: BankOverview | null;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -47,7 +49,6 @@ export function Receivables({
     bankOnly || params?.has("externalReference") ? "Bankabgleich" : "",
   );
   const [review, set] = useState<{ file: File; data: Result } | null>(null);
-  const [issuesOnly, filterIssues] = useState(false);
   const [busy, wait] = useState(false);
   const [message, tell] = useState("");
   const [query, search] = useState("");
@@ -84,13 +85,9 @@ export function Receivables({
         .includes(query.trim().toLowerCase()),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
-  const period=useFinanceRange(review?.data.lines.map(l=>l.date)??[],"de-CH","Buchungsdatum");
-  const shown=(review?.data.lines??[]).filter(l=>!l.date||period.contains(l.date));
-  const ready=shown.filter(l=>!l.reason);
   async function upload(file: File, token = "preview") {
     wait(true);
     set(null);
-    filterIssues(false);
     tell("");
     try {
       if (!file.name.toLowerCase().endsWith(".xml") || !file.size)
@@ -107,15 +104,25 @@ export function Receivables({
         },
       });
       const data = await response.json();
-      if (!response.ok) throw Error(data.error);
-      if (data.applied) {
+      if (!response.ok) throw Error(data?.error || "Abgleich fehlgeschlagen. Bitte Datei prüfen.");
+      if (token !== "preview") {
+        if (!Number.isSafeInteger(data?.applied) || data.applied < 1)
+          throw Error("Abgleich nicht bestätigt. Rechnungen neu laden.");
         tell(data.applied + " Zahlungen verbucht. Verlauf unter Rechnungen → Zahlungshistorie.");
         select?.("");
         router.refresh();
-      } else set({ file, data });
+      } else {
+        if (!Array.isArray(data?.lines) || typeof data.token !== "string" || !data.token || data.token === "preview" ||
+            data.lines.some((line: Result["lines"][number]) => !line ||
+              (!line.reason && !Number.isSafeInteger(line.amountMinor)) ||
+              (line.date != null && typeof line.date !== "string"))) {
+          throw Error("Vorschau nicht verfügbar. Bitte Datei erneut prüfen.");
+        }
+        set({ file, data });
+      }
     } catch (e) {
       tell(
-        e instanceof Error && !(e instanceof SyntaxError)
+        e instanceof Error && !(e instanceof SyntaxError) && !(e instanceof TypeError)
           ? e.message
           : "Abgleich nicht bestätigt. Rechnungen neu laden.",
       );
@@ -212,7 +219,7 @@ export function Receivables({
       {panel === "Bankabgleich" && (
         <div className={s.card}>
           <h2>Automatischer Bankabgleich</h2>
-          <BankLinks key={tenantId} tenantId={tenantId} />
+          <BankLinks initial={initialBank} key={tenantId} tenantId={tenantId} />
           <h2 id="auszug" style={{scrollMarginTop:120}}>Zahlungen per Datei abgleichen</h2>
           <ol className={s.steps}>
             <li><strong>Auszug herunterladen</strong><p>Vereinskonto und Zeitraum im E-Banking auswählen. XML mit Buchungsdetails herunterladen.</p></li>
@@ -248,52 +255,84 @@ export function Receivables({
           <small>camt.053 oder camt.054 · XML bis 4 MB · Nur vollständige CHF-Zahlungen. Der Dateiimport aktiviert keinen automatischen Abruf.</small>
           <div role="status">{busy ? "Bitte warten …" : message}</div>
           {review && (
-            <>
-              {period.control}
-              {period.active&&<p>Undatierte Positionen bleiben sichtbar. Für den Import alle Monate auswählen.</p>}
-              <h2>
-                {ready.length} Treffer · {sum(ready)}
-              </h2>
-              <p>
-                {review.file.name} · {shown.length - ready.length}{" "}
-                nicht zugeordnet
-              </p>
-              {shown.length>ready.length && (
-                <button type="button" aria-pressed={issuesOnly} onClick={()=>filterIssues(!issuesOnly)}>
-                  {issuesOnly ? "Alle Buchungen anzeigen" : "Nur Abweichungen anzeigen"}
-                </button>
-              )}
-              <div className={s.scroll}>
-                {shown.map((l, i) => issuesOnly && !l.reason ? null : (
-                  <div key={i} className={s.receipt}>
-                    <div>
-                      <strong>{l.number || "Position " + (i + 1)}</strong>
-                      <small>{l.reference}</small>
-                    </div>
-                    <div>
-                      <strong>
-                        {l.amountMinor ? money(l.amountMinor) : "–"}
-                      </strong>
-                      <small>
-                        {l.date} · {l.reason || "Passend"}
-                      </small>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <button type="button" disabled={busy} onClick={()=>{set(null);tell("");}}>Vorschau verwerfen</button>
-              {ready.length > 0 && !period.active && !issuesOnly && (
-                <button
-                  className={s.primary}
-                  onClick={() => upload(review.file, review.data.token)}
-                >
-                  {ready.length} Treffer verbuchen · {sum(ready)}
-                </button>
-              )}
-            </>
+            <StatementReview
+              review={review}
+              discard={() => { set(null); tell(""); }}
+              confirm={() => upload(review.file, review.data.token)}
+            />
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+function StatementReview({ review, discard, confirm }: {
+  review: { file: File; data: Result };
+  discard: () => void;
+  confirm: () => void;
+}) {
+  const [issuesOnly, filterIssues] = useState(false);
+  const [limit, setLimit] = useState(40);
+  const lines = review.data.lines;
+  const period = useFinanceRange(lines.map((line) => line.date), "de-CH", "Buchungsdatum", () => {
+    filterIssues(false);
+    setLimit(40);
+  });
+  const shown = lines.map((line, index) => ({ line, position: index + 1 }))
+    .filter(({ line }) => !line.date || period.contains(line.date));
+  const ready = shown.filter(({ line }) => !line.reason).map(({ line }) => line);
+  const issues = shown.filter(({ line }) => line.reason);
+  const visible = issuesOnly ? issues : shown;
+  const amount = sum(ready);
+
+  return (
+    <section aria-label="Vorschau Kontoauszug" className={s.statementReview}>
+      {period.control}
+      {period.active && <p>Undatierte Positionen bleiben sichtbar. Für den Import alle Monate auswählen.</p>}
+      <div className={s.bar}>
+        <div aria-live="polite">
+          <h2>{ready.length} Treffer · {amount}</h2>
+          <p>{review.file.name} · {issues.length} nicht zugeordnet</p>
+        </div>
+        {issues.length > 0 && (
+          <button type="button" aria-pressed={issuesOnly} onClick={() => {
+            filterIssues(!issuesOnly);
+            setLimit(40);
+          }}>
+            {issuesOnly ? "Alle Buchungen anzeigen" : "Nur Abweichungen anzeigen"}
+          </button>
+        )}
+      </div>
+      {!visible.length ? <p role="status">Keine Buchungen im gewählten Zeitraum.</p> : (
+        <div className={s.scroll}>
+          {visible.slice(0, limit).map(({ line, position }) => (
+            <div key={position} className={s.receipt}>
+              <div>
+                <strong>{line.number || "Position " + position}</strong>
+                <small>{line.reference}</small>
+              </div>
+              <div>
+                <strong>{line.amountMinor == null ? "–" : money(line.amountMinor)}</strong>
+                <small>{line.date ? dateLabel(line.date) + " · " : ""}{line.reason || "Passend"}</small>
+              </div>
+            </div>
+          ))}
+          {limit < visible.length && (
+            <button type="button" onClick={() => setLimit((count) => count + 40)}>
+              Weitere Buchungen anzeigen ({limit} von {visible.length})
+            </button>
+          )}
+        </div>
+      )}
+      <div className={s.actions}>
+        <button type="button" onClick={discard}>Vorschau verwerfen</button>
+        {ready.length > 0 && !period.active && !issuesOnly && (
+          <button type="button" className={s.primary} onClick={confirm}>
+            {ready.length} Treffer verbuchen · {amount}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

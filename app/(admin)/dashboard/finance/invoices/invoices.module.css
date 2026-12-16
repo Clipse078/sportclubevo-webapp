@@ -636,3 +636,18 @@
 .pilot a{color:var(--brand);font-weight:600;padding:12px 6px}
 .pilot a:hover{text-decoration:underline}
 @media(max-width:540px){.pilot .actions{width:100%;flex-direction:column-reverse}.pilot button{width:100%}}
+
+.statementReview {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.statementReview .receipt { align-items: baseline; }
+.statementReview .receipt strong { font-variant-numeric: tabular-nums; }
+.statementReview .scroll > button { width: 100%; margin-top: 8px; }
+@media (max-width: 540px) {
+  .statementReview .receipt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .statementReview .receipt > div:last-child { text-align: left; }
+  .statementReview button:not([aria-label]):not([aria-pressed]), .statementReview .actions { width: 100%; }
+}
