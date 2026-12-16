@@ -48,10 +48,10 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const { finished, unfinished } = useMemo(() => {
+  const { finished, unfinished, cancelled } = useMemo(() => {
     const finishedRows = memberships.filter((m) => m.status === "DONE");
-    const unfinishedRows = memberships.filter((m) => m.status !== "DONE");
-    return { finished: finishedRows, unfinished: unfinishedRows };
+    const unfinishedRows = memberships.filter((m) => m.status !== "DONE" && m.status !== "CANCELLED");
+    return { finished: finishedRows, unfinished: unfinishedRows, cancelled: memberships.filter((m) => m.status === "CANCELLED") };
   }, [memberships]);
 
   const [targetError, setTargetError] = useState(false);
@@ -100,7 +100,7 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
               }))
           : undefined;
 
-      const result = await clubDevelopmentFetchJson<{ report: { finishedCount: number; unfinishedCount: number } }>(`/api/club-development/sprints/${encodeURIComponent(sprintId)}/close`, {
+      const result = await clubDevelopmentFetchJson<{ report: { finishedCount: number; unfinishedCount: number; snapshot?: { unfinishedTasks?: { statusAtClose: string }[] } } }>(`/api/club-development/sprints/${encodeURIComponent(sprintId)}/close`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -119,8 +119,9 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
         setError("Abschluss nicht bestätigt. Bitte die Planung neu laden.");
         return;
       }
+      const archived = report.snapshot?.unfinishedTasks?.filter((task) => task.statusAtClose === "CANCELLED").length ?? 0;
       setMessage(
-        `Umsetzungsphase abgeschlossen. Erledigt: ${report.finishedCount}, offen: ${report.unfinishedCount}.`,
+        `Umsetzungsphase abgeschlossen. Erledigt: ${report.finishedCount}, offen: ${Math.max(0, report.unfinishedCount - archived)}.`,
       );
       for (const id of new Set([null, ...(taskDestinations?.map((row) => row.moveToSprintId) ?? [])])) {
         window.dispatchEvent(new CustomEvent("sce:phase-tasks", { detail: id }));
@@ -169,12 +170,18 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
               </div>
             </div>
 
+            {cancelled.length > 0 && (
+              <p className="text-sm text-[var(--muted)]">
+                Abgebrochene Aufgaben bleiben in dieser Phase ({cancelled.length}).
+              </p>
+            )}
             <fieldset className="space-y-2">
               <legend className="text-xs font-medium text-[var(--muted)]">Zielergebnis</legend>
               {GOAL_RESULTS.map((opt) => (
-                <label key={opt.value} className="flex items-center gap-2 text-sm">
+                <label key={opt.value} className="flex min-h-11 items-center gap-2 text-sm">
                   <input
                     type="radio"
+                    className="size-4 shrink-0 accent-[var(--sce-primary)]"
                     name={"goalResult-"+sprintId}
                     checked={goalResult === opt.value}
                     onChange={() => setGoalResult(opt.value)}
@@ -190,6 +197,7 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
                 <label key={opt.value} className="flex items-center gap-2 text-sm">
                   <input
                     type="radio"
+                    className="size-4 shrink-0 accent-[var(--sce-primary)]"
                     name={"disposition-"+sprintId}
                     checked={defaultDisposition === opt.value}
                     onChange={() => setDefaultDisposition(opt.value)}
@@ -217,7 +225,7 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
                   <>
                     {unfinished.length > 1 ? (
                       <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                        Zielphase für alle Aufgaben
+                        Zielphase für alle
                         <select
                           className="min-h-11 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2"
                           value={unfinished.every((row) => moveTargets[row.taskId] === moveTargets[unfinished[0].taskId])
@@ -227,7 +235,7 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
                             setMoveTargets(Object.fromEntries(unfinished.map((row) => [row.taskId, id])));
                           }}
                         >
-                          <option value="">{CD_SPRINT_WORKSPACE_COPY.chooseTargetPhase}</option>
+                          <option value="">{missingTargets === unfinished.length ? "Phase wählen" : "Individuell"}</option>
                           {futureSprints.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
                         </select>
                       </label>

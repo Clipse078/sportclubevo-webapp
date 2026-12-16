@@ -70,3 +70,12 @@ it("returns a retryable message on concurrent writes", async () => {
   await expect(closeDevelopmentSprint("club", "a", input)).rejects.toThrow(/gleichzeitig/);
   expect(links.createMany).not.toHaveBeenCalled();
 });
+
+it("retains cancelled tasks in history while transferring waiting tasks", async () => {
+  tx.task.findMany.mockResolvedValue([{ ...tasks[0], status: "CANCELLED" }, { ...tasks[1], status: "WAITING" }, ...tasks.slice(2)]);
+  links.updateMany.mockResolvedValue({ count: 99 });
+  const result = await closeDevelopmentSprint("club", "a", input);
+  expect(result.snapshot.unfinishedTasks[0]).toMatchObject({ disposition: "RETAIN_HISTORICAL", moveToSprintId: null });
+  expect(links.createMany.mock.calls[0][0].data).toHaveLength(99);
+  expect(links.createMany.mock.calls[0][0].data[0].taskId).toBe("1");
+});

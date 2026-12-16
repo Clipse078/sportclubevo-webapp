@@ -71,5 +71,5 @@ it("allows retrying failed destinations and closing to backlog when no target ex
   fireEvent.click(submit);
   expect((await screen.findByRole("alert")).textContent).toContain("nicht bestätigt");
   expect(refresh).not.toHaveBeenCalled();
-  expect(submit.disabled).toBe(false);
+  await waitFor(() => expect(submit.disabled).toBe(false));
 });

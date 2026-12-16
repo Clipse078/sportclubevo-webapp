@@ -134,7 +134,10 @@ export async function closeDevelopmentSprint(
       if (!overrides.has(dest.taskId)) overrides.set(dest.taskId, dest);
     }
     const unfinishedTasks = classified.unfinished.map((t) => {
-      const dest = overrides.get(t.taskId);
+      // Cancelled tasks stay in the historical snapshot, never in the next phase.
+      const dest = t.status === TaskStatus.CANCELLED
+        ? { disposition: "RETAIN_HISTORICAL" as const, moveToSprintId: null }
+        : overrides.get(t.taskId);
       return {
         taskId: t.taskId,
         title: titleById.get(t.taskId) ?? "Aufgabe",

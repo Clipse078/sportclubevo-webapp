@@ -20,13 +20,7 @@ import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 
-type BoardResponse = {
-  columns: {
-    OPEN?: SprintBoardCard[];
-    IN_PROGRESS?: SprintBoardCard[];
-    DONE?: SprintBoardCard[];
-  };
-};
+import { flattenBoardCards, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
 
 type Props = {
   sprintId: string;
@@ -39,15 +33,6 @@ type Props = {
   /** Increment to expand assigned tasks (e.g. schedule drag hover). */
   expandSignal?: number;
 };
-
-function flattenBoardCards(data: BoardResponse): SprintBoardCard[] {
-  const columns = data.columns ?? {};
-  return [
-    ...(columns.OPEN ?? []),
-    ...(columns.IN_PROGRESS ?? []),
-    ...(columns.DONE ?? []),
-  ];
-}
 
 export default function UmsetzungsplanungPhaseAssignedTasksPanel({
   sprintId,
@@ -97,8 +82,13 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
       return;
     }
     const rows = flattenBoardCards(result.data);
+    if (!rows) {
+      setCards(null);
+      setError("Aufgaben konnten nicht geladen werden.");
+      return;
+    }
     setCards(rows);
-    setSelectedIds(prev=>new Set([...prev].filter(id=>rows.some(row=>row.taskId===id))));
+    setSelectedIds(prev=>new Set([...prev].filter(id=>rows.some(row=>row.taskId===id && row.status!=="CANCELLED" && row.status!=="DONE"))));
   }, [sprintId]);
 
   useEffect(() => {
@@ -167,7 +157,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     <div className="px-1" data-testid={`umsetzungsplanung-phase-tasks-${sprintSlug}`}>
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 rounded-md py-1.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]/60"
+        className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-md py-1.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]/60"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
         data-testid={`umsetzungsplanung-phase-tasks-toggle-${sprintSlug}`}
@@ -221,7 +211,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
               testId={`umsetzungsplanung-phase-tasks-empty-${sprintSlug}`}
             />
           ) : null}
-          {canManageAssignments && cards && cards.length>0 && !selectedIds.size &&
+          {canManageAssignments && cards?.some((card) => !["DONE", "CANCELLED"].includes(card.status)) && !selectedIds.size &&
             <p className="text-xs text-[var(--text-2)]">Aufgabe auswählen, um Priorität, Verantwortliche oder Phase zu ändern.</p>}
           {canManageAssignments && selectedTask && <PhaseTaskControls key={selectedTask.taskId} task={selectedTask} pending={pending} run={runBulkMutation} />}
           {canManageAssignments && selectedIds.size > 0 ? (
@@ -285,7 +275,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                   : undefined
               }
               renderRowActions={(row) =>
-                canManageAssignments ? (
+                canManageAssignments && row.status !== "DONE" && row.status !== "CANCELLED" ? (
                   <div className="flex items-center justify-end gap-1">
                     <UmsetzungsplanungTaskScheduleMenu
                       taskId={row.taskId}
