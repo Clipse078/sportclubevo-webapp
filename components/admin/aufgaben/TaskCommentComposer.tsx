@@ -131,9 +131,10 @@ export function TaskCommentComposer({
           open={mentionOpen && (filteredCandidates.length > 0 || candidatesLoading)}
           onOpenChange={setMentionOpen}
           anchorRef={anchorRef}
-          matchAnchorWidth={false}
+          surfaceVariant="sce-light"
+          matchAnchorWidth
           maxHeight={240}
-          className="min-w-[min(260px,calc(100vw-32px))] max-w-[calc(100vw-32px)]"
+          className="max-w-[min(26rem,calc(100vw-32px))]"
         >
           {candidatesLoading ? (
             <div className="flex items-center gap-2 px-3 py-2 text-xs text-[var(--muted)]">
@@ -141,7 +142,7 @@ export function TaskCommentComposer({
               Suche…
             </div>
           ) : (
-            <ul id={listboxId} role="presentation" className="py-0">
+            <ul data-sce-theme="white" id={listboxId} role="presentation" className="px-1 text-[var(--foreground)]">
               {filteredCandidates.map((user, index) => {
                 const label = user.displayName.trim() || `${user.firstName} ${user.lastName}`.trim();
                 return (
@@ -150,14 +151,17 @@ export function TaskCommentComposer({
                       type="button"
                       tabIndex={-1}
                       className={cn(
-                        "flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-[var(--surface-2)]",
-                        index === listActiveIndex && "bg-[var(--surface-2)]",
+                        "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--surface-2)]",
+                        index === listActiveIndex && "bg-[var(--sce-accent-subtle)] ring-1 ring-inset ring-[var(--sce-accent)]",
                       )}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => insertMention(user)}
                     >
                       <CoordinatorAvatar name={label} compact />
-                      <span className="min-w-0 truncate font-medium">{label}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{label}</span>
+                        <span className="block truncate text-xs text-[var(--muted)]">{user.email}</span>
+                      </span>
                     </button>
                   </li>
                 );
@@ -176,7 +180,7 @@ export function TaskCommentComposer({
         {onCancel ? (
           <button
             type="button"
-            className="rounded-md px-3 py-1.5 text-xs font-medium text-[var(--muted)] hover:bg-[var(--surface-2)]"
+            className="min-h-11 rounded-xl px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-[var(--surface-2)]"
             onClick={onCancel}
             disabled={submitting}
           >
@@ -186,7 +190,7 @@ export function TaskCommentComposer({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white",
+            "inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white",
             !canSubmit && "opacity-50",
           )}
           disabled={!canSubmit}
