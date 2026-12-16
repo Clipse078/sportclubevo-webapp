@@ -493,11 +493,11 @@ function BudgetWorkspaceEditor(props: {
     () =>
       deriveBudgetWorkspacePersistencePhase({
         editable: !props.readOnly,
-        dirtyAccountCount,
+        dirtyAccountCount: dirtyAccountCount + Number(allocationDirty),
         inFlightSaveCount,
         failedLineSaveCount: countFailedBudgetLineSaves(lineErrors),
       }),
-    [props.readOnly, dirtyAccountCount, inFlightSaveCount, lineErrors],
+    [props.readOnly, dirtyAccountCount, inFlightSaveCount, lineErrors, allocationDirty],
   );
 
   const { onPersistencePhaseChange } = props;

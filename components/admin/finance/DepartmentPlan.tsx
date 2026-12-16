@@ -1,4 +1,5 @@
 "use client";
+import { flushSync } from "react-dom";
 import { useState, useId } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import {
@@ -173,7 +174,11 @@ export function DepartmentPlan({
         inputMode="decimal"
         placeholder={"0 " + currency}
         maxLength={16}
-        onFocus={() => setEditing(label)}
+        onFocus={(event) => {
+          // Switch to raw digits before the browser selects text for replacement.
+          flushSync(() => setEditing(label));
+          event.currentTarget.select();
+        }}
         onBlur={() => setEditing("")}
         value={
           editing === label || minor(value) === null

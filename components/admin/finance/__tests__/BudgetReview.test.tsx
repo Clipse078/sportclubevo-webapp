@@ -27,3 +27,18 @@ it("calculates exact Swiss amounts, flags duplicates and refuses malformed value
   enter("Betrag 2 in CHF","1'23");
   expect(screen.queryByText("Datei sichern")).toBeNull();
 });
+
+// The department is the denominator for team percentages, not a second expense.
+it("shows the club and team scales separately and recalculates after a change", async () => {
+  render(<DepartmentPlan currency="CHF" locale="de-CH" version="v1" expenses={1000000}
+    load={async()=>({editable:true, revision:1, departments:["Nachwuchs"],teams:[{id:"u",name:"U15"}],
+      rows:[{name:"Nachwuchs",amountMinor:600000,teams:[{id:"u",name:"U15",amountMinor:250000}]}]})}/>);
+  fireEvent.click(screen.getByText("Ausgaben nach Abteilung"));
+  const graph=await screen.findByLabelText("Budgetverteilung");
+  expect(graph.textContent).toContain("60%");
+  fireEvent.click(screen.getByText("Nachwuchs"));
+  expect(graph.textContent).toContain("41.67%");
+  fireEvent.change(screen.getByLabelText("Team 1.1 Anteil in CHF"),{target:{value:"3000"}});
+  expect(graph.textContent).toContain("50%");
+  expect(screen.getByText(/Noch zu verteilen/).textContent).toMatch(/4.000 CHF/);
+});
