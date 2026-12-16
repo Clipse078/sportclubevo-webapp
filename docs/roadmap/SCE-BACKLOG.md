@@ -607,3 +607,8 @@ Batched authority holds and exact guardian pairs remove per-person lookup bursts
 ## 16 December 2026 — Fresh public consent save
 
 Deployed synthetic mailbox verification, separate privacy acknowledgment, explicit authority declaration, single Yes choice, review and save passed on ce2d7b03. Database decision rows match the signed v2 receipt. All three CI workflows pass. Added the wholly fictional deployed receipt and archived public key as signature/tamper regression fixtures. Fixed missing shared touch-target/title classes found at 320px. Browser download stalled; withdrawal, No response, positive reminders, candidate rendered sizes and full performance acceptance remain open. Workspace execution/browser control are blocked by incompatible sandbox paths; continue cloud verification while unavailable. See [deployed acceptance](../integrations/SCE-CONSENT-DEPLOYED-ACCEPTANCE-2026-12-16.md). Test staff disabled, zero sending attempts, no real import or production activation.
+
+
+## 16 December 2026 — Public receipt confirmation UX
+
+Shortened confirmation heading, explicit saved status, labelled subject/actor/time, separated JSON download and expandable seal explanation. Scoped CSS preserves shared forms and mobile targets. Local public-flow suite: 4 passed; ESLint passed. Browser layouts and performance at 320/390/desktop/ultrawide remain unverified; no numerical score claimed. No new requests or dependencies. Real sending/import remain disabled.

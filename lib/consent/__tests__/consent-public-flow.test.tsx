@@ -49,7 +49,7 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  for(const radio of screen.getAllByRole("radio",{name:"Nicht zustimmen",exact:true}))fireEvent.click(radio);
  fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen"}));
  fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern"}));
- await screen.findByRole("button",{name:"Prüfbare Bestätigung herunterladen"});
+ await screen.findByRole("button",{name:"Bestätigung herunterladen"});
  expect(transport.declare).toHaveBeenCalledTimes(1);expect(transport.submit).toHaveBeenCalledTimes(1);
 });
 it("unconfirmed representation completes into club review with direct choices only",async()=>{

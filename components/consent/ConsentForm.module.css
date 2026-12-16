@@ -25,3 +25,8 @@
 .previewTools{max-width:800px;margin-inline:auto;padding:20px 16px 0;color:var(--sce-color-text-primary,#18304a);font-size:13px;position:relative}.previewModes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.previewModes button{font-size:12px}
 
 .declarationForm{display:grid;gap:20px;margin-top:20px}.declarationGroup{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}.declarationGroup legend{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:8px;padding:0}.formField{display:grid;gap:8px;min-width:0}.textInput{width:100%;box-sizing:border-box;min-height:48px;font-size:16px}.declarationForm>p{margin:0}
+
+.receipt{padding:28px;display:grid;gap:24px;line-height:1.6}.receiptHeader .title{margin:8px 0 12px}.receiptHeader p{margin:0;font-size:14px}.receiptHeader .receiptStatus{color:var(--sce-color-status-success,#106953);font-weight:600}.receiptMeta{display:grid;gap:14px;margin:0;padding:20px;border-radius:12px;background:var(--sce-color-surface-subtle,#fbf8f4)}.receiptMeta div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px}.receiptMeta dt{font-size:13px;color:var(--sce-color-text-secondary,#52647a)}.receiptMeta dd{margin:0;font-size:14px;font-weight:600}.receiptDownload{display:grid;justify-items:start;gap:10px}.receiptDownload p{margin:0;font-size:13px;color:var(--sce-color-text-secondary,#52647a)}.receiptDownload button{border-radius:12px;padding:12px 16px}.receipt .details{border-bottom:0;padding-bottom:0}
+.receipt{padding:0}.receipt>div{display:grid;gap:24px;padding:28px}
+@media(max-width:480px){.receipt>div{padding:24px 20px;gap:20px}.receiptMeta{padding:16px}.receiptMeta div{grid-template-columns:1fr;gap:2px}.receiptDownload{justify-items:stretch}}
+
