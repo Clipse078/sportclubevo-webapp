@@ -31,6 +31,7 @@ it.each(["task", "registration"])("keeps arrow selection and omits erased mentio
   const input = screen.getByRole("textbox");
   fireEvent.change(input, { target: { value: "@A" } });
   const options = await screen.findAllByRole("option");
+  expect(options[0].closest("[data-floating-layer]")).toHaveAttribute("data-floating-layer", "composer");
   fireEvent.keyDown(input, { key: "ArrowDown" });
   fireEvent.keyUp(input, { key: "ArrowDown" });
   expect(options[1]).toHaveAttribute("aria-selected", "true");

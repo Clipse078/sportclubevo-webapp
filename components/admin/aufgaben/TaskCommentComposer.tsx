@@ -131,6 +131,7 @@ export function TaskCommentComposer({
           open={mentionOpen && (filteredCandidates.length > 0 || candidatesLoading)}
           onOpenChange={setMentionOpen}
           anchorRef={anchorRef}
+          floatingLayer="composer"
           surfaceVariant="sce-light"
           matchAnchorWidth
           maxHeight={240}
