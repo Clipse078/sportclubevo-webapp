@@ -2,6 +2,7 @@
  * SCE-MTG-PEND-01 — Pendenzen unify open MeetingMassnahmen and meeting-scoped Tasks.
  */
 
+import { startOfLocalDay } from "@/lib/tasks/management-deadline";
 import { pendenzReference } from "./pendenz-reference";
 import type { MeetingActionStatus, TaskStatus } from "@prisma/client";
 import type { ListTasksForContextOptions } from "@/lib/tasks/context-related-task-types";
@@ -65,15 +66,17 @@ export function workspacePendenzenCounts(
   initial: Partial<Counts>,
   refreshedTasks: Counts | null,
   now = new Date(),
+  timeZone = "Europe/Zurich",
 ): Counts {
-  const current = actionCounts(actions, now);
+  const today = startOfLocalDay(now, timeZone);
+  const current = actionCounts(actions, today);
   if (refreshedTasks) {
     return { open: current.open + refreshedTasks.open, overdue: current.overdue + refreshedTasks.overdue };
   }
   if (actions === initialActions) {
     return { open: initial.open ?? current.open, overdue: initial.overdue ?? current.overdue };
   }
-  const original = actionCounts(initialActions, now);
+  const original = actionCounts(initialActions, today);
   return {
     open: current.open + Math.max(0, (initial.open ?? 0) - original.open),
     overdue: current.overdue + Math.max(0, (initial.overdue ?? 0) - original.overdue),
@@ -144,8 +147,11 @@ export function mergeMeetingPendenzen(input: {
     contextReference: string | null;
   }>;
   now?: Date;
+  timeZone?: string;
 }): PendenzListItem[] {
   const now = input.now ?? new Date();
+  // Meeting actions store a calendar day at UTC midnight. Tasks may carry an exact time.
+  const today = startOfLocalDay(now, input.timeZone ?? "Europe/Zurich");
   const rows: PendenzListItem[] = [];
 
   for (const action of input.actions) {
@@ -161,7 +167,7 @@ export function mergeMeetingPendenzen(input: {
       deadline: action.dueDate,
       status: action.status,
       statusLabel: action.statusLabel,
-      isOverdue: isOverdue(action.dueDate, terminal, now),
+      isOverdue: isOverdue(action.dueDate, terminal, today),
       isTerminal: terminal,
       meetingId: input.meeting.id,
       meetingTitle: input.meeting.title,

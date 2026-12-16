@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
 import { auth } from "@/auth";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { requireMeetingAccess } from "@/lib/visibility/visibility-guards";
@@ -24,11 +25,15 @@ export async function GET(_request: Request, { params }: Params) {
   const guard = await requireMeetingAccess({ actor, id: meetingId, access: "read" });
   if (!guard.ok) return guard.response;
   const { id, title, slug, meetingDate } = guard.entity;
-  const taskCtx = actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) && session.user.id
-    ? await buildTaskServiceContextForActor(session.user.id, tenantId)
-    : null;
+  const [tenant, taskCtx] = await Promise.all([
+    prisma.tenant.findUnique({where: {id:tenantId}, select: {timezone:true}}),
+    actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) && session.user.id
+      ? buildTaskServiceContextForActor(session.user.id, tenantId)
+      : null,
+  ]);
   const snapshot = await loadMeetingPendenzenSnapshot({
     meeting: { id, title, slug, meetingDate },
+    timeZone: tenant?.timezone ?? "Europe/Zurich",
     taskCtx,
   });
 

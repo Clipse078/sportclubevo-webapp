@@ -50,6 +50,7 @@ type SerializedPendenz = Omit<PendenzListItem, "meetingDate" | "deadline"> & {
 export type MeetingTaskPanelProps = ComponentProps<typeof ContextRelatedTasksPanelView>;
 
 type Props = {
+  timeZone?: string;
   meetingId: string;
   meetingTitle: string;
   meetingSlug: string;
@@ -68,18 +69,8 @@ type Props = {
   actionOrigins?: Record<string, MeetingOutcomeOrigin>;
 };
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("de-CH", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(d);
-}
 
-const TaskPendenzRow = memo(function TaskPendenzRow({ item }: { item: PendenzListItem }) {
+const TaskPendenzRow = memo(function TaskPendenzRow({ item, dateFormat }: { item: PendenzListItem; dateFormat: Intl.DateTimeFormat }) {
   const statusClass = item.isOverdue ? "text-amber-800" : "text-[var(--text-2)]";
   return (
     <SceExpandablePanel
@@ -97,7 +88,7 @@ const TaskPendenzRow = memo(function TaskPendenzRow({ item }: { item: PendenzLis
           </span>
           {item.ownerLabel ? <span className="text-xs text-[var(--text-2)]">{item.ownerLabel}</span> : null}
           <span className="text-xs text-[var(--text-2)]">
-            Fällig: {item.deadline ? formatDate(item.deadline.toISOString()) : "—"}
+            Fällig: {item.deadline ? dateFormat.format(item.deadline) : "—"}
           </span>
         </div>
       }
@@ -124,6 +115,7 @@ const TaskPendenzRow = memo(function TaskPendenzRow({ item }: { item: PendenzLis
 });
 
 export default function MeetingPendenzenPanel({
+  timeZone = "Europe/Zurich",
   meetingId,
   meetingTitle,
   meetingSlug,
@@ -137,6 +129,7 @@ export default function MeetingPendenzenPanel({
   onSnapshot,
   actionOrigins = {},
 }: Props) {
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat("de-CH", {timeZone, day:"2-digit",month:"2-digit",year:"numeric"}), [timeZone]);
   const [items, setItems] = useState<PendenzListItem[]>([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<PendenzListFilter>("open");
@@ -221,6 +214,7 @@ export default function MeetingPendenzenPanel({
   const mergedForDisplay = useMemo(() => {
     const tasksFromApi = items.filter((i) => i.sourceKind === "AUFGABE");
     return mergeMeetingPendenzen({
+      timeZone,
       meeting: {
         id: meetingId,
         title: meetingTitle,
@@ -248,7 +242,7 @@ export default function MeetingPendenzenPanel({
         contextReference: row.contextReference,
       })),
     });
-  }, [actions, items, meetingDate, meetingId, meetingSlug, meetingTitle]);
+  }, [actions, items, meetingDate, meetingId, meetingSlug, meetingTitle, timeZone]);
 
   const filtered = useMemo(
     () => filterPendenzen(mergedForDisplay, filter, search),
@@ -457,7 +451,7 @@ export default function MeetingPendenzenPanel({
               </div>
             );
           }
-          return <TaskPendenzRow key={row.dedupeKey} item={row} />;
+          return <TaskPendenzRow key={row.dedupeKey} item={row} dateFormat={dateFormat} />;
         })}
       </div>
     </section>

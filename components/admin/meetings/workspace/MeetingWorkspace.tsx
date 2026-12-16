@@ -179,9 +179,9 @@ export default function MeetingWorkspace({
     () => workspacePendenzenCounts(
       initialSubEntities.actions, actions,
       { open: initialPendenzenOpenCount, overdue: initialPendenzenOverdueCount },
-      taskCounts,
+      taskCounts, new Date(), fmtCfg.timezone ?? undefined,
     ),
-    [actions, initialSubEntities.actions, initialPendenzenOpenCount, initialPendenzenOverdueCount, taskCounts],
+    [actions, initialSubEntities.actions, initialPendenzenOpenCount, initialPendenzenOverdueCount, taskCounts, fmtCfg.timezone],
   );
 
   const sectionCounts = useMemo(
@@ -335,6 +335,7 @@ export default function MeetingWorkspace({
             {/* Keep the search field anchored when a long list shrinks below the viewport. */}
             <div className={displayPendenzenOpenCount >= 6 ? "min-h-[calc(100svh-9rem)]" : undefined}>
               <MeetingPendenzenPanel
+                timeZone={fmtCfg.timezone ?? undefined}
                 expectedOpenCount={displayPendenzenOpenCount}
                 meetingId={meeting.id}
                 meetingTitle={meeting.title}

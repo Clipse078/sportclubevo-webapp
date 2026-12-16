@@ -129,3 +129,19 @@ describe("meeting workspace counters", () => {
       .toEqual({open:1, overdue:1});
   });
 });
+
+it("keeps date-only actions current through the club day while honoring timed task deadlines",()=>{
+  const dueDate = new Date("2030-07-01");
+  const actions = [{id:"a",title:"Action",description:null,expectedOutcome:null,owner:null,
+    dueDate,status:MeetingActionStatus.OPEN,statusLabel:"Open"}];
+  const tasks = [{id:"t",title:"Task",description:null,assigneeLabels:[],contextReference:null,
+    dueAt:new Date("2030-07-01T18:00:00Z"),status:TaskStatus.OPEN,statusLabel:"Open"}];
+  const before = new Date("2030-07-01T21:59:59Z");
+  const midnight = new Date("2030-07-01T22:00:00Z");
+  for(const [now,timeZone,late] of [[before,"Europe/Zurich",false],[midnight,"Europe/Zurich",true],[midnight,"America/New_York",false]] as const){
+    const rows=mergeMeetingPendenzen({meeting,actions,tasks,now,timeZone});
+    expect(rows.find(row=>row.sourceId==="a")?.isOverdue).toBe(late);
+    expect(rows.find(row=>row.sourceId==="t")?.isOverdue).toBe(true);
+    expect(workspacePendenzenCounts(actions,actions,{},null,now,timeZone).overdue).toBe(Number(late));
+  }
+});

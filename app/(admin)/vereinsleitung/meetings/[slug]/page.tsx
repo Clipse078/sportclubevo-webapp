@@ -99,6 +99,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       : null)),
     timed("openTasks", Promise.all([entities, taskContext]).then(([{ actions }, taskCtx]) =>
       loadMeetingPendenzenSnapshot({
+        timeZone: taskPanelTimeZone,
         meeting: {
           id: dbMeeting.id,
           title: dbMeeting.title,

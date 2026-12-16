@@ -28,6 +28,7 @@ export type MeetingPendenzenSnapshot = {
 export async function loadMeetingPendenzenSnapshot(input: {
   meeting: { id: string; title: string; slug: string; meetingDate: Date };
   taskCtx: TaskServiceContext | null;
+  timeZone?: string;
   /** Already authorized rows for this meeting, when building the initial counts. */
   actions?: MeetingSubEntities["actions"];
 }): Promise<MeetingPendenzenSnapshot> {
@@ -78,6 +79,7 @@ export async function loadMeetingPendenzenSnapshot(input: {
 
   const merged = mergeMeetingPendenzen({
     meeting: input.meeting,
+    timeZone: input.timeZone,
     actions: actions.map((a) => ({
       id: a.id,
       title: a.title,

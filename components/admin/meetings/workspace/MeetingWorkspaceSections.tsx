@@ -1357,7 +1357,7 @@ export function MeetingActionRow({
   const meta = [
     action.owner,
     action.dueDate
-      ? `Fällig ${new Intl.DateTimeFormat("de-CH").format(new Date(action.dueDate))}`
+      ? `Fällig ${new Intl.DateTimeFormat("de-CH", {timeZone:"UTC"}).format(new Date(action.dueDate))}`
       : null,
     MEETING_ACTION_STATUS_LABELS[action.status],
   ].filter(Boolean);
