@@ -599,7 +599,7 @@ export function WaitingListWorkspace({
                       </td>
                       <td className="px-4 py-3 text-xs">
                         <p className="text-[var(--foreground)]">{formatWaitingListDate(entry.addedAt, timezone)}</p>
-                        <p className="text-[var(--muted)]">{waitingListDuration(entry.addedAt)}</p>
+                        <p className="text-[var(--muted)]">{waitingListDuration(entry.addedAt, timezone)}</p>
                       </td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1.5 text-xs text-[var(--foreground)]">

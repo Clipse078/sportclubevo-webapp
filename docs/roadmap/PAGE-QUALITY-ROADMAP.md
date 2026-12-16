@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Relative waiting dates
+
+- At 320 px Preview showed a previous-day entry as Heute because it was less than 24 hours old. The list and drawer now count calendar days in club time. 199 local checks and scoped types passed, including Swiss and London midnight plus both Swiss clock changes. Verify on next combined Preview.
+
+## 16 December 2026 · Large waiting list and phase task focus
+
+- [Waiting list Preview](https://sportclubevo-webapp-stage-7sgbhgmt5-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations/warteliste) f4d66b3b1720890e47a762f4bc5e5b0b4726391e includes 87e93bac3 and 82459be7a. 197 registration and 175 phase checks plus scoped types passed. 1,000 local repeated-field fixtures reduced decoded JSON from 726,451 to 123,136 bytes (median unpack 1.32 ms over 13 runs). Preview used more varied, longer data. Decoded HTML was 709,406 bytes. These are different measurements.
+- Chromium 390 / 1440 / 3440 / 320. Verified 1,000 synthetic waiting entries, 30 initial rows, focus on row 31, full search, exact final applicant remark, detail open/close, restored focus, ended/rejected and urgent filters. Search 64 / 69 / 117 / 43 ms, LCP 7084 / 2432 / 2528 / 748 ms, shifts below 0.003. No overflow. Further reduce repeated team/season data. The cold request remains slow.
+- [Phase Preview](https://sportclubevo-webapp-stage-7sgbhgmt5-mds-projects-462da62c.vercel.app/vereinsleitung/sprints) stale changes reconciled, completion and creation saved, progress updated, new task link received visible focus at four widths. LCP 612 / 436 / 552 / 536 ms, controls ready 1107 / 841 / 934 / 880 ms, shifts below 0.066. Both sets of fixtures and temporary grants removed. Reference and audit history retained. Production unchanged.
+
 ## 16 December 2026 · Shared registration render lookup
 
 - Registration detail, inbox, waiting list, coordinators and scope options reuse the active tenant lookup for the same exact slug within one React server render. Separate URL membership and permission checks remain in place. Status writes still resolve the active tenant directly.

@@ -304,7 +304,7 @@ export function WaitingListDetailDrawer({
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Warteliste · seit {formatWaitingListDate(entry.addedAt, timezone)} ({waitingListDuration(entry.addedAt)})
+            Warteliste · seit {formatWaitingListDate(entry.addedAt, timezone)} ({waitingListDuration(entry.addedAt, timezone)})
           </p>
         </div>
         <button
@@ -425,7 +425,7 @@ export function WaitingListDetailDrawer({
                   }
                 />
                 <DataRow label="Seit" value={formatWaitingListDate(entry.addedAt, timezone)} />
-                <DataRow label="Wartezeit" value={waitingListDuration(entry.addedAt)} />
+                <DataRow label="Wartezeit" value={waitingListDuration(entry.addedAt, timezone)} />
                 <DataRow label="Priorität" value={WAITING_LIST_PRIORITY_LABELS[entry.priority]} />
                 {entry.reason ? <DataRow label="Grund" value={entry.reason} /> : null}
                 {entry.internalNote ? <DataRow label="Interne Notiz" value={entry.internalNote} /> : null}

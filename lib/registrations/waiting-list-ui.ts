@@ -4,7 +4,7 @@
  * REG-WAIT-01D — client-safe display helpers for the Warteliste operational UX.
  */
 
-import { formatDateShort, formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
+import { tenantCalendarDay, formatDateShort, formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
 import type { WaitingListPriority, WaitingListStatus } from "@prisma/client";
 
 export const WAITING_LIST_STATUS_LABELS: Record<WaitingListStatus, string> = {
@@ -63,9 +63,9 @@ export function formatWaitingListDateTime(iso: string | null | undefined, timezo
   return formatDateTimeCompact(iso, { locale: "de-CH", timezone });
 }
 
-export function waitingListDuration(addedAt: string) {
-  const ms = Date.now() - new Date(addedAt).getTime();
-  const days = Math.floor(ms / 86400000);
+export function waitingListDuration(addedAt: string, timezone?: string, now = new Date()) {
+  const days = tenantCalendarDay(now, { timezone }) - tenantCalendarDay(addedAt, { timezone });
+  if (!Number.isFinite(days) || days < 0) return "—";
   if (days === 0) return "Heute";
   if (days === 1) return "Gestern";
   if (days < 7) return `${days} Tage`;
