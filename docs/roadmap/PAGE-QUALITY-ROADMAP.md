@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Registration types and waiting-list delivery
+
+- [Isolated waiting-list Preview](https://sportclubevo-webapp-stage-4u3hz4w20-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations/warteliste) cfc46eb343e4591c26f7043fc40c88ca72eced5e includes 4721713a1 and 25b75c9c2. Added membership, volunteer, referee, camp and event filters. Deduplicated repeated club/team/coordinator projections within each response. Fixed split dates, type, priority and status text, removed duplicate team names and redundant headings. 201 local tests plus scoped types passed.
+- Chromium 390 / 1440 / 3440 / 320, 1,000 waiting entries. Decoded page dropped from 709,406 to 470,002 bytes (34%). Search 44 / 75 / 102 / 37 ms. Checked actual text line count instead of badge height after the fixed 20 px badge tripped the first probe. All four widths passed single-line values, Gestern after club midnight, remarks, list expansion, focus, status, priority and all five new inbox filters. No overflow. Fixtures and role removed after each run.
+- First 390 LCP 6500 ms. Repeat run 2736 / 2300 / 720 / 764 ms, max shift 0.0015. Phone startup remains open. Next profile 800-recipient invoice selection and validation with local synthetic data. No production changes.
+
 ## 16 December 2026 · Relative waiting dates
 
 - At 320 px Preview showed a previous-day entry as Heute because it was less than 24 hours old. The list and drawer now count calendar days in club time. 199 local checks and scoped types passed, including Swiss and London midnight plus both Swiss clock changes. Verify on next combined Preview.
