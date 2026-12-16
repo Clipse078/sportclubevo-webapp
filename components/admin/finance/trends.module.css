@@ -389,3 +389,11 @@
   .presets:has(button:nth-child(5):last-child) button:first-child{grid-column:1/-1}
   .period .presets button{font-size:13px;line-height:1.25;padding:6px;min-height:44px;overflow-wrap:anywhere}
 }
+
+@media(max-width:380px){
+ .period{padding-inline:10px}
+}
+@container(max-width:300px){
+ .period .navigator button[aria-expanded]{font-size:12px;letter-spacing:-.01em;gap:3px;padding-inline:1px}
+ .period .navigator button[aria-expanded] svg:last-child{width:13px;flex:none}
+}

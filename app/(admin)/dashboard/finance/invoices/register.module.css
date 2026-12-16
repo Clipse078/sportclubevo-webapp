@@ -49,7 +49,7 @@
 .lookup{display:flex;gap:8px;align-items:center}
 .lookup .search{min-width:0}
 .lookup button{flex:none}
-.root button.primary svg{color:inherit}
+.root button.primary svg,.root button.primary svg path{color:white;stroke:white;opacity:1}
 @media(max-width:740px){
   .root{gap:12px}
   .root .metrics button{padding:10px;gap:4px}
