@@ -1,5 +1,8 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 13:09 · Vereinsentwicklung navigation
+
+Preview 7fe7872d2 passed legacy links, panel navigation and search restoration at 320, 390, 1440 and 3440 with synthetic data and cleanup. First mobile LCP 3.18s, repeat 0.86s. Grouped the six destinations under Strategie & Ziele, Backlog and Phasen, retaining deep links, permissions and visited forms. Eight tests passed and scoped type check reported no errors. Verify new navigation, multi-strategy goals and mobile filters in desk199 before rating.
 ## 13:01 · daily board and occupancy
 
 [Preview 7fe7872d2](https://sportclubevo-webapp-stage-b01w8sbv0-mds-projects-462da62c.vercel.app/dashboard/planner/week). Verified four widths with temporary fixtures, three scheduled matches, two fields, four rooms and nine reservations. PC timeline and mobile grouped bookings reflected room buffers. Editor opening, day and week transitions, search, reset and pitch navigation passed. First 390 reload saw two nodes during streaming. Rechecked after settling with a single board on both phone widths. Cleanup confirmed in week198 and week198b. No save test or role matrix yet. Local compact-filter follow-up has 11 focused tests passing. Recheck filters and 320px shift (~0.154 on pitch transition) in next Preview. Next check strategy workflow, run desk197-test adapted to desk198, and close remaining regression checks.

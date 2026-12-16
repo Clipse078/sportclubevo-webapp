@@ -107,7 +107,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       timeZone:tenant?.timezone ?? "Europe/Zurich",
     };
     sections.push({
-      id:"strategie", startClosed:!!targets.length && !strategyId && query.ansicht !== "strategie", detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
+      id:"strategie", detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
       content:<StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
         authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions}
         orgUnitOptions={orgUnitOptions} />,
@@ -137,7 +137,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     <PageShell fullWidth>
       <ListPagePattern title="Vereinsentwicklung">
         <VereinsentwicklungWorkspaceToolbar orgEinheitFilterLabel={org?.label} />
-        <DevelopmentDesk sections={sections} initial={query.ansicht} focusKey={query.strategyId ?? query.fokus ?? query.targetId} />
+        <DevelopmentDesk sections={sections} initial={query.ansicht ?? (strategyId ? "strategie" : undefined)} focusKey={query.strategyId ?? query.fokus ?? query.targetId} />
       </ListPagePattern>
     </PageShell>
   );
