@@ -42,11 +42,11 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
  if(state.stage==="CHOICES")return <ConsentForm state="VERIFIED" view={state.view} submit={async answers=>{
   const result=await transport.submit(answers);if(result.ok&&alive.current)setReceipt(result.receipt);return result;
  }}/>;
- if(state.stage==="EMAIL_REQUIRED")return <div className={s.root}><Card className={s.sheet}><h1>E-Mail-Adresse bestätigen</h1>
+ if(state.stage==="EMAIL_REQUIRED")return <div className={s.root}><Card className={s.sheet}><h1 className={s.title}>E-Mail-Adresse bestätigen</h1>
  <p>Ein Code wird an die vom Verein hinterlegte Adresse gesendet. Die E-Mail-Bestätigung allein bestätigt noch keine Vertretungsberechtigung.</p>
  <form onSubmit={email} className={s.declarationForm}>{sent&&<label className={s.formField}><span className="fca-label">Bestätigungscode</span><input className={"fca-input "+s.textInput} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,""))} disabled={busy} required/></label>}
- {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||(sent&&code.length!==6)}>{busy?"Bitte warten…":sent?"Code prüfen":"Code anfordern"}</Button>
- {sent&&<Button type="button" disabled={busy} onClick={()=>{setCode("");setSent(false);}}>Neuen Code anfordern</Button>}</form></Card></div>;
+ {error&&<p role="alert">{error}</p>}<Button className={s.action} type="submit" disabled={busy||(sent&&code.length!==6)}>{busy?"Bitte warten…":sent?"Code prüfen":"Code anfordern"}</Button>
+ {sent&&<Button className={s.action} type="button" disabled={busy} onClick={()=>{setCode("");setSent(false);}}>Neuen Code anfordern</Button>}</form></Card></div>;
  const awaitingReview=state.stage==="REVIEW_REQUIRED";
  return <div className={s.root}><Card className={s.sheet}><h1 className={s.title}>{awaitingReview?"Prüfung durch den Verein":state.stage==="DECLINED"?"Erklärung nicht bestätigt":"Link nicht verfügbar"}</h1><p>{awaitingReview?"Ihre Angaben benötigen eine Prüfung durch den Verein. Danach können Sie hier Ihre Medienfreigabe abgeben. Prüfen Sie den Status erneut oder öffnen Sie später den ursprünglichen Link aus Ihrer E-Mail.":"Bitte wenden Sie sich bei Fragen an den Verein."}</p>{awaitingReview&&<Button className={s.action} disabled={busy} onClick={refreshStatus}>{busy?"Bitte warten…":"Status prüfen"}</Button>}{error&&<p role="alert">{error}</p>}</Card></div>;
 }

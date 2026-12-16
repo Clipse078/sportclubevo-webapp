@@ -44,6 +44,6 @@ function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationVie
  {view.wording.privacyNotice&&<section aria-label="Datenschutzhinweise"><h2>Datenschutzhinweise</h2><p className={s.copy}>{view.wording.privacyNotice}</p><SwitchToggle id={id+"-privacy"} checked={privacyRead} disabled={busy} onChange={value=>{setPrivacyRead(value);changed();}} label="Die Datenschutzhinweise wurden mir bereitgestellt."/><p>Diese Kenntnisnahme ist keine Zustimmung zur Verwendung von Bildern und Videos. Darüber entscheiden Sie im nächsten Schritt.</p></section>}
  <SwitchToggle id={id+"-intent"} checked={intent} disabled={busy} onChange={value=>{setIntent(value);changed();}} label={view.wording.intentDeclaration}/>
  {review&&<p role="status">Bitte prüfen Sie Ihre Angaben. Die Erklärung Ihrer Berechtigung erteilt noch keine Medienfreigabe.</p>}
- {error&&<p role="alert">{error}</p>}<Button type="submit" disabled={busy||!name.trim()||!basis||!objection||!intent||(Boolean(view.wording.privacyNotice)&&!privacyRead)}>{busy?"Wird gespeichert…":review?"Erklärung verbindlich abgeben":"Angaben prüfen"}</Button>
+ {error&&<p role="alert">{error}</p>}<Button className={s.action} type="submit" disabled={busy||!name.trim()||!basis||!objection||!intent||(Boolean(view.wording.privacyNotice)&&!privacyRead)}>{busy?"Wird gespeichert…":review?"Erklärung verbindlich abgeben":"Angaben prüfen"}</Button>
  </form></Card></div>;
 }

@@ -1,0 +1,10 @@
+{
+  "format": "SCE-CONSENT-VERIFICATION-KEYS-1",
+  "tenantId": "sce-consent-test-20261215",
+  "keys": [
+    {
+      "keyId": "sce-consent-test-20261215",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAJ3waTH3Rq/JYuPXHNESk42T9el87gYReYezmfikmFgo=\n-----END PUBLIC KEY-----\n"
+    }
+  ]
+}

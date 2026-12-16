@@ -602,3 +602,8 @@ Preview Dvrsduer291rjJ8cCvuQYboH5XbH (a0251b8f) is Ready. Signed-in synthetic pr
 ## 16 December 2026 — Bounded campaign/reminder review reads
 
 Batched authority holds and exact guardian pairs remove per-person lookup bursts. Six 25-recipient fixture comparisons reduced ORM read calls from 52 to four with identical fingerprints; seventeen targeted checks, focused TypeScript and lint pass locally. See [lookup evidence](../integrations/SCE-CONSENT-REVIEW-LOOKUP-BUDGET-2026-12-16.md). Live database latency, concurrency and signed-in candidate rechecks remain Unverified. Temporary synthetic staff fixtures are disabled and signed out. Public single-choice acceptance remains next.
+
+
+## 16 December 2026 — Fresh public consent save
+
+Deployed synthetic mailbox verification, separate privacy acknowledgment, explicit authority declaration, single Yes choice, review and save passed on ce2d7b03. Database decision rows match the signed v2 receipt. All three CI workflows pass. Added the wholly fictional deployed receipt and archived public key as signature/tamper regression fixtures. Fixed missing shared touch-target/title classes found at 320px. Browser download stalled; withdrawal, No response, positive reminders, candidate rendered sizes and full performance acceptance remain open. Workspace execution/browser control are blocked by incompatible sandbox paths; continue cloud verification while unavailable. See [deployed acceptance](../integrations/SCE-CONSENT-DEPLOYED-ACCEPTANCE-2026-12-16.md). Test staff disabled, zero sending attempts, no real import or production activation.

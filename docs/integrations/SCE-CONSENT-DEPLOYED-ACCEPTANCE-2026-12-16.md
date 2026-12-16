@@ -33,3 +33,14 @@ Six regression cases cover the observed missing-notice failure, missing/stale/ta
 Fresh public mailbox verification and successful single-choice submission, receipt download, independent verification, tamper rejection, withdrawal and positive reminder cases remain open. Current positive campaign checks used one contact, not a scale or concurrency dataset. Real source exceptions, production policy/configuration/provider/key/retention readiness and release review remain open.
 
 Independent visual, UX, overall and performance scores remain **Unverified**. This smoke test does not establish field Core Web Vitals, p95 backend latency or the required phone/desktop/ultrawide performance budgets.
+
+
+## Fresh public submission and mobile follow-up
+
+On Preview AxgRtVS3pQJqrvcCvBJcuepLWcbL, source ce2d7b03308130a2d0dc4b41fac32249c0cf9325, the fresh account-free journey passed mailbox verification, explicit guardian declaration with separate privacy acknowledgment, initially unselected CLUB_MEDIA Yes/No choice, review and save. The receipt success screen appeared. Read-only Neon verification confirmed one accepted declaration, one v2 receipt and nine decision-history rows matching that receipt: six club media purposes GRANTED; sponsor advertising, separate names and internal publication DENIED. All three workflows passed on ce2d7b03.
+
+The private synthetic inbox key was renewed in this Preview branch only; signing keys and their identity were preserved. Temporary staff users remain disabled and send attempts remain zero.
+
+The browser receipt-download call stalled and was interrupted. Downloaded-file acceptance, a fresh public registry fetch, withdrawal and a new No response remain open. A database-exported, wholly fictional signed receipt and the separately archived known-origin public key are now regression fixtures; CI independently verifies the signature, mappings and tamper/wrong-tenant/key-substitution rejection. This is distinct from proving the browser download.
+
+At 320 CSS pixels, the public email entry showed no horizontal overflow but its code button measured only 36px high. Reuse the existing public-form action class on request/verify/new-code and declaration submit buttons for the shared minimum 44px touch target. Apply the shared title class to the email step. Candidate phone/desktop/ultrawide rendering and performance remain unverified: local command execution and browser control became unavailable because the environment supplied incompatible sandbox paths. No numerical quality score or downloaded-file pass is claimed.
