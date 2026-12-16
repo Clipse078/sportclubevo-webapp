@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical, Loader2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TaskPriority, TaskStatus } from "@prisma/client";
 import { taskPriorityVisual } from "@/lib/tasks/task-priority-visual";
 import SprintTaskAssigneeDisplay from "./SprintTaskAssigneeDisplay";
@@ -73,17 +73,27 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
+  const pendingRead = useRef<AbortController | null>(null);
   const loadBoard = useCallback(() => {
+    pendingRead.current?.abort();
+    const controller = new AbortController();
+    pendingRead.current = controller;
     startTransition(async () => {
       setError(null);
       const result = await clubDevelopmentFetchJson<{ columns?: BoardState; error?: string }>(
         `/api/club-development/sprints/${sprintId}/board`,
+        { signal: controller.signal },
       );
+      if (controller.signal.aborted) return;
       if (!result.ok) {
         setError(result.message);
         return;
       }
-      const columns = result.data.columns;
+      const columns = result.data?.columns;
+      if (!columns) {
+        setError("Board konnte nicht geladen werden. Bitte erneut versuchen.");
+        return;
+      }
       setBoard({
         OPEN: columns?.OPEN ?? [],
         IN_PROGRESS: columns?.IN_PROGRESS ?? [],
@@ -96,6 +106,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
 
   useEffect(() => {
     loadBoard();
+    return () => pendingRead.current?.abort();
   }, [loadBoard]);
 
   useEffect(() => {
@@ -146,21 +157,25 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   }, [board, filters, currentUserId]);
 
   const moveCard = (taskId: string, status: TaskStatus) => {
-    const previous = board;
-    const card = board ? allBoardCards(board).find((c) => c.taskId === taskId) : undefined;
+    if (!canManage || pending || !board) return;
+    const card = allCards.find((item) => item.taskId === taskId);
+    if (!card || card.status === status) return;
+    pendingRead.current?.abort();
+    setError(null);
+    const moved = optimisticMove(board, taskId, status);
+    setBoard(moved);
     startTransition(async () => {
-      if (board) {
-        setBoard(optimisticMove(board, taskId, status));
-      }
-      const res = await fetch(`/api/club-development/sprints/${sprintId}/board/tasks/${taskId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, currentStatus: card?.status }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(typeof data.error === "string" ? data.error : "Status konnte nicht geändert werden.");
-        if (previous) setBoard(previous);
+      const result = await clubDevelopmentFetchJson<{ task: { status: TaskStatus } }>(
+        `/api/club-development/sprints/${encodeURIComponent(sprintId)}/board/tasks/${encodeURIComponent(taskId)}/status`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status, currentStatus: card.status }),
+        },
+      );
+      if (!result.ok || result.data?.task?.status !== status) {
+        setError(result.ok ? "Status konnte nicht bestätigt werden." : result.message);
+        setBoard((current) => current === moved ? board : current);
         return;
       }
       loadBoard();
@@ -289,7 +304,7 @@ function BoardCardView({
 }) {
   const priorityVisual = taskPriorityVisual(card.priority as TaskPriority);
   const due = formatDue(card.dueAt);
-  const overdue = isTaskOverdue(card.dueAt);
+  const overdue = card.status !== TaskStatus.DONE && card.status !== TaskStatus.CANCELLED && isTaskOverdue(card.dueAt);
   const patchUrl = `/api/club-development/sprints/${encodeURIComponent(sprintId)}/board/tasks/${encodeURIComponent(card.taskId)}/status`;
 
   return (
@@ -487,7 +502,7 @@ function CardStack({
             sprintId={sprintId}
             onBoardRefresh={onBoardRefresh}
             onStatusError={onStatusError}
-            draggable={actionable && card.status !== TaskStatus.CANCELLED}
+            draggable={actionable && !pending && card.status !== TaskStatus.CANCELLED}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
           />

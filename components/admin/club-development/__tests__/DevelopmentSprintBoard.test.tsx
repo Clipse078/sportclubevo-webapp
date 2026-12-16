@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import DevelopmentSprintBoard from "../DevelopmentSprintBoard";
+
+vi.mock("../SprintInlineTaskCreate", () => ({ default: () => null }));
+vi.mock("../SprintBoardWorkspaceToolbar", () => ({ default: () => null }));
+vi.mock("../SprintTaskTitleLink", () => ({ default: ({ title }: { title: string }) => <span>{title}</span> }));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const card = {
+  taskId: "qa-card", title: "Planung", status: "OPEN", column: "OPEN", priority: "NORMAL",
+  dueAt: "2020-01-01T00:00:00Z", assignees: [],
+};
+
+it("restores a dropped card when the connection is lost and keeps the board usable", async () => {
+  const request = vi.fn().mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } }))
+    .mockRejectedValueOnce(new TypeError("offline"));
+  vi.stubGlobal("fetch", request);
+  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+  const original = (await view.findByText("Planung")).closest("section");
+  const destination = view.getByRole("region", { name: "In Arbeit" });
+  const handle = await view.findByTestId("sprint-board-drag-handle-qa-card");
+  const dataTransfer = { setData: vi.fn(), getData: () => card.taskId };
+  fireEvent.dragStart(handle, { dataTransfer });
+  fireEvent.drop(destination, { dataTransfer });
+  fireEvent.dragEnd(handle, { dataTransfer });
+  await waitFor(() => expect(view.getByRole("alert").textContent).toContain("Verbindungsfehler"));
+  expect(view.getByText("Planung").closest("section")).toBe(original);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+it("does not mark a completed card overdue on a read-only board", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ columns: {
+    DONE: [{ ...card, status: "DONE", column: "DONE" }],
+  } })));
+  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage={false} />);
+  await view.findByText("Planung");
+  expect(view.queryByText(/überfällig/i)).toBeNull();
+  expect(view.queryByTestId("sprint-board-drag-handle-qa-card")).toBeNull();
+});
+
+for (const confirmed of [true, false]) {
+  it(confirmed ? "refreshes once after a confirmed move" : "rolls back an unconfirmed move", async () => {
+    const moved = { ...card, status: "IN_PROGRESS", column: "IN_PROGRESS" };
+    const request = vi.fn()
+      .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } }))
+      .mockResolvedValueOnce(Response.json(confirmed ? { task: moved } : {}))
+      .mockResolvedValueOnce(Response.json({ columns: { IN_PROGRESS: [moved] } }));
+    vi.stubGlobal("fetch", request);
+    const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+    const handle = await view.findByTestId("sprint-board-drag-handle-qa-card");
+    const dataTransfer = { setData: vi.fn(), getData: () => card.taskId };
+    fireEvent.dragStart(handle, { dataTransfer });
+    fireEvent.drop(view.getByRole("region", { name: "In Arbeit" }), { dataTransfer });
+    fireEvent.dragEnd(handle, { dataTransfer });
+    if (confirmed) {
+      await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+      await view.findByTestId("sprint-board-drag-handle-qa-card");
+    } else {
+      expect((await view.findByRole("alert")).textContent).toContain("nicht bestätigt");
+      expect(request).toHaveBeenCalledTimes(2);
+    }
+    expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({ currentStatus: "OPEN", status: "IN_PROGRESS" });
+    expect(view.getByText("Planung").closest("section")?.getAttribute("aria-label"))
+      .toBe(confirmed ? "In Arbeit" : "Offen");
+  });
+}

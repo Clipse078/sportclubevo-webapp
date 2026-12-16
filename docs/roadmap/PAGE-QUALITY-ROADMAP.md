@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Pendenzen refresh and sprint board recovery
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-g2ojh7axi-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) at 1b94ccca8. At 390 / 1440 / 3440 / 320 px reference and owner search, empty results, closed items and all items passed without overflow. One panel read per run including typing. Sum of observed shifts during interaction fell from 0.358 / 0.0173 / 0.0037 / 0.161 to 0.0232 / 0.0051 / 0.0013 / 0.0229. LCP 5496 / 1648 / 1168 / 1756 ms in run order. First visit still exceeds target. Test fixtures removed. 26 focused checks and scoped type check passed.
+
+Local Umsetzungsplanung board now restores the prior column on disconnect or missing confirmation, refreshes once on success and suppresses overdue labels on finished cards. 11 focused tests and scoped type check passed. Next verify the workflow in isolated Preview with assignment, priority, sorting and phase closure.
+
 ## 2026-12-16 · Isolated meeting search and registration check
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-o4olh2u6a-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) at 11b6b4da6. At 390 / 1440 / 3440 / 320 px the printed reference, owner, no-result, closed and all filters passed. Confirmed a synthetic same-club person matched on registration detail. No horizontal overflow. Removed isolated fixtures and access. This run did not test cross-tenant data in Preview.
