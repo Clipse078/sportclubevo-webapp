@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { InitiativeDisposition, InitiativeStatus } from "@prisma/client";
 import { CD_INITIATIVE_COPY, CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
@@ -112,6 +112,10 @@ export default function InitiativeBacklogWorkspace({
   showPrioritaetenActive = true,
 }: Props) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const clearTarget = new URLSearchParams(searchParams.toString());
+  clearTarget.delete("targetId");
+  clearTarget.set("ansicht", "vorhaben");
   const latestRead = useRef(0);
   const [initializing,setInitializing] = useState(loadOnOpen);
   const [rows, setRows] = useState<InitiativeBacklogRow[]>(initialInitiatives);
@@ -195,7 +199,7 @@ export default function InitiativeBacklogWorkspace({
       {filterTarget ? (
         <VorhabenZielFilterChip
           targetTitle={filterTarget.title}
-          removeHref={buildVorhabenZielFilterRemoveHref("vorhaben", searchParams)}
+          removeHref={loadOnOpen ? pathname + "?" + clearTarget.toString() : buildVorhabenZielFilterRemoveHref("vorhaben", searchParams)}
         />
       ) : null}
 

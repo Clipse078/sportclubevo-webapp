@@ -130,7 +130,7 @@ export default function ZieleWorkspacePanel({
           {strategies.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
         <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>
-        <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} Zielen</span>
+        <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
       </div>
       {/* The full-screen creator covers the list. Keep its scroll geometry while refreshed rows settle. */}
       <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records + (createOpen ? " max-[48rem]:invisible" : "")}>
@@ -141,18 +141,6 @@ export default function ZieleWorkspacePanel({
               canManageTargets
                 ? "Noch keine Ziele sichtbar — legen Sie ein Ziel an."
                 : "Keine strategischen Ziele sichtbar."
-            }
-            action={
-              canManageTargets ? (
-                <button
-                  type="button"
-                  className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
-                  disabled={!ready}
-                  onClick={() => setCreateOpen(true)}
-                >
-                  + Ziel anlegen
-                </button>
-              ) : null
             }
           />
         ) : (

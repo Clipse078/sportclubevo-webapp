@@ -14,7 +14,7 @@ const areas = {
 } as const;
 
 export type Area = keyof typeof areas;
-export type Section = { id: Area; detail: string; content: ReactNode };
+export type Section = { id: Area; detail: string; startClosed?: boolean; content: ReactNode };
 
 function Panel({ section, expanded, onToggle }: {
   section: Section;
@@ -29,7 +29,7 @@ function Panel({ section, expanded, onToggle }: {
     <section className={styles.panel} aria-labelledby={"title-" + id} data-open={expanded}>
       <h2>
         <button className={styles.toggle} type="button" id={"title-" + id}
-          aria-expanded={expanded} aria-controls={"body-" + id} onClick={onToggle}>
+          aria-label={label + " · " + detail} aria-expanded={expanded} aria-controls={"body-" + id} onClick={onToggle}>
           <span className={styles.icon}><Icon size={20} aria-hidden /></span>
           <span className={styles.label}>{label}</span>
           <span className={styles.detail}>{detail}</span>
@@ -45,9 +45,10 @@ function Panel({ section, expanded, onToggle }: {
 
 export default function DevelopmentDesk({ sections, initial, focusKey }: { focusKey?: string; sections: Section[]; initial?: string }) {
   const first = sections.find(s => s.id === initial)?.id;
-  const [active, setActive] = useState(first ?? sections.find(s=>s.id==="strategie")?.id ?? sections[0]?.id);
+  const defaults = sections.filter(s => !s.startClosed && (s.id === "strategie" || s.id === "ziele"));
+  const [active, setActive] = useState<Area | undefined>(first ?? defaults[0]?.id ?? sections[0]?.id);
   const [opened, setOpened] = useState<Set<Area>>(() => new Set(
-    first ? [first] : sections.some(s => s.id === "ziele") ? ["strategie", "ziele"] : sections.slice(0,1).map(s => s.id)
+    first ? [first] : defaults.length ? defaults.map(s => s.id) : sections.slice(0,1).map(s => s.id)
   ));
   const root = useRef<HTMLDivElement>(null);
   function jump(id: Area) {
@@ -56,9 +57,8 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
     requestAnimationFrame(() => {
       const target = root.current?.querySelector<HTMLButtonElement>("#title-" + id);
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({block: "start"});
-      const link = root.current?.querySelector<HTMLButtonElement>('nav [aria-current]');
-      if (link?.parentElement) link.parentElement.scrollLeft = link.offsetLeft - 12;
+      target?.scrollIntoView({block: "start", behavior: "instant"});
+
     });
   }
   useEffect(() => { if (first) jump(first); }, [first, initial, focusKey]);
@@ -71,10 +71,17 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
             onClick={() => jump(id)}>{areas[id][0]}</button>
         ))}
       </nav>
+      <label className={styles.mobile}>
+        <span>Bereich</span>
+        <select value="" onChange={event => jump(event.target.value as Area)}>
+          <option value="" disabled>Direkt zu …</option>
+          {sections.map(({id}) => <option key={id} value={id}>{areas[id][0]}</option>)}
+        </select>
+      </label>
       {sections.map(section => (
         <Panel key={section.id} section={section} expanded={opened.has(section.id)}
           onToggle={() => {
-            setActive(section.id);
+            setActive(opened.has(section.id) ? undefined : section.id);
             setOpened(previous => {
               const next = new Set(previous);
               if (next.has(section.id)) next.delete(section.id);

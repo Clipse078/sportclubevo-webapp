@@ -107,12 +107,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       timeZone:tenant?.timezone ?? "Europe/Zurich",
     };
     sections.push({
-      id:"strategie", detail:strategies.length === 1 ? "1 Strategie" : strategies.length+" Strategien",
+      id:"strategie", startClosed:!strategies.length && !!targets.length, detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
       content:<StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
         authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions}
         orgUnitOptions={orgUnitOptions} />,
     },{
-      id:"ziele", detail:targets.length+" gesamt · "+targets.filter(t=>!t.responsibleLabel).length+" ohne Verantwortung",
+      id:"ziele", detail:targets.length+" gesamt · "+targets.filter(t=>!t.responsibleLabel).length+" nicht zugewiesen",
       content:<StrategieUndZieleWorkspaceClient {...common} embedded="ziele" selectedStrategyId={null}
         authoring={null} availableMeetings={[]} availableDecisions={[]} orgUnitOptions={[]} />,
     });
@@ -130,7 +130,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       initialTargetId={targetId} filterTarget={filterTarget} />,
   });
   if (phases) sections.push({
-    id:"umsetzungsphasen", detail:"Ungeplante Aufgaben · "+phases.sprints.filter(s=>s.status==="PLANNED").length+" Phasen geplant",
+    id:"umsetzungsphasen", detail:phases.sprints.filter(s=>s.status==="PLANNED").length+" geplant · Aufgaben einplanen",
     content:<Planning {...phases} canManageSprints={planning} backlogFirst />,
   });
   return (
