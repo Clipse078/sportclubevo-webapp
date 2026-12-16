@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Meeting task completeness and registration permissions
+
+[Meetings](https://sportclubevo-webapp-stage-ceeekzmu0-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and [registrations](https://sportclubevo-webapp-stage-ceeekzmu0-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) in isolated Frankfurt Preview at c5f706fa6. Synthetic records and temporary roles removed after each run. Widths 390 / 1440 / 3440 / 320 px.
+
+- All four meeting checks showed 103 open items. The oldest of 101 tasks was searchable by title and printed reference, and all 101 appeared in minutes. One snapshot read per viewport. No horizontal overflow. Meeting LCP 5676 / 632 / 728 / 1508 ms. Print LCP 512 / 1680 / 544 / 432 ms. Initial shift zero, but interaction shifts reached 0.179 on desktop. Investigate scroll anchoring during searches with many results.
+- Eight inbox and archive checks passed. Readers saw one contact link and no unavailable linking, status or creation buttons. The 1,000-row inbox LCP was 1092 / 700 / 2084 / 688 ms after meetings had warmed Preview. 194 local registration tests and scoped types passed. Recheck editor actions after the change.
+- Local 3f9cc2e3e preserves the original deadline instant when printing. Parsing a formatted Swiss date could swap the month and day or produce an invalid date. 45 focused meeting tests and scoped types passed including a Zurich midnight boundary. Next Preview should include dated tasks.
+
 ## 16 December 2026 · Complete meeting task lists (local)
 
 Follow all authorized pages of 50 for meeting follow-ups, decision tasks and minutes. Permission checks stay on every page. A broken cursor or failed read no longer silently produces incomplete minutes. Print resolves the task context once and queries at most four decisions concurrently. 42 tests and scoped TypeScript passed including 101 synthetic tasks, permission loss and a repeated cursor. Still verify over 50 tasks in isolated Preview.
