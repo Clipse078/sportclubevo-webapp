@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Meeting list stability and Finance registers
+
+Isolated [Frankfurt Preview](https://sportclubevo-webapp-stage-63gidvgpt-mds-projects-462da62c.vercel.app) at ddbf1b6b4818107f06bdf14bd449a6b045cec18c. Chromium widths 390 / 1440 / 3440 / 320. Temporary synthetic records and permissions removed and checked. Production unchanged.
+
+- 24eba1222 holds the partial action list until linked tasks arrive. 74 tests and scoped types passed. 103 open entries on first render and after expansion. No shifts recorded on loading, typing, clearing or pasting (previous phone shift 0.194). Open in 376–402 ms. Initial LCP 3144 / 1736 / 1876 / 584 ms. First phone load still above target.
+- ddbf1b6b4 loads registers without invoice branding, overlaps reads and avoids repeated account calculations. Supplier approval filters respect the selected invoice dates. 23 tests and scoped types passed. 800 customers, expansion 30 to 80, search for customer 799 in 35–138 ms, detail and one vs two pending suppliers across periods passed at all widths. No horizontal overflow or Finance writes. Customer LCP 732 / 896 / 2692 / 500 ms, supplier 436 / 332 / 636 / 292 ms. Single samples, no sustained performance claim.
+- Follow up on the mobile customer screenshot showing Aug 2026 to July 2027 for Saison 2026/27 in December. Check the shared range calculation against fiscal and season boundaries and the visibility of all-months controls.
+
 ## 16 December 2026 · First-load meeting totals, deadlines and registration editing
 
 [Frankfurt meetings](https://sportclubevo-webapp-stage-l4lzukjwi-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and [registration workspace](https://sportclubevo-webapp-stage-l4lzukjwi-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at d0243125d. 73 focused tests and scoped types passed. Measured at 390 / 1440 / 3440 / 320 px. Both temporary roles and fixture sets removed.
