@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Comment recipient integrity and mobile selection (local)
+
+- Task and internal comments track selected occurrences through edits, drop deleted recipients and discard late searches (0d92e1263). Old records have no offsets. Ambiguous identical names require reselection. No schema or notification policy changes.
+- 324 checks in 48 files passed with four workers, scoped type check clean. Earlier parallel run timed out on the 1,002-row fixture. Task fixtures now provide the actual response choices, push preference and jsdom editor hit testing (e5f9ec90a).
+- 4ea966507 gives both pickers a light surface outside the app shell, visible active row, initials and 44px minimum submit target. Four targeted tests passed again. Offline Chromium at 320/390/1440/3440 verified Escape, reopen, arrow selection, Enter, submitted recipient and no horizontal overflow in both composers. Synthetic callbacks only. Latest isolated Preview c76cf5bb2 predates these changes. Check authenticated editing with a second synthetic recipient before release.
+
 ## 16 December 2026 - Internal comment reliability
 - Local 3abbd4cd3. A thread lookup no longer creates a record on opening an empty discussion. Only an editor submitting the first comment requests creation. Disabled panels do no work. Keyed state and cancelled lookups prevent cross-record draft carryover. Loading no longer briefly displays an empty thread.
 - Confirmed comments stay visible if their follow-up read fails. Retry reloads comments only and keeps a new draft intact. Unconfirmed saves retain the text and explain the uncertainty. 235 tests across 34 suites and scoped types passed. New tests used synthetic responses only. No communications sent.
