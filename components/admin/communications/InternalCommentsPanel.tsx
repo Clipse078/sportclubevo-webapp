@@ -11,7 +11,7 @@ import type { CommunicationTargetType } from "@prisma/client";
 import { cn } from "@/lib/cn";
 import { formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
 import type { EnrichedInternalComment } from "@/lib/communication/comment-enrichment";
-import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "@/components/admin/registrations/RegistrationDrawerTabShell";
+import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "@/components/admin/registrations/drawer-tab-layout";
 import { CoordinatorAvatar } from "@/components/admin/registrations/WaitingListCoordinatorPicker";
 import { CommentBody } from "./CommentBody";
 import { InternalCommentComposer } from "./InternalCommentComposer";
@@ -189,6 +189,9 @@ export function InternalCommentsPanel({
       if (getRes.ok) {
         const getPayload = (await getRes.json()) as ThreadResponse;
         resolvedThreadId = getPayload.thread?.id ?? null;
+        if (!resolvedThreadId) throw new Error("Kommentare konnten nicht geladen werden.");
+      } else if (getRes.status !== 404) {
+        throw new Error("Kommentare konnten nicht geladen werden.");
       }
 
       if (!resolvedThreadId && canEdit) {

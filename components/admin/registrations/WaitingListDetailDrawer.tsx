@@ -43,12 +43,12 @@ import { TeamSeasonScopePicker } from "./WaitingListScopePickers";
 import { WaitingListWorkflowSteps } from "./WaitingListWorkflowSteps";
 import {
   REGISTRATION_DRAWER_TAB_CONTENT_CLASS,
+  InternalCommentsPanel,
+  EmailCommunicationPanel,
   RegistrationDrawerTabBody,
   RegistrationDrawerTabStrip,
   type RegistrationDrawerTab,
 } from "./RegistrationDrawerTabShell";
-import { InternalCommentsPanel } from "@/components/admin/communications/InternalCommentsPanel";
-import { EmailCommunicationPanel } from "@/components/admin/communications/EmailCommunicationPanel";
 import type { WaitingListPriority } from "@prisma/client";
 import { ContactEmailEditDialog } from "@/components/admin/registrations/ContactEmailEditDialog";
 

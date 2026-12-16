@@ -13,12 +13,6 @@ vi.mock("@/components/admin/registrations/RegistrationWorkflowSteps", () => ({
 vi.mock("@/components/admin/registrations/RegistrationTimelinePanel", () => ({
   default: () => <div data-testid="timeline" />,
 }));
-vi.mock("@/components/admin/communications/InternalCommentsPanel", () => ({
-  InternalCommentsPanel: () => <div data-testid="comments" />,
-}));
-vi.mock("@/components/admin/communications/EmailCommunicationPanel", () => ({
-  EmailCommunicationPanel: () => <div data-testid="email-panel" />,
-}));
 vi.mock("@/components/admin/registrations/WaitingListWorkflowSteps", () => ({
   WaitingListWorkflowSteps: () => <div data-testid="waiting-workflow" />,
 }));
@@ -96,6 +90,43 @@ function renderArchivedTrial(onUpdate = vi.fn()) {
     />,
   );
 }
+
+it("prepares communication tabs without mounting either panel until selected", async () => {
+  const user = userEvent.setup();
+  renderArchivedTrial();
+  const email = screen.getByRole("button", { name: "E-Mail" });
+  const comments = screen.getByRole("button", { name: "Interne Kommentare" });
+  const request = vi.fn(async (input: string, init?: RequestInit) => {
+    if (init?.method && init.method !== "GET") throw new Error("Unexpected write");
+    if (input.endsWith("/messages")) return jsonResponse({ messages: [], recipient: { displayName: "QA", available: false, email: null, sendAllowed: false, unavailableReason: "Test" } });
+    if (input.endsWith("/comments")) return jsonResponse({ comments: [] });
+    if (input.endsWith("threads?targetType=REGISTRATION&targetId=reg-a")) return jsonResponse({ thread: { id: "qa" } });
+    throw new Error("Unexpected target");
+  });
+  vi.stubGlobal("fetch", request);
+  await user.hover(email);
+  comments.focus();
+  expect(request).not.toHaveBeenCalled();
+  await user.click(email);
+  expect(await screen.findByText("Noch keine E-Mails.")).toBeVisible();
+  expect(email).toHaveAttribute("aria-pressed", "true");
+  await user.click(comments);
+  expect(await screen.findByText("Noch keine internen Kommentare.")).toBeVisible();
+  expect(screen.queryByText("Noch keine E-Mails.")).toBeNull();
+  expect(request).toHaveBeenCalledTimes(4);
+  await user.click(screen.getByRole("button", { name: "Überblick" }));
+  expect(screen.getByText("Bitte am Mittwoch anrufen.")).toBeVisible();
+});
+
+it.each([403, 429, 500])("never creates a comment thread after a failed lookup (%i)", async status => {
+  const user = userEvent.setup();
+  renderArchivedTrial();
+  const request = vi.fn(async () => jsonResponse({ error: "Test" }, status));
+  vi.stubGlobal("fetch", request);
+  await user.click(screen.getByRole("button", { name: "Interne Kommentare" }));
+  expect(await screen.findByRole("button", { name: "Erneut versuchen" })).toBeEnabled();
+  expect(request).toHaveBeenCalledTimes(1);
+});
 
 it("keeps the submitted remark before the workflow and out of other tabs", async () => {
   const user = userEvent.setup();

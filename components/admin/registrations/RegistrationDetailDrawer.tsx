@@ -67,12 +67,12 @@ import RegistrationWorkflowPanel from "./RegistrationWorkflowPanel";
 import { RegistrationWorkflowSteps } from "./RegistrationWorkflowSteps";
 import RegistrationDeleteControl from "./RegistrationDeleteControl";
 import {
+  InternalCommentsPanel,
+  EmailCommunicationPanel,
   RegistrationDrawerTabBody,
   RegistrationDrawerTabStrip,
   type RegistrationDrawerTab,
 } from "./RegistrationDrawerTabShell";
-import { InternalCommentsPanel } from "@/components/admin/communications/InternalCommentsPanel";
-import { EmailCommunicationPanel } from "@/components/admin/communications/EmailCommunicationPanel";
 import RegistrationTimelinePanel from "./RegistrationTimelinePanel";
 import { ContactEmailEditDialog } from "@/components/admin/registrations/ContactEmailEditDialog";
 
