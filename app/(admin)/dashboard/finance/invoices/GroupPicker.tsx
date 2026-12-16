@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Users, UserMinus, Undo2 } from "lucide-react";
 import { changeGroup, matchesGroup } from "@/lib/finance/invoicing/groups";
 import type { Contact } from "@/lib/finance/invoicing/model";
@@ -72,13 +72,14 @@ export function GroupPicker({
     before: Contact[];
     after: Contact[];
   } | null>(null);
-  const chosen = new Map(selected.map((p) => [p.key, p]));
-  const teams = [
+  const chosen = useMemo(() => new Map(selected.map((p) => [p.key, p])), [selected]);
+  const teams = useMemo(() => [
     ...new Map(
       people.flatMap((p) => p.teams ?? []).map((t) => [t.id, t.name]),
     ).entries(),
-  ].sort((a, b) => a[1].localeCompare(b[1], "de"));
-  const groups = [...new Set(people.flatMap((p) => p.categories ?? []))].sort();
+  ].sort((a, b) => a[1].localeCompare(b[1], "de")), [people]);
+  const groups = useMemo(() => [...new Set(people.flatMap((p) => p.categories ?? []))].sort(), [people]);
+  const term = query.trim().toLowerCase();
   const matches = people
     .map((p) => chosen.get(p.key) ?? p)
     .filter(
@@ -86,7 +87,7 @@ export function GroupPicker({
         matchesGroup(p, group, team) &&
         (p.name + " " + p.email)
           .toLowerCase()
-          .includes(query.trim().toLowerCase()) &&
+          .includes(term) &&
         (scope === "selected"
           ? chosen.has(p.key)
           : scope === "unselected"

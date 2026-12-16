@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { debtorSchema, money } from "@/lib/finance/invoicing/model";
 import { expect, it, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import { InvoiceWorkspace } from "../InvoiceWorkspace";
@@ -31,5 +32,44 @@ it("counts all eligible matches across pages and clears pending confirmation on 
   expect(ui.getByText(/75 von 800 angezeigt/)).toBeTruthy();
   fireEvent.change(ui.getByLabelText("Status"), { target: { value: "Offen" } });
   expect(ui.getByText(/25 von 799 angezeigt/)).toBeTruthy();
+  expect(runInvoiceCommand).not.toHaveBeenCalled();
+}, 15000);
+
+it("keeps 800 recipients in sync across edits, team removal and undo", () => {
+  const address = { street: "Testweg", houseNumber: "1", postalCode: "4000", city: "Basel", countryCode: "CH" };
+  const people = Array.from({ length: 800 }, (_, i) => ({
+    ...address, key: "member:" + i, name: "Mitglied " + i, email: "",
+    teams: [{ id: String(i % 4), name: "Team " + i % 4 }],
+  }));
+  const ui = render(<InvoiceWorkspace tenantId="test" name="Test" day="2026-11-01" rows={[]} people={people}
+    initial={{ ...address, name: "Test", iban: "", vatId: "" }} />);
+  fireEvent.click(ui.getByText("Rechnung erstellen"));
+  fireEvent.click(ui.getByText("Sammellauf"));
+  fireEvent.click(ui.getByText("Alle 800 auswählen"));
+  expect(ui.getByText("800 von 800 Treffern ausgewählt")).toBeTruthy();
+  const validation = vi.spyOn(debtorSchema, "safeParse");
+  const field = ui.getByLabelText("Rechnungslauf");
+
+  for (const value of ["T", "Te", "Tes", "Test", "Test 1"]) {
+    fireEvent.change(field, { target: { value } });
+  }
+  const repeatedChecks = validation.mock.calls.length;
+  validation.mockRestore();
+  expect(repeatedChecks).toBe(0);
+  fireEvent.change(ui.getByPlaceholderText("z. B. Jahresbeitrag"), { target: { value: "Beitrag" } });
+  fireEvent.change(ui.getByLabelText("Einzelpreis (CHF)"), { target: { value: "12.50" } });
+  const total = () => ui.getByText(/^\d+ ausgewählt · /).textContent;
+  expect(total()).toContain(money(800 * 1250));
+  fireEvent.change(ui.getByLabelText("Menge"), { target: { value: "2" } });
+  expect(total()).toContain(money(800 * 2500));
+  fireEvent.change(ui.getByLabelText("Team"), { target: { value: "3" } });
+  fireEvent.click(ui.getByText("200 abwählen"));
+  expect(total()).toContain(money(600 * 2500));
+  expect(ui.getByText(/600 ausserhalb des Filters/)).toBeTruthy();
+  fireEvent.click(ui.getByText("Rückgängig"));
+  expect(total()).toContain(money(800 * 2500));
+  expect(ui.getByText("200 von 200 Treffern ausgewählt")).toBeTruthy();
+  fireEvent.change(ui.getByPlaceholderText("Name oder E-Mail"), { target: { value: "Mitglied 799" } });
+  expect(ui.getByText("1 von 1 Treffern ausgewählt")).toBeTruthy();
   expect(runInvoiceCommand).not.toHaveBeenCalled();
 }, 15000);

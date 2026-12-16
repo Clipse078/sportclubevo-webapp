@@ -168,14 +168,16 @@ export function InvoiceWorkspace({
   const compactReference = term.replace(/\s/g, "");
   const matches = (...values: string[]) =>
     !term || values.join(" ").toLowerCase().includes(term);
-  const candidates =
-    category === "manual"
-      ? [manual]
-      : people.filter(
-          (p) => p.key.startsWith(category + ":") && matches(p.name, p.email),
-        );
-  const windowed = useFinanceRange(rows.map(r=>r.issuedOn),"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
-  const issued = rows.filter(r=>windowed.contains(r.issuedOn));
+  const categoryPeople = useMemo(
+    () => people.filter((p) => p.key.startsWith(category + ":")),
+    [people, category],
+  );
+  const candidates = category === "manual"
+    ? [manual]
+    : batchMode ? [] : categoryPeople.filter((p) => matches(p.name, p.email));
+  const issueDates = useMemo(() => rows.map((r) => r.issuedOn), [rows]);
+  const windowed = useFinanceRange(issueDates,"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
+  const issued = screen === "list" ? rows.filter(r=>windowed.contains(r.issuedOn)) : [];
   const visible = issued.filter(
     (r) =>
       (!filter || ageingBand(r,day) === filter ||
@@ -212,15 +214,20 @@ export function InvoiceWorkspace({
   const extras = automatic ? supplements : positions;
   const setExtras = automatic ? setSupplements : setPositions;
   const dirty = JSON.stringify(saved) !== JSON.stringify(rules);
-  const normalized = extrasSchema.safeParse(extras);
-  const pricing = {
+  const normalized = useMemo(() => extrasSchema.safeParse(extras), [extras]);
+  const pricing = useMemo(() => ({
     automatic,
     itemized: !automatic,
     extras: normalized.success ? normalized.data : extras,
-  };
-  const quotes = selected.map((p) =>
-    quote(p, terms, pricing, saved, automatic && !!p.family),
-  );
+  }), [automatic, normalized, extras]);
+  const quotes = useMemo(() => {
+    // Itemized positions apply identically to everyone. Only tariffs depend on the member.
+    if (!pricing.automatic && selected.length) {
+      const common = quote(selected[0], terms, pricing, saved, false);
+      return selected.map(() => common);
+    }
+    return selected.map((p) => quote(p, terms, pricing, saved, !!p.family));
+  }, [selected, terms, pricing, saved]);
   const breakdown = new Map<string, { count: number; amount: number }>();
   if (automatic)
     for (const q of quotes) {
@@ -290,22 +297,32 @@ export function InvoiceWorkspace({
       window.scrollTo(0, 0);
     }
   }
-  const invalid = selected.filter((p) => !debtorSchema.safeParse(p).success);
-  const problems = new Set(invalid.map((p) => p.key));
-  quotes.forEach((q, i) => {
-    if (q.error) problems.add(selected[i].key);
-  });
-  const billed = new Set(
-    rows
-      .filter(
-        (r) =>
-          r.batch.toLowerCase().replace(/\s+/g, " ") ===
-          terms.batch.trim().toLowerCase().replace(/\s+/g, " "),
-      )
-      .map((r) => r.target),
+  const invalid = useMemo(
+    () => selected.filter((p) => !debtorSchema.safeParse(p).success),
+    [selected],
   );
+  const problems = useMemo(() => {
+    const keys = new Set(invalid.map((p) => p.key));
+    quotes.forEach((q, i) => {
+      if (q.error) keys.add(selected[i].key);
+    });
+    return keys;
+  }, [invalid, quotes, selected]);
+  const batchKey = terms.batch.trim().toLowerCase().replace(/\s+/g, " ");
+  const billed = useMemo(() => new Set(
+    rows.filter((r) => r.batch.toLowerCase().replace(/\s+/g, " ") === batchKey)
+      .map((r) => r.target),
+  ), [rows, batchKey]);
   const [problemsOnly, focusProblems] = useState(false);
-  const indices = new Map(selected.map((p, i) => [p.key, i]));
+  const indices = useMemo(
+    () => new Map(selected.map((p, i) => [p.key, i])),
+    [selected],
+  );
+  function changeRecipients(contacts: Contact[]) {
+    setSelected(contacts);
+    setEdit("");
+    fail("");
+  }
   const inspect =
     problemsOnly && problems.size
       ? selected.filter((p) => problems.has(p.key))
@@ -694,17 +711,11 @@ export function InvoiceWorkspace({
                 <GroupPicker
                   key={category}
                   members={category === "member"}
-                  people={people.filter((p) =>
-                    p.key.startsWith(category + ":"),
-                  )}
+                  people={categoryPeople}
                   selected={selected}
                   billed={billed}
                   problems={problems}
-                  change={(v) => {
-                    setSelected(v);
-                    setEdit("");
-                    fail("");
-                  }}
+                  change={changeRecipients}
                 />
               ) : (
                 <>
