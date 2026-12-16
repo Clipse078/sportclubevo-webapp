@@ -10,6 +10,7 @@ import {
   useState,
   useTransition,
   useId,
+  useRef,
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -913,10 +914,13 @@ function BudgetAmountRow(props: {
 }) {
   const t = useTranslations("Finance.budget");
   const inputId = useId();
+  const edited = useRef(false);
   const [focused, setFocused] = useState(false);
   const [editValue, setEditValue] = useState(() => budgetDraftInputFromMinor(props.amountMinor));
 
-  const displayValue = focused
+  const [invalid, setInvalid] = useState(false);
+  const errorText = invalid ? t("invalidWholeAmount") : props.lineError;
+  const displayValue = focused || invalid
     ? editValue
     : props.amountMinor !== null
       ? formatBudgetPlanningWholeMajorNumber(props.amountMinor, props.formattingLocale)
@@ -956,27 +960,26 @@ function BudgetAmountRow(props: {
               type="text"
               inputMode="numeric"
               aria-label={t("plannedAmountLabel", { account: props.row.accountName })}
-              aria-invalid={props.lineError ? true : undefined}
+              aria-invalid={errorText ? true : undefined}
+              aria-describedby={errorText ? inputId + "-error" : undefined}
               className={FINANCE_BUDGET_AMOUNT_INPUT_CLASS}
               value={displayValue}
               onFocus={() => {
                 setFocused(true);
-                setEditValue(budgetDraftInputFromMinor(props.amountMinor));
+                if (!invalid) setEditValue(budgetDraftInputFromMinor(props.amountMinor));
               }}
               onChange={(e) => {
+                edited.current = true;
                 const next = normalizeBudgetAmountInput(e.target.value);
-                setEditValue(next);
-                if (next === "") {
-                  props.onLocalDraftChange(props.row.accountId, null);
-                  return;
-                }
                 const minor = parseBudgetInputToMinor(next);
-                if (minor !== null) {
-                  props.onLocalDraftChange(props.row.accountId, minor);
-                }
+                setEditValue(minor === null ? e.target.value : next);
+                setInvalid(minor === null);
+                props.onLocalDraftChange(props.row.accountId, minor);
               }}
               onBlur={() => {
                 setFocused(false);
+                if (!edited.current && !errorText) return;
+                edited.current = false;
                 if (editValue.trim() === "") return;
                 const minor = parseBudgetInputToMinor(editValue);
                 if (minor === null) return;
@@ -988,9 +991,9 @@ function BudgetAmountRow(props: {
                 }
               }}
             />
-            {props.lineError ? (
-              <p className="text-xs text-[var(--destructive)]" role="alert">
-                {props.lineError}
+            {errorText ? (
+              <p id={inputId + "-error"} className="text-xs text-[var(--destructive)]" role="alert">
+                {errorText}
               </p>
             ) : null}
           </div>

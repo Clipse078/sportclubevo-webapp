@@ -13,12 +13,15 @@ import {
 } from "@/lib/finance/presentation/finance-money-presentation";
 
 export function normalizeBudgetAmountInput(raw: string): string {
-  return raw.replace(/[^\d]/g, "");
+  // Only remove separators in a well-formed whole amount. Never shift a decimal.
+  const input = raw.trim();
+  if (!/^\d{1,3}(['’ \u00a0\u202f])\d{3}(?:\1\d{3})*$/.test(input)) return input;
+  return input.replace(/['’ \u00a0\u202f]/g, "");
 }
 
 export function parseBudgetWholeMajorUnits(raw: string): number | null {
   const normalized = normalizeBudgetAmountInput(raw);
-  if (!normalized) return null;
+  if (!/^\d+$/.test(normalized)) return null;
   const whole = Number(normalized);
   if (!Number.isSafeInteger(whole) || whole < 0) return null;
   return whole;
@@ -34,7 +37,8 @@ export function minorUnitsToWholeMajor(amountMinor: number): number {
 
 export function parseBudgetInputToMinor(raw: string): number | null {
   const whole = parseBudgetWholeMajorUnits(raw);
-  if (whole === null) return null;
+  // Finance line amounts are stored as signed 32-bit integers in minor units.
+  if (whole === null || whole > Math.floor(2_147_483_647 / 100)) return null;
   return wholeMajorUnitsToMinor(whole);
 }
 

@@ -1191,6 +1191,7 @@
       "accountColumn": "Account",
       "groupColumn": "Reporting group",
       "plannedColumn": "Planned amount",
+      "invalidWholeAmount": "Enter a whole number from 0 to 21,474,836.",
       "plannedAmountLabel": "Planned amount for {account}",
       "archivedAccount": "Archived",
       "totalIncome": "Total planned income",

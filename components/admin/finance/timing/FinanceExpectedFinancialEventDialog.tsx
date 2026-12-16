@@ -274,7 +274,7 @@ function FinanceExpectedFinancialEventDialogForm({
             inputMode="numeric"
             className="fca-input w-full"
             value={amountInput}
-            onChange={(e) => setAmountInput(e.target.value.replace(/[^\d]/g, ""))}
+            onChange={(e) => setAmountInput(e.target.value)}
           />
         </SceFormField>
         <SceFormField label={t("timingLabel")}>

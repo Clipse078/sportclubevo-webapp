@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17:39 · Whole-unit paste and keyboard recovery
+
+Budget and forecast cells now keep invalid input visible, mark errors in four languages, avoid untouched tab-through writes and block invalid saves. Whole-unit parsing accepts grouped Swiss numbers and rejects negative, decimal, malformed or oversized values without shifting digits. Expected movements pass the original input to the validator.
+
+Local synthetic verification passed 101 tests across 12 suites and scoped TypeScript. Chromium tested the extracted budget and forecast cells at 320/390/1440/3440, including invalid paste, blur, correction, and one callback per corrected field. This isolated harness did not test database persistence or page layout. No live changes. Next check forecast save ordering and the full dashboard with a draft and no actuals, then departmental/team allocation persistence. The protected component Preview predates this fix.
+
 ## 17:29 · Budget save ordering and approval
 
 Serialise saves for each account and allow different accounts to save independently. Editing invalidates outstanding acknowledgements immediately. Superseded queued writes are skipped. Unchanged focus and blur no longer write to the budget. Network errors keep the affected row dirty and block approval until saved. Avoid submitting duplicate saves from approval.

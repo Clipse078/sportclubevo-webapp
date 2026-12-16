@@ -785,10 +785,14 @@ function ForecastAmountCell(props: {
   onPersist: (accountId: string, amountMinor: number | null) => void;
 }) {
   const inputId = useId();
+  const edited = useRef(false);
   const [focused, setFocused] = useState(false);
   const [editValue, setEditValue] = useState(() => budgetDraftInputFromMinor(props.amountMinor));
 
-  const displayValue = focused
+  const [invalid, setInvalid] = useState(false);
+  const hint = useTranslations("Finance.budget");
+  const errorText = invalid ? hint("invalidWholeAmount") : props.error;
+  const displayValue = focused || invalid
     ? editValue
     : props.amountMinor !== null
       ? formatFinanceManagementPlanningWholeMajorNumber(
@@ -819,27 +823,26 @@ function ForecastAmountCell(props: {
         type="text"
         inputMode="numeric"
         aria-label={props.label}
-        aria-invalid={props.error ? true : undefined}
+        aria-invalid={errorText ? true : undefined}
+        aria-describedby={errorText ? inputId + "-error" : undefined}
         className={FINANCE_FORECAST_MONEY_CELL_INPUT_CLASS}
         value={displayValue}
         onFocus={() => {
           setFocused(true);
-          setEditValue(budgetDraftInputFromMinor(props.amountMinor));
+          if (!invalid) setEditValue(budgetDraftInputFromMinor(props.amountMinor));
         }}
         onChange={(e) => {
+          edited.current = true;
           const next = normalizeBudgetAmountInput(e.target.value);
-          setEditValue(next);
-          if (next === "") {
-            props.onLocalDraftChange(props.accountId, null);
-            return;
-          }
           const minor = parseBudgetInputToMinor(next);
-          if (minor !== null) {
-            props.onLocalDraftChange(props.accountId, minor);
-          }
+          setEditValue(minor === null ? e.target.value : next);
+          setInvalid(minor === null);
+          props.onLocalDraftChange(props.accountId, minor);
         }}
         onBlur={() => {
           setFocused(false);
+          if (!edited.current && !errorText) return;
+          edited.current = false;
           if (editValue.trim() === "") {
             props.onLocalDraftChange(props.accountId, null);
             return;
@@ -854,8 +857,8 @@ function ForecastAmountCell(props: {
           }
         }}
       />
-      {props.error ? (
-        <span className="text-xs text-[var(--destructive)]">{props.error}</span>
+      {errorText ? (
+        <span role="alert" id={inputId + "-error"} className="text-xs text-[var(--destructive)]">{errorText}</span>
       ) : null}
     </div>
   );

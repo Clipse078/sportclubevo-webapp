@@ -1654,6 +1654,7 @@
       "accountColumn": "Konto",
       "groupColumn": "Berichtsgruppe",
       "plannedColumn": "Planbetrag",
+      "invalidWholeAmount": "Ganze Zahl von 0 bis 21’474’836 eingeben.",
       "plannedAmountLabel": "Planbetrag für {account}",
       "archivedAccount": "Archiviert",
       "totalIncome": "Geplante Einnahmen",

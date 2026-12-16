@@ -603,6 +603,7 @@
       "accountColumn": "Conto",
       "groupColumn": "Gruppo di reporting",
       "plannedColumn": "Importo pianificato",
+      "invalidWholeAmount": "Inserisci un numero intero da 0 a 21’474’836.",
       "plannedAmountLabel": "Importo pianificato per {account}",
       "archivedAccount": "Archiviato",
       "totalIncome": "Totale entrate pianificate",

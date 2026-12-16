@@ -603,6 +603,7 @@
       "accountColumn": "Compte",
       "groupColumn": "Groupe de reporting",
       "plannedColumn": "Montant planifié",
+      "invalidWholeAmount": "Saisissez un nombre entier de 0 à 21 474 836.",
       "plannedAmountLabel": "Montant planifié pour {account}",
       "archivedAccount": "Archivé",
       "totalIncome": "Total recettes planifiées",
