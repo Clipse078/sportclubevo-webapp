@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Linking goals to strategies
+
+Managers can drag Verknüpfen onto a visible strategy or use the inline selector by touch or keyboard. This adds a focus link through the existing permission-checked endpoint and preserves other links. Escape cancels the selector. A cancelled drag, foreign payload or already linked destination makes no request. 19 local tests passed in five suites with mocked writes, including a denied save. Focused ESLint passed. No live changes. Next verify browser interaction at phone, desktop and ultrawide sizes and synthetic persistence for goals and tasks. Then continue Sponsoring, Dokumentation and Workspace.
+
 ## 17 December 2026 · Goal board gesture
 
 Task status drag now supports a touch or pen handle with valid targets at the opposite screen edge. Tap or keyboard activation focuses the existing status selector. Escape or dropping outside cancels. Existing status PATCH and reconciliation remain authoritative. 13 local tests passed across three suites, including a mocked transition and cancellation. A Chromium component fixture exercised touch drop and keyboard focus at 320, 390, 1440 and 3440 px. No live tasks moved. Next verify real persisted moves with synthetic data, then target and strategy assignment including unassigned items. See the overnight sequence in SCE-BACKLOG.md.

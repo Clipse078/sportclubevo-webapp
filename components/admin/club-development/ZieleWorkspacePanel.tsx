@@ -8,7 +8,8 @@ import StrategyBranches from "./StrategyBranches";
 import { goalBranches } from "@/lib/club-development/goal-branches";
 import GoalBoard from "./GoalBoard";
 import Link from "next/link";
-import { MoreVertical } from "lucide-react";
+import { useGoalLinks } from "./useGoalLinks";
+import { Link2, MoreVertical } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ClubStrategyListItemDto } from "@/lib/club-development/club-strategy-service";
@@ -109,6 +110,7 @@ export default function ZieleWorkspacePanel({
     return map;
   }, [branches, orgQuery]);
 
+  const assignment = useGoalLinks(canManageTargets && !createOpen, targets, strategies, strategyLinks);
   const primaryAction = canManageTargets ? (
     <button
       type="button"
@@ -165,6 +167,9 @@ export default function ZieleWorkspacePanel({
               const isFocus = strategyLinks.has(target.id) && focusTargetIds.has(target.id);
               const detailHref = buildZielDetailHref(target.id, orgQuery);
               const links = strategyLinks.get(target.id) ?? [];
+              const canLink = canManageTargets && links.length < strategies.length;
+              const choices = canLink && assignment.editing === target.id
+                ? strategies.filter(s => !links.some(link => link.id === s.id)) : [];
               const primaryId = strategy?.id ?? target.linkedClubStrategyId;
               const strategyLink = links.find(link => link.id === primaryId) ?? links[0];
               const strategyLabel = strategyLink?.title ?? "Keine sichtbare Strategie";
@@ -216,6 +221,18 @@ export default function ZieleWorkspacePanel({
                       className="min-h-11 text-xs font-semibold text-[var(--sce-primary)] hover:underline">
                       {expanded === target.id ? "Board schliessen ↑" : "Aufgabenboard ↓"}
                     </button>}
+                    {canLink && <button type="button"
+                      className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-semibold text-[var(--sce-primary)] hover:underline disabled:opacity-60"
+                      disabled={createOpen || assignment.pending}
+                      draggable={grouped && !createOpen && !assignment.pending}
+                      onDragStart={event => assignment.start(target.id, event.dataTransfer)}
+                      onDragEnd={assignment.end}
+                      onClick={event => assignment.open(target.id, event.currentTarget)}
+                      aria-expanded={assignment.editing === target.id}
+                      aria-label={target.title + " mit Strategie verknüpfen"}
+                      title={grouped ? "Auf eine Strategie ziehen oder auswählen" : "Strategie auswählen"}>
+                      <Link2 size={16} aria-hidden /> Verknüpfen
+                    </button>}
                     </div>
                   }
                   testId={`ziele-row-${target.id}`}
@@ -229,6 +246,22 @@ export default function ZieleWorkspacePanel({
                     </Link>
                   }
                 />
+                {assignment.editing === target.id && choices.length > 0 && (
+                  <form className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--surface-2)] p-3 text-sm"
+                    onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); assignment.close(); } }}
+                    onSubmit={event => {
+                      event.preventDefault();
+                      assignment.assign(target.id, String(new FormData(event.currentTarget).get("strategy") ?? ""));
+                    }}>
+                    <select autoFocus required name="strategy" aria-label="Strategie auswählen" defaultValue=""
+                      className="min-h-11 min-w-0 max-w-full flex-auto rounded-lg border bg-white px-2">
+                      <option value="" disabled>Strategie auswählen</option>
+                      {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.title}</option>)}
+                    </select>
+                    <button type="button" className="min-h-11 px-2" onClick={assignment.close}>Abbrechen</button>
+                    <button type="submit" className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS}>Verknüpfen</button>
+                  </form>
+                )}
                 {expanded === target.id && <GoalBoard detailHref={detailHref} manageMetrics={canManageTargets} goal={target} manage={canManageTargets && canPickOwner} editTasks={canCreateTargetTasks} showTasks={canReadTasks || canCreateTargetTasks} />}
                 </Fragment>
               );
@@ -240,6 +273,7 @@ export default function ZieleWorkspacePanel({
 
   return (
     <div className="space-y-4" data-testid="ziele-workspace-panel">
+      <div role="status" className="text-sm empty:hidden">{assignment.message}</div>
       {!strategy && toolbar}
       {canManageTargets ? (
         <CreateTargetWorkspaceCollapsibleCard
@@ -263,7 +297,7 @@ export default function ZieleWorkspacePanel({
         <span className="ml-auto text-xs tabular-nums" data-filtered={onlyFree} aria-live="polite">{visibleGoals.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
       </div>}
       {grouped ? (
-        <StrategyBranches branches={branches} active={selected?.id ?? ""} disabled={createOpen} onSelect={selectBranch}>
+        <StrategyBranches destination={assignment.destination} branches={branches} active={selected?.id ?? ""} disabled={createOpen} onSelect={selectBranch}>
           {strategy && toolbar}
           {records}
         </StrategyBranches>
