@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 13:10 · Preview pending for fa2f454fa
+
+Automatic approval review rejected sending a database credential via terminal input. Do not retry that method. A protected local secret source for the isolated QA database is needed. No new Preview verified. Continue local tests and browser fixtures, including multi-strategy goals, planner layout shift and regression checks. Staged QA script .tmp/desk199-test.cjs uses pending.invalid until a deployment exists.
+
 ## 13:09 · Vereinsentwicklung navigation
 
 Preview 7fe7872d2 passed legacy links, panel navigation and search restoration at 320, 390, 1440 and 3440 with synthetic data and cleanup. First mobile LCP 3.18s, repeat 0.86s. Grouped the six destinations under Strategie & Ziele, Backlog and Phasen, retaining deep links, permissions and visited forms. Eight tests passed and scoped type check reported no errors. Verify new navigation, multi-strategy goals and mobile filters in desk199 before rating.
