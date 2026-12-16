@@ -1,5 +1,16 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Morning handoff
+
+Work stayed on codex/sce-dashboard-live-data. Production and STAGE unchanged. The measured cold-load goal of 9/10 remains open. No aggregate design score assigned.
+
+- [Latest isolated registration Preview](https://sportclubevo-webapp-stage-nw37eopda-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) c76cf5bb2. Four Chromium widths (320, 390, 1440, 3440). All 20 assignment and status changes persisted with remarks and audit entries. Only 30 of 1,000 waiting records are rendered initially. Search 42-109 ms, warm editor LCP 504-1000 ms. First mobile waiting-list LCP 6664 ms. The response ended at 5758 ms, so further client slimming alone is unlikely to close this gap.
+- [Phase board](https://sportclubevo-webapp-stage-7sgbhgmt5-mds-projects-462da62c.vercel.app/vereinsleitung/sprints) f4d66b3b1. Creation, progress, conflict recovery and focus passed. Controls ready 841-1107 ms. [Meeting actions](https://sportclubevo-webapp-stage-1jnlxku3e-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) f8565e0df loaded 103 open items correctly. [Finance](https://sportclubevo-webapp-stage-1jnlxku3e-mds-projects-462da62c.vercel.app/dashboard/finance/invoices?register=suppliers) checked with 800 synthetic customers. Bulk invoice editor tests were offline only. No bank, invoice sending or live email operations.
+- Local only after registration Preview through 1b2571e1e. Task timeline refresh failures now retry reads without repeating confirmed writes. Offline Chromium at all four widths verified one submission, draft retained on retry and no overflow. Three recovery tests and scoped types passed. Combined task, communication and registration suite passed 758 of 759 checks. Existing approved background checksum mismatch remains open. No test bypass. Focused lint reported no errors and one warning about reading the latest request counter during task timeline cleanup. The counter invalidates pending reads.
+- FC Allschwil trial email branch codex/brand-trial-notification at aee84e7 is separate and local. 14 tests and 16 offline render scenarios. Real mail clients unverified.
+- QA scripts reported cleanup of temporary fixture records and role grants. Audit and reference history retained. No fresh fixtures since cleanup.
+- Next resolve the approved background source, then test post-Preview comments and inbox settings with synthetic accounts and suppressed notifications. Measure registration response streaming and cold startup independently before release.
+
 ## 16 December 2026 - Registration lookup cost and Kommunikation usability (local only)
 
 - cc70c9c39 reuses the authorized tenant for internal comment suggestions. Empty search reads at most 12 memberships. Typed input prefilters on the first token and checks 60-row batches until 12 visible matches or exhaustion. 68 focused checks and scoped types passed. A 1,000-row synthetic test checks the requested limit, not hosted query latency.
