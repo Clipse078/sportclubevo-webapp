@@ -35,6 +35,7 @@ import {
   ParentHasOpenSubtasksError,
   TaskForbiddenError,
   TaskValidationError,
+  TaskStatusConflictError,
 } from "./errors";
 import { sortPersonalTasks } from "./personal-ordering";
 import { assertNotSubtaskParent, hasActionableSubtasks } from "./subtask-rules";
@@ -847,6 +848,7 @@ export async function updateTask(
   ctx: TaskServiceContext,
   taskId: string,
   input: UpdateTaskInput,
+  expectedStatus?: TaskStatus,
 ): Promise<TaskDto> {
   const existing = await requireVisibleTask(ctx, taskId);
 
@@ -986,6 +988,9 @@ export async function updateTask(
   }
 
   if (input.status !== undefined) {
+    if (expectedStatus !== undefined && existing.status !== expectedStatus) {
+      throw new TaskStatusConflictError();
+    }
     const allowReopen = isReopenTransition(existing.status, input.status);
     if (input.status === TaskStatusEnum.DONE && !existing.parentTaskId) {
       const children = await prisma.task.findMany({
@@ -1021,10 +1026,15 @@ export async function updateTask(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    // Recheck at write time so a concurrent board move cannot be overwritten.
     const row = await tx.task.update({
-      where: { id: existing.id },
+      where: { id: existing.id, tenantId: ctx.tenantId, status: expectedStatus },
       data,
       include: TASK_INCLUDE,
+    }).catch((error: unknown) => {
+      if (expectedStatus !== undefined && error && typeof error === "object" &&
+          "code" in error && error.code === "P2025") throw new TaskStatusConflictError();
+      throw error;
     });
 
     if (nextAccessGrants) {

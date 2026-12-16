@@ -8,13 +8,14 @@ import {
   ParentHasOpenSubtasksError,
   TaskForbiddenError,
   TaskValidationError,
+  TaskStatusConflictError,
 } from "@/lib/tasks/errors";
 import { allowedVereinsentwicklungStatusTransitions } from "./vereinsentwicklung-task-status";
 
 export class VereinsentwicklungTaskStatusMutationError extends Error {
   constructor(
     message: string,
-    readonly code: "FORBIDDEN" | "VALIDATION" | "INVALID_STATUS",
+    readonly code: "FORBIDDEN" | "VALIDATION" | "INVALID_STATUS" | "CONFLICT",
   ) {
     super(message);
     this.name = "VereinsentwicklungTaskStatusMutationError";
@@ -35,6 +36,7 @@ export function mapTaskStatusMutationError(err: unknown): VereinsentwicklungTask
       "VALIDATION",
     );
   }
+  if (err instanceof TaskStatusConflictError) return new VereinsentwicklungTaskStatusMutationError(err.message, "CONFLICT");
   if (err instanceof TaskValidationError) {
     return new VereinsentwicklungTaskStatusMutationError(err.message, "VALIDATION");
   }
@@ -57,7 +59,7 @@ export async function patchVereinsentwicklungTaskStatus(
     }
   }
   try {
-    return await updateTask(taskCtx, taskId, { status: nextStatus });
+    return await updateTask(taskCtx, taskId, { status: nextStatus }, currentStatus);
   } catch (err) {
     throw mapTaskStatusMutationError(err);
   }
