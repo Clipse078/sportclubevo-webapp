@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Phase close verified in isolation
+
+[Frankfurt planning Preview](https://sportclubevo-webapp-stage-gjxsfu16q-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · 821aeb05e96d4da1087dc2b1ad893cfbf38c7039. At 390 / 1440 / 3440 / 320 px, selected a common target and one exception. Four successful POSTs took 364 / 245 / 517 / 305 ms from click in Chromium. Confirmed the saved phase, both transfers, completed task placement and report totals in synthetic QA. Fixtures and temporary access removed. The initial harness collapsed an already expanded phase and was corrected before the successful run.
+
+LCP on rerun 2612 / 448 / 540 / 1468 ms, first mobile visit 5964 ms. Desktop shift 0.108 and a narrow mobile phase title colliding with actions need work. Next stack phase actions to respect the actual card width, shorten the mixed target placeholder and verify priority, assignment, ordering and board movement. No performance sign-off.
+
 ## 2026-12-16 · Umsetzungsplanung phase completion
 
 Local panel bc56f55a6 fetches eligible phases only when transferring tasks. Choose a common destination, override individual tasks, see the assigned count and retry loading if needed. Only a valid close report confirms completion. The service now reads and writes the snapshot in one serializable transaction, checks source counts and groups transfers per destination. A concurrent write conflict requests a reload.
