@@ -1,5 +1,12 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Registration lookup cost and Kommunikation usability (local only)
+
+- cc70c9c39 reuses the authorized tenant for internal comment suggestions. Empty search reads at most 12 memberships. Typed input prefilters on the first token and checks 60-row batches until 12 visible matches or exhaustion. 68 focused checks and scoped types passed. A 1,000-row synthetic test checks the requested limit, not hosted query latency.
+- 1530c6033 coalesces inbox preference changes, keeps newer edits through stale responses and works without storage. 1f6952bd9 tracks a drag from its starting split, batches movement by frame, restores cancelled gestures and supports ultrawide keyboard resizing. Six targeted tests and scoped types passed. Offline Chromium 320/390 list-detail navigation and 1440/3440 split drag 38 to 48 percent with one save, keyboard 49, blur rollback and stacked resize passed using intercepted settings.
+- 80452c7c9 tests tenant-scoped team denial with current allocation reads and the canonical Hauptfeld label for STADION. Combined registration/task/communication run on 1f6952bd9 passed 755 of 756 checks across 91 suites. The approved background checksum check still fails (expected 583698df, actual 785536d9). The PNG and checksum source have identical Git objects to local origin/STAGE e98174664. No artwork, checksum or gate changed. Reconcile with approved source before release.
+- Next authenticated Preview should cover internal and task comment creation/editing with notifications suppressed and inbox preference persistence. No deployment in this pass.
+
 ## 16 December 2026 - Comment recipient integrity and mobile selection (local)
 
 - Task and internal comments track selected occurrences through edits, drop deleted recipients and discard late searches (0d92e1263). Old records have no offsets. Ambiguous identical names require reselection. No schema or notification policy changes.
