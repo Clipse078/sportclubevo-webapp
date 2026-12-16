@@ -69,6 +69,17 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   const [board, setBoard] = useState<BoardState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [compact, setCompact] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [rowOrder, setRowOrder] = useState<string[]>([]);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const narrow = window.matchMedia("(max-width: 1199px)");
+    const update = () => setCompact(narrow.matches);
+    update();
+    narrow.addEventListener("change", update);
+    return () => narrow.removeEventListener("change", update);
+  }, []);
   const [filters, setFilters] = useState<SprintBoardFilterState>(EMPTY_BOARD_FILTERS);
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -78,8 +89,8 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     pendingRead.current?.abort();
     const controller = new AbortController();
     pendingRead.current = controller;
+    setError(conflict ?? null);
     startTransition(async () => {
-      setError(conflict ?? null);
       const result = await clubDevelopmentFetchJson<{ columns?: BoardState; error?: string }>(
         `/api/club-development/sprints/${sprintId}/board`,
         { signal: controller.signal },
@@ -95,12 +106,19 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
         setError("Board konnte nicht geladen werden. Bitte erneut versuchen.");
         return;
       }
-      setBoard({
+      const loaded = {
         OPEN: columns?.OPEN ?? [],
         IN_PROGRESS: columns?.IN_PROGRESS ?? [],
         WAITING: columns?.WAITING ?? [],
         DONE: columns?.DONE ?? [],
         CANCELLED: columns?.CANCELLED ?? [],
+      };
+      setBoard(loaded);
+      // Preserve the reading order across status changes and conflicting writes.
+      setRowOrder((previous) => {
+        const remaining = new Set(allBoardCards(loaded).map((card) => card.taskId));
+        const kept = previous.filter((id) => remaining.delete(id));
+        return [...kept, ...remaining];
       });
     });
   }, [sprintId]);
@@ -156,6 +174,14 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     }
     return next;
   }, [board, filters, currentUserId]);
+
+  const rows = useMemo(() => {
+    if (!compact || !filteredByColumn) return [];
+    const byId = new Map(allBoardCards(filteredByColumn).map((card) => [card.taskId, card]));
+    return rowOrder.map((id) => byId.get(id)).filter((card): card is SprintBoardCard =>
+      Boolean(card && (!statusFilter || card.column === statusFilter)),
+    );
+  }, [compact, filteredByColumn, rowOrder, statusFilter]);
 
   const moveCard = (taskId: string, status: TaskStatus) => {
     if (!canManage || pending || !board) return;
@@ -227,6 +253,32 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
         initiativeOptions={initiativeOptions}
       />
 
+      {canManage ? (
+        <div className="max-w-lg">
+          <SprintInlineTaskCreate sprintId={sprintId} disabled={pending} onCreated={() => {
+            setStatusFilter("");
+            setFilters(EMPTY_BOARD_FILTERS);
+            loadBoard();
+          }} />
+        </div>
+      ) : null}
+      {compact && totalCards > 0 ? (
+        <label className="flex items-center justify-between gap-2 text-sm font-medium">
+          Status
+          <select
+            aria-label="Aufgaben nach Status"
+            className="min-h-11 min-w-0 max-w-[75%] rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+          >
+            <option value="">Alle ({filteredTotal})</option>
+            {VEREINSENTWICKLUNG_BOARD_COLUMNS.map(({ key, label }) => (
+              <option key={key} value={key}>{label} ({filteredByColumn[key].length})</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
       {error ? (
         <p
           className="rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2 text-sm text-amber-950"
@@ -239,16 +291,29 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
       {totalCards === 0 ? (
         <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-2)] px-4 py-12 text-center text-sm text-[var(--muted)]">
           Keine Aufgaben in dieser Umsetzungsphase.
-          {canManage ? (
-            <div className="mx-auto mt-4 max-w-md text-left">
-              <SprintInlineTaskCreate sprintId={sprintId} onCreated={() => loadBoard()} />
-            </div>
-          ) : null}
+
         </div>
-      ) : filteredTotal === 0 ? (
+      ) : filteredTotal === 0 || (compact && !rows.length) ? (
         <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-2)] px-4 py-12 text-center text-sm text-[var(--muted)]">
           Keine Aufgaben passen zu den aktuellen Filtern.
         </div>
+      ) : compact ? (
+        (filters.groupByInitiative ? groupBoardCardsByInitiative(rows) : [{ key: "all", label: "", cards: rows }]).map((group) => (
+          <section key={group.key} aria-label={group.label || "Aufgaben"}>
+            {group.label && <h2 className="mb-2 text-sm font-semibold">{group.label}</h2>}
+            <CardStack
+              cards={group.cards}
+              compact
+              pending={pending}
+              canManage={canManage}
+              sprintId={sprintId}
+              onBoardRefresh={() => loadBoard()}
+              onStatusError={(message, status) => status === 409 ? loadBoard(message) : setError(message)}
+              onDragStart={setDraggingId}
+              onDragEnd={() => setDraggingId(null)}
+            />
+          </section>
+        ))
       ) : (
         <BoardColumnsGrid
           board={filteredByColumn}
@@ -258,7 +323,6 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
           draggingId={draggingId}
           canManage={canManage}
           sprintId={sprintId}
-          onMove={moveCard}
           onDragStart={setDraggingId}
           onDragEnd={() => setDraggingId(null)}
           onDropToColumn={onDropToColumn}
@@ -328,12 +392,10 @@ function BoardCardView({
           >
             <GripVertical className="h-4 w-4" aria-hidden />
           </button>
-        ) : (
-          <span className="w-5 shrink-0" aria-hidden />
-        )}
+        ) : null}
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <SprintTaskTitleLink taskId={card.taskId} title={card.title} className="min-w-0 flex-1" />
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <SprintTaskTitleLink taskId={card.taskId} title={card.title} className="min-w-0 flex-1 basis-28 [overflow-wrap:anywhere]" />
             <span className="shrink-0 rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
               {priorityVisual.label}
             </span>
@@ -352,6 +414,7 @@ function BoardCardView({
       </div>
       <div className="mt-3">
         <VereinsentwicklungTaskStatusControl
+          className="[&_select]:appearance-auto [&_select]:min-h-11 [&_select]:px-3"
           taskId={card.taskId}
           status={card.status}
           canEdit={canManage}
@@ -374,7 +437,6 @@ function BoardColumnsGrid({
   draggingId,
   canManage,
   sprintId,
-  onMove,
   onDragStart,
   onDragEnd,
   onDropToColumn,
@@ -388,7 +450,6 @@ function BoardColumnsGrid({
   draggingId: string | null;
   canManage: boolean;
   sprintId: string;
-  onMove: (taskId: string, status: TaskStatus) => void;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
   onDropToColumn: (column: SprintBoardColumnKey, taskId: string) => void;
@@ -421,7 +482,7 @@ function BoardColumnsGrid({
             <div className={SCE_CD_SECTION_HEADER_CLASS}>
               <h2 className="text-sm font-semibold text-[var(--foreground)]">{col.label}</h2>
               <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] text-[var(--muted)]">
-                {fullCount}
+                {cards.length === fullCount ? fullCount : `${cards.length} / ${fullCount}`}
               </span>
             </div>
             <div className={SCE_CD_SECTION_BODY_CLASS}>
@@ -457,9 +518,7 @@ function BoardColumnsGrid({
                   readOnly={!col.workflow}
                 />
               )}
-              {col.key === "OPEN" && canManage ? (
-                <SprintInlineTaskCreate sprintId={sprintId} disabled={pending} onCreated={onRefresh} />
-              ) : null}
+
             </div>
           </section>
         );
@@ -477,6 +536,7 @@ function CardStack({
   onStatusError,
   onDragStart,
   onDragEnd,
+  compact = false,
   readOnly = false,
 }: {
   cards: SprintBoardCard[];
@@ -487,6 +547,7 @@ function CardStack({
   onStatusError: (message: string, status?: number) => void;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
+  compact?: boolean;
   readOnly?: boolean;
 }) {
   const actionable = canManage && !readOnly;
@@ -504,7 +565,7 @@ function CardStack({
             sprintId={sprintId}
             onBoardRefresh={onBoardRefresh}
             onStatusError={onStatusError}
-            draggable={actionable && !pending && card.status !== TaskStatus.CANCELLED}
+            draggable={!compact && actionable && !pending && card.status !== TaskStatus.CANCELLED}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
           />

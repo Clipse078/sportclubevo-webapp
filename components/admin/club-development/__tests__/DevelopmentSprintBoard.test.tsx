@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import DevelopmentSprintBoard from "../DevelopmentSprintBoard";
 
-vi.mock("../SprintInlineTaskCreate", () => ({ default: () => null }));
+vi.mock("../SprintInlineTaskCreate", () => ({ default: () => <input aria-label="Entwurf" /> }));
 vi.mock("../SprintBoardWorkspaceToolbar", () => ({ default: () => null }));
 vi.mock("../SprintTaskTitleLink", () => ({ default: ({ title }: { title: string }) => <span>{title}</span> }));
 
@@ -81,4 +81,49 @@ it("reloads after a conflicting phase move without repeating the write",async()=
   await waitFor(()=>expect(view.getByText("Planung").closest("section")?.getAttribute("aria-label")).toBe("Erledigt"));
   expect(view.getByRole("alert").textContent).toContain("Anderer Stand");
   expect(request.mock.calls.map(([,init])=>init.method??"GET")).toEqual(["GET","PATCH","GET"]);
+});
+
+it("keeps task order and the creation draft across phone moves, filters and resizing", async () => {
+  let resize = () => {};
+  const media = { matches: true, addEventListener: (_: string, fn: () => void) => { resize = fn; }, removeEventListener: vi.fn() };
+  vi.stubGlobal("matchMedia", () => media);
+  const other = { ...card, taskId: "other", title: "Einladung" };
+  const done = { ...card, status: "DONE", column: "DONE" };
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card, other] } }))
+    .mockResolvedValueOnce(Response.json({ task: done }))
+    .mockResolvedValueOnce(Response.json({ columns: { OPEN: [other], DONE: [done] } }));
+  vi.stubGlobal("fetch", request);
+  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+  const filter = await view.findByLabelText("Aufgaben nach Status");
+  expect(view.queryByText("Leer")).toBeNull();
+  expect(view.queryByTestId("sprint-board-drag-handle-qa-card")).toBeNull();
+  const draft = view.getByLabelText("Entwurf") as HTMLInputElement;
+  fireEvent.change(draft, { target: { value: "Plan" } });
+  const control = view.getByTestId("vereinsentwicklung-task-status-select-qa-card");
+  fireEvent.change(control, { target: { value: "DONE" } });
+  await view.findByText("Erledigt (1)");
+  expect(view.getAllByRole("article")[0].contains(control)).toBe(true);
+  fireEvent.change(filter, { target: { value: "DONE" } });
+  expect(view.queryByText("Einladung")).toBeNull();
+  fireEvent.change(filter, { target: { value: "WAITING" } });
+  expect(view.getByText(/Keine Aufgaben passen/)).toBeTruthy();
+  media.matches = false;
+  await act(async () => resize());
+  expect(view.getByText("Einladung")).toBeTruthy();
+  expect(view.getByTestId("sprint-board-drag-handle-qa-card")).toBeTruthy();
+  expect(view.getByLabelText("Entwurf")).toBe(draft);
+  expect(draft.value).toBe("Plan");
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
+it("keeps cancelled phone tasks visible but read only even for managers", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ columns: {
+    CANCELLED: [{ ...card, status: "CANCELLED", column: "CANCELLED" }],
+  } })));
+  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+  await view.findByText("Abgebrochen (1)");
+  expect(view.getByText("Planung")).toBeTruthy();
+  expect(view.queryByTestId("vereinsentwicklung-task-status-select-qa-card")).toBeNull();
 });
