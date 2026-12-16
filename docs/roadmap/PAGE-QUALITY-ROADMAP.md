@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15:57 · phase completion
+
+The phase close form requires an explicit decision for unfinished work. Completed and cancelled items need no destination. Local checks covered bulk and individual phase choices, failed destination loading, phase order and task creation. 36 tests passed in seven suites plus scoped TypeScript. No live close performed. Next add a focused rank mode for managers on the unfiltered proposal backlog. The existing model sorts backlogPriority descending then updatedAt descending. Preserve permissions and reject stale writes.
+
 ## 15:55 · backlog search repair
 
 Visibility criteria previously overwrote the search predicate. Both now apply alongside tenant, goal and status constraints. Cancelled superseded reads, removed stale results on failures, added result counts and a reset that retains the goal, and made search and filters easier to use on touch screens. The API loads progress and milestones concurrently for visible IDs and omits internal access fields. Twenty local tests in five suites and scoped type checks passed. No live data used. Next address ranking controls within the existing priority model and test phase completion. Keep Preview pending until a protected secret source is available.

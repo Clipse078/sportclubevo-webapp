@@ -73,3 +73,26 @@ it("allows retrying failed destinations and closing to backlog when no target ex
   expect(refresh).not.toHaveBeenCalled();
   await waitFor(() => expect(submit.disabled).toBe(false));
 });
+
+it("requires an explicit decision before closing with unfinished work", () => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  const submit = open();
+  expect(submit).toBeDisabled();
+  fireEvent.click(submit);
+  expect(request).not.toHaveBeenCalled();
+  const backlog = screen.getByRole("radio", { name: /Backlog/ });
+  expect(backlog).not.toBeChecked();
+  fireEvent.click(backlog);
+  expect(submit).toBeEnabled();
+});
+
+it("does not require a destination for completed and cancelled tasks", () => {
+  render(<SprintClosePanel sprintId="finished" memberships={[
+    { taskId: "done", title: "Bericht", status: "DONE" },
+    { taskId: "cancelled", title: "Absage", status: "CANCELLED" },
+  ]} />);
+  fireEvent.click(screen.getByRole("button", { name: /abschließen/ }));
+  expect(screen.queryByRole("radio", { name: /Backlog/ })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /abschließen/ })[1]).toBeEnabled();
+});
