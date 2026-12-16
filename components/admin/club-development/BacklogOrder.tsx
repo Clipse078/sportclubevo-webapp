@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, X } from "lucide-react";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import type { InitiativeBacklogRow } from "./InitiativeBacklogWorkspace";
@@ -9,8 +9,10 @@ type Proposal = Pick<InitiativeBacklogRow, "id" | "title" | "updatedAt">;
 
 export default function BacklogOrder({ rows, onClose }: {
   rows: Proposal[];
-  onClose: (reload: boolean) => void;
+  onClose: (result: "saved" | "reload" | "cancel") => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
   const [order, setOrder] = useState(rows);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -46,7 +48,7 @@ export default function BacklogOrder({ rows, onClose }: {
     });
     setPending(false);
     if (result.ok && Number.isInteger(result.data?.changed)) {
-      onClose(true);
+      onClose("saved");
       return;
     }
     setReload(true);
@@ -55,7 +57,7 @@ export default function BacklogOrder({ rows, onClose }: {
 
   return (
     <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
-      <h3 className="font-semibold">Vorhaben priorisieren</h3>
+      <h3 ref={heading} tabIndex={-1} className="font-semibold">Vorhaben priorisieren</h3>
       <p className="text-sm text-[var(--text-2)]">Wichtigste Vorhaben zuerst. Speichern aktualisiert die Prioritäten aller sichtbaren Vorhaben.</p>
       <div className="sr-only" role="status">{message}</div>
       <ol ref={list} className="divide-y divide-[var(--border)]">
@@ -104,7 +106,7 @@ export default function BacklogOrder({ rows, onClose }: {
       </ol>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-white py-2">
-        <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload)}>{reload ? "Neu laden" : "Abbrechen"}</button>
+        <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload ? "reload" : "cancel")}>{reload ? "Neu laden" : "Abbrechen"}</button>
         {!reload && <button type="button" disabled={!dirty || pending || !!position} onClick={save}
           className="min-h-11 rounded-xl bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50">
           {pending ? "Speichert …" : "Speichern"}

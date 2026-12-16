@@ -205,16 +205,25 @@ export default function InitiativeBacklogWorkspace({
     [filteredRows],
   );
 
+  const rankButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const [saved, setSaved] = useState(false);
+  const canRank = canView && canManage && loadOnOpen && !hasFilters && !targetIdFilter && !filterTarget && !pending && !initializing && !loadFailed && rows.length > 1;
+  useEffect(() => {
+    if (!ranking && !pending && restoreFocus.current) {
+      restoreFocus.current = false;
+      rankButton.current?.focus();
+    }
+  }, [ranking, pending]);
   if (!canView) return null;
-  const canRank = canManage && loadOnOpen && !hasFilters && !targetIdFilter && !filterTarget && !pending && !initializing && !loadFailed && rows.length > 1;
-  if (canRank && ranking) return (
-    <BacklogOrder rows={rows} onClose={reload => {
+  return <>
+    {canRank && ranking && <BacklogOrder rows={rows} onClose={result => {
+      restoreFocus.current = true;
       setRanking(false);
-      if (reload) void fetchBacklog();
-    }} />
-  );
-  return (
-    <div className="space-y-4" data-testid="initiative-backlog-workspace">
+      setSaved(result === "saved");
+      if (result !== "cancel") void fetchBacklog();
+    }} />}
+    <div hidden={canRank && ranking} className="space-y-4" data-testid="initiative-backlog-workspace">
       {filterTarget ? (
         <VorhabenZielFilterChip
           targetTitle={filterTarget.title}
@@ -243,7 +252,8 @@ export default function InitiativeBacklogWorkspace({
           searchPlaceholder="Vorhaben suchen …"
         />
 
-        {canRank && <button type="button" onClick={() => setRanking(true)}
+        {saved && canRank && <p role="status" className="mb-2 text-sm font-semibold">Reihenfolge gespeichert.</p>}
+        {canRank && <button ref={rankButton} type="button" onClick={() => { setSaved(false); setRanking(true); }}
           className="mb-3 min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--sce-primary)]">
           Reihenfolge bearbeiten
         </button>}
@@ -333,5 +343,5 @@ export default function InitiativeBacklogWorkspace({
         )}
       </div>
     </div>
-  );
+  </>;
 }

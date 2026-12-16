@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/vereinsleitung/club-entwicklung",
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard", () => ({default: () => null}));
+vi.mock("@/components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard", () => ({default: ({canCreate}:{canCreate:boolean}) => canCreate ? <input aria-label="Entwurf"/> : null}));
 vi.mock("../VorhabenWorkspaceCardList", () => ({default: () => <div>Einträge</div>}));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -35,4 +35,29 @@ it("does not load or display records without access", () => {
   const ui = render(<InitiativeBacklogWorkspace initialInitiatives={[]} loadOnOpen canView={false} canManage={false} />);
   expect(ui.container).toBeEmptyDOMElement();
   expect(request).not.toHaveBeenCalled();
+});
+
+const proposals = ["Training","Finanzen"].map((title,index)=>({
+  id:title, slug:title, title, status:"PLANNED", updatedAt:"2026-09-22T12:00:00.000Z",
+  backlogPriority:index+1, disposition:"NONE", owner:null, dueDate:null,
+}));
+it.each(["cancel","saved","reload"])("keeps a draft and restores keyboard focus after %s",async result=>{
+  const request = vi.fn(async (_url:string, init?:RequestInit) => init?.method==="PATCH"
+    ? result==="reload" ? Response.json({error:"Veraltet"},{status:409}) : Response.json({changed:2})
+    : Response.json({initiatives:proposals}));
+  vi.stubGlobal("fetch",request);
+  render(<InitiativeBacklogWorkspace initialInitiatives={[]} loadOnOpen canManage canView/>);
+  const draft=screen.getByLabelText("Entwurf");
+  fireEvent.change(draft,{target:{value:"Kurs planen"}});
+  const rank={name:"Reihenfolge bearbeiten"};
+  fireEvent.click(await screen.findByRole("button",rank));
+  expect(screen.getByText("Vorhaben priorisieren")).toHaveFocus();
+  expect(draft).not.toBeVisible();
+  fireEvent.click(screen.getByLabelText("Nach unten · Training"));
+  fireEvent.click(screen.getByRole("button",{name:result==="cancel"?"Abbrechen":"Speichern"}));
+  if(result==="reload") fireEvent.click(await screen.findByRole("button",{name:"Neu laden"}));
+  await waitFor(()=>expect(screen.getByRole("button",rank)).toHaveFocus());
+  expect(screen.getByLabelText("Entwurf")).toHaveValue("Kurs planen");
+  expect(!!screen.queryByText("Reihenfolge gespeichert.")).toBe(result==="saved");
+  expect(request.mock.calls.filter(([,opts])=>opts?.method==="PATCH")).toHaveLength(result==="cancel"?0:1);
 });

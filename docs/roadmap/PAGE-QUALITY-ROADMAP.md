@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:30 · Protect proposal drafts during prioritisation
+
+Reordering no longer unmounts an in-progress proposal. Move focus into ranking, restore it to the original control on cancel/save/reload and confirm only acknowledged changes. Local 31 tests across seven suites passed after fixing an initial JSX error. Browser fixture rank221 entered text in the real creation form, changed order by arrow and keyboard, saved once to a mocked endpoint and recovered both draft and focus at 320/390/1440/3440. Found internal form overflow at 320 to address next.
+
 ## 16:25 · Pending training moves and keyboard return
 
 Both the training editor and planner use the same tenant-scoped pending check, in parallel with the managed session lookup. If a request exists, show its proposed local interval, skip availability work and hold further requests. The existing server uniqueness guard remains authoritative. The inline panel takes keyboard focus and Escape returns to the initiating activity.

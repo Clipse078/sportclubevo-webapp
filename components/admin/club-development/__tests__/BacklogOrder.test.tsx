@@ -19,7 +19,7 @@ it("moves with arrows or a position, then saves only the ordered revisions",asyn
   fireEvent.keyDown(position,{key:"Enter"});
   expect(request).not.toHaveBeenCalled();
   fireEvent.click(save);
-  await waitFor(()=>expect(close).toHaveBeenCalledWith(true));
+  await waitFor(()=>expect(close).toHaveBeenCalledWith("saved"));
   expect(JSON.parse(request.mock.calls[0][1].body).order).toEqual([rows[2],rows[1],rows[0]].map(({id,updatedAt})=>({id,updatedAt})));
 });
 it("requires reload after a conflict without retrying", async()=>{
@@ -31,7 +31,7 @@ it("requires reload after a conflict without retrying", async()=>{
   fireEvent.click(screen.getByText("Speichern"));
   expect(await screen.findByRole("alert")).toHaveTextContent("Veraltet");
   fireEvent.click(screen.getByText("Neu laden"));
-  expect(close).toHaveBeenCalledWith(true);
+  expect(close).toHaveBeenCalledWith("reload");
   expect(request).toHaveBeenCalledTimes(1);
 });
 
