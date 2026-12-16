@@ -3,7 +3,7 @@
  * SCE-PLANNER-UX-08-06R2 — workspace must not swallow Liste filtered-empty state.
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import WeekPlannerWorkspace from "../WeekPlannerWorkspace";
 import type { WeekplannerMatchItem, WeekplannerWeek } from "@/lib/weekplanner/types";
@@ -106,6 +106,22 @@ describe("WeekPlannerWorkspace empty states", () => {
     expect(screen.getByText(/Für die aktuellen Filter/)).toBeInTheDocument();
     expect(screen.getByTestId("planning-hub-filtered-empty-reset")).toBeInTheDocument();
     expect(screen.queryByText("Keine Planungseinträge")).not.toBeInTheDocument();
+  });
+
+  it("combines both sides and field in one read-only day, returning to the week without navigation", async () => {
+    render(<WeekPlannerWorkspace week={week()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Freitag/i }));
+    const board = screen.getByTestId("daily-allocation-board");
+    expect(board).toHaveTextContent("20:30–22:30");
+    expect(board).toHaveTextContent("Hauptfeld A");
+    expect(board).toHaveTextContent("Heim · –");
+    expect(board).toHaveTextContent("Gast · –");
+    expect(board.querySelector("button")).toBeNull();
+    fireEvent.click(screen.getByText(/inkl. Puffer/));
+    expect(await screen.findByText("20:15–22:30")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Woche" }));
+    expect(screen.queryByTestId("daily-allocation-board")).toBeNull();
+    expect(screen.getByTestId("weekplanner-incomplete-summary")).toBeInTheDocument();
   });
 
   it("renders genuine empty-week state when the week has no items", () => {

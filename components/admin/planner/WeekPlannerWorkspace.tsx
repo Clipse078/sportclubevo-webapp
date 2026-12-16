@@ -38,8 +38,9 @@ import PlanningHubCalendarView from "@/components/admin/planning-hub/PlanningHub
 import PlanningHubResourceDayView from "@/components/admin/planning-hub/PlanningHubResourceDayView";
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
+import DailyAllocationBoard from "./DailyAllocationBoard";
 import PlanningHubListeView from "@/components/admin/planning-hub/PlanningHubListeView";
-import { applyListOperationalFilters } from "@/lib/planning-hub/list-operational";
+import { applyListOperationalFilters, listOperationalMissingAllocationLabels } from "@/lib/planning-hub/list-operational";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
 import { buildPlanningHubTeamOptions } from "@/lib/planning-hub/team-filter";
 import {
@@ -100,16 +101,6 @@ export type WeekPlannerWorkspaceProps = {
   onCloseConflictWorkspace?: () => void;
 };
 
-function getMissingAllocations(item: WeekplannerItem): string[] {
-  const missing: string[] = [];
-  if (item.pitchAllocations.length === 0) missing.push("Spielfeld");
-  if (item.type === "MATCH") {
-    if (item.dressingRoomAllocations.length === 0) missing.push("Heimkabine");
-    if (item.awayDressingRoomAllocations.length === 0) missing.push("Gastkabine");
-  }
-  return missing;
-}
-
 function WeekPlannerWorkspaceBody({
   week,
   locale = "de-CH",
@@ -149,7 +140,7 @@ function WeekPlannerWorkspaceBody({
     activePlanId != null ? plans.find((plan) => plan.id === activePlanId)?.name ?? null : null;
   const gaps = isStandardplan ? filteredWeek.days.flatMap(day =>
     day.items.flatMap(item => {
-      const missing = getMissingAllocations(item);
+      const missing = listOperationalMissingAllocationLabels(item);
       return missing.length ? [{ item, missing }] : [];
     }),
   ) : [];
@@ -492,13 +483,7 @@ function WeekPlannerWorkspaceBody({
       />
     );
 
-  return (
-    <div
-      className="space-y-2 opacity-0 animate-[plannerContentReveal_180ms_ease-out_forwards]"
-      data-testid="planning-hub-planner-content"
-    >
-      {wrapManipulation(
-        <>
+  const weeklyContent = <>
           {gaps.length > 0 && (
             <details className="mb-2 min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" data-testid="weekplanner-incomplete-summary">
               <summary className="min-h-11 cursor-pointer rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950 focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]">
@@ -522,6 +507,22 @@ function WeekPlannerWorkspaceBody({
             </details>
           )}
           {plannerPerspective}
+  </>;
+
+  return (
+    <div
+      className="space-y-2 opacity-0 animate-[plannerContentReveal_180ms_ease-out_forwards]"
+      data-testid="planning-hub-planner-content"
+    >
+      {wrapManipulation(
+        <>
+          {isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
+            <DailyAllocationBoard key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
+              today={todayDayKey} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
+              canEdit={canEditPlannerItem} onEdit={handleEdit} onConflict={handleReviewConflictForItem}>
+              {weeklyContent}
+            </DailyAllocationBoard>
+          ) : weeklyContent}
           <PlanningHubConflictWorkspaceDialog
             open={conflictWorkspaceVisible}
             onClose={closeConflictWorkspace}

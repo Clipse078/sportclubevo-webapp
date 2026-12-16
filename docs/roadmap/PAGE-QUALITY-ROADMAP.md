@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## Daily allocations · 16 December
+
+[Research, decision and checks](SPIELBETRIEB-DAY-PLANNING.md). Combined day inside Liste with one-click weekly return, home and away rooms, filtered bookings with time buffers, and permission-aware editor. Five focused tests and scoped types passed. Verify on desk196 with temporary QA. Also run strategy test and resolve remaining week195 suite failures.
+
 ## Afternoon check · fd93d2f6f
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-a3kub4qrb-mds-projects-462da62c.vercel.app) · week195b completed on 320/390/1440/3440 with synthetic data cleanup. Missing allocation editor opened and cancelled, search/reset kept browser context, filters and perspectives opened. 390 list controls fell from 715 to 486px. Escape left editor visible in week195, investigate. Follow-up improves squeezed search and closes expanded filters on perspective changes. Reverify on next build. Check .tmp/week195-unit.log and run .tmp/desk195-test.cjs on isolated QA next.
