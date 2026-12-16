@@ -1,4 +1,5 @@
 "use client";
+import { RegistrationResults } from "./RegistrationResults";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -55,6 +56,9 @@ type Props = {
   suppressPageTitle?: boolean;
 };
 
+type StatusFilter = "active" | "all" | "ended" | WaitingListStatus;
+const ended = (entry: WaitingListEntryItem) => entry.status === "WITHDRAWN" || entry.status === "REJECTED";
+
 function MetricCard({
   icon: Icon,
   label,
@@ -67,7 +71,7 @@ function MetricCard({
   label: string;
   value: number;
   tone: "amber" | "blue" | "purple" | "emerald" | "slate" | "rose";
-  onClick?: () => void;
+  onClick: () => void;
   active?: boolean;
 }) {
   const toneClass: Record<typeof tone, string> = {
@@ -82,10 +86,11 @@ function MetricCard({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         "sce-kpi-card text-left transition-all",
-        onClick && "cursor-pointer hover:shadow-md",
+        "cursor-pointer hover:shadow-md",
         active && "ring-2 ring-[var(--tenant-primary)] ring-offset-1",
       )}
     >
@@ -231,7 +236,7 @@ export function WaitingListWorkspace({
   const [entries, setEntries] = useState<WaitingListEntryItem[]>(initialEntries);
   const [selectedEntry, setSelectedEntry] = useState<WaitingListEntryItem | null>(null);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"active" | "all" | WaitingListStatus>("active");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [priorityFilter, setPriorityFilter] = useState<WaitingListPriority | "">("");
   const [scopeFilter, setScopeFilter] = useState<WaitingListScopeType | "">("");
   const [responsibleFilter, setResponsibleFilter] = useState<string>("");
@@ -242,7 +247,7 @@ export function WaitingListWorkspace({
       contacted: entries.filter((entry) => entry.status === "CONTACTED").length,
       offered: entries.filter((entry) => entry.status === "OFFERED").length,
       placed: entries.filter((entry) => entry.status === "PLACED").length,
-      ended: entries.filter((entry) => ["WITHDRAWN", "REJECTED"].includes(entry.status)).length,
+      ended: entries.filter(ended).length,
       archived: entries.filter((entry) => entry.status === "ARCHIVED").length,
     };
   }, [entries]);
@@ -252,6 +257,8 @@ export function WaitingListWorkspace({
 
     if (statusFilter === "active") {
       result = result.filter((entry) => ACTIVE_WAITING_LIST_STATUSES.includes(entry.status));
+    } else if (statusFilter === "ended") {
+      result = result.filter(ended);
     } else if (statusFilter !== "all") {
       result = result.filter((entry) => entry.status === statusFilter);
     }
@@ -269,7 +276,7 @@ export function WaitingListWorkspace({
     }
 
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       result = result.filter((entry) => {
         const name = `${entry.registration.firstName} ${entry.registration.lastName}`.toLowerCase();
         const personName = entry.person
@@ -343,7 +350,8 @@ export function WaitingListWorkspace({
           label:
             statusFilter === "all"
               ? "Status: Alle"
-              : `Status: ${WAITING_LIST_STATUS_LABELS[statusFilter as WaitingListStatus]}`,
+              : statusFilter === "ended" ? "Status: Abgesagt / beendet"
+              : `Status: ${WAITING_LIST_STATUS_LABELS[statusFilter]}`,
           onRemove: () => setStatusFilter("active"),
         }
       : null,
@@ -387,6 +395,7 @@ export function WaitingListWorkspace({
   const statusFilterOptions = [
     { value: "active" as const, label: "Aktive Einträge" },
     { value: "all" as const, label: "Alle Status" },
+    { value: "ended" as const, label: "Abgesagt / beendet" },
     ...(Object.entries(WAITING_LIST_STATUS_LABELS) as [WaitingListStatus, string][]).map(([key, label]) => ({
       value: key,
       label,
@@ -469,6 +478,8 @@ export function WaitingListWorkspace({
               label="Abgesagt / beendet"
               value={metrics.ended}
               tone="rose"
+              active={statusFilter === "ended"}
+              onClick={() => setStatusFilter(v => v === "ended" ? "active" : "ended")}
             />
             <MetricCard
               icon={Archive}
@@ -491,11 +502,11 @@ export function WaitingListWorkspace({
               />
 
               {/* Compact filter dropdowns */}
-              <CompactFilterSelect<"active" | "all" | WaitingListStatus>
+              <CompactFilterSelect<StatusFilter>
                 label="Status"
                 value={statusFilter === "active" ? "" : statusFilter}
                 onChange={(v) => setStatusFilter(v || "active")}
-                options={statusFilterOptions as { value: "active" | "all" | WaitingListStatus; label: string }[]}
+                options={statusFilterOptions as { value: StatusFilter; label: string }[]}
                 active={statusFilter !== "active"}
               />
 
@@ -571,6 +582,8 @@ export function WaitingListWorkspace({
               )}
             </div>
           ) : (
+            <RegistrationResults rows={filtered} key={JSON.stringify([search, statusFilter, priorityFilter, scopeFilter, responsibleFilter])}>
+              {visible => (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
@@ -605,7 +618,7 @@ export function WaitingListWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {filtered.map((entry) => {
+                {visible.map((entry) => {
                   const isSelected = selectedEntry?.id === entry.id;
                   return (
                     <tr
@@ -619,11 +632,13 @@ export function WaitingListWorkspace({
                     >
                       <td className="px-4 py-3">
                         <RegistrationApplicantIdentity
+                          onOpen={() => setSelectedEntry(entry)}
                           firstName={applicantFirstName(entry)}
                           lastName={applicantLastName(entry)}
                           registration={registrationRawShape(entry)}
                           personId={entry.personId ?? entry.registration.personId}
                           personDateOfBirth={entry.person?.dateOfBirth ?? null}
+                          timezone={timezone}
                           showClubManagementState
                         />
                       </td>
@@ -686,6 +701,8 @@ export function WaitingListWorkspace({
                 })}
               </tbody>
             </table>
+              )}
+            </RegistrationResults>
           )}
         </div>
       </div>

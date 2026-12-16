@@ -4,6 +4,7 @@ import { getRegistrationApplicantMetadata } from "@/lib/registrations/applicant-
 import type { RegistrationRawShape } from "@/lib/registrations/detail-view";
 
 type Props = {
+  onOpen?: () => void;
   firstName: string;
   lastName: string;
   registration: RegistrationRawShape;
@@ -97,6 +98,7 @@ function RegistrationApplicantMetadataPills({
  * Canonical compact applicant identity block for the registration lifecycle family.
  */
 export function RegistrationApplicantIdentity({
+  onOpen,
   firstName,
   lastName,
   registration,
@@ -118,7 +120,14 @@ export function RegistrationApplicantIdentity({
       </div>
       <div className="min-w-0">
         <p className="font-semibold text-[var(--foreground)]">
-          {firstName} {lastName}
+          {onOpen ? (
+            <button type="button" data-open-applicant
+              aria-label={`Details öffnen für ${firstName} ${lastName}`}
+              className="max-w-full rounded text-left [overflow-wrap:anywhere] hover:underline focus-visible:outline-2"
+              onClick={event => { event.stopPropagation(); onOpen(); }}>
+              {firstName} {lastName}
+            </button>
+          ) : <>{firstName} {lastName}</>}
         </p>
         {metadataVariant === "inline" ? (
           <RegistrationApplicantMetadataInline

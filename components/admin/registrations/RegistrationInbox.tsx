@@ -1,4 +1,5 @@
 "use client";
+import { RegistrationResults } from "./RegistrationResults";
 
 /**
  * RegistrationInbox — REG-WAIT-01F
@@ -43,7 +44,7 @@ import {
   type ArchiveStatusGroupKey,
 } from "@/lib/registrations/status";
 import { classifyRegistration, extractGenderFromPayload } from "@/lib/registrations/classification";
-import { getRegistrationApplicantMetadata } from "@/lib/registrations/applicant-metadata";
+import { getApplicantSearchFields } from "@/lib/registrations/applicant-metadata";
 import { getRoutingSuggestion } from "@/lib/registrations/routing-suggestion";
 import { getRegistrationNextStep } from "@/lib/registrations/registration-workflow-ui";
 import {
@@ -309,15 +310,19 @@ export default function RegistrationInbox({
   const statusGroups = workspaceMode === "archive" ? ARCHIVE_STATUS_GROUPS : INBOX_STATUS_GROUPS;
 
   const classified = useMemo(() => {
-    const map = new Map<string, { ageGroup: string | null; team: string; birthYear: number | null }>();
+    const map = new Map<string, { ageGroup: string | null; team: string; searchable: string }>();
     for (const r of registrations) {
       const gender = extractGenderFromPayload(r.payloadJson);
-      const { birthYear } = getRegistrationApplicantMetadata(r);
+      const metadata = getApplicantSearchFields(r);
+      const { birthYear } = metadata;
       const classification = classifyRegistration(birthYear, gender, r.type);
       map.set(r.id, {
         ageGroup: getRoutingSuggestion(birthYear),
         team: classification.targetGroupLabel,
-        birthYear,
+        searchable: [
+          `${r.firstName} ${r.lastName}`, r.email, r.type, getFussballschuleCohortLabel(r.payloadJson) ?? "",
+          STATUS_LABELS[r.status], r.phone ?? "", birthYear ?? "", metadata.postalCode ?? "", metadata.city ?? "",
+        ].join(" ").toLowerCase(),
       });
     }
     return map;
@@ -371,23 +376,7 @@ export default function RegistrationInbox({
       if (kpiFilter === "needsPerson" && !needsPerson(r)) return false;
       if (kpiFilter === "duplicates" && !isActiveDuplicate(r)) return false;
 
-      if (q) {
-        const metadata = getRegistrationApplicantMetadata(r);
-        const searchable = [
-          `${r.firstName} ${r.lastName}`,
-          r.email,
-          r.type,
-          getFussballschuleCohortLabel(r.payloadJson) ?? "",
-          STATUS_LABELS[r.status],
-          r.phone ?? "",
-          metadata.birthYear ? String(metadata.birthYear) : "",
-          metadata.postalCode ?? "",
-          metadata.city ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!searchable.includes(q)) return false;
-      }
+      if (q && !classified.get(r.id)?.searchable.includes(q)) return false;
       return true;
     });
   }, [
@@ -802,6 +791,8 @@ export default function RegistrationInbox({
           </div>
         ) : (
           <div className="overflow-x-hidden">
+            <RegistrationResults rows={filtered} key={JSON.stringify([query, statusFilter, typeFilter, coordinatorFilter, [...toggleFilters], ageGroupFilter, recommendedTeamFilter, kpiFilter])}>
+              {visible => (
             <table className="w-full table-fixed text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
@@ -826,13 +817,11 @@ export default function RegistrationInbox({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {filtered.map((registration) => {
-                  const gender = extractGenderFromPayload(registration.payloadJson);
+                {visible.map((registration) => {
                   const typeLabel = TYPE_LABELS[registration.type] ?? registration.type;
                   const cohort = getFussballschuleCohortLabel(registration.payloadJson);
                   const registrationLabel = cohort ? typeLabel + " · " + cohort : typeLabel;
-                  const { birthYear } = getRegistrationApplicantMetadata(registration);
-                  const classification = classifyRegistration(birthYear, gender, registration.type);
+                  const team = registration.targetGroup?.name ?? classified.get(registration.id)?.team;
                   const isSelected = selectedRegistration?.id === registration.id;
                   const duplicate = isActiveDuplicate(registration);
                   const completionAt = registration.archivedAt ?? registration.updatedAt;
@@ -849,6 +838,7 @@ export default function RegistrationInbox({
                     >
                       <td className="px-3 py-2.5 sm:px-4 sm:py-3">
                         <RegistrationApplicantIdentity
+                          onOpen={() => setSelectedRegistration(registration)}
                           firstName={registration.firstName}
                           lastName={registration.lastName}
                           registration={registration}
@@ -870,9 +860,9 @@ export default function RegistrationInbox({
                       <td className="hidden px-3 py-2.5 md:table-cell lg:px-4 lg:py-3">
                         <p
                           className="truncate text-xs font-medium text-[var(--foreground)]"
-                          title={registration.targetGroup?.name ?? classification.targetGroupLabel}
+                          title={team}
                         >
-                          {registration.targetGroup?.name ?? classification.targetGroupLabel}
+                          {team}
                         </p>
                       </td>
                       <td className="hidden px-3 py-2.5 xl:table-cell lg:px-4 lg:py-3">
@@ -910,6 +900,8 @@ export default function RegistrationInbox({
                 })}
               </tbody>
             </table>
+              )}
+            </RegistrationResults>
           </div>
         )}
       </div>

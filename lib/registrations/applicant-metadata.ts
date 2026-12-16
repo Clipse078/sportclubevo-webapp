@@ -33,22 +33,27 @@ export function getRegistrationApplicantMetadata(
   registration: RegistrationRawShape,
   options: ApplicantMetadataOptions = {},
 ): RegistrationApplicantMetadata {
+  return {
+    ...getApplicantSearchFields(registration, options.personDateOfBirth),
+    receivedAtLabel: formatApplicantReceivedDate(registration.submittedAt, {
+      locale: options.locale ?? "de-CH",
+      timezone: options.timezone ?? "Europe/Zurich",
+    }),
+  };
+}
+
+// Searching and classifying do not require a localized submission date.
+export function getApplicantSearchFields(registration: RegistrationRawShape, personDateOfBirth?: string | null) {
   const { address, player } = getRegistrationDetailFields(registration);
   const birthYear = resolveRegistrationBirthYear(
     registration,
     player,
-    options.personDateOfBirth,
+    personDateOfBirth,
   );
-
-  const cfg: TenantFormatConfig = {
-    locale: options.locale ?? "de-CH",
-    timezone: options.timezone ?? "Europe/Zurich",
-  };
 
   return {
     birthYear,
     postalCode: address.postalCode,
     city: address.city,
-    receivedAtLabel: formatApplicantReceivedDate(registration.submittedAt, cfg),
   };
 }

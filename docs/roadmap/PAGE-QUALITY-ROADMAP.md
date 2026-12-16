@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Large registration lists
+
+Inbox, archive and waiting list render 30 matches at a time. Search, counts and filters still see every loaded record. Applicant names now open the drawer by keyboard. The previously inactive combined waiting-list metric includes rejected and withdrawn entries. Waiting-list identity dates use the tenant time zone. 175 tests passed, then 7 focused tests and scoped TypeScript after removing one redundant condition.
+
+Local React static markup comparison with 1,000 synthetic entries against 0237cd72f, median of three runs after warmup. Inbox 97 → 5 ms and 1,485,347 → 60,323 bytes. Waiting list 86 → 3 ms and 1,820,710 → 71,863 bytes. This measures markup only. The full dataset still reaches the browser and the server startup target remains open. Next check responsive tables and filter controls at 320 / 390 / 1440 / 3440 px before Preview.
+
+## 16 December 2026 · Finance navigation verified
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-l9njni5vk-mds-projects-462da62c.vercel.app/dashboard/finance/banking) at 0237cd72f. Banking selected at 390 / 1440 / 3440 / 320 px with zero tab strip overflow. Both phones opened Mehr and restored focus via Escape. Neither larger screen needed the overflow menu. One unmatched line reported separately from 799 hidden matches. File rejection, expansion, month change, filter reset and discard passed. Intercepted responses only with no bank or posting calls. Temporary role cleanup confirmed. First 40 rows after file choice 82 / 74 / 65 / 39 ms. LCP 5984 / 520 / 2476 / 520 ms, CLS below 0.001. First phone load still slow. Invoice selection remains an offline check.
+
 ### Finance · mobile navigation and review scope · 16 Dec 2026
 - Keep the selected Finance destination visible on narrow screens. Remaining authorized destinations move into Mehr and return when space allows. The exceptions view now identifies unmatched entries and counts hidden matches separately.
 - Invoice review shows the displayed and matching counts, distinguishes bulk selection across pages, accepts spaced reference searches and clears pending confirmation when filters change. Indexed avatar and selection lookups replace repeated list scans.

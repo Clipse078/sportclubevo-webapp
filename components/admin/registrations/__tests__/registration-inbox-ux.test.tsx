@@ -132,3 +132,21 @@ describe("RegistrationInbox R9 UX", () => {
     expect(screen.getByText(/Suchbegriff anpassen oder Filter zurücksetzen/)).toBeTruthy();
   });
 });
+
+it("renders 30 rows at a time but searches all 1,000 applicants and opens an offscreen result", () => {
+  const rows = Array.from({ length: 1000 }, (_, index) => ({
+    ...FIXTURES[0], id: String(index), firstName: "Test", lastName: "Person-" + index,
+  }));
+  const ui = render(<RegistrationInbox tenantSlug="test" initialRegistrations={rows} canEdit={false} />);
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(30);
+  fireEvent.click(ui.getByText("Weitere anzeigen (30)"));
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(60);
+  const search = ui.getByPlaceholderText("Suche Anmeldungen…");
+  fireEvent.change(search, { target: { value: "Person-999" } });
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);
+  fireEvent.click(ui.getByRole("button", { name: "Details öffnen für Test Person-999" }));
+  expect(ui.getByTestId("registration-drawer")).toBeTruthy();
+  fireEvent.click(ui.getByText("Schließen"));
+  fireEvent.change(search, { target: { value: "" } });
+  expect(ui.getByText("30 von 1000 angezeigt")).toBeTruthy();
+});
