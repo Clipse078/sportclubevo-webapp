@@ -15,6 +15,7 @@ beforeEach(()=>{
   rows.findMany.mockResolvedValue([]);
 });
 it("moves unique tasks together and revives prior assignments",async()=>{
+  rows.updateMany.mockResolvedValueOnce({count:2}).mockResolvedValueOnce({count:1});
   rows.findMany.mockResolvedValue([{id:"old",taskId:"one",removedAt:new Date()}]);
   await movePhaseTasks("club","a","b",["one","two","one"]);
   expect(rows.updateMany.mock.calls[0][0].where).toEqual({tenantId:"club",sprintId:"a",removedAt:null,taskId:{in:["one","two"]}});

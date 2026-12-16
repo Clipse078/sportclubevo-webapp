@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Umsetzungsplanung phase completion
+
+Local panel bc56f55a6 fetches eligible phases only when transferring tasks. Choose a common destination, override individual tasks, see the assigned count and retry loading if needed. Only a valid close report confirms completion. The service now reads and writes the snapshot in one serializable transaction, checks source counts and groups transfers per destination. A concurrent write conflict requests a reload.
+
+45 focused tests and scoped TypeScript passed. In a mocked 100-task move to a single new destination the service used one destination lookup, one source removal and one batch insert. This measures database calls in tests, not elapsed time or multi-user capacity. Next check real synthetic assignments, ordering, transfers and close in isolated Preview.
+
 ## 2026-12-16 · Pendenzen refresh and sprint board recovery
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-g2ojh7axi-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) at 1b94ccca8. At 390 / 1440 / 3440 / 320 px reference and owner search, empty results, closed items and all items passed without overflow. One panel read per run including typing. Sum of observed shifts during interaction fell from 0.358 / 0.0173 / 0.0037 / 0.161 to 0.0232 / 0.0051 / 0.0013 / 0.0229. LCP 5496 / 1648 / 1168 / 1756 ms in run order. First visit still exceeds target. Test fixtures removed. 26 focused checks and scoped type check passed.
