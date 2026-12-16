@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { debtorSchema, money } from "@/lib/finance/invoicing/model";
+import { debtorSchema, invoiceTarget, money } from "@/lib/finance/invoicing/model";
 import { expect, it, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import { InvoiceWorkspace } from "../InvoiceWorkspace";
@@ -41,8 +41,12 @@ it("keeps 800 recipients in sync across edits, team removal and undo", () => {
     ...address, city: i === 799 ? "" : address.city, key: "member:" + i, name: "Mitglied " + i, email: i === 32 ? "invalid" : "",
     teams: [{ id: String(i % 4), name: "Team " + i % 4 }],
   }));
-  const ui = render(<InvoiceWorkspace tenantId="test" name="Test" day="2026-11-01" rows={[]} people={people}
-    initial={{ ...address, name: "Test", iban: "", vatId: "" }} />);
+  const ui = render(<InvoiceWorkspace tenantId="test" name="Test" day="2026-11-01" rows={[{
+      id: "known", number: "Test-799", target: "member:799", batch: "test 1", title: "Test",
+      name: "Mitglied 799", amountMinor: 2500, issuedOn: "2026-10-01", dueOn: "2026-10-31",
+      email: "", reference: "Test", sent: false, dispatch: null, status: "OPEN", events: [], remindedOn: null,
+    }]} people={people}
+    initial={{ ...address, name: "Test", iban: "CH9300762011623852957", vatId: "" }} />);
   fireEvent.click(ui.getByText("Rechnung erstellen"));
   fireEvent.click(ui.getByText("Sammellauf"));
   fireEvent.click(ui.getByText("Alle 800 auswählen"));
@@ -87,5 +91,24 @@ it("keeps 800 recipients in sync across edits, team removal and undo", () => {
   expect(total()).toContain(money(800 * 2500));
   expect(people[799].city).toBe("");
   expect(people[32].email).toBe("invalid");
+
+  fireEvent.change(ui.getByLabelText("Rechnungstitel"), { target: { value: "Beitrag" } });
+  fireEvent.change(ui.getByLabelText("Leistungszeitraum"), { target: { value: "Saison" } });
+  fireEvent.click(ui.getByText("Lauf prüfen"));
+  expect(ui.getByText(/Bereits in diesem Lauf erfasst · 1 von 800/)).toBeTruthy();
+  fireEvent.change(ui.getByLabelText("Auswahl durchsuchen"), { target: { value: " bern " } });
+  expect(ui.getByText("Mitglied 799")).toBeTruthy();
+  expect(ui.getByText("Im Lauf erfasst")).toBeTruthy();
+  const start = ui.getByText("Lauf starten") as HTMLButtonElement;
+  expect(start.disabled).toBe(true);
+  fireEvent.click(start);
+  fireEvent.click(ui.getByText("Alle anzeigen"));
+  expect(start.disabled).toBe(false);
+  expect(ui.getByText(/1–25 von 800/)).toBeTruthy();
   expect(runInvoiceCommand).not.toHaveBeenCalled();
 }, 15000);
+
+it("matches the stored invoice identity of a typed recipient", () => {
+  expect(invoiceTarget({ key: "manual", name: "  Muster AG " })).toBe("manual:muster ag");
+  expect(invoiceTarget({ key: "member:1", name: "Muster AG" })).toBe("member:1");
+});

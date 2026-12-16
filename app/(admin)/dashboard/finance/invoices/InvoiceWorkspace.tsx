@@ -39,6 +39,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
   dateLabel,
   debtorSchema,
+  invoiceTarget,
   eligible,
   includedTax,
   issuerSchema,
@@ -321,6 +322,12 @@ export function InvoiceWorkspace({
     rows.filter((r) => r.batch.toLowerCase().replace(/\s+/g, " ") === batchKey)
       .map((r) => r.target),
   ), [rows, batchKey]);
+  const existingCount = selected.filter((p) => billed.has(invoiceTarget(p))).length;
+  const [reviewSearch, setReviewSearch] = useState("");
+  const reviewTerm = reviewSearch.trim().toLowerCase();
+  const reviewed = reviewTerm
+    ? selected.filter((p) => [p.name, p.email, p.city].join(" ").toLowerCase().includes(reviewTerm))
+    : selected;
   const [problemsOnly, focusProblems] = useState(false);
   const indices = useMemo(
     () => new Map(selected.map((p, i) => [p.key, i])),
@@ -338,6 +345,7 @@ export function InvoiceWorkspace({
   const reset = () => {
     notice("");
     fail("");
+    setReviewSearch("");
     search("");
     pick([]);
     setLimit(25);
@@ -383,11 +391,12 @@ export function InvoiceWorkspace({
       );
     if (terms.rate !== "none" && !issuer.vatId)
       return fail("Zuerst die MWST-Nummer in den Bankdaten hinterlegen.");
+    setReviewSearch("");
     go("review");
     window.scrollTo(0, 0);
   }
   async function execute() {
-    if (busy) return;
+    if (busy || (screen === "review" && reviewTerm)) return;
     window.scrollTo(0, 0);
     notice("");
     fail("");
@@ -818,7 +827,7 @@ export function InvoiceWorkspace({
                 <div className={styles.bar}>
                   <p>
                     {selected.filter((p) => !p.email).length} nur PDF ·{" "}
-                    {selected.filter((p) => billed.has(p.key)).length} im Lauf
+                    {existingCount} im Lauf
                     erfasst · {problems.size} zu prüfen
                   </p>
                   {problems.size > 0 && (
@@ -883,7 +892,7 @@ export function InvoiceWorkspace({
                   )}
                   <Address errors={errors} value={updating} change={updateContact} />
                   <label>
-                    E-Mail (leer für PDF)
+                    E-Mail (leer für PDF) · {updating.name || "Kontakt"}
                     <input
                       type="email"
                       aria-invalid={errors.has("email")}
@@ -899,7 +908,7 @@ export function InvoiceWorkspace({
                     {nextInvalid && (
                       <button type="button" className={styles.primary} disabled={!!errors.size}
                         onClick={() => checkAddress(nextInvalid.key)}>
-                        Nächste Adresse prüfen ({invalid.length})
+                        Nächste Adresse prüfen ({invalid.length - Number(!!errors.size)})
                       </button>
                     )}
                   </div>
@@ -913,86 +922,108 @@ export function InvoiceWorkspace({
         )}
         {screen === "review" && (
           <div className={styles.card}>
-            <h2>
-              {terms.batch} · {selected.length}{" "}
-              {selected.length === 1 ? "Rechnung" : "Rechnungen"} ·{" "}
-              {money(total)}
-            </h2>
+            <div className={styles.bar}>
+              <h2>{terms.batch} · {selected.length} {selected.length === 1 ? "Rechnung" : "Rechnungen"}</h2>
+              <strong className={styles.reviewTotal}>{money(total)}</strong>
+            </div>
             {tariffSummary}
             <InvoiceHeader name={name} appearance={appearance} draft={issuer} />
-            {batchMode && (
-              <p>
-                {selected.filter((p) => !p.email).length} nur PDF ·{" "}
-                {selected.filter((p) => billed.has(p.key)).length} bereits
-                erfasst · {Math.ceil(selected.length / 10)}{" "}
-                Verarbeitungsschritte. Bereits erfasste Beträge sind im Total
-                enthalten.
+            {existingCount > 0 && (
+              <p className={styles.note} role="status">
+                Bereits in diesem Lauf erfasst · {existingCount} von {selected.length}.
+                Das Total enthält auch diese Positionen. Abweichende Daten können die Erstellung stoppen.
               </p>
             )}
-            <p>Zahlungskonto · {displayIban(issuer.iban)}</p>
-            <p>
-              {terms.title} · {terms.service} · fällig am{" "}
-              {dateLabel(terms.dueOn)}
-            </p>
-            <p>
-              {terms.rate === "none"
-                ? "Ohne MWST-Ausweis"
-                : "Enthaltene MWST gesamt: " +
-                  money(
-                    quotes.reduce(
-                      (sum, q) =>
-                        sum +
-                        includedTax({ ...terms, amountMinor: q.amountMinor }),
-                      0,
-                    ),
-                  )}
-            </p>
+            <div className={styles.reviewFacts}>
+              <p>Zahlungskonto · {displayIban(issuer.iban)}</p>
+              <p>
+                {terms.title} · {terms.service} · fällig am{" "}
+                {dateLabel(terms.dueOn)}
+              </p>
+              <p>
+                {terms.rate === "none"
+                  ? "Ohne MWST-Ausweis"
+                  : "Enthaltene MWST gesamt: " +
+                    money(
+                      quotes.reduce(
+                        (sum, q) =>
+                          sum +
+                          includedTax({ ...terms, amountMinor: q.amountMinor }),
+                        0,
+                      ),
+                    )}
+              </p>
+              {batchMode && <p>{selected.filter((p) => !p.email).length} nur PDF</p>}
+            </div>
+            {selected.length > 1 && (
+              <div className={styles.reviewSearch}>
+                <label>
+                  Auswahl durchsuchen
+                  <input type="search" value={reviewSearch} placeholder="Name, E-Mail oder Ort"
+                    onChange={(e) => setReviewSearch(e.target.value)} />
+                </label>
+                {reviewTerm && (
+                  <>
+                    <span role="status">{reviewed.length} von {selected.length} · Die Auswahl bleibt unverändert.</span>
+                    <button type="button" onClick={() => setReviewSearch("")}>Alle anzeigen</button>
+                  </>
+                )}
+              </div>
+            )}
             <Paged
+              key={reviewTerm}
               label="Rechnungen"
-              people={selected}
-              render={(p, i) => (
-                <div key={p.key} className={styles.review}>
-                  <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
-                  <div>
-                    <strong>{p.name}</strong>
-                    <small>
-                      {p.street} {p.houseNumber}, {p.postalCode} {p.city}{" "}
-                      {p.countryCode}
-                    </small>
-                    <small>{p.email || "Nur PDF"}</small>
-                    {quotes[i].lines.map((item, n) => (
-                      <small className={styles.charge} key={n}>
-                        <span>
-                          {item.name}{" "}
-                          {" · " +
-                            item.quantity +
-                            " × " +
-                            money(item.amountMinor)}
-                        </span>
-                        <span>{money(item.quantity * item.amountMinor)}</span>
+              focusable
+              people={reviewed}
+              render={(p) => {
+                const i = indices.get(p.key)!;
+                return (
+                  <div key={p.key} className={styles.review}>
+                    <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
+                    <div>
+                      <strong>{p.name}</strong>
+                      {billed.has(invoiceTarget(p)) && <small>Im Lauf erfasst</small>}
+                      <small>
+                        {p.street} {p.houseNumber}, {p.postalCode} {p.city}{" "}
+                        {p.countryCode}
                       </small>
-                    ))}
-                    <strong className={styles.charge}>
-                      <span>Total</span>
-                      <span>{money(quotes[i].amountMinor)}</span>
-                    </strong>
+                      <small>{p.email || "Nur PDF"}</small>
+                    </div>
+                    <div className={styles.reviewAmounts}>
+                      {quotes[i].lines.map((item, n) => (
+                        <small className={styles.charge} key={n}>
+                          <span>
+                            {item.name}
+                            {item.quantity !== 1 && " · " + item.quantity + " × " + money(item.amountMinor)}
+                          </span>
+                          {quotes[i].lines.length > 1 && <span>{money(item.quantity * item.amountMinor)}</span>}
+                        </small>
+                      ))}
+                      <strong className={styles.charge}>
+                        <span>Total</span>
+                        <span>{money(quotes[i].amountMinor)}</span>
+                      </strong>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              }}
             />
-            <p>
-              {selected.length === 1
-                ? "Die Rechnung wird verbindlich erstellt."
-                : "Die Rechnungen werden verbindlich erstellt."}{" "}
-              Der Versand erfolgt separat.{" "}
-              {selected.length > 10
-                ? "Nach der Bestätigung läuft die Erstellung im Hintergrund."
-                : "Diese Seite bis zum Abschluss offen lassen."}
-            </p>
-            <button className={styles.primary} onClick={execute}>
-              <Check size={16} />
-              {selected.length > 10 ? "Lauf starten" : "Jetzt erstellen"}
-            </button>
+            <div className={styles.confirmReview}>
+              <p>
+                {selected.length === 1
+                  ? "Die Rechnung wird verbindlich erstellt."
+                  : "Die Rechnungen werden verbindlich erstellt."}{" "}
+                Der Versand erfolgt separat.{" "}
+                {selected.length > 10
+                  ? "Nach der Bestätigung läuft die Erstellung im Hintergrund."
+                  : "Diese Seite bis zum Abschluss offen lassen."}
+              </p>
+              {reviewTerm && <p>Vor der Bestätigung bitte alle Rechnungen anzeigen.</p>}
+              <button className={styles.primary} disabled={!!reviewTerm} onClick={execute}>
+                <Check size={16} />
+                {selected.length > 10 ? "Lauf starten" : "Jetzt erstellen"}
+              </button>
+            </div>
           </div>
         )}
         {screen === "list" && (

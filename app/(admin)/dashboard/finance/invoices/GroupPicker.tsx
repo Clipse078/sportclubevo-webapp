@@ -12,10 +12,12 @@ export function Paged({
   people,
   render,
   label,
+  focusable = false,
 }: {
   people: Contact[];
   render: (p: Contact, i: number) => ReactNode;
   label: string;
+  focusable?: boolean;
 }) {
   const [page, set] = useState(0);
   const last = Math.max(0, Math.ceil(people.length / 25) - 1);
@@ -42,7 +44,11 @@ export function Paged({
           </div>
         </div>
       )}
-      <div key={current} className={s.scroll}>
+      <div key={current} className={s.scroll}
+        role={focusable ? "region" : undefined}
+        aria-label={focusable ? label : undefined}
+        tabIndex={focusable ? 0 : undefined}
+      >
         {people.slice(start, start + 25).map((p, i) => render(p, start + i))}
       </div>
     </div>

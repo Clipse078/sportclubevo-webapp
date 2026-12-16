@@ -655,3 +655,28 @@
 .root .note input { scroll-margin-block: 110px; }
 .root .note input[aria-invalid="true"] { border-color: var(--sce-danger); }
 .root .note .addressHint { color: var(--sce-danger); font-weight: 500; }
+
+.reviewSearch { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.reviewSearch label { flex: 1 1 240px; min-width:0; max-width:420px; }
+.reviewSearch span { font-size:13px; color:var(--text-2); }
+.root .contact { flex-wrap:nowrap; text-align:left; }
+.root .contact > :first-child { flex-shrink:0; }
+
+.reviewTotal { font-size:clamp(20px, 2vw, 26px); letter-spacing:-.03em; }
+.reviewFacts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:6px 16px; }
+.reviewAmounts { grid-column: 2; font-variant-numeric: tabular-nums; }
+.confirmReview { display:grid; gap:8px 16px; align-items:center; }
+.confirmReview button { min-height:44px; }
+.root .confirmReview button:disabled { opacity:1; background:var(--surface-2); color:var(--text-2); }
+@media (min-width: 800px) {
+  .review { grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr); column-gap:16px; }
+  .reviewAmounts { grid-column:3; }
+  .confirmReview { grid-template-columns:minmax(0,1fr) auto; }
+  .confirmReview p { grid-column:1; }
+  .confirmReview button { grid-column:2; grid-row:1; min-width:165px; }
+}
+@media (max-width: 540px) {
+  .root input:not([type="checkbox"]), .root select { font-size:16px; }
+  .review { row-gap:0; }
+  .reviewSearch label { max-width:100%; }
+}
