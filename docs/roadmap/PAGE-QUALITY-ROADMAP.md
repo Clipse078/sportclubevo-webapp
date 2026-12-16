@@ -1,5 +1,195 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · STAGE release candidate
+
+Forecast inputs now stay above changing comparisons. Mobile budget comparisons use labelled rows. A collapsed editor retains incomplete amounts. Local synthetic Chromium first edit moved 0 px at 320, 390, 1440 and 3440 px. Checked larger values through seven widths. After adding disclosure retention 175 tests in 21 suites passed and scoped TypeScript was clean. Whole-app performance remains unverified.
+
+## 17:57 · Draft dashboard and forecast onboarding
+
+Show the draft as the primary action, offer a forecast next step only with permission and the enabled feature, and omit the empty liquidity card. Skip the timing query without an available forecast. Verified 160 checks across 18 suites, scoped TypeScript and 16 local synthetic Chromium combinations (draft, restricted, empty and approved at 320, 390, 1440 and 3440 px). Checked fiscal-year links and overflow. Evidence in SCE-preview-qa/overview240-{width}.jpg. No live changes. Next review the forecast editor for layout shifts and departmental planning for team allocation integrity.
+
+## 17:47 · Forecast saves and live planning totals
+
+Budget and forecast editors now share the ordered save hook. The forecast summary updates with local edits. While edits differ from the saved comparison snapshot, withhold historical comparisons and formalisation. Once saves complete, one explicit refresh fetches the matching comparisons. No per-row router refresh. A new forecast version remounts its editor.
+
+Local synthetic tests passed 158 checks in 18 suites and scoped TypeScript including both editors. The broader suite caught a missing budget flush name and formalisation permission contract. Restored the contracts without changing the existing checks. New hook tests cover stale responses, network failure, retry and untouched fields. Next verify full editor layout shifts when comparisons change, check the draft-only dashboard and extend departmental planning. No deployment or shared changes.
+
+## 17:39 · Whole-unit paste and keyboard recovery
+
+Budget and forecast cells now keep invalid input visible, mark errors in four languages, avoid untouched tab-through writes and block invalid saves. Whole-unit parsing accepts grouped Swiss numbers and rejects negative, decimal, malformed or oversized values without shifting digits. Expected movements pass the original input to the validator.
+
+Local synthetic verification passed 101 tests across 12 suites and scoped TypeScript. Chromium tested the extracted budget and forecast cells at 320/390/1440/3440, including invalid paste, blur, correction, and one callback per corrected field. This isolated harness did not test database persistence or page layout. No live changes. Next check forecast save ordering and the full dashboard with a draft and no actuals, then departmental/team allocation persistence. The protected component Preview predates this fix.
+
+## 17:29 · Budget save ordering and approval
+
+Serialise saves for each account and allow different accounts to save independently. Editing invalidates outstanding acknowledgements immediately. Superseded queued writes are skipped. Unchanged focus and blur no longer write to the budget. Network errors keep the affected row dirty and block approval until saved. Avoid submitting duplicate saves from approval.
+
+73 focused tests passed across 10 local suites including deferred responses and explicit recovery. Scoped TypeScript passed. No remote writes. Next guard whole-unit amount entry against malformed pastes and check invalid/empty draft recovery.
+
+## 17:19 · Remove duplicate dashboard budget reads
+
+The dashboard now derives the initial draft from its existing tenant-scoped read. It no longer opens the whole editing workspace to obtain totals. Draft summaries are opt-in, require budget visibility and are withheld for approved revisions, an empty draft, a currency mismatch or missing tenant accounts. No draft amounts flow into approved comparisons or trends.
+
+Local only. Seven focused suites passed 59 tests including a single budget lookup, zero budget reads for actual-only users and isolation checks. Scoped TypeScript passed. The protected component Preview remains unchanged. Next check the complete dashboard in a synthetic shell with a draft and no actuals, then address allocation persistence and budget save reliability. No live writes.
+
+## 17:15 · Finance draft dashboard, departmental planning and Raiffeisen
+
+Show a clearly labelled draft when there is no approved baseline, preserve year selection and only load for budget access. Parallelise independent year, currency, configuration and account reads. Department allocations are a version-specific worksheet with explicit JSON save/reopen, balance and overrun feedback. No shared persistence or postings. Pending bank requests allow status refresh, file reconciliation and explicit two-step withdrawal.
+
+[Protected synthetic component Preview](https://sportclubevo-webapp-stage-6og1anukt-mds-projects-462da62c.vercel.app) serves only the three components, sample records and simulated bank actions. 29 focused tests across five suites and scoped TypeScript passed locally. Chromium replayed authenticated Vercel responses at 320, 390, 1440 and 3440. Script and CSS byte hashes matched. Allocation edit, CHF overrun, file round trip, request refresh, cancel and confirmation passed without horizontal overflow. Screenshots SCE-preview-qa/preview230-{width}.jpg. No production changes. Next verify the actual authenticated shell, permissions, budget saves and first load when isolated QA access is available. Check department persistence options and avoid duplicating expense postings.
+
+## 16:55 · Recover goal links in the filtered backlog
+
+When a new task saves but its goal link fails, retry only the link. Reject missing save IDs and conflicting confirmation. Local synthetic browser checks at 320, 390, 1440 and 3440 confirmed one creation through failed, mismatched and successful link attempts. Six suites, 31 tests and scoped TypeScript passed. No live changes. Next priority is Finance, with any real tenant records kept outside source control and isolated Preview.
+
+## 16:48 · Recover a saved task when linking fails
+
+Close the goal's creation form once the task exists. Keep the saved ID for retrying the link alone, even after a dropped response. Require matching link confirmation, isolate state by goal, cancel stale reads and offer read-only recovery on load failure. Stable empty references prevent repeated loading on re-render. Four focused local suites passed 21 tests including dropped responses and switching goals, using mocked HTTP only. Next cover the same partial-success path in the filtered backlog, then check the updated goal form in Chromium. The development run now ends at 21:00 Paris time.
+
+## 16:44 · Strategie → Ziel → Aufgabe
+
+Use only these three entity names in the club development workspace, including its task creation, prioritisation, phase planning and associated links. Use “Übergeordnete Aufgabe” to clarify a parent relationship. Keep legacy data types, role keys and deep links intact. Compact creation opens with title, expected outcome where applicable, owner and due date. The disclosure indicates visibility and reveals further settings. Connected labels, narrower fields and stacked phone actions fix an internal overflow.
+
+Local synthetic browser checks at 320 / 390 / 1440 / 3440 confirmed the labels, expanded and compact forms, draft restoration after ranking and no field overflow (order223). The combined local run passed 215 tests across 40 suites including both workspaces. No new Preview, customer changes or communication. Next review partial failures where creation succeeds but linking to a goal fails.
+
+## 16:30 · Protect proposal drafts during prioritisation
+
+Reordering no longer unmounts an in-progress proposal. Move focus into ranking, restore it to the original control on cancel/save/reload and confirm only acknowledged changes. Local 31 tests across seven suites passed after fixing an initial JSX error. Browser fixture rank221 entered text in the real creation form, changed order by arrow and keyboard, saved once to a mocked endpoint and recovered both draft and focus at 320/390/1440/3440. Found internal form overflow at 320 to address next.
+
+## 16:25 · Pending training moves and keyboard return
+
+Both the training editor and planner use the same tenant-scoped pending check, in parallel with the managed session lookup. If a request exists, show its proposed local interval, skip availability work and hold further requests. The existing server uniqueness guard remains authoritative. The inline panel takes keyboard focus and Escape returns to the initiating activity.
+
+Local 7 suites / 45 tests passed, scoped TypeScript emitted no diagnostics. Chromium at 320 / 390 / 1440 / 3440 with synthetic HTTP responses exercised move, cancel via Escape, focus return, pending submission, reopen and absence of duplicate submit. No live requests, notification or deployments. Next check the proposal editor draft across reorder mode and accessible save feedback.
+
+## 16:25 · Precise collision windows
+
+A full pitch could hide a second half-pitch collision or highlight only one of the two bookings. Compare each assigned pair and retain the local resource on both sides while preserving the shared incident reference. The desktop timeline marks the actual overlap within a booking. Mobile lists its exact interval separately. No assumption of a full-length overlap when times are missing.
+
+Synthetic tests covered both allocation orders, protected schedules, buffers and multiple subdivisions. In Chromium at 320, 390, 1440 and 3440, the final 30 minutes of a 180-minute dressing-room reservation occupied exactly one sixth of the bar. Room focus and conflict filtering passed. Evidence wk218-board and wk218-timeline.
+
+## 16:18 · Spielbetrieb · Resolve resource conflicts and move activities from the day view
+
+Coordinator priority is now rescheduling and resource allocation. Show affected bookings, exact overlaps and conflicting resources, including the separate home and guest rooms. The timeline highlights the affected booking, not unrelated resources. Verschieben opens the existing suggestions on demand, only for domain managers and excluding externally owned or unscheduled matches. Training uses the local-time request API. Approval remains server-controlled.
+
+Local only. 15 focused tests passed serially after two initial timeouts, including training submission, role restrictions, protected matches and conflict focus. Scoped type check clean. Synthetic Chromium checked conflict focus/reset, room controls and training/match suggestions at 320, 390, 1440 and 3440 (wk216). Narrow warning chevron subsequently hidden to allow more space. Next check exact overlap shading, focus after expansion, pending states and narrow screens. Isolated redeployment still blocked. No live changes.
+
+## 16:07 · proposal ranking
+
+Managers can reorder an unfiltered proposal list using arrows or a numeric position, then save or cancel. Saving reuses sorted priority values, separating ties when needed. The server compares the complete visible ID and revision set in a serializable transaction. It rejects missing, stale and duplicate rows and changes only visible records. No schema changes. 28 local tests passed including permissions, failed writes, stale revisions, tie handling and touch controls. Scoped types passed. Executed the batch SQL against synthetic in-memory PostgreSQL with tenant isolation, unchanged rows and rollback verified. Local component fixtures order215-edit-* and order215-moved-* passed at four widths. Heuristic 9/10 for the rank mode. Authenticated end-to-end saving and live concurrency still unverified. Next verify the full filtered workspace integration and continue the planner review.
+
+## 15:57 · phase completion
+
+The phase close form requires an explicit decision for unfinished work. Completed and cancelled items need no destination. Local checks covered bulk and individual phase choices, failed destination loading, phase order and task creation. 36 tests passed in seven suites plus scoped TypeScript. No live close performed. Next add a focused rank mode for managers on the unfiltered proposal backlog. The existing model sorts backlogPriority descending then updatedAt descending. Preserve permissions and reject stale writes.
+
+## 15:55 · backlog search repair
+
+Visibility criteria previously overwrote the search predicate. Both now apply alongside tenant, goal and status constraints. Cancelled superseded reads, removed stale results on failures, added result counts and a reset that retains the goal, and made search and filters easier to use on touch screens. The API loads progress and milestones concurrently for visible IDs and omits internal access fields. Twenty local tests in five suites and scoped type checks passed. No live data used. Next address ranking controls within the existing priority model and test phase completion. Keep Preview pending until a protected secret source is available.
+
+## 15:45 · direct match room selection
+
+The daily view now has separate Heimkabine and Gastkabine controls. A coordinator can choose either side even when both are already assigned. On phones the side label sits above the control. Verified both callbacks, 30 minute room buffers and horizontal fit in local Chromium at 320, 390, 1440 and 3440 with synthetic fixtures (wk209-board-* in SCE-preview-qa). Twelve local tests passed, covering view-only, training, events and allocation capabilities including the club event exception. No live edits. Next verify editor focus, assignment persistence and 320px transition stability when secure Preview access is available. Also check goal planning and phase workflows.
+
+## 15:38 · mobile drill-down
+
+Compacted the goal filters, kept the selection stable while creating, and made opening a board bring the task list into view if space is tight. Local Chromium component checks with synthetic responses passed at 320, 390, 1440 and 3440 after increasing the fixture timeout on a busy machine. Verified branch opening, task display, returning from Backlog, unassigned filtering and horizontal fit. Images local206-goals-* and local206-tasks-* in SCE-preview-qa show the components without site navigation. 16 focused tests and scoped types passed. Authenticated Preview remains blocked as recorded below. Next check planner layout shift and role-specific controls.
+
+## 13:23 · weekly match crests
+
+The list now passes tenant identity through to the match presenter and preserves pre-resolved home and opponent logos when no newer source exists. Both image URLs, current logo precedence and square bounds verified. All seven previously failing suites passed locally, 34 tests, and scoped planner TypeScript passed. The full suite has not been repeated.
+
+## 13:21 · planner regressions
+
+18 tests passed across five suites covering the navigation wrapper, portal theme tokens, lazy training creation, streaming root and permission gating. Two remaining crest failures traced to lost pre-resolved logos in the weekly adapter. Recheck .tmp/week201.log and finish crest tests before committing adapter changes.
+
+## 13:17 · shared goals
+
+Each goal now shows the selected strategy first and discloses additional visible strategy links. Flat lists keep one row per goal. The combined workspace reuses permission-filtered strategy assignments, eliminating three redundant metadata reads. Local verification passed 16 tests across six files, including hidden links, branch selection, unique counts and metadata query calls. Scoped type check passed. No new Preview or measured speed claim. Next verify narrow-screen strategy navigation and planner regressions using local fixtures while secure Preview access is pending.
+
+## 13:10 · Preview pending for fa2f454fa
+
+Automatic approval review rejected sending a database credential via terminal input. Do not retry that method. A protected local secret source for the isolated QA database is needed. No new Preview verified. Continue local tests and browser fixtures, including multi-strategy goals, planner layout shift and regression checks. Staged QA script .tmp/desk199-test.cjs uses pending.invalid until a deployment exists.
+
+## 13:09 · Vereinsentwicklung navigation
+
+Preview 7fe7872d2 passed legacy links, panel navigation and search restoration at 320, 390, 1440 and 3440 with synthetic data and cleanup. First mobile LCP 3.18s, repeat 0.86s. Grouped the six destinations under Strategie & Ziele, Backlog and Phasen, retaining deep links, permissions and visited forms. Eight tests passed and scoped type check reported no errors. Verify new navigation, multi-strategy goals and mobile filters in desk199 before rating.
+## 13:01 · daily board and occupancy
+
+[Preview 7fe7872d2](https://sportclubevo-webapp-stage-b01w8sbv0-mds-projects-462da62c.vercel.app/dashboard/planner/week). Verified four widths with temporary fixtures, three scheduled matches, two fields, four rooms and nine reservations. PC timeline and mobile grouped bookings reflected room buffers. Editor opening, day and week transitions, search, reset and pitch navigation passed. First 390 reload saw two nodes during streaming. Rechecked after settling with a single board on both phone widths. Cleanup confirmed in week198 and week198b. No save test or role matrix yet. Local compact-filter follow-up has 11 focused tests passing. Recheck filters and 320px shift (~0.154 on pitch transition) in next Preview. Next check strategy workflow, run desk197-test adapted to desk198, and close remaining regression checks.
+
+## Daily planner · Preview 3ce1a7099
+
+Isolated week197b passed date switching, editor opening, search, reset and weekly navigation at all four widths. Cleanup confirmed. The Spiele shortcut still targeted Kalender. Changed links to the day board and seasonal team, compacted the header and focused the selected allocation. Fourteen focused tests and scoped types passed locally. Verify desk198 and real buffered bars in isolated QA.
+
+## Approved day-first design · 16 December
+
+The approved target supersedes week-first. Standard Liste opens the selected day, today when populated, or the next scheduled day. Weekly return and specialist tools remain accessible. Activities and the resource timeline share reservation data. Verify desk197 with filtered and overlapping bookings, editing and read-only roles. Six focused tests and scoped type check passed locally.
+
+## Daily allocations · 16 December
+
+[Research, decision and checks](SPIELBETRIEB-DAY-PLANNING.md). Combined day inside Liste with one-click weekly return, home and away rooms, filtered bookings with time buffers, and permission-aware editor. Five focused tests and scoped types passed. Verify on desk196 with temporary QA. Also run strategy test and resolve remaining week195 suite failures.
+
+## Afternoon check · fd93d2f6f
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-a3kub4qrb-mds-projects-462da62c.vercel.app) · week195b completed on 320/390/1440/3440 with synthetic data cleanup. Missing allocation editor opened and cancelled, search/reset kept browser context, filters and perspectives opened. 390 list controls fell from 715 to 486px. Escape left editor visible in week195, investigate. Follow-up improves squeezed search and closes expanded filters on perspective changes. Reverify on next build. Check .tmp/week195-unit.log and run .tmp/desk195-test.cjs on isolated QA next.
+
+## 16 Dec 2026 afternoon · Spielbetrieb and Vereinsentwicklung
+
+Until 17:00 Paris focus on single-page planning and strategy drill-down. Synthetic Frankfurt Preview only. No live changes. Initial UX ratings 5/10 planner and 5.5/10 games. Baseline Preview 41b2a40e6 at 320/390/1440/3440 showed list controls ending at 715px on 390px phones. First pass groups filters, switches via client navigation, shows missing assignments with permission-aware editing, and shows preparation gaps on collapsed match cards. Local targeted types and 49 focused tests passed. Broader initial sweep had 30 failures out of 927 during edits, triage and rerun pending (.tmp/week194-unit.log). Responsive test now requires 44px tabs.
+
+Next verify this commit and strategy hierarchy on isolated Preview using .tmp/week194.cjs and .tmp/desk192-test.cjs with updated URLs and screenshots. Check mobile space, editor access, filters, matches, performance and club strategy creation. Continue toward the unified board in VEREINSENTWICKLUNG-BOARD-PROPOSAL.md. No 9.5 sign-off yet.
+
+## 16 December · 11:48 Paris · handoff for noon
+
+**Current isolated Preview** [41b2a40e6](https://sportclubevo-webapp-stage-o9bf1je6e-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung). Frankfurt ready. Synthetic QA passed and cleanup confirmed. Four widths (390, 1440, 3440, 320 px), all 16 redirects, retained phase filter, queue history and simulated 503 recovery, inbox search/filter reset, view menu bounds, End/ArrowDown/Escape and focus restoration, visible week planner and request links. No horizontal page overflow. Screenshots in SCE-preview-qa/desk192-{overview,tasks,priorities,phases,summary,queue,retry,inbox,viewmenu,filtered,games}-{width}.jpg. No external communications or production or STAGE changes.
+
+First navigation / reload LCP in ms at those widths respectively 6184/772, 848/700, 1504/792, 1072/736. First 390 px visit TTFB 2840 ms and another 2814 ms until response end. Delivery delays warrant investigation before claiming 9/10. One sample per width, not field data. Queue LCP 780–1048 ms, Inbox 668–1028 ms, games 696–824 ms. Max observed CLS below 0.009.
+
+**Local only after user said proceed**. StrategyBranches and goalBranches put the existing goal records and their task board under expandable strategy rows, one open branch at a time. The flat list remains available. Unlinked goals stay reachable. Shared goals reuse one record. Creation receives the selected strategy. Strategy authoring, overview, all tasks, backlog and phase entry points remain. Replaced the overly broad all-clear summary. 43 focused checks passed. Scoped TypeScript recheck on 6a72beb2e passed. Confirmed presence of 44 screenshots from the prior isolated Preview across the four widths. No new deployment for the local hierarchy. The earlier standalone interactive prototype is a design example only.
+
+Next verify the local tree with populated, shared and restricted strategies and contextual saves at four widths. Complete navigation consolidation and cold-load work. Avoid treating proposed design scores as verified. The noon automation must finish after this handoff.
+## 16 December · 11:41 Paris · next actions
+
+The user has now asked to proceed after the drill-down proposal. Begin the integrated hierarchy as a local change, preserving all six entry links and respecting permission-scoped goals. Check app/(admin)/vereinsleitung/club-entwicklung/page.tsx and its DevelopmentDesk. Keep this separate from the running deployment. Finish by noon.
+
+41b2a40e6 is already deploying to [isolated Preview](https://sportclubevo-webapp-stage-o9bf1je6e-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung). Do not deploy again. Mobile inbox view menu now aligns to the right of search, keyboard focus navigates with arrows/Home/End and Escape. Direct week and authorised request links replace match header overflow. Goals hide ineffective filters. Local overlapping runs passed 144, 239 and 37 tests plus scoped operational types. No live work.
+
+Check .tmp/desk192-qa.log before running QA. If absent, inspect the existing build, then run the prepared .tmp/desk192-test.cjs once in the same isolated QA environment. It measures first navigation and reload, tests new links and keyboard menu bounds plus all desk191 checks. Use the verified desk191 evidence if needed. Complete handoff from 11:50 with screenshots, Preview URLs, risks and the separate local proposal.
+## 16 December · Board request for research and proposal
+
+See [Vereinsentwicklung board and backlog research](VEREINSENTWICKLUNG-BOARD-PROPOSAL.md). The user requested a proposal. Do not replace the live hierarchy yet. The interactive offline file Vereinsentwicklung.html in the shared workspace and SCE-preview-qa/proposal-{320,390,1440,3440}.png demonstrate the option. Separate from the existing desk191 Preview. Continue independent safe work on Spielbetrieb and Kommunikation and verify first loads. Final handoff from 11:50 Paris.
+
+## 16 December 2026 · 11:21 Paris · consolidated Preview verified
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-bvtdqqkdk-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) from 874f00044. Preview ready, no deployment pending. Synthetic QA cleanup confirmed. STAGE and production unchanged. No messages sent.
+
+- 390, 1440, 3440 and 320 px in that order. All 16 legacy entry checks passed. Goal, task, backlog and implementation sections and phase search retention passed. Queue history, return, simulated 503 and retry passed at each width. Inbox search, quick filter and clear passed. No page overflow. Matchcenter list loaded. Local screenshots in SCE-preview-qa/desk191-{overview,summary,tasks,priorities,phases,queue,retry,inbox,filtered,games}-{width}.jpg.
+- Browser LCP in ms for each width in that order. Goals 8108 / 892 / 976 / 1772. Queue 1672 / 680 / 960 / 1040. Inbox 1776 / 884 / 1212 / 876. Games 548 / 1152 / 1620 / 832. Max observed CLS 0.014. One sample per width. The slow first visit is unexplained. Performance 9/10 remains unverified. No delivery, live approvals or training form submissions exercised in Preview.
+- Next simplify ZieleWorkspacePanel when there are no strategies or everyone lacks an owner, and provide recovery for empty filtered results. Review mobile toolbar spacing in Kommunikation and Spielbetrieb. Budget time for a second cold versus warm browser sample before 11:50. The isolated script .tmp/desk191-test.cjs can be reused, with unique screenshot names. Stop by 12:00 Paris.
+
+## 16 December 2026 · Spielbetrieb training times and verification
+
+- The shared 24-hour field now prevents invalid Enter submissions and blocks native form submission after invalid blur. Correcting the time clears the error. Tab uses blur once, avoiding duplicate schedule updates. Compact fields no longer reference hidden helper text.
+- Fixed the audience test clock and missing test-only cache and roster data (8e8abb425). Updated training coverage to exercise the actual labelled inputs, shared layout, secondary publication panel and both resource assignments on the current creation route.
+- Local synthetic checks passed across 114 suites (1,125 tests, 88.53 s) for training, Matchcenter, activity times and communication. After refining external value resets, 43 focused checks and scoped lint passed. No delivery, database integration or production work. Browser navigation is not supported by the unit environment.
+- Next publish the consolidated local work to one isolated Frankfurt Preview. Recheck training validation, Spielbetrieb request history, communication search and the single-page board at mobile, desktop and ultrawide widths. Record actual navigation times separately from test duration.
+
+## 16 December 2026 · Spielbetrieb and Kommunikation morning handoff
+
+Branch codex/sce-vereinsentwicklung-workspace. Base STAGE 9f6846c07. Local follow-up to 5838c5539. Registration of a move still uses the existing server policy. Embedded queues now wait for first open, distinguish history and current requests, and retry failed reads. Matchcenter removes duplicate season text. Inbox cancels superseded reads, skips signature fetching for read-only roles and avoids refreshing mailbox counts for every search. Larger controls, a vector star and simpler mobile heading. No sending or live changes.
+
+Local scoped types passed. 17 queue and inbox checks and 35 announcement and campaign checks passed. The latter two creation tests were looking for links. They now click the real modal triggers and check both trigger and link absence for restricted users. Initial wider run 1074 passed and 17 failed before fixes. 14 training failures still to triage, plus unhandled errors in session-allocation mocks. Inspect .tmp/morning190-test.log and compare with STAGE. Preserve permission and audience safety, including guardians. No disposable test database configured.
+
+Next verify these latest changes in a new isolated Frankfurt Preview using synthetic data only. Prior signed-in baseline screenshots are desk189-* in SCE-preview-qa. The existing isolated QA utilities in .tmp are local only. Never publish test scripts, logs or credentials. Review mobile, desktop and ultrawide. Continue simplifying Spielbetrieb and Kommunikation, then revisit populated Vereinsentwicklung states and cold startup. Finish by 12:00 Europe/Paris on 16 December 2026. Production stays unchanged.
+
+## 16 December 2026 · One-page Vereinsentwicklung
+
+Board direction supersedes the five-view design. The overview now combines leadership, strategies, goals, tasks, initiative priorities and phase scheduling. Keep multiple areas open, retain local drafts when collapsing and jump directly to a section. Existing explicit view links redirect with their filters. The phase planner opens unplanned work first. Record detail pages remain available.
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-nemz4o3kv-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) 5838c5539. Synthetic signed-in Chromium at 390, 1440, 3440 and 320 px. All four old links opened the intended section at every width. No document overflow. Phase search persisted across section jumps. Fixture cleanup confirmed. First desktop, ultrawide and narrow phone LCP 888, 972 and 892 ms after initial phone LCP 3088 ms. Earlier Preview 220c29acf recorded 6000 ms on first phone visit. Single samples, no causal attribution. Fresh target 2500 ms remains open. No live data or production changes.
+
+Local tests passed across two runs, 380 in archived checkout with Git SQL bytes and 19 from installed workspace for Next resolution. Disposable DB integration not run. Replaced obsolete focus badge prop assertion with checks on current focus rows. Subsequent local render and read cleanup passed scoped types, focused lint and four interaction tests. Provisional UX 8.6/10 from 6.5/10 for board workflow. Need populated strategy and initiative edit coverage, simultaneous changes, and independent permissions before sign-off. Next simplify Spielbetrieb requests and communication inbox.
+
 ## 16 December 2026 - Authenticated registration and communication verification
 
 - [Replacement Frankfurt Preview](https://sportclubevo-webapp-stage-d6zbpaojv-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) f66b505269d5bd8f51d76e3504738359d0201fdc. Restored the exact approved PNG from [PR 743](https://github.com/Clipse078/sportclubevo-webapp/pull/743) in 92c503be6. Existing SHA256 unchanged, matches 583698df. ecce228a2 moved suggestion lists above drawers. f66b50526 removes duplicate empty-state audience creation and checks the single modal trigger. 798 local tests across 97 suites passed.

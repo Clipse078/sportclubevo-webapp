@@ -1,14 +1,15 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { InitiativeDisposition, InitiativeStatus } from "@prisma/client";
-import { CD_INITIATIVE_COPY, CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+import { CD_INITIATIVE_COPY } from "@/lib/club-development/product-copy";
 import CreateInitiativeWorkspaceCollapsibleCard from "@/components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { mapBacklogRowToVorhabenCardSummary } from "@/lib/club-development/vorhaben-workspace-card-mappers";
 import type { VorhabenWorkspaceCardNextMilestone } from "@/lib/club-development/vorhaben-workspace-card-types";
+import BacklogOrder from "./BacklogOrder";
 import VorhabenWorkspaceCardList from "./VorhabenWorkspaceCardList";
 import VorhabenWorkspaceToolbar from "./VorhabenWorkspaceToolbar";
 import VorhabenZielFilterChip, { buildVorhabenZielFilterRemoveHref } from "./VorhabenZielFilterChip";
@@ -38,6 +39,7 @@ type FilterTarget = {
 };
 
 type Props = {
+  loadOnOpen?: boolean;
   initialInitiatives: InitiativeBacklogRow[];
   canManage: boolean;
   canView: boolean;
@@ -72,8 +74,8 @@ function serializeRows(
     expectedOutcome: string | null;
     backlogPriority: number;
     disposition: InitiativeDisposition;
-    dueDate: Date | null;
-    updatedAt: Date;
+    dueDate: Date | string | null;
+    updatedAt: Date | string;
     deliveryProgressPercent?: number;
     progress?: number | null;
     nextMilestone?: VorhabenWorkspaceCardNextMilestone | null;
@@ -89,8 +91,8 @@ function serializeRows(
     expectedOutcome: row.expectedOutcome,
     backlogPriority: row.backlogPriority,
     disposition: row.disposition,
-    dueDate: row.dueDate?.toISOString() ?? null,
-    updatedAt: row.updatedAt.toISOString(),
+    dueDate: row.dueDate ? new Date(row.dueDate).toISOString() : null,
+    updatedAt: new Date(row.updatedAt).toISOString(),
     deliveryProgressPercent: row.deliveryProgressPercent ?? 0,
     nextMilestone: row.nextMilestone ?? null,
   }));
@@ -102,6 +104,7 @@ type BacklogResponse = {
 };
 
 export default function InitiativeBacklogWorkspace({
+  loadOnOpen = false,
   initialInitiatives,
   canManage,
   canView,
@@ -110,6 +113,12 @@ export default function InitiativeBacklogWorkspace({
   showPrioritaetenActive = true,
 }: Props) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const clearTarget = new URLSearchParams(searchParams.toString());
+  clearTarget.delete("targetId");
+  clearTarget.set("ansicht", "vorhaben");
+  const activeRead = useRef<AbortController | null>(null);
+  const [initializing,setInitializing] = useState(loadOnOpen);
   const [rows, setRows] = useState<InitiativeBacklogRow[]>(initialInitiatives);
   const targetIdFilter = (initialTargetId ?? "").trim();
   const [search, setSearch] = useState("");
@@ -119,54 +128,68 @@ export default function InitiativeBacklogWorkspace({
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [ranking, setRanking] = useState(false);
+  const [pending, setPending] = useState(false);
   const skipInitialFetchRef = useRef(true);
-  const filtersChangedRef = useRef(false);
 
-  const fetchBacklog = useCallback(() => {
+  const fetchBacklog = useCallback(async () => {
     if (!canView) {
-      setError("Du hast keine Berechtigung, Vorhaben zu laden.");
+      setError("Du hast keine Berechtigung, Aufgaben zu laden.");
       return;
     }
-    startTransition(async () => {
-      setError(null);
-      const params = new URLSearchParams();
-      if (search.trim()) params.set("search", search.trim());
-      if (statusFilter) params.set("status", statusFilter);
-      if (dispositionFilter) params.set("disposition", dispositionFilter);
-      if (targetIdFilter) params.set("targetId", targetIdFilter);
-      const result = await clubDevelopmentFetchJson<BacklogResponse>(
-        `/api/club-development/initiatives/backlog?${params.toString()}`,
-      );
-      if (!result.ok) {
-        setError(result.message);
-        setLoadFailed(true);
-        return;
-      }
-      setLoadFailed(false);
-      const initiatives = (result.data.initiatives ?? []) as Parameters<typeof serializeRows>[0];
-      setRows(serializeRows(initiatives));
-    });
+    activeRead.current?.abort();
+    const controller = new AbortController();
+    activeRead.current = controller;
+    setPending(true);
+    setError(null);
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (statusFilter) params.set("status", statusFilter);
+    if (dispositionFilter) params.set("disposition", dispositionFilter);
+    if (targetIdFilter) params.set("targetId", targetIdFilter);
+    const result = await clubDevelopmentFetchJson<BacklogResponse>(
+      "/api/club-development/initiatives/backlog?" + params.toString(),
+      { signal: controller.signal },
+    );
+    if (controller.signal.aborted) return;
+    setInitializing(false);
+    setPending(false);
+    setLoadFailed(!result.ok);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setRows(serializeRows(result.data.initiatives ?? []));
   }, [canView, dispositionFilter, search, statusFilter, targetIdFilter]);
 
   useEffect(() => {
-    if (skipInitialFetchRef.current) {
-      skipInitialFetchRef.current = false;
-      filtersChangedRef.current = false;
-      return;
+    const first = skipInitialFetchRef.current;
+    skipInitialFetchRef.current = false;
+    if (!canView) return;
+    const handle = first && !loadOnOpen ? null : window.setTimeout(fetchBacklog, first ? 0 : 300);
+    if (handle !== null) {
+      setPending(true);
+      setError(null);
     }
-    const handle = window.setTimeout(() => {
-      filtersChangedRef.current = true;
-      fetchBacklog();
-    }, 300);
-    return () => window.clearTimeout(handle);
-  }, [fetchBacklog]);
+    return () => {
+      if (handle !== null) window.clearTimeout(handle);
+      activeRead.current?.abort();
+    };
+  }, [canView, fetchBacklog, loadOnOpen]);
 
   const filteredRows = useMemo(() => {
     const ownerQ = ownerFilter.trim().toLowerCase();
     if (!ownerQ) return rows;
     return rows.filter((row) => (row.owner ?? "").toLowerCase().includes(ownerQ));
   }, [ownerFilter, rows]);
+
+  const hasFilters = Boolean(search.trim() || statusFilter || dispositionFilter || ownerFilter.trim());
+  function resetFilters() {
+    setSearch("");
+    setStatusFilter("");
+    setDispositionFilter("");
+    setOwnerFilter("");
+  }
 
   const listEmpty = filteredRows.length === 0;
 
@@ -182,12 +205,29 @@ export default function InitiativeBacklogWorkspace({
     [filteredRows],
   );
 
-  return (
-    <div className="space-y-4" data-testid="initiative-backlog-workspace">
+  const rankButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const [saved, setSaved] = useState(false);
+  const canRank = canView && canManage && loadOnOpen && !hasFilters && !targetIdFilter && !filterTarget && !pending && !initializing && !loadFailed && rows.length > 1;
+  useEffect(() => {
+    if (!ranking && !pending && restoreFocus.current) {
+      restoreFocus.current = false;
+      rankButton.current?.focus();
+    }
+  }, [ranking, pending]);
+  if (!canView) return null;
+  return <>
+    {canRank && ranking && <BacklogOrder rows={rows} onClose={result => {
+      restoreFocus.current = true;
+      setRanking(false);
+      setSaved(result === "saved");
+      if (result !== "cancel") void fetchBacklog();
+    }} />}
+    <div hidden={canRank && ranking} className="space-y-4" data-testid="initiative-backlog-workspace">
       {filterTarget ? (
         <VorhabenZielFilterChip
           targetTitle={filterTarget.title}
-          removeHref={buildVorhabenZielFilterRemoveHref("vorhaben", searchParams)}
+          removeHref={loadOnOpen ? pathname + "?" + clearTarget.toString() : buildVorhabenZielFilterRemoveHref("vorhaben", searchParams)}
         />
       ) : null}
 
@@ -197,7 +237,6 @@ export default function InitiativeBacklogWorkspace({
         filterTarget={filterTarget}
         variant="prioritaeten"
         onCreated={() => {
-          filtersChangedRef.current = true;
           fetchBacklog();
         }}
       />
@@ -208,15 +247,20 @@ export default function InitiativeBacklogWorkspace({
           onSearchChange={setSearch}
           secondaryFiltersOpen={secondaryFiltersOpen}
           onSecondaryFiltersToggle={() => setSecondaryFiltersOpen((open) => !open)}
-          showPrioritaetenControl
+          showPrioritaetenControl={!loadOnOpen}
           prioritaetenActive={showPrioritaetenActive}
-          searchPlaceholder={CD_VORHABEN_WORKSPACE_COPY.searchPlaceholder}
+          searchPlaceholder="Aufgaben suchen …"
         />
 
+        {saved && canRank && <p role="status" className="mb-2 text-sm font-semibold">Reihenfolge gespeichert.</p>}
+        {canRank && <button ref={rankButton} type="button" onClick={() => { setSaved(false); setRanking(true); }}
+          className="mb-3 min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--sce-primary)]">
+          Reihenfolge bearbeiten
+        </button>}
         {secondaryFiltersOpen ? (
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block">
-              <span className="mb-1 block text-xs text-[var(--muted)]">Vorhaben-Status</span>
+              <span className="mb-1 block text-xs text-[var(--muted)]">Aufgabenstatus</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -256,6 +300,14 @@ export default function InitiativeBacklogWorkspace({
           </div>
         ) : null}
 
+        {hasFilters && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span role="status">{!pending && !loadFailed ? filteredRows.length + " Treffer" : ""}</span>
+            <button type="button" className="min-h-11 px-2 font-medium text-[var(--sce-primary)]" onClick={resetFilters}>
+              Filter zurücksetzen
+            </button>
+          </div>
+        )}
         {error ? (
           <ClubDevelopmentFormError message={error} className="mb-3" />
         ) : null}
@@ -270,13 +322,13 @@ export default function InitiativeBacklogWorkspace({
           </button>
         ) : null}
 
-        {pending ? <VorhabenWorkspaceLoadingState label="Vorhaben werden geladen …" /> : null}
+        {pending || initializing ? <VorhabenWorkspaceLoadingState label="Aufgaben werden geladen …" /> : null}
 
-        {listEmpty ? (
+        {initializing || pending || loadFailed ? null : listEmpty ? (
           <SceClubDevelopmentEmptyState
             message={
-              loadFailed && !filtersChangedRef.current
-                ? "Vorhaben konnten nicht geladen werden."
+              hasFilters
+                ? "Keine Aufgaben für diese Suche oder Filter."
                 : canManage
                   ? CD_INITIATIVE_COPY.emptyBacklogManage
                   : CD_INITIATIVE_COPY.emptyBacklogView
@@ -291,5 +343,5 @@ export default function InitiativeBacklogWorkspace({
         )}
       </div>
     </div>
-  );
+  </>;
 }

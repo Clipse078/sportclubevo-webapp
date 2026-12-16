@@ -62,8 +62,8 @@ function ReadinessPill({ label, tone }: { label: string; tone: "ready" | "open" 
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold",
-        tone === "ready" && "bg-emerald-500/15 text-emerald-400",
-        tone === "open" && "bg-amber-500/15 text-amber-400",
+        tone === "ready" && "bg-emerald-50 text-emerald-800",
+        tone === "open" && "bg-amber-50 text-amber-900",
         tone === "neutral" && "bg-[var(--surface-2)] text-[var(--muted)]",
       )}
     >
@@ -124,7 +124,7 @@ export default function SpieleManagementMatchRow({
   const status = resolveSpieleStatusPresentation(effectiveMatch, effectiveAssessment);
   const wochenplanerHref = buildMatchWochenplanerHref({
     startAt: match.startAt,
-    teamId: match.teamId,
+    teamId: match.teamSeasonId,
     timezone,
   });
 
@@ -158,6 +158,9 @@ export default function SpieleManagementMatchRow({
     live,
   });
 
+  const missing = !live && effectiveAssessment.status === "OPEN"
+    ? effectiveAssessment.actions.map(action => action.label).join(" · ")
+    : "";
   const cardDensity = compact ? "COMPACT" : "STANDARD";
   const operationalPanelId = sceMatchCardOperationalDetailsPanelId(match.id);
   const hasCollapsiblePreparation = homeAway === "HOME";
@@ -239,6 +242,7 @@ export default function SpieleManagementMatchRow({
                         label={status.label}
                         tone={live ? "ready" : readinessTone}
                       />
+                      {!expanded && missing && <span className="ml-2 min-w-0 whitespace-normal text-left text-xs font-medium text-[var(--text-2)]">{missing}</span>}
                     </SceMatchCardReadinessToggle>
                   )
                 : undefined

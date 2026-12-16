@@ -221,9 +221,9 @@ describe("SCE-COMM-UX-03 Kommunikationscenter redesign", () => {
       expect(screen.getByRole("button", { name: filter.label })).toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: "Ungelesen" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("searchbox")).toHaveAttribute(
+    expect(screen.getByRole("searchbox", { name: "Konversationen durchsuchen" })).toHaveAttribute(
       "placeholder",
-      "Konversationen durchsuchen …",
+      "Suchen …",
     );
   });
 

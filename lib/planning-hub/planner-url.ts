@@ -166,7 +166,7 @@ export function buildPlanningHubHref(
   if (merged.perspective === "spielfeld") query.set("ansicht", "spielfeld");
   else if (merged.perspective === "garderobe") query.set("ansicht", "garderobe");
   else if (merged.perspective === "kalender") query.set("ansicht", "kalender");
-  if (isPlanningHubResourceTimelinePerspective(merged.perspective) && merged.day) {
+  if ((isPlanningHubResourceTimelinePerspective(merged.perspective) || merged.perspective === "liste") && merged.day) {
     query.set("day", merged.day);
   }
   if (merged.activity !== "alle") query.set("typ", merged.activity);

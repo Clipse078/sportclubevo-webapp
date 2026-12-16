@@ -57,13 +57,13 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   });
 
   if (!initiative) {
-    return NextResponse.json({ error: "Initiative nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   const actor = await resolveLiveTenantActor(tenantId, actorUserId);
 
   if (!actor || !canSeeEntity(initiative, actor)) {
-    return NextResponse.json({ error: "Initiative nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   const resolver = createEffectivePermissionResolver(prisma);
@@ -82,14 +82,14 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   if (!confirmed) {
     const impact = await getInitiativeDeletionImpact(id, tenantId);
     if (impact === null) {
-      return NextResponse.json({ error: "Initiative nicht gefunden." }, { status: 404 });
+      return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
     }
     return NextResponse.json({ impact, requiresConfirmation: true });
   }
 
   const result = await deleteInitiativePermanently(id, tenantId);
   if (!result) {
-    return NextResponse.json({ error: "Initiative nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   await logAction({
@@ -104,7 +104,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   revalidatePath("/vereinsleitung/initiativen");
 
   return NextResponse.json({
-    message: "Initiative wurde endgültig gelöscht.",
+    message: "Aufgabe wurde endgültig gelöscht.",
     impact: result.impact,
   });
 }

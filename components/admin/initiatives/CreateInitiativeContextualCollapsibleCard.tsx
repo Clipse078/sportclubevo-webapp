@@ -66,10 +66,10 @@ function CreateInitiativeContextualCollapsibleCardInner({
       },
     );
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    if (!res.ok || data?.link?.initiativeId !== initiative.id) {
       return {
         linkOk: false as const,
-        linkError: typeof data.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.",
+        linkError: typeof data?.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.",
       };
     }
     return { linkOk: true as const };
@@ -113,15 +113,13 @@ function CreateInitiativeContextualCollapsibleCardInner({
               onCancel={onCancel}
               preselectedTargetTitle={preselectedTarget.title}
               onSuccess={async (initiative) => {
-                const linkResult = await linkToTarget(initiative);
+                const linkResult = await linkToTarget(initiative).catch(() => ({ linkOk:false as const, linkError:"Verbindung unterbrochen." }));
                 contextualLink.onFinished({
                   initiative,
                   linkOk: linkResult.linkOk,
                   linkError: linkResult.linkOk ? undefined : linkResult.linkError,
                 });
-                if (linkResult.linkOk) {
-                  collapseAfterSuccess();
-                }
+                collapseAfterSuccess();
               }}
             />
           )}

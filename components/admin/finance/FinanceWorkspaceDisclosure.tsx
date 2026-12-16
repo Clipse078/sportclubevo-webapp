@@ -11,6 +11,8 @@ type FinanceWorkspaceDisclosureProps = {
   collapseLabel: string;
   children: ReactNode;
   defaultExpanded?: boolean;
+  /** Lazy mount the editor once so closing the panel preserves incomplete input. */
+  preserveDraft?: boolean;
   /** `stacked` — title block + text trigger (default). `row` — single clickable summary row with chevron. */
   variant?: "stacked" | "row";
   className?: string;
@@ -27,11 +29,18 @@ export function FinanceWorkspaceDisclosure({
   collapseLabel,
   children,
   defaultExpanded = false,
+  preserveDraft = false,
   variant = "stacked",
   className,
   "data-finance-disclosure": dataAttr,
 }: FinanceWorkspaceDisclosureProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const [opened, setOpened] = useState(defaultExpanded);
+  const renderPanel = expanded || (preserveDraft && opened);
+  function toggle() {
+    if (preserveDraft) setOpened(true);
+    setExpanded(open => !open);
+  }
   const panelId = useId();
   const triggerLabel = expanded ? collapseLabel : expandLabel;
 
@@ -44,7 +53,7 @@ export function FinanceWorkspaceDisclosure({
           aria-expanded={expanded}
           aria-controls={panelId}
           aria-label={triggerLabel}
-          onClick={() => setExpanded((open) => !open)}
+          onClick={toggle}
           data-finance-disclosure-trigger
           data-finance-disclosure-variant="row"
         >
@@ -62,9 +71,9 @@ export function FinanceWorkspaceDisclosure({
             aria-hidden
           />
         </button>
-        {expanded ? (
+        {renderPanel ? (
           <div
-            id={panelId}
+            hidden={!expanded} id={panelId}
             className="border-t border-[var(--sce-surface-border-subtle)] px-4 pb-4 pt-3"
             data-finance-disclosure-panel
           >
@@ -86,7 +95,7 @@ export function FinanceWorkspaceDisclosure({
         className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
         aria-expanded={expanded}
         aria-controls={panelId}
-        onClick={() => setExpanded((open) => !open)}
+        onClick={toggle}
         data-finance-disclosure-trigger
       >
         {triggerLabel}
@@ -95,8 +104,8 @@ export function FinanceWorkspaceDisclosure({
           aria-hidden
         />
       </button>
-      {expanded ? (
-        <div id={panelId} data-finance-disclosure-panel>
+      {renderPanel ? (
+        <div hidden={!expanded} id={panelId} data-finance-disclosure-panel>
           {children}
         </div>
       ) : null}

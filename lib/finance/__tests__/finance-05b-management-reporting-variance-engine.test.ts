@@ -436,6 +436,43 @@ describe("FIN-05B management reporting query service", () => {
     ];
   });
 
+  const overviewWithDraft = (key = PERMISSIONS.FINANCE_BUDGET_VIEW as string) =>
+    loadFinanceManagementOverviewReadModel(db as never, ctx(tenantA, [key]), {
+      financeYearId: "year-1", includeDraftTotals: true,
+    });
+
+  it("reads initial draft totals once without substituting them for an approved baseline", async () => {
+    store.budgets[0].currentBaselineVersionId = null;
+    Object.assign(store.versions[0], { status: "DRAFT", approvedAt: null });
+    db.financeBudget.findUnique.mockClear();
+    const model = await overviewWithDraft();
+    expect(model.draftTotals).toEqual({totalIncomeMinor:10000,totalExpenseMinor:6000,resultMinor:4000});
+    expect(model.approvedBudget.summary).toBeNull();
+    expect(db.financeBudget.findUnique).toHaveBeenCalledTimes(1);
+    expect((await loadFinanceManagementOverviewReadModel(db as never,
+      ctx(tenantA, [PERMISSIONS.FINANCE_BUDGET_VIEW]), {financeYearId:"year-1"})).draftTotals).toBeUndefined();
+  });
+
+  it("suppresses unrequested, inaccessible, wrong currency or mixed-tenant draft amounts", async () => {
+    store.budgets[0].currentBaselineVersionId = null;
+    Object.assign(store.versions[0], {status:"DRAFT", approvedAt:null});
+    db.financeBudget.findUnique.mockClear();
+    expect((await overviewWithDraft(PERMISSIONS.FINANCE_ACTUAL_VIEW)).draftTotals).toBeUndefined();
+    expect(db.financeBudget.findUnique).not.toHaveBeenCalled();
+    store.versions[0].baseCurrency = "CHF";
+    expect((await overviewWithDraft()).draftTotals).toBeUndefined();
+    store.versions[0].baseCurrency = "EUR";
+    store.accounts[0].tenantId = "other";
+    expect((await overviewWithDraft()).draftTotals).toBeUndefined();
+  });
+
+  it("keeps revisions out of the initial draft card", async () => {
+    store.versions.push({...store.versions[0], id:"v2", status:"DRAFT", approvedAt:null});
+    const model = await overviewWithDraft();
+    expect(model.draftTotals).toBeUndefined();
+    expect(model.approvedBudget.summary?.resultMinor).toBe(4000);
+  });
+
   it("loads management overview with all sources", async () => {
     const model = await loadFinanceManagementOverviewReadModel(
       db as never,

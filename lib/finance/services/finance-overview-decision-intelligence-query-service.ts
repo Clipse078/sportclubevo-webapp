@@ -55,6 +55,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
   const management = await loadFinanceManagementOverviewReadModel(db, ctx, {
     financeYearId: input.financeYearId,
     includeTrends: input.includeTrends,
+    includeDraftTotals: input.includeDraftTotals,
     trendDay: input.trendDay,
     actualGrain: input.actualGrain,
     actualYtdCutoffDate: input.actualYtdCutoffDate,
@@ -68,6 +69,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
 
   if (
     timingVisible &&
+    management.currentForecast.availability === "AVAILABLE" &&
     management.availability !== "NO_FINANCE_YEAR" &&
     management.financeYearId
   ) {
@@ -122,7 +124,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
     capabilities: {
       canOpenReports,
       canOpenBudget: canViewFinanceBudgetMeasures(ctx),
-      canOpenForecast: canViewFinanceForecastMeasures(ctx),
+      canOpenForecast: timingVisible,
       canOpenTiming: timingVisible,
       canOpenActuals: canViewFinanceActualMeasures(ctx),
       canOpenStructure: input.canStructure,

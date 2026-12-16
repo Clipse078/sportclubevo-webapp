@@ -67,6 +67,13 @@ export default async function VorhabenUndUmsetzungPage({ searchParams }: PagePro
   if (!session?.user) redirect("/login");
 
   const query = (await searchParams) ?? {};
+  if (["aufgaben","umsetzungsphasen"].includes(query.ansicht ?? "")) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (typeof value === "string") params.set(key, value);
+    }
+    redirect("/vereinsleitung/club-entwicklung?" + params.toString());
+  }
   const actor = await getActorContext(session.user, session.user?.activeTenantId ?? undefined);
   const connectedView = resolveConnectedViewFromVorhabenUndUmsetzungAnsicht(query.ansicht);
   const pageMeta = connectedWorkspacePageMeta(connectedView);

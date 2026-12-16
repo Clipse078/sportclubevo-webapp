@@ -1,14 +1,16 @@
 "use client";
+import { usePlanningLineSaves } from "./usePlanningLineSaves";
+import { DepartmentPlan } from "./DepartmentPlan";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useTransition,
   useId,
+  useRef,
 } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -32,7 +34,6 @@ import {
 import {
   buildBudgetDraftAmounts,
   budgetTotalsFromDraft,
-  isStaleBudgetSaveResult,
   mergeBudgetDraftAmount,
   type BudgetDraftAmounts,
 } from "@/lib/finance/budget/budget-draft-editing";
@@ -484,17 +485,8 @@ function BudgetWorkspaceEditor(props: {
   const [draftAmounts, setDraftAmounts] = useState<BudgetDraftAmounts>(() =>
     buildBudgetDraftAmounts(props.snapshot.rows),
   );
-  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
-  const [dirtyAccountCount, setDirtyAccountCount] = useState(0);
-  const [inFlightSaveCount, setInFlightSaveCount] = useState(0);
   const [approveOpen, setApproveOpen] = useState(false);
-  const dirtyAccountIdsRef = useRef(new Set<string>());
-  const saveGenerationRef = useRef(new Map<string, number>());
-  const pendingSavePromisesRef = useRef(new Set<Promise<void>>());
-
-  const syncDirtyAccountCount = useCallback(() => {
-    setDirtyAccountCount(dirtyAccountIdsRef.current.size);
-  }, []);
+  const { edit, save, readyForApproval: flushPendingLineSaves, lineErrors, dirtyAccountCount, inFlightSaveCount } = usePlanningLineSaves();
 
   const persistencePhase = useMemo(
     () =>
@@ -523,97 +515,40 @@ function BudgetWorkspaceEditor(props: {
     [props.snapshot.rows, draftAmounts],
   );
 
-  const persistLine = useCallback(
-    async (accountId: string, amountMinor: number) => {
-      const versionId = props.snapshot.versionId;
-      if (!versionId || props.readOnly) return;
-      const nextGen = (saveGenerationRef.current.get(accountId) ?? 0) + 1;
-      saveGenerationRef.current.set(accountId, nextGen);
-
-      setInFlightSaveCount((count) => count + 1);
-      const savePromise = (async () => {
-        try {
-          const result = await saveBudgetLineAction({
-            budgetVersionId: versionId,
-            financialAccountId: accountId,
-            amountMinor,
-          });
-          if (isStaleBudgetSaveResult(accountId, nextGen, saveGenerationRef.current)) {
-            return;
-          }
-          if (result.ok) {
-            dirtyAccountIdsRef.current.delete(accountId);
-            syncDirtyAccountCount();
-            setLineErrors((prev) => {
-              if (!prev[accountId]) return prev;
-              const next = { ...prev };
-              delete next[accountId];
-              return next;
-            });
-          } else {
-            setLineErrors((prev) => ({ ...prev, [accountId]: result.error }));
-          }
-        } finally {
-          setInFlightSaveCount((count) => Math.max(0, count - 1));
-        }
-      })();
-
-      pendingSavePromisesRef.current.add(savePromise);
-      await savePromise.finally(() => {
-        pendingSavePromisesRef.current.delete(savePromise);
-      });
-    },
-    [props.readOnly, props.snapshot.versionId, syncDirtyAccountCount],
-  );
-
-  const flushPendingLineSaves = useCallback(async () => {
-    await Promise.all([...pendingSavePromisesRef.current]);
-  }, []);
-
-  const flushDirtyDraftsToServer = useCallback(
-    async (amounts: BudgetDraftAmounts) => {
-      const dirtyIds = [...dirtyAccountIdsRef.current];
-      for (const accountId of dirtyIds) {
-        const amountMinor = amounts[accountId];
-        if (amountMinor !== null) {
-          await persistLine(accountId, amountMinor);
-        }
-      }
-    },
-    [persistLine],
-  );
-
-  const ensurePersistedForApproval = useCallback(async () => {
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    await flushDirtyDraftsToServer(draftAmounts);
-    await flushPendingLineSaves();
-    return dirtyAccountIdsRef.current.size === 0;
-  }, [draftAmounts, flushDirtyDraftsToServer, flushPendingLineSaves]);
-
   const updateLocalDraftAmount = useCallback(
     (accountId: string, amountMinor: number | null) => {
+      edit(accountId);
       setDraftAmounts((prev) => mergeBudgetDraftAmount(prev, accountId, amountMinor));
-      dirtyAccountIdsRef.current.add(accountId);
-      syncDirtyAccountCount();
     },
-    [syncDirtyAccountCount],
+    [edit],
   );
 
   const persistDraftAmount = useCallback(
     (accountId: string, amountMinor: number | null) => {
-      updateLocalDraftAmount(accountId, amountMinor);
-      if (amountMinor !== null) {
-        void persistLine(accountId, amountMinor);
-      }
+      const versionId = props.snapshot.versionId;
+      if (!versionId || props.readOnly || amountMinor === null) return;
+      save(
+        accountId,
+        () => saveBudgetLineAction({ budgetVersionId: versionId, financialAccountId: accountId, amountMinor }),
+        t("persistence.error"),
+      );
     },
-    [persistLine, updateLocalDraftAmount],
+    [props.readOnly, props.snapshot.versionId, save, t],
   );
+
+  const ensurePersistedForApproval = useCallback(async () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    return flushPendingLineSaves();
+  }, [flushPendingLineSaves]);
 
   const readinessIssues = props.snapshot.approvalReadiness?.issues ?? [];
   const canApproveByReadiness = props.snapshot.approvalReadiness?.canApprove ?? true;
 
   return (
     <>
+      {props.workspaceCurrency && props.snapshot.versionId &&
+        <DepartmentPlan expenses={localTotals.totalExpenseMinor} version={props.snapshot.versionId}
+          currency={props.workspaceCurrency} locale={props.formattingLocale} />}
       <AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
 
         rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!}))}/>
@@ -962,10 +897,13 @@ function BudgetAmountRow(props: {
 }) {
   const t = useTranslations("Finance.budget");
   const inputId = useId();
+  const edited = useRef(false);
   const [focused, setFocused] = useState(false);
   const [editValue, setEditValue] = useState(() => budgetDraftInputFromMinor(props.amountMinor));
 
-  const displayValue = focused
+  const [invalid, setInvalid] = useState(false);
+  const errorText = invalid ? t("invalidWholeAmount") : props.lineError;
+  const displayValue = focused || invalid
     ? editValue
     : props.amountMinor !== null
       ? formatBudgetPlanningWholeMajorNumber(props.amountMinor, props.formattingLocale)
@@ -1005,31 +943,27 @@ function BudgetAmountRow(props: {
               type="text"
               inputMode="numeric"
               aria-label={t("plannedAmountLabel", { account: props.row.accountName })}
-              aria-invalid={props.lineError ? true : undefined}
+              aria-invalid={errorText ? true : undefined}
+              aria-describedby={errorText ? inputId + "-error" : undefined}
               className={FINANCE_BUDGET_AMOUNT_INPUT_CLASS}
               value={displayValue}
               onFocus={() => {
                 setFocused(true);
-                setEditValue(budgetDraftInputFromMinor(props.amountMinor));
+                if (!invalid) setEditValue(budgetDraftInputFromMinor(props.amountMinor));
               }}
               onChange={(e) => {
+                edited.current = true;
                 const next = normalizeBudgetAmountInput(e.target.value);
-                setEditValue(next);
-                if (next === "") {
-                  props.onLocalDraftChange(props.row.accountId, null);
-                  return;
-                }
                 const minor = parseBudgetInputToMinor(next);
-                if (minor !== null) {
-                  props.onLocalDraftChange(props.row.accountId, minor);
-                }
+                setEditValue(minor === null ? e.target.value : next);
+                setInvalid(minor === null);
+                props.onLocalDraftChange(props.row.accountId, minor);
               }}
               onBlur={() => {
                 setFocused(false);
-                if (editValue.trim() === "") {
-                  props.onLocalDraftChange(props.row.accountId, null);
-                  return;
-                }
+                if (!edited.current && !errorText) return;
+                edited.current = false;
+                if (editValue.trim() === "") return;
                 const minor = parseBudgetInputToMinor(editValue);
                 if (minor === null) return;
                 props.onPersist(props.row.accountId, minor);
@@ -1040,9 +974,9 @@ function BudgetAmountRow(props: {
                 }
               }}
             />
-            {props.lineError ? (
-              <p className="text-xs text-[var(--destructive)]" role="alert">
-                {props.lineError}
+            {errorText ? (
+              <p id={inputId + "-error"} className="text-xs text-[var(--destructive)]" role="alert">
+                {errorText}
               </p>
             ) : null}
           </div>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   _clearDomainAudienceRegistryForTests,
   getDomainAudienceSourceRegistry,
@@ -195,7 +195,11 @@ function setupSessionAndSquad() {
 }
 
 describe("SCE-TRAINING-AUDIENCE-01", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-01T12:00:00.000Z"));
     vi.clearAllMocks();
     _clearDomainAudienceRegistryForTests();
     ensureTrainingDomainAudienceRegistered();

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, ChevronRight, Check } from "lucide-react";
+import { CalendarClock, ChevronRight, Check, RefreshCw, CalendarCheck } from "lucide-react";
 import { shiftDay, localInterval, bestDays, type Slot } from "@/lib/training/activity-availability";
 import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
 import styles from "./TrainingMoves.module.css";
@@ -23,7 +23,7 @@ export function moveLabel(t:Time){
 const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
 
-export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad,eventKind}:{eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
+export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad,eventKind,training=false}:{training?:boolean;eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
   const [fallback]=useState(value);
   const [range,setRange]=useState(2);
   const [radius,setRadius]=useState(120);
@@ -34,14 +34,14 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
     if(initial && range===2 && !retry)return;
     const controller=new AbortController();
     onLoad?.(null);
-    fetch(eventKind?"/api/events/"+encodeURIComponent(sessionId)+"/reschedule?kind="+eventKind+"&days="+range:(match?"/api/matchcenter/":"/api/training-sessions/")+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
+    fetch(eventKind?"/api/events/"+encodeURIComponent(sessionId)+"/reschedule?kind="+eventKind+"&days="+range:(match&&!training?"/api/matchcenter/":"/api/training-sessions/")+encodeURIComponent(sessionId)+"/reschedule?days="+range,{signal:controller.signal})
     .then(async res=>{
       const data=await res.json();
       if(!res.ok)throw new Error(data.error);
       if(!controller.signal.aborted){setResult(data);onLoad?.(data);}
     }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Termine konnten nicht geladen werden.")});
     return ()=>controller.abort();
-  },[sessionId,range,retry,initial,match,onLoad,eventKind]);
+  },[sessionId,range,retry,initial,match,onLoad,eventKind,training]);
   const options = useMemo(() => {
     if (!match || !result) return null;
     return result.slots.filter(s => Math.abs(s.offset) <= radius)
@@ -100,7 +100,9 @@ function period(a:string,b:string,timeZone:string,summary:string){
 export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
   const router=useRouter();
   const [rows,setRows]=useState<RequestRow[]>([]);
+  const [visible,setVisible]=useState(expanded);
   const [history,setHistory]=useState(false);
+  const [loadFailed,setLoadFailed]=useState(false);
   const [cursor,setCursor]=useState("");
   const [more,setMore]=useState(false);
   const [version,setVersion]=useState(0);
@@ -109,14 +111,15 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
   const [message,setMessage]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
+    if(!visible)return;
     fetch(endpoint+"?"+(history?"history=1&":"")+(cursor?"after="+encodeURIComponent(cursor):""),{signal:controller.signal}).then(async res=>{
       if(!res.ok)throw new Error();
       const list=await res.json();
       if(!controller.signal.aborted){setMore(res.headers.get("X-More")==="1");setRows(old=>cursor?[...old,...list]:list);}
-    }).catch(()=>{if(!controller.signal.aborted)setMessage("Anfragen konnten nicht geladen werden.")})
+    }).catch(()=>{if(!controller.signal.aborted){setLoadFailed(true);setMessage("Anfragen konnten nicht geladen werden.")}})
     .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
     return ()=>controller.abort();
-  },[history,version,cursor]);
+  },[history,version,cursor,visible]);
   async function decide(id:string,decision:string){
     setSaving(true);
     try{
@@ -128,11 +131,16 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
     }catch(err){setMessage(err instanceof Error?err.message:"Entscheidung fehlgeschlagen.")}
     finally{setSaving(false)}
   }
-  return <details open={expanded||undefined} className={styles.box}>
-    <summary>Spielbetrieb · Verschiebungsanfragen {loading?"…":history?"· Verlauf":"· "+rows.length+(more?"+":"")}</summary>
-    <div className={styles.toolbar}>{["Offen","Verlauf","Aktualisieren"].map((label,i)=><button type="button" key={label} disabled={saving} aria-pressed={i===+history}
-      onClick={()=>{setCursor("");setMore(false);setMessage("");setRows([]);setLoading(true);if(i<2)setHistory(i===1);setVersion(v=>v+1)}}>{label}</button>)}</div>
-    <p role="status">{message||(loading?"Lädt …":!rows.length?"Keine Anfragen.":"")}</p>
+  return <details open={expanded||undefined} onToggle={event=>{if(event.currentTarget.open)setVisible(true)}} className={styles.box}>
+    <summary>{expanded ? history ? "Bisherige Entscheidungen" : "Offene Anfragen" : "Spielbetrieb · Verschiebungsanfragen"} {loading ? "…" : !loadFailed && !history ? "· "+rows.length+(more?"+":"") : ""}</summary>
+    <div className={styles.toolbar}>{["Offen","Verlauf","Aktualisieren"].map((label,i)=><button type="button" key={label} disabled={saving} aria-label={i===2?"Aktualisieren":undefined} aria-pressed={i<2?i===+history:undefined}
+      onClick={()=>{setLoadFailed(false);setCursor("");setMore(false);setMessage("");setRows([]);setLoading(true);if(i<2)setHistory(i===1);setVersion(v=>v+1)}}>{i===2?<RefreshCw size={16} aria-hidden/>:label}</button>)}</div>
+    {message||loading ? <p role="status">{message||"Anfragen werden geladen …"}</p> : !rows.length ?
+      <div role="status" className={styles.empty}>
+        <CalendarCheck size={22} aria-hidden/>
+        {history?"Noch keine Entscheidungen":"Keine offenen Anfragen"}
+      </div> : null}
+    {loadFailed&&<button type="button" onClick={()=>{setLoadFailed(false);setMessage("");setLoading(true);setVersion(v=>v+1)}}>Erneut versuchen</button>}
     {rows.map(r=><div key={r.id} className={styles.entry}>
       <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
       {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
@@ -141,9 +149,9 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
         <div><small>{r.status==="DIRECT"?"Verschoben":r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
       </div>
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>
-        <button key={d} type="button" disabled={saving} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
+        <button key={d} type="button" disabled={saving||loading} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
           {d==="APPROVED"?"Prüfen & bewilligen":d==="WITHDRAWN"?"Zurückziehen":"Ablehnen"}</button>)}</div>}
     </div>)}
-    {more&&!loading&&rows.length>0&&<button type="button" onClick={()=>{setLoading(true);setCursor(rows[rows.length-1].id)}}>Weitere Anfragen</button>}
+    {more&&!loading&&!loadFailed&&rows.length>0&&<button type="button" disabled={saving} onClick={()=>{setMessage("");setLoading(true);setCursor(rows[rows.length-1].id)}}>Weitere Anfragen</button>}
   </details>;
 }

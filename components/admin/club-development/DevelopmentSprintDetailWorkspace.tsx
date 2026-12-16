@@ -139,7 +139,7 @@ export default function DevelopmentSprintDetailWorkspace({
         testId="sprint-planning-tasks-section"
       >
         <p className="text-xs text-[var(--muted)]">
-          Geplante Aufgaben mit Status, Verantwortlichen und Vorhaben.
+          Geplante Aufgaben mit Status, Verantwortlichen und übergeordneter Aufgabe.
         </p>
 
         {error ? (

@@ -33,8 +33,10 @@ export default function VorhabenWorkspaceToolbar({
           <input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
+            type="search"
+            aria-label={searchPlaceholder}
             placeholder={searchPlaceholder}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm"
+            className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm"
           />
         </label>
         {showPrioritaetenControl ? (
@@ -43,7 +45,7 @@ export default function VorhabenWorkspaceToolbar({
         <button
           type="button"
           onClick={onSecondaryFiltersToggle}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--foreground)] hover:border-[var(--sce-primary)]/40"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs font-medium text-[var(--foreground)] hover:border-[var(--sce-primary)]/40"
           aria-expanded={secondaryFiltersOpen}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />

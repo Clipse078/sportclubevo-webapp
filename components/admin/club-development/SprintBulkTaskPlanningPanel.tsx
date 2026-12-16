@@ -181,8 +181,7 @@ export default function SprintBulkTaskPlanningPanel({ sprintId, disabled = false
       >
         <div className="space-y-4 p-3">
           <p className="text-xs text-[var(--muted)]">
-            Vorhaben und Aufgaben auswählen — es wird nur die Aufgabe der Umsetzungsphase zugeordnet, nicht das
-            Vorhaben selbst.
+            Wähle die Aufgaben für diese Phase aus. Übergeordnete Aufgaben bleiben unverändert.
           </p>
 
           <div className="relative">
@@ -191,7 +190,7 @@ export default function SprintBulkTaskPlanningPanel({ sprintId, disabled = false
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Vorhaben oder Aufgaben suchen …"
+              placeholder="Aufgaben suchen …"
               disabled={disabled || pending}
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] py-2 pl-9 pr-3 text-sm"
               data-testid="sprint-bulk-planning-search"
@@ -319,7 +318,7 @@ function InitiativePlanningGroup({
           checked={state === "all"}
           disabled={group.tasks.every((t) => !t.selectable)}
           onChange={onToggleGroup}
-          aria-label={`Alle auswählbaren Aufgaben des Vorhabens ${group.title} auswählen`}
+          aria-label={`Alle auswählbaren Aufgaben der übergeordneten Aufgabe ${group.title} auswählen`}
           className="mt-1"
         />
         <button
@@ -374,7 +373,7 @@ function StandalonePlanningGroup({
           checked={state === "all"}
           disabled={tasks.every((t) => !t.selectable)}
           onChange={onToggleGroup}
-          aria-label="Alle auswählbaren Aufgaben ohne Vorhaben auswählen"
+          aria-label="Alle auswählbaren Aufgaben ohne übergeordnete Aufgabe auswählen"
           className="mt-1"
         />
         <button
@@ -382,7 +381,7 @@ function StandalonePlanningGroup({
           onClick={onToggleExpand}
           className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
         >
-          <span className="text-sm font-semibold text-[var(--foreground)]">Ohne Vorhaben</span>
+          <span className="text-sm font-semibold text-[var(--foreground)]">Ohne übergeordnete Aufgabe</span>
           <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--muted)] transition ${expanded ? "rotate-180" : ""}`} />
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { isRankOrder, RankConflict, saveBacklogOrder } from "@/lib/club-development/backlog-order";
 import { NextRequest, NextResponse } from "next/server";
 import { InitiativeDisposition, InitiativeStatus } from "@prisma/client";
 import { loadInitiativeDeliveryProgressPercentByIds } from "@/lib/club-development/initiative-delivery-progress";
@@ -42,24 +43,25 @@ export async function GET(req: NextRequest) {
       disposition,
     });
     const tenantId = access.context.actor.tenantId;
-    const nextMilestoneById =
-      tenantId && initiatives.length > 0
-        ? await loadNextOpenMilestoneByInitiativeIds(
-            tenantId,
-            initiatives.map((row) => row.id),
-          )
-        : new Map();
-
-    const deliveryProgressById =
-      tenantId && initiatives.length > 0
-        ? await loadInitiativeDeliveryProgressPercentByIds(
-            tenantId,
-            initiatives.map((row) => row.id),
-          )
-        : new Map<string, number>();
+    const ids = initiatives.map(row => row.id);
+    if (!tenantId || !ids.length) return NextResponse.json({ initiatives: [] });
+    const [nextMilestoneById, deliveryProgressById] = await Promise.all([
+      loadNextOpenMilestoneByInitiativeIds(tenantId, ids),
+      loadInitiativeDeliveryProgressPercentByIds(tenantId, ids),
+    ]);
 
     const payload = initiatives.map((row) => ({
-      ...row,
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      owner: row.owner,
+      expectedOutcome: row.expectedOutcome,
+      backlogPriority: row.backlogPriority,
+      disposition: row.disposition,
+      dueDate: row.dueDate,
+      updatedAt: row.updatedAt,
       deliveryProgressPercent: deliveryProgressById.get(row.id) ?? 0,
       nextMilestone: nextMilestoneById.get(row.id) ?? null,
     }));
@@ -71,5 +73,27 @@ export async function GET(req: NextRequest) {
       { error: "Backlog konnte nicht geladen werden." },
       { status: 500 },
     );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  const access = await requireStrategicApiContext([PERMISSIONS.INITIATIVES_MANAGE]);
+  if (!access.ok) return access.response;
+  const { actor, tenantId } = access.context;
+  if (actor.tenantId !== tenantId || !actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE)) {
+    return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
+  }
+  const body = await req.json().catch(() => null);
+  if (!isRankOrder(body?.order)) {
+    return NextResponse.json({ error: "Ungültige Reihenfolge." }, { status: 400 });
+  }
+  try {
+    const changed = await saveBacklogOrder(actor, body.order);
+    return NextResponse.json({ changed });
+  } catch (error) {
+    if (error instanceof RankConflict || (error && typeof error === "object" && "code" in error && error.code === "P2034")) {
+      return NextResponse.json({ error: "Der Backlog hat sich geändert. Bitte neu laden und die Reihenfolge prüfen." }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
   }
 }

@@ -39,7 +39,7 @@ export default function VorhabenPrioritaetenControl({ prioritaetenActive, inline
       aria-current={prioritaetenActive ? "page" : undefined}
       data-testid="vorhaben-prioritaeten-control"
     >
-      {prioritaetenActive ? "Alle Vorhaben" : CD_NAV_COPY.initiativeBacklog}
+      {prioritaetenActive ? "Alle Aufgaben" : CD_NAV_COPY.initiativeBacklog}
     </Link>
   );
 }

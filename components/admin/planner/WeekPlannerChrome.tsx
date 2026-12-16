@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { listOperationalRowStatus, formatListOperationalDayHeading } from "@/lib/planning-hub/list-operational";
+import { SlidersHorizontal, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
@@ -43,6 +46,7 @@ export type WeekPlannerWeekNav = {
 };
 
 export type WeekPlannerChromeProps = {
+  daily?: { selectedDay:string|null; defaultDay:string; today:string; choose:(day:string|null)=>void };
   weekNav: WeekPlannerWeekNav;
   urlState: PlanningHubUrlState;
   todayParam: string;
@@ -71,6 +75,7 @@ function weekHref(param: string, urlState: PlanningHubUrlState): string {
 }
 
 export default function WeekPlannerChrome({
+  daily,
   weekNav,
   urlState,
   todayParam,
@@ -93,8 +98,16 @@ export default function WeekPlannerChrome({
   resourceTimelineCatalog,
   hidePlanningPageHeader = false,
 }: WeekPlannerChromeProps) {
+  const router = useRouter();
   const resolvedUrlState = { ...urlState, week: weekNav.param };
 
+  const activityNames = { alle: "", spiele: "Spiele", trainings: "Trainings", turniere: "Turniere", veranstaltungen: "Veranstaltungen" };
+  const activeFilters = [
+    activityNames[urlState.activity],
+    urlState.team && (teamOptions.find(t => t.value === urlState.team)?.label || "Team"),
+    urlState.facility && (facilityOptions.find(f => f.value === urlState.facility)?.label || "Anlage"),
+    urlState.conflictsOnly && "Nur Konflikte",
+  ].filter(Boolean);
   const listeFilteredWeek =
     week && urlState.perspective === "liste"
       ? applyListOperationalFilters(week, {
@@ -117,6 +130,74 @@ export default function WeekPlannerChrome({
     week: todayParam,
     calendarZeit: preserveCalendarZeitForHeute(resolvedUrlState.calendarZeit),
   });
+
+  if (daily && listeFilteredWeek && week) {
+    const facilities = new Map(facilityOptions.map(option=>[option.value, option.label]));
+    for(const group of [...resourceTimelineCatalog?.PITCH_HALL ?? [], ...resourceTimelineCatalog?.DRESSING_ROOM ?? []]) {
+      facilities.set(group.facilityId,group.facilityName);
+    }
+    const activeDay = listeFilteredWeek.days.find(d => d.dayKey===daily.selectedDay);
+    const openCount = (activeDay ? activeDay.items : listeFilteredWeek.days.flatMap(d=>d.items))
+      .filter(item=>listOperationalRowStatus(item)!=="ready").length;
+    const selectStyle = "min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold sm:max-w-44";
+    const navStyle = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-[var(--surface-2)]";
+    const viewStyle = "min-h-11 rounded-lg px-3 text-xs font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white";
+    return <div className="space-y-2" data-testid="weekplanner-management-chrome">
+      <div data-testid="planning-hub-command-surface" className="space-y-2">
+        <div data-testid="weekplanner-primary-planning-bar" className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-sm lg:flex-nowrap">
+          <Link href={weekHref(weekNav.previousParam,resolvedUrlState)} className={navStyle} aria-label="Vorherige Woche" data-testid="weekplanner-previous-week" prefetch={false} scroll={false}><ChevronLeft size={18}/></Link>
+          <strong className="mr-2 text-sm" data-testid="weekplanner-range-label" title={weekNav.rangeLabel}>{week.weekNumberLabel}</strong>
+          <Link href={buildPlanningHubHref(resolvedUrlState,{week:todayParam,day:daily.today})} onClick={()=>daily.choose(daily.today)} prefetch={false} scroll={false} data-testid="weekplanner-today" className="min-h-11 rounded-xl border border-[var(--border)] px-3 py-3 text-xs font-semibold">Heute</Link>
+          <div className="order-last grid basis-full grid-cols-7 gap-0.5 lg:order-none lg:flex-1 lg:gap-2" role="group" aria-label="Tagesplanung">
+            {listeFilteredWeek.days.map(d=>{
+              const date = new Date(d.dayKey+"T12:00:00Z");
+              return <button key={d.dayKey} type="button" onClick={()=>daily.choose(d.dayKey)}
+                aria-current={d.dayKey===daily.today?"date":undefined} aria-pressed={activeDay===d}
+                aria-label={formatListOperationalDayHeading(d.dayKey,"de-CH","UTC")+" · "+d.items.length+" Aktivitäten"}
+                className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] py-1 text-xs hover:border-[var(--sce-primary)] aria-pressed:border-transparent aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white sm:text-sm">
+                <strong>{date.toLocaleDateString("de-CH",{weekday:"short",timeZone:"UTC"}).replace(".","")} <span className="block min-[440px]:inline">{date.getUTCDate()}</span></strong>
+                <span className="block text-[11px]">{d.items.length || "–"}<span className="hidden sm:inline">{d.items.length===1?" Aktivität":d.items.length?" Aktivitäten":""}</span></span>
+              </button>;
+            })}
+          </div>
+          <Link href={weekHref(weekNav.nextParam,resolvedUrlState)} className={navStyle+" ml-auto"} aria-label="Nächste Woche" data-testid="weekplanner-next-week" prefetch={false} scroll={false}><ChevronRight size={18}/></Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-2" data-testid="planning-hub-toolbar">
+          <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:flex sm:w-auto sm:gap-2">
+            <select className={selectStyle} aria-label="Team" value={urlState.team??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{team:e.target.value||null}),{scroll:false})}>
+              <option value="">Alle Teams</option>{teamOptions.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+            <select className={selectStyle} aria-label="Aktivität" value={urlState.activity} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{activity:e.target.value as PlanningHubUrlState["activity"]}),{scroll:false})}>
+              {Object.entries(activityNames).map(([value,name])=><option key={value} value={value}>{name||"Alle Aktivitäten"}</option>)}
+            </select>
+            <select className={selectStyle+" max-[419px]:col-span-2"} aria-label="Anlage" value={urlState.facility??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{facility:e.target.value||null}),{scroll:false})}>
+              <option value="">Alle Anlagen</option>{Array.from(facilities,([id,name])=><option key={id} value={id}>{name}</option>)}
+            </select>
+          </div>
+          {openCount>0 && <span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-2 rounded-full bg-amber-500"/>{openCount} offen</span>}
+          <div className="ml-auto flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-0.5" role="group" aria-label="Planung" data-testid="planning-hub-perspective">
+            <button type="button" className={viewStyle} aria-pressed={!!activeDay} onClick={()=>daily.choose(activeDay?.dayKey??daily.defaultDay)}>Tagesplan</button>
+            <button type="button" className={viewStyle} aria-pressed={!activeDay} data-testid="planning-hub-perspective-liste" aria-current="true" onClick={()=>daily.choose(null)}>Woche</button>
+          </div>
+          <details className="group min-w-0 open:basis-full" data-testid="planning-hub-filter-panel">
+            <summary aria-label="Suche und weitere Ansichten" title="Suche und weitere Ansichten" className={navStyle+" cursor-pointer border border-[var(--border)] bg-[var(--surface)]"}><SlidersHorizontal size={17}/></summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface)] p-2">
+              <PlanningHubListeToolbar urlState={resolvedUrlState} visibleCount={listOperationalVisibleItemCount(listeFilteredWeek)} weekHasItems={listOperationalWeekHasAnyItems(week)}/>
+              <Link href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:!urlState.conflictsOnly})} className={selectStyle+" inline-flex items-center"}>{urlState.conflictsOnly?"Alle anzeigen":"Nur Konflikte"}</Link>
+              {(["spielfeld","garderobe","kalender"] as const).map(view=><Link key={view} prefetch={false} scroll={false} data-testid={"planning-hub-perspective-"+view} className={selectStyle+" inline-flex items-center capitalize"} href={buildPlanningHubHref(resolvedUrlState,{perspective:view,day:activeDay?.dayKey})}>{view}</Link>)}
+              <PlanningHubPlannerViewOptions/>
+            </div>
+          </details>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {urlState.search && <Link className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{search:""})}>Suche · {urlState.search} ×</Link>}
+          {urlState.conflictsOnly && <Link className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:false})}>Nur Konflikte ×</Link>}
+          <WeekplannerPlanBar weekParam={weekNav.param} wochenplanPlans={wochenplanPlans} weekplannerPlans={plans} selectedPlanParam={selectedPlanParam??viewedWochenplanPlanId} materializedWeekplannerPlanId={materializedWeekplannerPlanId} canManage={canManagePlans} compact/>
+          {onReviewConflicts && <PlanningHubConflictAttention week={week} incompleteCount={incompleteCount} onReviewConflicts={onReviewConflicts}/>}
+        </div>
+      </div>
+    </div>;
+  }
 
   return (
     <div className="w-full space-y-3" data-testid="weekplanner-management-chrome">
@@ -143,11 +224,11 @@ export default function WeekPlannerChrome({
       )}
 
       <div
-        className="space-y-3 rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]/35 p-3"
+        className="space-y-2 rounded-2xl border border-[var(--sce-surface-border)] bg-[var(--surface)] p-2 shadow-sm sm:px-4 sm:py-3"
         data-testid="planning-hub-command-surface"
       >
         <div
-          className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
           data-testid="weekplanner-primary-planning-bar"
         >
           <PlanningWeekNavigation
@@ -179,12 +260,12 @@ export default function WeekPlannerChrome({
         </div>
 
         <div
-          className="flex flex-col gap-2 border-t border-[var(--border)]/60 pt-3"
+          className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center"
           data-testid="planning-hub-toolbar"
         >
           <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
             <div
-              className="inline-flex max-w-full shrink-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
+              className="inline-flex w-full max-w-full shrink-0 overflow-x-auto rounded-xl sm:w-auto border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
               role="group"
               aria-label="Ansicht"
               data-testid="planning-hub-perspective"
@@ -201,11 +282,13 @@ export default function WeekPlannerChrome({
               return (
                 <Link
                   key={perspective}
+                  scroll={false}
+                  prefetch={false}
                   href={buildPlanningHubHref(resolvedUrlState, { perspective })}
                   data-testid={`planning-hub-perspective-${perspective}`}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "inline-flex min-h-9 items-center rounded-md px-3 py-2 text-xs font-semibold transition-colors duration-150",
+                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 py-2 text-[11px] sm:flex-none sm:px-3 sm:text-sm font-semibold transition-colors duration-150",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1",
                     active
                       ? "bg-[var(--sce-primary)] text-white shadow-sm"
@@ -234,7 +317,7 @@ export default function WeekPlannerChrome({
         </div>
 
         <div
-          className="flex flex-col gap-2"
+          className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-1"
           data-testid="planning-hub-filter-panel"
         >
           {urlState.perspective === "liste" && week ? (
@@ -244,15 +327,22 @@ export default function WeekPlannerChrome({
               weekHasItems={listOperationalWeekHasAnyItems(week)}
             />
           ) : null}
-          <div className="flex flex-wrap items-center gap-2">
+          <details key={urlState.perspective} className="group min-w-0 flex-1 open:basis-full">
+            <summary className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--foreground)] group-open:text-[var(--sce-primary)]">
+              <SlidersHorizontal size={16} aria-hidden className="shrink-0" />
+              Filter
+              {activeFilters.length > 0 && <span className="truncate text-[var(--sce-primary)]">{activeFilters.join(" · ")}</span>}
+            </summary>
+            <div className="pt-2">
             <PlanningHubWeekFilters
               urlState={resolvedUrlState}
               teamOptions={teamOptions}
               facilityOptions={facilityOptions}
               inline
             />
-            <PlanningHubPlannerViewOptions className="ml-auto sm:ml-0" />
-          </div>
+            </div>
+          </details>
+          <PlanningHubPlannerViewOptions className="ml-auto min-h-11" />
         </div>
       </div>
     </div>

@@ -105,9 +105,10 @@ export default async function PlannerWeekPageRoute({
     ? getTenantDressingRoomOccupancyPresetsCached(tenantContext.id)
     : null;
 
-  const [wochenplanPlans, weekplannerPlans] = await Promise.all([
+  const [wochenplanPlans, weekplannerPlans, tenantClubCrestUrl] = await Promise.all([
     listWochenplanPlansCached(tenantContext.id),
     listWeekplannerPlansCached(tenantContext.id, weekWindow.param),
+    getTenantClubCrestUrlCached(tenantContext.id),
   ]);
   perfTimer?.mark("plans");
 
@@ -172,7 +173,7 @@ export default async function PlannerWeekPageRoute({
   }
 
   const userId = session.user?.effectiveUserId ?? session.user?.id;
-  const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
+
 
   const createPermissions = resolveSceActivityCreatePermissionsFromFlags({
     canManageTrainings: canCreateTraining,
@@ -199,23 +200,24 @@ export default async function PlannerWeekPageRoute({
 
   return (
     <PlanningActivitiesPageFrame
+      compactHeader
       fullWidth
       widthMode="operational"
       breadcrumbLeaf="Wochenplaner"
       title="Wochenplaner"
-      description="Zentrale Wochenplanung und operative Übersicht über Trainings, Spiele, Turniere und Veranstaltungen."
-      descriptionTestId="weekplanner-header-subtitle"
+
       primaryAction={
         activityCreateMenuProps ? (
           <SceActivityCreateMenu
             {...activityCreateMenuProps}
+            triggerLabel="Aktivität"
             reconcilePlanningHub
           />
         ) : undefined
       }
-      shellClassName="flex min-h-0 flex-col overflow-hidden lg:flex-1"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-      contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
+      shellClassName="flex min-h-0 flex-col lg:flex-1"
+      className="flex min-h-0 flex-1 flex-col"
+      contentClassName="flex min-h-0 flex-1 flex-col"
     >
     <PlannerWeekStreamingRoot
       hidePlanningPageHeader

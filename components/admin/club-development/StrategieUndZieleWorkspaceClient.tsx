@@ -16,6 +16,7 @@ import { parseStrategieZieleView } from "@/lib/club-development/vereinsentwicklu
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
 
 type Props = {
+  embedded?: "strategie" | "ziele";
   permissionKeys: string[];
   hasPlanningAccess: boolean;
   orgEinheitFilterLabel?: string | null;
@@ -36,6 +37,7 @@ const StrategyAuthoringPanel = dynamic(() => import("./StrategyAuthoringPanel"))
 const ZieleWorkspacePanel = dynamic(() => import("./ZieleWorkspacePanel"));
 
 export default function StrategieUndZieleWorkspaceClient({
+  embedded,
   permissionKeys,
   hasPlanningAccess,
   orgEinheitFilterLabel = null,
@@ -52,16 +54,16 @@ export default function StrategieUndZieleWorkspaceClient({
   timeZone,
 }: Props) {
   const searchParams = useSearchParams();
-  const activeView = parseStrategieZieleView(searchParams.get("ansicht"));
+  const activeView = embedded ?? parseStrategieZieleView(searchParams.get("ansicht"));
   const focusSet = new Set(focusTargetIds);
 
   return (
     <SceContextDirtyGuardProvider>
-      <VereinsentwicklungConnectedWorkspaceNav
+      {!embedded && <VereinsentwicklungConnectedWorkspaceNav
         permissionKeys={permissionKeys}
         hasPlanningAccess={hasPlanningAccess}
         activeView={activeView === "ziele" ? "ziele" : "strategien"}
-      />
+      />}
 
       {activeView === "strategie" && (
       <div className="space-y-4">

@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Create initiative failed:", error);
     return NextResponse.json(
-      { error: "Initiative konnte nicht erstellt werden." },
+      { error: "Aufgabe konnte nicht erstellt werden." },
       { status: 500 },
     );
   }

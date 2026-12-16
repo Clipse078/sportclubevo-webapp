@@ -19,7 +19,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   const initiative = await getInitiativeBacklogItem(access.context.actor, id);
   if (!initiative) {
-    return NextResponse.json({ error: "Vorhaben nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
   const milestones = await listInitiativeMilestones(access.context.tenantId, id);
   return NextResponse.json({ milestones });
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   const initiative = await getInitiativeBacklogItem(access.context.actor, id);
   if (!initiative) {
-    return NextResponse.json({ error: "Vorhaben nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   try {

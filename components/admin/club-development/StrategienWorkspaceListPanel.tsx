@@ -91,18 +91,6 @@ export default function StrategienWorkspaceListPanel({
                 ? "Noch keine Strategie sichtbar — legen Sie eine Strategie an."
                 : "Keine Strategie sichtbar."
             }
-            action={
-              canManage ? (
-                <button
-                  type="button"
-                  className="text-sm font-medium text-[var(--sce-primary)] hover:underline"
-                  disabled={!ready}
-                  onClick={() => setCreateOpen(true)}
-                >
-                  + Strategie anlegen
-                </button>
-              ) : null
-            }
           />
         ) : (
           <VereinsentwicklungBacklogTableShell

@@ -49,3 +49,16 @@ describe("FIN-01D budget amount presentation", () => {
     expect(budgetDraftInputFromMinor(null)).toBe("");
   });
 });
+
+describe("whole-unit paste safety", () => {
+  it.each(["1’250", "1'250", "1 250", "1 250", " 1250 "])("accepts %s", raw => {
+    expect(parseBudgetInputToMinor(raw)).toBe(125000);
+  });
+  it.each(["1’250.50", "1250,50", "-99", "10e3", "1'23", "CHF 42", "21’474’837", ""])("rejects %s without changing its magnitude", raw => {
+    expect(parseBudgetInputToMinor(raw)).toBeNull();
+  });
+  it("accepts zero and the largest storable whole-unit value", () => {
+    expect(parseBudgetInputToMinor("0")).toBe(0);
+    expect(parseBudgetInputToMinor("21’474’836")).toBe(2147483600);
+  });
+});

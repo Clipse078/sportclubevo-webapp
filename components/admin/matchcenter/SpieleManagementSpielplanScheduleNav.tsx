@@ -81,11 +81,11 @@ export default function SpieleManagementSpielplanScheduleNav({
 
   return (
     <div
-      className="space-y-3 rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]/30 px-3 py-3 sm:px-4"
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-[var(--sce-surface-border)] bg-[var(--surface)] px-3 py-2 sm:px-4"
       data-testid="matchcenter-spielplan-schedule-nav"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
+      <div className="min-w-0 max-w-full">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Team</p>
           <MatchcenterTeamFilter
             teams={teamOptions}
@@ -145,7 +145,7 @@ export default function SpieleManagementSpielplanScheduleNav({
         </form>
       ) : null}
 
-      <div className="space-y-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">Monat</p>
         <div className="flex flex-wrap gap-1.5" data-testid="matchcenter-spielplan-month-chips">
           <Link

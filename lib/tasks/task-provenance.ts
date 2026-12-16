@@ -127,7 +127,7 @@ export async function resolveTaskProvenance(
         const initiativeVisible = canSeeEntity(initiative, actor);
         links.push({
           kind: "initiative",
-          label: initiativeVisible ? initiative.title : "Vorhaben",
+          label: initiativeVisible ? initiative.title : "Übergeordnete Aufgabe",
           href: initiativeVisible
             ? `/vereinsleitung/initiativen/${encodeURIComponent(initiative.slug)}`
             : null,
@@ -163,7 +163,7 @@ export async function resolveTaskProvenance(
     const visible = canSeeEntity(initiative, actor);
     links.push({
       kind: "initiative",
-      label: visible ? initiative.title : "Vorhaben",
+      label: visible ? initiative.title : "Übergeordnete Aufgabe",
       href: visible ? `/vereinsleitung/initiativen/${encodeURIComponent(initiative.slug)}` : null,
       restricted: !visible,
     });

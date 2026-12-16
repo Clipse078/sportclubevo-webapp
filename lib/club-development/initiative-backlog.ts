@@ -44,13 +44,13 @@ export type InitiativeBacklogFilters = {
 };
 
 export function sortInitiativeBacklogRows<
-  T extends { backlogPriority: number; updatedAt: Date },
+  T extends { id?: string; backlogPriority: number; updatedAt: Date },
 >(rows: T[]): T[] {
   return [...rows].sort((a, b) => {
     if (b.backlogPriority !== a.backlogPriority) {
       return b.backlogPriority - a.backlogPriority;
     }
-    return b.updatedAt.getTime() - a.updatedAt.getTime();
+    return b.updatedAt.getTime() - a.updatedAt.getTime() || (a.id ?? "").localeCompare(b.id ?? "", "en");
   });
 }
 
@@ -106,7 +106,8 @@ export async function listInitiativeBacklog(
   const rows = await prisma.initiative.findMany({
     where: {
       ...buildInitiativeBacklogWhere(actor.tenantId, filters),
-      ...buildVisibilityWhere(actor),
+      // Search and visibility both use OR. Keep both predicates in the query.
+      AND: [buildVisibilityWhere(actor)],
     },
     select: BACKLOG_SELECT,
   });

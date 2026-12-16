@@ -178,6 +178,9 @@ function makeFakeDb() {
   }
 
   const prisma = {
+    tenant: { findFirst: async () => null },
+    playerSquadMember: { findMany: async () => [] },
+    trainerTeamMember: { findMany: async () => [] },
     teamSeason: {
       findFirst: vi.fn(async ({ where }: { where: AnyRow }) => {
         const teamSeason = findTeamSeason(where.id as string);

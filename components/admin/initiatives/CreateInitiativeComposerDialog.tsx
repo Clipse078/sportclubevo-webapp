@@ -55,11 +55,11 @@ export default function CreateInitiativeComposerDialog({
     <SceClubDevelopmentComposerShell
       open={open}
       onClose={onClose}
-      title="Neues Vorhaben"
+      title="Neue Aufgabe"
       description={
         preselectedTarget
           ? `${CD_TARGET_COPY.preselectedTargetLabel}: ${preselectedTarget.title}`
-          : "Vorhaben im Workspace erfassen — ohne die Übersicht zu verlassen."
+          : "Aufgabe direkt in der Übersicht erfassen."
       }
       testId="create-initiative-composer"
     >

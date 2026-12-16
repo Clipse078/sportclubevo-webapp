@@ -95,14 +95,14 @@ describe("SCE-CD-04 PO UAT corrections", () => {
     expect(closePanel).toContain("Zielergebnis");
     expect(nav).toContain("CD_SPRINT_WORKSPACE_COPY.tabReview");
     expect(read("components/admin/club-development/SprintBulkTaskPlanningPanel.tsx")).toContain(
-      "Ohne Vorhaben",
+      "Ohne übergeordnete Aufgabe",
     );
   });
 
   it("accessible light-theme errors on club-development forms", () => {
     expect(read("components/admin/club-development/ClubDevelopmentFormError.tsx")).toContain("text-rose-900");
     expect(read("components/admin/initiatives/InitiativeForm.tsx")).toContain('role="alert"');
-    expect(read("components/admin/initiatives/InitiativeForm.tsx")).toContain("Vorhaben erstellen");
+    expect(read("components/admin/initiatives/InitiativeForm.tsx")).toContain("Aufgabe erstellen");
     expect(read("components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard.tsx")).toContain(
       "<InitiativeForm",
     );

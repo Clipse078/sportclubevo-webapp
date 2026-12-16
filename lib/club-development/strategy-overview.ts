@@ -79,6 +79,7 @@ export type StrategyTargetOverview = {
 export async function loadStrategyOverview(
   actor: ActorContext,
   preview?: OverviewScope,
+  { includeStrategyMetadata = true } = {},
 ): Promise<{ targets: StrategyTargetOverview[] }> {
   if (
     !actor.tenantId ||
@@ -148,7 +149,8 @@ export async function loadStrategyOverview(
     }),
   ]);
 
-  const [focusLinks, orgUnits] = await Promise.all([
+  // The combined board already has visibility-filtered strategy links.
+  const [focusLinks, orgUnits] = includeStrategyMetadata ? await Promise.all([
     prisma.clubStrategyFocusTarget.findMany({
       where: { tenantId },
       select: {
@@ -168,7 +170,7 @@ export async function loadStrategyOverview(
       where: { tenantId, status: "ACTIVE" },
       select: { id: true, name: true },
     }),
-  ]);
+  ]) : [[], []] as const;
 
   const orgUnitNameById = new Map(orgUnits.map((row) => [row.id, row.name]));
 

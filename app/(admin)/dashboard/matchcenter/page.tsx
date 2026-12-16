@@ -287,14 +287,13 @@ export default async function MatchcenterPage({
         descriptionTestId="spiele-header-subtitle"
         primaryAction={
           <SpieleManagementHeaderMenu
+            canReviewMoves={canManage || hasPermission(session, PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)}
             canManage={canManage}
             wochenplanerHref={wochenplanerHref}
             activityCreateTrigger={activityCreateTrigger}
           />
         }
       >
-        {(canManage||hasPermission(session,PERMISSIONS.PLANNING_ALLOCATIONS_MANAGE)) &&
-          <a href="/dashboard/spielbetrieb/anfragen" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--sce-primary)]">Spielbetrieb · Verschiebungsanfragen</a>}
         <SpieleManagementWorkspace
           hidePageHeader
           matches={matches}

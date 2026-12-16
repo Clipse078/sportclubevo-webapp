@@ -43,12 +43,12 @@ export default async function EditInitiativePage({ params }: PageProps) {
   return (
     <PageShell fullWidth>
       <FormPagePattern
-        eyebrow="Vorhaben"
-        title="Vorhaben bearbeiten"
+        eyebrow="Aufgabe"
+        title="Aufgabe bearbeiten"
         description={`Bearbeite: ${initiative.title}`}
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Vorhaben", href: "/vereinsleitung/initiativen" },
+          { label: "Aufgaben", href: "/vereinsleitung/initiativen" },
           { label: initiative.title, href: `/vereinsleitung/initiativen/${slug}` },
           { label: "Bearbeiten" },
         ]}

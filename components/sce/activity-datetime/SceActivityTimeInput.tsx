@@ -43,21 +43,35 @@ export function SceActivityTimeInput({
   const [draftText, setDraftText] = useState(value);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousValue, setPreviousValue] = useState(value);
+  if (previousValue !== value) {
+    setPreviousValue(value);
     setDraftText(value);
+    setLocalError(null);
+  }
+
+  useEffect(() => {
+    inputRef.current?.setCustomValidity("");
   }, [value]);
 
   const resolvedError = error ?? localError;
 
   function commitText(nextText: string) {
+    if (!required && !nextText.trim()) {
+      setDraftText("");
+      if (value) onChange("");
+      return true;
+    }
     const parsed = normalizeTimeInput(nextText);
     if (!parsed.ok) {
       setLocalError(parsed.error);
-      return;
+      inputRef.current?.setCustomValidity(parsed.error);
+      return false;
     }
     setLocalError(null);
     setDraftText(parsed.normalized);
-    onChange(parsed.normalized);
+    if (parsed.normalized !== value) onChange(parsed.normalized);
+    return true;
   }
 
   return (
@@ -92,19 +106,21 @@ export function SceActivityTimeInput({
         disabled={disabled}
         required={required}
         aria-invalid={Boolean(resolvedError)}
-        aria-describedby={[helperText ? helperId : null, resolvedError ? errorId : null]
+        aria-describedby={[helperText && !compact ? helperId : null, resolvedError ? errorId : null]
           .filter(Boolean)
           .join(" ") || undefined}
         value={draftText}
         placeholder="HH:MM"
         onChange={(e) => {
+          e.currentTarget.setCustomValidity("");
           setDraftText(e.target.value);
           setLocalError(null);
         }}
         onBlur={() => commitText(draftText)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === "Tab") {
-            commitText(draftText);
+          // Tab moves focus and commits on blur.
+          if (e.key === "Enter" && !commitText(draftText)) {
+            e.preventDefault();
           }
         }}
         className={cn("fca-input w-full text-sm", inputClassName)}

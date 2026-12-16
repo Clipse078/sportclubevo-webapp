@@ -312,7 +312,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
               >
                 <SubHeading>{formatAgendaHeading(item.orderNumber, item.title)}</SubHeading>
                 {item.initiativeTitle ? (
-                  <p className="text-xs text-slate-500">Verknüpftes Vorhaben: {item.initiativeTitle}</p>
+                  <p className="text-xs text-slate-500">Verknüpfte Aufgabe: {item.initiativeTitle}</p>
                 ) : null}
                 <p className="text-xs text-slate-600">
                   Status: {item.statusLabel}

@@ -1,0 +1,41 @@
+.outlook,.plan{background:linear-gradient(115deg,#fff9f1,#fff 58%);border:1px solid #e6dccf;border-radius:20px;padding:clamp(16px,2vw,30px);color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.outlook{display:grid;grid-template-columns:1fr 1.3fr auto;align-items:center;gap:clamp(20px,3vw,48px)}
+.outlook h2,.outlook a,.plan summary{display:flex;align-items:center;gap:9px;font-weight:650}
+.outlook h2 svg,.plan summary svg{flex:none;color:#a84712}
+.outlook p,.outlook small,.plan p{color:var(--muted);font-size:14px}
+.outlook p{margin-top:18px}
+.outlook strong{display:block;font-size:clamp(24px,2.2vw,36px);letter-spacing:-.02em}
+.negative{color:#ae3125}.positive{color:#126749}
+.outlook dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px;font-size:14px}
+.outlook dd{font-weight:650}
+.track{flex-basis:100%;background:#efece7;border-radius:8px;height:8px}
+.track span{display:block;height:100%;border-radius:inherit;background:#197a66}
+.outlook dl>div+div{margin-top:18px}
+.outlook dl>div+div span{background:linear-gradient(90deg,#aa4919,#e98e4c)}
+.outlook a,.plan button{min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
+.outlook a{background:#9b4212;color:white}
+.outlook a:hover{background:#7e3511}
+@media(max-width:900px){.outlook{grid-template-columns:1fr 1fr}.outlook a{grid-column:1/-1}}
+@media(max-width:620px){.outlook{grid-template-columns:minmax(0,1fr)}}
+.plan summary{cursor:pointer;min-height:44px;flex-wrap:wrap}
+.plan summary::-webkit-details-marker{display:none}
+.plan summary span{margin-left:auto}
+.plan[open] summary svg{transform:rotate(180deg)}
+.plan p{margin:8px 0 18px}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 90px 44px;align-items:center;gap:8px;margin-bottom:16px}
+.row input,.actions button,.actions label,.actions a{border:1px solid #ded3c6;background:white;min-height:44px;border-radius:11px;padding:9px 12px;min-width:0}
+.row input:nth-child(2),.row>span{text-align:right}
+.row button{display:grid;place-items:center;padding:0}
+.row .track{grid-column:1/-1;height:5px}
+.actions,.actions button,.actions a,.actions label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:600;font-size:14px}
+.actions{margin-top:16px}
+.actions label,.actions a{position:relative;cursor:pointer;color:#913e12}
+.actions input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.actions label:focus-within{outline:2px solid #9b4212}
+@media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) 70px 44px}.row input:first-child{grid-column:1/-1}.plan summary span{margin-left:0}.row input{font-size:16px}}
+
+.next{grid-column:1/-1;border-top:1px solid #e7ded3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:14px}
+.next span{flex:1 1 320px}
+.outlook .next a{background:transparent;color:#913e12;padding-inline:0}
+.outlook .next a:hover{text-decoration:underline}
+.outlook:has(.next){row-gap:18px;padding-bottom:14px}

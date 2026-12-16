@@ -10,6 +10,7 @@ export type FinanceManagementMeasureAvailability =
   | "NOT_VISIBLE";
 
 export type FinanceManagementOverviewReadModel = {
+  draftTotals?: import("../budget/budget-planning-totals").BudgetPlanningTotals;
   trends?: import("./overview-trends").Trends;
   tenantId: string;
   financeYearId: string;

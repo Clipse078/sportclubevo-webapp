@@ -1,0 +1,102 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Compass, Goal, ListChecks, Layers3, CalendarRange, LayoutDashboard } from "lucide-react";
+import styles from "./DevelopmentDesk.module.css";
+
+const areas = {
+  uebersicht: ["Übersicht", LayoutDashboard],
+  strategie: ["Strategien", Compass],
+  ziele: ["Ziele", Goal],
+  aufgaben: ["Aufgaben", ListChecks],
+  vorhaben: ["Prioritäten", Layers3],
+  umsetzungsphasen: ["Umsetzungsphasen", CalendarRange],
+} as const;
+
+export type Area = keyof typeof areas;
+export type Section = { id: Area; detail: string; content: ReactNode };
+const groups: { label: string; ids: Area[] }[] = [
+  { label: "Strategie & Ziele", ids: ["ziele", "strategie", "uebersicht"] },
+  { label: "Backlog", ids: ["vorhaben", "aufgaben"] },
+  { label: "Phasen", ids: ["umsetzungsphasen"] },
+];
+
+function Panel({ section, active }: { section: Section; active: boolean }) {
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
+  const { id, detail, content } = section;
+  const [label, Icon] = areas[id];
+  return (
+    <section className={styles.panel} hidden={!active} id={"body-" + id} aria-labelledby={"title-" + id}>
+      <header className={styles.head}>
+        <h2 id={"title-" + id} tabIndex={-1}>
+          <Icon size={18} aria-hidden />
+          {label}
+        </h2>
+        <span className={styles.detail}>{detail}</span>
+      </header>
+      <div className={styles.content}>{(visited || active) && content}</div>
+    </section>
+  );
+}
+
+export default function DevelopmentDesk({ sections, initial, focusKey }: { focusKey?: string; sections: Section[]; initial?: string }) {
+  const visible = groups.flatMap(group => {
+    const ids = group.ids.filter(id => sections.some(s => s.id === id));
+    if (!ids.length) return [];
+    const label = ids.length === 1 && ids[0] !== "umsetzungsphasen" ? areas[ids[0]][0] : group.label;
+    return [{ label, ids }];
+  });
+  const fallback = visible[0]?.ids[0];
+  const first = sections.find(s => s.id === initial)?.id ?? fallback;
+  const [selected, setSelected] = useState<Area | undefined>(first);
+  const active = sections.some(s => s.id === selected) ? selected : first;
+  const current = visible.find(g => active && g.ids.includes(active));
+  const root = useRef<HTMLDivElement>(null);
+  const available = sections.map(s=>s.id).join(",");
+  useEffect(() => {
+    setSelected(first);
+    if (!initial || !first) return;
+    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("#title-" + first)?.focus({preventScroll:true}));
+    return () => cancelAnimationFrame(frame);
+  }, [first, initial, focusKey]);
+  useEffect(() => {
+    function restore() {
+      const requested = new URLSearchParams(window.location.search).get("ansicht");
+      setSelected(available.split(",").find(id => id === requested) as Area | undefined ?? fallback);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [available, fallback]);
+
+  function show(id: Area) {
+    if (id === active) return;
+    const next = new URL(window.location.href);
+    next.searchParams.set("ansicht", id);
+    window.history.pushState(null, "", next);
+    setSelected(id);
+    requestAnimationFrame(() => {
+      const nav = root.current;
+      if (nav && nav.getBoundingClientRect().top < 64) nav.scrollIntoView({block:"start"});
+    });
+  }
+  if (!current) return <p>Keine Bereiche freigegeben.</p>;
+  return (
+    <div ref={root} className={styles.desk}>
+      <nav className={styles.links} aria-label="Vereinsentwicklung">
+        {visible.map(group => (
+          <button key={group.label} type="button" aria-current={group === current ? "page" : undefined}
+            onClick={() => show(group.ids[0])}>{group.label}</button>
+        ))}
+      </nav>
+      {current.ids.length > 1 && <div role="group" aria-label={current.label} className={styles.tools}>
+        {current.ids.map(id => (
+          <button type="button" key={id} aria-pressed={id===active} onClick={() => show(id)}>
+            {id==="ziele" ? "Zielplanung" : areas[id][0]}
+          </button>
+        ))}
+      </div>}
+      {sections.map(section => <Panel key={section.id} section={section} active={active === section.id} />)}
+    </div>
+  );
+}

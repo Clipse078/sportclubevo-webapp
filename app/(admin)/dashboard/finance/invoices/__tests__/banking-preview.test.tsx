@@ -83,3 +83,15 @@ it("blocks confirmation when a statement has no review token", async () => {
   expect(screen.queryByText(/Treffer verbuchen/)).toBeNull();
   expect(api).toHaveBeenCalledTimes(1);
 });
+
+it("keeps pending bank requests intact when checking status or cancelling withdrawal", async () => {
+  const initial = {name:"Musterverein", recommended:true, state:"REQUESTED" as const, available:false};
+  vi.mocked(pilotStatus).mockResolvedValueOnce({...initial,state:"WAITING"});
+  render(<BankPilot tenantId="club" initial={initial} />);
+  expect(screen.getByText("Auszug importieren").getAttribute("href")).toBe("#auszug");
+  fireEvent.click(screen.getByText("Anfrage zurückziehen"));
+  fireEvent.click(screen.getByText("Beibehalten"));
+  fireEvent.click(screen.getByText("Status prüfen"));
+  await screen.findByText("Rückmeldung der Bank ausstehend");
+  expect(changePilot).not.toHaveBeenCalled();
+});

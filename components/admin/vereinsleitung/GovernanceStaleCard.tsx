@@ -20,7 +20,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 const TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
   MATCH_INVITATION: "Spieleinladung",
   MEETING_FOLLOWUP: "Meeting",
-  INITIATIVE_UPDATE: "Vorhaben",
+  INITIATIVE_UPDATE: "Aufgabe",
   TARGET_PROGRESS: "Ziel",
   TOURNAMENT_REMINDER: "Turnier",
   GOVERNANCE_FOLLOWUP: "Governance",

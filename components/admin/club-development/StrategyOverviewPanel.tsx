@@ -78,7 +78,7 @@ export default function StrategyOverviewPanel({
                     })}
                     className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--sce-primary)] hover:bg-[var(--surface)]"
                   >
-                    Vorhaben & Umsetzung
+                    Aufgaben & Umsetzung
                     <ArrowRight className="h-3 w-3" />
                   </Link>
                 ) : null}

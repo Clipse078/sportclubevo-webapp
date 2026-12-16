@@ -19,7 +19,7 @@ const VL_MODULE_ROWS: ReadonlyArray<{
   { navLabel: "Übersicht", view: PERMISSIONS.TARGETS_VIEW, manage: PERMISSIONS.TARGETS_MANAGE },
   { navLabel: "Strategie & Ziele", view: PERMISSIONS.TARGETS_VIEW, manage: PERMISSIONS.TARGETS_MANAGE },
   {
-    navLabel: "Vorhaben & Umsetzung",
+    navLabel: "Aufgaben & Umsetzung",
     view: PERMISSIONS.INITIATIVES_VIEW,
     manage: PERMISSIONS.INITIATIVES_MANAGE,
   },

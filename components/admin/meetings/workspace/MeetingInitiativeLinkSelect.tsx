@@ -32,7 +32,7 @@ export function MeetingInitiativeLinkSelect({ value, onChange, disabled }: Props
       try {
         const res = await fetch("/api/initiatives");
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? "Vorhaben konnten nicht geladen werden.");
+        if (!res.ok) throw new Error(data?.error ?? "Aufgaben konnten nicht geladen werden.");
         const list = Array.isArray(data.initiatives) ? data.initiatives : [];
         if (!cancelled) {
           setOptions(
@@ -66,7 +66,7 @@ export function MeetingInitiativeLinkSelect({ value, onChange, disabled }: Props
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Verknüpftes Vorhaben</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Verknüpfte Aufgabe</p>
             <Link
               href={`/vereinsleitung/initiativen/${value.slug}`}
               className="text-sm font-semibold text-[#0b4aa2] hover:underline"
@@ -92,7 +92,7 @@ export function MeetingInitiativeLinkSelect({ value, onChange, disabled }: Props
 
   return (
     <div>
-      <label className="mb-1 block text-xs font-semibold text-[var(--muted)]">Vorhaben verknüpfen (optional)</label>
+      <label className="mb-1 block text-xs font-semibold text-[var(--muted)]">Aufgabe verknüpfen (optional)</label>
       {error ? <p className="mb-2 text-xs text-rose-700">{error}</p> : null}
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
@@ -100,7 +100,7 @@ export function MeetingInitiativeLinkSelect({ value, onChange, disabled }: Props
           className={`${workspaceInputClass} pl-9`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Vorhaben suchen…"
+          placeholder="Aufgaben suchen…"
           disabled={disabled || loading}
         />
         {loading ? <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[var(--muted)]" /> : null}

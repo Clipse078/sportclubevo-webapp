@@ -2,10 +2,10 @@ import { NextRequest } from "next/server";
 import {beforeEach,expect,it,vi} from "vitest";
 import {GET,PATCH,DELETE} from "../route";
 
-const mocks=vi.hoisted(()=>({auth:vi.fn(),source:vi.fn(),create:vi.fn(),availability:vi.fn()}));
+const mocks=vi.hoisted(()=>({auth:vi.fn(),source:vi.fn(),create:vi.fn(),pending:vi.fn(),availability:vi.fn()}));
 vi.mock("@/lib/permissions/require-api-any-permission",()=>({requireApiAnyPermission:mocks.auth}));
 vi.mock("@/lib/training/training-availability",()=>({MoveError:class extends Error{},trainingSource:mocks.source,trainingAvailability:mocks.availability,trainingSuggestions:vi.fn(async()=>({slots:[{date:"2031-12-18"}]}))}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{trainingMoveRequest:{create:mocks.create}}}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{trainingMoveRequest:{findFirst:mocks.pending,create:mocks.create}}}));
 vi.mock("@/lib/dashboard/read-model/invalidate-audience",()=>({notifyPersonalDashboardForTrainingSession:vi.fn()}));
 
 const params={params:Promise.resolve({sessionId:"session"})};
@@ -47,5 +47,14 @@ it("prevents duplicate requests",async()=>{
 it("offers alternatives without writing",async()=>{
  const result=await GET(req("GET"),params);
  expect((await result.json()).slots).toHaveLength(1);
+ expect(mocks.create).not.toHaveBeenCalled();
+});
+
+it("returns the pending training time in club time without another proposal", async()=>{
+ mocks.pending.mockResolvedValue({targetStart:new Date("2031-12-19T17:30Z"),targetEnd:new Date("2031-12-19T19:00Z")});
+ const res=await GET(req("GET"),params);
+ expect(mocks.pending).toHaveBeenCalledWith({where:{tenantId:"club",sessionId:"session",status:"PENDING"},select:{targetStart:true,targetEnd:true}});
+ expect(res.headers.get("Cache-Control")).toContain("no-store");
+ expect(await res.json()).toMatchObject({slots:[],timezone:"Europe/Zurich",pending:{date:"2031-12-19",startsAt:"18:30",endsAt:"20:00"}});
  expect(mocks.create).not.toHaveBeenCalled();
 });

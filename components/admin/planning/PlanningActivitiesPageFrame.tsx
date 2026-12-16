@@ -31,6 +31,7 @@ export type PlanningActivitiesPageFrameProps = {
   title: string;
   description?: string;
   breadcrumbLeaf: string;
+  compactHeader?: boolean;
   breadcrumbTrail?: readonly PlanningActivitiesBreadcrumbSegment[];
   primaryAction?: ReactNode;
   secondaryActions?: ReactNode;
@@ -48,6 +49,7 @@ export type PlanningActivitiesPageFrameProps = {
 export function PlanningActivitiesPageFrame({
   title,
   description,
+  compactHeader = false,
   breadcrumbLeaf,
   breadcrumbTrail,
   primaryAction,
@@ -67,11 +69,12 @@ export function PlanningActivitiesPageFrame({
       <SceWorkspaceChrome
         className={className}
         contentClassName={contentClassName}
-        breadcrumbs={buildPlanningActivitiesBreadcrumbs(breadcrumbLeaf, breadcrumbTrail)}
+        breadcrumbs={compactHeader ? undefined : buildPlanningActivitiesBreadcrumbs(breadcrumbLeaf, breadcrumbTrail)}
         contextTabs={contextTabs}
         density={density}
         header={{
-          eyebrow: "Planung",
+          eyebrow: compactHeader ? undefined : "Planung",
+          className: compactHeader ? "mb-2 [&>div:first-child]:flex-row [&>div:first-child]:items-center [&>div:first-child]:justify-between [&>div:first-child]:gap-1 [&>div:first-child>div:last-child]:w-auto" : undefined,
           title,
           description,
           descriptionTestId,

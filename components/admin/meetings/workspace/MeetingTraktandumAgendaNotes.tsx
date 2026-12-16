@@ -128,7 +128,7 @@ export function MeetingTraktandumAgendaNotes({
       {background ? (
         <div className="space-y-0.5" data-testid={`${testIdPrefix}-topic-background`}>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Hintergrund (Vorhaben)
+            Hintergrund (Aufgabe)
           </p>
           <p className="whitespace-pre-wrap text-sm text-[var(--text-2)]">{background}</p>
         </div>

@@ -14,7 +14,7 @@ export async function resolveMeetingAgendaInitiativeLink(
   }
   const initiative = await getInitiativeById(initiativeId.trim(), actor);
   if (!initiative) {
-    throw new Error("Vorhaben nicht gefunden oder nicht sichtbar.");
+    throw new Error("Aufgabe nicht gefunden oder nicht sichtbar.");
   }
   return {
     initiativeId: initiative.id,

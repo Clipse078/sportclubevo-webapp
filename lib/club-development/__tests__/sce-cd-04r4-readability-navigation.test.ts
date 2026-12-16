@@ -145,7 +145,7 @@ describe("SCE-CD-04R4 dedicated task page", () => {
   });
 
   it("uses contextual section labels and assigned phase copy", () => {
-    expect(taskWorkspaceContextSectionLabel(TaskContextType.INITIATIVE)).toBe("Zugehöriges Vorhaben");
+    expect(taskWorkspaceContextSectionLabel(TaskContextType.INITIATIVE)).toBe("Übergeordnete Aufgabe");
     expect(CD_TASK_WORKSPACE_COPY.assignedImplementationPhase).toBe("Zugeordnete Umsetzungsphase");
     expect(read("components/admin/aufgaben/TaskWorkspaceAssociationsSection.tsx")).toContain(
       "CD_SPRINT_STATUS_LABELS",

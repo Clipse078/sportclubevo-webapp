@@ -1654,6 +1654,7 @@
       "accountColumn": "Konto",
       "groupColumn": "Berichtsgruppe",
       "plannedColumn": "Planbetrag",
+      "invalidWholeAmount": "Ganze Zahl von 0 bis 21’474’836 eingeben.",
       "plannedAmountLabel": "Planbetrag für {account}",
       "archivedAccount": "Archiviert",
       "totalIncome": "Geplante Einnahmen",
@@ -2083,6 +2084,9 @@
       "persistenceUnsaved": "Ungespeicherte Änderungen",
       "persistenceSaved": "Gespeichert",
       "persistenceError": "Speichern fehlgeschlagen",
+      "forecastAccounts": "Einnahmen & Ausgaben",
+      "refreshComparisonsHint": "Nach dem Speichern können Sie die Vergleiche und den Versionsverlauf aktualisieren.",
+      "refreshComparisons": "Vergleiche aktualisieren",
       "currentForecastSectionTitle": "Aktuelle Prognose",
       "clarity": {
         "expectedResultLabel": "Erwartetes Ergebnis",

@@ -43,7 +43,7 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">Vorhaben</h3>
+          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">Aufgaben</h3>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/vereinsleitung/initiativen" className="rounded-full border border-slate-200 bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)] hover:bg-slate-50 hover:text-slate-700">Alle</Link>
@@ -80,7 +80,7 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
                 ) : null}
               </Link>
             ))
-          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Vorhaben.</p>}
+          : <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Aufgaben.</p>}
       </div>
     </section>
   );

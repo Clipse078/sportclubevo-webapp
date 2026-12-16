@@ -197,7 +197,7 @@ const baseUrlState = {
   resourceFilterIds: null,
 };
 
-const renderListe = (items: WeekplannerWeek["days"][0]["items"]) =>
+const renderListe = (items: WeekplannerWeek["days"][0]["items"], tenantLogoUrl?: string) =>
   render(
     <PlanningHubListeView
       week={week(items)}
@@ -205,6 +205,7 @@ const renderListe = (items: WeekplannerWeek["days"][0]["items"]) =>
       locale="de-CH"
       timezone="Europe/Zurich"
       tenantClubName="FC Allschwil"
+      tenantLogoUrl={tenantLogoUrl}
       onToggleExpand={vi.fn()}
       onReviewConflictForItem={vi.fn()}
       canEditItem={() => true}
@@ -306,6 +307,14 @@ describe("PlanningHubListeView — SCE-ACTIVITY-CREATE-01H-R4 canonical cards", 
     expect(screen.getByTestId("planning-hub-liste-action-details-training:1")).toBeInTheDocument();
   });
 
+  it("prefers explicit tenant and provider crests over pre-resolved fallbacks", () => {
+    const item = match("match:1");
+    item.awaySide.externalLogoUrl = "/crests/guest-current.png";
+    renderListe([item], "/crests/tenant-current.png");
+    expect(document.querySelector('[data-sce-match-region="home-crest"] img')).toHaveAttribute("src", "/crests/tenant-current.png");
+    expect(document.querySelector('[data-sce-match-region="away-crest"] img')).toHaveAttribute("src", "/crests/guest-current.png");
+  });
+
   it("uses transparent crest pipeline — no circular avatar wrapper on resolvable logos", () => {
     const crestSource = readFileSync(
       join(process.cwd(), "components/sporting-activity/ClubCrest.tsx"),
@@ -314,7 +323,8 @@ describe("PlanningHubListeView — SCE-ACTIVITY-CREATE-01H-R4 canonical cards", 
     expect(crestSource).toContain("object-contain");
     renderListe([match("match:1")]);
     const homeCrest = document.querySelector('[data-sce-match-region="home-crest"] img');
-    expect(homeCrest).toBeTruthy();
+    expect(homeCrest).toHaveAttribute("src", "/crests/fca.png");
+    expect(document.querySelector('[data-sce-match-region="away-crest"] img')).toHaveAttribute("src", "/crests/basel.png");
     expect(homeCrest?.className).toContain("object-contain");
   });
 });

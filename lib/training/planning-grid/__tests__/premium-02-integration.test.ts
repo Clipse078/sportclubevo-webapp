@@ -43,9 +43,9 @@ describe("PREMIUM-03 × PREMIUM-02 integration", () => {
     expect(source).not.toContain('label: "Planungsraster"');
   });
 
-  it("create page still wires TrainingSeriesCreateForm", () => {
+  it("create page still wires TrainingCreateForm", () => {
     const source = readSource("app/(admin)/dashboard/training/new/page.tsx");
-    expect(source).toContain("TrainingSeriesCreateForm");
+    expect(source).toContain("<TrainingCreateForm");
     expect(source).toContain("TrainingRecordWorkspaceShell");
   });
 
@@ -57,10 +57,11 @@ describe("PREMIUM-03 × PREMIUM-02 integration", () => {
   });
 
   it("create form still uses TeamSeasonSearchablePicker and visual pickers", () => {
-    const source = readSource("components/admin/training/TrainingSeriesCreateForm.tsx");
+    const source = readSource("components/admin/training/TrainingCreateForm.tsx");
     expect(source).toContain("TeamSeasonSearchablePicker");
-    expect(source).toContain("VisualResourceAvailabilityPicker");
-    expect(source).toContain("VisualDressingRoomPicker");
+    expect(source).toMatch(/<PlanningSingleResourceAssignment\s+kind="pitch_hall"/);
+    expect(source).toMatch(/<PlanningSingleResourceAssignment\s+kind="dressing_room"/);
+    expect(source).toContain("training-create-recurrence-section");
   });
 
   it("planning grid projection compiles against PREMIUM-02 allocation groups", () => {

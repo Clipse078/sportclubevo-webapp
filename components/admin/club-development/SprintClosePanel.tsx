@@ -41,7 +41,7 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
   const [goalResult, setGoalResult] = useState<DevelopmentSprintGoalResult>("PARTLY_ACHIEVED");
   const [reviewNotes, setReviewNotes] = useState("");
   const [defaultDisposition, setDefaultDisposition] =
-    useState<UnfinishedTaskDisposition>("BACKLOG");
+    useState<UnfinishedTaskDisposition | null>(null);
   const [moveTargets, setMoveTargets] = useState<Record<string, string>>({});
   const [futureSprints, setFutureSprints] = useState<FutureSprintOption[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +82,8 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
   const missingTargets = needsTargets
     ? unfinished.filter((row) => !moveTargets[row.taskId]).length
     : 0;
-  const blocked = needsTargets && (!futureSprints?.length || missingTargets > 0);
+  const needsChoice = unfinished.length > 0 && defaultDisposition === null;
+  const blocked = needsChoice || (needsTargets && (!futureSprints?.length || missingTargets > 0));
 
   const submitClose = () => {
     if (pending || message || blocked) return;
@@ -106,7 +107,7 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
         body: JSON.stringify({
           goalResult,
           reviewNotes: reviewNotes.trim() || null,
-          defaultUnfinishedDisposition: defaultDisposition,
+          defaultUnfinishedDisposition: unfinished.length ? defaultDisposition : "BACKLOG",
           taskDestinations,
         }),
       });
@@ -193,8 +194,9 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
 
             {unfinished.length > 0 ? <fieldset className="space-y-2">
               <legend className="text-xs font-medium text-[var(--muted)]">Umgang mit offenen Aufgaben</legend>
+              {needsChoice && <p className="text-sm text-[var(--text-2)]">Wähle vor dem Abschluss, was mit den offenen Aufgaben passiert.</p>}
               {DEFAULT_DISPOSITIONS.map((opt) => (
-                <label key={opt.value} className="flex items-center gap-2 text-sm">
+                <label key={opt.value} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="radio"
                     className="size-4 shrink-0 accent-[var(--sce-primary)]"

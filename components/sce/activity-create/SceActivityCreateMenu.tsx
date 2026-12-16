@@ -36,6 +36,7 @@ const VeranstaltungCreateForm = dynamic(() => import("@/components/admin/veranst
 export type { SceActivityCreatePermissions };
 
 export type SceActivityCreateMenuProps = {
+  triggerLabel?: string;
   permissions: SceActivityCreatePermissions;
   trainingComposer?: TrainingComposerCreateSurfaceProps | null;
   matchComposer?: MatchComposerCreateSurfaceProps | null;
@@ -52,6 +53,7 @@ export type SceActivityCreateMenuProps = {
 };
 
 export default function SceActivityCreateMenu({
+  triggerLabel = "Erstellen",
   permissions,
   trainingComposer = null,
   matchComposer = null,
@@ -211,7 +213,7 @@ export default function SceActivityCreateMenu({
           className={triggerClassName}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label="Erstellen"
+          aria-label={triggerLabel}
           data-testid="sce-activity-create"
         >
           <Plus
@@ -221,7 +223,7 @@ export default function SceActivityCreateMenu({
                 "text-[var(--sce-primary)]",
             )}
           />
-          Erstellen
+          {triggerLabel}
           <ChevronDown
             className={cn(
               "h-3.5 w-3.5 transition",

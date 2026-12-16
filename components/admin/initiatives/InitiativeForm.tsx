@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -67,6 +67,7 @@ export default function InitiativeForm({
   preselectedTargetTitle = null,
 }: InitiativeFormProps) {
   const router = useRouter();
+  const prefix = useId();
 
   const [title, setTitle] = useState(defaultValues?.title ?? "");
   const [summary, setSummary] = useState(defaultValues?.summary ?? "");
@@ -159,6 +160,7 @@ export default function InitiativeForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
 
     if (!title.trim()) {
@@ -213,6 +215,10 @@ export default function InitiativeForm({
       const data = await res.json().catch(() => ({}));
       const slug = typeof data?.initiative?.slug === "string" ? data.initiative.slug : "";
       const id = typeof data?.initiative?.id === "string" ? data.initiative.id : initiativeId ?? "";
+      if (mode === "create" && !id.trim()) {
+        setError("Speichern nicht bestätigt. Prüfe die Aufgabenliste vor einem weiteren Versuch.");
+        return;
+      }
       const savedTitle =
         typeof data?.initiative?.title === "string" ? data.initiative.title : title.trim();
       resetBaseline();
@@ -227,7 +233,7 @@ export default function InitiativeForm({
       }
       router.refresh();
     } catch {
-      setError("Netzwerkfehler. Bitte erneut versuchen.");
+      setError("Verbindung unterbrochen. Prüfe die Aufgabenliste vor einem weiteren Versuch.");
     } finally {
       setLoading(false);
     }
@@ -247,9 +253,9 @@ export default function InitiativeForm({
   const showExtendedDetails = !showComposerAdvanced || showAdvancedComposer;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" data-testid="initiative-form">
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-4 [&_input]:min-w-0 [&_select]:min-w-0 [&_textarea]:min-w-0" data-testid="initiative-form">
       {error ? (
-        <div className={errorClass} role="alert">
+        <div className={errorClass + " !text-red-900"} role="alert">
           {error}
         </div>
       ) : null}
@@ -266,10 +272,11 @@ export default function InitiativeForm({
       <section className={sectionClass}>
         <h3 className={sectionTitleClass}>Grunddaten</h3>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>div]:min-w-0">
           <div className="md:col-span-2">
-            <label className={labelClass}>Titel *</label>
+            <label htmlFor={prefix+"-title"} className={labelClass}>Titel *</label>
             <input
+              id={prefix+"-title"}
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -279,21 +286,23 @@ export default function InitiativeForm({
             />
           </div>
 
-          <div className="md:col-span-2">
-            <label className={labelClass}>Zusammenfassung</label>
+          {showExtendedDetails && <div className="md:col-span-2">
+            <label htmlFor={prefix+"-summary"} className={labelClass}>Zusammenfassung</label>
             <input
+              id={prefix+"-summary"}
               type="text"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Kurze Zusammenfassung…"
               className={fieldClass}
             />
-          </div>
+          </div>}
 
           {showExtendedDetails ? (
             <div className="md:col-span-2">
-              <label className={labelClass}>Beschreibung</label>
+              <label htmlFor={prefix+"-description"} className={labelClass}>Beschreibung</label>
               <textarea
+                id={prefix+"-description"}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ausführliche Beschreibung…"
@@ -306,29 +315,32 @@ export default function InitiativeForm({
           {prioritaetenFields ? (
             <>
               <div className="md:col-span-2">
-                <label className={labelClass}>Erwartetes Ergebnis</label>
+                <label htmlFor={prefix+"-outcome"} className={labelClass}>Erwartetes Ergebnis</label>
                 <textarea
+                  id={prefix+"-outcome"}
                   value={expectedOutcome}
                   onChange={(e) => setExpectedOutcome(e.target.value)}
                   rows={2}
                   className={fieldClass}
                 />
               </div>
-              <div>
-                <label className={labelClass}>Priorität (Reihenfolge)</label>
+              {showExtendedDetails && <div>
+                <label htmlFor={prefix+"-priority"} className={labelClass}>Priorität (höher = weiter oben)</label>
                 <input
+                  id={prefix+"-priority"}
                   type="number"
                   value={backlogPriority}
                   onChange={(e) => setBacklogPriority(e.target.value)}
                   className={fieldClass}
                 />
-              </div>
+              </div>}
             </>
           ) : null}
 
-          <div>
-            <label className={labelClass}>Status</label>
+          {showExtendedDetails && <div>
+            <label htmlFor={prefix+"-status"} className={labelClass}>Status</label>
             <select
+              id={prefix+"-status"}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className={fieldClass}
@@ -339,11 +351,12 @@ export default function InitiativeForm({
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
 
-          <div className="md:col-span-2">
-            <label className={labelClass}>Verantwortlich</label>
+          <div>
+            <label htmlFor={prefix+"-owner"} className={labelClass}>Verantwortlich</label>
             <PeoplePicker
+              inputId={prefix+"-owner"}
               selected={ownerPerson}
               onSelect={setOwnerPerson}
               onClearSelected={() => setOwnerPerson(null)}
@@ -357,8 +370,9 @@ export default function InitiativeForm({
           </div>
 
           <div>
-            <label className={labelClass}>Fällig bis</label>
+            <label htmlFor={prefix+"-due"} className={labelClass}>Fällig bis</label>
             <input
+              id={prefix+"-due"}
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
@@ -370,11 +384,11 @@ export default function InitiativeForm({
           <button
             type="button"
             onClick={() => setShowAdvancedComposer((open) => !open)}
-            className="mt-2 text-sm font-medium text-[var(--sce-primary)] hover:underline"
+            className="mt-2 min-h-11 text-left text-sm font-medium text-[var(--sce-primary)] hover:underline"
             aria-expanded={showAdvancedComposer}
             data-testid="initiative-form-advanced-toggle"
           >
-            {showAdvancedComposer ? "Weitere Angaben einklappen" : "Weitere Angaben"}
+            {showAdvancedComposer ? "Weitere Angaben einklappen" : "Weitere Angaben · Sichtbarkeit: " + ({ORGANISATION:"Verein", PRIVATE:"Privat", RESTRICTED:"Eingeschränkt"})[visibilityScope]}
           </button>
         ) : null}
       </section>
@@ -384,20 +398,21 @@ export default function InitiativeForm({
           <h3 className={sectionTitleClass}>Freigabe (optional)</h3>
           <div className="flex items-center gap-2 text-sm text-[var(--foreground)]">
             <SwitchThumb
-              id="initiative-create-approval-required"
+              id={prefix+"-approval"}
               checked={approvalRequired}
               onChange={setApprovalRequired}
               aria-label="Freigabe vor Veröffentlichung erforderlich"
             />
-            <label htmlFor="initiative-create-approval-required" className="cursor-pointer">
+            <label htmlFor={prefix+"-approval"} className="cursor-pointer">
               Freigabe vor Veröffentlichung erforderlich
             </label>
           </div>
           {approvalRequired ? (
             <div className="mt-4 space-y-3">
               <div>
-                <label className={labelClass}>Freigaberegel</label>
+                <label htmlFor={prefix+"-rule"} className={labelClass}>Freigaberegel</label>
                 <select
+                  id={prefix+"-rule"}
                   className={fieldClass}
                   value={approvalRule}
                   onChange={(e) => setApprovalRule(e.target.value as typeof approvalRule)}
@@ -408,7 +423,7 @@ export default function InitiativeForm({
                 </select>
               </div>
               <p className="text-xs text-[var(--muted)]">
-                Prüfer werden nach dem Erstellen auf der Initiative bearbeitet und können eingereicht werden.
+                Prüfer werden nach dem Erstellen in der Aufgabe bearbeitet und können eingereicht werden.
               </p>
             </div>
           ) : null}
@@ -419,7 +434,7 @@ export default function InitiativeForm({
       <section className={sectionClass}>
         <h3 className={sectionTitleClass}>Sichtbarkeit</h3>
         <p className="mb-5 text-[12px] text-[var(--muted)]">
-          Wer kann diese Initiative sehen? Privat und Eingeschränkt
+          Wer kann diese Aufgabe sehen? Privat und Eingeschränkt
           verbergen diesen Eintrag für nicht berechtigte Benutzer.
         </p>
         <VisibilityScopeSelect value={visibilityScope} onChange={setVisibilityScope} />
@@ -437,7 +452,7 @@ export default function InitiativeForm({
       </section>
       ) : null}
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between [&>button]:min-h-11 [&>button]:justify-center">
         <button
           type="button"
           onClick={() => guardedCancel(() => (onCancel ? onCancel() : router.back()))}
@@ -448,7 +463,7 @@ export default function InitiativeForm({
         </button>
         <button type="submit" disabled={loading} className={submitButtonClass}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {mode === "create" ? "Vorhaben erstellen" : "Änderungen speichern"}
+          {mode === "create" ? "Aufgabe erstellen" : "Änderungen speichern"}
         </button>
       </div>
     </form>

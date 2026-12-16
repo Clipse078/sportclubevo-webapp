@@ -59,3 +59,7 @@
 .box button:disabled{opacity:.65;cursor:wait}
 
 .slot > span > b:last-of-type { white-space: normal; text-wrap: balance; }
+
+.toolbar button:last-child{display:grid;place-items:center;min-width:44px}
+.empty{display:flex;align-items:center;gap:10px;padding:16px 12px;border-radius:12px;background:var(--surface-2);font-weight:500}
+.empty svg{color:var(--sce-primary);flex:none}

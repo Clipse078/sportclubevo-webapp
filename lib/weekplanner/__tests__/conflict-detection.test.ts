@@ -151,6 +151,14 @@ describe("detectPairwiseWeekplannerConflicts", () => {
     expect(map.get(whole.id)?.size).toBeGreaterThan(0);
     const conflict = [...(map.get(whole.id)?.values() ?? [])][0];
     expect(conflict?.resourceKind).toBe("PITCH_HALL");
+    expect(conflict?.occupiedResourceId).toBe(KR2_FULL.facilityResourceId);
+    const both = { ...half, pitchAllocations:[KR2_A,{...KR2_A, facilityResourceId:"other-half"}] };
+    for(const order of [[whole,both],[both,whole]]) {
+      const rows = detectPairwiseWeekplannerConflicts(order);
+      expect([...(rows.get(both.id)?.values() ?? [])].map(c=>c.occupiedResourceId).sort())
+        .toEqual([KR2_A.facilityResourceId,"other-half"].sort());
+      expect([...(rows.get(whole.id)?.values() ?? [])].every(c=>c.occupiedResourceId===KR2_FULL.facilityResourceId)).toBe(true);
+    }
   });
 
   it("detects dressing-room buffer overlap for Junioren D-7 vs FF-17 (STAGE-accurate times)", () => {
