@@ -45,7 +45,7 @@ export default function SpieleManagementResultRow({
   });
   const wochenplanerHref = buildMatchWochenplanerHref({
     startAt: match.startAt,
-    teamId: match.teamId,
+    teamId: match.teamSeasonId,
     timezone,
   });
   const resultateNavigation = resolveMatchcenterResultateDetailsNavigation(

@@ -29,6 +29,7 @@ function resources(refs: WeekplannerResourceRef[]) {
 }
 
 function roomText(item: WeekplannerItem) {
+  if (item.type === "MATCH" && !item.dressingRoomAllocations.length && !item.awayDressingRoomAllocations.length) return "–";
   if (item.type === "MATCH") return "Heim · " + resources(item.dressingRoomAllocations) + " / Gast · " + resources(item.awayDressingRoomAllocations);
   if (item.type === "TOURNAMENT" && item.participantAllocations.length) {
     return item.participantAllocations.filter(p => p.dressingRoomAllocations.length).length+" von "+item.participantAllocations.length+" zugeteilt";
@@ -48,7 +49,7 @@ function Activity({ item, tenantClubName, tenantLogoUrl }: Pick<Props, "tenantCl
     <div className="flex shrink-0 gap-1">
       {sides.map((side, i) => <ClubCrest key={i} density="compact" identity={buildClubIdentity({ ...side, id: item.id + "-" + i })} />)}
     </div>
-    <div><strong>{item.title}</strong><div className="text-xs text-[var(--text-2)]">{labels[item.type]}</div></div>
+    <div><strong>{item.type === "MATCH" ? item.homeSide.displayName + " – " + item.awaySide.displayName : item.title}</strong><div className="text-xs text-[var(--text-2)]">{labels[item.type]}</div></div>
   </div>;
 }
 

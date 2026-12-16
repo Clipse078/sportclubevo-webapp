@@ -114,8 +114,8 @@ describe("WeekPlannerWorkspace empty states", () => {
     const board = screen.getByTestId("daily-allocation-board");
     expect(board).toHaveTextContent("20:30–22:30");
     expect(board).toHaveTextContent("Hauptfeld A");
-    expect(board).toHaveTextContent("Heim · –");
-    expect(board).toHaveTextContent("Gast · –");
+    expect(board).toHaveTextContent("Senioren 40+ – FC Birsfelden");
+    expect(board).toHaveTextContent("Garderobe–");
     expect(board.querySelector("button")).toBeNull();
     expect(screen.getByRole("region", {name:"Belegung"})).toBeInTheDocument();
     expect(await screen.findByText("20:15–22:30")).toBeInTheDocument();

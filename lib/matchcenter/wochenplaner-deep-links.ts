@@ -27,7 +27,7 @@ export function buildSpieleManagementWochenplanerHref(input?: {
 
   const state: PlanningHubUrlState = {
     week: weekWindow.param,
-    perspective: "kalender",
+    perspective: "liste",
     activity: "spiele",
     team: null,
     facility: null,
@@ -54,7 +54,7 @@ export function buildMatchWochenplanerHref(input: {
 
   const state: PlanningHubUrlState = {
     week: weekWindow.param,
-    perspective: "kalender",
+    perspective: "liste",
     activity: "spiele",
     team: input.teamId?.trim() || null,
     facility: null,

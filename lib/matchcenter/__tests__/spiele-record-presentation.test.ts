@@ -169,5 +169,7 @@ describe("spiele-record-presentation", () => {
     });
     expect(href).toContain("typ=spiele");
     expect(href).toContain("team=team-1");
+    expect(href).toContain("day=2026-09-19");
+    expect(href).not.toContain("ansicht=kalender");
   });
 });

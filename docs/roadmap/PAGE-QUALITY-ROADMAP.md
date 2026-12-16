@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## Daily planner · Preview 3ce1a7099
+
+Isolated week197b passed date switching, editor opening, search, reset and weekly navigation at all four widths. Cleanup confirmed. The Spiele shortcut still targeted Kalender. Changed links to the day board and seasonal team, compacted the header and focused the selected allocation. Fourteen focused tests and scoped types passed locally. Verify desk198 and real buffered bars in isolated QA.
+
 ## Approved day-first design · 16 December
 
 The approved target supersedes week-first. Standard Liste opens the selected day, today when populated, or the next scheduled day. Weekly return and specialist tools remain accessible. Activities and the resource timeline share reservation data. Verify desk197 with filtered and overlapping bookings, editing and read-only roles. Six focused tests and scoped type check passed locally.

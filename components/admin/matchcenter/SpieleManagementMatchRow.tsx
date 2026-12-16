@@ -124,7 +124,7 @@ export default function SpieleManagementMatchRow({
   const status = resolveSpieleStatusPresentation(effectiveMatch, effectiveAssessment);
   const wochenplanerHref = buildMatchWochenplanerHref({
     startAt: match.startAt,
-    teamId: match.teamId,
+    teamId: match.teamSeasonId,
     timezone,
   });
 

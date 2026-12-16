@@ -200,6 +200,7 @@ export default async function PlannerWeekPageRoute({
 
   return (
     <PlanningActivitiesPageFrame
+      compactHeader
       fullWidth
       widthMode="operational"
       breadcrumbLeaf="Wochenplaner"
@@ -214,9 +215,9 @@ export default async function PlannerWeekPageRoute({
           />
         ) : undefined
       }
-      shellClassName="flex min-h-0 flex-col overflow-hidden lg:flex-1"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-      contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
+      shellClassName="flex min-h-0 flex-col lg:flex-1"
+      className="flex min-h-0 flex-1 flex-col"
+      contentClassName="flex min-h-0 flex-1 flex-col"
     >
     <PlannerWeekStreamingRoot
       hidePlanningPageHeader
