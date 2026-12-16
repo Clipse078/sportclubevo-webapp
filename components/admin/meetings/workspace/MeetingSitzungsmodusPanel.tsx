@@ -3,7 +3,6 @@
 import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import {
   AlertTriangle,
-  Clock3,
   Pause,
   Play,
   RotateCcw,
@@ -15,7 +14,6 @@ import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce
 import { useMeetingAgendaTimer } from "@/components/admin/meetings/workspace/MeetingAgendaTimerProvider";
 import { normalizeAgendaDurationMin } from "@/lib/meetings/agenda-duration";
 import { MeetingTraktandumOutcomeActions } from "@/components/admin/meetings/workspace/MeetingTraktandumOutcomeActions";
-import { isSitzungsmodusResumable } from "@/lib/meetings/sitzungsmodus/meeting-guided-sitzungsmodus";
 import {
   buildGuidedSitzungsmodusSessionSummary,
   type GuidedSitzungsmodusSessionSummary,
@@ -30,24 +28,7 @@ const PANEL_ID = "meeting-sitzungsmodus-panel";
 const CARD_TEST_ID = "meeting-sitzungsmodus-card";
 const FOCUS_TEST_ID = "meeting-sitzungsmodus-focus";
 
-export function MeetingSitzungsmodusStartButton() {
-  const timer = useMeetingAgendaTimer();
-  if (!timer || timer.state.modeActive) return null;
-  const label = isSitzungsmodusResumable(timer.state)
-    ? "Sitzungsmodus fortsetzen"
-    : "Sitzungsmodus starten";
-  return (
-    <button
-      type="button"
-      className="fca-button-secondary inline-flex items-center gap-2 text-sm"
-      onClick={timer.startMode}
-      data-testid="meeting-sitzungsmodus-start"
-    >
-      <Clock3 className="h-4 w-4" aria-hidden />
-      {label}
-    </button>
-  );
-}
+export { MeetingSitzungsmodusStartButton } from "./MeetingSitzungsmodusStartButton";
 
 type AgendaItem = MeetingSubEntities["agendaItems"][number];
 type MeetingAction = MeetingSubEntities["actions"][number];

@@ -1,3 +1,7 @@
+import { pendenzReference } from "@/lib/meetings/pendenz-reference";
+import { ArrowLeft, ArrowDown, ArrowUp } from "lucide-react";
+import ProtocolPrintButton from "./ProtocolPrintButton";
+import styles from "./Protocol.module.css";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import type { ReactNode } from "react";
 import type {
@@ -11,6 +15,7 @@ import MeetingProtocolBodyText from "@/components/admin/meetings/workspace/Meeti
 
 type Props = {
   model: MeetingProtocolDocumentModel;
+  meetingSlug?: string;
 };
 
 function SectionHeading({
@@ -25,7 +30,7 @@ function SectionHeading({
   return (
     <h2
       className="mt-5 border-b pb-1 text-sm font-bold text-slate-900 print:break-after-avoid"
-      style={{ borderColor: accentColor }}
+      style={{ borderInlineStartColor: accentColor }}
     >
       {index != null ? `${index}. ` : ""}
       {children}
@@ -38,7 +43,7 @@ function SubHeading({ children }: { children: ReactNode }) {
 }
 
 const PROTOCOL_TABLE_HEAD_CLASS =
-  "border-b-2 border-slate-300 bg-sky-50 text-[10px] uppercase text-slate-800";
+  "border-b-2 border-slate-300 bg-stone-50 text-[10px] uppercase text-slate-800";
 const PROTOCOL_TH_CLASS = "py-1.5 pr-3 font-semibold text-slate-900";
 
 function FieldBlock({
@@ -109,7 +114,7 @@ function ActionBlock({ action }: { action: MeetingProtocolDocumentAction }) {
       className="mt-2 border-l-2 border-slate-300 pl-3 print:break-inside-avoid"
       data-testid={`protocol-action-${action.id}`}
     >
-      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Massnahme</p>
+      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Massnahme · {pendenzReference("MASSNAHME", action.id)}</p>
       <p className="mt-0.5 font-medium text-slate-900">{action.title}</p>
       {action.description ? (
         <FieldBlock label="Beschreibung">
@@ -166,11 +171,16 @@ function ProtocolClosingSections({ model }: { model: MeetingProtocolDocumentMode
   );
 }
 
-export default function MeetingProtocolPrintView({ model }: Props) {
-  const accentStyle = { color: model.tenantAccentColor, borderColor: model.tenantAccentColor };
+export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) {
+  const showApproval = !model.draftBanner && model.showHeaderApprovalState;
   const detailIndex = model.agendaOverview.length > 0 ? 4 : 3;
 
   return (
+    <main className={styles.canvas} id="protokoll">
+      <nav aria-label="Protokoll" className={styles.toolbar}>
+        {meetingSlug && <a href={`/vereinsleitung/meetings/${encodeURIComponent(meetingSlug)}`}><ArrowLeft size={16} aria-hidden /> Zur Sitzung</a>}
+        <ProtocolPrintButton />
+      </nav>
     <article
       className="sce-protocol-document mx-auto max-w-[210mm] bg-white px-6 py-6 text-[11pt] leading-relaxed text-slate-900 print:bg-white print:px-[15mm] print:py-[10mm] print:text-[10.5pt] print:text-slate-900"
       data-testid="meeting-protocol-print"
@@ -189,15 +199,15 @@ export default function MeetingProtocolPrintView({ model }: Props) {
               className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-center text-[10px] font-semibold uppercase text-slate-600 print:h-[22mm] print:w-[22mm]"
               aria-hidden
             >
-              {model.tenantName.slice(0, 10)}
+              {model.tenantName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("")}
             </div>
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xl font-bold tracking-tight text-slate-900 print:text-[16pt]">{model.tenantName}</p>
             <p className="mt-0.5 text-sm font-semibold uppercase tracking-wide text-slate-700">
-              <span style={accentStyle}>{model.documentLabel}</span>
+              <span className={styles.label}>{model.documentLabel}</span>
             </p>
-            <p className="mt-1 text-lg font-bold text-slate-900 print:text-[13pt]">{model.meetingTitle}</p>
+            <h1>{model.meetingTitle}</h1>
             {model.draftBanner ? (
               <p
                 className="mt-2 inline-block rounded border px-2 py-1 text-xs font-semibold text-amber-900"
@@ -206,7 +216,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
               >
                 {model.draftBanner}
               </p>
-            ) : model.showHeaderApprovalState ? (
+            ) : showApproval ? (
               <p className="mt-2 text-xs font-medium text-slate-600" data-testid="protocol-approval-state">
                 {model.approvalStateLabel}
               </p>
@@ -226,7 +236,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
           Sitzungsdetails
         </SectionHeading>
         <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
-          {model.metadataRows.map((row) => (
+          {model.metadataRows.filter(row => !showApproval || row.label !== "Protokollfreigabe").map((row) => (
             <div key={row.label} className="text-sm">
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{row.label}</dt>
               <dd className="font-medium text-slate-900">{row.value}</dd>
@@ -237,24 +247,27 @@ export default function MeetingProtocolPrintView({ model }: Props) {
 
       <section data-testid="protocol-attendance">
         <SectionHeading index={2} accentColor={model.tenantAccentColor}>
-          Teilnehmende
+          Teilnehmende · {model.attendanceRows.length}
         </SectionHeading>
         {model.attendanceRows.length > 0 ? (
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[420px] border-collapse text-left text-sm">
+            <table className="w-full table-fixed border-collapse text-left text-sm">
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
                   <th className={PROTOCOL_TH_CLASS}>Name</th>
-                  <th className={PROTOCOL_TH_CLASS}>Rolle</th>
-                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Anwesenheit / Einladung</th>
+                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Teilnahmestatus</th>
                 </tr>
               </thead>
               <tbody>
                 {model.attendanceRows.map((row, index) => (
                   <tr key={index} className="border-b border-slate-100">
-                    <td className="py-1.5 pr-3 text-slate-900"><span className="flex items-center gap-2"><span className="print:hidden"><PersonAvatar name={row.name} imageUrl={row.imageUrl} size={24} /></span>{row.name}</span></td>
-                    <td className="py-1.5 pr-3 text-slate-800">{row.roleLabel}</td>
-                    <td className="py-1.5 text-slate-800">{row.attendanceLabel}</td>
+                    <td className="py-1.5 pr-3 text-slate-900">
+                      <div className="flex items-center gap-2">
+                        <span className="shrink-0 print:hidden"><PersonAvatar name={row.name} imageUrl={row.imageUrl} size={28} /></span>
+                        <div>{row.name}{row.roleLabel !== PROTOCOL_NOT_RECORDED && <small className="block text-slate-600">{row.roleLabel}</small>}</div>
+                      </div>
+                    </td>
+                    <td><span className={styles.status} data-present={row.attendanceLabel === "Anwesend"}>{row.attendanceLabel}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -273,9 +286,9 @@ export default function MeetingProtocolPrintView({ model }: Props) {
           <ul className="mt-2 list-none space-y-0.5 text-sm text-slate-800">
             {model.agendaOverview.map((item) => (
               <li key={item.orderNumber}>
-                <span className="font-medium text-slate-900">
-                  {formatAgendaHeading(item.orderNumber, item.title)}
-                </span>
+                <a href={`#traktandum-${item.orderNumber}`}>
+                  <span>{item.orderNumber}.</span>{item.title}<ArrowDown size={15} aria-hidden />
+                </a>
               </li>
             ))}
           </ul>
@@ -292,6 +305,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
           <div className="mt-3 space-y-5">
             {model.agendaItems.map((item) => (
               <article
+                id={`traktandum-${item.orderNumber}`}
                 key={item.id}
                 className="print:break-inside-auto"
                 data-testid={`protocol-agenda-item-${item.id}`}
@@ -352,7 +366,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
           </SectionHeading>
           <p className="mt-1 text-xs font-medium text-slate-700">{model.pendenzenOverviewFootnote}</p>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+            <table className="w-full  border-collapse text-left text-sm">
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
                   <th className={PROTOCOL_TH_CLASS}>Titel</th>
@@ -366,15 +380,16 @@ export default function MeetingProtocolPrintView({ model }: Props) {
                 {model.referencedPendenzen.map((row, index) => (
                   <tr key={index} className="border-b border-slate-200">
                     <td className="py-1.5 pr-3 align-top">
+                      <span className={styles.reference}>{row.reference}</span>
                       <span className="font-medium text-slate-900">{row.title}</span>
                       {row.compactSummary ? (
                         <p className="mt-0.5 text-xs text-slate-600">{row.compactSummary}</p>
                       ) : null}
                     </td>
-                    <td className="py-1.5 pr-3 align-top text-slate-800">{row.sourceTypeLabel}</td>
-                    <td className="py-1.5 pr-3 align-top text-slate-800">{row.ownerLabel}</td>
-                    <td className="py-1.5 pr-3 align-top text-slate-800">{row.dueDateLabel}</td>
-                    <td className="py-1.5 align-top text-slate-800">{row.statusLabel}</td>
+                    <td className="py-1.5 pr-3 align-top text-slate-800" data-label="Quelle">{row.sourceTypeLabel}</td>
+                    <td className="py-1.5 pr-3 align-top text-slate-800" data-label="Verantwortlich">{row.ownerLabel}</td>
+                    <td className="py-1.5 pr-3 align-top text-slate-800" data-label="Termin">{row.dueDateLabel}</td>
+                    <td className="py-1.5 align-top text-slate-800" data-label="Status">{row.statusLabel}</td>
                   </tr>
                 ))}
               </tbody>
@@ -385,5 +400,7 @@ export default function MeetingProtocolPrintView({ model }: Props) {
 
       <ProtocolClosingSections model={model} />
     </article>
+    <a className={styles.top} href="#protokoll"><ArrowUp size={16} aria-hidden /> Zum Seitenanfang</a>
+    </main>
   );
 }

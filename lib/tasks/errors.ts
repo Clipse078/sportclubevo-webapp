@@ -19,6 +19,13 @@ export class TaskValidationError extends Error {
   }
 }
 
+export class TaskStatusConflictError extends TaskValidationError {
+  constructor() {
+    super("Der Aufgabenstatus wurde inzwischen geändert. Bitte den aktuellen Stand prüfen.");
+    this.name = "TaskStatusConflictError";
+  }
+}
+
 export class ParentHasOpenSubtasksError extends TaskValidationError {
   constructor() {
     super(

@@ -144,6 +144,7 @@ export async function addTaskToSprint(
   if (!sprint) throw new SprintServiceError(CD_SPRINT_API_COPY.phaseNotFound);
   await assertTaskInTenant(tenantId, taskId, client);
 
+  if (sprint.status === "COMPLETED") throw new SprintServiceError(CD_SPRINT_API_COPY.completedPhasesCannotBePlanned);
   const active = await client.developmentSprintTaskMembership.findFirst({
     where: { tenantId, sprintId, taskId, removedAt: null },
     select: { id: true },
@@ -222,17 +223,18 @@ export type BulkAddTasksToSprintResult = {
 };
 
 async function insertSprintMembership(
+  tx: Prisma.TransactionClient,
   tenantId: string,
   sprint: { id: string; status: DevelopmentSprintStatus },
   taskId: string,
 ) {
-  const active = await prisma.developmentSprintTaskMembership.findFirst({
+  const active = await tx.developmentSprintTaskMembership.findFirst({
     where: { tenantId, sprintId: sprint.id, taskId, removedAt: null },
     select: { id: true },
   });
   if (active) return { kind: "duplicate" as const };
 
-  const other = await prisma.developmentSprintTaskMembership.findFirst({
+  const other = await tx.developmentSprintTaskMembership.findFirst({
     where: {
       tenantId,
       taskId,
@@ -248,12 +250,12 @@ async function insertSprintMembership(
     };
   }
 
-  const revived = await prisma.developmentSprintTaskMembership.findFirst({
+  const revived = await tx.developmentSprintTaskMembership.findFirst({
     where: { tenantId, sprintId: sprint.id, taskId },
     orderBy: { addedAt: "desc" },
   });
   if (revived?.removedAt) {
-    await prisma.developmentSprintTaskMembership.update({
+    await tx.developmentSprintTaskMembership.update({
       where: { id: revived.id },
       data: {
         removedAt: null,
@@ -264,7 +266,7 @@ async function insertSprintMembership(
     return { kind: "added" as const };
   }
 
-  await prisma.developmentSprintTaskMembership.create({
+  await tx.developmentSprintTaskMembership.create({
     data: {
       tenantId,
       sprintId: sprint.id,
@@ -297,9 +299,14 @@ export async function bulkAddTasksToSprint(
   const rejected: BulkAddTaskRejection[] = [];
   const addedTaskIds: string[] = [];
 
-  await prisma.$transaction(async () => {
+  // Resolve access outside the transaction so the pool need not borrow a second connection.
+  const checks = new Map<string, Awaited<ReturnType<typeof validateTask>>>();
+  for (const id of taskIds) checks.set(id, await validateTask(id));
+  await prisma.$transaction(async (tx) => {
+    const current = await tx.developmentSprint.findFirst({where:{tenantId,id:sprintId}, select:{id:true,status:true}});
+    if (!current || current.status === "COMPLETED") throw new SprintServiceError(CD_SPRINT_API_COPY.completedPhasesCannotBePlanned);
     for (const taskId of taskIds) {
-      const validation = await validateTask(taskId);
+      const validation = checks.get(taskId)!;
       if (!validation.ok) {
         rejected.push({
           taskId,
@@ -329,7 +336,7 @@ export async function bulkAddTasksToSprint(
         continue;
       }
 
-      const inserted = await insertSprintMembership(tenantId, sprint, taskId);
+      const inserted = await insertSprintMembership(tx, tenantId, current, taskId);
       if (inserted.kind === "duplicate") {
         rejected.push({
           taskId,
@@ -348,7 +355,7 @@ export async function bulkAddTasksToSprint(
       }
       addedTaskIds.push(taskId);
     }
-  });
+  }, { isolationLevel: "Serializable" });
 
   return {
     addedCount: addedTaskIds.length,
@@ -356,4 +363,56 @@ export async function bulkAddTasksToSprint(
     rejected,
     partial: addedTaskIds.length > 0 && rejected.length > 0,
   };
+}
+
+/** Move all selected memberships, or none if the source or destination changed. */
+export async function movePhaseTasks(tenantId:string, sourceId:string, destinationId:string|null, ids:string[]) {
+  if (!ids.length || sourceId === destinationId) throw new SprintServiceError("Bitte eine andere Phase wählen.");
+  const taskIds = [...new Set(ids)];
+  const phases = destinationId ? [sourceId, destinationId] : [sourceId];
+  await prisma.$transaction(async tx => {
+    const open = await tx.developmentSprint.findMany({
+      where:{tenantId,id:{in:phases},status:{in:["ACTIVE","PLANNED"]}},select:{id:true,status:true},
+    });
+    if(open.length !== phases.length) throw new SprintServiceError("Die Phase ist nicht mehr verfügbar.");
+    const removed = await tx.developmentSprintTaskMembership.updateMany({
+      where:{tenantId,sprintId:sourceId,removedAt:null,taskId:{in:taskIds}},data:{removedAt:new Date()},
+    });
+    if(removed.count !== taskIds.length) throw new SprintServiceError("Die Zuordnung wurde geändert. Bitte neu laden.");
+    if(!destinationId) return;
+    const target = open.find(p=>p.id===destinationId)!;
+    const eligible = await tx.task.count({where:{tenantId,id:{in:taskIds},status:{notIn:["DONE","CANCELLED"]}}});
+    if(eligible!==taskIds.length) throw new SprintServiceError("Nur offene Aufgaben können verschoben werden.");
+    await attachTransferredTasks(tx, tenantId, target, taskIds);
+  },{isolationLevel:"Serializable"});
+}
+
+/** Caller verifies the tasks, destination and tenant in the same transaction. */
+export async function attachTransferredTasks(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  target: { id: string; status: DevelopmentSprintStatus },
+  taskIds: string[],
+) {
+  const destinationId = target.id;
+  const existing = await tx.developmentSprintTaskMembership.findMany({
+    where: { tenantId, taskId: { in: taskIds }, OR: [{ sprintId: destinationId }, { removedAt: null }] },
+    select: { id: true, taskId: true, removedAt: true },
+    orderBy: { addedAt: "desc" },
+  });
+  if (existing.some((row) => !row.removedAt)) throw new SprintServiceError("Eine Aufgabe ist bereits eingeplant.");
+  const revive = new Map<string, string>();
+  for (const row of existing) if (!revive.has(row.taskId)) revive.set(row.taskId, row.id);
+  const data = { addedAfterSprintStart: target.status === "ACTIVE", addedAt: new Date(), removedAt: null };
+  if (revive.size) {
+    const restored = await tx.developmentSprintTaskMembership.updateMany({
+      where: { tenantId, sprintId: destinationId, id: { in: [...revive.values()] }, removedAt: { not: null } },
+      data,
+    });
+    if (restored.count !== revive.size) throw new SprintServiceError("Die Zuordnung wurde geändert. Bitte neu laden.");
+  }
+  const fresh = taskIds.filter((id) => !revive.has(id));
+  if (fresh.length) await tx.developmentSprintTaskMembership.createMany({
+    data: fresh.map((taskId) => ({ tenantId, taskId, sprintId: destinationId, ...data })),
+  });
 }

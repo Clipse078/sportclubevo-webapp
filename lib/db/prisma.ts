@@ -1,12 +1,9 @@
-import { capacityPreview, monitorPool, poolLimits } from "./preview-capacity";
+import { capacityPreview } from "./preview-capacity";
 import { PrismaClient as Reader } from "@/lib/db/reader-factory";
-﻿import { PrismaPg } from "@prisma/adapter-pg";
+﻿import { PrismaPg } from "@/lib/db/driver";
 import { PrismaClient } from "@prisma/client";
-import { Pool } from "pg";
-import { requireSafeTestDatabaseUrlForPrisma } from "@/lib/test/safe-test-database";
-import { getEffectivePrismaRuntimeConnectionSource } from "./runtime-connection";
+import { getPool } from "./runtime-pool";
 import {
-  recordSceHotfixLogin01DbClientReadyMs,
   recordSceHotfixLogin01FirstPrismaWaitMs,
   sceHotfixLogin01TraceEnabled,
 } from "@/lib/incident/sce-hotfix-login-01-trace";
@@ -18,53 +15,9 @@ import {
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
-  prismaPool?: Pool;
   meetingReader?: PrismaClient;
 };
 let modulePrisma: PrismaClient | undefined;
-
-function getPool(): Pool {
-  if (globalForPrisma.prismaPool) return globalForPrisma.prismaPool;
-  // Vitest must never inherit a runtime DATABASE_URL. Any test that actually
-  // uses the application client must first prove an explicit local test target.
-  const runtimeConnection = getEffectivePrismaRuntimeConnectionSource();
-  const connectionString =
-    runtimeConnection.variable === "TEST_DATABASE_URL"
-      ? requireSafeTestDatabaseUrlForPrisma()
-      : runtimeConnection.value;
-
-  if (!connectionString) {
-    throw new Error(
-      "DATABASE_URL is not configured. Database-backed runtime features are unavailable.",
-    );
-  }
-
-  const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
-  const limited = capacityPreview();
-  const pool = new Pool({ connectionString, ...(limited ? poolLimits : {}) });
-  if (limited) monitorPool(pool);
-  if (sceHotfixLogin01TraceEnabled()) {
-    pool.once("connect", () => {
-      recordSceHotfixLogin01DbClientReadyMs(Date.now() - poolInitStartedMs);
-    });
-  }
-  globalForPrisma.prismaPool = pool;
-  if (limited) {
-    // Start two of the eight bounded handshakes while Prisma initializes.
-    // Release immediately. Never hold a connection across auth or user work.
-    // Attach before either warm checkout. Later idle reconnects are not startup.
-    performance.mark("sce-pool-start");
-    pool.once("connect", () => { performance.mark("sce-pool-connected"); });
-    const started = performance.now();
-    for (let i = 0; i < 2; i++) {
-      void pool.connect().then(client => {
-        client.release();
-        if (!i) console.info("[SCE-POOL-START]", { ms: Math.round(performance.now() - started) });
-      }, () => console.warn("[SCE-POOL-START]", { failed: true }));
-    }
-  }
-  return pool;
-}
 
 const previewReader = process.env.VERCEL_ENV === "preview" &&
   process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
@@ -73,6 +26,14 @@ const delegates = new Set([
   "rolePermission", "userPermissionOverride", "person", "personAssignment",
   "orgUnit", "orgUnitMembership", "targetGroup", "meeting", "season",
 ]);
+// Extended delegates are only available with the matching isolated QA schema.
+if (previewReader && capacityPreview()) {
+  for (const name of [
+    "meetingAgendaItem", "meetingDecision", "meetingDecisionApprovalVote",
+    "meetingProtocolApprovalVote", "meetingLifecycleEvent", "meetingAction", "meetingParticipant",
+    "task", "taskAccessGrant", "taskAssignee",
+  ]) delegates.add(name);
+}
 const reads = new Set(["findFirst", "findMany", "findUnique"]);
 
 // Benchmark only. Pass the complete query through, including tenant and visibility
@@ -98,7 +59,7 @@ function getPrismaClient(read = false): PrismaClient {
 
   const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = getPool();
-  if (!read && capacityPreview()) performance.mark("sce-client-start");
+  if (read === previewReader && capacityPreview()) performance.mark("sce-client-start");
   const Client = read ? Reader : PrismaClient;
   let client: PrismaClient = new Client({
     adapter: new PrismaPg(pool),
@@ -114,7 +75,7 @@ function getPrismaClient(read = false): PrismaClient {
     const elapsed = () => Math.round(performance.now() - started);
     const clientMs = elapsed();
     if (previewReader) console.info("[SCE-READER]", { read, compact: Client !== PrismaClient, clientMs });
-    if (!read && capacityPreview()) performance.mark("sce-client-ready");
+    if (read === previewReader && capacityPreview()) performance.mark("sce-client-ready");
   }
   if (read) {
     globalForPrisma.meetingReader = client;
@@ -165,15 +126,13 @@ export function moduleReadClient() {
   return previewReader && capacityPreview() ? getPrismaClient(true) : prisma;
 }
 
-export function startPreviewPool() {
-  if (capacityPreview() && !globalForPrisma.prismaPool) getPool();
-}
+export { startPreviewPool } from "./runtime-pool";
 
-// Only the single-client QA path. Engine startup overlaps session decoding and the
-// existing bounded handshakes. Normal authenticated reads still own error handling.
+// Start only the selected QA read engine, overlapping session decoding and the
+// existing bounded handshake. Normal authenticated reads still own error handling.
 export function preparePreviewEngine() {
-  if (!capacityPreview() || previewReader || globalForPrisma.prisma) return;
-  void getPrismaClient().$connect().then(
+  if (!capacityPreview() || (previewReader ? globalForPrisma.meetingReader : globalForPrisma.prisma)) return;
+  void getPrismaClient(previewReader).$connect().then(
     () => { performance.mark("sce-engine-ready"); },
     () => { console.warn("[SCE-DB] Preview engine startup failed"); },
   );

@@ -48,7 +48,7 @@ export const STATUS_BADGE_CLASS: Record<RegistrationStatus, string> = {
   WAITING: "border-orange-200 bg-orange-50 text-orange-700",
   ACCEPTED: "border-emerald-200 bg-emerald-50 text-emerald-700",
   REJECTED: "border-red-200 bg-red-50 text-red-700",
-  ARCHIVED: "border-slate-200 bg-slate-50 text-slate-400",
+  ARCHIVED: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
 /** Dark-hero variant — used on the gradient hero of the full detail page. */

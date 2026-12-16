@@ -4,16 +4,16 @@
  * REG-WAIT-01D — Tenant-scoped OrgUnit / TeamSeason options for waiting-list UX.
  */
 
-import { prisma } from "@/lib/db/prisma";
-import { findTeamSeasonsForTenant } from "@/lib/training/queries";
-import { requireTenant } from "@/lib/tenants/require-tenant";
+import { moduleReadClient, prisma } from "@/lib/db/prisma";
+import { trainingSeriesTeamSeasonEligibilityWhere } from "@/lib/training/team-season-eligibility";
+import { readRegistrationTenant } from "./read-tenant";
 import type { OrgUnitOption, TeamSeasonOption } from "./workflow-types";
 
 export async function getWaitingListScopeOptionsForTenant(tenantSlug: string): Promise<{
   orgUnits: OrgUnitOption[];
   teamSeasons: TeamSeasonOption[];
 }> {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const [orgUnits, teamSeasonRows] = await Promise.all([
     prisma.orgUnit.findMany({
@@ -30,7 +30,16 @@ export async function getWaitingListScopeOptionsForTenant(tenantSlug: string): P
         level: true,
       },
     }),
-    findTeamSeasonsForTenant(tenant.id),
+    moduleReadClient().teamSeason.findMany({
+      where: trainingSeriesTeamSeasonEligibilityWhere(tenant.id),
+      select: {
+        id: true,
+        teamId: true,
+        team: { select: { name: true } },
+        season: { select: { name: true } },
+      },
+      orderBy: [{ team: { category: "asc" } }, { team: { sortOrder: "asc" } }, { team: { name: "asc" } }],
+    }),
   ]);
 
   return {
@@ -38,8 +47,8 @@ export async function getWaitingListScopeOptionsForTenant(tenantSlug: string): P
     teamSeasons: teamSeasonRows.map((row) => ({
       id: row.id,
       teamId: row.teamId,
-      teamName: row.teamName,
-      seasonName: row.seasonName,
+      teamName: row.team.name,
+      seasonName: row.season.name,
     })),
   };
 }

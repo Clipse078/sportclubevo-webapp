@@ -2,17 +2,17 @@
  * SCE-MTG-PEND-01 — canonical permission-filtered Pendenzen load (API + SSR).
  */
 
+import type { MeetingSubEntities } from "./meeting-sub-entities-types";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { hasTaskPermission } from "@/lib/tasks/visibility";
 import { TaskContextType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { listTasksForContext } from "@/lib/tasks/list-tasks-for-context";
+import { listMeetingTaskPages } from "./list-meeting-task-pages";
 import type { TaskServiceContext } from "@/lib/tasks/types";
 import { MEETING_ACTION_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
 import { resolveStoredPersonDisplayName } from "@/lib/meetings/meeting-person-display";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 import {
-  PENDENZ_TASK_LIST_OPTIONS,
   countOpenPendenzen,
   countOverduePendenzen,
   mergeMeetingPendenzen,
@@ -28,8 +28,11 @@ export type MeetingPendenzenSnapshot = {
 export async function loadMeetingPendenzenSnapshot(input: {
   meeting: { id: string; title: string; slug: string; meetingDate: Date };
   taskCtx: TaskServiceContext | null;
+  timeZone?: string;
+  /** Already authorized rows for this meeting, when building the initial counts. */
+  actions?: MeetingSubEntities["actions"];
 }): Promise<MeetingPendenzenSnapshot> {
-  const actions = await prisma.meetingAction.findMany({
+  const actionsRead = input.actions ?? prisma.meetingAction.findMany({
     where: { meetingId: input.meeting.id },
     orderBy: { updatedAt: "desc" },
     select: {
@@ -55,29 +58,28 @@ export async function loadMeetingPendenzenSnapshot(input: {
     contextReference: string | null;
   }> = [];
 
-  if (input.taskCtx && hasTaskPermission(input.taskCtx, PERMISSIONS.TASKS_VIEW)) {
-    const page = await listTasksForContext(
-      input.taskCtx,
-      TaskContextType.MEETING,
-      input.meeting.id,
-      PENDENZ_TASK_LIST_OPTIONS,
-    );
-    for (const task of page.tasks) {
-      tasks.push({
-        id: task.id,
-        title: task.title,
-        description: null,
-        dueAt: task.dueAt ? new Date(task.dueAt) : null,
-        status: task.status,
-        statusLabel: TASK_STATUS_LABELS[task.status],
-        assigneeLabels: task.assignees.map((a) => `${a.firstName} ${a.lastName}`.trim()).filter(Boolean),
-        contextReference: null,
-      });
-    }
+  const [actions, summaries] = await Promise.all([
+    actionsRead,
+    input.taskCtx && hasTaskPermission(input.taskCtx, PERMISSIONS.TASKS_VIEW)
+      ? listMeetingTaskPages(input.taskCtx, TaskContextType.MEETING, input.meeting.id)
+      : [],
+  ]);
+  for (const task of summaries) {
+    tasks.push({
+      id: task.id,
+      title: task.title,
+      description: null,
+      dueAt: task.dueAt ? new Date(task.dueAt) : null,
+      status: task.status,
+      statusLabel: TASK_STATUS_LABELS[task.status],
+      assigneeLabels: task.assignees.map((a) => `${a.firstName} ${a.lastName}`.trim()).filter(Boolean),
+      contextReference: null,
+    });
   }
 
   const merged = mergeMeetingPendenzen({
     meeting: input.meeting,
+    timeZone: input.timeZone,
     actions: actions.map((a) => ({
       id: a.id,
       title: a.title,

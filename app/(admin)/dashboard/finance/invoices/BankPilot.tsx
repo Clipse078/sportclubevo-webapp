@@ -1,20 +1,22 @@
 "use client";
-import {useState,useEffect} from "react";
+import {useState} from "react";
 import { Landmark, CheckCircle2 } from "lucide-react";
 import {changePilot,pilotStatus} from "./pilot-actions";
 import {clubState} from "@/lib/finance/invoicing/pilot-labels";
 import s from "./invoices.module.css";
 
-export function BankPilot({tenantId}:{tenantId:string}) {
-  const [data,set]=useState<Awaited<ReturnType<typeof pilotStatus>> | null>(null);
+type Pilot = Awaited<ReturnType<typeof pilotStatus>>;
+
+export function BankPilot({ tenantId, initial }: { tenantId: string; initial: Pilot | null }) {
+  const [data,set]=useState(initial);
   const [busy,wait]=useState(false);
-  const [error,fail]=useState(false);
-  const [retry,reload]=useState(0);
-  useEffect(()=>{
-    let current=true;
-    pilotStatus(tenantId).then(info=>{if(current)set(info)}).catch(()=>{if(current)fail(true)});
-    return ()=>{current=false};
-  },[tenantId,retry]);
+  const [error,fail]=useState(!initial);
+  async function retry() {
+    wait(true);
+    try { set(await pilotStatus(tenantId)); fail(false); }
+    catch { fail(true); }
+    finally { wait(false); }
+  }
   async function update(request:boolean) {
     wait(true);fail(false);
     try {set(await changePilot(tenantId,request))}
@@ -22,7 +24,7 @@ export function BankPilot({tenantId}:{tenantId:string}) {
     finally {wait(false)}
   }
   if(error)return <div className={s.guide} role="alert">Anfragestatus nicht verfügbar.
-    <button type="button" onClick={()=>{fail(false);reload(retry+1)}}>Erneut prüfen</button></div>;
+    <button type="button" disabled={busy} onClick={retry}>{busy ? "Prüfung läuft …" : "Erneut prüfen"}</button></div>;
   if(!data || data.available)return null;
   const content=<div className={s.pilot}>
     <div>

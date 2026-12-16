@@ -22,6 +22,12 @@ export function dashboardStartup() {
     start === undefined || end === undefined ? null : Math.round(end - start);
   const pool = at("sce-pool-start");
   return JSON.stringify({
+    adapterImport: elapsed(at("sce-runtime-prepare"), at("sce-runtime-adapter")),
+    poolFromRegister: elapsed(at("sce-runtime-registered"), pool),
+    connectionReadyFromAuth: elapsed(sample.start, at("sce-pool-connected")),
+    instanceAgeAtAuth: Math.round(sample.start),
+    poolStartFromAuth: elapsed(sample.start, pool),
+    firstClientFromAuth: elapsed(sample.start, at("sce-client-start")),
     register: elapsed(0, at("sce-runtime-registered")),
     registerToAuth: elapsed(at("sce-runtime-registered"), sample.start),
     firstPool: pool !== undefined && pool >= sample.start,

@@ -84,6 +84,8 @@ async function requireVereinsleitungActor(
 // ---------------------------------------------------------------------------
 
 const MEETING_GUARD_SELECT = {
+  title: true,
+  meetingDate: true,
   id: true,
   slug: true,
   reviewStage: true,
@@ -220,7 +222,7 @@ export async function requireMeetingAccess(opts: {
   actor: ActorContext;
   id: string;
   access: AccessMode;
-}): Promise<GuardResult<MeetingGuardEntity>> {
+}): Promise<GuardResult<MeetingGuardEntity & {title:string;meetingDate:Date}>> {
   const vlGate = await requireVereinsleitungActor(opts.actor);
   if (vlGate) return vlGate;
   if (!opts.actor.tenantId) return notFound("Meeting nicht gefunden.");

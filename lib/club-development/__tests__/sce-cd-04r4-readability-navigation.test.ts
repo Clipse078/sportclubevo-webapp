@@ -52,7 +52,10 @@ describe("SCE-CD-04R5 PKG-01 navigation copy", () => {
     expect(CD_NAV_COPY.strategyOverview).toBe("Strategie");
     expect(CD_OVERVIEW_SHORTCUT_COPY.strategyDescription).toMatch(/Ausrichtung, Ziele, Kennzahlen/);
     expect(read("components/admin/club-development/ClubDevelopmentOverview.tsx")).toContain(
-      "/vereinsleitung/strategie-und-ziele",
+      "<VereinsentwicklungUebersichtRecordSections",
+    );
+    expect(read("components/admin/club-development/VereinsentwicklungUebersichtRecordSections.tsx")).toContain(
+      'buildStrategieUndZieleHref("strategie", detailParams)',
     );
     expect(read("app/(admin)/vereinsleitung/strategie/page.tsx")).toContain("redirect(");
     expect(read("components/admin/club-development/StrategyOverviewPanel.tsx")).toContain(
@@ -83,20 +86,24 @@ describe("SCE-CD-04R4 mega-menu destination clarity", () => {
 
     expect(labels).toEqual([
       "Übersicht",
-      "Strategie & Ziele",
-      "Vorhaben & Umsetzung",
+      "Strategien",
+      "Ziele",
+      "Projektaufgaben",
+      "Umsetzungsplanung",
       "Sitzungen",
     ]);
   });
 
-  it("keeps Organisation as a direct Verein destination without an owned L3 column", () => {
+  it("keeps a single Organisation destination matching its direct Verein link", () => {
     const club = clubDomainWithVereinsentwicklung();
     const organisation = resolveDomainSecondaryNavItems(club!).find((i) => i.label === "Organisation");
     expect(organisation).toMatchObject({
       key: "organisation",
       href: "/dashboard/org-units",
     });
-    expect(resolveDomainPanelRightColumnEntries(club!, organisation!)).toEqual([]);
+    expect(resolveDomainPanelRightColumnEntries(club!, organisation!)).toEqual([
+      { key: "organisation", href: "/dashboard/org-units", label: "Organisationseinheiten" },
+    ]);
   });
 
   it("styles L3 destination links with interface typography", () => {

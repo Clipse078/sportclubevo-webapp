@@ -11,7 +11,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireTenant } from "@/lib/tenants/require-tenant";
-import { filterCoordinatorsBySearch } from "@/lib/registrations/coordinator-search";
+import { matchesCoordinatorSearch } from "@/lib/registrations/coordinator-search";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
 import type { CommunicationTargetType } from "@prisma/client";
 import { listSponsorInternalCommentMentionCandidates } from "@/lib/communication/sponsor-internal-comment-mentions";
@@ -57,35 +57,56 @@ function toMentionCandidateDisplay(user: {
 }
 
 export async function listMentionCandidatesForTenant(
-  tenantSlug: string,
+  scope: string | { id: string; key: string },
   query = "",
   options?: { targetType?: CommunicationTargetType; targetId?: string },
 ): Promise<AssignableUser[]> {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = typeof scope === "string" ? await requireTenant(scope) : scope;
 
   if (options?.targetType === "SPONSOR_ORGANISATION") {
     return listSponsorInternalCommentMentionCandidates(tenant.id, tenant.key, query);
   }
 
-  const memberships = await prisma.tenantMembership.findMany({
-    where: {
-      tenantId: tenant.id,
-      isActive: true,
-      tenant: { status: "ACTIVE" },
-      user: {
+  const q = query.trim().toLowerCase();
+  // Only prefilter on the first token. Full names can span two fields and the
+  // displayed club identity takes precedence over account details.
+  const token = q.split(/\s+/, 1)[0].replace(/[\\%_]/g, "\\$&");
+  const term = token ? { contains: token, mode: "insensitive" as const } : null;
+  const limit = 12;
+  const take = term ? 60 : limit;
+  const candidates: AssignableUser[] = [];
+  const seen = new Set<string>();
+  for (let skip = 0; ; skip += take) {
+    const memberships = await prisma.tenantMembership.findMany({
+      take,
+      skip,
+      where: {
+        tenantId: tenant.id,
         isActive: true,
-        userRoles: {
-          some: {
-            tenantId: tenant.id,
-            role: {
-              scope: "TENANT",
+        tenant: { status: "ACTIVE" },
+        user: {
+          isActive: true,
+          ...(term ? {
+            OR: [
+              { firstName: term }, { lastName: term }, { email: term },
+              { person: { is: { tenantId: tenant.id, OR: [
+                { firstName: term }, { lastName: term }, { displayName: term },
+              ] } } },
+            ],
+          } : {}),
+          userRoles: {
+            some: {
               tenantId: tenant.id,
-              isArchived: false,
-              rolePermissions: {
-                some: {
-                  permission: {
-                    key: { in: [...MENTION_PERMISSION_KEYS] },
-                    scope: "TENANT",
+              role: {
+                scope: "TENANT",
+                tenantId: tenant.id,
+                isArchived: false,
+                rolePermissions: {
+                  some: {
+                    permission: {
+                      key: { in: [...MENTION_PERMISSION_KEYS] },
+                      scope: "TENANT",
+                    },
                   },
                 },
               },
@@ -93,51 +114,35 @@ export async function listMentionCandidatesForTenant(
           },
         },
       },
-    },
-    select: {
-      user: {
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-          person: {
-            where: { tenantId: tenant.id },
-            select: {
-              firstName: true,
-              lastName: true,
-              displayName: true,
+      select: {
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            person: {
+              where: { tenantId: tenant.id },
+              select: {
+                firstName: true,
+                lastName: true,
+                displayName: true,
+              },
             },
           },
         },
       },
-    },
-    orderBy: [{ user: { lastName: "asc" } }, { user: { firstName: "asc" } }],
-  });
-
-  const seen = new Set<string>();
-  const candidates: AssignableUser[] = [];
-
-  for (const membership of memberships) {
-    const user = membership.user;
-    if (seen.has(user.id)) continue;
-    seen.add(user.id);
-    candidates.push(toMentionCandidateDisplay(user));
+      orderBy: [{ user: { lastName: "asc" } }, { user: { firstName: "asc" } }, { userId: "asc" }],
+    });
+    for (const { user } of memberships) {
+      if (seen.has(user.id)) continue;
+      seen.add(user.id);
+      const person = toMentionCandidateDisplay(user);
+      if (q.length === 1 && ![person.firstName, person.lastName, person.email].some(field => field.toLowerCase().includes(q))) continue;
+      if (q.length > 1 && !matchesCoordinatorSearch(person, q)) continue;
+      candidates.push(person);
+      if (candidates.length === limit) return candidates;
+    }
+    if (memberships.length < take) return candidates;
   }
-
-  const trimmedQuery = query.trim();
-  if (trimmedQuery.length < 1) {
-    return candidates.slice(0, 12);
-  }
-
-  if (trimmedQuery.length < 2) {
-    return candidates
-      .filter((user) => {
-        const haystack = `${user.firstName} ${user.lastName} ${user.email}`.toLowerCase();
-        return haystack.includes(trimmedQuery.toLowerCase());
-      })
-      .slice(0, 12);
-  }
-
-  return filterCoordinatorsBySearch(candidates, trimmedQuery, 12);
 }

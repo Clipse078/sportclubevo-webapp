@@ -1,4 +1,8 @@
 "use client";
+import { unpackRegistrations, type RegistrationRows } from "@/lib/registrations/registration-rows";
+import { RegistrationFilter } from "./RegistrationFilter";
+import styles from "./registrationLists.module.css";
+import { RegistrationResults } from "./RegistrationResults";
 
 /**
  * RegistrationInbox — REG-WAIT-01F
@@ -10,13 +14,6 @@
 import { useMemo, useState, useCallback, useRef } from "react";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import {
-  ChevronDown,
-  Volleyball,
-  User,
-  GraduationCap,
-  Handshake,
-  MessageSquare,
-  ClipboardList,
   UserCheck2,
   AlertTriangle,
   UserRoundSearch,
@@ -30,7 +27,7 @@ import {
 import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
-import type { InboxTypeOption } from "@/lib/inbox/types";
+import { registrationTypeLabels, registrationTypeOptions } from "@/lib/registrations/type-labels";
 import type { AssignableUser, OrgUnitOption, TargetGroupOption, TeamSeasonOption } from "@/lib/registrations/workflow-types";
 import {
   INBOX_STATUS_GROUPS,
@@ -43,7 +40,7 @@ import {
   type ArchiveStatusGroupKey,
 } from "@/lib/registrations/status";
 import { classifyRegistration, extractGenderFromPayload } from "@/lib/registrations/classification";
-import { getRegistrationApplicantMetadata } from "@/lib/registrations/applicant-metadata";
+import { getApplicantSearchFields } from "@/lib/registrations/applicant-metadata";
 import { getRoutingSuggestion } from "@/lib/registrations/routing-suggestion";
 import { getRegistrationNextStep } from "@/lib/registrations/registration-workflow-ui";
 import {
@@ -54,21 +51,6 @@ import RegistrationDetailDrawer from "./RegistrationDetailDrawer";
 import { RegistrationApplicantIdentity } from "./RegistrationApplicantIdentity";
 import { RegistrationWorkspaceSearchInput } from "./RegistrationWorkspaceSearchInput";
 import { formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
-
-const TYPE_FILTER_OPTIONS: InboxTypeOption[] = [
-  { value: "ALL", label: "Alle Typen" },
-  { value: "PROBETRAINING", label: "Probetraining", Icon: Volleyball },
-  { value: "SPIELERANMELDUNG", label: "Spieler", Icon: User },
-  { value: "TRAINERANMELDUNG", label: "Trainer", Icon: GraduationCap },
-  { value: "SPONSORANFRAGE", label: "Sponsor", Icon: Handshake },
-  { value: "KONTAKTANFRAGE", label: "Kontakt", Icon: MessageSquare },
-  { value: "FUSSBALLSCHULE", label: "Fussballschule", Icon: GraduationCap },
-  { value: "OTHER", label: "Andere", Icon: ClipboardList },
-];
-
-const TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  TYPE_FILTER_OPTIONS.filter((o) => o.value !== "ALL").map((o) => [o.value, o.label]),
-);
 
 type ToggleFilterKey = "ASSIGNED_TO_ME" | "HAS_DUPLICATE" | "NEEDS_PERSON" | "ALREADY_LINKED";
 
@@ -100,7 +82,6 @@ function belongsInWorkspace(registration: RegistrationListItem, mode: Registrati
 function InboxKpiFilterButton({
   icon: Icon,
   label,
-  helper,
   value,
   tone,
   active,
@@ -108,7 +89,6 @@ function InboxKpiFilterButton({
 }: {
   icon: typeof AlertTriangle;
   label: string;
-  helper?: string;
   value: number;
   tone: "blue" | "amber" | "violet" | "red" | "orange" | "emerald";
   active: boolean;
@@ -116,9 +96,9 @@ function InboxKpiFilterButton({
 }) {
   const toneClass: Record<typeof tone, string> = {
     blue: "text-[var(--blue)]",
-    amber: "text-amber-500",
-    violet: "text-violet-400",
-    red: "text-red-400",
+    amber: "text-amber-800",
+    violet: "text-violet-800",
+    red: "text-red-700",
     orange: "text-orange-500",
     emerald: "text-emerald-500",
   };
@@ -135,7 +115,7 @@ function InboxKpiFilterButton({
     >
       <p className="sce-data-label flex items-center gap-1.5 text-[0.65rem]">
         <Icon className="h-3 w-3 flex-shrink-0 opacity-80" aria-hidden />
-        <span className="truncate">{label}</span>
+        <span>{label}</span>
       </p>
       <p
         className={cn("mt-0.5 text-lg font-bold leading-tight tabular-nums", toneClass[tone])}
@@ -143,7 +123,6 @@ function InboxKpiFilterButton({
       >
         {value}
       </p>
-      {helper ? <p className="mt-0.5 line-clamp-1 text-[0.62rem] text-[var(--muted)]">{helper}</p> : null}
     </button>
   );
 }
@@ -161,105 +140,9 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   );
 }
 
-function CompactFilterSelect<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-  active,
-}: {
-  label: string;
-  value: T | "";
-  onChange: (v: T | "") => void;
-  options: { value: T; label: string }[];
-  active?: boolean;
-}) {
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const currentLabel = options.find((o) => o.value === value)?.label ?? null;
-
-  return (
-    <div ref={anchorRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-          active || value
-            ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
-        )}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-      >
-        <span className="max-w-[120px] truncate">{currentLabel ?? label}</span>
-        <ChevronDown className="h-3 w-3 flex-shrink-0 opacity-60" aria-hidden />
-        {value ? (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onChange("" as T | "");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.stopPropagation();
-                onChange("" as T | "");
-              }
-            }}
-            className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full hover:bg-[var(--tenant-primary)]/20"
-            aria-label="Filter entfernen"
-          >
-            <X className="h-2.5 w-2.5" />
-          </span>
-        ) : null}
-      </button>
-
-      <PopoverContent open={open} onOpenChange={setOpen} anchorRef={anchorRef} matchAnchorWidth={false} className="min-w-[160px]">
-        <ul role="listbox" className="py-0">
-          <li role="option" aria-selected={!value}>
-            <button
-              type="button"
-              onMouseDown={() => {
-                onChange("" as T | "");
-                setOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                !value && "bg-[var(--surface-2)] font-semibold",
-              )}
-            >
-              Alle
-            </button>
-          </li>
-          {options.map((opt) => (
-            <li key={opt.value} role="option" aria-selected={value === opt.value}>
-              <button
-                type="button"
-                onMouseDown={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                  value === opt.value && "bg-[var(--surface-2)] font-semibold",
-                )}
-              >
-                {opt.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </div>
-  );
-}
-
 type Props = {
   tenantSlug: string;
-  initialRegistrations: RegistrationListItem[];
+  initialRegistrations: RegistrationRows;
   workspaceMode?: RegistrationWorkspaceMode;
   canEdit: boolean;
   canDelete?: boolean;
@@ -292,7 +175,7 @@ export default function RegistrationInbox({
   suppressPageTitle = false,
 }: Props) {
   const [registrations, setRegistrations] = useState(() =>
-    initialRegistrations.filter((registration) => belongsInWorkspace(registration, workspaceMode)),
+    unpackRegistrations(initialRegistrations).filter((registration) => belongsInWorkspace(registration, workspaceMode)),
   );
   const [selectedRegistration, setSelectedRegistration] = useState<RegistrationListItem | null>(null);
   const [query, setQuery] = useState("");
@@ -309,15 +192,19 @@ export default function RegistrationInbox({
   const statusGroups = workspaceMode === "archive" ? ARCHIVE_STATUS_GROUPS : INBOX_STATUS_GROUPS;
 
   const classified = useMemo(() => {
-    const map = new Map<string, { ageGroup: string | null; team: string; birthYear: number | null }>();
+    const map = new Map<string, { ageGroup: string | null; team: string; searchable: string }>();
     for (const r of registrations) {
       const gender = extractGenderFromPayload(r.payloadJson);
-      const { birthYear } = getRegistrationApplicantMetadata(r);
+      const metadata = getApplicantSearchFields(r);
+      const { birthYear } = metadata;
       const classification = classifyRegistration(birthYear, gender, r.type);
       map.set(r.id, {
         ageGroup: getRoutingSuggestion(birthYear),
         team: classification.targetGroupLabel,
-        birthYear,
+        searchable: [
+          `${r.firstName} ${r.lastName}`, r.email, r.type, getFussballschuleCohortLabel(r.payloadJson) ?? "",
+          STATUS_LABELS[r.status], r.phone ?? "", birthYear ?? "", metadata.postalCode ?? "", metadata.city ?? "",
+        ].join(" ").toLowerCase(),
       });
     }
     return map;
@@ -371,23 +258,7 @@ export default function RegistrationInbox({
       if (kpiFilter === "needsPerson" && !needsPerson(r)) return false;
       if (kpiFilter === "duplicates" && !isActiveDuplicate(r)) return false;
 
-      if (q) {
-        const metadata = getRegistrationApplicantMetadata(r);
-        const searchable = [
-          `${r.firstName} ${r.lastName}`,
-          r.email,
-          r.type,
-          getFussballschuleCohortLabel(r.payloadJson) ?? "",
-          STATUS_LABELS[r.status],
-          r.phone ?? "",
-          metadata.birthYear ? String(metadata.birthYear) : "",
-          metadata.postalCode ?? "",
-          metadata.city ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!searchable.includes(q)) return false;
-      }
+      if (q && !classified.get(r.id)?.searchable.includes(q)) return false;
       return true;
     });
   }, [
@@ -468,15 +339,12 @@ export default function RegistrationInbox({
   );
 
   const statusOptions = statusGroups.map((group) => ({ value: group.key, label: group.label }));
-  const typeOptions = TYPE_FILTER_OPTIONS.filter((o) => o.value !== "ALL").map((o) => ({
-    value: o.value,
-    label: o.label,
-  }));
+
 
   const secondaryFilterLabels: Record<ToggleFilterKey, string> = {
     ASSIGNED_TO_ME: "Mir zugewiesen",
     HAS_DUPLICATE: "Hat Duplikat",
-    NEEDS_PERSON: "Braucht Vereinsverwaltung",
+    NEEDS_PERSON: "Ohne Verknüpfung",
     ALREADY_LINKED: "In Vereinsverwaltung",
   };
 
@@ -491,7 +359,7 @@ export default function RegistrationInbox({
     typeFilter
       ? {
           key: "type",
-          label: `Typ: ${TYPE_LABELS[typeFilter] ?? typeFilter}`,
+          label: `Typ: ${registrationTypeOptions.find(option => option.value === typeFilter)?.label ?? typeFilter}`,
           onRemove: () => setTypeFilter(""),
         }
       : null,
@@ -523,10 +391,10 @@ export default function RegistrationInbox({
       ? { key: "kpi-new", label: "KPI: Neu", onRemove: () => setKpiFilter(null) }
       : null,
     kpiFilter === "needsAssignment"
-      ? { key: "kpi-assign", label: "KPI: Braucht Zuweisung", onRemove: () => setKpiFilter(null) }
+      ? { key: "kpi-assign", label: "KPI: Nicht zugewiesen", onRemove: () => setKpiFilter(null) }
       : null,
     kpiFilter === "needsPerson"
-      ? { key: "kpi-person", label: "KPI: Braucht Vereinsverwaltung", onRemove: () => setKpiFilter(null) }
+      ? { key: "kpi-person", label: "KPI: Ohne Verknüpfung", onRemove: () => setKpiFilter(null) }
       : null,
     kpiFilter === "duplicates"
       ? { key: "kpi-dup", label: "KPI: Duplikate", onRemove: () => setKpiFilter(null) }
@@ -537,7 +405,7 @@ export default function RegistrationInbox({
   const isArchive = workspaceMode === "archive";
 
   return (
-    <div className="flex flex-col gap-0">
+    <div className={styles.workspace}>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           {suppressPageTitle ? null : (
@@ -566,7 +434,7 @@ export default function RegistrationInbox({
       <div
         className={cn(
           "mb-3 grid grid-cols-2 gap-2 sm:gap-2.5",
-          isArchive ? "sm:grid-cols-3" : "lg:grid-cols-4",
+          isArchive ? styles.archiveMetrics : "lg:grid-cols-4",
         )}
         role="group"
         aria-label="Operative Kennzahlen"
@@ -575,12 +443,15 @@ export default function RegistrationInbox({
           <>
             {(
               [
-                { icon: CheckCircle2, label: "Angenommen", value: metrics.accepted ?? 0, tone: "emerald" as const },
-                { icon: AlertTriangle, label: "Abgelehnt", value: metrics.rejected ?? 0, tone: "red" as const },
-                { icon: Archive, label: "Archiviert", value: metrics.archived ?? 0, tone: "blue" as const },
+                { status: "ACCEPTED" as const, icon: CheckCircle2, label: "Angenommen", value: metrics.accepted ?? 0, tone: "emerald" as const },
+                { status: "REJECTED" as const, icon: AlertTriangle, label: "Abgelehnt", value: metrics.rejected ?? 0, tone: "red" as const },
+                { status: "ARCHIVED" as const, icon: Archive, label: "Archiviert", value: metrics.archived ?? 0, tone: "blue" as const },
               ] as const
             ).map((kpi) => (
-              <div key={kpi.label} className="sce-kpi-card-compact" aria-hidden={false}>
+              <button key={kpi.label} type="button" className="sce-kpi-card-compact text-left"
+                aria-pressed={statusFilter === kpi.status}
+                data-active={statusFilter === kpi.status}
+                onClick={() => setStatusFilter(current => current === kpi.status ? "" : kpi.status)}>
                 <p className="sce-data-label flex items-center gap-1.5 text-[0.65rem]">
                   <kpi.icon className="h-3 w-3 opacity-80" aria-hidden />
                   {kpi.label}
@@ -588,15 +459,15 @@ export default function RegistrationInbox({
                 <p
                   className={cn(
                     "mt-0.5 text-lg font-bold tabular-nums",
-                    kpi.tone === "emerald" && "text-emerald-500",
-                    kpi.tone === "red" && "text-red-400",
+                    kpi.tone === "emerald" && "text-emerald-700",
+                    kpi.tone === "red" && "text-red-700",
                     kpi.tone === "blue" && "text-[var(--blue)]",
                   )}
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   {kpi.value}
                 </p>
-              </div>
+              </button>
             ))}
           </>
         ) : (
@@ -604,7 +475,6 @@ export default function RegistrationInbox({
             <InboxKpiFilterButton
               icon={Inbox}
               label="Neu"
-              helper="Noch unbearbeitet"
               value={metrics.new ?? 0}
               tone="blue"
               active={kpiFilter === "new"}
@@ -612,7 +482,7 @@ export default function RegistrationInbox({
             />
             <InboxKpiFilterButton
               icon={UserCheck2}
-              label="Braucht Zuweisung"
+              label="Nicht zugewiesen"
               value={metrics.needsAssignment ?? 0}
               tone="amber"
               active={kpiFilter === "needsAssignment"}
@@ -620,7 +490,7 @@ export default function RegistrationInbox({
             />
             <InboxKpiFilterButton
               icon={UserRoundSearch}
-              label="Braucht Vereinsverwaltung"
+              label="Ohne Verknüpfung"
               value={metrics.needsPerson ?? 0}
               tone="violet"
               active={kpiFilter === "needsPerson"}
@@ -639,7 +509,7 @@ export default function RegistrationInbox({
       </div>
 
       <div className="mb-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] p-2.5 sm:p-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={styles.filters}>
           <RegistrationWorkspaceSearchInput
             value={query}
             onChange={setQuery}
@@ -647,7 +517,7 @@ export default function RegistrationInbox({
             ariaLabel="Suche Anmeldungen"
           />
 
-          <CompactFilterSelect<InboxStatusGroupKey | ArchiveStatusGroupKey>
+          <RegistrationFilter<InboxStatusGroupKey | ArchiveStatusGroupKey>
             label="Status"
             value={statusFilter}
             onChange={setStatusFilter}
@@ -655,11 +525,11 @@ export default function RegistrationInbox({
             active={!!statusFilter}
           />
 
-          <CompactFilterSelect
+          <RegistrationFilter
             label="Typ"
             value={typeFilter}
             onChange={setTypeFilter}
-            options={typeOptions}
+            options={registrationTypeOptions}
             active={!!typeFilter}
           />
 
@@ -677,7 +547,7 @@ export default function RegistrationInbox({
               type="button"
               onClick={() => setMoreFiltersOpen((v) => !v)}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                "inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
                 toggleFilters.size > 0 || ageGroupFilter || recommendedTeamFilter
                   ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
@@ -802,7 +672,9 @@ export default function RegistrationInbox({
           </div>
         ) : (
           <div className="overflow-x-hidden">
-            <table className="w-full table-fixed text-sm">
+            <RegistrationResults rows={filtered} key={JSON.stringify([query, statusFilter, typeFilter, coordinatorFilter, [...toggleFilters], ageGroupFilter, recommendedTeamFilter, kpiFilter])}>
+              {visible => (
+            <table className={cn(styles.inbox,"w-full table-fixed text-sm")}>
               <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
                   <th className="w-[min(28%,14rem)] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">
@@ -821,21 +693,21 @@ export default function RegistrationInbox({
                     Status
                   </th>
                   <th className="px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">
-                    {isArchive ? "Abschluss" : "Nächster Schritt"}
+                    {isArchive ? "Letzte Änderung" : "Nächster Schritt"}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {filtered.map((registration) => {
-                  const gender = extractGenderFromPayload(registration.payloadJson);
-                  const typeLabel = TYPE_LABELS[registration.type] ?? registration.type;
+                {visible.map((registration) => {
+                  const typeLabel = registrationTypeLabels[registration.type] ?? registration.type;
                   const cohort = getFussballschuleCohortLabel(registration.payloadJson);
                   const registrationLabel = cohort ? typeLabel + " · " + cohort : typeLabel;
-                  const { birthYear } = getRegistrationApplicantMetadata(registration);
-                  const classification = classifyRegistration(birthYear, gender, registration.type);
+                  const team = registration.targetGroup?.name ?? classified.get(registration.id)?.team;
                   const isSelected = selectedRegistration?.id === registration.id;
                   const duplicate = isActiveDuplicate(registration);
-                  const completionAt = registration.archivedAt ?? registration.updatedAt;
+                  const next = isArchive
+                    ? formatDateTimeCompact(registration.updatedAt, { locale, timezone })
+                    : getRegistrationNextStep(registration);
 
                   return (
                     <tr
@@ -849,6 +721,7 @@ export default function RegistrationInbox({
                     >
                       <td className="px-3 py-2.5 sm:px-4 sm:py-3">
                         <RegistrationApplicantIdentity
+                          onOpen={() => setSelectedRegistration(registration)}
                           firstName={registration.firstName}
                           lastName={registration.lastName}
                           registration={registration}
@@ -870,9 +743,9 @@ export default function RegistrationInbox({
                       <td className="hidden px-3 py-2.5 md:table-cell lg:px-4 lg:py-3">
                         <p
                           className="truncate text-xs font-medium text-[var(--foreground)]"
-                          title={registration.targetGroup?.name ?? classification.targetGroupLabel}
+                          title={team}
                         >
-                          {registration.targetGroup?.name ?? classification.targetGroupLabel}
+                          {team}
                         </p>
                       </td>
                       <td className="hidden px-3 py-2.5 xl:table-cell lg:px-4 lg:py-3">
@@ -899,17 +772,15 @@ export default function RegistrationInbox({
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-xs font-medium text-[var(--foreground)] sm:px-4 sm:py-3">
-                        <span className="line-clamp-2" title={isArchive ? formatDateTimeCompact(completionAt, { locale, timezone }) : getRegistrationNextStep(registration)}>
-                          {isArchive
-                            ? formatDateTimeCompact(completionAt, { locale, timezone })
-                            : getRegistrationNextStep(registration)}
-                        </span>
+                        <span className="line-clamp-2" title={next}>{isArchive ? "Geändert " : ""}{next}</span>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+              )}
+            </RegistrationResults>
           </div>
         )}
       </div>

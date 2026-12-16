@@ -21,10 +21,11 @@ import {
 } from "./PremiumWorkflowSteps";
 
 type Props = {
+  timezone?: string;
   entry: WaitingListEntryItem;
 };
 
-export function WaitingListWorkflowSteps({ entry }: Props) {
+export function WaitingListWorkflowSteps({ entry, timezone }: Props) {
   const { steps, currentIndex, terminal, terminalStatus } = resolveWaitingListWorkflowState(entry);
   const nextStep = getWaitingListNextStep(entry.status);
 
@@ -53,14 +54,14 @@ export function WaitingListWorkflowSteps({ entry }: Props) {
       statusBadgeClass={WAITING_LIST_STATUS_COLORS[entry.status]}
       steps={stepStates}
       nextStep={nextStep}
-      formatTimestamp={formatWaitingListDateTime}
+      formatTimestamp={(iso) => formatWaitingListDateTime(iso, timezone)}
       terminalAlert={
         terminal && terminalStatus && terminalStatus !== "PLACED"
           ? {
               title: `Abgeschlossen: ${WAITING_LIST_STATUS_LABELS[terminalStatus]}`,
               detail: entry.resolvedAt ? (
                 <p className="mt-0.5 text-[0.68rem] text-rose-700">
-                  {formatWaitingListDateTime(entry.resolvedAt)}
+                  {formatWaitingListDateTime(entry.resolvedAt, timezone)}
                 </p>
               ) : null,
             }

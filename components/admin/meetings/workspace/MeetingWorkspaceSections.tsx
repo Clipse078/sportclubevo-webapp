@@ -3,7 +3,6 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
 import { MEETING_PARTICIPANT_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
-import { SendEventInvitations } from "@/components/admin/participation/SendEventInvitations";
 
 
 import Link from "next/link";
@@ -41,13 +40,12 @@ import { meetingWorkspaceApi } from "@/lib/meetings/meeting-workspace-mutations"
 import type { MeetingSubEntities } from "@/lib/meetings/queries";
 import type { MeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
 import type { MeetingActionStatus, MeetingStatus } from "@prisma/client";
-import MeetingDecisionApprovalPanel from "@/components/admin/meetings/approval/MeetingDecisionApprovalPanel";
 import { meetingApprovalAggregateStatusLabel } from "@/lib/meetings/meeting-approval-presentation";
 import { MeetingCarryForwardPanel } from "@/components/admin/meetings/workspace/MeetingCarryForwardPanel";
 import { useMeetingAgendaTimer } from "@/components/admin/meetings/workspace/MeetingAgendaTimerProvider";
 import {
   MeetingSitzungsmodusStartButton,
-} from "@/components/admin/meetings/workspace/MeetingSitzungsmodusPanel";
+} from "@/components/admin/meetings/workspace/MeetingSitzungsmodusStartButton";
 import { MeetingSitzungsmodusCompactResume } from "@/components/admin/meetings/workspace/MeetingSitzungsmodusCompactResume";
 import {
   workspaceGhostButtonClass,
@@ -55,11 +53,25 @@ import {
   workspacePanelClass,
   workspacePrimaryButtonClass,
 } from "./meetingWorkspaceFieldClasses";
-import { MeetingDecisionTasksPanel } from "@/components/admin/meetings/workspace/MeetingDecisionTasksPanel";
-import { MeetingTraktandumOutcomeActions } from "@/components/admin/meetings/workspace/MeetingTraktandumOutcomeActions";
+import dynamic from "next/dynamic";
 import { MeetingTraktandumAgendaNotes } from "@/components/admin/meetings/workspace/MeetingTraktandumAgendaNotes";
 import { MeetingOutcomeMoreActionsMenu } from "@/components/admin/meetings/workspace/MeetingOutcomeMoreActionsMenu";
 import type { MeetingTraktandumTaskCreateBaseProps } from "@/components/admin/meetings/workspace/MeetingTraktandumAufgabeCreate";
+
+// Keep the agenda and start control immediately available. These controls
+// belong to the participant and decision panels and load on first expansion.
+const SendEventInvitations = dynamic(
+  () => import("@/components/admin/participation/SendEventInvitations").then(m => m.SendEventInvitations),
+  { loading: () => <span role="status">Einladungen werden geladen …</span> },
+);
+const MeetingDecisionApprovalPanel = dynamic(
+  () => import("@/components/admin/meetings/approval/MeetingDecisionApprovalPanel"),
+  { loading: () => <p role="status">Freigabe wird geladen …</p> },
+);
+const MeetingDecisionTasksPanel = dynamic(
+  () => import("./MeetingDecisionTasksPanel").then(m => m.MeetingDecisionTasksPanel),
+  { loading: () => <p role="status">Aufgaben werden geladen …</p> },
+);
 
 function meetingSectionDomId(title: string): string {
   return `meeting-section-${title.toLowerCase().replace(/\s+/g, "-")}`;
@@ -107,12 +119,18 @@ function MeetingSectionBody({
   );
 }
 
+const MeetingTraktandumOutcomeActions = dynamic(
+  () => import("./MeetingTraktandumOutcomeActions").then(module => module.MeetingTraktandumOutcomeActions),
+  { loading: () => <p role="status">Aktionen werden geladen …</p> },
+);
+
 const agendaPrimary = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50";
 function validMinutes(value: string) {
   return !value || (Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 2147483647);
 }
 
 export function MeetingAgendaSection({
+  hasHeaderStart = false,
   meetingId,
   meetingSlug,
   meetingTitle,
@@ -130,6 +148,7 @@ export function MeetingAgendaSection({
   agendaLinkedTasks,
   onTasksChanged,
 }: SectionProps<AgendaItem> & {
+  hasHeaderStart?: boolean;
   meetingSlug: string;
   meetingTitle: string;
   meetingPlannedDurationMin?: number | null;
@@ -230,7 +249,7 @@ export function MeetingAgendaSection({
       {canManage ? (
         <div className="mb-3 w-full min-w-0">
           <MeetingSitzungsmodusCompactResume agendaItems={items} actions={actions} />
-          <MeetingSitzungsmodusStartButton />
+          {!hasHeaderStart && <MeetingSitzungsmodusStartButton />}
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[var(--sce-sand)] px-4 py-3">
@@ -1338,7 +1357,7 @@ export function MeetingActionRow({
   const meta = [
     action.owner,
     action.dueDate
-      ? `Fällig ${new Intl.DateTimeFormat("de-CH").format(new Date(action.dueDate))}`
+      ? `Fällig ${new Intl.DateTimeFormat("de-CH", {timeZone:"UTC"}).format(new Date(action.dueDate))}`
       : null,
     MEETING_ACTION_STATUS_LABELS[action.status],
   ].filter(Boolean);

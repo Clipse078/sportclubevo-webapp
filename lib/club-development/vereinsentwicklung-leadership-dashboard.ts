@@ -12,8 +12,7 @@ import { getOverdueActions, type OverdueActionItem } from "@/lib/dashboard/gover
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { listMyTasks as listMyTasksService } from "@/lib/tasks/task-service";
 import {
-  computeStrategyDeliveryProgress,
-  computeTargetDeliveryProgress,
+  readTargetDelivery,
   formatProgressCountLabel,
   type VereinsentwicklungProgressSnapshot,
 } from "./vereinsentwicklung-workspace-progress";
@@ -287,12 +286,13 @@ export async function loadLeadershipUmsetzung(
 ): Promise<LeadershipUmsetzungSnapshot> {
   const scoped = filterTargetsForOrgEinheit(activeTargets, orgEinheit);
   const targetIds = scoped.map((t) => t.id);
-  const aggregate = await computeStrategyDeliveryProgress(actor, targetIds);
+  const delivery = await readTargetDelivery(actor, targetIds);
+  const aggregate = delivery(targetIds);
   const aggregateCaption = formatProgressCountLabel(aggregate);
 
   const targetRows: LeadershipTargetDeliveryRow[] = [];
   for (const target of scoped.slice(0, 5)) {
-    const progress = await computeTargetDeliveryProgress(actor, target.id);
+    const progress = delivery([target.id]);
     const q = orgQueryParams(orgEinheit);
     const qs = new URLSearchParams(q).toString();
     const suffix = qs ? `?${qs}` : "";

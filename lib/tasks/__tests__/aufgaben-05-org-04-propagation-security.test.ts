@@ -180,6 +180,9 @@ describe("AUFGABEN-05-ORG-04 subtask inheritance (service)", () => {
     vi.clearAllMocks();
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
       fn({
+        scePublicNumberSequence: { upsert: vi.fn().mockResolvedValue({nextNumber: BigInt(12)}) },
+        scePublicNumberLedger: { create: vi.fn() },
+        tenant: { findUnique: vi.fn().mockResolvedValue({publicReferenceShortCode:null}) },
         task: {
           create: mocks.taskCreate,
           findFirstOrThrow: mocks.taskFindFirst,
@@ -217,6 +220,8 @@ describe("AUFGABEN-05-ORG-04 subtask inheritance (service)", () => {
     expect(mocks.taskCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          scePublicNumber: BigInt(11),
+          tenantPublicNumber: null,
           orgUnitId: null,
           visibilityScope: TaskVisibilityScope.ASSIGNEES_ONLY,
         }),

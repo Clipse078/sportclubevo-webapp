@@ -132,7 +132,7 @@ describe("SCE-COMM-UX-06 Zielgruppen", () => {
     render(page);
     expect(screen.getByRole("heading", { level: 1, name: "Zielgruppen" })).toBeInTheDocument();
     expect(screen.getByText(ZIELGRUPPEN_OVERVIEW_DESCRIPTION)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Neue Zielgruppe/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Neue Zielgruppe" })).toHaveAttribute("data-sce-create-flow", "modal");
   });
 
   it("overview lists rows with rule character", async () => {

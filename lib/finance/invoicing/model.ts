@@ -61,6 +61,10 @@ export type Contact = Debtor & {
   family?: boolean;
   imageUrl?: string | null;
 };
+/** Same identity for draft checks and issuance, including typed manual names. */
+export function invoiceTarget(debtor: Pick<Debtor, "name" | "key">) {
+  return debtor.key === "manual" ? "manual:" + debtor.name.trim().toLowerCase() : debtor.key;
+}
 export type Terms = z.infer<typeof termsSchema>;
 export type Snapshot = {
   lines?: import("./pricing").Line[];

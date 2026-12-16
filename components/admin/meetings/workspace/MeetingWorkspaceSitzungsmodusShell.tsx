@@ -2,8 +2,13 @@
 
 import type { ReactNode } from "react";
 import { useMeetingAgendaTimer } from "@/components/admin/meetings/workspace/MeetingAgendaTimerProvider";
-import { MeetingSitzungsmodusFocusExperience } from "@/components/admin/meetings/workspace/MeetingSitzungsmodusFocusExperience";
+import dynamic from "next/dynamic";
 import type { MeetingSitzungsmodusFocusExperienceProps } from "@/components/admin/meetings/workspace/MeetingSitzungsmodusFocusExperience";
+
+const MeetingSitzungsmodusFocusExperience = dynamic(
+  () => import("./MeetingSitzungsmodusFocusExperience").then(module => module.MeetingSitzungsmodusFocusExperience),
+  { loading: () => <p role="status">Sitzungsmodus wird geladen …</p> },
+);
 
 type Props = {
   children: ReactNode;

@@ -8,6 +8,8 @@
  * Covers app/(admin)/tenant/[tenantSlug]/cockpit/registrations/[registrationId]/page.tsx.
  */
 
+import "@testing-library/jest-dom/vitest";
+import TenantRegistrationDetailPage from "../page";
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -16,7 +18,9 @@ const mocks = vi.hoisted(() => ({
   requireAnyPermission: vi.fn(),
   hasPermission: vi.fn(),
   getRegistrationForTenant: vi.fn(),
-  userFindMany: vi.fn(),
+  membershipFindMany: vi.fn(),
+  requireTenant: vi.fn(),
+  scopes: vi.fn(),
   targetGroupFindMany: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NOT_FOUND");
@@ -40,11 +44,18 @@ vi.mock("@/lib/registrations/queries", () => ({
 }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
-    user: { findMany: mocks.userFindMany },
+    tenantMembership: { findMany: mocks.membershipFindMany },
     targetGroup: { findMany: mocks.targetGroupFindMany },
   },
 }));
+vi.mock("@/lib/tenants/require-tenant", () => ({ requireTenant: mocks.requireTenant }));
+vi.mock("@/lib/registrations/waiting-list-scope-options", () => ({
+  getWaitingListScopeOptionsForTenant: mocks.scopes,
+}));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/tenant/tenant-a/cockpit/registrations/reg-1",
+  useSearchParams: () => new URLSearchParams(),
   notFound: mocks.notFound,
   redirect: mocks.redirect,
 }));
@@ -67,9 +78,6 @@ const TENANT_A_CONTEXT = {
 };
 
 async function renderPage(tenantSlug: string, registrationId = "reg-1") {
-  const { default: TenantRegistrationDetailPage } = await import(
-    "@/app/(admin)/tenant/[tenantSlug]/cockpit/registrations/[registrationId]/page"
-  );
   return render(
     await TenantRegistrationDetailPage({
       params: Promise.resolve({ tenantSlug, registrationId }),
@@ -78,7 +86,6 @@ async function renderPage(tenantSlug: string, registrationId = "reg-1") {
 }
 
 beforeEach(() => {
-  vi.resetModules();
   vi.clearAllMocks();
   mocks.redirect.mockImplementation((path: string) => {
     throw new Error(`REDIRECT:${path}`);
@@ -86,7 +93,9 @@ beforeEach(() => {
   mocks.notFound.mockImplementation(() => {
     throw new Error("NOT_FOUND");
   });
-  mocks.userFindMany.mockResolvedValue([]);
+  mocks.requireTenant.mockResolvedValue(TENANT_A_CONTEXT);
+  mocks.scopes.mockResolvedValue({ orgUnits: [], teamSeasons: [] });
+  mocks.membershipFindMany.mockResolvedValue([]);
   mocks.targetGroupFindMany.mockResolvedValue([]);
   mocks.hasPermission.mockReturnValue(false);
 });
@@ -100,6 +109,8 @@ describe("TenantRegistrationDetailPage — tenant-slug isolation", () => {
     await expect(renderPage("tenant-b")).rejects.toThrow("REDIRECT:/dashboard");
 
     expect(mocks.requireAnyPermission).not.toHaveBeenCalled();
+    expect(mocks.membershipFindMany).not.toHaveBeenCalled();
+    expect(mocks.scopes).not.toHaveBeenCalled();
     expect(mocks.getRegistrationForTenant).not.toHaveBeenCalled();
   });
 
@@ -113,8 +124,21 @@ describe("TenantRegistrationDetailPage — tenant-slug isolation", () => {
     expect(mocks.requireTenantContextForSlug).toHaveBeenCalledWith("tenant-a");
     expect(mocks.requireAnyPermission).toHaveBeenCalledWith(expect.any(Array), TENANT_A_ID);
     expect(mocks.getRegistrationForTenant).toHaveBeenCalledWith("tenant-a", "reg-1");
-    expect(mocks.userFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tenantId: TENANT_A_ID }) }),
+    expect(mocks.membershipFindMany).not.toHaveBeenCalled();
+    expect(mocks.scopes).not.toHaveBeenCalled();
+    expect(screen.getByTestId("registration-detail")).toHaveTextContent("tenantSlug=tenant-a");
+  });
+
+  it("loads only the resolved club's active coordinator memberships and scope options for editors", async () => {
+    mocks.requireTenantContextForSlug.mockResolvedValue(TENANT_A_CONTEXT);
+    mocks.requireAnyPermission.mockResolvedValue({ user: { id: "user-1" } });
+    mocks.getRegistrationForTenant.mockResolvedValue({ id: "reg-1" });
+    mocks.hasPermission.mockImplementation((_, permission) => permission === "registrations.edit");
+    await renderPage("tenant-a", "reg-1");
+    expect(mocks.requireTenant).toHaveBeenCalledWith("tenant-a");
+    expect(mocks.scopes).toHaveBeenCalledWith("tenant-a");
+    expect(mocks.membershipFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ tenantId: TENANT_A_ID, isActive: true }) }),
     );
     expect(screen.getByTestId("registration-detail")).toHaveTextContent("tenantSlug=tenant-a");
   });

@@ -54,6 +54,7 @@ export function getRegistrationSourceInfo(
   const normalized = source.trim().toUpperCase();
 
   switch (normalized) {
+    case "FC_ALLSCHWIL_WEBSITE":
     case "WEBSITE":
       return { key: "WEBSITE", label: SOURCE_LABELS.WEBSITE };
     case "MOBILE_APP":

@@ -47,7 +47,7 @@ export async function GET(request: NextRequest, context: Context) {
   }
 
   try {
-    const candidates = await listMentionCandidatesForTenant(tenantSlug, query, {
+    const candidates = await listMentionCandidatesForTenant(tenantResult.tenant, query, {
       targetType: targetType ?? undefined,
       targetId: targetId ?? undefined,
     });

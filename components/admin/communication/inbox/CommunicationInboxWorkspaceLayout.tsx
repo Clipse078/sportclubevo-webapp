@@ -9,7 +9,6 @@ import {
   inboxLayoutIsMasterDetailOnDesktop,
   inboxLayoutUsesHorizontalSplit,
   inboxLayoutUsesVerticalSplit,
-  resolveEffectiveListSplitPercent,
   type InboxWorkspaceLayout,
 } from "@/lib/communication/inbox/inbox-workspace-preferences";
 import { INBOX_PANE_SHELL_CLASS } from "@/lib/communication/inbox/inbox-workspace-layout-contract";
@@ -71,11 +70,23 @@ export function CommunicationInboxWorkspaceLayout({
     return () => observer.disconnect();
   }, []);
 
+  const horizontal = inboxLayoutUsesHorizontalSplit(layout);
+  const primary = horizontal ? containerHeight : containerWidth;
+  // Stacked panes need enough rows for each view, not the desktop width minimum.
+  const splitBounds = horizontal
+    ? { minPercent: 25, maxPercent: 70 }
+    : computeListSplitPercentBounds(primary);
+  const clampSplit = useCallback((percent: number) =>
+    Math.min(splitBounds.maxPercent, Math.max(splitBounds.minPercent, Math.round(percent))),
+    [splitBounds.minPercent, splitBounds.maxPercent],
+  );
+  const effectiveSplit = clampSplit(listSplitPercent);
+
   const forcedMasterDetail =
     inboxLayoutIsMasterDetailOnDesktop(layout) ||
     (inboxLayoutUsesVerticalSplit(layout) &&
       containerWidth > 0 &&
-      !canRenderSideBySideSplit(containerWidth, listSplitPercent));
+      !canRenderSideBySideSplit(containerWidth, effectiveSplit));
 
   const useMasterDetail = !isLg || forcedMasterDetail;
 
@@ -86,32 +97,12 @@ export function CommunicationInboxWorkspaceLayout({
     showDetail = selectedId != null && mobilePane === "detail";
   }
 
-  const effectiveSplit = resolveEffectiveListSplitPercent(
-    layout,
-    listSplitPercent,
-    inboxLayoutUsesHorizontalSplit(layout) ? containerHeight : containerWidth,
-  );
-
-  const splitBounds = computeListSplitPercentBounds(
-    inboxLayoutUsesHorizontalSplit(layout) ? containerHeight : containerWidth,
-  );
-
   const applySplitDelta = useCallback(
     (deltaPx: number) => {
-      const primary = inboxLayoutUsesHorizontalSplit(layout) ? containerHeight : containerWidth;
       if (primary <= 0) return;
-      const listPx = (primary * effectiveSplit) / 100;
-      const nextListPx = listPx + deltaPx;
-      const nextPercent = (nextListPx / primary) * 100;
-      onListSplitPercentChange(nextPercent, { persist: false });
+      onListSplitPercentChange(clampSplit(effectiveSplit + (deltaPx / primary) * 100), { persist: false });
     },
-    [
-      containerHeight,
-      containerWidth,
-      effectiveSplit,
-      layout,
-      onListSplitPercentChange,
-    ],
+    [primary, effectiveSplit, clampSplit, onListSplitPercentChange],
   );
 
   const verticalSplit =

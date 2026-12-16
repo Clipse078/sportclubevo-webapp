@@ -2858,7 +2858,7 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "tabsFinanceAligned": false,
     "typographyConsistent": true,
     "colorsContrastRisk": false,
-    "interactionsLegacy": false,
+    "interactionsLegacy": true,
     "priority": "Low",
     "action": "DS2-07: align header/tabs tokens"
   },

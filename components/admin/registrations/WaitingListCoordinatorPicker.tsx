@@ -285,7 +285,7 @@ export function CoordinatorFilterBar({ eligibleCoordinators, value, onChange, cu
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+          "inline-flex h-11 sm:h-9 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors",
           value
             ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
             : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
@@ -297,26 +297,7 @@ export function CoordinatorFilterBar({ eligibleCoordinators, value, onChange, cu
       >
         <UserCheck className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         <span className="max-w-[120px] truncate">{displayLabel ?? "Verantwortlich"}</span>
-        {value ? (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onChange("");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.stopPropagation();
-                onChange("");
-              }
-            }}
-            className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full hover:bg-[var(--tenant-primary)]/20"
-            aria-label="Filter entfernen"
-          >
-            <X className="h-2.5 w-2.5" />
-          </span>
-        ) : null}
+
       </button>
 
       <PopoverContent
@@ -332,7 +313,7 @@ export function CoordinatorFilterBar({ eligibleCoordinators, value, onChange, cu
           <li role="option" aria-selected={!value}>
             <button
               type="button"
-              onMouseDown={() => {
+              onClick={() => {
                 onChange("");
                 setOpen(false);
               }}
@@ -348,7 +329,7 @@ export function CoordinatorFilterBar({ eligibleCoordinators, value, onChange, cu
             <li role="option" aria-selected={value === currentUserId}>
               <button
                 type="button"
-                onMouseDown={() => {
+                onClick={() => {
                   onChange(currentUserId);
                   setOpen(false);
                 }}
@@ -370,7 +351,7 @@ export function CoordinatorFilterBar({ eligibleCoordinators, value, onChange, cu
                 <li key={user.id} role="option" aria-selected={value === user.id}>
                   <button
                     type="button"
-                    onMouseDown={() => {
+                    onClick={() => {
                       onChange(user.id);
                       setOpen(false);
                     }}

@@ -72,6 +72,7 @@ export async function getMeetingApprovalWorkspaceData(input: {
     ...decisionPools.flatMap((d) => d.pool),
   ];
 
+  const decisionIds = Object.keys(input.decisionApproverIdsByDecisionId);
   const [labels, protocolVoteRows, decisionVoteRows, submitEvent] = await Promise.all([
     loadPersonLabelMap(input.tenantId, allPersonIds),
     prisma.meetingProtocolApprovalVote.findMany({
@@ -84,10 +85,10 @@ export async function getMeetingApprovalWorkspaceData(input: {
       },
       orderBy: { decidedAt: "asc" },
     }),
-    prisma.meetingDecisionApprovalVote.findMany({
+    decisionIds.length === 0 ? [] : prisma.meetingDecisionApprovalVote.findMany({
       where: {
         tenantId: input.tenantId,
-        decisionId: { in: Object.keys(input.decisionApproverIdsByDecisionId) },
+        decisionId: { in: decisionIds },
       },
       select: {
         decisionId: true,

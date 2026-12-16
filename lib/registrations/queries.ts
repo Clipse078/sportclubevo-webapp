@@ -1,5 +1,6 @@
+import { readRegistrationTenant } from "./read-tenant";
 import { Prisma, RegistrationStatus } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import { moduleReadClient, prisma } from "@/lib/db/prisma";
 import { requireTenant } from "@/lib/tenants/require-tenant";
 import { attachPersonMatchSummaries } from "@/lib/registrations/person-match";
 
@@ -137,7 +138,7 @@ async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
     return registrations.map((r) => ({ ...r, duplicateReference: null }));
   }
 
-  const references = await prisma.registration.findMany({
+  const references = await moduleReadClient().registration.findMany({
     where: { id: { in: referenceIds }, tenantId },
     select: { id: true, firstName: true, lastName: true, status: true, submittedAt: true },
   });
@@ -157,29 +158,14 @@ async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
 
 // ── Person match enrichment (REGISTRATION-01F, Goal 2) ─────────────────────
 //
-// Wraps attachPersonMatchSummaries so both list + detail reads get the same
-// "NONE / POSSIBLE / CONFIRMED / LINKED" projection used to drive the
-// "Needs person" / "Already linked" filters (Goal 9) and the Person
-// section of the detail view.
+// Resolve person candidates within the same tenant as the registration query.
+export async function listRegistrationsForTenant(tenantSlug: string, statuses?: RegistrationStatus[]) {
+  const tenant = await readRegistrationTenant(tenantSlug);
 
-async function attachPersonMatches<
-  T extends {
-    personId: string | null;
-    email: string;
-    phone: string | null;
-    firstName: string;
-    lastName: string;
-  },
->(registrations: T[]) {
-  return attachPersonMatchSummaries(registrations);
-}
-
-export async function listRegistrationsForTenant(tenantSlug: string) {
-  const tenant = await requireTenant(tenantSlug);
-
-  const registrations = await prisma.registration.findMany({
+  const registrations = await moduleReadClient().registration.findMany({
     where: {
       tenantId: tenant.id,
+      ...(statuses ? { status: { in: statuses } } : {}),
     },
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
     select: registrationSelect,
@@ -187,16 +173,16 @@ export async function listRegistrationsForTenant(tenantSlug: string) {
 
   const serialized = registrations.map(serializeRegistration);
   const withDuplicates = await attachDuplicateReferences(tenant.id, serialized);
-  return attachPersonMatches(withDuplicates);
+  return attachPersonMatchSummaries(tenant.id, withDuplicates);
 }
 
 export async function getRegistrationForTenant(
   tenantSlug: string,
   registrationId: string
 ) {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
-  const registration = await prisma.registration.findFirst({
+  const registration = await moduleReadClient().registration.findFirst({
     where: {
       id: registrationId,
       tenantId: tenant.id,
@@ -209,7 +195,7 @@ export async function getRegistrationForTenant(
   const [enriched] = await attachDuplicateReferences(tenant.id, [
     serializeRegistration(registration),
   ]);
-  const [withPersonMatch] = await attachPersonMatches([enriched]);
+  const [withPersonMatch] = await attachPersonMatchSummaries(tenant.id, [enriched]);
   return withPersonMatch;
 }
 
@@ -305,7 +291,7 @@ export async function updateRegistrationStatusForTenant(
     serializeRegistration(existing),
     serializeRegistration(updated),
   ]);
-  const [withMatchBefore, withMatchUpdated] = await attachPersonMatches([
+  const [withMatchBefore, withMatchUpdated] = await attachPersonMatchSummaries(tenant.id, [
     serializedBefore,
     serializedUpdated,
   ]);

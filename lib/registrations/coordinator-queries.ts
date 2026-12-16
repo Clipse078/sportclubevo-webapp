@@ -11,7 +11,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { requireTenant } from "@/lib/tenants/require-tenant";
+import { readRegistrationTenant } from "./read-tenant";
 import type { AssignableUser } from "./workflow-types";
 
 const COORDINATOR_PERMISSION_KEYS = [PERMISSIONS.REGISTRATIONS_EDIT] as const;
@@ -31,7 +31,7 @@ export function isOperationalRegistrationCoordinator(candidate: {
 export async function listEligibleRegistrationCoordinatorsForTenant(
   tenantSlug: string,
 ): Promise<AssignableUser[]> {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const memberships = await prisma.tenantMembership.findMany({
     where: {

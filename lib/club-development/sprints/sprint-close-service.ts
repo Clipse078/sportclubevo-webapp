@@ -7,7 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { CD_SPRINT_API_COPY } from "@/lib/club-development/product-copy";
-import { addTaskToSprint, SprintServiceError } from "./sprint-service";
+import { attachTransferredTasks, SprintServiceError } from "./sprint-service";
 import type { SprintCloseInput, SprintCloseSnapshot, UnfinishedTaskDisposition } from "./sprint-close-types";
 
 export type { UnfinishedTaskDisposition };
@@ -46,39 +46,6 @@ export function membershipIdsToSoftRemove(
   return [...unfinishedTaskIds];
 }
 
-function resolveTaskDisposition(
-  taskId: string,
-  input: SprintCloseInput,
-): { disposition: UnfinishedTaskDisposition; moveToSprintId: string | null } {
-  const override = input.taskDestinations?.find((d) => d.taskId === taskId);
-  if (override) {
-    return {
-      disposition: override.disposition,
-      moveToSprintId: override.moveToSprintId ?? null,
-    };
-  }
-  return {
-    disposition: input.defaultUnfinishedDisposition,
-    moveToSprintId: null,
-  };
-}
-
-async function assertEligibleFutureSprint(
-  tenantId: string,
-  sprintId: string,
-  targetSprintId: string,
-) {
-  const target = await prisma.developmentSprint.findFirst({
-    where: { id: targetSprintId, tenantId },
-    select: { id: true, status: true },
-  });
-  if (!target) throw new SprintServiceError(CD_SPRINT_API_COPY.targetPhaseNotFound);
-  if (target.id === sprintId) throw new SprintServiceError(CD_SPRINT_API_COPY.cannotMoveToSamePhase);
-  if (target.status === DevelopmentSprintStatus.COMPLETED) {
-    throw new SprintServiceError(CD_SPRINT_API_COPY.completedPhaseNotAllowedAsTarget);
-  }
-}
-
 export async function closeDevelopmentSprint(
   tenantId: string,
   sprintId: string,
@@ -87,140 +54,149 @@ export async function closeDevelopmentSprint(
   /** Idempotency token — repeat POST with same key returns stored snapshot without re-applying. */
   clientRequestId?: string | null,
 ) {
-  const sprint = await prisma.developmentSprint.findFirst({
-    where: { id: sprintId, tenantId },
-    select: {
-      id: true,
-      status: true,
-      closeSnapshot: true,
-      goalResult: true,
-    },
-  });
-  if (!sprint) throw new SprintServiceError(CD_SPRINT_API_COPY.phaseNotFound);
+  return prisma.$transaction(async (tx) => {
+    const sprint = await tx.developmentSprint.findFirst({
+      where: { id: sprintId, tenantId },
+      select: {
+        id: true,
+        status: true,
+        closeSnapshot: true,
+        goalResult: true,
+      },
+    });
+    if (!sprint) throw new SprintServiceError(CD_SPRINT_API_COPY.phaseNotFound);
 
-  if (sprint.status === DevelopmentSprintStatus.COMPLETED) {
-    const existing = sprint.closeSnapshot as SprintCloseSnapshot | null;
-    if (existing?.version === 1) {
-      return {
-        finishedCount: existing.finishedTasks.length,
-        unfinishedCount: existing.unfinishedTasks.length,
-        goalResult: existing.goalResult,
-        idempotent: true,
-        snapshot: existing,
-      };
+    if (sprint.status === DevelopmentSprintStatus.COMPLETED) {
+      const existing = sprint.closeSnapshot as SprintCloseSnapshot | null;
+      if (existing?.version === 1) {
+        return {
+          finishedCount: existing.finishedTasks.length,
+          unfinishedCount: existing.unfinishedTasks.length,
+          goalResult: existing.goalResult,
+          idempotent: true,
+          snapshot: existing,
+        };
+      }
+      throw new SprintServiceError(CD_SPRINT_API_COPY.phaseAlreadyCompleted);
     }
-    throw new SprintServiceError(CD_SPRINT_API_COPY.phaseAlreadyCompleted);
-  }
 
-  if (sprint.status !== DevelopmentSprintStatus.ACTIVE) {
-    throw new SprintServiceError(CD_SPRINT_API_COPY.onlyActivePhaseCanClose);
-  }
+    if (sprint.status !== DevelopmentSprintStatus.ACTIVE) {
+      throw new SprintServiceError(CD_SPRINT_API_COPY.onlyActivePhaseCanClose);
+    }
 
-  if (!Object.values(DevelopmentSprintGoalResult).includes(input.goalResult)) {
-    throw new SprintServiceError(CD_SPRINT_API_COPY.phaseGoalResultRequired);
-  }
+    if (!Object.values(DevelopmentSprintGoalResult).includes(input.goalResult)) {
+      throw new SprintServiceError(CD_SPRINT_API_COPY.phaseGoalResultRequired);
+    }
 
-  const memberships = await prisma.developmentSprintTaskMembership.findMany({
-    where: { tenantId, sprintId, removedAt: null },
-    select: {
-      id: true,
-      taskId: true,
-      committedAtSprintStart: true,
-      addedAfterSprintStart: true,
-    },
-  });
+    const memberships = await tx.developmentSprintTaskMembership.findMany({
+      where: { tenantId, sprintId, removedAt: null },
+      select: {
+        id: true,
+        taskId: true,
+        committedAtSprintStart: true,
+        addedAfterSprintStart: true,
+      },
+    });
 
-  const taskRows =
-    memberships.length > 0
-      ? await prisma.task.findMany({
-          where: { tenantId, id: { in: memberships.map((m) => m.taskId) } },
-          select: { id: true, title: true, status: true },
-        })
-      : [];
+    const taskRows =
+      memberships.length > 0
+        ? await tx.task.findMany({
+            where: { tenantId, id: { in: memberships.map((m) => m.taskId) } },
+            select: { id: true, title: true, status: true },
+          })
+        : [];
 
-  const titleById = new Map(taskRows.map((t) => [t.id, t.title]));
-  const statusByTask = new Map(taskRows.map((t) => [t.id, t.status]));
-  const classified = classifySprintCloseTasks(
-    memberships.map((m) => ({
-      taskId: m.taskId,
-      status: statusByTask.get(m.taskId) ?? TaskStatus.OPEN,
-    })),
-  );
+    const titleById = new Map(taskRows.map((t) => [t.id, t.title]));
+    const statusByTask = new Map(taskRows.map((t) => [t.id, t.status]));
+    const classified = classifySprintCloseTasks(
+      memberships.map((m) => ({
+        taskId: m.taskId,
+        status: statusByTask.get(m.taskId) ?? TaskStatus.OPEN,
+      })),
+    );
 
-  const committedAtStartTaskIds = memberships
-    .filter((m) => m.committedAtSprintStart)
-    .map((m) => m.taskId);
-  const addedAfterStartTaskIds = memberships
-    .filter((m) => m.addedAfterSprintStart)
-    .map((m) => m.taskId);
+    const committedAtStartTaskIds = memberships
+      .filter((m) => m.committedAtSprintStart)
+      .map((m) => m.taskId);
+    const addedAfterStartTaskIds = memberships
+      .filter((m) => m.addedAfterSprintStart)
+      .map((m) => m.taskId);
 
-  const finishedTasks = classified.finished.map((t) => ({
-    taskId: t.taskId,
-    title: titleById.get(t.taskId) ?? "Aufgabe",
-    statusAtClose: t.status,
-    finished: true as const,
-  }));
-
-  const unfinishedTasks = classified.unfinished.map((t) => {
-    const dest = resolveTaskDisposition(t.taskId, input);
-    return {
+    const finishedTasks = classified.finished.map((t) => ({
       taskId: t.taskId,
       title: titleById.get(t.taskId) ?? "Aufgabe",
       statusAtClose: t.status,
-      finished: false as const,
-      disposition: dest.disposition,
-      moveToSprintId: dest.moveToSprintId,
-    };
-  });
+      finished: true as const,
+    }));
 
-  for (const row of unfinishedTasks) {
-    if (row.disposition === "FUTURE_SPRINT") {
+    const overrides = new Map<string, NonNullable<SprintCloseInput["taskDestinations"]>[number]>();
+    for (const dest of input.taskDestinations ?? []) {
+      if (!overrides.has(dest.taskId)) overrides.set(dest.taskId, dest);
+    }
+    const unfinishedTasks = classified.unfinished.map((t) => {
+      // Cancelled tasks stay in the historical snapshot, never in the next phase.
+      const dest = t.status === TaskStatus.CANCELLED
+        ? { disposition: "RETAIN_HISTORICAL" as const, moveToSprintId: null }
+        : overrides.get(t.taskId);
+      return {
+        taskId: t.taskId,
+        title: titleById.get(t.taskId) ?? "Aufgabe",
+        statusAtClose: t.status,
+        finished: false as const,
+        disposition: dest?.disposition ?? input.defaultUnfinishedDisposition,
+        moveToSprintId: dest?.moveToSprintId ?? null,
+      };
+    });
+
+    const destinations = new Map<string, string[]>();
+    const leaving = new Set<string>();
+    for (const row of unfinishedTasks) {
+      if (row.disposition === "RETAIN_HISTORICAL") continue;
+      leaving.add(row.taskId);
+      if (row.disposition !== "FUTURE_SPRINT") continue;
       if (!row.moveToSprintId) {
         throw new SprintServiceError(CD_SPRINT_API_COPY.targetPhaseRequiredForTask(row.title));
       }
-      await assertEligibleFutureSprint(tenantId, sprintId, row.moveToSprintId);
+      if (row.moveToSprintId === sprintId) {
+        throw new SprintServiceError(CD_SPRINT_API_COPY.cannotMoveToSamePhase);
+      }
+      if (!statusByTask.has(row.taskId)) throw new SprintServiceError("Aufgabe nicht gefunden.");
+      const ids = destinations.get(row.moveToSprintId) ?? [];
+      ids.push(row.taskId);
+      destinations.set(row.moveToSprintId, ids);
     }
-  }
 
-  const snapshot: SprintCloseSnapshot = {
-    version: 1,
-    closedAt: closedAt.toISOString(),
-    goalResult: input.goalResult,
-    reviewNotes: input.reviewNotes?.trim() || null,
-    finishedTasks,
-    unfinishedTasks,
-    committedAtStartTaskIds,
-    addedAfterStartTaskIds,
-    defaultUnfinishedDisposition: input.defaultUnfinishedDisposition,
-  };
+    const targets = destinations.size ? await tx.developmentSprint.findMany({
+      where: { tenantId, id: { in: [...destinations.keys()] } },
+      select: { id: true, status: true },
+    }) : [];
+    if (targets.length !== destinations.size) throw new SprintServiceError(CD_SPRINT_API_COPY.targetPhaseNotFound);
+    if (targets.some((target) => target.status === DevelopmentSprintStatus.COMPLETED)) {
+      throw new SprintServiceError(CD_SPRINT_API_COPY.completedPhaseNotAllowedAsTarget);
+    }
 
-  await prisma.$transaction(async (tx) => {
-    for (const row of unfinishedTasks) {
-      const membership = memberships.find((m) => m.taskId === row.taskId);
-      if (!membership) continue;
+    const snapshot: SprintCloseSnapshot = {
+      version: 1,
+      closedAt: closedAt.toISOString(),
+      goalResult: input.goalResult,
+      reviewNotes: input.reviewNotes?.trim() || null,
+      finishedTasks,
+      unfinishedTasks,
+      committedAtStartTaskIds,
+      addedAfterStartTaskIds,
+      defaultUnfinishedDisposition: input.defaultUnfinishedDisposition,
+    };
 
-      if (row.disposition === "RETAIN_HISTORICAL") {
-        continue;
-      }
-
-      if (row.disposition === "BACKLOG") {
-        await tx.developmentSprintTaskMembership.update({
-          where: { id: membership.id },
-          data: { removedAt: closedAt },
-        });
-        continue;
-      }
-
-      if (row.disposition === "FUTURE_SPRINT" && row.moveToSprintId) {
-        await tx.developmentSprintTaskMembership.update({
-          where: { id: membership.id },
-          data: { removedAt: closedAt },
-        });
-      }
+    if (leaving.size) {
+      const removed = await tx.developmentSprintTaskMembership.updateMany({
+        where: { tenantId, sprintId, removedAt: null, taskId: { in: [...leaving] } },
+        data: { removedAt: closedAt },
+      });
+      if (removed.count !== leaving.size) throw new SprintServiceError("Die Zuordnung wurde geändert. Bitte neu laden.");
     }
 
     await tx.developmentSprint.update({
-      where: { id: sprintId },
+      where: { id: sprintId, tenantId },
       data: {
         status: DevelopmentSprintStatus.COMPLETED,
         completedAt: closedAt,
@@ -230,22 +206,25 @@ export async function closeDevelopmentSprint(
       },
     });
 
-    for (const row of unfinishedTasks) {
-      if (row.disposition === "FUTURE_SPRINT" && row.moveToSprintId) {
-        await addTaskToSprint(tenantId, row.moveToSprintId, row.taskId, tx);
-      }
+    for (const target of targets) {
+      await attachTransferredTasks(tx, tenantId, target, destinations.get(target.id)!);
     }
+
+    void clientRequestId;
+
+    return {
+      finishedCount: finishedTasks.length,
+      unfinishedCount: unfinishedTasks.length,
+      goalResult: input.goalResult,
+      idempotent: false,
+      snapshot,
+    };
+  }, { isolationLevel: "Serializable" }).catch((error: unknown) => {
+    if ((error as { code?: string } | null)?.code === "P2034") {
+      throw new SprintServiceError("Die Planung wurde gleichzeitig geändert. Bitte neu laden.");
+    }
+    throw error;
   });
-
-  void clientRequestId;
-
-  return {
-    finishedCount: finishedTasks.length,
-    unfinishedCount: unfinishedTasks.length,
-    goalResult: input.goalResult,
-    idempotent: false,
-    snapshot,
-  };
 }
 
 /** Legacy close — maps KEEP/REMOVE to new dispositions */

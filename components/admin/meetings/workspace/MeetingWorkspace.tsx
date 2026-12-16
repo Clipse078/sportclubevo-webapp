@@ -1,15 +1,18 @@
 "use client";
+
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
 import { useCallback, useMemo, useState } from "react";
 import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import { MeetingWorkspaceDirtyStateSync } from "@/components/admin/meetings/workspace/MeetingWorkspaceDirtyShell";
+import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
+import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import MeetingWorkspaceHeader from "@/components/admin/meetings/workspace/MeetingWorkspaceHeader";
 import MeetingWorkspaceStatusBar from "@/components/admin/meetings/workspace/MeetingWorkspaceStatusBar";
 import MeetingWorkspaceSectionNav from "@/components/admin/meetings/workspace/MeetingWorkspaceSectionNav";
 import MeetingWorkspaceCollapsibleSection from "@/components/admin/meetings/workspace/MeetingWorkspaceCollapsibleSection";
-import MeetingWorkspaceDetailsSection from "@/components/admin/meetings/workspace/MeetingWorkspaceDetailsSection";
+import { shouldOfferGuidedSitzungsmodusSummary } from "@/lib/meetings/sitzungsmodus/meeting-guided-summary-action";
 import type { MeetingApprovalWorkspaceData } from "@/lib/meetings/meeting-approval-workspace-data";
 import { canEditMeetingDocumentation } from "@/lib/meetings/meeting-workspace-lock";
 import {
@@ -17,12 +20,11 @@ import {
   MeetingDecisionsSection,
   MeetingParticipantsSection,
 } from "@/components/admin/meetings/workspace/MeetingWorkspaceSections";
-import MeetingPendenzenPanel from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
-import SceClubDevelopmentSectionShell from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
-import { CD_MEETINGS_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+import dynamic from "next/dynamic";
+
+
 import type { PendenzListItem } from "@/lib/meetings/meeting-pendenzen";
-import { countOpenPendenzen, countOverduePendenzen, mergeMeetingPendenzen } from "@/lib/meetings/meeting-pendenzen";
-import { MEETING_ACTION_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
+import { countOpenPendenzen, countOverduePendenzen, workspacePendenzenCounts } from "@/lib/meetings/meeting-pendenzen";
 import {
   formatMeetingWorkspaceTabLabel,
   MEETING_WORKSPACE_SECTION_ORDER,
@@ -32,7 +34,7 @@ import type { MeetingWorkspaceTabId } from "@/lib/nav/meeting-workspace-tab-conf
 import { formatMeetingParticipantsCollapsedPreview } from "@/lib/meetings/meeting-participant-preview";
 import { countDecisionsAwaitingReview } from "@/lib/meetings/meeting-workspace-status-summary";
 import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries";
-import type { ReactNode } from "react";
+import type { MeetingTaskPanelProps } from "@/components/admin/meetings/workspace/MeetingPendenzenPanel";
 import { buildCanonicalAgendaDisplayOrderMap } from "@/lib/meetings/agenda-display-order";
 import type { MeetingAgendaTimerScope } from "@/lib/meetings/sitzungsmodus/meeting-agenda-timer-types";
 import { MeetingAgendaTimerProvider } from "@/components/admin/meetings/workspace/MeetingAgendaTimerProvider";
@@ -54,6 +56,14 @@ import {
 } from "@/lib/meetings/agenda-linked-task-state";
 import type { MeetingOutcomeOrigin } from "@/lib/meetings/meeting-outcome-origin-types";
 
+const MeetingWorkspaceDetailsSection = dynamic(() => import("./MeetingWorkspaceDetailsSection"), {
+  loading: () => <p role="status" className="py-3 text-sm">Sitzungsdetails werden geladen …</p>,
+});
+
+const MeetingPendenzenPanel = dynamic(() => import("./MeetingPendenzenPanel"), {
+  loading: () => <p role="status" className="py-3 text-sm">Pendenzen werden geladen …</p>,
+});
+
 const LEGACY_SECTION_INLINE_CONTROL: Record<string, string> = {
   "meeting-section-teilnehmer": "meeting-participants-add-toggle",
   "meeting-section-beschlüsse": "meeting-decision-create-toggle",
@@ -71,7 +81,7 @@ type MeetingWorkspaceProps = {
   approvalWorkspaceData: MeetingApprovalWorkspaceData;
   initialSubEntities: MeetingSubEntities;
   fmtCfg: TenantFormatConfig;
-  relatedTasksPanel?: ReactNode;
+  relatedTasksPanel?: MeetingTaskPanelProps | null;
   initialPendenzenOpenCount?: number;
   initialPendenzenOverdueCount?: number;
   canDelete?: boolean;
@@ -92,6 +102,8 @@ export default function MeetingWorkspace({
   actorPersonId,
   approvalWorkspaceData,
   initialSubEntities,
+  initialPendenzenOpenCount,
+  initialPendenzenOverdueCount,
   fmtCfg,
   relatedTasksPanel,
   canDelete = false,
@@ -129,51 +141,11 @@ export default function MeetingWorkspace({
   const [decisions, setDecisions] = useState(initialSubEntities.decisions);
   const [actions, setActions] = useState(initialSubEntities.actions);
   const [isDirty, setIsDirty] = useState(false);
-  const [pendenzenTaskRows, setPendenzenTaskRows] = useState<PendenzListItem[]>([]);
-
-  const applyPendenzenSnapshot = useCallback(
-    (data: {
-      openCount: number;
-      overdueCount: number;
-      items: Array<{
-        sourceKind: PendenzListItem["sourceKind"];
-        sourceId: string;
-        title: string;
-        description: string | null;
-        deadline: string | null;
-        status: PendenzListItem["status"];
-        statusLabel: string;
-        ownerLabel: string | null;
-        contextReference: string | null;
-        meetingDate: string;
-      }>;
-    }) => {
-      setPendenzenTaskRows(
-        data.items
-          .filter((i) => i.sourceKind === "AUFGABE")
-          .map((i) => ({
-            dedupeKey: `aufgabe:${i.sourceId}`,
-            sourceKind: "AUFGABE" as const,
-            sourceId: i.sourceId,
-            title: i.title,
-            description: i.description,
-            expectedOutcome: null,
-            ownerLabel: i.ownerLabel,
-            deadline: i.deadline ? new Date(i.deadline) : null,
-            status: i.status,
-            statusLabel: i.statusLabel,
-            isOverdue: false,
-            isTerminal: false,
-            meetingId: meeting.id,
-            meetingTitle: meeting.title,
-            meetingSlug: slug,
-            meetingDate: meeting.meetingDate,
-            contextReference: i.contextReference,
-          })),
-      );
-    },
-    [meeting.id, meeting.meetingDate, meeting.title, slug],
-  );
+  const [taskCounts, setTaskCounts] = useState<{ open: number; overdue: number } | null>(null);
+  const applyPendenzenSnapshot = useCallback(({ items }: { items: PendenzListItem[] }) => {
+    const tasks = items.filter(row => row.sourceKind === "AUFGABE");
+    setTaskCounts({ open: countOpenPendenzen(tasks), overdue: countOverduePendenzen(tasks) });
+  }, []);
 
   const documentationEditable = canEditMeetingDocumentation({
     status: meeting.status,
@@ -203,41 +175,14 @@ export default function MeetingWorkspace({
 
   const pendingDecisionApprovals = countDecisionsAwaitingReview(decisions);
 
-  const mergedPendenzenForBadge = useMemo(
-    () =>
-      mergeMeetingPendenzen({
-        meeting: {
-          id: meeting.id,
-          title: meeting.title,
-          slug,
-          meetingDate: meeting.meetingDate,
-        },
-        actions: actions.map((a) => ({
-          id: a.id,
-          title: a.title,
-          description: a.description,
-          expectedOutcome: a.expectedOutcome,
-          owner: a.owner,
-          dueDate: a.dueDate,
-          status: a.status,
-          statusLabel: MEETING_ACTION_STATUS_LABEL[a.status],
-        })),
-        tasks: pendenzenTaskRows.map((row) => ({
-          id: row.sourceId,
-          title: row.title,
-          description: row.description,
-          dueAt: row.deadline,
-          status: row.status as import("@prisma/client").TaskStatus,
-          statusLabel: row.statusLabel,
-          assigneeLabels: row.ownerLabel ? row.ownerLabel.split(", ") : [],
-          contextReference: row.contextReference,
-        })),
-      }),
-    [actions, meeting, pendenzenTaskRows, slug],
+  const { open: displayPendenzenOpenCount, overdue: displayPendenzenOverdueCount } = useMemo(
+    () => workspacePendenzenCounts(
+      initialSubEntities.actions, actions,
+      { open: initialPendenzenOpenCount, overdue: initialPendenzenOverdueCount },
+      taskCounts, new Date(), fmtCfg.timezone ?? undefined,
+    ),
+    [actions, initialSubEntities.actions, initialPendenzenOpenCount, initialPendenzenOverdueCount, taskCounts, fmtCfg.timezone],
   );
-
-  const displayPendenzenOpenCount = countOpenPendenzen(mergedPendenzenForBadge);
-  const displayPendenzenOverdueCount = countOverduePendenzen(mergedPendenzenForBadge);
 
   const sectionCounts = useMemo(
     () => ({
@@ -270,11 +215,8 @@ export default function MeetingWorkspace({
 
   const workspaceBody = (
     <div className="space-y-4" data-testid="meeting-workspace" data-meeting-workspace>
-        <SceClubDevelopmentSectionShell
-          title={CD_MEETINGS_WORKSPACE_COPY.summarySectionTitle}
-          bodyClassName="p-4 space-y-2"
-          testId="meeting-workspace-summary"
-        >
+        <SceClubDevelopmentSectionShell title={CD_MEETINGS_WORKSPACE_COPY.summarySectionTitle} visuallyHideTitle testId="meeting-workspace-summary"
+          bodyClassName="bg-gradient-to-br from-[var(--surface-2)] via-white to-white p-4 sm:px-5 sm:py-4">
           <MeetingWorkspaceHeader
             title={title}
             meeting={meeting}
@@ -289,25 +231,26 @@ export default function MeetingWorkspace({
             hasInvitedParticipants={participants.some((p) => p.status === "INVITED")}
             onNavigateToSection={navigateToSection}
             hasTimerScope={Boolean(timerScope)}
-          />
-
-          <MeetingWorkspaceStatusBar
-            meeting={meeting}
-            canManage={canManage}
-            canDelete={canDelete}
-            participants={participants}
-            agendaItems={agendaItems}
-            decisions={decisions}
-            actions={actions}
-            slug={slug}
-            openPendenzenCount={displayPendenzenOpenCount}
-            overduePendenzenCount={displayPendenzenOverdueCount}
-          />
+          >
+            <MeetingWorkspaceStatusBar
+              meeting={meeting}
+              canManage={canManage}
+              canDelete={canDelete}
+              participants={participants}
+              agendaItems={agendaItems}
+              decisions={decisions}
+              actions={actions}
+              slug={slug}
+              openPendenzenCount={displayPendenzenOpenCount}
+              overduePendenzenCount={displayPendenzenOverdueCount}
+            />
+          </MeetingWorkspaceHeader>
         </SceClubDevelopmentSectionShell>
 
         <MeetingWorkspaceSectionNav counts={sectionCounts}>
           <MeetingWorkspaceCollapsibleSection
             sectionId="teilnehmer"
+            lazy
             title={sectionLabels.teilnehmer}
             collapsedPreview={teilnehmerCollapsedPreview && (
               <span className="flex min-w-0 items-center gap-2">
@@ -339,6 +282,12 @@ export default function MeetingWorkspace({
             title={sectionLabels.traktanden}
           >
             <MeetingAgendaSection
+              hasHeaderStart={shouldOfferGuidedSitzungsmodusSummary({
+                canManage: effectiveCanManage,
+                hasTimerScope: Boolean(timerScope),
+                agendaCount: agendaItems.length,
+                status: meeting.status ?? "PLANNED",
+              })}
               meetingId={meeting.id}
               meetingSlug={slug}
               meetingTitle={meeting.title}
@@ -360,6 +309,7 @@ export default function MeetingWorkspace({
 
           <MeetingWorkspaceCollapsibleSection
             sectionId="beschluesse"
+            lazy
             title={sectionLabels.beschluesse}
           >
             <MeetingDecisionsSection
@@ -382,42 +332,30 @@ export default function MeetingWorkspace({
             title={sectionLabels.pendenzen}
             lazy
           >
-            <MeetingPendenzenPanel
-              meetingId={meeting.id}
-              meetingTitle={meeting.title}
-              meetingSlug={slug}
-              meetingDate={meeting.meetingDate}
-              canManage={effectiveCanManage}
-              actions={actions}
-              actionOrigins={meetingActionOrigins}
-              onActionsChange={(next) => {
-                setActions(next);
-                setPendenzenRefresh((n) => n + 1);
-              }}
-              relatedTasksCreateSlot={relatedTasksPanel}
-              refreshToken={pendenzenRefresh}
-              onSnapshot={(snapshot) => {
-                applyPendenzenSnapshot({
-                  openCount: snapshot.openCount,
-                  overdueCount: snapshot.overdueCount,
-                  items: snapshot.items.map((i) => ({
-                    sourceKind: i.sourceKind,
-                    sourceId: i.sourceId,
-                    title: i.title,
-                    description: i.description,
-                    deadline: i.deadline?.toISOString() ?? null,
-                    status: i.status,
-                    statusLabel: i.statusLabel,
-                    ownerLabel: i.ownerLabel,
-                    contextReference: i.contextReference,
-                    meetingDate: i.meetingDate.toISOString(),
-                  })),
-                });
-              }}
-            />
+            {/* Keep the search field anchored when a long list shrinks below the viewport. */}
+            <div className={displayPendenzenOpenCount >= 6 ? "min-h-[calc(100svh-9rem)]" : undefined}>
+              <MeetingPendenzenPanel
+                timeZone={fmtCfg.timezone ?? undefined}
+                expectedOpenCount={displayPendenzenOpenCount}
+                meetingId={meeting.id}
+                meetingTitle={meeting.title}
+                meetingSlug={slug}
+                meetingDate={meeting.meetingDate}
+                canManage={effectiveCanManage}
+                actions={actions}
+                actionOrigins={meetingActionOrigins}
+                onActionsChange={(next) => {
+                  setActions(next);
+                  setPendenzenRefresh((n) => n + 1);
+                }}
+                relatedTasksCreateSlot={relatedTasksPanel}
+                refreshToken={pendenzenRefresh}
+                onSnapshot={applyPendenzenSnapshot}
+              />
+            </div>
           </MeetingWorkspaceCollapsibleSection>
 
-          <MeetingWorkspaceCollapsibleSection sectionId="details" title={sectionLabels.details}>
+          <MeetingWorkspaceCollapsibleSection sectionId="details" title={sectionLabels.details} lazy>
             <MeetingWorkspaceDetailsSection
               meeting={meeting}
               slug={slug}

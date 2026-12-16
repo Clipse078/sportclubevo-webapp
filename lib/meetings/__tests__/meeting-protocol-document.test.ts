@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMeetingProtocolDocument } from "@/lib/meetings/meeting-protocol-document";
+import { buildMeetingProtocolDocument, mapContextTaskToProtocolRow } from "@/lib/meetings/meeting-protocol-document";
 import { decodeMeetingLocationForProtocol } from "@/lib/meetings/meeting-protocol-location";
 import {
   completedMeetingProtocolFixture,
@@ -66,5 +66,25 @@ describe("decodeMeetingLocationForProtocol", () => {
     expect(value).not.toContain("@sce:");
     expect(value).toContain("ausgeblendet");
     expect(value).not.toContain("hidden");
+  });
+});
+
+describe("meeting task deadlines", () => {
+  it.each([
+    ["2026-12-30T23:30:00.000Z", "31.12.2026"],
+    ["2026-06-03T08:00:00.000Z", "03.06.2026"],
+    [null, null],
+  ])("keeps %s as an instant and formats only for display", (iso, expected) => {
+    const dueAt = iso ? new Date(iso) : null;
+    const task = mapContextTaskToProtocolRow({
+      id: "demo-task", title: "Test deadline", status: "OPEN", assignees: [], dueAt,
+    }, { locale: "de-CH", timezone: "Europe/Zurich" });
+    expect(task.dueAtInstant).toEqual(dueAt);
+    expect(task.dueAtLabel).toBe(expected);
+    const model = buildMeetingProtocolDocument({
+      ...completedMeetingProtocolFixture, meetingTasks: [task],
+    });
+    const row = model.referencedPendenzen.find(item => item.title === task.title);
+    expect(row?.dueDateLabel).toBe(expected ?? "Nicht erfasst");
   });
 });

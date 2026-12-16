@@ -10,7 +10,7 @@
 
 import { Prisma, WaitingListStatus, WaitingListPriority, WaitingListScopeType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { requireTenant } from "@/lib/tenants/require-tenant";
+import { readRegistrationTenant } from "./read-tenant";
 
 // ── Shared select ───────────────────────────────────────────────────────────
 
@@ -167,7 +167,7 @@ export async function listWaitingListEntriesForTenant(
   tenantSlug: string,
   filter: WaitingListFilter = {},
 ): Promise<WaitingListEntryItem[]> {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const where: Prisma.WaitingListEntryWhereInput = {
     tenantId: tenant.id,
@@ -212,7 +212,7 @@ export async function getWaitingListEntryForTenant(
   tenantSlug: string,
   entryId: string,
 ): Promise<WaitingListEntryItem | null> {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const entry = await prisma.waitingListEntry.findFirst({
     where: { id: entryId, tenantId: tenant.id },

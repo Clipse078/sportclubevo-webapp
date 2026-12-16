@@ -104,9 +104,9 @@ export default function UmsetzungsplanungWorkspace({
               body: JSON.stringify({ orderedSprintIds: orderedIds }),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
+            if (!res.ok || data?.ok !== true) {
               const message =
-                typeof data.error === "string"
+                typeof data?.error === "string"
                   ? data.error
                   : CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.plannedReorderFailed;
               setReorderError(message);

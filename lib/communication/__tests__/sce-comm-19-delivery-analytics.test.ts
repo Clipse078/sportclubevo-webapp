@@ -29,7 +29,9 @@ const mocks = vi.hoisted(() => ({
   notificationPushDeliveryAttempt: { groupBy: vi.fn() },
   getEffectivePermissions: vi.fn(),
   userRole: { count: vi.fn() },
-  team: { findFirst: vi.fn() },
+  team: { findFirst: vi.fn(), findMany: vi.fn() },
+  tenant: { findFirst: vi.fn() },
+  teamSeason: { findMany: vi.fn() },
   resolvePersonIdForUser: vi.fn(),
   summarizePlatformEmailDeliveries: vi.fn(),
 }));
@@ -44,6 +46,8 @@ vi.mock("@/lib/db/prisma", () => ({
     notificationDelivery: mocks.notificationDelivery,
     notificationPushDeliveryAttempt: mocks.notificationPushDeliveryAttempt,
     team: mocks.team,
+    tenant: mocks.tenant,
+    teamSeason: mocks.teamSeason,
     userRole: mocks.userRole,
   },
 }));
@@ -423,12 +427,10 @@ describe("SCE-COMM-19 delivery & analytics", () => {
     });
 
     it("37 team scope uses team communication permissions", async () => {
-      const { resolvePersonCurrentTeamAllocation } = await import("@/lib/teams/team-document-auth");
-      vi.mocked(resolvePersonCurrentTeamAllocation).mockResolvedValueOnce({
-        isAllocated: false,
-        isPlayer: false,
-        isTrainer: false,
-      });
+      mocks.tenant.findFirst.mockResolvedValueOnce({ key: "club" });
+      mocks.team.findMany.mockResolvedValueOnce([{ id: "team-1" }]);
+      mocks.resolvePersonIdForUser.mockResolvedValue("person-1");
+      mocks.teamSeason.findMany.mockResolvedValueOnce([]);
       mocks.platformCommunication.findFirst.mockResolvedValue({
         id: "comm-team",
         kind: "MESSAGE",
@@ -442,6 +444,7 @@ describe("SCE-COMM-19 delivery & analytics", () => {
         userId: "user-1",
         communicationId: "comm-team",
       });
+      expect(mocks.team.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "tenant-a" } }));
       expect(access?.canViewSummary).toBe(false);
     });
   });

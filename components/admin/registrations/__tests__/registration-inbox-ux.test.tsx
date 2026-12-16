@@ -132,3 +132,46 @@ describe("RegistrationInbox R9 UX", () => {
     expect(screen.getByText(/Suchbegriff anpassen oder Filter zurücksetzen/)).toBeTruthy();
   });
 });
+
+it("renders 30 rows at a time but searches all 1,000 applicants and opens an offscreen result", () => {
+  const rows = Array.from({ length: 1000 }, (_, index) => ({
+    ...FIXTURES[0], id: String(index), firstName: "Test", lastName: "Person-" + index,
+  }));
+  const ui = render(<RegistrationInbox tenantSlug="test" initialRegistrations={rows} canEdit={false} />);
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(30);
+  fireEvent.click(ui.getByText("Weitere anzeigen (30)"));
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(60);
+  const search = ui.getByPlaceholderText("Suche Anmeldungen…");
+  fireEvent.change(search, { target: { value: "Person-999" } });
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);
+  fireEvent.click(ui.getByRole("button", { name: "Details öffnen für Test Person-999" }));
+  expect(ui.getByTestId("registration-drawer")).toBeTruthy();
+  fireEvent.click(ui.getByText("Schließen"));
+  fireEvent.change(search, { target: { value: "" } });
+  expect(ui.getByText("30 von 1000 angezeigt")).toBeTruthy();
+});
+
+it("uses the archive counters as reversible filters without presenting an edit as a decision", () => {
+  const ui = render(<RegistrationInbox tenantSlug="test" workspaceMode="archive" canEdit={false}
+    initialRegistrations={[{ ...FIXTURES[0], status: "ACCEPTED" }, { ...FIXTURES[1], status: "ARCHIVED" }]} />);
+  const accepted = ui.getByRole("button", { name: /Angenommen/ });
+  fireEvent.click(accepted);
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);
+  expect(ui.getByText(/Geändert /)).toBeTruthy();
+  expect(ui.queryByText("Ben Zuweisen")).toBeNull();
+  fireEvent.click(accepted);
+  expect(ui.getByText("Ben Zuweisen")).toBeTruthy();
+});
+
+it("filters every website registration type without displaying raw enum names", () => {
+  const types = ["MITGLIEDSCHAFT", "FREIWILLIGENMELDUNG", "SCHIEDSRICHTERANMELDUNG", "CAMP_ANMELDUNG", "VERANSTALTUNGSANMELDUNG"] as const;
+  const rows = types.map((type, index) => ({ ...FIXTURES[0], id: type, type, firstName: "QA" + index }));
+  const ui = render(<RegistrationInbox tenantSlug="test" initialRegistrations={rows} canEdit={false} />);
+  const filter = ui.getByRole("combobox", { name: "Typ" });
+  for (const [index, type] of types.entries()) {
+    fireEvent.change(filter, { target: { value: type } });
+    expect(ui.getByText("QA" + index + " Neu")).toBeTruthy();
+    expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(ui.container.textContent).not.toContain(type);
+  }
+});

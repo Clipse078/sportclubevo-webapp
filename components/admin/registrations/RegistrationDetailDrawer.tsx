@@ -1,4 +1,6 @@
 "use client";
+import { createPortal } from "react-dom";
+import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -65,12 +67,12 @@ import RegistrationWorkflowPanel from "./RegistrationWorkflowPanel";
 import { RegistrationWorkflowSteps } from "./RegistrationWorkflowSteps";
 import RegistrationDeleteControl from "./RegistrationDeleteControl";
 import {
+  InternalCommentsPanel,
+  EmailCommunicationPanel,
   RegistrationDrawerTabBody,
   RegistrationDrawerTabStrip,
   type RegistrationDrawerTab,
 } from "./RegistrationDrawerTabShell";
-import { InternalCommentsPanel } from "@/components/admin/communications/InternalCommentsPanel";
-import { EmailCommunicationPanel } from "@/components/admin/communications/EmailCommunicationPanel";
 import RegistrationTimelinePanel from "./RegistrationTimelinePanel";
 import { ContactEmailEditDialog } from "@/components/admin/registrations/ContactEmailEditDialog";
 
@@ -120,22 +122,22 @@ const TYPE_CONFIG: Record<string, TypeCfg> = {
   PROBETRAINING: {
     Icon: Volleyball,
     label: "Probetraining",
-    colorClass: "border-blue-500/30 bg-blue-500/10 text-blue-300",
+    colorClass: "border-blue-500/30 bg-blue-500/10 text-blue-800",
   },
   SPIELERANMELDUNG: {
     Icon: User,
     label: "Spieler",
-    colorClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+    colorClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-800",
   },
   TRAINERANMELDUNG: {
     Icon: GraduationCap,
     label: "Trainer",
-    colorClass: "border-orange-500/30 bg-orange-500/10 text-orange-300",
+    colorClass: "border-orange-500/30 bg-orange-500/10 text-orange-800",
   },
   SPONSORANFRAGE: {
     Icon: Handshake,
     label: "Sponsor",
-    colorClass: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+    colorClass: "border-amber-500/30 bg-amber-500/10 text-amber-800",
   },
   KONTAKTANFRAGE: {
     Icon: MessageSquare,
@@ -197,7 +199,7 @@ const SOURCE_ICON: Record<RegistrationSourceKey, ComponentType<{ className?: str
 /**
  * Goal 4 (REGISTRATION-01E): one compact "at a glance" item in the
  * registration summary strip (what / where / when / status / suggested
- * allocation) shown right below the header, before the scrollable body.
+ * allocation) share the scrollable overview with the submitted data.
  */
 function SummaryItem({
   icon: Icon,
@@ -382,7 +384,7 @@ export default function RegistrationDetailDrawer({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  if (!registration) return null;
+  if (!registration || typeof document === "undefined") return null;
 
   const initials = getInitials(registration.firstName, registration.lastName);
   const typeConfig = TYPE_CONFIG[registration.type] ?? TYPE_CONFIG.OTHER;
@@ -409,12 +411,12 @@ export default function RegistrationDetailDrawer({
   const classification = classifyRegistration(registration.birthYear, genderCode, registration.type);
   const addressLines = formatCompactAddressLines(fields.address);
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop — subtle on desktop, dark on mobile */}
       <div
         className={cn(
-          "fixed inset-0 z-40 transition-opacity duration-200",
+          "fixed inset-0 z-[85] transition-opacity duration-200",
           "bg-black/15 sm:bg-black/5",
           isVisible ? "opacity-100" : "opacity-0",
         )}
@@ -428,7 +430,7 @@ export default function RegistrationDetailDrawer({
         aria-modal="true"
         aria-label={`${registration.firstName} ${registration.lastName} — Details`}
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex max-h-[100dvh] flex-col",
+          "fixed inset-y-0 right-0 z-[90] flex max-h-[100dvh] flex-col",
           "w-full sm:max-w-[580px] lg:max-w-[620px]",
           "border-l border-[var(--border)] bg-[var(--surface)]",
           "shadow-[var(--shadow-xl)]",
@@ -441,80 +443,62 @@ export default function RegistrationDetailDrawer({
       >
         {/* ── Sticky identity header ─────────────────────────────────────────── */}
         <div className="sticky top-0 z-10 flex-shrink-0 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
-          <div className="flex items-start gap-4 px-5 py-4 sm:px-6">
-            {/* Applicant avatar */}
-            <div className="flex-shrink-0 h-11 w-11 rounded-full border-2 border-[color-mix(in_srgb,var(--tenant-primary)_20%,white)] bg-[color-mix(in_srgb,var(--tenant-primary)_10%,white)] flex items-center justify-center text-sm font-bold uppercase text-[var(--tenant-primary)]">
-              {initials}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-semibold text-[var(--foreground)]">
-                  {registration.firstName} {registration.lastName}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 h-6 rounded-full border px-2.5 text-[0.7rem] font-semibold",
-                    typeConfig.colorClass,
-                  )}
-                >
-                  <TypeIcon className="h-3.5 w-3.5" aria-hidden />
-                  <span>{cohort ? "Fussballschule · " + cohort : typeConfig.label}</span>
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold",
-                    STATUS_BADGE[registration.status],
-                  )}
-                >
-                  {STATUS_LABELS[registration.status]}
-                </span>
-                {sourceInfo && (
-                  <span className="inline-flex items-center gap-1.5 h-6 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 text-[0.7rem] font-semibold text-indigo-700">
-                    {SourceIcon ? <SourceIcon className="h-3.5 w-3.5" aria-hidden /> : null}
-                    {sourceInfo.label}
-                  </span>
-                )}
+          <div className="space-y-1.5 px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex items-center gap-2.5">
+              <div aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-sm font-bold uppercase text-[var(--tenant-primary)]">
+                {initials}
               </div>
-              <p className="mt-1 text-xs text-[var(--muted)] break-all">
+              <span className="min-w-0 flex-1 text-base font-semibold leading-tight [overflow-wrap:anywhere]">
+                {registration.firstName} {registration.lastName}
+              </span>
+              <button type="button" onClick={onClose} className="sce-icon-button min-h-10 min-w-10 shrink-0" aria-label="Schließen">
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 [overflow-wrap:anywhere]">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 min-h-6 rounded-full border px-2.5 text-[0.7rem] font-semibold",
+                  typeConfig.colorClass,
+                )}
+              >
+                <TypeIcon className="h-3.5 w-3.5" aria-hidden />
+                <span>{cohort ? "Fussballschule · " + cohort : typeConfig.label}</span>
+              </span>
+              <span
+                className={cn(
+                  "inline-flex min-h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold",
+                  STATUS_BADGE[registration.status],
+                )}
+              >
+                {STATUS_LABELS[registration.status]}
+              </span>
+              {sourceInfo && (
+                <span className="inline-flex items-center gap-1.5 min-h-6 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 text-[0.7rem] font-semibold text-indigo-700">
+                  {SourceIcon ? <SourceIcon className="h-3.5 w-3.5" aria-hidden /> : null}
+                  {sourceInfo.label}
+                </span>
+              )}
+            </div>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
                 {registration.email}
               </p>
               {canEdit ? (
-                <div className="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingEmail(true)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[0.7rem] font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                  >
-                    E-Mail-Adresse ändern
-                  </button>
-                  {emailToast ? (
-                    <span className="text-[0.7rem] font-medium text-emerald-700">
-                      {emailToast}
-                    </span>
-                  ) : null}
-                </div>
+                <button
+                  type="button"
+                  title="E-Mail-Adresse ändern"
+                  aria-label="E-Mail-Adresse ändern"
+                  onClick={() => setEditingEmail(true)}
+                  className="sce-icon-button min-h-9 min-w-9 shrink-0"
+                >
+                  <PenLine className="size-4" aria-hidden />
+                </button>
               ) : null}
             </div>
-
-            <div className="flex-shrink-0 flex items-center gap-1">
-              <a
-                href={detailHref}
-                className="sce-icon-button"
-                title="Vollansicht öffnen"
-                tabIndex={0}
-              >
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <button
-                type="button"
-                onClick={onClose}
-                className="sce-icon-button"
-                aria-label="Schließen"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            {emailToast ? (
+              <p role="status" className="text-xs font-medium text-emerald-700">{emailToast}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border)]/60 px-5 pb-3 pt-2 sm:px-6">
@@ -533,37 +517,39 @@ export default function RegistrationDetailDrawer({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="flex-shrink-0 border-b border-[var(--border)] bg-[var(--surface-2)]/40 px-5 py-4 sm:px-6">
-            <RegistrationWorkflowSteps registration={registration} locale={locale} timezone={timezone} />
-            <div className="mt-4">
-              <RegistrationWorkflowPanel
-                registration={registration}
-                tenantSlug={tenantSlug}
-                canEdit={canEdit}
-                locale={locale}
-                timezone={timezone}
-                assignableUsers={assignableUsers}
-                eligibleCoordinators={eligibleCoordinators}
-                targetGroups={targetGroups}
-                orgUnits={orgUnits}
-                teamSeasons={teamSeasons}
-                showInlineTimeline={false}
-                onUpdate={(updated) => {
-                  setRegistration(updated);
-                  onUpdate(updated);
-                }}
-              />
-            </div>
-          </div>
-
         <RegistrationDetailDrawerTabs key={registration.id}>
           {({ activeTab, setActiveTab }) => (
             <>
         <RegistrationDrawerTabStrip activeTab={activeTab} onTabChange={setActiveTab} />
 
         <RegistrationDrawerTabBody>
+          {activeTab === "overview" ? <TrialRemarks registration={registration} inset /> : null}
+              <div hidden={activeTab !== "overview"} className="border-b border-[var(--border)] bg-[var(--surface-2)]/40 px-5 py-4 sm:px-6">
+                <RegistrationWorkflowSteps registration={registration} locale={locale} timezone={timezone} />
+                <div className="mt-4">
+                  <RegistrationWorkflowPanel
+                    registration={registration}
+                    tenantSlug={tenantSlug}
+                    canEdit={canEdit}
+                    locale={locale}
+                    timezone={timezone}
+                    assignableUsers={assignableUsers}
+                    eligibleCoordinators={eligibleCoordinators}
+                    targetGroups={targetGroups}
+                    orgUnits={orgUnits}
+                    teamSeasons={teamSeasons}
+                    showInlineTimeline={false}
+                    showContactAction={false}
+                    onUpdate={(updated) => {
+                      setRegistration(updated);
+                      onUpdate(updated);
+                    }}
+                  />
+                </div>
+              </div>
           {activeTab === "overview" ? (
             <>
+
               {/* Vollständige Angaben — expandable secondary data section */}
               <div className="border-b border-[var(--border)]">
             <button
@@ -680,36 +666,41 @@ export default function RegistrationDetailDrawer({
                   </div>
                 </div>
 
-                {/* Zusätzliche Angaben */}
-                <div className="px-6 pt-4 pb-5 border-t border-[var(--border)]">
-                  <SectionLabel icon={MessageSquare}>Zusätzliche Angaben</SectionLabel>
-                  <div className="grid gap-4">
-                    <DataRow label="Nachricht">
-                      {fields.additional.message ? (
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
-                          {fields.additional.message}
-                        </p>
-                      ) : (
-                        <FieldValue value={null} />
-                      )}
-                    </DataRow>
-                    <LabeledField label="Bemerkungen" value={fields.additional.remarks} />
-                    {fields.additional.additionalRawData.length > 0 ? (
-                      <DataRow label="Notizen">
-                        <div className="grid gap-2">
-                          {fields.additional.additionalRawData.map((entry) => (
-                            <div key={entry.key} className="flex items-start gap-2 text-sm">
-                              <FileText className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-[var(--muted)]" aria-hidden />
-                              <span className="min-w-0 break-words text-[var(--text-2)]">
-                                <span className="font-medium">{entry.label}:</span> {entry.value}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </DataRow>
-                    ) : null}
+                {registration.type !== "PROBETRAINING" || fields.additional.additionalRawData.length > 0 ? (
+                  <div className="px-6 pt-4 pb-5 border-t border-[var(--border)]">
+                    <SectionLabel icon={MessageSquare}>Zusätzliche Angaben</SectionLabel>
+                    <div className="grid gap-4">
+                      {registration.type !== "PROBETRAINING" ? (
+                        <>
+                          <DataRow label="Nachricht">
+                            {fields.additional.message ? (
+                              <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
+                                {fields.additional.message}
+                              </p>
+                            ) : (
+                              <FieldValue value={null} />
+                            )}
+                          </DataRow>
+                          <LabeledField label="Bemerkungen" value={fields.additional.remarks} />
+                        </>
+                      ) : null}
+                      {fields.additional.additionalRawData.length > 0 ? (
+                        <DataRow label="Notizen">
+                          <div className="grid gap-2">
+                            {fields.additional.additionalRawData.map((entry) => (
+                              <div key={entry.key} className="flex items-start gap-2 text-sm">
+                                <FileText className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-[var(--muted)]" aria-hidden />
+                                <span className="min-w-0 break-words text-[var(--text-2)]">
+                                  <span className="font-medium">{entry.label}:</span> {entry.value}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </DataRow>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
+                ) : null}
 
                 {/* Einwilligungen */}
                 <div className="px-6 pt-4 pb-5 border-t border-[var(--border)]">
@@ -860,6 +851,8 @@ export default function RegistrationDetailDrawer({
           </a>
         </div>
       </div>
-    </>
+    </>,
+    // Escape the inbox stacking context while inheriting the active tenant theme.
+    document.querySelector("[data-sce-modal-background].sce-warm-layout") ?? document.body,
   );
 }

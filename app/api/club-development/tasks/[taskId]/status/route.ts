@@ -23,7 +23,8 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   const status = body?.status as TaskStatus | undefined;
   const currentStatus = body?.currentStatus as TaskStatus | undefined;
 
-  if (!status || !Object.values(TaskStatus).includes(status)) {
+  if (!status || !Object.values(TaskStatus).includes(status) ||
+      (currentStatus !== undefined && !Object.values(TaskStatus).includes(currentStatus))) {
     return NextResponse.json({ error: "Ungültiger Status." }, { status: 400 });
   }
 
@@ -46,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   } catch (err) {
     if (err instanceof VereinsentwicklungTaskStatusMutationError) {
       const statusCode =
-        err.code === "FORBIDDEN" ? 403 : err.code === "INVALID_STATUS" ? 400 : 400;
+        err.code === "FORBIDDEN" ? 403 : err.code === "CONFLICT" ? 409 : 400;
       return NextResponse.json({ error: err.message, code: err.code }, { status: statusCode });
     }
     throw err;

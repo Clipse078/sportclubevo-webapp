@@ -7,6 +7,8 @@
  * Registrierungen · Warteliste · Archiv detail drawers.
  */
 
+import { lazy, Suspense } from "react";
+import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "./drawer-tab-layout";
 import { cn } from "@/lib/cn";
 
 export type RegistrationDrawerTab = "overview" | "history" | "email" | "internalComments";
@@ -25,8 +27,30 @@ export const REGISTRATION_DRAWER_TAB_LABELS: Record<RegistrationDrawerTab, strin
   internalComments: "Interne Kommentare",
 };
 
-/** Shared horizontal padding for tab panel bodies across lifecycle drawers. */
-export const REGISTRATION_DRAWER_TAB_CONTENT_CLASS = "px-6 py-5";
+export { REGISTRATION_DRAWER_TAB_CONTENT_CLASS };
+
+// Warm only the code on intent. Mounting a communication panel can create
+// its thread, so keep the component unmounted until the tab is selected.
+const loadEmail = () => import("@/components/admin/communications/EmailCommunicationPanel");
+const loadComments = () => import("@/components/admin/communications/InternalCommentsPanel");
+
+function UnavailablePanel() {
+  return <p className="p-5" role="alert">Laden fehlgeschlagen. Bitte Seite neu laden.</p>;
+}
+
+export const EmailCommunicationPanel = lazy(() =>
+  loadEmail().then(mod => ({ default: mod.EmailCommunicationPanel }),
+    () => ({ default: UnavailablePanel })),
+);
+export const InternalCommentsPanel = lazy(() =>
+  loadComments().then(mod => ({ default: mod.InternalCommentsPanel }),
+    () => ({ default: UnavailablePanel })),
+);
+
+function prepareTab(tab: RegistrationDrawerTab) {
+  if (tab === "email") void loadEmail().catch(() => {});
+  if (tab === "internalComments") void loadComments().catch(() => {});
+}
 
 type TabStripProps = {
   activeTab: RegistrationDrawerTab;
@@ -40,9 +64,12 @@ export function RegistrationDrawerTabStrip({ activeTab, onTabChange }: TabStripP
         <button
           key={tab}
           type="button"
+          aria-pressed={activeTab === tab}
+          onPointerEnter={() => prepareTab(tab)}
+          onFocus={() => prepareTab(tab)}
           onClick={() => onTabChange(tab)}
           className={cn(
-            "flex-1 px-4 py-2.5 text-xs font-semibold transition-colors",
+            "flex-1 px-1 py-2.5 sm:px-4 text-xs font-semibold transition-colors",
             activeTab === tab
               ? "border-b-2 border-[var(--tenant-primary)] text-[var(--tenant-primary)]"
               : "text-[var(--muted)] hover:text-[var(--foreground)]",
@@ -56,7 +83,13 @@ export function RegistrationDrawerTabStrip({ activeTab, onTabChange }: TabStripP
 }
 
 export function RegistrationDrawerTabBody({ children }: { children: React.ReactNode }) {
-  return <div className="flex-1 overflow-y-auto">{children}</div>;
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <Suspense fallback={<p role="status" className="p-5">Wird geladen …</p>}>
+        {children}
+      </Suspense>
+    </div>
+  );
 }
 
 function RegistrationDrawerPlaceholderTab({

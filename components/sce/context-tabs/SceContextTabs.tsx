@@ -54,7 +54,8 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
 
   const candidates = listKeyboardNavigablePrimaryTabs(config);
   const secondary = listVisibleOverflowTabs(config);
-  const fitMatch = config.contextKind === "MATCH" && secondary.length > 0;
+  const finance = config.contextKind === "FINANCE_WORKSPACE";
+  const fitTabs = finance || (config.contextKind === "MATCH" && secondary.length > 0);
   const measureRef = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState<number[] | null>(null);
   const labels = candidates.map((tab) => formatTabLabel(tab.label, tab.count)).join("|");
@@ -63,32 +64,45 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
   useEffect(() => {
     const list = tablistRef.current;
     const ruler = measureRef.current;
-    if (!fitMatch || !list || !ruler || typeof ResizeObserver === "undefined") return;
+    if (!fitTabs || !list || !ruler || typeof ResizeObserver === "undefined") return;
     // Keep the active destination visible and reserve space for Mehr.
     const measure = () => {
       let free = list.clientWidth - 2;
       const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      const widths = Array.from(ruler.children, item => Math.ceil(item.getBoundingClientRect().width));
+      if (finance && list.parentElement) {
+        // Test the entire strip before reserving Mehr so it can disappear on resize.
+        const available = list.parentElement.clientWidth - 2;
+        const required = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
+        if (required <= available) {
+          setFitted(null);
+          setOverflowOpen(false);
+          return;
+        }
+        // Once mounted the flex list already excludes the actual trigger and gap.
+        if (!overflowRef.current) free = available - 96;
+      }
       const chosen: number[] = [];
       for (const index of [activeIndex, ...Array.from(ruler.children, (_, i) => i)]) {
         if (index < 0 || chosen.includes(index)) continue;
-        const width = Math.ceil(ruler.children[index].getBoundingClientRect().width);
-        if (width > free) continue;
+        const width = widths[index];
+        if (width > free && !(finance && index === activeIndex)) continue;
         chosen.push(index);
         free -= width + gap;
       }
-      setFitted(chosen);
+      setFitted(previous => previous?.join() === chosen.join() ? previous : chosen);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     observer.observe(ruler);
     measure();
     return () => observer.disconnect();
-  }, [activeIndex, fitMatch, labels]);
+  }, [activeIndex, finance, fitTabs, labels]);
 
-  const primaryTabs = fitMatch && fitted
+  const primaryTabs = fitTabs && fitted
     ? candidates.filter((_, i) => fitted.includes(i))
     : candidates;
-  const overflowTabs = fitMatch && fitted
+  const overflowTabs = fitTabs && fitted
     ? [...candidates.filter((_, i) => !fitted.includes(i)), ...secondary]
     : secondary;
   const overflowActive = overflowTabs.some((tab) => tab.key === activeTab);
@@ -206,7 +220,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
           const panelDomId = `${idPrefix}panel-${tab.key}`;
           const tabAriaControls = localNavigation ? panelDomId : undefined;
 
-          const tabClassName = cn(sceContextTabClassName(isActive), fitMatch && "inline-flex min-h-11 items-center");
+          const tabClassName = cn(sceContextTabClassName(isActive), fitTabs && "inline-flex min-h-11 items-center");
 
           if (localNavigation) {
             return (
@@ -248,7 +262,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
         })}
       </div>
 
-      {fitMatch && (
+      {fitTabs && (
         <div aria-hidden="true" className="invisible absolute size-0 overflow-hidden">
           <div ref={measureRef} className="flex w-max whitespace-nowrap">
             {candidates.map((tab) => (
@@ -266,7 +280,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
         >
           <button
             type="button"
-            className={cn(sceContextTabOverflowSummaryClassName(overflowActive), fitMatch && "min-h-11 rounded-xl hover:bg-[var(--surface)]")}
+            className={cn(sceContextTabOverflowSummaryClassName(overflowActive), fitTabs && "min-h-11 rounded-xl hover:bg-[var(--surface)]")}
             data-testid={`${testId}-mehr`}
             aria-expanded={overflowOpen}
             aria-haspopup="menu"

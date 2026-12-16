@@ -8,6 +8,9 @@ import type { SprintTaskAssigneeViewModel } from "@/lib/club-development/sprints
 import SprintTaskAssigneeDisplay from "./SprintTaskAssigneeDisplay";
 import SprintTaskTitleLink from "./SprintTaskTitleLink";
 import SprintBulkTaskPlanningPanel from "./SprintBulkTaskPlanningPanel";
+import { flattenBoardCards, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
+import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
+import { vereinsentwicklungTaskStatusLabel } from "@/lib/club-development/vereinsentwicklung-task-status";
 import SprintClosePanel from "./SprintClosePanel";
 import SprintInlineTaskCreate from "./SprintInlineTaskCreate";
 import { CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
@@ -35,6 +38,7 @@ type Props = {
   sprintSlug: string;
   status: DevelopmentSprintStatus;
   canManage: boolean;
+  canCreateTasks: boolean;
   initialMemberships: SprintMembershipRow[];
 };
 
@@ -43,6 +47,7 @@ export default function DevelopmentSprintDetailWorkspace({
   sprintSlug,
   status,
   canManage,
+  canCreateTasks,
   initialMemberships,
 }: Props) {
   const router = useRouter();
@@ -53,39 +58,24 @@ export default function DevelopmentSprintDetailWorkspace({
   const reloadMemberships = useCallback(() => {
     startTransition(async () => {
       const [memRes, boardRes] = await Promise.all([
-        fetch(`/api/club-development/sprints/${sprintId}/tasks`),
-        fetch(`/api/club-development/sprints/${sprintId}/board`),
+        clubDevelopmentFetchJson<{ memberships: { id: string; taskId: string; addedAfterSprintStart: boolean }[] }>(
+          `/api/club-development/sprints/${sprintId}/tasks`,
+        ),
+        clubDevelopmentFetchJson<BoardResponse>(`/api/club-development/sprints/${sprintId}/board`),
       ]);
-      const memData = await memRes.json().catch(() => ({}));
-      const boardData = await boardRes.json().catch(() => ({}));
-      if (!memRes.ok) return;
-      const rows = (memData.memberships ?? []) as { id: string; taskId: string; addedAfterSprintStart: boolean }[];
-      const columns = boardData.columns ?? {};
-      const allCards = [
-        ...(columns.OPEN ?? []),
-        ...(columns.IN_PROGRESS ?? []),
-        ...(columns.DONE ?? []),
-      ] as {
-        taskId: string;
-        title: string;
-        status: TaskStatus;
-        assignees: SprintTaskAssigneeViewModel[];
-        initiativeLabel: string | null;
-        priority: string;
-        dueAt: string | null;
-      }[];
+      const rows = memRes.ok ? memRes.data?.memberships : null;
+      const allCards = boardRes.ok ? flattenBoardCards(boardRes.data) : null;
+      if (!Array.isArray(rows) || !allCards) {
+        setError("Die Aufgaben konnten nicht aktualisiert werden. Bitte neu laden.");
+        return;
+      }
+      setError(null);
       const cardByTaskId = new Map(allCards.map((c) => [c.taskId, c] as const));
-      const STATUS_MAP: Record<string, string> = {
-        OPEN: "Offen",
-        IN_PROGRESS: "In Arbeit",
-        DONE: "Erledigt",
-        CANCELLED: "Abgebrochen",
-      };
       setMemberships(
         rows.map((row) => {
           const card = cardByTaskId.get(row.taskId);
           const dueLabel = card?.dueAt
-            ? new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" }).format(
+            ? new Intl.DateTimeFormat("de-CH", { weekday: "short", timeZone: "Europe/Zurich", day: "2-digit", month: "2-digit", year: "numeric" }).format(
                 new Date(card.dueAt),
               )
             : null;
@@ -93,7 +83,7 @@ export default function DevelopmentSprintDetailWorkspace({
             membershipId: row.id,
             taskId: row.taskId,
             title: card?.title ?? "Aufgabe",
-            statusLabel: card ? (STATUS_MAP[card.status] ?? card.status) : "—",
+            statusLabel: card ? vereinsentwicklungTaskStatusLabel(card.status) : "—",
             status: card?.status ?? "OPEN",
             assignees: card?.assignees ?? [],
             assigneeLabels: card?.assignees.map((a) => a.displayName).filter(Boolean) ?? [],
@@ -127,12 +117,11 @@ export default function DevelopmentSprintDetailWorkspace({
   const removeTask = (taskId: string) => {
     setError(null);
     startTransition(async () => {
-      const res = await fetch(`/api/club-development/sprints/${sprintId}/tasks?taskId=${encodeURIComponent(taskId)}`, {
+      const res = await clubDevelopmentFetchJson<{ ok: boolean }>(`/api/club-development/sprints/${sprintId}/tasks?taskId=${encodeURIComponent(taskId)}`, {
         method: "DELETE",
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Entfernen fehlgeschlagen.");
+      if (!res.ok || !res.data?.ok) {
+        setError(res.ok ? "Entfernen nicht bestätigt." : res.message);
         return;
       }
       setMemberships((prev) => prev.filter((m) => m.taskId !== taskId));
@@ -194,14 +183,16 @@ export default function DevelopmentSprintDetailWorkspace({
                 router.refresh();
               }}
             />
-            <SprintInlineTaskCreate
-              sprintId={sprintId}
-              disabled={pending}
-              onCreated={() => {
-                void reloadMemberships();
-                router.refresh();
-              }}
-            />
+            {canCreateTasks ? (
+              <SprintInlineTaskCreate
+                sprintId={sprintId}
+                disabled={pending}
+                onCreated={() => {
+                  void reloadMemberships();
+                  router.refresh();
+                }}
+              />
+            ) : null}
           </>
         ) : null}
       </SceClubDevelopmentSectionShell>

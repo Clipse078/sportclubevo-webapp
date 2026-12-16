@@ -118,9 +118,11 @@ export default function DevelopmentSprintWorkspaceHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="info">{CD_SPRINT_STATUS_LABELS[status]}</Badge>
-          <span className="text-xs text-[var(--muted)]">
-            Aufgaben: {completedCount}/{totalCount} erledigt
-          </span>
+          {activeTab !== "board" ? (
+            <span className="text-xs text-[var(--muted)]">
+              Aufgaben: {completedCount}/{totalCount} erledigt
+            </span>
+          ) : null}
         </div>
         {primaryAction ? (
           <button

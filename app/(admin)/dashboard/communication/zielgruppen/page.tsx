@@ -83,7 +83,7 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
       >
       <CommunicationContentSurface padded={rows.length === 0 && !hasActiveFilters}>
         <Suspense fallback={null}>
-          <ZielgruppenListToolbar canManage={canManage} showCreateAction={rows.length === 0} />
+          <ZielgruppenListToolbar canManage={canManage} showCreateAction={rows.length === 0 && hasActiveFilters} />
         </Suspense>
 
         {rows.length === 0 ? (

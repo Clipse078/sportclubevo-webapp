@@ -161,7 +161,7 @@ function TimelineEntryItem({
               <TaskCommentComposer
                 taskId={taskId}
                 initialBody={entry.body ?? ""}
-                initialMentionedUserIds={entry.mentions.map((m) => m.userId)}
+                initialMentions={entry.mentions}
                 submitLabel="Speichern"
                 onCancel={() => setEditing(false)}
                 onSubmit={async (payload) => {
@@ -199,73 +199,74 @@ function TaskActivitySectionBody({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    const anchorCommentId =
-      typeof window !== "undefined"
-        ? parseTaskCommentAnchorFromHash(window.location.hash)
-        : null;
+  const request = useRef(0);
+  const retryAnchor = useRef<string | null>(null);
 
-    void loadTaskTimelineAction(taskId, null, anchorCommentId).then((result) => {
-      if (cancelled) return;
+  // A confirmed write and the following read are separate operations. Never
+  // return a read failure to the composer as a failed submission.
+  const refreshTimeline = useCallback(async (anchor: string | null = null, saved = false) => {
+    const version = ++request.current;
+    retryAnchor.current = anchor;
+    setLoading(true);
+    setLoadingMore(false);
+    setError(null);
+    try {
+      const result = await loadTaskTimelineAction(taskId, null, anchor);
+      if (version !== request.current) return;
       if (!result.ok) {
-        setError(result.message);
         setEntries([]);
-        setLoading(false);
+        setNextCursor(null);
+        setHasMore(false);
+        setError((saved ? "Änderung gespeichert. " : "") + result.message);
         return;
       }
-      const chronological = [...result.page.entries].reverse();
-      setEntries(chronological);
+      setEntries([...result.page.entries].reverse());
       setNextCursor(result.page.nextCursor);
       setHasMore(result.page.hasMore);
-      setLoading(false);
-
-      if (anchorCommentId) {
+      if (anchor) {
         requestAnimationFrame(() => {
-          document.getElementById(`comment-${anchorCommentId}`)?.scrollIntoView({
+          if (version !== request.current) return;
+          document.getElementById("comment-" + anchor)?.scrollIntoView({
             behavior: "smooth",
             block: "center",
           });
         });
       }
-    });
-    return () => {
-      cancelled = true;
-    };
+    } catch {
+      if (version === request.current) {
+        setError((saved ? "Änderung gespeichert. " : "") + "Aktivität konnte nicht geladen werden.");
+      }
+    } finally {
+      if (version === request.current) setLoading(false);
+    }
   }, [taskId]);
 
-  const refreshTimeline = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const result = await loadTaskTimelineAction(taskId);
-    if (!result.ok) {
-      setError(result.message);
-      setEntries([]);
-      setLoading(false);
-      return;
-    }
-    const chronological = [...result.page.entries].reverse();
-    setEntries(chronological);
-    setNextCursor(result.page.nextCursor);
-    setHasMore(result.page.hasMore);
-    setLoading(false);
-  }, [taskId]);
+  useEffect(() => {
+    void refreshTimeline(parseTaskCommentAnchorFromHash(window.location.hash));
+    return () => { request.current++; };
+  }, [refreshTimeline]);
 
   async function loadOlder() {
-    if (!nextCursor || loadingMore) return;
+    if (!nextCursor || loadingMore || loading) return;
+    const version = ++request.current;
     setLoadingMore(true);
     setError(null);
-    const result = await loadTaskTimelineAction(taskId, nextCursor);
-    if (!result.ok) {
-      setError(result.message);
-      setLoadingMore(false);
-      return;
+    try {
+      const result = await loadTaskTimelineAction(taskId, nextCursor);
+      if (version !== request.current) return;
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      const olderChronological = [...result.page.entries].reverse();
+      setEntries(prev => [...olderChronological, ...prev]);
+      setNextCursor(result.page.nextCursor);
+      setHasMore(result.page.hasMore);
+    } catch {
+      if (version === request.current) setError("Ältere Einträge konnten nicht geladen werden.");
+    } finally {
+      if (version === request.current) setLoadingMore(false);
     }
-    const olderChronological = [...result.page.entries].reverse();
-    setEntries((prev) => [...olderChronological, ...prev]);
-    setNextCursor(result.page.nextCursor);
-    setHasMore(result.page.hasMore);
-    setLoadingMore(false);
   }
 
   async function handleCreate(payload: { body: string; mentionedUserIds: string[] }) {
@@ -273,7 +274,7 @@ function TaskActivitySectionBody({
     if (!result.ok) {
       throw new Error(result.message);
     }
-    await refreshTimeline();
+    await refreshTimeline(null, true);
   }
 
   async function handleEdit(
@@ -285,16 +286,18 @@ function TaskActivitySectionBody({
     if (!result.ok) {
       throw new Error(result.message);
     }
-    await refreshTimeline();
+    await refreshTimeline(null, true);
   }
 
   async function handleDelete(commentId: string) {
-    const result = await deleteTaskCommentAction(taskId, commentId);
+    const result = await deleteTaskCommentAction(taskId, commentId).catch(() => ({
+      ok: false as const, message: "Löschung nicht bestätigt. Bitte zuerst die Aktivität neu laden.",
+    }));
     if (!result.ok) {
       setError(result.message);
       return;
     }
-    await refreshTimeline();
+    await refreshTimeline(null, true);
   }
 
   return (
@@ -307,14 +310,22 @@ function TaskActivitySectionBody({
         </div>
       ) : null}
 
-      {error ? <p className="mb-3 text-xs text-red-600">{error}</p> : null}
+      {error ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm" role="alert">
+          <span className="min-w-0 flex-1 basis-52 break-words text-[var(--foreground)]">{error}</span>
+          <button type="button" className="min-h-11 font-semibold text-[var(--sce-primary)] underline underline-offset-4"
+            onClick={() => void refreshTimeline(retryAnchor.current)}>
+            Aktivität neu laden
+          </button>
+        </div>
+      ) : null}
 
       {hasMore ? (
         <div className="mb-3">
           <button
             type="button"
             className="text-xs font-medium text-[var(--primary)] hover:underline disabled:opacity-50"
-            disabled={loadingMore}
+            disabled={loadingMore || loading}
             onClick={() => void loadOlder()}
             data-testid="task-timeline-load-older"
           >
@@ -336,7 +347,7 @@ function TaskActivitySectionBody({
           Aktivität wird geladen…
         </div>
       ) : entries.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">Noch keine Aktivität.</p>
+        !error && <p className="text-sm text-[var(--muted)]">Noch keine Aktivität.</p>
       ) : (
         <div data-testid="task-timeline-list">
           {entries.map((entry) => (

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { PageActions } from "@/components/ui/page";
+import { PageActions } from "@/components/ui/page/PageActions";
 import type { BreadcrumbItem } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
-import { LoadingSkeleton } from "@/components/ui";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { cn } from "@/lib/cn";
 
 export type DetailPagePatternProps = {

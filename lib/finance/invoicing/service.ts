@@ -15,6 +15,7 @@ import type {
 } from "@/lib/email/outbound-email-transport";
 import {
   debtorSchema,
+  invoiceTarget,
   issuerSchema,
   storedIssuerSchema,
   termsSchema,
@@ -363,10 +364,7 @@ export async function issue(
           debtor.key === "manual" || allowed.has(debtor.key),
           "Empfänger nicht mehr verfügbar.",
         );
-        const target =
-          debtor.key === "manual"
-            ? "manual:" + debtor.name.toLowerCase()
-            : debtor.key;
+        const target = invoiceTarget(debtor);
         const previous = await tx.clubInvoice.findUnique({
           where: { tenantId_batch_target: { tenantId, batch, target } },
           select: { number: true, snapshot: true },
