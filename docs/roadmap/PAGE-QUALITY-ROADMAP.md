@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Invoice review at club scale
+- 6234f1cacba330f884be3a61c471d76c8b37440a. The review now searches names, email and town without changing the selected recipients or line prices. A filtered review disables confirmation until the full list is restored. Manual contact warnings use the same normalized identity as issuance. The existing server checks and totals still apply.
+- 46 Finance tests and scoped types passed. Offline Chromium tested 800 synthetic recipients at 320 / 390 / 1440 / 3440 px with the authenticated light theme, stub navigation, blocked network and disabled commands. Select-all through two animation frames 30 / 24 / 27 / 23 ms (one local sample each). Corrected two invalid entries, used PageDown and next page, found recipient 800, verified the disabled state and restored confirmation. No horizontal overflow detected. No invoices created or sent. No new deployment.
+- Next profile which registration drawer dependencies must be on the initial route. Preserve immediate access and focus restoration. Measure on isolated Preview only if the change materially improves the bundle.
+
 ## 16 December 2026 - Bulk invoice preparation
 - Local 0a98c5711 and 3ab56f560. Five edits to a batch name with 800 synthetic recipients no longer repeat 4,000 debtor checks. Local jsdom sample 98 to 35 ms for the sequence. Reuse identical itemized quotes while continuing to calculate member tariffs individually. Skip hidden ledger filtering in the editor.
 - Adressen prüfen focuses the first invalid input, including recipients beyond the visible page or outside the current search. After correction continue to the next incomplete address. Changes stay on this draft. Checked quantity and total changes, removing and restoring a 200-person team, search, corrections at indices 32 and 799 and unchanged source contacts. 45 local Finance tests and scoped TypeScript passed. No invoice commands or shared writes.
