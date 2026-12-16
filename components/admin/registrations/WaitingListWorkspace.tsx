@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SceTeamName } from "@/components/design-system/typography/SceTeamName";
+import { registrationTypeLabels } from "@/lib/registrations/type-labels";
 import { unpackWaitingEntries, type WaitingRows } from "@/lib/registrations/registration-rows";
 import type { WaitingListEntryItem } from "@/lib/registrations/waiting-list-queries";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
@@ -582,7 +583,7 @@ export function WaitingListWorkspace({
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-xs text-[var(--foreground)] lowercase first-letter:uppercase">{entry.registration.type}</p>
+                        <p className="text-xs text-[var(--foreground)]">{registrationTypeLabels[entry.registration.type] ?? entry.registration.type}</p>
                       </td>
                       <td className="px-4 py-3">
                         {entry.teamSeason ? (
@@ -590,7 +591,10 @@ export function WaitingListWorkspace({
                             <SceTeamName density="COMPACT" lineClamp={1}>
                               {entry.teamSeason.team.name}
                             </SceTeamName>
-                            <span className="text-[var(--text-2)]"> — {entry.teamSeason.displayName}</span>
+                            {entry.teamSeason.displayName?.trim() &&
+                              entry.teamSeason.displayName.trim().toLowerCase() !== entry.teamSeason.team.name.trim().toLowerCase() && (
+                              <span className="block text-[var(--text-2)]">{entry.teamSeason.displayName}</span>
+                            )}
                           </p>
                         ) : (
                           <p className="text-xs font-medium text-[var(--foreground)]">{scopeLabel(entry)}</p>

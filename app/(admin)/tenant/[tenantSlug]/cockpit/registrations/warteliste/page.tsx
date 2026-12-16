@@ -45,9 +45,7 @@ export default async function WartelistePage({ params }: Props) {
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Registrierungen"
         title="Warteliste"
-        description="Übersicht und Verwaltung der Wartelisten-Einträge."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Registrierungen", href: `/tenant/${tenantSlug}/cockpit/registrations` },

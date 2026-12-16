@@ -162,3 +162,16 @@ it("uses the archive counters as reversible filters without presenting an edit a
   fireEvent.click(accepted);
   expect(ui.getByText("Ben Zuweisen")).toBeTruthy();
 });
+
+it("filters every website registration type without displaying raw enum names", () => {
+  const types = ["MITGLIEDSCHAFT", "FREIWILLIGENMELDUNG", "SCHIEDSRICHTERANMELDUNG", "CAMP_ANMELDUNG", "VERANSTALTUNGSANMELDUNG"] as const;
+  const rows = types.map((type, index) => ({ ...FIXTURES[0], id: type, type, firstName: "QA" + index }));
+  const ui = render(<RegistrationInbox tenantSlug="test" initialRegistrations={rows} canEdit={false} />);
+  const filter = ui.getByRole("combobox", { name: "Typ" });
+  for (const [index, type] of types.entries()) {
+    fireEvent.change(filter, { target: { value: type } });
+    expect(ui.getByText("QA" + index + " Neu")).toBeTruthy();
+    expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(ui.container.textContent).not.toContain(type);
+  }
+});

@@ -14,12 +14,6 @@ import { RegistrationResults } from "./RegistrationResults";
 import { useMemo, useState, useCallback, useRef } from "react";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import {
-  Volleyball,
-  User,
-  GraduationCap,
-  Handshake,
-  MessageSquare,
-  ClipboardList,
   UserCheck2,
   AlertTriangle,
   UserRoundSearch,
@@ -33,7 +27,7 @@ import {
 import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
-import type { InboxTypeOption } from "@/lib/inbox/types";
+import { registrationTypeLabels, registrationTypeOptions } from "@/lib/registrations/type-labels";
 import type { AssignableUser, OrgUnitOption, TargetGroupOption, TeamSeasonOption } from "@/lib/registrations/workflow-types";
 import {
   INBOX_STATUS_GROUPS,
@@ -57,21 +51,6 @@ import RegistrationDetailDrawer from "./RegistrationDetailDrawer";
 import { RegistrationApplicantIdentity } from "./RegistrationApplicantIdentity";
 import { RegistrationWorkspaceSearchInput } from "./RegistrationWorkspaceSearchInput";
 import { formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
-
-const TYPE_FILTER_OPTIONS: InboxTypeOption[] = [
-  { value: "ALL", label: "Alle Typen" },
-  { value: "PROBETRAINING", label: "Probetraining", Icon: Volleyball },
-  { value: "SPIELERANMELDUNG", label: "Spieler", Icon: User },
-  { value: "TRAINERANMELDUNG", label: "Trainer", Icon: GraduationCap },
-  { value: "SPONSORANFRAGE", label: "Sponsor", Icon: Handshake },
-  { value: "KONTAKTANFRAGE", label: "Kontakt", Icon: MessageSquare },
-  { value: "FUSSBALLSCHULE", label: "Fussballschule", Icon: GraduationCap },
-  { value: "OTHER", label: "Andere", Icon: ClipboardList },
-];
-
-const TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  TYPE_FILTER_OPTIONS.filter((o) => o.value !== "ALL").map((o) => [o.value, o.label]),
-);
 
 type ToggleFilterKey = "ASSIGNED_TO_ME" | "HAS_DUPLICATE" | "NEEDS_PERSON" | "ALREADY_LINKED";
 
@@ -360,10 +339,7 @@ export default function RegistrationInbox({
   );
 
   const statusOptions = statusGroups.map((group) => ({ value: group.key, label: group.label }));
-  const typeOptions = TYPE_FILTER_OPTIONS.filter((o) => o.value !== "ALL").map((o) => ({
-    value: o.value,
-    label: o.label,
-  }));
+
 
   const secondaryFilterLabels: Record<ToggleFilterKey, string> = {
     ASSIGNED_TO_ME: "Mir zugewiesen",
@@ -383,7 +359,7 @@ export default function RegistrationInbox({
     typeFilter
       ? {
           key: "type",
-          label: `Typ: ${TYPE_LABELS[typeFilter] ?? typeFilter}`,
+          label: `Typ: ${registrationTypeOptions.find(option => option.value === typeFilter)?.label ?? typeFilter}`,
           onRemove: () => setTypeFilter(""),
         }
       : null,
@@ -553,7 +529,7 @@ export default function RegistrationInbox({
             label="Typ"
             value={typeFilter}
             onChange={setTypeFilter}
-            options={typeOptions}
+            options={registrationTypeOptions}
             active={!!typeFilter}
           />
 
@@ -723,7 +699,7 @@ export default function RegistrationInbox({
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {visible.map((registration) => {
-                  const typeLabel = TYPE_LABELS[registration.type] ?? registration.type;
+                  const typeLabel = registrationTypeLabels[registration.type] ?? registration.type;
                   const cohort = getFussballschuleCohortLabel(registration.payloadJson);
                   const registrationLabel = cohort ? typeLabel + " · " + cohort : typeLabel;
                   const team = registration.targetGroup?.name ?? classified.get(registration.id)?.team;

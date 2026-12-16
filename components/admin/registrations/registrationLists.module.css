@@ -64,6 +64,21 @@
 
 .waiting td, .inbox td { overflow-wrap: anywhere; }
 
+/* Keep compact values intact. Names and destinations can take multiple lines. */
+@container (width > 65rem) {
+  .waiting th, .waiting td { padding-inline: .6rem; }
+  .waiting :is(th, td):first-child { padding-left: 1rem; width: 23%; }
+  .waiting :is(th, td):nth-child(2),
+  .waiting :is(th, td):nth-child(4),
+  .waiting :is(th, td):nth-child(5),
+  .waiting :is(th, td):nth-child(7) {
+    width: 1%;
+    white-space: nowrap;
+  }
+  .waiting :is(th, td):last-child { width: 13%; padding-right: 1rem; }
+  .waiting td:last-child { overflow-wrap: normal; hyphens: auto; }
+}
+
 @container (max-width: 65rem) {
   .waiting, .waiting tbody { display: block; }
   .waiting thead {
