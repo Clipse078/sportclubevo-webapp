@@ -1,5 +1,12 @@
 # SCE product backlog
 
+## 17 December 2026 · Overnight sequence to 08:00 Paris
+
+- Finance first-load follow-up from [roadmap](PAGE-QUALITY-ROADMAP.md). Actual repeat clicks passed the one-second budget at four widths. Mobile first load and background session throttling still open.
+- Vereinsentwicklung first. Ziele and Aufgaben need visible drop targets, keyboard and touch alternatives, cancellation, permission checks, persistence and conflict recovery.
+- Sponsoring list with logos, category search, status filters and contact shortcuts. Keep logos visible without relying on cross-site embedding. No changes to existing contracts, contacts or invoices.
+- Dokumentation and Workspace next. Consolidate browsing and search, remove repeated controls and audit permissions. Continue suitable drag interactions across backlog and phase planning, then Spielbetrieb conflicts and Kommunikation. Review small, desktop and ultrawide layouts. No releases.
+
 ## 16 December 2026 · Finance first-load follow-up
 
 Keep 9/10 open. Profile slow mobile budget data visibility and isolate response streaming from hydration. Alternate fresh starts in the same region with representative synthetic drafts. Check repeat LCP under normal caching, interaction latency and concurrency. See [measurements](PAGE-QUALITY-ROADMAP.md). Frankfurt remains Preview-only.

@@ -1,5 +1,20 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Finance at 500 lines and two signed-in users
+
+[Baseline](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/Cnn7u2qAyWhcg7zjVd6nCUdnbBZv) 6831baa5b and [candidate](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/C9xu77F1xr8FxCCHtzGTMDDUrVRh) 443d0bd77 used Frankfurt QA wrappers. Product f5f2f60e9 renders the first 25 accounts per section and expands in place. All lines still participate in totals and approvals. Budget actions reuse the identity and authorization checks without loading navigation. 281 tests passed.
+
+Paired Chromium users, two fresh budget loads and five subsequent tab round trips each per width per build. Repeat times measure click to displayed amount with protected request interception. Each pair observed correct expense totals, 50 initial rows and expansion to 75. No horizontal page overflow. Maximum CLS 0.012. QA settings, users, budget records and branch removed.
+
+| Width | First LCP pair ms | Budget reopen median / p75 / max ms | Overview median / p75 / max ms |
+| --- | --- | --- | --- |
+| 390 | 2972, 2980 | 257 / 294 / 371 | 245 / 251 / 367 |
+| 1440 | 924, 1056 | 257 / 295 / 383 | 245 / 252 / 265 |
+| 3440 | 1104, 1184 | 306 / 351 / 878 | 263 / 528 / 760 |
+| 320 4x CPU slowdown | 2196, 2232 | 644 / 718 / 912 | 416 / 539 / 657 |
+
+Keep 9/10 open. First 390 LCP improved from 5708/5904 but still missed 2500. Only that pair hit each deployment first. 320 first LCP worsened from 1032/1528, while reopen p75 improved from 1988. Ultrawide overview p75 rose from 299. Background impersonation-context checks returned 429 four times vs two before. Trace server cold starts separately, preserve safety refresh and measure interaction latency before sign-off. Two users do not establish capacity.
+
 ## 16 December 2026 · Finance startup
 
 Reduced duplicate setup and budget reads and omitted unused allocation snapshots (df8b3f3e5). Smaller allocation validator (e1a28ff06) saved ~2 KiB vs the first Frankfurt build. 267 tests passed in 28 suites. [Final isolated Preview](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/7Fw91Uzf4DYHfQGVMNkaaBf1bx11) d74ebfdbe used Frankfurt functions for QA only. Baseline bb947dab4 used US East. Combined changes cannot establish code-only gains. No production changes.
