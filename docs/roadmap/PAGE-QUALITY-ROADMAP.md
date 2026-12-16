@@ -1,5 +1,12 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December · 11:41 Paris · next actions
+
+The user has now asked to proceed after the drill-down proposal. Begin the integrated hierarchy as a local change, preserving all six entry links and respecting permission-scoped goals. Check app/(admin)/vereinsleitung/club-entwicklung/page.tsx and its DevelopmentDesk. Keep this separate from the running deployment. Finish by noon.
+
+41b2a40e6 is already deploying to [isolated Preview](https://sportclubevo-webapp-stage-o9bf1je6e-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung). Do not deploy again. Mobile inbox view menu now aligns to the right of search, keyboard focus navigates with arrows/Home/End and Escape. Direct week and authorised request links replace match header overflow. Goals hide ineffective filters. Local overlapping runs passed 144, 239 and 37 tests plus scoped operational types. No live work.
+
+Check .tmp/desk192-qa.log before running QA. If absent, inspect the existing build, then run the prepared .tmp/desk192-test.cjs once in the same isolated QA environment. It measures first navigation and reload, tests new links and keyboard menu bounds plus all desk191 checks. Use the verified desk191 evidence if needed. Complete handoff from 11:50 with screenshots, Preview URLs, risks and the separate local proposal.
 ## 16 December · Board request for research and proposal
 
 See [Vereinsentwicklung board and backlog research](VEREINSENTWICKLUNG-BOARD-PROPOSAL.md). The user requested a proposal. Do not replace the live hierarchy yet. The interactive offline file Vereinsentwicklung.html in the shared workspace and SCE-preview-qa/proposal-{320,390,1440,3440}.png demonstrate the option. Separate from the existing desk191 Preview. Continue independent safe work on Spielbetrieb and Kommunikation and verify first loads. Final handoff from 11:50 Paris.
