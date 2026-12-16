@@ -1,5 +1,12 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Pendenzen visibility and due days
+
+- 83dd117b9 applies the standard meeting read guard to the Pendenzen refresh before related reads. Reuses its meeting fields, skips task context for meeting-only readers and overlaps authorized reads. Local mocked denial (403/404), scoped access and guard tests passed. Recommend including this change at the next reviewed release.
+- 9627da8ef treats date-only actions as current through the club day, preserves timed task deadlines and uses club time for task dates. 88 tests in 18 suites and scoped types passed. Includes Zurich summer midnight and a different club zone.
+- Combined [Frankfurt Preview](https://sportclubevo-webapp-stage-1jnlxku3e-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) f8565e0df448bc49db4e1cf49e2f78bb38b09688. Chromium at 390 / 1440 / 3440 / 320 px showed 103 open items, one overdue yesterday, today still current and completed excluded. One refresh per expansion, opens 354 / 390 / 408 / 367 ms. LCP 5644 / 552 / 1676 / 1660 ms. No initial shifts or shifts while typing. Scripted replacement moved a matching task up after filtering, max shift 0.056. Cold mobile remains below target.
+- f8565e0df [Finance mobile](https://sportclubevo-webapp-stage-1jnlxku3e-mds-projects-462da62c.vercel.app/dashboard/finance/invoices?register=suppliers) passed at 320 and 390 px including 800 customers and date controls. Add icon now white. 320 px date remains readable over two lines. Both temporary fixture and permission cleanups confirmed. No shared changes. Next investigate goal board load and insertion behavior.
+
 ## 16 December 2026 · Finance through today and person creation checks
 
 - 4d210f271 and 56455731b · [Debitoren](https://sportclubevo-webapp-stage-36snhmx2i-mds-projects-462da62c.vercel.app/dashboard/finance/invoices?register=customers) and [Kreditoren](https://sportclubevo-webapp-stage-36snhmx2i-mds-projects-462da62c.vercel.app/dashboard/finance/invoices?register=suppliers). The synthetic club starts in August. Registers now end on the club day (16 December) with the current month as the latest preset. Future invoices remain reachable through explicit ranges and All. The warning can reveal other open documents directly. Compact contact search and visible active preset. 31 local tests and scoped types passed, including same-month future records and season rollover.
