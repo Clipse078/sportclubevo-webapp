@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17:57 · Draft dashboard and forecast onboarding
+
+Show the draft as the primary action, offer a forecast next step only with permission and the enabled feature, and omit the empty liquidity card. Skip the timing query without an available forecast. Verified 160 checks across 18 suites, scoped TypeScript and 16 local synthetic Chromium combinations (draft, restricted, empty and approved at 320, 390, 1440 and 3440 px). Checked fiscal-year links and overflow. Evidence in SCE-preview-qa/overview240-{width}.jpg. No live changes. Next review the forecast editor for layout shifts and departmental planning for team allocation integrity.
+
 ## 17:47 · Forecast saves and live planning totals
 
 Budget and forecast editors now share the ordered save hook. The forecast summary updates with local edits. While edits differ from the saved comparison snapshot, withhold historical comparisons and formalisation. Once saves complete, one explicit refresh fetches the matching comparisons. No per-row router refresh. A new forecast version remounts its editor.

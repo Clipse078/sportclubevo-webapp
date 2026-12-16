@@ -232,7 +232,15 @@ export function FinanceOverviewPanel({
   };
   const showDraft = draft && currency && capabilities.canOpenBudget &&
     management.approvedBudget.availability === "NO_APPROVED_BUDGET";
-  const attentionItems = showDraft ? allAttention.filter(item => item.kind !== "MISSING_APPROVED_BUDGET") : allAttention;
+  const attentionItems = allAttention.filter(item =>
+    !(showDraft && item.kind === "MISSING_APPROVED_BUDGET") &&
+    !(item.kind === "MISSING_CURRENT_FORECAST" && (!capabilities.canOpenForecast || showDraft))
+  );
+  const showForecastStep = showDraft && capabilities.canOpenForecast &&
+    management.currentForecast.availability === "NO_CURRENT_FORECAST";
+  const showMovement = expectedMovement.availability === "ZERO_TIMING" ||
+    (expectedMovement.availability === "PARTIAL_OR_FULL_TIMING" &&
+      (expectedMovement.visualModel != null || (expectedMovement.untimedRemainderMinor ?? 0) > 0));
 
   const showSetupFallback =
     state !== "CONFIGURED_WITH_CAPABILITIES" &&
@@ -306,7 +314,7 @@ export function FinanceOverviewPanel({
 
   return (
     <div className={cn(FINANCE_WORKSPACE_STACK_CLASS, "overflow-x-hidden")} data-finance-overview-panel data-finance-responsive-root>
-      {showDraft && <DraftOutlook draft={draft} currency={currency} locale={formattingLocale} />}
+      {showDraft && <DraftOutlook draft={draft} currency={currency} locale={formattingLocale} forecastLabel={showForecastStep ? labels.openForecast : undefined} />}
       {management.availability === "NO_BASE_CURRENCY" ? (
         <div className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-reporting-state="no-base-currency">
           <h2 className="text-base font-semibold text-[var(--foreground)]">{labels.noCurrencyTitle}</h2>
@@ -606,7 +614,7 @@ export function FinanceOverviewPanel({
             </section>
           ) : null}
 
-          {expectedMovement.availability !== "NOT_VISIBLE" ? (
+          {showMovement ? (
             <section
               className={FINANCE_FUNCTIONAL_SURFACE_CLASS}
               data-finance-overview-section="expected-movement"

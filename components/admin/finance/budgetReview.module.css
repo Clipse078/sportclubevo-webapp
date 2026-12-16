@@ -33,3 +33,9 @@
 .actions input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .actions label:focus-within{outline:2px solid #9b4212}
 @media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) 70px 44px}.row input:first-child{grid-column:1/-1}.plan summary span{margin-left:0}.row input{font-size:16px}}
+
+.next{grid-column:1/-1;border-top:1px solid #e7ded3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:14px}
+.next span{flex:1 1 320px}
+.outlook .next a{background:transparent;color:#913e12;padding-inline:0}
+.outlook .next a:hover{text-decoration:underline}
+.outlook:has(.next){row-gap:18px;padding-bottom:14px}

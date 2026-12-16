@@ -69,6 +69,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
 
   if (
     timingVisible &&
+    management.currentForecast.availability === "AVAILABLE" &&
     management.availability !== "NO_FINANCE_YEAR" &&
     management.financeYearId
   ) {
@@ -123,7 +124,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
     capabilities: {
       canOpenReports,
       canOpenBudget: canViewFinanceBudgetMeasures(ctx),
-      canOpenForecast: canViewFinanceForecastMeasures(ctx),
+      canOpenForecast: timingVisible,
       canOpenTiming: timingVisible,
       canOpenActuals: canViewFinanceActualMeasures(ctx),
       canOpenStructure: input.canStructure,
