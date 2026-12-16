@@ -127,3 +127,10 @@ it("keeps cancelled phone tasks visible but read only even for managers", async 
   expect(view.getByText("Planung")).toBeTruthy();
   expect(view.queryByTestId("vereinsentwicklung-task-status-select-qa-card")).toBeNull();
 });
+
+it("hides task creation in completed phases", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } })));
+  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage completed />);
+  await view.findByText("Planung");
+  expect(view.queryByLabelText("Entwurf")).toBeNull();
+});

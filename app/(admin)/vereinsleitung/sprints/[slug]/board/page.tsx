@@ -60,6 +60,7 @@ export default async function DevelopmentSprintBoardPage({ params }: PageProps) 
           >
             <DevelopmentSprintBoard
               sprintId={sprint.id}
+              completed={sprint.status === "COMPLETED"}
               canManage={canManage}
               currentUserId={session.user.id ?? null}
             />

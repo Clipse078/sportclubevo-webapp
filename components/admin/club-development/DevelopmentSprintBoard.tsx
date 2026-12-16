@@ -58,6 +58,7 @@ type Props = {
   sprintId: string;
   canManage: boolean;
   currentUserId: string | null;
+  completed?: boolean;
 };
 
 function formatDue(iso: string | null) {
@@ -65,7 +66,7 @@ function formatDue(iso: string | null) {
   return new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
 }
 
-export default function DevelopmentSprintBoard({ sprintId, canManage, currentUserId }: Props) {
+export default function DevelopmentSprintBoard({ sprintId, canManage, currentUserId, completed = false }: Props) {
   const [board, setBoard] = useState<BoardState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -253,7 +254,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
         initiativeOptions={initiativeOptions}
       />
 
-      {canManage ? (
+      {canManage && !completed ? (
         <div className="max-w-lg">
           <SprintInlineTaskCreate sprintId={sprintId} disabled={pending} onCreated={() => {
             setStatusFilter("");

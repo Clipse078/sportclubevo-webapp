@@ -27,6 +27,10 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: CD_SPRINT_API_COPY.phaseNotFound }, { status: 404 });
   }
 
+  if (sprint.status === "COMPLETED") {
+    return NextResponse.json({ error: CD_SPRINT_API_COPY.completedPhasesCannotBePlanned }, { status: 409 });
+  }
+
   const body = await req.json().catch(() => ({}));
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   if (!title) {
