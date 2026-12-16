@@ -150,7 +150,13 @@ async function loadCanonicalMeasures(
           where: {
             tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId },
           },
-          include: { versions: { include: { lines: true } } },
+          select: {
+            currentBaselineVersionId: true,
+            versions: { select: {
+              id: true, status: true, approvedAt: true, baseCurrency: true,
+              lines: { select: { financialAccountId: true, amountMinor: true } },
+            } },
+          },
         })
       : Promise.resolve(null),
     sourceVisibility.currentForecast

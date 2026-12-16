@@ -33,7 +33,7 @@ export default async function FinanceBudgetPage({ searchParams }: PageProps) {
   }
 
   const { years, snapshot, hasAccounts, selectedYearId, baseCurrency, annualCreation } =
-    await loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null);
+    await loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null, workspace.snapshot.configuration);
 
   return (
     <PageShell>

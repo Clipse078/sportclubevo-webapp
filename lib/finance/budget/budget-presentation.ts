@@ -72,7 +72,7 @@ export function buildBudgetPlanningRows(input: {
     id: string;
     financialAccountId: string;
     amountMinor: number;
-    financialAccount: { canonicalSemantic: CanonicalAccountSemantic };
+    financialAccount?: { canonicalSemantic: CanonicalAccountSemantic };
   }>;
 }): BudgetWorkspaceSnapshot["rows"] {
   const lineByAccount = new Map(input.lines.map((line) => [line.financialAccountId, line]));
