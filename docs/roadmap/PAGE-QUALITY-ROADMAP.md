@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Banking first load and statement preview
+
+0b3d150a070030bb7446df98106f4999b3d05440 loads pilot and connection status in parallel after page authorization. Empty connections skip the statement query. Errors can be retried independently. Statement review starts with 40 rows, preserves positions, resets the exception filter when dates change and rejects a missing review token. Local 17 tests and scoped TypeScript passed including a synthetic 800-line review, masked account display, role denial and pilot tenant mismatch.
+
+[Isolated Frankfurt build](https://sportclubevo-webapp-stage-nrrtcvumq-mds-projects-462da62c.vercel.app/dashboard/finance/banking) queued for viewport checks with intercepted statement responses. Production, shared STAGE, bank connections and payments unchanged. Next verify zero client status submissions, responsive layout, exception-only mode and clearing a statement preview.
+
 ## 2026-12-16 · Phase layout, assignment and board verification
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-oqqxdkhyx-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · c49200005f55fd82e9969ba54f04389e9f11892a. Local 61 tests across nine suites and scoped TypeScript passed. Phase controls wrap below the heading in narrow cards. Task lists open on demand, showing waiting and cancelled tasks. Cancelled tasks remain historical at closure. Date edits now validate partial ranges before activation.
