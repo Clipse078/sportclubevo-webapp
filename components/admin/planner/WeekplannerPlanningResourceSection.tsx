@@ -5,7 +5,7 @@
  * (current row + Zuweisen/Ändern + PlanningResourcePicker on demand).
  */
 
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FacilityResourceType } from "@prisma/client";
 import { PlanningResourceSemanticIconTile } from "@/components/admin/shared/planning/FacilityResourceIdentity";
@@ -65,6 +65,8 @@ function primaryResourceMeta(facilityGroups: FacilityGroup[], selectedResourceId
   return resolveResourceMeta(facilityGroups, firstId);
 }
 
+export const InitialResourcePicker = createContext<string | null>(null);
+
 export function WeekplannerPlanningResourceSection({
   kind,
   facilityGroups,
@@ -81,7 +83,8 @@ export function WeekplannerPlanningResourceSection({
   maxRecommended = 3,
 }: WeekplannerPlanningResourceSectionProps) {
   const t = useTranslations("PlanningResources");
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const initial = useContext(InitialResourcePicker);
+  const [pickerOpen, setPickerOpen] = useState(initial === testId && !disabled);
 
   const assignedLabel = formatAssignedLabel(facilityGroups, selectedResourceIds);
   const assigned = Boolean(assignedLabel?.trim());

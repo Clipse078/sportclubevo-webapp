@@ -209,6 +209,7 @@ export default async function PlannerWeekPageRoute({
         activityCreateMenuProps ? (
           <SceActivityCreateMenu
             {...activityCreateMenuProps}
+            triggerLabel="Aktivität"
             reconcilePlanningHub
           />
         ) : undefined

@@ -38,6 +38,7 @@ import PlanningHubCalendarView from "@/components/admin/planning-hub/PlanningHub
 import PlanningHubResourceDayView from "@/components/admin/planning-hub/PlanningHubResourceDayView";
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
+import { InitialResourcePicker } from "./WeekplannerPlanningResourceSection";
 import DailyAllocationBoard from "./DailyAllocationBoard";
 import PlanningHubListeView from "@/components/admin/planning-hub/PlanningHubListeView";
 import { applyListOperationalFilters, listOperationalMissingAllocationLabels } from "@/lib/planning-hub/list-operational";
@@ -84,6 +85,7 @@ type CanonicalEditingContext = {
 };
 
 export type WeekPlannerWorkspaceProps = {
+  dayFirst?: boolean;
   week: WeekplannerWeek;
   locale?: string;
   timezone?: string;
@@ -102,6 +104,7 @@ export type WeekPlannerWorkspaceProps = {
 };
 
 function WeekPlannerWorkspaceBody({
+  dayFirst = false,
   week,
   locale = "de-CH",
   timezone = "Europe/Zurich",
@@ -136,6 +139,17 @@ function WeekPlannerWorkspaceBody({
   const todayDayKey = dayKeyInTimeZone(new Date(), timezone);
 
   const isStandardplan = activePlanId === null;
+  const [selection, setSelection] = useState<{ week: string; day: string | null }>();
+  const [picker, setPicker] = useState<string | null>(null);
+  const choose = useCallback((day: string | null) => setSelection({week: week.param, day}), [week.param]);
+  const defaultDay = filteredWeek.days.find(d => d.dayKey === urlState.day)?.dayKey
+    ?? filteredWeek.days.find(d => d.dayKey >= todayDayKey && d.items.length)?.dayKey
+    ?? filteredWeek.days.find(d => d.items.length)?.dayKey
+    ?? filteredWeek.days.find(d => d.dayKey === todayDayKey)?.dayKey ?? filteredWeek.days[0]?.dayKey;
+  const selectedDay = selection?.week === week.param ? selection.day : defaultDay;
+  const daily = useMemo(() => dayFirst && isStandardplan && urlState.perspective === "liste" && defaultDay
+    ? { selectedDay: selectedDay ?? null, defaultDay, choose, today: todayDayKey } : undefined,
+    [dayFirst, isStandardplan, urlState.perspective, defaultDay, selectedDay, choose, todayDayKey]);
   const activeAlternativePlanName =
     activePlanId != null ? plans.find((plan) => plan.id === activePlanId)?.name ?? null : null;
   const gaps = isStandardplan ? filteredWeek.days.flatMap(day =>
@@ -207,9 +221,13 @@ function WeekPlannerWorkspaceBody({
     };
   }
 
-  function handleEdit(item: WeekplannerItem) {
+  function handleEdit(item: WeekplannerItem, kind?: "pitch" | "dressing") {
     const access = plannerEditAccess();
     if (!access || !canOpenPlannerCanonicalEditor(item, access)) return;
+    const target = item.type === "TRAINING" ? kind === "pitch" ? "pitch" : "room"
+      : item.type === "MATCH" ? kind === "pitch" ? "match-pitch" : item.dressingRoomAllocations.length && !item.awayDressingRoomAllocations.length ? "match-away-room" : "match-home-room"
+      : item.type === "TOURNAMENT" && kind === "pitch" ? "tournament-pitch" : null;
+    setPicker(kind && target ? "wochenplaner-canonical-" + target : null);
     setEditingItem(item);
   }
 
@@ -324,6 +342,7 @@ function WeekPlannerWorkspaceBody({
   const publishChrome = usePublishPlannerWeekChrome();
   useLayoutEffect(() => {
     publishChrome({
+      daily,
       week,
       teamOptions,
       incompleteCount,
@@ -332,6 +351,7 @@ function WeekPlannerWorkspaceBody({
     });
   }, [
     publishChrome,
+    daily,
     week,
     teamOptions,
     incompleteCount,
@@ -518,7 +538,7 @@ function WeekPlannerWorkspaceBody({
         <>
           {isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
             <DailyAllocationBoard key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
-              today={todayDayKey} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
+              selectedDay={daily?.selectedDay} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
               canEdit={canEditPlannerItem} onEdit={handleEdit} onConflict={handleReviewConflictForItem}>
               {weeklyContent}
             </DailyAllocationBoard>
@@ -540,6 +560,7 @@ function WeekPlannerWorkspaceBody({
       )}
 
       {canonicalEditing && editingItem && (
+        <InitialResourcePicker.Provider value={picker}>
         <WeekplannerPlanningSheet
           item={editingItem}
           facilityGroupsByAllocationGroup={
@@ -557,6 +578,7 @@ function WeekPlannerWorkspaceBody({
             router.refresh();
           }}
         />
+        </InitialResourcePicker.Provider>
       )}
 
       {overrideEditing && (

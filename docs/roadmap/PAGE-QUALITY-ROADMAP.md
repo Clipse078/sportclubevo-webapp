@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## Approved day-first design · 16 December
+
+The approved target supersedes week-first. Standard Liste opens the selected day, today when populated, or the next scheduled day. Weekly return and specialist tools remain accessible. Activities and the resource timeline share reservation data. Verify desk197 with filtered and overlapping bookings, editing and read-only roles. Six focused tests and scoped type check passed locally.
+
 ## Daily allocations · 16 December
 
 [Research, decision and checks](SPIELBETRIEB-DAY-PLANNING.md). Combined day inside Liste with one-click weekly return, home and away rooms, filtered bookings with time buffers, and permission-aware editor. Five focused tests and scoped types passed. Verify on desk196 with temporary QA. Also run strategy test and resolve remaining week195 suite failures.

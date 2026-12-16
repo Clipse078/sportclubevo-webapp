@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { dayKeyInTimeZone } from "@/lib/planning-hub/scheduler/time-zone";
-import { buildResourceSegmentsForDay, groupSegmentsByResource } from "@/lib/planning-hub/scheduler/resource-segments";
+import AllocationTimeline from "./AllocationTimeline";
+import { ChevronDown, CircleCheck, CircleAlert } from "lucide-react";
+import { listOperationalRowStatus } from "@/lib/planning-hub/list-operational";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { formatListOperationalDayHeading } from "@/lib/planning-hub/list-operational";
@@ -10,13 +11,13 @@ import type { WeekplannerItem, WeekplannerResourceRef, WeekplannerWeek } from "@
 
 type Props = {
   week: WeekplannerWeek;
-  today: string;
+  selectedDay?: string | null;
   locale: string;
   timezone: string;
   tenantClubName: string | null;
   tenantLogoUrl: string | null;
   canEdit: (item: WeekplannerItem) => boolean;
-  onEdit: (item: WeekplannerItem) => void;
+  onEdit: (item: WeekplannerItem, kind: "pitch" | "dressing") => void;
   onConflict: (item: WeekplannerItem) => void;
   children: ReactNode;
 };
@@ -27,17 +28,10 @@ function resources(refs: WeekplannerResourceRef[]) {
   return refs.length ? refs.map(ref => ref.name || ref.code).join(", ") : "–";
 }
 
-function Rooms({ item }: { item: WeekplannerItem }) {
-  if (item.type === "MATCH") return <>
-    <div>Heim · {resources(item.dressingRoomAllocations)}</div>
-    <div>Gast · {resources(item.awayDressingRoomAllocations)}</div>
-  </>;
+function roomText(item: WeekplannerItem) {
+  if (item.type === "MATCH") return "Heim · " + resources(item.dressingRoomAllocations) + " / Gast · " + resources(item.awayDressingRoomAllocations);
   if (item.type === "TOURNAMENT" && item.participantAllocations.length) {
-    const assigned = item.participantAllocations.filter(p => p.dressingRoomAllocations.length).length;
-    return <details>
-      <summary className="cursor-pointer py-2">{assigned} von {item.participantAllocations.length} zugeteilt</summary>
-      {item.participantAllocations.map(p => <div key={p.participantId}>{p.participantLabel} · {resources(p.dressingRoomAllocations)}</div>)}
-    </details>;
+    return item.participantAllocations.filter(p => p.dressingRoomAllocations.length).length+" von "+item.participantAllocations.length+" zugeteilt";
   }
   return resources(item.dressingRoomAllocations);
 }
@@ -54,88 +48,69 @@ function Activity({ item, tenantClubName, tenantLogoUrl }: Pick<Props, "tenantCl
     <div className="flex shrink-0 gap-1">
       {sides.map((side, i) => <ClubCrest key={i} density="compact" identity={buildClubIdentity({ ...side, id: item.id + "-" + i })} />)}
     </div>
-    <strong>{item.title}</strong>
+    <div><strong>{item.title}</strong><div className="text-xs text-[var(--text-2)]">{labels[item.type]}</div></div>
   </div>;
 }
 
-function Occupancy({ items, clock, dayKey, timezone, locale }: {
-  items: WeekplannerItem[];
-  clock: Intl.DateTimeFormat;
-  dayKey: string;
-  timezone: string;
-  locale: string;
-}) {
-  const dated = new Intl.DateTimeFormat(locale, { timeZone: timezone, weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const time = (at: Date) => dayKeyInTimeZone(at, timezone) === dayKey ? clock.format(at) : dated.format(at);
-  return <div className="grid gap-4 px-4 pb-4 lg:grid-cols-2">
-    {(["pitch", "dressing"] as const).map(category => {
-      const rows = groupSegmentsByResource(buildResourceSegmentsForDay(items, category));
-      return <section key={category} className="min-w-0 [overflow-wrap:anywhere]">
-        <h4 className="mb-2 font-semibold">{category === "pitch" ? "Spielfelder & Hallen" : "Garderoben"}</h4>
-        {!rows.length && <p>Keine sichtbaren Zuteilungen</p>}
-        {rows.map(row => (
-          <div key={row.resourceId} className="border-t border-[var(--border)] py-2">
-            <strong>{row.name}</strong> · {row.facilityName}
-            {row.segments.sort((a,b) => a.startAt.getTime() - b.startAt.getTime()).map(segment => (
-              <div key={segment.segmentId} className="mt-1 flex flex-wrap gap-x-3">
-                <span className="tabular-nums text-[var(--text-2)]">{time(segment.startAt)}–{time(segment.endAt)}</span>
-                <span>{segment.item.title}</span>
-              </div>
-            ))}
-          </div>
-        ))}
-      </section>;
-    })}
-  </div>;
-}
-
-function OccupancyDisclosure(props: Parameters<typeof Occupancy>[0]) {
-  const [open, setOpen] = useState(false);
-  return <details onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold text-[var(--sce-primary)]">Belegung der angezeigten Aktivitäten · inkl. Puffer</summary>
-    {open && <Occupancy {...props} />}
-  </details>;
-}
-
-export default function DailyAllocationBoard({ week, today, locale, timezone, tenantClubName, tenantLogoUrl, canEdit, onEdit, onConflict, children }: Props) {
+export default function DailyAllocationBoard({ week, selectedDay, locale, timezone, tenantClubName, tenantLogoUrl, canEdit, onEdit, onConflict, children }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
-  const day = week.days.find(d => d.dayKey === selected);
+  const day = week.days.find(d => d.dayKey === (selectedDay === undefined ? selected : selectedDay));
   const clock = useMemo(() => new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), [locale, timezone]);
-  const weekday = useMemo(() => new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short" }), [locale]);
-  const control = "min-h-11 min-w-0 rounded-xl px-0.5 text-xs font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white hover:underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]";
+  const grid = "grid grid-cols-2 items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-5 lg:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_7rem]";
+  const heading = new Intl.DateTimeFormat(locale, {weekday:"long", day:"numeric", month:"long",year:"numeric",timeZone:"UTC"});
   return <>
-    <div role="group" aria-label="Tagesplanung und Wochenliste" className="mb-2 grid grid-cols-7 items-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 sm:grid-cols-8">
-      <button type="button" className={control + " col-span-7 sm:col-span-1"} aria-pressed={!day} onClick={() => setSelected(null)}>Woche</button>
-      {week.days.map(d => (
-        <button key={d.dayKey} type="button" className={control} aria-pressed={day === d} aria-current={d.dayKey === today ? "date" : undefined}
-          aria-label={formatListOperationalDayHeading(d.dayKey, locale, timezone) + " · " + d.items.length + " Aktivitäten"}
-          onClick={() => setSelected(d.dayKey)}>
-          <span className="block">{weekday.format(new Date(d.dayKey + "T12:00:00Z")).replace(".", "")} {Number(d.dayKey.slice(-2))}</span>
-          <span className="block text-[11px] tabular-nums">{d.items.length || "–"}</span>
-        </button>
-      ))}
-    </div>
-    {!day ? children : (
-      <section data-testid="daily-allocation-board" className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-sm">
-        <h3 aria-live="polite" className="px-4 py-3 text-xs font-bold">{formatListOperationalDayHeading(day.dayKey, locale, timezone)} · {day.items.length}</h3>
-        {!day.items.length && <p className="p-4">Keine passenden Aktivitäten an diesem Tag.</p>}
-        {day.items.length > 0 && <OccupancyDisclosure key={day.dayKey} items={day.items} dayKey={day.dayKey} clock={clock} timezone={timezone} locale={locale} />}
-        {day.items.map(item => (
-          <article key={item.id} className="grid min-w-0 grid-cols-2 items-center gap-3 p-4 [overflow-wrap:anywhere] lg:grid-cols-[8rem_2fr_1fr_1.2fr_auto]">
-            <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1 lg:block">
+    {selectedDay === undefined && <div role="group" aria-label="Tagesplanung und Wochenliste" className="flex flex-wrap gap-1">
+      <button className="min-h-11 px-2" type="button" onClick={()=>setSelected(null)}>Woche</button>
+      {week.days.map(d => <button className="min-h-11 px-2" key={d.dayKey} aria-pressed={day===d} type="button" onClick={()=>setSelected(d.dayKey)}>{formatListOperationalDayHeading(d.dayKey, locale, timezone)}</button>)}
+    </div>}
+    {!day ? children : <>
+      <section data-testid="daily-allocation-board" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 text-sm shadow-sm sm:p-3">
+        <h3 aria-live="polite" className="px-3 pb-3 pt-1 text-lg font-bold tracking-tight sm:text-xl">{heading.format(new Date(day.dayKey+"T12:00:00Z"))}</h3>
+        {!day.items.length ? <p className="px-3 pb-3">Keine passenden Aktivitäten an diesem Tag.</p> : <>
+          <div className={grid+" hidden rounded-lg bg-[var(--surface-2)] text-xs font-semibold lg:grid"}>
+            <span>Zeit</span><span>Aktivität</span><span>Spielfeld / Halle</span><span>Garderobe</span><span>Status</span>
+          </div>
+          <div className="divide-y divide-[var(--border)]">
+          {day.items.map(item => {
+            const status = listOperationalRowStatus(item);
+            const editable = canEdit(item);
+            const field = (kind: "pitch"|"dressing", value: ReactNode, missing: boolean) => {
+              const label = kind==="pitch" ? "Spielfeld / Halle" : "Garderobe";
+              return <div className="min-w-0">
+                <div className="mb-1 text-xs text-[var(--text-2)] lg:hidden">{label}</div>
+                {editable ? <button type="button" onClick={()=>onEdit(item,kind)}
+                  aria-label={label+" zuteilen · "+item.title}
+                  className={"flex min-h-11 w-full items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-left font-medium focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] lg:min-h-9 "+(missing ? "border-dashed border-amber-600 text-amber-900" : "border-[var(--border)] hover:bg-[var(--surface-2)]")}>
+                  <span>{missing && value==="–" ? "+ Zuteilen" : value}</span><ChevronDown size={15} className="shrink-0" aria-hidden/>
+                </button> : <div>{value}</div>}
+              </div>;
+            };
+            return <article key={item.id} id={"allocation-"+item.id} tabIndex={-1} className={grid+" scroll-mt-28 rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"}>
               <strong className="tabular-nums">{item.type === "VERANSTALTUNG" && item.allDay ? "Ganztägig" : item.type === "MATCH" && item.kickoffKnown === false ? "Zeit offen" : clock.format(new Date(item.startAt)) + "–" + clock.format(new Date(item.endAt))}</strong>
-              <div className="text-xs text-[var(--text-2)]">{labels[item.type]}</div>
-            </div>
-            <div className="col-span-2 lg:col-span-1"><Activity item={item} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl} /></div>
-            <div><div className="text-xs text-[var(--text-2)]">Spielfeld / Halle</div>{resources(item.pitchAllocations)}</div>
-            <div><div className="text-xs text-[var(--text-2)]">Garderobe</div><Rooms item={item} /></div>
-            <div className="col-span-2 flex flex-wrap gap-2 empty:hidden lg:col-span-1">
-              {item.conflicts.length > 0 && <button type="button" className="min-h-11 font-semibold text-amber-900" onClick={() => onConflict(item)}>Konflikt prüfen</button>}
-              {canEdit(item) && <button type="button" aria-label={"Zuteilen · " + item.title} className="min-h-11 rounded-xl border border-[var(--border)] px-3 font-semibold text-[var(--sce-primary)]" onClick={() => onEdit(item)}>Zuteilen</button>}
-            </div>
-          </article>
-        ))}
+              <div className="col-span-2 lg:col-span-1"><Activity item={item} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl} /></div>
+              {field("pitch", resources(item.pitchAllocations), !item.pitchAllocations.length)}
+              {field("dressing", roomText(item), item.type==="MATCH" ? !item.dressingRoomAllocations.length || !item.awayDressingRoomAllocations.length : item.type==="TRAINING" && !item.dressingRoomAllocations.length)}
+              <div className="col-start-2 row-start-1 justify-self-end lg:col-auto lg:row-auto lg:justify-self-start">
+                {status==="conflict" ? <button type="button" className="min-h-11 font-semibold text-red-800" onClick={()=>onConflict(item)}>Konflikt prüfen</button> :
+                <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold "+(status==="ready" ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900")}>
+                  {status==="ready" ? <CircleCheck size={15} aria-hidden/> : <CircleAlert size={15} aria-hidden/>}
+                  {status==="ready" ? "Bereit" : status==="open" ? "Prüfen" : "Offen"}
+                </span>}
+              </div>
+              {item.type==="TOURNAMENT" && item.participantAllocations.length>0 && <details className="col-span-full">
+                <summary className="cursor-pointer py-2">Garderoben pro Team</summary>
+                {item.participantAllocations.map(p=><div key={p.participantId}>{p.participantLabel} · {resources(p.dressingRoomAllocations)}</div>)}
+              </details>}
+            </article>;
+          })}
+          </div>
+        </>}
       </section>
-    )}
+      {day.items.length>0 && <AllocationTimeline items={day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
+        const row=document.getElementById("allocation-"+item.id);
+        row?.focus({preventScroll:true});
+        row?.scrollIntoView({block:"center"});
+      }}/>}
+    </>}
   </>;
 }

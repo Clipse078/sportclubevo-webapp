@@ -117,7 +117,7 @@ describe("WeekPlannerWorkspace empty states", () => {
     expect(board).toHaveTextContent("Heim · –");
     expect(board).toHaveTextContent("Gast · –");
     expect(board.querySelector("button")).toBeNull();
-    fireEvent.click(screen.getByText(/inkl. Puffer/));
+    expect(screen.getByRole("region", {name:"Belegung"})).toBeInTheDocument();
     expect(await screen.findByText("20:15–22:30")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Woche" }));
     expect(screen.queryByTestId("daily-allocation-board")).toBeNull();
