@@ -38,6 +38,7 @@ type Props = {
   sprintSlug: string;
   status: DevelopmentSprintStatus;
   canManage: boolean;
+  canCreateTasks: boolean;
   initialMemberships: SprintMembershipRow[];
 };
 
@@ -46,6 +47,7 @@ export default function DevelopmentSprintDetailWorkspace({
   sprintSlug,
   status,
   canManage,
+  canCreateTasks,
   initialMemberships,
 }: Props) {
   const router = useRouter();
@@ -181,14 +183,16 @@ export default function DevelopmentSprintDetailWorkspace({
                 router.refresh();
               }}
             />
-            <SprintInlineTaskCreate
-              sprintId={sprintId}
-              disabled={pending}
-              onCreated={() => {
-                void reloadMemberships();
-                router.refresh();
-              }}
-            />
+            {canCreateTasks ? (
+              <SprintInlineTaskCreate
+                sprintId={sprintId}
+                disabled={pending}
+                onCreated={() => {
+                  void reloadMemberships();
+                  router.refresh();
+                }}
+              />
+            ) : null}
           </>
         ) : null}
       </SceClubDevelopmentSectionShell>

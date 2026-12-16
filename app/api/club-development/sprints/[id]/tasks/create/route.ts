@@ -17,7 +17,8 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     PERMISSIONS.TASKS_MANAGE,
   ]);
   if (!access.ok) return access.response;
-  if (!hasSprintManagePermission(access.context.actor)) {
+  if (!hasSprintManagePermission(access.context.actor) ||
+      !access.context.actor.permissionKeys.includes(PERMISSIONS.TASKS_CREATE)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

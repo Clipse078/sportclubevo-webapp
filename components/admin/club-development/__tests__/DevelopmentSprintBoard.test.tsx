@@ -21,7 +21,7 @@ it("restores a dropped card when the connection is lost and keeps the board usab
   const request = vi.fn().mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } }))
     .mockRejectedValueOnce(new TypeError("offline"));
   vi.stubGlobal("fetch", request);
-  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+  const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
   const original = (await view.findByText("Planung")).closest("section");
   const destination = view.getByRole("region", { name: "In Arbeit" });
   const handle = await view.findByTestId("sprint-board-drag-handle-qa-card");
@@ -38,7 +38,7 @@ it("does not mark a completed card overdue on a read-only board", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ columns: {
     DONE: [{ ...card, status: "DONE", column: "DONE" }],
   } })));
-  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage={false} />);
+  const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage={false} />);
   await view.findByText("Planung");
   expect(view.queryByText(/überfällig/i)).toBeNull();
   expect(view.queryByTestId("sprint-board-drag-handle-qa-card")).toBeNull();
@@ -52,7 +52,7 @@ for (const confirmed of [true, false]) {
       .mockResolvedValueOnce(Response.json(confirmed ? { task: moved } : {}))
       .mockResolvedValueOnce(Response.json({ columns: { IN_PROGRESS: [moved] } }));
     vi.stubGlobal("fetch", request);
-    const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+    const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
     const handle = await view.findByTestId("sprint-board-drag-handle-qa-card");
     const dataTransfer = { setData: vi.fn(), getData: () => card.taskId };
     fireEvent.dragStart(handle, { dataTransfer });
@@ -76,7 +76,7 @@ it("reloads after a conflicting phase move without repeating the write",async()=
     .mockResolvedValueOnce(Response.json({error:"Anderer Stand"},{status:409}))
     .mockResolvedValueOnce(Response.json({columns:{DONE:[{...card,status:"DONE",column:"DONE"}]}}));
   vi.stubGlobal("fetch",request);
-  const view=render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage/>);
+  const view=render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage/>);
   fireEvent.change(await view.findByTestId("vereinsentwicklung-task-status-select-qa-card"),{target:{value:"WAITING"}});
   await waitFor(()=>expect(view.getByText("Planung").closest("section")?.getAttribute("aria-label")).toBe("Erledigt"));
   expect(view.getByRole("alert").textContent).toContain("Anderer Stand");
@@ -94,7 +94,7 @@ it("keeps task order and the creation draft across phone moves, filters and resi
     .mockResolvedValueOnce(Response.json({ task: done }))
     .mockResolvedValueOnce(Response.json({ columns: { OPEN: [other], DONE: [done] } }));
   vi.stubGlobal("fetch", request);
-  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+  const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
   const filter = await view.findByLabelText("Aufgaben nach Status");
   expect(view.queryByText("Leer")).toBeNull();
   expect(view.queryByTestId("sprint-board-drag-handle-qa-card")).toBeNull();
@@ -122,7 +122,7 @@ it("keeps cancelled phone tasks visible but read only even for managers", async 
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ columns: {
     CANCELLED: [{ ...card, status: "CANCELLED", column: "CANCELLED" }],
   } })));
-  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage />);
+  const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
   await view.findByText("Abgebrochen (1)");
   expect(view.getByText("Planung")).toBeTruthy();
   expect(view.queryByTestId("vereinsentwicklung-task-status-select-qa-card")).toBeNull();
@@ -130,7 +130,14 @@ it("keeps cancelled phone tasks visible but read only even for managers", async 
 
 it("hides task creation in completed phases", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } })));
-  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage completed />);
+  const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage completed />);
   await view.findByText("Planung");
+  expect(view.queryByLabelText("Entwurf")).toBeNull();
+});
+
+it("keeps status editing independent from creation permission", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } })));
+  const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage canCreateTasks={false} />);
+  await view.findByTestId("vereinsentwicklung-task-status-select-qa-card");
   expect(view.queryByLabelText("Entwurf")).toBeNull();
 });
