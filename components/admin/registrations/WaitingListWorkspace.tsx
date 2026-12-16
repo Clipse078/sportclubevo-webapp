@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SceTeamName } from "@/components/design-system/typography/SceTeamName";
+import { unpackWaitingEntries, type WaitingRows } from "@/lib/registrations/registration-rows";
 import type { WaitingListEntryItem } from "@/lib/registrations/waiting-list-queries";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
 import {
@@ -48,7 +49,7 @@ import type { WaitingListPriority, WaitingListScopeType, WaitingListStatus } fro
 type Props = {
   timezone?: string;
   tenantSlug: string;
-  initialEntries: WaitingListEntryItem[];
+  initialEntries: WaitingRows;
   canEdit: boolean;
   canDelete: boolean;
   eligibleCoordinators: AssignableUser[];
@@ -148,7 +149,7 @@ export function WaitingListWorkspace({
   currentUserId,
   suppressPageTitle = false,
 }: Props) {
-  const [entries, setEntries] = useState<WaitingListEntryItem[]>(initialEntries);
+  const [entries, setEntries] = useState<WaitingListEntryItem[]>(() => unpackWaitingEntries(initialEntries));
   const [selectedEntry, setSelectedEntry] = useState<WaitingListEntryItem | null>(null);
   const detail = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);

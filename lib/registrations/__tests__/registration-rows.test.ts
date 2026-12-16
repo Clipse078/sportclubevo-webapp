@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { packRegistrations, unpackRegistrations } from "../registration-rows";
+import type { WaitingListEntryItem } from "../waiting-list-queries";
+import { packRegistrations, unpackRegistrations, packWaitingEntries, unpackWaitingEntries } from "../registration-rows";
 import type { RegistrationListItem } from "../queries";
 
 const makeRows = (count: number) => Array.from({ length: count }, (_, i) => ({
@@ -34,4 +35,23 @@ describe("registration page transfer", () => {
     Reflect.deleteProperty(rows[0], "assignedToUser");
     expect(packRegistrations(rows)).toBe(rows);
   });
+});
+
+it("keeps 1,000 waiting-list entries aligned with their own application, remarks and coordinator", () => {
+  const rows = makeRows(1000).map((registration, index) => ({
+    registration, registrationId: registration.id, id: "wait-" + index, tenantId: "test",
+    scopeType: "TEAM_SEASON", teamSeasonId: "season", personId: null, person: null,
+    targetGroupId: null, orgUnitId: null, orgUnit: null, targetGroup: null,
+    status: index % 3 ? "WAITING" : "CONTACTED", priority: "NORMAL",
+    addedAt: registration.submittedAt, updatedAt: registration.submittedAt, createdAt: registration.submittedAt,
+    reason: null, internalNote: index === 999 ? "test" : null,
+    responsibleUser: registration.assignedToUser, responsibleUserId: registration.assignedToUser?.id ?? null,
+    resolvedAt: null, lastContactedAt: null, offeredAt: null, addedByUserId: null, resolvedByUserId: null,
+    teamSeason: { id: "season", team: { name: "U17" }, season: { name: "Test" } },
+  })) as unknown as WaitingListEntryItem[];
+  const wire = JSON.stringify(packWaitingEntries(rows));
+  expect(wire.length).toBeLessThan(JSON.stringify(rows).length / 2);
+  expect(unpackWaitingEntries(JSON.parse(wire))).toStrictEqual(rows);
+  const small = rows.slice(0, 30);
+  expect(unpackWaitingEntries(packWaitingEntries(small))).toBe(small);
 });

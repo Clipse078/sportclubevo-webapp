@@ -1,3 +1,4 @@
+import { packWaitingEntries } from "@/lib/registrations/registration-rows";
 /**
  * /tenant/[tenantSlug]/cockpit/registrations/warteliste
  *
@@ -57,7 +58,7 @@ export default async function WartelistePage({ params }: Props) {
       <WaitingListWorkspace
         tenantSlug={tenantSlug}
         timezone={tenantContext.timezone ?? undefined}
-        initialEntries={entries}
+        initialEntries={packWaitingEntries(entries)}
         canEdit={canEdit}
         canDelete={canDelete}
         eligibleCoordinators={eligibleCoordinators}
