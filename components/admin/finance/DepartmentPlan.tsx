@@ -7,6 +7,7 @@ import {
   type AllocationState,
   type Distribution,
 } from "@/lib/finance/budget/allocations";
+import { AllocationGraph } from "./AllocationGraph";
 import s from "./budgetReview.module.css";
 
 type Entry = {
@@ -249,6 +250,12 @@ export function DepartmentPlan({
                   : "Noch zu verteilen · " + money(remaining)}
             </span>
           </div>
+          <AllocationGraph
+            rows={parsed}
+            expenses={expenses}
+            money={money}
+            locale={locale}
+          />
           <datalist id={list}>
             {data?.departments.map((name, i) => (
               <option key={i} value={name} />
