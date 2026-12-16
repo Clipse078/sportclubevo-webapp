@@ -21,6 +21,8 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   const router = useRouter();
   const [tasks, setTasks] = useState<TargetConnectedTaskRow[] | null>(null);
   const [message, setMessage] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -34,7 +36,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   function clearDrag(){ setDrag(null); setOver(null); }
   async function move(task:TargetConnectedTaskRow,next:TargetConnectedTaskRow["status"]) {
     clearDrag();
-    if(!editTasks || moving || next===task.status || task.status==="CANCELLED" || next==="CANCELLED") return;
+    if(!editTasks || creating || createdId || moving || next===task.status || task.status==="CANCELLED" || next==="CANCELLED") return;
     const previous = tasks;
     setMoving(task.id);
     setTasks(old => old?.map(t => t.id === task.id ? { ...t, status: next } : t) ?? null);
@@ -45,11 +47,16 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
         method:"PATCH",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({status:next,currentStatus:task.status}),
       });
-      if(!response.ok) {
-        const data=await response.json().catch(()=>({}));
+      const data=await response.json().catch(()=>null);
+      if(!response.ok || data?.task?.status !== next) {
         setNotice("");
         setTasks(previous);
-        setMessage(data.error || "Status konnte nicht gespeichert werden.");
+        setMessage(data?.error || "Status konnte nicht bestätigt werden.");
+        if(response.status === 409 || response.ok) {
+          setTasks(null);
+          retry(n=>n+1);
+          router.refresh();
+        }
         return;
       }
 
@@ -75,10 +82,25 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
       .then(async res => {
         if (!res.ok) throw Error();
         const data = await res.json();
-        if (!controller.signal.aborted) setTasks(data.tasks);
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data?.tasks)) throw Error();
+        setTasks(data.tasks);
       }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [base, attempt, showTasks]);
+
+  useEffect(() => {
+    if (!createdId || !tasks || failed) return;
+    const frame = requestAnimationFrame(() => {
+      const card = document.getElementById("goal-card-"+createdId);
+      if (card && view === "tasks" && document.activeElement === document.body) {
+        card.querySelector("a")?.focus({preventScroll:true});
+        card.scrollIntoView?.({block:"nearest"});
+      }
+      setCreatedId(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [createdId, tasks, failed, view]);
 
   async function assign(personId: string | null, name = "Nicht zugewiesen", image?: string | null) {
     if (saving) return;
@@ -124,7 +146,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
           </div>
         </div>
         <div className="text-sm" aria-live="polite">
-          {tasks ? tasks.filter(t=>t.status==="DONE").length + " von " + tasks.length + " erledigt" : goal.deliveryProgressCaption}
+          {tasks && showTasks ? tasks.filter(t=>t.status==="DONE").length + " von " + tasks.length + " erledigt" : goal.deliveryProgressCaption}
         </div>
       </div>
       {manage && pick && <div className="mb-3 max-w-md">
@@ -142,9 +164,10 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
       {view==="history" && <GoalHistory id={goal.id}/>}
       {view==="metrics" && <GoalMetrics goal={goal} manage={manageMetrics} href={detailHref}/>}
       <div hidden={view!=="tasks"}>
+      {failed && createdId && <p role="status">Aufgabe gespeichert. Board bitte erneut laden.</p>}
       {failed && <button type="button" onClick={()=>{setFailed(false); retry(attempt+1);}}>Aufgaben erneut laden</button>}
       {!failed && showTasks && !tasks && <p className={styles.loading} role="status">Aufgaben werden geladen …</p>}
-      {tasks && <div className={styles.lanes}>
+      {tasks && showTasks && <div className={styles.lanes}>
         {(["OPEN","IN_PROGRESS","WAITING","DONE"] as const).map(status=>{
           const cards = tasks.filter(t=>t.status===status);
           return <div key={status} className={styles.lane} data-lane={status} data-hover={over===status}
@@ -158,7 +181,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
             }}>
             <h3>{labels[status]} <span>{cards.length}</span></h3>
             {cards.map(task=><article key={task.id} id={"goal-card-" + task.id}
-              draggable={editTasks && !moving} aria-busy={moving===task.id}
+              draggable={editTasks && !moving && !creating && !createdId} aria-busy={moving===task.id}
               onDragStart={event=>{
                 if(!editTasks || moving || (event.target as HTMLElement).closest("select")) {event.preventDefault();return;}
                 event.dataTransfer.effectAllowed="move";
@@ -172,13 +195,23 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
                   <PersonAvatar name={person.name} imageUrl={person.imageUrl} size={24} />{person.name}
                 </div>) : <span className="text-xs">Nicht zugewiesen</span>}
               <StatusControl taskId={task.id} status={task.status} canEdit={editTasks}
-                fieldLabel={"Status · " + task.title} disabled={Boolean(moving)}
+                fieldLabel={"Status · " + task.title} disabled={Boolean(moving || creating || createdId)}
                 onRequest={next=>void move(task,next)} />
             </article>)}
           </div>;
         })}
       </div>}
-      {editTasks && <CreateTargetTaskContextualCollapsibleCard targetId={goal.id} canCreate />}
+      {editTasks && showTasks && <CreateTargetTaskContextualCollapsibleCard
+        targetId={goal.id} canCreate onPending={setCreating} disabled={!!moving || !!createdId || !tasks}
+        onCreated={id=>{
+          setCreatedId(id);
+          setMessage("");
+          setNotice("Aufgabe gespeichert.");
+          setFailed(false);
+          setTasks(null);
+          retry(n=>n+1);
+          router.refresh();
+        }}/>}
       </div>
     </section>
   );

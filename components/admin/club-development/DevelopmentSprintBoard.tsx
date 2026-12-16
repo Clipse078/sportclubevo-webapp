@@ -74,18 +74,19 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const pendingRead = useRef<AbortController | null>(null);
-  const loadBoard = useCallback(() => {
+  const loadBoard = useCallback((conflict?: string) => {
     pendingRead.current?.abort();
     const controller = new AbortController();
     pendingRead.current = controller;
     startTransition(async () => {
-      setError(null);
+      setError(conflict ?? null);
       const result = await clubDevelopmentFetchJson<{ columns?: BoardState; error?: string }>(
         `/api/club-development/sprints/${sprintId}/board`,
         { signal: controller.signal },
       );
       if (controller.signal.aborted) return;
       if (!result.ok) {
+        if (result.status === 401 || result.status === 403 || result.status === 404) setBoard(null);
         setError(result.message);
         return;
       }
@@ -176,6 +177,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
       if (!result.ok || result.data?.task?.status !== status) {
         setError(result.ok ? "Status konnte nicht bestätigt werden." : result.message);
         setBoard((current) => current === moved ? board : current);
+        if (!result.ok && result.status === 409) loadBoard(result.message);
         return;
       }
       loadBoard();
@@ -193,7 +195,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   };
 
   if (error && !board) {
-    return <BoardErrorState message={error} onRetry={loadBoard} />;
+    return <BoardErrorState message={error} onRetry={() => loadBoard()} />;
   }
 
   if (!board && pending) {
@@ -239,7 +241,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
           Keine Aufgaben in dieser Umsetzungsphase.
           {canManage ? (
             <div className="mx-auto mt-4 max-w-md text-left">
-              <SprintInlineTaskCreate sprintId={sprintId} onCreated={loadBoard} />
+              <SprintInlineTaskCreate sprintId={sprintId} onCreated={() => loadBoard()} />
             </div>
           ) : null}
         </div>
@@ -260,8 +262,8 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
           onDragStart={setDraggingId}
           onDragEnd={() => setDraggingId(null)}
           onDropToColumn={onDropToColumn}
-          onRefresh={loadBoard}
-          onStatusError={setError}
+          onRefresh={() => loadBoard()}
+          onStatusError={(message,status)=>status===409?loadBoard(message):setError(message)}
         />
       )}
     </div>
@@ -297,7 +299,7 @@ function BoardCardView({
   canManage: boolean;
   sprintId: string;
   onBoardRefresh: () => void;
-  onStatusError: (message: string) => void;
+  onStatusError: (message: string, status?: number) => void;
   draggable: boolean;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
@@ -391,7 +393,7 @@ function BoardColumnsGrid({
   onDragEnd: () => void;
   onDropToColumn: (column: SprintBoardColumnKey, taskId: string) => void;
   onRefresh: () => void;
-  onStatusError: (message: string) => void;
+  onStatusError: (message: string, status?: number) => void;
 }) {
   return (
     <div className="grid gap-4 lg:grid-cols-5">
@@ -482,7 +484,7 @@ function CardStack({
   canManage: boolean;
   sprintId: string;
   onBoardRefresh: () => void;
-  onStatusError: (message: string) => void;
+  onStatusError: (message: string, status?: number) => void;
   onDragStart: (taskId: string) => void;
   onDragEnd: () => void;
   readOnly?: boolean;

@@ -70,3 +70,15 @@ for (const confirmed of [true, false]) {
       .toBe(confirmed ? "In Arbeit" : "Offen");
   });
 }
+
+it("reloads after a conflicting phase move without repeating the write",async()=>{
+  const request = vi.fn().mockResolvedValueOnce(Response.json({columns:{OPEN:[card]}}))
+    .mockResolvedValueOnce(Response.json({error:"Anderer Stand"},{status:409}))
+    .mockResolvedValueOnce(Response.json({columns:{DONE:[{...card,status:"DONE",column:"DONE"}]}}));
+  vi.stubGlobal("fetch",request);
+  const view=render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage/>);
+  fireEvent.change(await view.findByTestId("vereinsentwicklung-task-status-select-qa-card"),{target:{value:"WAITING"}});
+  await waitFor(()=>expect(view.getByText("Planung").closest("section")?.getAttribute("aria-label")).toBe("Erledigt"));
+  expect(view.getByRole("alert").textContent).toContain("Anderer Stand");
+  expect(request.mock.calls.map(([,init])=>init.method??"GET")).toEqual(["GET","PATCH","GET"]);
+});
