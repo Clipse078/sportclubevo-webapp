@@ -161,7 +161,7 @@ function TimelineEntryItem({
               <TaskCommentComposer
                 taskId={taskId}
                 initialBody={entry.body ?? ""}
-                initialMentionedUserIds={entry.mentions.map((m) => m.userId)}
+                initialMentions={entry.mentions}
                 submitLabel="Speichern"
                 onCancel={() => setEditing(false)}
                 onSubmit={async (payload) => {

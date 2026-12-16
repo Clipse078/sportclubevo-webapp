@@ -360,7 +360,7 @@ function CommentsForTarget({
                         mentionTargetType={targetType}
                         mentionTargetId={targetId}
                         initialBody={comment.body ?? ""}
-                        initialMentionedUserIds={comment.mentions.map((mention) => mention.mentionedUserId)}
+                        initialMentions={comment.mentions.map(({ mentionedUserId, displayName }) => ({ userId: mentionedUserId, displayName }))}
                         submitLabel="Speichern"
                         onCancel={() => setEditingComment(null)}
                         onSubmit={async (payload) => {
