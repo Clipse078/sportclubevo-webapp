@@ -5,6 +5,7 @@ import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 
 import Link from "next/link";
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -77,10 +78,11 @@ function formatDate(iso: string | null): string {
   }).format(d);
 }
 
-function TaskPendenzRow({ item }: { item: PendenzListItem }) {
+const TaskPendenzRow = memo(function TaskPendenzRow({ item }: { item: PendenzListItem }) {
   const statusClass = item.isOverdue ? "text-amber-800" : "text-[var(--text-2)]";
   return (
     <SceExpandablePanel
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_4rem] [overflow-wrap:anywhere]"
       defaultOpen={false}
       summary={
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -109,6 +111,7 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
         ) : null}
         <Link
           href={taskWorkspaceHref(item.sourceId)}
+          prefetch={false}
           className="inline-flex text-xs font-semibold text-[var(--sce-primary)] hover:underline"
           data-testid={`pendenz-task-open-${item.sourceId}`}
         >
@@ -117,7 +120,7 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
       </div>
     </SceExpandablePanel>
   );
-}
+});
 
 export default function MeetingPendenzenPanel({
   meetingId,
@@ -132,7 +135,7 @@ export default function MeetingPendenzenPanel({
   onSnapshot,
   actionOrigins = {},
 }: Props) {
-  const [items, setItems] = useState<SerializedPendenz[]>([]);
+  const [items, setItems] = useState<PendenzListItem[]>([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<PendenzListFilter>("open");
   const [initialLoading, setInitialLoading] = useState(true);
@@ -175,8 +178,8 @@ export default function MeetingPendenzenPanel({
         if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(data?.error ?? "Laden fehlgeschlagen");
         const nextItems = Array.isArray(data.items) ? data.items : [];
-        setItems(nextItems);
         const deserialized = deserializeItems(nextItems);
+        setItems(deserialized);
         snapshotRef.current?.({
           openCount: typeof data.openCount === "number" ? data.openCount : 0,
           overdueCount: typeof data.overdueCount === "number" ? data.overdueCount : 0,
@@ -214,7 +217,7 @@ export default function MeetingPendenzenPanel({
   }, [load]);
 
   const mergedForDisplay = useMemo(() => {
-    const tasksFromApi = deserializeItems(items).filter((i) => i.sourceKind === "AUFGABE");
+    const tasksFromApi = items.filter((i) => i.sourceKind === "AUFGABE");
     return mergeMeetingPendenzen({
       meeting: {
         id: meetingId,
@@ -243,7 +246,7 @@ export default function MeetingPendenzenPanel({
         contextReference: row.contextReference,
       })),
     });
-  }, [actions, deserializeItems, items, meetingDate, meetingId, meetingSlug, meetingTitle]);
+  }, [actions, items, meetingDate, meetingId, meetingSlug, meetingTitle]);
 
   const filtered = useMemo(
     () => filterPendenzen(mergedForDisplay, filter, search),
@@ -291,7 +294,7 @@ export default function MeetingPendenzenPanel({
   return (
     <section
       id="meeting-section-pendenzen"
-      className="space-y-3"
+      className={mergedForDisplay.length >= 6 ? "space-y-3 focus-within:min-h-[calc(100svh-9rem)]" : "space-y-3"}
       data-testid="meeting-section-pendenzen"
     >
       <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">

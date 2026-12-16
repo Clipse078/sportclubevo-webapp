@@ -44,6 +44,42 @@ function isOverdue(deadline: Date | null, terminal: boolean, now: Date): boolean
   return deadline.getTime() < now.getTime();
 }
 
+type ActionState = { id: string; status: MeetingActionStatus; dueDate: Date | null };
+type Counts = { open: number; overdue: number };
+
+function actionCounts(actions: ActionState[], now: Date): Counts {
+  const seen = new Set<string>();
+  let overdue = 0;
+  for (const action of actions) {
+    if (TERMINAL_ACTION.includes(action.status) || seen.has(action.id)) continue;
+    seen.add(action.id);
+    if (isOverdue(action.dueDate, false, now)) overdue++;
+  }
+  return { open: seen.size, overdue };
+}
+
+/** The server total includes actions. Preserve its task portion until the first authorized refresh. */
+export function workspacePendenzenCounts(
+  initialActions: ActionState[],
+  actions: ActionState[],
+  initial: Partial<Counts>,
+  refreshedTasks: Counts | null,
+  now = new Date(),
+): Counts {
+  const current = actionCounts(actions, now);
+  if (refreshedTasks) {
+    return { open: current.open + refreshedTasks.open, overdue: current.overdue + refreshedTasks.overdue };
+  }
+  if (actions === initialActions) {
+    return { open: initial.open ?? current.open, overdue: initial.overdue ?? current.overdue };
+  }
+  const original = actionCounts(initialActions, now);
+  return {
+    open: current.open + Math.max(0, (initial.open ?? 0) - original.open),
+    overdue: current.overdue + Math.max(0, (initial.overdue ?? 0) - original.overdue),
+  };
+}
+
 export function dedupePendenzKeys(items: PendenzListItem[]): string[] {
   const seen = new Set<string>();
   const keys: string[] = [];

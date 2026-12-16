@@ -24,8 +24,7 @@ import dynamic from "next/dynamic";
 
 
 import type { PendenzListItem } from "@/lib/meetings/meeting-pendenzen";
-import { countOpenPendenzen, countOverduePendenzen, mergeMeetingPendenzen } from "@/lib/meetings/meeting-pendenzen";
-import { MEETING_ACTION_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
+import { countOpenPendenzen, countOverduePendenzen, workspacePendenzenCounts } from "@/lib/meetings/meeting-pendenzen";
 import {
   formatMeetingWorkspaceTabLabel,
   MEETING_WORKSPACE_SECTION_ORDER,
@@ -103,6 +102,8 @@ export default function MeetingWorkspace({
   actorPersonId,
   approvalWorkspaceData,
   initialSubEntities,
+  initialPendenzenOpenCount,
+  initialPendenzenOverdueCount,
   fmtCfg,
   relatedTasksPanel,
   canDelete = false,
@@ -140,51 +141,11 @@ export default function MeetingWorkspace({
   const [decisions, setDecisions] = useState(initialSubEntities.decisions);
   const [actions, setActions] = useState(initialSubEntities.actions);
   const [isDirty, setIsDirty] = useState(false);
-  const [pendenzenTaskRows, setPendenzenTaskRows] = useState<PendenzListItem[]>([]);
-
-  const applyPendenzenSnapshot = useCallback(
-    (data: {
-      openCount: number;
-      overdueCount: number;
-      items: Array<{
-        sourceKind: PendenzListItem["sourceKind"];
-        sourceId: string;
-        title: string;
-        description: string | null;
-        deadline: string | null;
-        status: PendenzListItem["status"];
-        statusLabel: string;
-        ownerLabel: string | null;
-        contextReference: string | null;
-        meetingDate: string;
-      }>;
-    }) => {
-      setPendenzenTaskRows(
-        data.items
-          .filter((i) => i.sourceKind === "AUFGABE")
-          .map((i) => ({
-            dedupeKey: `aufgabe:${i.sourceId}`,
-            sourceKind: "AUFGABE" as const,
-            sourceId: i.sourceId,
-            title: i.title,
-            description: i.description,
-            expectedOutcome: null,
-            ownerLabel: i.ownerLabel,
-            deadline: i.deadline ? new Date(i.deadline) : null,
-            status: i.status,
-            statusLabel: i.statusLabel,
-            isOverdue: false,
-            isTerminal: false,
-            meetingId: meeting.id,
-            meetingTitle: meeting.title,
-            meetingSlug: slug,
-            meetingDate: meeting.meetingDate,
-            contextReference: i.contextReference,
-          })),
-      );
-    },
-    [meeting.id, meeting.meetingDate, meeting.title, slug],
-  );
+  const [taskCounts, setTaskCounts] = useState<{ open: number; overdue: number } | null>(null);
+  const applyPendenzenSnapshot = useCallback(({ items }: { items: PendenzListItem[] }) => {
+    const tasks = items.filter(row => row.sourceKind === "AUFGABE");
+    setTaskCounts({ open: countOpenPendenzen(tasks), overdue: countOverduePendenzen(tasks) });
+  }, []);
 
   const documentationEditable = canEditMeetingDocumentation({
     status: meeting.status,
@@ -214,41 +175,14 @@ export default function MeetingWorkspace({
 
   const pendingDecisionApprovals = countDecisionsAwaitingReview(decisions);
 
-  const mergedPendenzenForBadge = useMemo(
-    () =>
-      mergeMeetingPendenzen({
-        meeting: {
-          id: meeting.id,
-          title: meeting.title,
-          slug,
-          meetingDate: meeting.meetingDate,
-        },
-        actions: actions.map((a) => ({
-          id: a.id,
-          title: a.title,
-          description: a.description,
-          expectedOutcome: a.expectedOutcome,
-          owner: a.owner,
-          dueDate: a.dueDate,
-          status: a.status,
-          statusLabel: MEETING_ACTION_STATUS_LABEL[a.status],
-        })),
-        tasks: pendenzenTaskRows.map((row) => ({
-          id: row.sourceId,
-          title: row.title,
-          description: row.description,
-          dueAt: row.deadline,
-          status: row.status as import("@prisma/client").TaskStatus,
-          statusLabel: row.statusLabel,
-          assigneeLabels: row.ownerLabel ? row.ownerLabel.split(", ") : [],
-          contextReference: row.contextReference,
-        })),
-      }),
-    [actions, meeting, pendenzenTaskRows, slug],
+  const { open: displayPendenzenOpenCount, overdue: displayPendenzenOverdueCount } = useMemo(
+    () => workspacePendenzenCounts(
+      initialSubEntities.actions, actions,
+      { open: initialPendenzenOpenCount, overdue: initialPendenzenOverdueCount },
+      taskCounts,
+    ),
+    [actions, initialSubEntities.actions, initialPendenzenOpenCount, initialPendenzenOverdueCount, taskCounts],
   );
-
-  const displayPendenzenOpenCount = countOpenPendenzen(mergedPendenzenForBadge);
-  const displayPendenzenOverdueCount = countOverduePendenzen(mergedPendenzenForBadge);
 
   const sectionCounts = useMemo(
     () => ({
@@ -398,39 +332,25 @@ export default function MeetingWorkspace({
             title={sectionLabels.pendenzen}
             lazy
           >
-            <MeetingPendenzenPanel
-              meetingId={meeting.id}
-              meetingTitle={meeting.title}
-              meetingSlug={slug}
-              meetingDate={meeting.meetingDate}
-              canManage={effectiveCanManage}
-              actions={actions}
-              actionOrigins={meetingActionOrigins}
-              onActionsChange={(next) => {
-                setActions(next);
-                setPendenzenRefresh((n) => n + 1);
-              }}
-              relatedTasksCreateSlot={relatedTasksPanel}
-              refreshToken={pendenzenRefresh}
-              onSnapshot={(snapshot) => {
-                applyPendenzenSnapshot({
-                  openCount: snapshot.openCount,
-                  overdueCount: snapshot.overdueCount,
-                  items: snapshot.items.map((i) => ({
-                    sourceKind: i.sourceKind,
-                    sourceId: i.sourceId,
-                    title: i.title,
-                    description: i.description,
-                    deadline: i.deadline?.toISOString() ?? null,
-                    status: i.status,
-                    statusLabel: i.statusLabel,
-                    ownerLabel: i.ownerLabel,
-                    contextReference: i.contextReference,
-                    meetingDate: i.meetingDate.toISOString(),
-                  })),
-                });
-              }}
-            />
+            {/* Keep the search field anchored when a long list shrinks below the viewport. */}
+            <div className={displayPendenzenOpenCount >= 6 ? "min-h-[calc(100svh-9rem)]" : undefined}>
+              <MeetingPendenzenPanel
+                meetingId={meeting.id}
+                meetingTitle={meeting.title}
+                meetingSlug={slug}
+                meetingDate={meeting.meetingDate}
+                canManage={effectiveCanManage}
+                actions={actions}
+                actionOrigins={meetingActionOrigins}
+                onActionsChange={(next) => {
+                  setActions(next);
+                  setPendenzenRefresh((n) => n + 1);
+                }}
+                relatedTasksCreateSlot={relatedTasksPanel}
+                refreshToken={pendenzenRefresh}
+                onSnapshot={applyPendenzenSnapshot}
+              />
+            </div>
           </MeetingWorkspaceCollapsibleSection>
 
           <MeetingWorkspaceCollapsibleSection sectionId="details" title={sectionLabels.details} lazy>

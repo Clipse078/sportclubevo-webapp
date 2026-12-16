@@ -1,6 +1,7 @@
 import { pendenzReference } from "../pendenz-reference";
 import { describe, expect, it } from "vitest";
 import {
+  workspacePendenzenCounts,
   countOpenPendenzen,
   countOverduePendenzen,
   dedupePendenzKeys,
@@ -106,5 +107,25 @@ describe("meeting-pendenzen", () => {
     });
     expect(filterPendenzen(rows, "open")).toHaveLength(0);
     expect(filterPendenzen(rows, "all")).toHaveLength(1);
+  });
+});
+
+describe("meeting workspace counters", () => {
+  const actions = [{id: "one", status: MeetingActionStatus.OPEN, dueDate: new Date("2026-01-01")}];
+  const now = new Date("2026-03-01");
+  const initial = { open: 103, overdue: 3 };
+  it("starts with the server totals and updates actions before opening follow-ups", () => {
+    expect(workspacePendenzenCounts(actions, actions, initial, null, now)).toEqual(initial);
+    expect(workspacePendenzenCounts(actions, [], initial, null, now)).toEqual({ open: 102, overdue: 2 });
+  });
+  it("uses only the latest authorized task totals once available", () => {
+    expect(workspacePendenzenCounts(actions, actions, initial, {open:0, overdue:0}, now))
+      .toEqual({open:1, overdue:1});
+    expect(workspacePendenzenCounts(actions, [], initial, {open:2, overdue:0}, now))
+      .toEqual({open:2, overdue:0});
+  });
+  it("supports callers without initial counts and deduplicates repeated actions", () => {
+    expect(workspacePendenzenCounts([], [...actions, ...actions], {}, null, now))
+      .toEqual({open:1, overdue:1});
   });
 });
