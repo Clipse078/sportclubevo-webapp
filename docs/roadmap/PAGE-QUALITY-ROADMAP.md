@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17:19 · Remove duplicate dashboard budget reads
+
+The dashboard now derives the initial draft from its existing tenant-scoped read. It no longer opens the whole editing workspace to obtain totals. Draft summaries are opt-in, require budget visibility and are withheld for approved revisions, an empty draft, a currency mismatch or missing tenant accounts. No draft amounts flow into approved comparisons or trends.
+
+Local only. Seven focused suites passed 59 tests including a single budget lookup, zero budget reads for actual-only users and isolation checks. Scoped TypeScript passed. The protected component Preview remains unchanged. Next check the complete dashboard in a synthetic shell with a draft and no actuals, then address allocation persistence and budget save reliability. No live writes.
+
 ## 17:15 · Finance draft dashboard, departmental planning and Raiffeisen
 
 Show a clearly labelled draft when there is no approved baseline, preserve year selection and only load for budget access. Parallelise independent year, currency, configuration and account reads. Department allocations are a version-specific worksheet with explicit JSON save/reopen, balance and overrun feedback. No shared persistence or postings. Pending bank requests allow status refresh, file reconciliation and explicit two-step withdrawal.

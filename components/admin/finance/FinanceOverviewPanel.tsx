@@ -101,7 +101,6 @@ type FinanceOverviewPanelLabels = {
 type FinanceOverviewPanelProps = {
   state: FinanceOverviewState;
   canAdmin: boolean;
-  draft?: import("./DraftOutlook").DraftSummary;
   model: SerializedFinanceOverviewDecisionIntelligenceReadModel;
   formattingLocale: string;
   labels: FinanceOverviewPanelLabels;
@@ -222,13 +221,15 @@ export function FinanceOverviewPanel({
   state,
   canAdmin,
   model,
-  draft,
   formattingLocale,
   labels,
 }: FinanceOverviewPanelProps) {
   const { management, conclusion, drivers, attentionItems: allAttention, expectedMovement, capabilities } =
     model;
   const currency = management.baseCurrency;
+  const draft = management.draftTotals && {
+    year: management.financeYearId, name: management.financeYearName, ...management.draftTotals,
+  };
   const showDraft = draft && currency && capabilities.canOpenBudget &&
     management.approvedBudget.availability === "NO_APPROVED_BUDGET";
   const attentionItems = showDraft ? allAttention.filter(item => item.kind !== "MISSING_APPROVED_BUDGET") : allAttention;

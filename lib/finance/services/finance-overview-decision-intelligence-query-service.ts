@@ -55,6 +55,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
   const management = await loadFinanceManagementOverviewReadModel(db, ctx, {
     financeYearId: input.financeYearId,
     includeTrends: input.includeTrends,
+    includeDraftTotals: input.includeDraftTotals,
     trendDay: input.trendDay,
     actualGrain: input.actualGrain,
     actualYtdCutoffDate: input.actualYtdCutoffDate,
