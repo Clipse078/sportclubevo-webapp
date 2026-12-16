@@ -2,7 +2,7 @@
 
 import {useSeason} from "./SeasonProvider";
 import {seasonSlice} from "@/lib/finance/finance-season";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FinancePeriod } from "./FinancePeriod";
 import s from "./trends.module.css";
 
@@ -36,7 +36,7 @@ export function useFinanceRange(dates:(string|null|undefined)[], locale:string, 
   const valid=keys.includes(range[0]) && keys.includes(range[1]);
   const start=valid?range[0]:first, end=valid?range[1]:last;
   const active=start!==first||end!==last;
-  const contains=(date:string|null|undefined)=>!active||!!date&&date.slice(0,7)>=start&&date.slice(0,7)<=end;
+  const contains=useCallback((date:string|null|undefined)=>!active||!!date&&date.slice(0,7)>=start&&date.slice(0,7)<=end,[active,start,end]);
   const control=keys.length>1 ? <div className={s.period} role="group" aria-label={label}>
     <span className={s.basis}>{label}</span>
     <FinancePeriod key={first+last} {...{keys,locale,start,end}} cutoff={null}
