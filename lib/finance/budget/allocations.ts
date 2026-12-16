@@ -1,7 +1,7 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 
-const amount = z.number().int().min(0).max(999999999999);
-const label = z.string().trim().min(1).max(90);
+const amount = z.int().check(z.minimum(0), z.maximum(999999999999));
+const label = z.string().check(z.trim(), z.minLength(1), z.maxLength(90));
 export const distribution = z
   .array(
     z.object({
@@ -10,15 +10,15 @@ export const distribution = z
       teams: z
         .array(
           z.object({
-            id: z.string().min(1).max(128),
-            name: z.string().min(1).max(512),
+            id: z.string().check(z.minLength(1), z.maxLength(128)),
+            name: z.string().check(z.minLength(1), z.maxLength(512)),
             amountMinor: amount,
           }),
         )
-        .max(200),
+        .check(z.maxLength(200)),
     }),
   )
-  .max(100);
+  .check(z.maxLength(100));
 export type Distribution = z.infer<typeof distribution>;
 export type Choice = { id: string; name: string };
 export type AllocationState = {
