@@ -94,7 +94,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     setError(conflict ?? null);
     startTransition(async () => {
       const result = await clubDevelopmentFetchJson<{ columns?: BoardState; error?: string }>(
-        `/api/club-development/sprints/${sprintId}/board`,
+        `/api/club-development/sprints/${sprintId}/board?view=cards`,
         { signal: controller.signal },
       );
       if (controller.signal.aborted) return;
@@ -237,7 +237,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
 
   if (!board || !filteredByColumn) return null;
 
-  const totalCards = allBoardCards(board).length;
+  const totalCards = allCards.length;
   const filteredTotal = allBoardCards(filteredByColumn).length;
 
   return (
@@ -282,13 +282,18 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
       ) : null}
 
       {error ? (
-        <p
-          className="rounded-md border border-amber-500/30 bg-amber-50 px-3 py-2 text-sm text-amber-950"
-          role="alert"
-        >
+        <p role="alert" className="flex min-h-11 items-center rounded-xl bg-amber-50 px-3 py-1 text-sm text-amber-950">
           {error}
         </p>
-      ) : null}
+      ) : (
+        <div role="status" className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
+          <span>{board.DONE.length} von {totalCards} erledigt</span>
+          {totalCards > 0 ? (
+            <progress aria-label="Fortschritt der Phase" className="h-1.5 min-w-16 flex-1 accent-[var(--sce-primary)]"
+              value={board.DONE.length} max={totalCards} />
+          ) : null}
+        </div>
+      )}
 
       {totalCards === 0 ? (
         <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-2)] px-4 py-12 text-center text-sm text-[var(--muted)]">

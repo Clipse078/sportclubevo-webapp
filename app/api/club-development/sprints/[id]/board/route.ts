@@ -8,7 +8,7 @@ import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function GET(_req: NextRequest, { params }: RouteContext) {
+export async function GET(req: NextRequest, { params }: RouteContext) {
   const access = await requireStrategicApiContext([
     PERMISSIONS.INITIATIVES_VIEW,
     PERMISSIONS.INITIATIVES_MANAGE,
@@ -27,6 +27,6 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   if (!taskCtx) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const board = await loadSprintBoard(taskCtx, id);
+  const board = await loadSprintBoard(taskCtx, id, req.nextUrl.searchParams.get("view") === "cards" ? "cards" : "full");
   return NextResponse.json(board);
 }

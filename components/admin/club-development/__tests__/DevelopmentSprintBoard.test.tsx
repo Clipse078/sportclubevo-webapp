@@ -103,9 +103,15 @@ it("keeps task order and the creation draft across phone moves, filters and resi
   const control = view.getByTestId("vereinsentwicklung-task-status-select-qa-card");
   fireEvent.change(control, { target: { value: "DONE" } });
   await view.findByText("Erledigt (1)");
+  expect(request.mock.calls[0][0]).toContain("/board?view=cards");
+  expect(view.getByText("1 von 2 erledigt")).toBeTruthy();
+  const progress = view.getByRole("progressbar") as HTMLProgressElement;
+  expect(progress.max).toBe(2);
+  expect(progress.value).toBe(1);
   expect(view.getAllByRole("article")[0].contains(control)).toBe(true);
   fireEvent.change(filter, { target: { value: "DONE" } });
   expect(view.queryByText("Einladung")).toBeNull();
+  expect(view.getByText("1 von 2 erledigt")).toBeTruthy();
   fireEvent.change(filter, { target: { value: "WAITING" } });
   expect(view.getByText(/Keine Aufgaben passen/)).toBeTruthy();
   media.matches = false;
