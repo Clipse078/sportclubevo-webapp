@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Responsive registration lists
+
+Local Chromium with synthetic markup and app styles, 320 / 390 / 1440 / 3440 px. The eight-column waiting list needed 883 px on phones. It now fits the available 273 / 343 px, with status, duration, responsibility and next step visible. At 320 px the inbox long-name row shrank from 259 to 107 px. Wide views keep the table. Shared native filters remove the mouse-only option handlers. Coordinator filter accepts clicks and keyboard activation.
+
+Three route checks initially failed because the test doubles lacked current navigation hooks and still expected direct user reads. The tests now use the actual membership query with a mocked tenant lookup and verify both reader and editor paths. 181 tests passed, plus six route checks repeated with explicit DOM matcher types and scoped TypeScript. Next check interactive filters and long lists in isolated Preview. Offscreen records are still present in the client payload.
+
 ## 16 December 2026 · Large registration lists
 
 Inbox, archive and waiting list render 30 matches at a time. Search, counts and filters still see every loaded record. Applicant names now open the drawer by keyboard. The previously inactive combined waiting-list metric includes rejected and withdrawn entries. Waiting-list identity dates use the tenant time zone. 175 tests passed, then 7 focused tests and scoped TypeScript after removing one redundant condition.

@@ -1,4 +1,6 @@
 "use client";
+import { RegistrationFilter } from "./RegistrationFilter";
+import styles from "./registrationLists.module.css";
 import { RegistrationResults } from "./RegistrationResults";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -13,7 +15,6 @@ import { useMemo, useState } from "react";
 import {
   Archive,
   CheckCircle2,
-  ChevronDown,
   ClipboardList,
   Clock,
   Filter,
@@ -75,7 +76,7 @@ function MetricCard({
   active?: boolean;
 }) {
   const toneClass: Record<typeof tone, string> = {
-    amber: "text-amber-600",
+    amber: "text-amber-800",
     blue: "text-[var(--blue)]",
     purple: "text-purple-600",
     emerald: "text-emerald-600",
@@ -96,7 +97,7 @@ function MetricCard({
     >
       <p className="sce-data-label flex items-center gap-1.5">
         <Icon className="h-3 w-3" aria-hidden />
-        {label}
+        <span>{label}</span>
       </p>
       <p
         className={cn("mt-1.5 text-2xl font-bold", toneClass[tone])}
@@ -124,92 +125,6 @@ function FilterChip({
       {label}
       <X className="h-3 w-3" aria-hidden />
     </button>
-  );
-}
-
-// Compact dropdown for status / priority / scope filters
-function CompactFilterSelect<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-  active,
-}: {
-  label: string;
-  value: T | "";
-  onChange: (v: T | "") => void;
-  options: { value: T; label: string }[];
-  active?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const currentLabel = options.find((o) => o.value === value)?.label ?? null;
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-          active || value
-            ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
-        )}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-      >
-        <span className="max-w-[120px] truncate">{currentLabel ?? label}</span>
-        <ChevronDown className="h-3 w-3 flex-shrink-0 opacity-60" aria-hidden />
-        {value ? (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => { e.stopPropagation(); onChange("" as T | ""); }}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); onChange("" as T | ""); } }}
-            className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full hover:bg-[var(--tenant-primary)]/20"
-            aria-label="Filter entfernen"
-          >
-            <X className="h-2.5 w-2.5" />
-          </span>
-        ) : null}
-      </button>
-
-      {open ? (
-        <ul
-          role="listbox"
-          className="absolute left-0 top-full z-50 mt-1 min-w-[160px] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]"
-        >
-          <li role="option" aria-selected={!value}>
-            <button
-              type="button"
-              onMouseDown={() => { onChange(""); setOpen(false); }}
-              className={cn(
-                "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                !value && "bg-[var(--surface-2)] font-semibold",
-              )}
-            >
-              Alle
-            </button>
-          </li>
-          {options.map((opt) => (
-            <li key={opt.value} role="option" aria-selected={value === opt.value}>
-              <button
-                type="button"
-                onMouseDown={() => { onChange(opt.value); setOpen(false); }}
-                className={cn(
-                  "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                  value === opt.value && "bg-[var(--surface-2)] font-semibold",
-                )}
-              >
-                {opt.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
   );
 }
 
@@ -393,7 +308,7 @@ export function WaitingListWorkspace({
   ].filter(Boolean) as { key: string; label: string; onRemove: () => void }[];
 
   const statusFilterOptions = [
-    { value: "active" as const, label: "Aktive Einträge" },
+
     { value: "all" as const, label: "Alle Status" },
     { value: "ended" as const, label: "Abgesagt / beendet" },
     ...(Object.entries(WAITING_LIST_STATUS_LABELS) as [WaitingListStatus, string][]).map(([key, label]) => ({
@@ -416,12 +331,12 @@ export function WaitingListWorkspace({
     <div className="flex h-full min-h-0">
       <div
         className={cn(
-          "flex min-w-0 flex-1 flex-col transition-all",
+          styles.workspace, "flex min-w-0 flex-1 flex-col",
           selectedEntry ? "hidden lg:flex" : "flex",
         )}
       >
         {/* ── Header ─────────────────────────────────────────────────────── */}
-        <div className="border-b border-[var(--border)] bg-[var(--card)] px-6 py-4">
+        <div className="border-b border-[var(--border)] bg-[var(--card)] p-3 sm:px-6 sm:py-4">
           {suppressPageTitle ? null : (
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
@@ -440,7 +355,7 @@ export function WaitingListWorkspace({
           )}
 
           {/* ── KPI metrics — clickable to filter by status ─────────────── */}
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <div className={styles.metrics}>
             <MetricCard
               icon={Clock}
               label="Wartend"
@@ -493,7 +408,7 @@ export function WaitingListWorkspace({
 
           {/* ── Filter bar ──────────────────────────────────────────────── */}
           <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] p-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={styles.filters}>
               <RegistrationWorkspaceSearchInput
                 value={search}
                 onChange={setSearch}
@@ -502,22 +417,23 @@ export function WaitingListWorkspace({
               />
 
               {/* Compact filter dropdowns */}
-              <CompactFilterSelect<StatusFilter>
+              <RegistrationFilter<StatusFilter>
                 label="Status"
+                resetLabel="Aktiv"
                 value={statusFilter === "active" ? "" : statusFilter}
                 onChange={(v) => setStatusFilter(v || "active")}
                 options={statusFilterOptions as { value: StatusFilter; label: string }[]}
                 active={statusFilter !== "active"}
               />
 
-              <CompactFilterSelect<WaitingListPriority>
+              <RegistrationFilter<WaitingListPriority>
                 label="Priorität"
                 value={priorityFilter}
                 onChange={setPriorityFilter}
                 options={priorityFilterOptions}
               />
 
-              <CompactFilterSelect<WaitingListScopeType>
+              <RegistrationFilter<WaitingListScopeType>
                 label="Ebene"
                 value={scopeFilter}
                 onChange={setScopeFilter}
@@ -584,17 +500,17 @@ export function WaitingListWorkspace({
           ) : (
             <RegistrationResults rows={filtered} key={JSON.stringify([search, statusFilter, priorityFilter, scopeFilter, responsibleFilter])}>
               {visible => (
-            <table className="w-full text-sm">
+            <table className={cn(styles.waiting,"w-full text-sm")}>
               <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
                     Bewerber/in
                   </th>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                    Typ / Jg.
+                    Typ
                   </th>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                    Scope / Ziel
+                    Ziel
                   </th>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
                     <span className="flex items-center gap-1">
@@ -639,11 +555,12 @@ export function WaitingListWorkspace({
                           personId={entry.personId ?? entry.registration.personId}
                           personDateOfBirth={entry.person?.dateOfBirth ?? null}
                           timezone={timezone}
+                          metadataVariant="inline"
                           showClubManagementState
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-xs text-[var(--foreground)]">{entry.registration.type}</p>
+                        <p className="text-xs text-[var(--foreground)] lowercase first-letter:uppercase">{entry.registration.type}</p>
                       </td>
                       <td className="px-4 py-3">
                         {entry.teamSeason ? (
@@ -663,7 +580,7 @@ export function WaitingListWorkspace({
                         <p className="text-[var(--muted)]">{waitingListDuration(entry.addedAt)}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--foreground)]">
                           <span
                             className={cn("h-2 w-2 rounded-full", WAITING_LIST_PRIORITY_DOT[entry.priority])}
                             aria-hidden
@@ -686,7 +603,7 @@ export function WaitingListWorkspace({
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
+                            "inline-flex min-h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
                             WAITING_LIST_STATUS_COLORS[entry.status],
                           )}
                         >

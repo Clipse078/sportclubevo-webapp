@@ -1,4 +1,6 @@
 "use client";
+import { RegistrationFilter } from "./RegistrationFilter";
+import styles from "./registrationLists.module.css";
 import { RegistrationResults } from "./RegistrationResults";
 
 /**
@@ -11,7 +13,6 @@ import { RegistrationResults } from "./RegistrationResults";
 import { useMemo, useState, useCallback, useRef } from "react";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import {
-  ChevronDown,
   Volleyball,
   User,
   GraduationCap,
@@ -101,7 +102,6 @@ function belongsInWorkspace(registration: RegistrationListItem, mode: Registrati
 function InboxKpiFilterButton({
   icon: Icon,
   label,
-  helper,
   value,
   tone,
   active,
@@ -109,7 +109,6 @@ function InboxKpiFilterButton({
 }: {
   icon: typeof AlertTriangle;
   label: string;
-  helper?: string;
   value: number;
   tone: "blue" | "amber" | "violet" | "red" | "orange" | "emerald";
   active: boolean;
@@ -117,9 +116,9 @@ function InboxKpiFilterButton({
 }) {
   const toneClass: Record<typeof tone, string> = {
     blue: "text-[var(--blue)]",
-    amber: "text-amber-500",
-    violet: "text-violet-400",
-    red: "text-red-400",
+    amber: "text-amber-800",
+    violet: "text-violet-800",
+    red: "text-red-700",
     orange: "text-orange-500",
     emerald: "text-emerald-500",
   };
@@ -136,7 +135,7 @@ function InboxKpiFilterButton({
     >
       <p className="sce-data-label flex items-center gap-1.5 text-[0.65rem]">
         <Icon className="h-3 w-3 flex-shrink-0 opacity-80" aria-hidden />
-        <span className="truncate">{label}</span>
+        <span>{label}</span>
       </p>
       <p
         className={cn("mt-0.5 text-lg font-bold leading-tight tabular-nums", toneClass[tone])}
@@ -144,7 +143,6 @@ function InboxKpiFilterButton({
       >
         {value}
       </p>
-      {helper ? <p className="mt-0.5 line-clamp-1 text-[0.62rem] text-[var(--muted)]">{helper}</p> : null}
     </button>
   );
 }
@@ -159,102 +157,6 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
       {label}
       <X className="h-3 w-3" aria-hidden />
     </button>
-  );
-}
-
-function CompactFilterSelect<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-  active,
-}: {
-  label: string;
-  value: T | "";
-  onChange: (v: T | "") => void;
-  options: { value: T; label: string }[];
-  active?: boolean;
-}) {
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const currentLabel = options.find((o) => o.value === value)?.label ?? null;
-
-  return (
-    <div ref={anchorRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-          active || value
-            ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
-        )}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-      >
-        <span className="max-w-[120px] truncate">{currentLabel ?? label}</span>
-        <ChevronDown className="h-3 w-3 flex-shrink-0 opacity-60" aria-hidden />
-        {value ? (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onChange("" as T | "");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.stopPropagation();
-                onChange("" as T | "");
-              }
-            }}
-            className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full hover:bg-[var(--tenant-primary)]/20"
-            aria-label="Filter entfernen"
-          >
-            <X className="h-2.5 w-2.5" />
-          </span>
-        ) : null}
-      </button>
-
-      <PopoverContent open={open} onOpenChange={setOpen} anchorRef={anchorRef} matchAnchorWidth={false} className="min-w-[160px]">
-        <ul role="listbox" className="py-0">
-          <li role="option" aria-selected={!value}>
-            <button
-              type="button"
-              onMouseDown={() => {
-                onChange("" as T | "");
-                setOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                !value && "bg-[var(--surface-2)] font-semibold",
-              )}
-            >
-              Alle
-            </button>
-          </li>
-          {options.map((opt) => (
-            <li key={opt.value} role="option" aria-selected={value === opt.value}>
-              <button
-                type="button"
-                onMouseDown={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                  value === opt.value && "bg-[var(--surface-2)] font-semibold",
-                )}
-              >
-                {opt.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </div>
   );
 }
 
@@ -465,7 +367,7 @@ export default function RegistrationInbox({
   const secondaryFilterLabels: Record<ToggleFilterKey, string> = {
     ASSIGNED_TO_ME: "Mir zugewiesen",
     HAS_DUPLICATE: "Hat Duplikat",
-    NEEDS_PERSON: "Braucht Vereinsverwaltung",
+    NEEDS_PERSON: "Ohne Verknüpfung",
     ALREADY_LINKED: "In Vereinsverwaltung",
   };
 
@@ -512,10 +414,10 @@ export default function RegistrationInbox({
       ? { key: "kpi-new", label: "KPI: Neu", onRemove: () => setKpiFilter(null) }
       : null,
     kpiFilter === "needsAssignment"
-      ? { key: "kpi-assign", label: "KPI: Braucht Zuweisung", onRemove: () => setKpiFilter(null) }
+      ? { key: "kpi-assign", label: "KPI: Nicht zugewiesen", onRemove: () => setKpiFilter(null) }
       : null,
     kpiFilter === "needsPerson"
-      ? { key: "kpi-person", label: "KPI: Braucht Vereinsverwaltung", onRemove: () => setKpiFilter(null) }
+      ? { key: "kpi-person", label: "KPI: Ohne Verknüpfung", onRemove: () => setKpiFilter(null) }
       : null,
     kpiFilter === "duplicates"
       ? { key: "kpi-dup", label: "KPI: Duplikate", onRemove: () => setKpiFilter(null) }
@@ -526,7 +428,7 @@ export default function RegistrationInbox({
   const isArchive = workspaceMode === "archive";
 
   return (
-    <div className="flex flex-col gap-0">
+    <div className={styles.workspace}>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           {suppressPageTitle ? null : (
@@ -593,7 +495,6 @@ export default function RegistrationInbox({
             <InboxKpiFilterButton
               icon={Inbox}
               label="Neu"
-              helper="Noch unbearbeitet"
               value={metrics.new ?? 0}
               tone="blue"
               active={kpiFilter === "new"}
@@ -601,7 +502,7 @@ export default function RegistrationInbox({
             />
             <InboxKpiFilterButton
               icon={UserCheck2}
-              label="Braucht Zuweisung"
+              label="Nicht zugewiesen"
               value={metrics.needsAssignment ?? 0}
               tone="amber"
               active={kpiFilter === "needsAssignment"}
@@ -609,7 +510,7 @@ export default function RegistrationInbox({
             />
             <InboxKpiFilterButton
               icon={UserRoundSearch}
-              label="Braucht Vereinsverwaltung"
+              label="Ohne Verknüpfung"
               value={metrics.needsPerson ?? 0}
               tone="violet"
               active={kpiFilter === "needsPerson"}
@@ -628,7 +529,7 @@ export default function RegistrationInbox({
       </div>
 
       <div className="mb-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] p-2.5 sm:p-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={styles.filters}>
           <RegistrationWorkspaceSearchInput
             value={query}
             onChange={setQuery}
@@ -636,7 +537,7 @@ export default function RegistrationInbox({
             ariaLabel="Suche Anmeldungen"
           />
 
-          <CompactFilterSelect<InboxStatusGroupKey | ArchiveStatusGroupKey>
+          <RegistrationFilter<InboxStatusGroupKey | ArchiveStatusGroupKey>
             label="Status"
             value={statusFilter}
             onChange={setStatusFilter}
@@ -644,7 +545,7 @@ export default function RegistrationInbox({
             active={!!statusFilter}
           />
 
-          <CompactFilterSelect
+          <RegistrationFilter
             label="Typ"
             value={typeFilter}
             onChange={setTypeFilter}
@@ -666,7 +567,7 @@ export default function RegistrationInbox({
               type="button"
               onClick={() => setMoreFiltersOpen((v) => !v)}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                "inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
                 toggleFilters.size > 0 || ageGroupFilter || recommendedTeamFilter
                   ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
@@ -793,7 +694,7 @@ export default function RegistrationInbox({
           <div className="overflow-x-hidden">
             <RegistrationResults rows={filtered} key={JSON.stringify([query, statusFilter, typeFilter, coordinatorFilter, [...toggleFilters], ageGroupFilter, recommendedTeamFilter, kpiFilter])}>
               {visible => (
-            <table className="w-full table-fixed text-sm">
+            <table className={cn(styles.inbox,"w-full table-fixed text-sm")}>
               <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
                   <th className="w-[min(28%,14rem)] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">

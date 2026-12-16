@@ -24,6 +24,12 @@ it("keeps active search global and shows withdrawn and rejected entries under th
   expect(ui.getByText("Test Person-0")).toBeTruthy();
   expect(ui.getByText("Test Person-1")).toBeTruthy();
   fireEvent.click(ended);
+  const status = ui.getByRole("combobox", { name: "Status" });
+  fireEvent.change(status, { target: { value: "REJECTED" } });
+  expect(ui.getByText("Test Person-1")).toBeTruthy();
+  expect(ui.queryByText("Test Person-0")).toBeNull();
+  fireEvent.change(status, { target: { value: "" } });
+  expect(ui.getByText("30 von 1000 angezeigt")).toBeTruthy();
   fireEvent.change(ui.getByLabelText("Suchen"), { target: { value: "  person-1001 " } });
   fireEvent.click(ui.getByRole("button", { name: "Details öffnen für Test Person-1001" }));
   expect(ui.getByText("Detail 1001")).toBeTruthy();
