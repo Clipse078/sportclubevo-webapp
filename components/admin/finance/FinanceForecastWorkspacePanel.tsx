@@ -1,4 +1,5 @@
 "use client";
+import forecastStyles from "./forecastAccounts.module.css";
 import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
@@ -173,6 +174,12 @@ export function FinanceForecastWorkspacePanel({
     return options;
   }, [creation.canInitializeFromBaseline, t]);
 
+  const [local, setLocal] = useState<{ version: string; amounts: ForecastDraftAmounts } | null>(null);
+  const amounts = useMemo(() => {
+    if (!snapshot) return {};
+    return local && local.version === snapshot.versionId ? local.amounts : buildForecastDraftAmounts(snapshot.rows);
+  }, [local, snapshot]);
+
   if (years.length === 0) {
     return (
       <div className={FINANCE_WORKSPACE_STACK_CLASS}>
@@ -203,11 +210,6 @@ export function FinanceForecastWorkspacePanel({
 
   const yearSelected = Boolean(selectedYearId);
   const hasForecast = Boolean(snapshot?.versionId);
-  const [local, setLocal] = useState<{ version: string; amounts: ForecastDraftAmounts } | null>(null);
-  const amounts = useMemo(() => {
-    if (!snapshot) return {};
-    return local && local.version === snapshot.versionId ? local.amounts : buildForecastDraftAmounts(snapshot.rows);
-  }, [local, snapshot]);
   const changed = snapshot && local?.version === snapshot.versionId &&
     snapshot.rows.some(row => amounts[row.accountId] !== row.amountMinor);
   // Comparisons and formalisation must refer to the same saved revision as the visible figures.
@@ -229,7 +231,8 @@ export function FinanceForecastWorkspacePanel({
         <SceFormField label={t("yearLabel")} htmlFor={yearSelectId}>
           <SceToolbarSelect
             id={yearSelectId}
-            wrapperClassName="min-w-[12rem]"
+            wrapperClassName="min-w-[9rem]"
+            className="lg:w-full"
             value={selectedYearId ?? ""}
             onChange={(e) => onYearChange(e.target.value)}
           >
@@ -292,6 +295,24 @@ export function FinanceForecastWorkspacePanel({
 
       {yearSelected && hasForecast && snapshot && displayTotals ? (
         <>
+          {/* Keep active inputs above the changing comparison and chart content. */}
+          <ForecastEditableSection
+            key={snapshot.versionId}
+            draftAmounts={amounts}
+            onDraftChange={setLocal}
+            snapshot={snapshot}
+            projection={projection}
+            incomeRows={incomeRows}
+            expenseRows={expenseRows}
+            readOnly={readOnly}
+            formattingLocale={formattingLocale}
+            workspaceCurrency={workspaceCurrency}
+            yearName={selectedYearName}
+            onPersistencePhaseChange={setPersistencePhase}
+            t={t}
+            tVariance={tVariance}
+          />
+
           {rollingUx ? (
             <FinanceForecastRollingUxSections
               snapshot={snapshot}
@@ -331,21 +352,22 @@ export function FinanceForecastWorkspacePanel({
             </div>
           ) : null}
 
-          <ForecastEditableSection
-            key={snapshot.versionId}
-            draftAmounts={amounts}
-            onDraftChange={setLocal}
-            snapshot={snapshot}
-            projection={projection}
-            incomeRows={incomeRows}
-            expenseRows={expenseRows}
-            readOnly={readOnly}
-            formattingLocale={formattingLocale}
-            workspaceCurrency={workspaceCurrency}
-            yearName={selectedYearName}
-            onPersistencePhaseChange={setPersistencePhase}
-            t={t}
-            tVariance={tVariance}
+          <AccountChart
+            kind="forecast"
+            scope={snapshot.financeYearName}
+            currency={workspaceCurrency}
+            locale={formattingLocale}
+            reference={t("budgetColumn")}
+            rows={snapshot.rows
+              .filter(row => row.semantic === "INCOME" || row.semantic === "EXPENSE")
+              .map(row => ({
+                id: row.accountId,
+                name: row.accountName,
+                context: row.reportingGroupName,
+                income: row.semantic === "INCOME",
+                value: amounts[row.accountId] === undefined ? row.amountMinor : amounts[row.accountId]!,
+                reference: row.approvedBudgetMinor,
+              }))}
           />
         </>
       ) : null}
@@ -517,47 +539,49 @@ function ForecastEditableSection(props: {
 
   return (
     <div className={FINANCE_FORECAST_TABLES_STACK_CLASS} data-finance-forecast-editable>
-      <AccountChart kind="forecast" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
-        reference={props.t("budgetColumn")}
-        rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!,reference:r.approvedBudgetMinor}))}/>
       <FinanceWorkspaceDisclosure
-        title={props.t("accountColumn")}
+        variant="row"
+        preserveDraft
+        className={FINANCE_SECTION_SURFACE_CLASS}
+        title={props.t("forecastAccounts")}
         summary={props.t("clarity.accountsSummary", { count: accountCount })}
         expandLabel={props.t("clarity.accountsShowAll")}
         collapseLabel={props.t("clarity.accountsHide")}
         data-finance-disclosure="forecast-accounts"
       >
-      <ForecastAccountTable
-        title={props.t("incomeSectionWithYear", { year: props.yearName })}
-        rows={props.incomeRows}
-        projection={props.projection}
-        draftAmounts={draftAmounts}
-        readOnly={props.readOnly}
-        formattingLocale={props.formattingLocale}
-        workspaceCurrency={props.workspaceCurrency}
-        showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
-        onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={persistLine}
-        t={props.t}
-        tVariance={props.tVariance}
-        lineErrors={lineErrors}
-      />
+        <div className={FINANCE_FORECAST_TABLES_STACK_CLASS}>
+          <ForecastAccountTable
+            title={props.t("incomeSectionWithYear", { year: props.yearName })}
+            rows={props.incomeRows}
+            projection={props.projection}
+            draftAmounts={draftAmounts}
+            readOnly={props.readOnly}
+            formattingLocale={props.formattingLocale}
+            workspaceCurrency={props.workspaceCurrency}
+            showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
+            onLocalDraftChange={updateLocalDraftAmount}
+            onPersist={persistLine}
+            t={props.t}
+            tVariance={props.tVariance}
+            lineErrors={lineErrors}
+          />
 
-      <ForecastAccountTable
-        title={props.t("expenseSectionWithYear", { year: props.yearName })}
-        rows={props.expenseRows}
-        projection={props.projection}
-        draftAmounts={draftAmounts}
-        readOnly={props.readOnly}
-        formattingLocale={props.formattingLocale}
-        workspaceCurrency={props.workspaceCurrency}
-        showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
-        onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={persistLine}
-        t={props.t}
-        tVariance={props.tVariance}
-        lineErrors={lineErrors}
-      />
+          <ForecastAccountTable
+            title={props.t("expenseSectionWithYear", { year: props.yearName })}
+            rows={props.expenseRows}
+            projection={props.projection}
+            draftAmounts={draftAmounts}
+            readOnly={props.readOnly}
+            formattingLocale={props.formattingLocale}
+            workspaceCurrency={props.workspaceCurrency}
+            showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
+            onLocalDraftChange={updateLocalDraftAmount}
+            onPersist={persistLine}
+            t={props.t}
+            tVariance={props.tVariance}
+            lineErrors={lineErrors}
+          />
+        </div>
       </FinanceWorkspaceDisclosure>
     </div>
   );
@@ -583,13 +607,13 @@ function ForecastAccountTable(props: {
     : "w-full min-w-0 table-fixed text-sm";
 
   return (
-    <section className={FINANCE_SECTION_SURFACE_CLASS} data-finance-surface="forecast-section">
+    <section className={cn(FINANCE_SECTION_SURFACE_CLASS, forecastStyles.accounts)} data-finance-surface="forecast-section">
       <h3 className="border-b border-[var(--sce-surface-border-subtle)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
         {props.title}
       </h3>
       <div className="min-w-0 overflow-x-auto">
         <table
-          className={tableClass}
+          className={cn(tableClass, props.showComparison && forecastStyles.compare)}
           data-finance-variance-comparison-table={props.showComparison ? "forecast" : undefined}
         >
           {props.showComparison ? <FinanceVarianceComparisonColGroup mode="FULL_YEAR" /> : null}
@@ -658,7 +682,7 @@ function ForecastAccountTable(props: {
                   </td>
                   {props.showComparison ? (
                     <>
-                      <td className={FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS}>
+                      <td data-label={props.t("budgetColumn")} className={FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS}>
                         {row.approvedBudgetMinor === null
                           ? "—"
                           : formatFinanceManagementPlanningWholeMajorNumber(
@@ -667,7 +691,7 @@ function ForecastAccountTable(props: {
                               props.formattingLocale,
                             )}
                       </td>
-                      <td className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
+                      <td data-label={props.t("forecastColumn")} className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
                         <ForecastAmountCell
                           accountId={row.accountId}
                           amountMinor={amountMinor}
@@ -681,6 +705,7 @@ function ForecastAccountTable(props: {
                         />
                       </td>
                       <td
+                        data-label={props.t("deltaColumn")}
                         className={cn(
                           FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS,
                           financeVarianceComparisonSemanticTextClass({
@@ -719,7 +744,7 @@ function ForecastAccountTable(props: {
                       </td>
                     </>
                   ) : (
-                    <td className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
+                    <td data-label={props.t("forecastColumn")} className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
                       <ForecastAmountCell
                         accountId={row.accountId}
                         amountMinor={amountMinor}

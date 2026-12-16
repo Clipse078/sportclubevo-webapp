@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 16 December 2026 · STAGE release candidate
+
+Release requested for board, planner, inbox and Finance improvements. Pending bank setup remains accessible. Department allocations remain local to a version-specific file. Nested team allocations and shared persistence are outstanding. No reset, import or bank connection is part of this release.
+
 ## 16 December 2026 · Board workspace and morning priorities
 
 One-page Vereinsentwicklung with inline backlog and planning is the new default. Preserve bookmarks, permission boundaries, drafts and status updates. Next simplify Spielbetrieb, then Kommunikation. Keep production unchanged. See PAGE-QUALITY-ROADMAP.md for measures and remaining verification.

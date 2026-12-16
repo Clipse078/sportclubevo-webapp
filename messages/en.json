@@ -1621,6 +1621,7 @@
       "persistenceUnsaved": "Unsaved changes",
       "persistenceSaved": "Saved",
       "persistenceError": "Save failed",
+      "forecastAccounts": "Income & expenses",
       "refreshComparisonsHint": "Save your edits before refreshing comparisons and version history.",
       "refreshComparisons": "Refresh comparisons",
       "currentForecastSectionTitle": "Current forecast",
