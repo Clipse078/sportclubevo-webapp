@@ -3,7 +3,7 @@
  * SCE-PLANNER-UX-08-06R2 — workspace must not swallow Liste filtered-empty state.
  */
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import WeekPlannerWorkspace from "../WeekPlannerWorkspace";
 import type { WeekplannerMatchItem, WeekplannerWeek } from "@/lib/weekplanner/types";
@@ -115,7 +115,8 @@ describe("WeekPlannerWorkspace empty states", () => {
     expect(board).toHaveTextContent("20:30–22:30");
     expect(board).toHaveTextContent("Hauptfeld A");
     expect(board).toHaveTextContent("Senioren 40+ – FC Birsfelden");
-    expect(board).toHaveTextContent("Garderobe–");
+    expect(within(within(board).getByText("Heimkabine").parentElement!).getByText("–")).toBeVisible();
+    expect(within(within(board).getByText("Gastkabine").parentElement!).getByText("–")).toBeVisible();
     expect(board.querySelector("button")).toBeNull();
     expect(screen.getByRole("region", {name:"Belegung"})).toBeInTheDocument();
     expect(await screen.findByText("20:15–22:30")).toBeInTheDocument();
@@ -149,7 +150,8 @@ describe("WeekPlannerWorkspace empty states", () => {
     value.days[0].items = [item];
     render(<WeekPlannerWorkspace week={value} dayFirst />);
     const board = screen.getByTestId("daily-allocation-board");
-    expect(board).toHaveTextContent("Heim · G1 / Gast · G2");
+    expect(within(within(board).getByText("Heimkabine").parentElement!).getByText("G1")).toBeVisible();
+    expect(within(within(board).getByText("Gastkabine").parentElement!).getByText("G2")).toBeVisible();
     expect(board).toHaveTextContent("Bereit");
     expect(board.querySelector("button")).toBeNull();
     expect(screen.getAllByRole("button",{name:/^G[12] ·/})).toHaveLength(2);
