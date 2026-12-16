@@ -57,5 +57,5 @@ export function useFinanceRange(dates:(string|null|undefined)[], locale:string, 
     <FinancePeriod key={first+last} {...{keys,locale,start,end}} cutoff={cutoff} anchor={anchor} future={future}
       update={(from,to,rolling)=>{setRange(rolling===0?null:{from,to,rolling});onChange?.()}}/>
   </div>:null;
-  return {active,contains,control,start,end};
+  return {active,contains,control,start,end,showAll:()=>{setRange({from:"",to:""});onChange?.()}};
 }

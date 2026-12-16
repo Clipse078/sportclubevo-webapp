@@ -26,7 +26,8 @@ it("filters approvals by invoice date even when the same supplier has a paid bil
   expect(ui.queryByText("Alpha")).toBeNull();
   expect(ui.getByText("Beta")).toBeTruthy();
   expect(ui.getByText(/1 von 1 angezeigt/)).toBeTruthy();
-  fireEvent.click(ui.getByText("Alle 2 Monate"));
+  expect(ui.getByText("Alle 2 Monate")).toBeTruthy();
+  fireEvent.click(ui.getByRole("button",{name:"Alle anzeigen"}));
   expect(ui.getByText("Alpha")).toBeTruthy();
   expect(saveRegister).not.toHaveBeenCalled();
 });

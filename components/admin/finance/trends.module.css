@@ -362,6 +362,7 @@
 .basis{font-size:13px;font-weight:600;color:var(--text-2);padding-inline:4px}
 .period{min-width:0;width:100%;box-sizing:border-box;line-height:1.4;color:var(--foreground)}
 .period .controls button{margin:0;min-width:0;width:auto;background-color:transparent;border:0;box-shadow:none}
+.period .presets button[aria-pressed=true],.period .editor button:last-of-type{background:linear-gradient(115deg,#934013,#ad501b);color:white}
 .period .navigator button{min-width:44px}
 .period .navigator button[aria-expanded]{border-inline:1px solid var(--border)}
 .period .controls select{min-height:44px;color:var(--foreground);background:var(--surface)}

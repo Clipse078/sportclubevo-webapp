@@ -140,7 +140,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const canIssue=current&&!party?.archived&&(party?.source||!party?!!current.contact:party.customer);
  return <section className={s.root}>
   {(current||mode)&&<button className={s.back} type="button" disabled={busy} onClick={()=>navigate(mode?selected:"")}><ArrowLeft size={16}/>Zurück</button>}
-  <header><div><small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small><h2 className="sce-type-section-title">{heading}</h2>
+  <header><div>{(current||mode)&&<small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small>}<h2 className="sce-type-section-title">{heading}</h2>
     {current&&!mode&&<p>{current.email} {party?.archived?" · Archiv":""}</p>}</div>
     {!mode&&!current&&<button className={s.primary} onClick={()=>navigate("","save")}><Plus size={17}/>Kontakt hinzufügen</button>}
     {current&&!mode&&<div className={s.tools}>
@@ -154,14 +154,14 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   {message&&<p role="status">{message}</p>}
   {!mode&&!current&&<>
     {period.control}
-    {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. Alle Monate auswählen, um sie zu sehen.</p>}
+    {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={period.showAll}>Alle anzeigen</button></p>}
     <div className={s.metrics}>{metrics.map(([id,title,val])=><button key={id} type="button" aria-pressed={filter===id}
       onClick={()=>{setFilter(filter===id?"all":id);more(30)}}>
       <span>{id==="all"?(supplier?<Building2/>:<Users/>):id==="late"?<Clock3/>:<FileText/>}{title}</span><b>{val}</b>
     </button>)}</div>
     <div className={s.card}>
-     <div className={s.tools}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder="Kontakt oder Nr." value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
-      <button aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={15}/>Archiv</button></div>
+     <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder="Kontakt oder Nr." value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
+      <button title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={17}/><span>Archiv</span></button></div>
      {(filter!=="all"||search)&&<button className={s.reset} onClick={()=>{query("");setFilter("all");more(30)}}>Filter zurücksetzen</button>}<small role="status">{Math.min(visible.length,limit)} von {visible.length} angezeigt · Fälligkeit zuerst</small>
      {visible.slice(0,limit).map(({p,documents,outstanding,deadline})=><button className={s.row} key={p.key} onClick={()=>navigate(p.key)}>
        <span className={s.avatar}>{p.name.slice(0,1).toUpperCase()}</span>

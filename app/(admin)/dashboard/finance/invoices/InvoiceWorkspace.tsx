@@ -941,7 +941,7 @@ export function InvoiceWorkspace({
         {screen === "list" && (
           <>
             {windowed.control}
-            {windowed.active&&rows.some(r=>r.status==="OPEN"&&!windowed.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. Alle Monate auswählen, um sie zu sehen.</p>}
+            {windowed.active&&rows.some(r=>r.status==="OPEN"&&!windowed.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={windowed.showAll}>Alle anzeigen</button></p>}
             <Receivables
               key={tenantId}
               rows={issued}
