@@ -2,7 +2,7 @@
 
 import { startTransition, useEffect, useRef, useState } from "react";
 import { GoalHistory, GoalMetrics } from "./GoalTracking";
-import { GripVertical } from "lucide-react";
+import { TaskMoveHandle } from "./TaskMoveHandle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PeoplePicker } from "@/components/shared/PeoplePicker";
@@ -223,14 +223,14 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
               {!cards.length && <p className="text-sm py-3 text-center">{filter?"Keine Aufgaben mit diesem Status.":"Noch keine Aufgaben."}</p>}
             </>}
             {cards.map(task=><article key={task.id} id={"goal-card-" + task.id}
-              data-status={task.status} draggable={!compact && !reconciling && editTasks && !moving && !creating && !createdId} aria-busy={moving===task.id}
+              data-status={task.status} data-dragging={drag===task.id} draggable={task.status!=="CANCELLED" && !compact && !reconciling && editTasks && !moving && !creating && !createdId} aria-busy={moving===task.id}
               onDragStart={event=>{
                 if(!editTasks || moving || (event.target as HTMLElement).closest("select")) {event.preventDefault();return;}
                 event.dataTransfer.effectAllowed="move";
                 event.dataTransfer.setData("application/x-sce-task",task.id);
                 setDrag(task.id);
               }} onDragEnd={clearDrag}>
-              {editTasks && !compact && <GripVertical className={styles.grip} size={16} aria-hidden/>}
+              {editTasks && !moving && !creating && !createdId && !reconciling && <TaskMoveHandle title={task.title} status={task.status} compact={compact} onMove={next=>void move(task,next)}/> }
               <Link draggable={false} href={task.href} prefetch={false}>{task.title}</Link>
               {task.people?.length ? task.people.map((person,i)=>
                 <div key={i} className="flex items-center gap-2 text-xs">
