@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Banking browser review
+
+[Isolated Frankfurt Banking](https://sportclubevo-webapp-stage-nrrtcvumq-mds-projects-462da62c.vercel.app/dashboard/finance/banking) at 0b3d150a0. Chromium 390 / 1440 / 3440 / 320 px loaded the authorized page with no additional Finance POSTs and no document overflow. Observed LCP 4060 / 752 / 740 / 2272 ms. Initial shift below 0.001 at each width. First phone load still above target. The initial harness failed to forward protected Preview access for page reads. Restored the existing authenticated browser route and all four checks passed.
+
+Rejected a PDF locally. With an intercepted synthetic 800-line response, first 40 rows appeared in 54 / 58 / 61 / 58 ms. Checked expansion, original position 71 under exceptions, November filter reset, hidden booking during filtering, restored summary and discard. No real XML sent, no bank operations, no booking. Temporary isolated role removed. Next improve narrow Finance tab visibility and exception-mode totals, then check invoice list interactions.
+
 ## 2026-12-16 · Banking first load and statement preview
 
 0b3d150a070030bb7446df98106f4999b3d05440 loads pilot and connection status in parallel after page authorization. Empty connections skip the statement query. Errors can be retried independently. Statement review starts with 40 rows, preserves positions, resets the exception filter when dates change and rejects a missing review token. Local 17 tests and scoped TypeScript passed including a synthetic 800-line review, masked account display, role denial and pilot tenant mismatch.
