@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:55 · Recover goal links in the filtered backlog
+
+When a new task saves but its goal link fails, retry only the link. Reject missing save IDs and conflicting confirmation. Local synthetic browser checks at 320, 390, 1440 and 3440 confirmed one creation through failed, mismatched and successful link attempts. Six suites, 31 tests and scoped TypeScript passed. No live changes. Next priority is Finance, with any real tenant records kept outside source control and isolated Preview.
+
 ## 16:48 · Recover a saved task when linking fails
 
 Close the goal's creation form once the task exists. Keep the saved ID for retrying the link alone, even after a dropped response. Require matching link confirmation, isolate state by goal, cancel stale reads and offer read-only recovery on load failure. Stable empty references prevent repeated loading on re-render. Four focused local suites passed 21 tests including dropped responses and switching goals, using mocked HTTP only. Next cover the same partial-success path in the filtered backlog, then check the updated goal form in Chromium. The development run now ends at 21:00 Paris time.

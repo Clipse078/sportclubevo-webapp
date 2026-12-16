@@ -160,6 +160,7 @@ export default function InitiativeForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
 
     if (!title.trim()) {
@@ -214,6 +215,10 @@ export default function InitiativeForm({
       const data = await res.json().catch(() => ({}));
       const slug = typeof data?.initiative?.slug === "string" ? data.initiative.slug : "";
       const id = typeof data?.initiative?.id === "string" ? data.initiative.id : initiativeId ?? "";
+      if (mode === "create" && !id.trim()) {
+        setError("Speichern nicht bestätigt. Prüfe die Aufgabenliste vor einem weiteren Versuch.");
+        return;
+      }
       const savedTitle =
         typeof data?.initiative?.title === "string" ? data.initiative.title : title.trim();
       resetBaseline();
@@ -228,7 +233,7 @@ export default function InitiativeForm({
       }
       router.refresh();
     } catch {
-      setError("Netzwerkfehler. Bitte erneut versuchen.");
+      setError("Verbindung unterbrochen. Prüfe die Aufgabenliste vor einem weiteren Versuch.");
     } finally {
       setLoading(false);
     }

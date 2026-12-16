@@ -10,7 +10,7 @@ import {
   useOptionalSceClubDevelopmentInlineDirtyClose,
   useSceInlineDiscardPrompt,
 } from "@/components/sce/club-development/SceClubDevelopmentInlineDirtyCloseProvider";
-import { CD_INITIATIVE_COPY } from "@/lib/club-development/product-copy";
+import { CD_INITIATIVE_COPY, CD_TARGET_COPY } from "@/lib/club-development/product-copy";
 import {
   SCE_VORHABEN_INLINE_CREATE_FORM_INNER_CLASS,
   SCE_VORHABEN_INLINE_CREATE_SHELL_CLASS,
@@ -36,14 +36,15 @@ type Props = {
 };
 
 async function linkInitiativeToTarget(targetId: string, initiativeId: string) {
-  const res = await fetch(`/api/club-development/targets/${targetId}/initiative-links`, {
+  const res = await fetch(`/api/club-development/targets/${encodeURIComponent(targetId)}/initiative-links`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ initiativeId }),
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return typeof data.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.";
+  }).catch(() => null);
+  if (!res) return "Verbindung unterbrochen.";
+  const data = await res.json().catch(() => null);
+  if (!res.ok || data?.link?.initiativeId !== initiativeId) {
+    return typeof data?.error === "string" ? data.error : "Verknüpfung nicht bestätigt.";
   }
   return null;
 }
@@ -62,7 +63,15 @@ function CreateInitiativeWorkspaceCollapsibleCardInner({
   const cardRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [formKey, setFormKey] = useState(0);
-  const [linkError, setLinkError] = useState<string | null>(null);
+  const [retry, setRetry] = useState<{id:string; title:string; target:FilterTarget; error:string} | null>(null);
+  const [linking, setLinking] = useState(false);
+  const [confirmed, setConfirmed] = useState("");
+  const recovery = useRef<HTMLDivElement>(null);
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (retry) recovery.current?.focus();
+    else if (confirmed) confirmation.current?.focus();
+  }, [retry, confirmed]);
 
   const guardedExpandedChange = useCallback(
     (next: boolean) => {
@@ -71,15 +80,16 @@ function CreateInitiativeWorkspaceCollapsibleCardInner({
         return;
       }
       setExpanded(next);
-      if (!next) setLinkError(null);
+      if (next) setConfirmed("");
     },
     [expanded, inlineDirtyClose],
   );
 
-  const collapseAfterSuccess = useCallback(() => {
+  const collapseAfterSuccess = useCallback((message: string) => {
     setFormKey((k) => k + 1);
     setExpanded(false);
-    setLinkError(null);
+    setRetry(null);
+    setConfirmed(message);
     onCreated?.();
     router.refresh();
   }, [onCreated, router]);
@@ -93,6 +103,18 @@ function CreateInitiativeWorkspaceCollapsibleCardInner({
     }
     return undefined;
   }, [expanded]);
+
+  async function retryLink() {
+    if (!canCreate || !retry || linking || retry.target.id !== filterTarget?.id) return;
+    setLinking(true);
+    try {
+      const error = await linkInitiativeToTarget(retry.target.id, retry.id);
+      if (error) setRetry({...retry, error});
+      else collapseAfterSuccess("Aufgabe mit dem Ziel verknüpft.");
+    } finally {
+      setLinking(false);
+    }
+  }
 
   if (!canCreate) return null;
 
@@ -109,12 +131,20 @@ function CreateInitiativeWorkspaceCollapsibleCardInner({
       data-sce-contextual-create-flow="inline-collapsible"
       data-testid="vorhaben-inline-create-shell"
     >
-      {linkError ? (
-        <p className="mb-2 text-sm text-red-700" role="alert">
-          {linkError}
-        </p>
-      ) : null}
-      <SceClubDevelopmentContextualCreateCollapsibleShell
+      {confirmed && <p role="status" ref={confirmation} tabIndex={-1} className="mb-2 rounded-lg bg-teal-50 p-3 text-sm text-teal-900">{confirmed}</p>}
+      {retry ? (
+        <div ref={recovery} tabIndex={-1} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 [overflow-wrap:anywhere]">
+          <p className="font-semibold">«{retry.title}» gespeichert</p>
+          <p className="mt-1" role="alert">Verknüpfung mit «{retry.target.title}» nicht bestätigt. {retry.error}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={linking} onClick={retryLink}
+              className="min-h-11 rounded-xl bg-[var(--sce-primary)] px-3 py-2 font-semibold text-white">
+              {linking ? "Verknüpfen …" : CD_TARGET_COPY.initiativeLinkRetry}
+            </button>
+            <button type="button" disabled={linking} className="min-h-11 px-2" onClick={() => collapseAfterSuccess("Aufgabe gespeichert. Verknüpfung nicht bestätigt.")}>Schliessen</button>
+          </div>
+        </div>
+      ) : <SceClubDevelopmentContextualCreateCollapsibleShell
         actionLabel={CD_INITIATIVE_COPY.createAction}
         contextLabel={contextLabel}
         expanded={expanded}
@@ -139,17 +169,19 @@ function CreateInitiativeWorkspaceCollapsibleCardInner({
                   if (filterTarget) {
                     const errorMessage = await linkInitiativeToTarget(filterTarget.id, initiative.id);
                     if (errorMessage) {
-                      setLinkError(errorMessage);
+                      setExpanded(false);
+                      setFormKey(k => k + 1);
+                      setRetry({id:initiative.id, title:initiative.title, target:filterTarget, error:errorMessage});
                       return;
                     }
                   }
-                  collapseAfterSuccess();
+                  collapseAfterSuccess(filterTarget ? "Aufgabe erstellt und mit dem Ziel verknüpft." : "Aufgabe erstellt.");
                 }}
               />
             )}
           </ClubDevelopmentComposerCancelBridge>
         </div>
-      </SceClubDevelopmentContextualCreateCollapsibleShell>
+      </SceClubDevelopmentContextualCreateCollapsibleShell>}
     </div>
   );
 }
@@ -157,7 +189,7 @@ function CreateInitiativeWorkspaceCollapsibleCardInner({
 export default function CreateInitiativeWorkspaceCollapsibleCard(props: Props) {
   return (
     <SceClubDevelopmentInlineDirtyCloseProvider>
-      <CreateInitiativeWorkspaceCollapsibleCardInner {...props} />
+      <CreateInitiativeWorkspaceCollapsibleCardInner key={props.filterTarget?.id} {...props} />
     </SceClubDevelopmentInlineDirtyCloseProvider>
   );
 }
