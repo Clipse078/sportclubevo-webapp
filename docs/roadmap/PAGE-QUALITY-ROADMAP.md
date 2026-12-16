@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Registration delivery and editor retest
+- [Frankfurt isolated Preview](https://sportclubevo-webapp-stage-nw37eopda-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) c76cf5bb2f461a8fa85f45a246722c3fd5aa4f33 includes 124ba6602 and Finance 6234f1cac. Registration checks only on this deployment. Chromium widths 390 / 1440 / 3440 / 320.
+- 1,000 waiting rows, 30 initially rendered. Search 99 / 109 / 82 / 42 ms. Focus, detail, remark, filters and both drawers passed. Eight email and eight internal-comment tab openings used browser-intercepted synthetic responses. No communication requests on focus or writes. The empty comment label briefly appeared before the final request in one trace. Fix initial loading and stale responses next.
+- Separate isolated editor pass. Assignment, removal, reassignment, contacted and archived all persisted with remarks intact, 20 HTTP 200 edits and 20 audit entries. Both scripts confirmed cleanup of temporary roles and fixtures. No production changes.
+- First waiting-list LCP 6664 ms, response start 2849 ms and response end 5758 ms. Other LCP samples 1396 / 1420 / 860 ms. Editor LCP 1000 / 504 / 896 / 716 ms. Cold-start target remains open. The measured local JS reduction did not demonstrate a cold LCP gain.
+
 ## 16 December 2026 - Communication tabs and registration startup
 - 124ba6602. Keep registration details, the workflow and remarks immediately available. Load email and internal comments code separately on intent and mount panels only on selection. The internal comment panel no longer tries to create a thread when lookup fails with 403, 429 or 500. Preserved 404 missing-thread behavior. Extracted the shared spacing token after tests surfaced a circular import.
 - 231 local tests passed across 33 suites plus scoped types. Used real panels with synthetic responses. Hover and focus made no data calls. Selecting each tab loaded the existing thread and its content with no writes. Local minified esbuild component graphs including eager chunks, React and Next external, gzip bytes 88,610 to 80,810 for inbox and 75,294 to 68,021 for waiting list. These estimates do not measure deployed cold starts.
