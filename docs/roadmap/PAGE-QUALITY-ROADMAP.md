@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Stable phase task list and creation recovery
+
+- 6cba1f090 preserves mobile task order, status counts, grouping and creation drafts across resizing. Desktop keeps drag targets. 75554aa66 adds Enter and keeps assignment retries tied to the created task after further errors. 02c273c52 rejects creation against an already completed phase before writing. A concurrent closure between creation and assignment can still produce a partial save handled by the retry flow.
+- 171 local tests across 23 suites and scoped types passed. [Isolated Preview](https://sportclubevo-webapp-stage-kh9wd3ejm-mds-projects-462da62c.vercel.app/vereinsleitung/sprints) building. Next verify conflict recovery and persisted Enter creation on four widths. No production changes.
+
 ## 16 December 2026 · Goal and phase board conflict checks
 
 - 2db29cd88c5309bdf357617fdf768851641d00c8 · [Isolated Preview](https://sportclubevo-webapp-stage-8n5fbzpx9-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele). Goal board now keeps cards stable on phones with a status filter. 144 tests across 19 suites and scoped types passed.
