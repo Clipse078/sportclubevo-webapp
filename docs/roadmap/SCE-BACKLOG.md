@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 16 December 2026 · Finance first-load follow-up
+
+Keep 9/10 open. Profile slow mobile budget data visibility and isolate response streaming from hydration. Alternate fresh starts in the same region with representative synthetic drafts. Check repeat LCP under normal caching, interaction latency and concurrency. See [measurements](PAGE-QUALITY-ROADMAP.md). Frankfurt remains Preview-only.
+
 ## 16 December 2026 · Finance allocations
 
 Authenticated two-editor checks passed at four widths, including nested allocation graphs and stale edits. Next isolate first-load delays, review the draft approval handoff and plan the migration before any release. See PAGE-QUALITY-ROADMAP.

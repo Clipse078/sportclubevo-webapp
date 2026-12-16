@@ -1,5 +1,20 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Finance startup
+
+Reduced duplicate setup and budget reads and omitted unused allocation snapshots (df8b3f3e5). Smaller allocation validator (e1a28ff06) saved ~2 KiB vs the first Frankfurt build. 267 tests passed in 28 suites. [Final isolated Preview](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/7Fw91Uzf4DYHfQGVMNkaaBf1bx11) d74ebfdbe used Frankfurt functions for QA only. Baseline bb947dab4 used US East. Combined changes cannot establish code-only gains. No production changes.
+
+Signed-in Chromium with one synthetic two-line draft. Each of three sequential builds had 48 loads. Fresh context per page and width followed by five full reloads with protected request interception. First LCP baseline to final and final repeat median / p75 / worst, milliseconds.
+
+| Width | Overview first | Overview repeats | Budget first | Budget repeats |
+| --- | --- | --- | --- | --- |
+| 390 | 2468 → 1392 | 600 / 1620 / 2324 | 8684 → 4504 | 728 / 752 / 1992 |
+| 1440 | 2128 → 1620 | 1016 / 1056 / 1352 | 3700 → 1736 | 1584 / 1628 / 2248 |
+| 3440 | 2372 → 1220 | 1252 / 1296 / 1336 | 3852 → 1540 | 1612 / 2012 / 2156 |
+| 320, 4x CPU slowdown | 4652 → 980 | 920 / 1016 / 1348 | 5336 → 4280 | 1204 / 1232 / 1660 |
+
+Final build had zero horizontal overflow, CLS below 0.01 and correct unsaved department arithmetic. Allocation open p75 was 400 / 432 / 445 / 1596 ms respectively. First 320 budget amount observation took 14.92 s under CPU slowdown, a diagnostic affected by main-thread work. First 390 budget response ended at 2367 ms. No guaranteed cold function, representative load, field INP or 9/10 sign-off. Removed temporary branch, branch settings, users and fixtures.
+
 ## 16 December 2026 · Authenticated Finance allocations
 
 Tested application 1197e1801 in [isolated Vercel Preview](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/3FMTCXtaFdT1TEyHpqdFGxPT7enU) via QA wrapper bb947dab4. Only the synthetic QA database received the allocation migration. No production changes. 17 focused tests passed.
