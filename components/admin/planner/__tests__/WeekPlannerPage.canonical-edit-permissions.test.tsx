@@ -383,6 +383,7 @@ it("isolates conflicts without marking unrelated pitches and restores the other 
   await user.click(screen.getByRole("button",{name:/Konflikte anzeigen/}));
   expect(screen.getAllByRole("article")).toHaveLength(1);
   expect(screen.queryByRole("button",{name:/Verschieben ·/})).toBeNull();
+  expect(screen.getByText("Überschneidung 15:30–16:00")).toBeInTheDocument();
   expect(screen.getByText("Heim 1 · 15:30–16:00 · Junioren D")).toBeVisible();
   expect(screen.getByRole("button",{name:/Heimkabine zuteilen.*Konflikt/})).toBeVisible();
   expect(screen.queryByRole("button",{name:/Spielfeld.*Konflikt/})).toBeNull();

@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:25 · Precise collision windows
+
+A full pitch could hide a second half-pitch collision or highlight only one of the two bookings. Compare each assigned pair and retain the local resource on both sides while preserving the shared incident reference. The desktop timeline marks the actual overlap within a booking. Mobile lists its exact interval separately. No assumption of a full-length overlap when times are missing.
+
+Synthetic tests covered both allocation orders, protected schedules, buffers and multiple subdivisions. In Chromium at 320, 390, 1440 and 3440, the final 30 minutes of a 180-minute dressing-room reservation occupied exactly one sixth of the bar. Room focus and conflict filtering passed. Evidence wk218-board and wk218-timeline.
+
 ## 16:18 · Spielbetrieb · Resolve resource conflicts and move activities from the day view
 
 Coordinator priority is now rescheduling and resource allocation. Show affected bookings, exact overlaps and conflicting resources, including the separate home and guest rooms. The timeline highlights the affected booking, not unrelated resources. Verschieben opens the existing suggestions on demand, only for domain managers and excluding externally owned or unscheduled matches. Training uses the local-time request API. Approval remains server-controlled.

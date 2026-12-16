@@ -103,7 +103,7 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
                 : kind === "away-room" && item.type === "MATCH" ? item.awayDressingRoomAllocations
                 : kind === "dressing" && item.type === "TOURNAMENT" ? item.participantAllocations.flatMap(p => p.dressingRoomAllocations).concat(item.dressingRoomAllocations)
                 : item.dressingRoomAllocations;
-              const blocked = item.conflicts.some(c => refs.some(r => r.facilityResourceId === c.facilityResourceId));
+              const blocked = item.conflicts.some(c => refs.some(r => r.facilityResourceId === (c.occupiedResourceId ?? c.facilityResourceId)));
               const display = <>
                 {blocked && <TriangleAlert aria-label="Konflikt" size={15} className="shrink-0 text-red-800"/>}
                 {side && <span className="hidden shrink-0 text-xs font-semibold lg:inline">{side}</span>}
@@ -149,7 +149,7 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
                 {[...new Set(item.conflicts.map(c => {
                   const time = c.overlapStartAt && c.overlapEndAt
                     ? " · " + clock.format(new Date(c.overlapStartAt)) + "–" + clock.format(new Date(c.overlapEndAt)) : "";
-                  return c.facilityResourceName + time + (c.partnerTitle ? " · " + c.partnerTitle : "");
+                  return (c.occupiedResourceName ?? c.facilityResourceName) + time + (c.partnerTitle ? " · " + c.partnerTitle : "");
                 }))].map(reason => <span key={reason} className="inline-flex items-center gap-2 rounded-lg bg-red-50 px-2 py-1.5">
                   <TriangleAlert size={14} aria-hidden className="shrink-0"/>{reason}
                 </span>)}

@@ -67,6 +67,9 @@ export type WeekplannerResourceRef = {
 export type WeekplannerConflict = {
   facilityResourceId: string;
   facilityResourceName: string;
+  /** This booking's resource when a full pitch and a subdivision share an incident. */
+  occupiedResourceId?: string;
+  occupiedResourceName?: string;
   resourceKind?: "PITCH_HALL" | "DRESSING_ROOM";
   partnerItemId?: string;
   partnerTitle?: string;

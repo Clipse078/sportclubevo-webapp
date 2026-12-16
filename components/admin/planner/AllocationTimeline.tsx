@@ -23,11 +23,19 @@ export function stackBookings(segments: ResourceOccupancySegment[]) {
   });
 }
 
-function hasConflict(b: ResourceOccupancySegment) {
-  return b.item.conflicts.some(c => c.facilityResourceId === b.resource.facilityResourceId);
+export function conflictWindows(segment: ResourceOccupancySegment) {
+  const start = +segment.startAt;
+  const end = +segment.endAt;
+  const windows: {from:number;to:number}[] = [];
+  for (const c of segment.item.conflicts) {
+    if ((c.occupiedResourceId ?? c.facilityResourceId) !== segment.resource.facilityResourceId) continue;
+    if (!c.overlapStartAt || !c.overlapEndAt) continue;
+    const from = Math.max(start, +new Date(c.overlapStartAt));
+    const to = Math.min(end, +new Date(c.overlapEndAt));
+    if (to > from) windows.push({from,to});
+  }
+  return windows;
 }
-const bookingStyle = (b: ResourceOccupancySegment) => hasConflict(b) ? "bg-red-100 text-red-950 ring-1 ring-inset ring-red-300" : shades[b.item.type];
-const bookingTitle = (b: ResourceOccupancySegment) => (hasConflict(b) ? "Konflikt · " : "") + b.item.title;
 
 function CurrentTime({ start, end }: { start: number; end: number }) {
   const [now, setNow] = useState<number>();
@@ -52,11 +60,19 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
   const scheduled = items.filter(i => i.type !== "MATCH" || i.kickoffKnown !== false);
   const rows = (["pitch","dressing"] as const).flatMap(category =>
     groupSegmentsByResource(buildResourceSegmentsForDay(scheduled, category)
-      .filter(s => +s.endAt > +s.startAt)).map(row => ({ ...row, category, bookings: stackBookings(row.segments) })));
+      .filter(s => +s.endAt > +s.startAt)).map(row => ({ ...row, category, bookings: stackBookings(row.segments).map(segment => {
+        const windows = conflictWindows(segment);
+        const blocked = segment.item.conflicts.some(c => (c.occupiedResourceId ?? c.facilityResourceId) === segment.resource.facilityResourceId);
+        return { ...segment, windows,
+          label: (blocked ? "Konflikt · " : "") + segment.item.title,
+          shade: blocked ? "bg-red-50 text-red-950 ring-1 ring-inset ring-red-300" : shades[segment.item.type],
+        };
+      }) })));
   const intervals = rows.flatMap(r => r.bookings);
   const dated = new Intl.DateTimeFormat(locale, {timeZone: timezone, weekday: "short", day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
   const time = (date: Date) => dayKeyInTimeZone(date, timezone) === dayKey ? clock.format(date) : dated.format(date);
   const range = (s: ResourceOccupancySegment) => time(s.startAt) + "–" + time(s.endAt);
+  const details = (b: typeof intervals[number]) => b.windows.map(w => time(new Date(w.from))+"–"+time(new Date(w.to))).join(", ");
   const start = Math.floor(Math.min(...intervals.map(s => +s.startAt))/HOUR)*HOUR;
   const end = Math.ceil(Math.max(...intervals.map(s => +s.endAt))/HOUR)*HOUR;
   const span = end-start;
@@ -82,11 +98,16 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
             <span className="w-36 shrink-0 break-words py-1 pr-3 text-sm font-semibold" title={row.facilityName}>{row.name}</span>
             <div className="relative flex-1" style={{height: (1+Math.max(...row.bookings.map(b=>b.lane)))*38}}>
               {row.bookings.map(b => <button key={b.segmentId} type="button"
-                className={"absolute h-8 truncate rounded-lg px-1 text-xs font-semibold hover:ring-1 focus-visible:z-20 focus-visible:ring-2 " + bookingStyle(b)}
+                className={"absolute h-8 truncate rounded-lg px-1 text-xs font-semibold hover:ring-1 focus-visible:z-20 focus-visible:ring-2 " + b.shade}
                 style={{top: 3+b.lane*38, left:percent(+b.startAt-start), width:percent(+b.endAt-+b.startAt)}}
-                title={row.facilityName+" · "+row.name+" · "+range(b)+" · "+bookingTitle(b)}
-                aria-label={row.name+" · "+range(b)+" · "+bookingTitle(b)}
-                onClick={()=>select(b.item)}>{bookingTitle(b)}</button>)}
+                title={row.facilityName+" · "+row.name+" · "+range(b)+" · "+b.label+(b.windows.length ? " · Überschneidung " + details(b) : "")}
+                aria-label={row.name+" · "+range(b)+" · "+b.label+(b.windows.length ? " · Überschneidung " + details(b) : "")}
+                onClick={()=>select(b.item)}>
+                  {b.windows.map(({from,to},i) => <span key={i} aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 border-b-4 border-red-700 bg-red-200"
+                    style={{left:((from - +b.startAt) / (+b.endAt - +b.startAt) * 100) + "%", width:((to-from) / (+b.endAt - +b.startAt) * 100) + "%"}}/>)}
+                  <span className="relative">{b.label}</span>
+                </button>)}
             </div>
           </div>)}
         </div>
@@ -95,8 +116,9 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
         {rows.map(row => <div key={row.resourceId} className="py-2 text-sm">
           <strong>{row.name}</strong> · {row.facilityName}
           {row.bookings.map(b => <button key={b.segmentId} type="button" onClick={()=>select(b.item)}
-            className={"mt-1 block min-h-11 w-full rounded-lg p-2 text-left [overflow-wrap:anywhere] "+bookingStyle(b)}>
-            <span className="font-semibold tabular-nums">{range(b)}</span> · {bookingTitle(b)}
+            className={"mt-1 block min-h-11 w-full rounded-lg p-2 text-left [overflow-wrap:anywhere] "+b.shade}>
+            <span className="font-semibold tabular-nums">{range(b)}</span> · {b.label}
+            {b.windows.length > 0 && <span className="block text-xs font-semibold">Überschneidung {details(b)}</span>}
           </button>)}
         </div>)}
       </div>
