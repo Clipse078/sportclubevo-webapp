@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Registration detail and archive recheck
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-786yr92xu-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at 502d0c2e5. All 12 inbox, waiting and archive checks passed at 390 / 1440 / 3440 / 320 px after narrowing an ambiguous test locator to the archive counter. Accepted reduced 50 records to one and toggled back. Waiting detail opened with Close visible and returned focus to the applicant. Notes appeared above the workflow. Search took 34–130 ms. No document or tab overflow. Both fixture runs confirmed cleanup.
+
+Inbox LCP was 6084 / 996 / 1900 / 808 ms. The first 390 px run started receiving data at 2838 ms and finished at 5169 ms. The 1,000-row inbox still delivered 990,472 decoded bytes. First load remains below the performance target. At 320 px an email wrapped by one letter in the drawer. Next review the detail header and data sent for large inboxes.
+
 ## 16 December 2026 · Registration archive and identity lookup
 
 Archive reads now select archived statuses in the tenant query and skip unused directory reads. Batch duplicate checks index name, email and phone candidates and continue beyond the first 500 matching club members. The existing five best matches per registration remain visible. 187 focused tests and scoped TypeScript passed. Local CPU comparison with mocked database reads, 1,000 synthetic requests and 499 people returned identical matches in 5–11 ms versus 169–186 ms over four warm runs. Database and browser timings are separate.
