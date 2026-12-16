@@ -47,11 +47,22 @@ it("keeps 1,000 waiting-list entries aligned with their own application, remarks
     reason: null, internalNote: index === 999 ? "test" : null,
     responsibleUser: registration.assignedToUser, responsibleUserId: registration.assignedToUser?.id ?? null,
     resolvedAt: null, lastContactedAt: null, offeredAt: null, addedByUserId: null, resolvedByUserId: null,
-    teamSeason: { id: "season", team: { name: "U17" }, season: { name: "Test" } },
+    teamSeason: { id: "season", team: { name: index === 55 ? "U18" : "U17" }, season: { name: "Test" } },
   })) as unknown as WaitingListEntryItem[];
   const wire = JSON.stringify(packWaitingEntries(rows));
   expect(wire.length).toBeLessThan(JSON.stringify(rows).length / 2);
   expect(unpackWaitingEntries(JSON.parse(wire))).toStrictEqual(rows);
+  expect(wire.match(/"U17"/g)).toHaveLength(1);
+  expect(wire.match(/"U18"/g)).toHaveLength(1);
   const small = rows.slice(0, 30);
   expect(unpackWaitingEntries(packWaitingEntries(small))).toBe(small);
+});
+
+it("only indexes repeated relations within one response and preserves nulls and distinct data", () => {
+  const rows = makeRows(75);
+  rows[0].tenant.name = "Other name";
+  const wire = JSON.stringify(packRegistrations(rows));
+  expect(wire.match(/"Test Club"/g)).toHaveLength(1);
+  expect(unpackRegistrations(JSON.parse(wire))).toStrictEqual(rows);
+  expect(JSON.stringify(packRegistrations(makeRows(75)))).not.toContain("Other name");
 });

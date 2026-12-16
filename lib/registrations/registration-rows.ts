@@ -5,7 +5,8 @@ import type { WaitingListEntryItem } from "./waiting-list-queries";
 type Rows<T> = T[] | {
   shared: Partial<T>;
   fields: (keyof T)[];
-  values: T[keyof T][][];
+  values: (T[keyof T] | number)[][];
+  references: (T[keyof T][] | null)[];
 };
 
 export type RegistrationRows = Rows<RegistrationListItem>;
@@ -21,7 +22,7 @@ export type WaitingRows = WaitingListEntryItem[] | {
  * Keep the full data available for immediate local search and drawer edits.
  * Nothing here is cached between requests.
  */
-function packRows<T extends object>(rows: T[]): Rows<T> {
+function packRows<T extends object>(rows: T[], repeated: (keyof T)[] = []): Rows<T> {
   type Field = keyof T;
   if (rows.length <= 30) return rows;
   const first = rows[0];
@@ -39,19 +40,48 @@ function packRows<T extends object>(rows: T[]): Rows<T> {
       fields.push(key);
     }
   }
-  return { shared, fields, values: rows.map(row => fields.map(key => row[key])) };
+  // Only known, JSON-safe relations. Never index applicant text or arbitrary payloads.
+  // Compare the complete projection so even two versions of one team stay distinct.
+  const references: (T[Field][] | null)[] = fields.map(() => null);
+  const values: (T[Field] | number)[][] = rows.map(row => fields.map(key => row[key]));
+  fields.forEach((field, column) => {
+    if (!repeated.includes(field)) return;
+    const indexes = new Map<string, number>();
+    const unique: T[Field][] = [];
+    const codes: number[] = [];
+    for (const row of rows) {
+      const item = row[field];
+      if (item === undefined) return;
+      const key = JSON.stringify(item);
+      let index = indexes.get(key);
+      if (index === undefined) {
+        index = unique.length;
+        indexes.set(key, index);
+        unique.push(item);
+        if (unique.length > rows.length / 2) return;
+      }
+      codes.push(index);
+    }
+    references[column] = unique;
+    codes.forEach((code, index) => { values[index][column] = code; });
+  });
+  return { shared, fields, values, references };
 }
 
 function unpackRows<T extends object>(data: Rows<T>): T[] {
   if (Array.isArray(data)) return data;
-  const { shared, fields, values } = data;
+  const { shared, fields, values, references } = data;
   return values.map(row => ({
     ...shared,
-    ...Object.fromEntries(fields.map((key, index) => [key, row[index]])),
+    ...Object.fromEntries(fields.map((key, index) => {
+      const reference = references[index];
+      return [key, reference ? reference[row[index] as number] : row[index]];
+    })),
   }) as T);
 }
 
-export const packRegistrations = packRows<RegistrationListItem>;
+export const packRegistrations = (rows: RegistrationListItem[]) =>
+  packRows(rows, ["tenant", "assignedToUser", "targetGroup", "duplicateIgnoredBy", "personMatch"]);
 export const unpackRegistrations = unpackRows<RegistrationListItem>;
 
 // Keep registration fields separate from the waiting entry (both have id and status).
@@ -64,7 +94,10 @@ export function packWaitingEntries(rows: WaitingListEntryItem[]): WaitingRows {
     entries.push(entry);
     registrations.push(registration);
   }
-  return { entries: packRows(entries), registrations: packRows(registrations) };
+  return {
+    entries: packRows(entries, ["teamSeason", "targetGroup", "orgUnit", "responsibleUser", "addedByUser", "resolvedByUser"]),
+    registrations: packRows(registrations),
+  };
 }
 
 export function unpackWaitingEntries(data: WaitingRows): WaitingListEntryItem[] {
