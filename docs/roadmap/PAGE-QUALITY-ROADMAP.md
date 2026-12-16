@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Verified phase creation rights and live progress
+
+- [Frankfurt phase Preview](https://sportclubevo-webapp-stage-d9ilxhd8d-mds-projects-462da62c.vercel.app/vereinsleitung/sprints) 17fc9abd1ef9d0048e03f9b6e18a10b395aeb682 includes 999e473fb. Board counts come directly from the visible tasks, bypassing separate header reads and unused strategy/child lookups. 174 tests in 24 suites and scoped types passed.
+- Chromium 390 / 1440 / 3440 / 320. Manager without creation rights saw no create controls on board or planning. Direct requests returned 403, no task writes. With creation rights verified 409 reconciliation, status updates, Enter submission, single saved task and membership, progress 1/3 → 2/3 → 2/4. Temporary grants and fixture records removed, audit and issuance history retained.
+- Authorized samples LCP 644 / 472 / 668 / 508 ms, controls ready 939 / 851 / 900 / 795 ms, board GET 161 / 117 / 215 / 145 ms. Shifts including creation 0.053 / 0 / 0 / 0.065. No overflow. Initial cold restricted entry 5700 ms on 390. Cold performance target open. Phone review shows the native progress track needs SCE styling and new cards should receive focus after creation. No production changes.
+
 ## 16 December 2026 · Phase Preview results and creation access
 
 - 02c273c52bc95601f132d08bb0d1dc15ec51babb · [Phase Preview](https://sportclubevo-webapp-stage-kh9wd3ejm-mds-projects-462da62c.vercel.app/vereinsleitung/sprints). Chromium 390 / 1440 / 3440 / 320. Verified stale 409, preserved competing edit, DONE persisted, phone status filters and Enter creation with one actual task and one membership per width. No overflow. Task POST 226 / 245 / 210 / 185 ms. LCP 2476 / 1584 / 528 / 532 ms on authorized pass, 5824 ms on first cold entry. Programmatic conflict plus move shifts 0.064 / 0 / 0 / 0.073, down from 0.213 / 0 / 0 / 0.180. Including creation 0.113 / 0 / 0 / 0.122. Both QA runs cleaned up, reference and audit history retained.
