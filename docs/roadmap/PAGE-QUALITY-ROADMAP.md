@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:48 · Recover a saved task when linking fails
+
+Close the goal's creation form once the task exists. Keep the saved ID for retrying the link alone, even after a dropped response. Require matching link confirmation, isolate state by goal, cancel stale reads and offer read-only recovery on load failure. Stable empty references prevent repeated loading on re-render. Four focused local suites passed 21 tests including dropped responses and switching goals, using mocked HTTP only. Next cover the same partial-success path in the filtered backlog, then check the updated goal form in Chromium. The development run now ends at 21:00 Paris time.
+
 ## 16:44 · Strategie → Ziel → Aufgabe
 
 Use only these three entity names in the club development workspace, including its task creation, prioritisation, phase planning and associated links. Use “Übergeordnete Aufgabe” to clarify a parent relationship. Keep legacy data types, role keys and deep links intact. Compact creation opens with title, expected outcome where applicable, owner and due date. The disclosure indicates visibility and reveals further settings. Connected labels, narrower fields and stacked phone actions fix an internal overflow.
