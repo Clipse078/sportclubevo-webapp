@@ -38,6 +38,7 @@ type FilterTarget = {
 };
 
 type Props = {
+  loadOnOpen?: boolean;
   initialInitiatives: InitiativeBacklogRow[];
   canManage: boolean;
   canView: boolean;
@@ -72,8 +73,8 @@ function serializeRows(
     expectedOutcome: string | null;
     backlogPriority: number;
     disposition: InitiativeDisposition;
-    dueDate: Date | null;
-    updatedAt: Date;
+    dueDate: Date | string | null;
+    updatedAt: Date | string;
     deliveryProgressPercent?: number;
     progress?: number | null;
     nextMilestone?: VorhabenWorkspaceCardNextMilestone | null;
@@ -89,8 +90,8 @@ function serializeRows(
     expectedOutcome: row.expectedOutcome,
     backlogPriority: row.backlogPriority,
     disposition: row.disposition,
-    dueDate: row.dueDate?.toISOString() ?? null,
-    updatedAt: row.updatedAt.toISOString(),
+    dueDate: row.dueDate ? new Date(row.dueDate).toISOString() : null,
+    updatedAt: new Date(row.updatedAt).toISOString(),
     deliveryProgressPercent: row.deliveryProgressPercent ?? 0,
     nextMilestone: row.nextMilestone ?? null,
   }));
@@ -102,6 +103,7 @@ type BacklogResponse = {
 };
 
 export default function InitiativeBacklogWorkspace({
+  loadOnOpen = false,
   initialInitiatives,
   canManage,
   canView,
@@ -110,6 +112,8 @@ export default function InitiativeBacklogWorkspace({
   showPrioritaetenActive = true,
 }: Props) {
   const searchParams = useSearchParams();
+  const latestRead = useRef(0);
+  const [initializing,setInitializing] = useState(loadOnOpen);
   const [rows, setRows] = useState<InitiativeBacklogRow[]>(initialInitiatives);
   const targetIdFilter = (initialTargetId ?? "").trim();
   const [search, setSearch] = useState("");
@@ -128,6 +132,7 @@ export default function InitiativeBacklogWorkspace({
       setError("Du hast keine Berechtigung, Vorhaben zu laden.");
       return;
     }
+    const request = ++latestRead.current;
     startTransition(async () => {
       setError(null);
       const params = new URLSearchParams();
@@ -138,6 +143,8 @@ export default function InitiativeBacklogWorkspace({
       const result = await clubDevelopmentFetchJson<BacklogResponse>(
         `/api/club-development/initiatives/backlog?${params.toString()}`,
       );
+      if (request !== latestRead.current) return;
+      setInitializing(false);
       if (!result.ok) {
         setError(result.message);
         setLoadFailed(true);
@@ -153,6 +160,7 @@ export default function InitiativeBacklogWorkspace({
     if (skipInitialFetchRef.current) {
       skipInitialFetchRef.current = false;
       filtersChangedRef.current = false;
+      if (loadOnOpen) fetchBacklog();
       return;
     }
     const handle = window.setTimeout(() => {
@@ -160,7 +168,7 @@ export default function InitiativeBacklogWorkspace({
       fetchBacklog();
     }, 300);
     return () => window.clearTimeout(handle);
-  }, [fetchBacklog]);
+  }, [fetchBacklog, loadOnOpen]);
 
   const filteredRows = useMemo(() => {
     const ownerQ = ownerFilter.trim().toLowerCase();
@@ -208,7 +216,7 @@ export default function InitiativeBacklogWorkspace({
           onSearchChange={setSearch}
           secondaryFiltersOpen={secondaryFiltersOpen}
           onSecondaryFiltersToggle={() => setSecondaryFiltersOpen((open) => !open)}
-          showPrioritaetenControl
+          showPrioritaetenControl={!loadOnOpen}
           prioritaetenActive={showPrioritaetenActive}
           searchPlaceholder={CD_VORHABEN_WORKSPACE_COPY.searchPlaceholder}
         />
@@ -270,9 +278,9 @@ export default function InitiativeBacklogWorkspace({
           </button>
         ) : null}
 
-        {pending ? <VorhabenWorkspaceLoadingState label="Vorhaben werden geladen …" /> : null}
+        {pending || initializing ? <VorhabenWorkspaceLoadingState label="Vorhaben werden geladen …" /> : null}
 
-        {listEmpty ? (
+        {initializing ? null : listEmpty ? (
           <SceClubDevelopmentEmptyState
             message={
               loadFailed && !filtersChangedRef.current

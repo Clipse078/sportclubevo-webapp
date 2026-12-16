@@ -37,6 +37,7 @@ type FilterTarget = {
 };
 
 type Props = {
+  initialFilters?: { search?: string; taskStatus?: string; initiativeStatus?: string; orgUnitId?: string };
   initialSnapshot: VorhabenWorkspaceSnapshot;
   initialTargetId?: string | null;
   initialInitiativeId?: string | null;
@@ -65,6 +66,7 @@ const TASK_STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
 ];
 
 export default function VorhabenAufgabenWorkspace({
+  initialFilters,
   initialSnapshot,
   initialTargetId = null,
   initialInitiativeId = null,
@@ -76,15 +78,16 @@ export default function VorhabenAufgabenWorkspace({
 }: Props) {
   const searchParams = useSearchParams();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialFilters?.search ?? "");
   const [initiativeId, setInitiativeId] = useState(initialInitiativeId ?? "");
-  const [initiativeStatus, setInitiativeStatus] = useState("");
-  const [taskStatus, setTaskStatus] = useState("");
-  const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
+  const [initiativeStatus, setInitiativeStatus] = useState(initialFilters?.initiativeStatus ?? "");
+  const [taskStatus, setTaskStatus] = useState(initialFilters?.taskStatus ?? "");
+  const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(Boolean(initialFilters?.taskStatus || initialFilters?.initiativeStatus || initialInitiativeId));
   const ready = useWorkspaceReady();
   const [taskCreateOpen, setTaskCreateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const latestRead = useRef(0);
   const skipInitialFetchRef = useRef(true);
 
   const targetIdFilter = (initialTargetId ?? "").trim();
@@ -104,9 +107,11 @@ export default function VorhabenAufgabenWorkspace({
     if (!snapshot.canViewInitiatives && !snapshot.canViewTasks) {
       return;
     }
+    const request = ++latestRead.current;
     startTransition(async () => {
       setError(null);
       const params = new URLSearchParams();
+      if (initialFilters?.orgUnitId) params.set("orgEinheit", initialFilters.orgUnitId);
       if (search.trim()) params.set("search", search.trim());
       if (initiativeId) params.set("initiativeId", initiativeId);
       if (targetIdFilter) params.set("targetId", targetIdFilter);
@@ -116,6 +121,7 @@ export default function VorhabenAufgabenWorkspace({
       const result = await clubDevelopmentFetchJson<VorhabenWorkspaceSnapshot>(
         `/api/club-development/vorhaben-workspace?${params.toString()}`,
       );
+      if (request !== latestRead.current) return;
       if (!result.ok) {
         setError(result.message);
         return;
@@ -123,6 +129,7 @@ export default function VorhabenAufgabenWorkspace({
       setSnapshot(result.data);
     });
   }, [
+    initialFilters?.orgUnitId,
     initiativeId,
     initiativeStatus,
     search,
@@ -140,6 +147,11 @@ export default function VorhabenAufgabenWorkspace({
     const handle = window.setTimeout(() => fetchWorkspace(), 300);
     return () => window.clearTimeout(handle);
   }, [fetchWorkspace]);
+
+  function afterChange() {
+    fetchWorkspace();
+    if (initialFilters) window.dispatchEvent(new CustomEvent("sce:phase-tasks", { detail: null }));
+  }
 
   const showRestricted = Boolean(snapshot.restrictedReason);
   const tasksEmpty = snapshot.tasks.length === 0;
@@ -275,7 +287,7 @@ export default function VorhabenAufgabenWorkspace({
         <CreateInitiativeWorkspaceCollapsibleCard
           canCreate
           filterTarget={filterTarget}
-          onCreated={() => fetchWorkspace()}
+          onCreated={afterChange}
         />
       ) : null}
 
@@ -326,7 +338,7 @@ export default function VorhabenAufgabenWorkspace({
                 hideToolbarTrigger
                 initialTargetId={(filterTarget?.id ?? targetIdFilter) || null}
                 initialTargetTitle={filterTarget?.title ?? null}
-                onCreated={() => fetchWorkspace()}
+                onCreated={afterChange}
               />
             ) : null}
             <div className="flex flex-wrap items-baseline justify-end gap-2">
@@ -373,7 +385,7 @@ export default function VorhabenAufgabenWorkspace({
                 rows={snapshot.tasks.map(mapVorhabenTaskRowToTableModel)}
                 showRowProgress={false}
                 canEditStatus={snapshot.canManageTasks}
-                onTaskStatusUpdated={() => fetchWorkspace()}
+                onTaskStatusUpdated={afterChange}
                 onTaskStatusError={(message) => setError(message)}
                 testId="vereinsentwicklung-aufgaben-task-table"
               />

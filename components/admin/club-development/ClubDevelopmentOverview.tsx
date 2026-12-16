@@ -16,7 +16,7 @@ import { CD_LEADERSHIP_DASHBOARD_COPY } from "@/lib/club-development/product-cop
 
 type ClubDevelopmentOverviewProps = {
   dashboard: VereinsentwicklungLeadershipDashboard;
-  overviewPreview: VereinsentwicklungOverviewPreview;
+  overviewPreview?: VereinsentwicklungOverviewPreview;
   orgEinheitQuery?: Record<string, string>;
   canSeeMeetings: boolean;
 };
@@ -82,7 +82,7 @@ export default function ClubDevelopmentOverview({
 
   return (
     <div className={styles.overview+" "+SCE_CD_OVERVIEW_SECTION_STACK_CLASS} data-testid="vereinsentwicklung-leadership-dashboard">
-      {actionRows.length === 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
+      {overviewPreview && actionRows.length === 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
 
       <SceClubDevelopmentSectionShell
         headerAside={actionRows.length ? <span className={styles.count}>{actionRows.length}</span> : undefined}
@@ -122,7 +122,7 @@ export default function ClubDevelopmentOverview({
         )}
       </SceClubDevelopmentSectionShell>
 
-      {actionRows.length > 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
+      {overviewPreview && actionRows.length > 0 && <VereinsentwicklungUebersichtRecordSections preview={overviewPreview} orgEinheitQuery={orgEinheitQuery} />}
 
       <div className={styles.context}>
       {canSeeMeetings ? (

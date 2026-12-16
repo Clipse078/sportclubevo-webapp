@@ -36,6 +36,7 @@ import { SCE_CD_WORKSPACE_PANEL_CLASS } from "./sce-club-development-surface-sty
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
 
 type Props = {
+  backlogFirst?: boolean;
   sprints: UmsetzungsplanungPhaseCardItem[];
   canManageSprints: boolean;
   orgEinheitFilterLabel?: string | null;
@@ -49,6 +50,7 @@ function filterPhasesBySearch(items: UmsetzungsplanungPhaseCardItem[], query: st
 }
 
 export default function UmsetzungsplanungWorkspace({
+  backlogFirst = false,
   sprints,
   canManageSprints,
   orgEinheitFilterLabel = null,
@@ -132,14 +134,14 @@ export default function UmsetzungsplanungWorkspace({
   const [sectionOpen, setSectionOpen] = useState(() =>
     applyUmsetzungsplanungSectionDeepLink(
       resolveUmsetzungsplanungSectionOpenDefaults(counts, canManageSprints),
-      sectionFocus,
+      sectionFocus ?? (backlogFirst ? "unplanned" : null),
     ),
   );
   const touchSection = (key: UmsetzungsplanungSectionKey, open: boolean) => {
     setSectionOpen((prev) => ({ ...prev, [key]: open }));
   };
 
-  const unplannedPrimary = canManageSprints && phaseOptions.length === 0;
+  const unplannedPrimary = canManageSprints && (backlogFirst || phaseOptions.length === 0);
   const dropBuckets = useMemo(
     () => partitionForDrop(sprints, plannedRankMap),
     [plannedRankMap, sprints],
