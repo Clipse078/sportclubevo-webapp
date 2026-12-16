@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17:47 · Forecast saves and live planning totals
+
+Budget and forecast editors now share the ordered save hook. The forecast summary updates with local edits. While edits differ from the saved comparison snapshot, withhold historical comparisons and formalisation. Once saves complete, one explicit refresh fetches the matching comparisons. No per-row router refresh. A new forecast version remounts its editor.
+
+Local synthetic tests passed 158 checks in 18 suites and scoped TypeScript including both editors. The broader suite caught a missing budget flush name and formalisation permission contract. Restored the contracts without changing the existing checks. New hook tests cover stale responses, network failure, retry and untouched fields. Next verify full editor layout shifts when comparisons change, check the draft-only dashboard and extend departmental planning. No deployment or shared changes.
+
 ## 17:39 · Whole-unit paste and keyboard recovery
 
 Budget and forecast cells now keep invalid input visible, mark errors in four languages, avoid untouched tab-through writes and block invalid saves. Whole-unit parsing accepts grouped Swiss numbers and rejects negative, decimal, malformed or oversized values without shifting digits. Expected movements pass the original input to the validator.

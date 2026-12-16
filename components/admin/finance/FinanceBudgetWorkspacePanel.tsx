@@ -1,5 +1,5 @@
 "use client";
-import { BudgetLineQueue } from "@/lib/finance/budget/budget-line-queue";
+import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { DepartmentPlan } from "./DepartmentPlan";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
@@ -485,11 +485,8 @@ function BudgetWorkspaceEditor(props: {
   const [draftAmounts, setDraftAmounts] = useState<BudgetDraftAmounts>(() =>
     buildBudgetDraftAmounts(props.snapshot.rows),
   );
-  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
-  const [dirtyAccountCount, setDirtyAccountCount] = useState(0);
-  const [inFlightSaveCount, setInFlightSaveCount] = useState(0);
   const [approveOpen, setApproveOpen] = useState(false);
-  const [queue] = useState(() => new BudgetLineQueue());
+  const { edit, save, readyForApproval: flushPendingLineSaves, lineErrors, dirtyAccountCount, inFlightSaveCount } = usePlanningLineSaves();
 
   const persistencePhase = useMemo(
     () =>
@@ -520,43 +517,29 @@ function BudgetWorkspaceEditor(props: {
 
   const updateLocalDraftAmount = useCallback(
     (accountId: string, amountMinor: number | null) => {
-      queue.edit(accountId);
-      setDirtyAccountCount(queue.dirtyCount);
+      edit(accountId);
       setDraftAmounts((prev) => mergeBudgetDraftAmount(prev, accountId, amountMinor));
     },
-    [queue],
+    [edit],
   );
 
   const persistDraftAmount = useCallback(
     (accountId: string, amountMinor: number | null) => {
       const versionId = props.snapshot.versionId;
       if (!versionId || props.readOnly || amountMinor === null) return;
-      const pending = queue.save(
+      save(
         accountId,
         () => saveBudgetLineAction({ budgetVersionId: versionId, financialAccountId: accountId, amountMinor }),
         t("persistence.error"),
-        (result) => {
-          setDirtyAccountCount(queue.dirtyCount);
-          setLineErrors((prev) => {
-            const next = { ...prev };
-            if (result.ok) delete next[accountId];
-            else next[accountId] = result.error;
-            return next;
-          });
-        },
       );
-      if (pending) {
-        setInFlightSaveCount(queue.pendingCount);
-        void pending.then(() => setInFlightSaveCount(queue.pendingCount));
-      }
     },
-    [props.readOnly, props.snapshot.versionId, queue, t],
+    [props.readOnly, props.snapshot.versionId, save, t],
   );
 
   const ensurePersistedForApproval = useCallback(async () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
-    return queue.readyForApproval();
-  }, [queue]);
+    return flushPendingLineSaves();
+  }, [flushPendingLineSaves]);
 
   const readinessIssues = props.snapshot.approvalReadiness?.issues ?? [];
   const canApproveByReadiness = props.snapshot.approvalReadiness?.canApprove ?? true;

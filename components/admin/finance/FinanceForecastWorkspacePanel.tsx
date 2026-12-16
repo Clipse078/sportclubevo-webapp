@@ -1,4 +1,5 @@
 "use client";
+import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
@@ -32,7 +33,6 @@ import { computeForecastBudgetComparisonMetrics } from "@/lib/finance/forecast/f
 import {
   buildForecastDraftAmounts,
   forecastTotalsFromDraft,
-  isStaleForecastSaveResult,
   mergeForecastDraftAmount,
   type ForecastDraftAmounts,
 } from "@/lib/finance/forecast/forecast-draft-editing";
@@ -102,7 +102,7 @@ type FinanceForecastWorkspacePanelProps = {
 export function FinanceForecastWorkspacePanel({
   years,
   snapshot,
-  rollingUx,
+  rollingUx: comparisonSnapshot,
   projection,
   baseCurrency,
   hasAccounts,
@@ -203,8 +203,19 @@ export function FinanceForecastWorkspacePanel({
 
   const yearSelected = Boolean(selectedYearId);
   const hasForecast = Boolean(snapshot?.versionId);
+  const [local, setLocal] = useState<{ version: string; amounts: ForecastDraftAmounts } | null>(null);
+  const amounts = useMemo(() => {
+    if (!snapshot) return {};
+    return local && local.version === snapshot.versionId ? local.amounts : buildForecastDraftAmounts(snapshot.rows);
+  }, [local, snapshot]);
+  const changed = snapshot && local?.version === snapshot.versionId &&
+    snapshot.rows.some(row => amounts[row.accountId] !== row.amountMinor);
+  // Comparisons and formalisation must refer to the same saved revision as the visible figures.
+  const needsRefresh = changed || persistencePhase === "unsaved" ||
+    persistencePhase === "saving" || persistencePhase === "error";
+  const rollingUx = needsRefresh ? null : comparisonSnapshot;
   const displayTotals = snapshot
-    ? forecastTotalsFromDraft(snapshot.rows, buildForecastDraftAmounts(snapshot.rows))
+    ? forecastTotalsFromDraft(snapshot.rows, amounts)
     : null;
 
   function openCreateDialog() {
@@ -310,7 +321,20 @@ export function FinanceForecastWorkspacePanel({
             />
           ) : null}
 
+          {comparisonSnapshot && needsRefresh ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span>{t("refreshComparisonsHint")}</span>
+              <Button variant="secondary" disabled={workspacePending || persistencePhase !== "saved"}
+                onClick={() => startWorkspaceTransition(() => router.refresh())}>
+                {t("refreshComparisons")}
+              </Button>
+            </div>
+          ) : null}
+
           <ForecastEditableSection
+            key={snapshot.versionId}
+            draftAmounts={amounts}
+            onDraftChange={setLocal}
             snapshot={snapshot}
             projection={projection}
             incomeRows={incomeRows}
@@ -450,6 +474,8 @@ function ForecastSummarySection(props: {
 }
 
 function ForecastEditableSection(props: {
+  draftAmounts: ForecastDraftAmounts;
+  onDraftChange: (draft: {version: string; amounts: ForecastDraftAmounts}) => void;
   snapshot: ForecastWorkspaceSnapshot;
   projection: ProjectionWorkspaceViewModel | null;
   incomeRows: ForecastWorkspaceSnapshot["rows"];
@@ -462,80 +488,30 @@ function ForecastEditableSection(props: {
   t: ReturnType<typeof useTranslations<"Finance.forecast">>;
   tVariance: ReturnType<typeof useTranslations<"Finance.actuals">>;
 }) {
-  const [draftAmounts, setDraftAmounts] = useState<ForecastDraftAmounts>(() =>
-    buildForecastDraftAmounts(props.snapshot.rows),
-  );
-  const [inFlightSaveCount, setInFlightSaveCount] = useState(0);
-  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
-  const dirtyAccountIdsRef = useRef(new Set<string>());
-  const saveGenerationRef = useRef(new Map<string, number>());
-  const pendingSavePromisesRef = useRef(new Set<Promise<void>>());
-  const syncedVersionIdRef = useRef(props.snapshot.versionId);
+  const { edit, save, lineErrors, dirtyAccountCount, inFlightSaveCount } = usePlanningLineSaves();
+  const { draftAmounts, onDraftChange, onPersistencePhaseChange, readOnly, t } = props;
+  const versionId = props.snapshot.versionId;
+  const phase = deriveBudgetWorkspacePersistencePhase({
+    editable: !readOnly,
+    dirtyAccountCount,
+    inFlightSaveCount,
+    failedLineSaveCount: Object.keys(lineErrors).length,
+  });
+  useEffect(() => { onPersistencePhaseChange(phase); }, [phase, onPersistencePhaseChange]);
+  useEffect(() => () => onPersistencePhaseChange("hidden"), [onPersistencePhaseChange]);
 
-  useEffect(() => {
-    if (props.snapshot.versionId !== syncedVersionIdRef.current) {
-      syncedVersionIdRef.current = props.snapshot.versionId;
-      setDraftAmounts(buildForecastDraftAmounts(props.snapshot.rows));
-      dirtyAccountIdsRef.current.clear();
-      setLineErrors({});
-    }
-  }, [props.snapshot]);
-
-  const syncDirtyAccountCount = useCallback(() => {
-    props.onPersistencePhaseChange(
-      deriveBudgetWorkspacePersistencePhase({
-        editable: !props.readOnly,
-        dirtyAccountCount: dirtyAccountIdsRef.current.size,
-        inFlightSaveCount,
-        failedLineSaveCount: Object.keys(lineErrors).length,
-      }),
-    );
-  }, [inFlightSaveCount, lineErrors, props]);
-
-  useEffect(() => {
-    syncDirtyAccountCount();
-  }, [syncDirtyAccountCount]);
-
-  const persistLine = useCallback(
-    async (accountId: string, amountMinor: number) => {
-      const versionId = props.snapshot.versionId;
-      if (!versionId || props.readOnly) return;
-      const nextGen = (saveGenerationRef.current.get(accountId) ?? 0) + 1;
-      saveGenerationRef.current.set(accountId, nextGen);
-      setInFlightSaveCount((c) => c + 1);
-      const savePromise = (async () => {
-        try {
-          const result = await saveForecastLineAction({
-            forecastVersionId: versionId,
-            financialAccountId: accountId,
-            amountMinor,
-          });
-          if (isStaleForecastSaveResult(accountId, nextGen, saveGenerationRef.current)) return;
-          if (result.ok) {
-            dirtyAccountIdsRef.current.delete(accountId);
-            setLineErrors((prev) => {
-              if (!prev[accountId]) return prev;
-              const next = { ...prev };
-              delete next[accountId];
-              return next;
-            });
-          } else {
-            setLineErrors((prev) => ({ ...prev, [accountId]: result.error }));
-          }
-        } finally {
-          setInFlightSaveCount((c) => Math.max(0, c - 1));
-        }
-      })();
-      pendingSavePromisesRef.current.add(savePromise);
-      await savePromise.finally(() => pendingSavePromisesRef.current.delete(savePromise));
-    },
-    [props.readOnly, props.snapshot.versionId],
-  );
+  const persistLine = useCallback((accountId: string, amountMinor: number | null) => {
+    if (!versionId || readOnly || amountMinor === null) return;
+    save(accountId, () => saveForecastLineAction({
+      forecastVersionId: versionId, financialAccountId: accountId, amountMinor,
+    }), t("persistenceError"));
+  }, [versionId, readOnly, save, t]);
 
   const updateLocalDraftAmount = useCallback((accountId: string, amountMinor: number | null) => {
-    setDraftAmounts((prev) => mergeForecastDraftAmount(prev, accountId, amountMinor));
-    dirtyAccountIdsRef.current.add(accountId);
-  }, []);
+    if (!versionId || readOnly) return;
+    edit(accountId);
+    onDraftChange({version: versionId, amounts: mergeForecastDraftAmount(draftAmounts, accountId, amountMinor)});
+  }, [versionId, readOnly, edit, draftAmounts, onDraftChange]);
 
   const accountCount = props.incomeRows.length + props.expenseRows.length;
 
@@ -561,10 +537,7 @@ function ForecastEditableSection(props: {
         workspaceCurrency={props.workspaceCurrency}
         showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
         onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={(accountId, amountMinor) => {
-          if (amountMinor === null) return;
-          void persistLine(accountId, amountMinor);
-        }}
+        onPersist={persistLine}
         t={props.t}
         tVariance={props.tVariance}
         lineErrors={lineErrors}
@@ -580,10 +553,7 @@ function ForecastEditableSection(props: {
         workspaceCurrency={props.workspaceCurrency}
         showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
         onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={(accountId, amountMinor) => {
-          if (amountMinor === null) return;
-          void persistLine(accountId, amountMinor);
-        }}
+        onPersist={persistLine}
         t={props.t}
         tVariance={props.tVariance}
         lineErrors={lineErrors}
