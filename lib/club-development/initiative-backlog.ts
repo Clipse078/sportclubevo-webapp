@@ -106,7 +106,8 @@ export async function listInitiativeBacklog(
   const rows = await prisma.initiative.findMany({
     where: {
       ...buildInitiativeBacklogWhere(actor.tenantId, filters),
-      ...buildVisibilityWhere(actor),
+      // Search and visibility both use OR. Keep both predicates in the query.
+      AND: [buildVisibilityWhere(actor)],
     },
     select: BACKLOG_SELECT,
   });

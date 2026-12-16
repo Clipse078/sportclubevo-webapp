@@ -42,24 +42,25 @@ export async function GET(req: NextRequest) {
       disposition,
     });
     const tenantId = access.context.actor.tenantId;
-    const nextMilestoneById =
-      tenantId && initiatives.length > 0
-        ? await loadNextOpenMilestoneByInitiativeIds(
-            tenantId,
-            initiatives.map((row) => row.id),
-          )
-        : new Map();
-
-    const deliveryProgressById =
-      tenantId && initiatives.length > 0
-        ? await loadInitiativeDeliveryProgressPercentByIds(
-            tenantId,
-            initiatives.map((row) => row.id),
-          )
-        : new Map<string, number>();
+    const ids = initiatives.map(row => row.id);
+    if (!tenantId || !ids.length) return NextResponse.json({ initiatives: [] });
+    const [nextMilestoneById, deliveryProgressById] = await Promise.all([
+      loadNextOpenMilestoneByInitiativeIds(tenantId, ids),
+      loadInitiativeDeliveryProgressPercentByIds(tenantId, ids),
+    ]);
 
     const payload = initiatives.map((row) => ({
-      ...row,
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      owner: row.owner,
+      expectedOutcome: row.expectedOutcome,
+      backlogPriority: row.backlogPriority,
+      disposition: row.disposition,
+      dueDate: row.dueDate,
+      updatedAt: row.updatedAt,
       deliveryProgressPercent: deliveryProgressById.get(row.id) ?? 0,
       nextMilestone: nextMilestoneById.get(row.id) ?? null,
     }));

@@ -1,9 +1,9 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { InitiativeDisposition, InitiativeStatus } from "@prisma/client";
-import { CD_INITIATIVE_COPY, CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+import { CD_INITIATIVE_COPY } from "@/lib/club-development/product-copy";
 import CreateInitiativeWorkspaceCollapsibleCard from "@/components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
@@ -116,7 +116,7 @@ export default function InitiativeBacklogWorkspace({
   const clearTarget = new URLSearchParams(searchParams.toString());
   clearTarget.delete("targetId");
   clearTarget.set("ansicht", "vorhaben");
-  const latestRead = useRef(0);
+  const activeRead = useRef<AbortController | null>(null);
   const [initializing,setInitializing] = useState(loadOnOpen);
   const [rows, setRows] = useState<InitiativeBacklogRow[]>(initialInitiatives);
   const targetIdFilter = (initialTargetId ?? "").trim();
@@ -127,58 +127,67 @@ export default function InitiativeBacklogWorkspace({
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const skipInitialFetchRef = useRef(true);
 
-  const fetchBacklog = useCallback(() => {
+  const fetchBacklog = useCallback(async () => {
     if (!canView) {
       setError("Du hast keine Berechtigung, Vorhaben zu laden.");
       return;
     }
-    const request = ++latestRead.current;
-    startTransition(async () => {
-      setError(null);
-      const params = new URLSearchParams();
-      if (search.trim()) params.set("search", search.trim());
-      if (statusFilter) params.set("status", statusFilter);
-      if (dispositionFilter) params.set("disposition", dispositionFilter);
-      if (targetIdFilter) params.set("targetId", targetIdFilter);
-      const result = await clubDevelopmentFetchJson<BacklogResponse>(
-        `/api/club-development/initiatives/backlog?${params.toString()}`,
-      );
-      if (request !== latestRead.current) return;
-      setInitializing(false);
-      if (!result.ok) {
-        setError(result.message);
-        setLoadFailed(true);
-        return;
-      }
-      setLoadFailed(false);
-      const initiatives = (result.data.initiatives ?? []) as Parameters<typeof serializeRows>[0];
-      setRows(serializeRows(initiatives));
-    });
+    activeRead.current?.abort();
+    const controller = new AbortController();
+    activeRead.current = controller;
+    setPending(true);
+    setError(null);
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (statusFilter) params.set("status", statusFilter);
+    if (dispositionFilter) params.set("disposition", dispositionFilter);
+    if (targetIdFilter) params.set("targetId", targetIdFilter);
+    const result = await clubDevelopmentFetchJson<BacklogResponse>(
+      "/api/club-development/initiatives/backlog?" + params.toString(),
+      { signal: controller.signal },
+    );
+    if (controller.signal.aborted) return;
+    setInitializing(false);
+    setPending(false);
+    setLoadFailed(!result.ok);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setRows(serializeRows(result.data.initiatives ?? []));
   }, [canView, dispositionFilter, search, statusFilter, targetIdFilter]);
 
   useEffect(() => {
-    if (skipInitialFetchRef.current) {
-      skipInitialFetchRef.current = false;
-      if (loadOnOpen) {
-        const firstRead = window.setTimeout(fetchBacklog, 0);
-        return () => window.clearTimeout(firstRead);
-      }
-      return;
+    const first = skipInitialFetchRef.current;
+    skipInitialFetchRef.current = false;
+    if (!canView) return;
+    const handle = first && !loadOnOpen ? null : window.setTimeout(fetchBacklog, first ? 0 : 300);
+    if (handle !== null) {
+      setPending(true);
+      setError(null);
     }
-    const handle = window.setTimeout(() => {
-      fetchBacklog();
-    }, 300);
-    return () => window.clearTimeout(handle);
-  }, [fetchBacklog, loadOnOpen]);
+    return () => {
+      if (handle !== null) window.clearTimeout(handle);
+      activeRead.current?.abort();
+    };
+  }, [canView, fetchBacklog, loadOnOpen]);
 
   const filteredRows = useMemo(() => {
     const ownerQ = ownerFilter.trim().toLowerCase();
     if (!ownerQ) return rows;
     return rows.filter((row) => (row.owner ?? "").toLowerCase().includes(ownerQ));
   }, [ownerFilter, rows]);
+
+  const hasFilters = Boolean(search.trim() || statusFilter || dispositionFilter || ownerFilter.trim());
+  function resetFilters() {
+    setSearch("");
+    setStatusFilter("");
+    setDispositionFilter("");
+    setOwnerFilter("");
+  }
 
   const listEmpty = filteredRows.length === 0;
 
@@ -194,6 +203,7 @@ export default function InitiativeBacklogWorkspace({
     [filteredRows],
   );
 
+  if (!canView) return null;
   return (
     <div className="space-y-4" data-testid="initiative-backlog-workspace">
       {filterTarget ? (
@@ -221,7 +231,7 @@ export default function InitiativeBacklogWorkspace({
           onSecondaryFiltersToggle={() => setSecondaryFiltersOpen((open) => !open)}
           showPrioritaetenControl={!loadOnOpen}
           prioritaetenActive={showPrioritaetenActive}
-          searchPlaceholder={CD_VORHABEN_WORKSPACE_COPY.searchPlaceholder}
+          searchPlaceholder="Vorhaben suchen …"
         />
 
         {secondaryFiltersOpen ? (
@@ -267,6 +277,14 @@ export default function InitiativeBacklogWorkspace({
           </div>
         ) : null}
 
+        {hasFilters && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span role="status">{!pending && !loadFailed ? filteredRows.length + " Treffer" : ""}</span>
+            <button type="button" className="min-h-11 px-2 font-medium text-[var(--sce-primary)]" onClick={resetFilters}>
+              Filter zurücksetzen
+            </button>
+          </div>
+        )}
         {error ? (
           <ClubDevelopmentFormError message={error} className="mb-3" />
         ) : null}
@@ -283,11 +301,11 @@ export default function InitiativeBacklogWorkspace({
 
         {pending || initializing ? <VorhabenWorkspaceLoadingState label="Vorhaben werden geladen …" /> : null}
 
-        {initializing ? null : listEmpty ? (
+        {initializing || pending || loadFailed ? null : listEmpty ? (
           <SceClubDevelopmentEmptyState
             message={
-              loadFailed
-                ? "Vorhaben konnten nicht geladen werden."
+              hasFilters
+                ? "Keine Vorhaben für diese Suche oder Filter."
                 : canManage
                   ? CD_INITIATIVE_COPY.emptyBacklogManage
                   : CD_INITIATIVE_COPY.emptyBacklogView
