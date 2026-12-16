@@ -443,80 +443,62 @@ export default function RegistrationDetailDrawer({
       >
         {/* ── Sticky identity header ─────────────────────────────────────────── */}
         <div className="sticky top-0 z-10 flex-shrink-0 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
-          <div className="flex items-start gap-4 px-5 py-4 sm:px-6">
-            {/* Applicant avatar */}
-            <div className="flex-shrink-0 h-11 w-11 rounded-full border-2 border-[color-mix(in_srgb,var(--tenant-primary)_20%,white)] bg-[color-mix(in_srgb,var(--tenant-primary)_10%,white)] flex items-center justify-center text-sm font-bold uppercase text-[var(--tenant-primary)]">
-              {initials}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-semibold text-[var(--foreground)]">
-                  {registration.firstName} {registration.lastName}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 h-6 rounded-full border px-2.5 text-[0.7rem] font-semibold",
-                    typeConfig.colorClass,
-                  )}
-                >
-                  <TypeIcon className="h-3.5 w-3.5" aria-hidden />
-                  <span>{cohort ? "Fussballschule · " + cohort : typeConfig.label}</span>
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold",
-                    STATUS_BADGE[registration.status],
-                  )}
-                >
-                  {STATUS_LABELS[registration.status]}
-                </span>
-                {sourceInfo && (
-                  <span className="inline-flex items-center gap-1.5 h-6 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 text-[0.7rem] font-semibold text-indigo-700">
-                    {SourceIcon ? <SourceIcon className="h-3.5 w-3.5" aria-hidden /> : null}
-                    {sourceInfo.label}
-                  </span>
-                )}
+          <div className="space-y-1.5 px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex items-center gap-2.5">
+              <div aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-sm font-bold uppercase text-[var(--tenant-primary)]">
+                {initials}
               </div>
-              <p className="mt-1 text-xs text-[var(--muted)] break-all">
+              <span className="min-w-0 flex-1 text-base font-semibold leading-tight [overflow-wrap:anywhere]">
+                {registration.firstName} {registration.lastName}
+              </span>
+              <button type="button" onClick={onClose} className="sce-icon-button min-h-10 min-w-10 shrink-0" aria-label="Schließen">
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 [overflow-wrap:anywhere]">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 min-h-6 rounded-full border px-2.5 text-[0.7rem] font-semibold",
+                  typeConfig.colorClass,
+                )}
+              >
+                <TypeIcon className="h-3.5 w-3.5" aria-hidden />
+                <span>{cohort ? "Fussballschule · " + cohort : typeConfig.label}</span>
+              </span>
+              <span
+                className={cn(
+                  "inline-flex min-h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold",
+                  STATUS_BADGE[registration.status],
+                )}
+              >
+                {STATUS_LABELS[registration.status]}
+              </span>
+              {sourceInfo && (
+                <span className="inline-flex items-center gap-1.5 min-h-6 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 text-[0.7rem] font-semibold text-indigo-700">
+                  {SourceIcon ? <SourceIcon className="h-3.5 w-3.5" aria-hidden /> : null}
+                  {sourceInfo.label}
+                </span>
+              )}
+            </div>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
                 {registration.email}
               </p>
               {canEdit ? (
-                <div className="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingEmail(true)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[0.7rem] font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                  >
-                    E-Mail-Adresse ändern
-                  </button>
-                  {emailToast ? (
-                    <span className="text-[0.7rem] font-medium text-emerald-700">
-                      {emailToast}
-                    </span>
-                  ) : null}
-                </div>
+                <button
+                  type="button"
+                  title="E-Mail-Adresse ändern"
+                  aria-label="E-Mail-Adresse ändern"
+                  onClick={() => setEditingEmail(true)}
+                  className="sce-icon-button min-h-9 min-w-9 shrink-0"
+                >
+                  <PenLine className="size-4" aria-hidden />
+                </button>
               ) : null}
             </div>
-
-            <div className="flex-shrink-0 flex items-center gap-1">
-              <a
-                href={detailHref}
-                className="sce-icon-button"
-                title="Vollansicht öffnen"
-                tabIndex={0}
-              >
-                <ExternalLink className="h-4 w-4" />
-              </a>
-              <button
-                type="button"
-                onClick={onClose}
-                className="sce-icon-button"
-                aria-label="Schließen"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            {emailToast ? (
+              <p role="status" className="text-xs font-medium text-emerald-700">{emailToast}</p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border)]/60 px-5 pb-3 pt-2 sm:px-6">

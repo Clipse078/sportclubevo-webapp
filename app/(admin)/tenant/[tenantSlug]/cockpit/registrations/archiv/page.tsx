@@ -1,3 +1,4 @@
+import { packRegistrations } from "@/lib/registrations/registration-rows";
 import RegistrationInbox from "@/components/admin/registrations/RegistrationInbox";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
@@ -64,7 +65,7 @@ export default async function TenantRegistrationArchivePage({ params }: Props) {
       >
       <RegistrationInbox
         tenantSlug={tenantSlug}
-        initialRegistrations={registrations}
+        initialRegistrations={packRegistrations(registrations)}
         workspaceMode="archive"
         canEdit={canEdit}
         canDelete={canDelete}

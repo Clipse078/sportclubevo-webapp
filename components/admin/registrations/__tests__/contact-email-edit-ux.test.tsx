@@ -122,6 +122,7 @@ describe("COMM-03A addendum: contact email edit UX", () => {
 
     expect(screen.getByText("wrong@example.com")).toBeInTheDocument();
     expect(screen.getByText("Bitte am Mittwoch anrufen.")).toBeVisible();
+    expect(screen.getAllByRole("link", { name: /Vollansicht/ })).toHaveLength(1);
     const editButton = screen.getByRole("button", { name: "E-Mail-Adresse ändern" });
     expect(editButton).toBeEnabled();
 

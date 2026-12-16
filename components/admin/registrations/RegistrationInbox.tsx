@@ -1,4 +1,5 @@
 "use client";
+import { unpackRegistrations, type RegistrationRows } from "@/lib/registrations/registration-rows";
 import { RegistrationFilter } from "./RegistrationFilter";
 import styles from "./registrationLists.module.css";
 import { RegistrationResults } from "./RegistrationResults";
@@ -162,7 +163,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 
 type Props = {
   tenantSlug: string;
-  initialRegistrations: RegistrationListItem[];
+  initialRegistrations: RegistrationRows;
   workspaceMode?: RegistrationWorkspaceMode;
   canEdit: boolean;
   canDelete?: boolean;
@@ -195,7 +196,7 @@ export default function RegistrationInbox({
   suppressPageTitle = false,
 }: Props) {
   const [registrations, setRegistrations] = useState(() =>
-    initialRegistrations.filter((registration) => belongsInWorkspace(registration, workspaceMode)),
+    unpackRegistrations(initialRegistrations).filter((registration) => belongsInWorkspace(registration, workspaceMode)),
   );
   const [selectedRegistration, setSelectedRegistration] = useState<RegistrationListItem | null>(null);
   const [query, setQuery] = useState("");
