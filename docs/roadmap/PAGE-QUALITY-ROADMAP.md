@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 13:01 · daily board and occupancy
+
+[Preview 7fe7872d2](https://sportclubevo-webapp-stage-b01w8sbv0-mds-projects-462da62c.vercel.app/dashboard/planner/week). Verified four widths with temporary fixtures, three scheduled matches, two fields, four rooms and nine reservations. PC timeline and mobile grouped bookings reflected room buffers. Editor opening, day and week transitions, search, reset and pitch navigation passed. First 390 reload saw two nodes during streaming. Rechecked after settling with a single board on both phone widths. Cleanup confirmed in week198 and week198b. No save test or role matrix yet. Local compact-filter follow-up has 11 focused tests passing. Recheck filters and 320px shift (~0.154 on pitch transition) in next Preview. Next check strategy workflow, run desk197-test adapted to desk198, and close remaining regression checks.
+
 ## Daily planner · Preview 3ce1a7099
 
 Isolated week197b passed date switching, editor opening, search, reset and weekly navigation at all four widths. Cleanup confirmed. The Spiele shortcut still targeted Kalender. Changed links to the day board and seasonal team, compacted the header and focused the selected allocation. Fourteen focused tests and scoped types passed locally. Verify desk198 and real buffered bars in isolated QA.

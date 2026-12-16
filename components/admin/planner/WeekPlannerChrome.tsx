@@ -163,14 +163,14 @@ export default function WeekPlannerChrome({
           <Link href={weekHref(weekNav.nextParam,resolvedUrlState)} className={navStyle+" ml-auto"} aria-label="Nächste Woche" data-testid="weekplanner-next-week" prefetch={false} scroll={false}><ChevronRight size={18}/></Link>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-testid="planning-hub-toolbar">
-          <div className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:gap-2">
+          <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:flex sm:w-auto sm:gap-2">
             <select className={selectStyle} aria-label="Team" value={urlState.team??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{team:e.target.value||null}),{scroll:false})}>
               <option value="">Alle Teams</option>{teamOptions.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
             <select className={selectStyle} aria-label="Aktivität" value={urlState.activity} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{activity:e.target.value as PlanningHubUrlState["activity"]}),{scroll:false})}>
               {Object.entries(activityNames).map(([value,name])=><option key={value} value={value}>{name||"Alle Aktivitäten"}</option>)}
             </select>
-            <select className={selectStyle} aria-label="Anlage" value={urlState.facility??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{facility:e.target.value||null}),{scroll:false})}>
+            <select className={selectStyle+" max-[419px]:col-span-2"} aria-label="Anlage" value={urlState.facility??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{facility:e.target.value||null}),{scroll:false})}>
               <option value="">Alle Anlagen</option>{Array.from(facilities,([id,name])=><option key={id} value={id}>{name}</option>)}
             </select>
           </div>
