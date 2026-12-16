@@ -67,15 +67,16 @@ describe("AUFGABEN-06B mention notifications", () => {
     expect(getDefaultNotificationPreferences().TASK_MENTION).toEqual({
       inAppEnabled: true,
       emailEnabled: true,
+      pushEnabled: false,
     });
   });
 
   it("preference overrides disable channels independently", () => {
     expect(
-      resolveEffectivePreference("TASK_MENTION", { inAppEnabled: false, emailEnabled: true }),
-    ).toEqual({ inAppEnabled: false, emailEnabled: true });
+      resolveEffectivePreference("TASK_MENTION", { inAppEnabled: false, emailEnabled: true, pushEnabled: true }),
+    ).toEqual({ inAppEnabled: false, emailEnabled: true, pushEnabled: true });
     expect(
-      resolveEffectivePreference("TASK_MENTION", { inAppEnabled: true, emailEnabled: false }),
+      resolveEffectivePreference("TASK_MENTION", { inAppEnabled: true, emailEnabled: false, pushEnabled: false }),
     ).toEqual({ inAppEnabled: true, emailEnabled: false, pushEnabled: false });
   });
 

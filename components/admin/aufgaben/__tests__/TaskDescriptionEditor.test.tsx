@@ -5,7 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TaskDescriptionEditor from "../TaskDescriptionEditor";
@@ -17,6 +17,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("TaskDescriptionEditor", () => {
+  // jsdom has no hit testing. All simulated editor clicks target the document.
+  beforeAll(() => {
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => document.querySelector(".ProseMirror") });
+  });
+  afterAll(() => { Reflect.deleteProperty(document, "elementFromPoint"); });
   it("U4 description editor renders with toolbar", () => {
     const onChange = vi.fn();
     render(<TaskDescriptionEditor value={emptyTaskDescriptionDocument()} onChange={onChange} />);

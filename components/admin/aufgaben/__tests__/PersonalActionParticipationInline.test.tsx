@@ -24,6 +24,7 @@ const participation = {
   teamSeasonId: "ts-1",
   eventKind: "TRAINING" as const,
   trainingSessionId: "sess-1",
+  allowedResponses: ["YES", "NO"] as const,
 };
 
 describe("AUFGABEN-05-PARTICIPATION — inline controls", () => {
