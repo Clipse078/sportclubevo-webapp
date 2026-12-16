@@ -137,40 +137,10 @@ function resultFromCandidates(candidates: PersonMatchCandidate[]): PersonMatchRe
  * safety check (Goal 11).
  */
 export async function findPersonMatches(tenantId: string, input: MatchInput): Promise<PersonMatchResult> {
-  if (!tenantId) throw new Error("A tenant is required for registration matching");
-  const normalizedPhone = normalizePhone(input.phone);
-
-  const orConditions: Array<Record<string, unknown>> = [
-    { email: { equals: input.email, mode: "insensitive" } },
-    {
-      AND: [
-        { firstName: { equals: input.firstName, mode: "insensitive" } },
-        { lastName: { equals: input.lastName, mode: "insensitive" } },
-      ],
-    },
-  ];
-
-  if (normalizedPhone) {
-    // Phone is stored inconsistently formatted; fetch a broader candidate
-    // set by suffix and re-check equality after normalization in memory.
-    orConditions.push({ phone: { contains: normalizedPhone.slice(-9) } });
-  }
-
-  const persons = await prisma.person.findMany({
-    where: { tenantId, OR: orConditions },
-    select: PERSON_MATCH_SELECT,
-    take: 25,
-  });
-
-  const candidates: PersonMatchCandidate[] = [];
-  for (const person of persons) {
-    const reasons = scoreCandidate(person, input);
-    if (reasons.length > 0) {
-      candidates.push(toCandidate(person, reasons));
-    }
-  }
-
-  return resultFromCandidates(candidates);
+  // Share the same tenant-scoped, paged ranking as the inbox. A strong
+  // email match must not be obscured by the first 25 namesakes.
+  const [row] = await attachPersonMatchSummaries(tenantId, [{ ...input, personId: null }]);
+  return row.personMatch;
 }
 
 function identityKeys(input: Pick<PersonMatchRow, "firstName" | "lastName" | "email" | "phone">) {
@@ -193,6 +163,7 @@ export async function attachPersonMatchSummaries<T extends MatchInput & { person
   const emails = new Set<string>();
   const names = new Map<string, Set<string>>();
   const suffixes = new Set<string>();
+  const formatted = new Set<string>();
   const matches = registrations.map((): PersonMatchCandidate[] => []);
 
   registrations.forEach((row, index) => {
@@ -206,6 +177,17 @@ export async function attachPersonMatchSummaries<T extends MatchInput & { person
     if (email) emails.add(email);
     const phone = normalizePhone(row.phone);
     if (phone) suffixes.add(phone.slice(-9));
+    // Include canonical Swiss groupings in one exact lookup, without broad
+    // suffix scans on short fragments. Always recheck normalized equality.
+    if (phone && /^[0-9]{9}$/.test(phone)) {
+      const parts = [phone.slice(0, 2), phone.slice(2, 5), phone.slice(5, 7), phone.slice(7)];
+      for (const separator of [" ", "-", "."]) {
+        const body = parts.join(separator);
+        formatted.add("0" + body);
+        formatted.add("+41 " + body);
+        formatted.add("0041 " + body);
+      }
+    }
     const first = row.firstName.trim().toLowerCase();
     const last = row.lastName.trim().toLowerCase();
     const surnames = names.get(first);
@@ -221,6 +203,7 @@ export async function attachPersonMatchSummaries<T extends MatchInput & { person
       lastName: { in: [...last], mode: "insensitive" },
     });
   }
+  if (formatted.size) conditions.push({ phone: { in: [...formatted] } });
   for (const suffix of suffixes) conditions.push({ phone: { contains: suffix } });
 
   const pageSize = 500;

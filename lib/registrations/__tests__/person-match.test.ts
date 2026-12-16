@@ -209,3 +209,23 @@ describe("large inbox candidate lookup", () => {
     });
   });
 });
+
+it("checks late email hits at creation and includes spaced Swiss phone candidates", async () => {
+  const namesakes = Array.from({length:500}, (_, i) => person({
+    id:"n" + i, email:null, phone:null,
+  }));
+  mocks.personFindMany.mockResolvedValueOnce(namesakes).mockResolvedValueOnce([
+    person({id:"strong", phone:"+41 79 123 45 67"}),
+    person({id:"other", firstName:"Other", lastName:"Person", email:null, phone:"078 123 45 67"}),
+  ]);
+  const result = await findPersonMatches("club-a", {
+    firstName:"Lara", lastName:"Muster", email:"lara.muster@example.ch", phone:"0791234567",
+  });
+  expect(mocks.personFindMany.mock.calls[0][0].where.OR).toContainEqual({
+    phone:{in:expect.arrayContaining(["+41 79 123 45 67","079 123 45 67","0041 79 123 45 67"])},
+  });
+  expect(mocks.personFindMany.mock.calls[1][0].where).toMatchObject({tenantId:"club-a",id:{gt:"n499"}});
+  expect(result.candidates).toHaveLength(5);
+  expect(result.candidates[0]).toMatchObject({id:"strong",reasons:["EMAIL","PHONE","NAME"]});
+  expect(result.candidates.some(c=>c.id==="other")).toBe(false);
+});
