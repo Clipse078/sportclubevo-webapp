@@ -1,5 +1,12 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Goal delivery and concurrent moves
+
+- 3bad535d7 shares one scoped task read across linked initiatives and goals. Goal details use the same progress snapshot as their connected task list. The synthetic 100-goal regression verifies one task lookup, includes rows past 2,000 and counts an eligible child once even when many goals share its initiative.
+- 0c7fc60c9 checks the previous status of goal and phase moves again on the database write. A mismatch returns 409 without creating a misleading audit entry. Older callers omitting the expected status retain their previous behavior.
+- 4c4ea86e6 removes the busy spinner once a phase report appears. Of three initial failures, two were outdated test fixtures. Aligned two-of-three progress with the existing 66% floor rule and added the missing synthetic sequence and ledger plus reference assertions in the subtask test. Final local run 139 passed in 18 suites and scoped TypeScript passed. No deployment or database writes.
+- Next handle a conflict by reloading only authorized board data, keep inline goal task creation in context, and verify both in a combined isolated Preview with synthetic data.
+
 ## 16 December 2026 · Pendenzen visibility and due days
 
 - 83dd117b9 applies the standard meeting read guard to the Pendenzen refresh before related reads. Reuses its meeting fields, skips task context for meeting-only readers and overlaps authorized reads. Local mocked denial (403/404), scoped access and guard tests passed. Recommend including this change at the next reviewed release.
