@@ -13,9 +13,10 @@
  *   - day navigation links (previous/Heute/next)
  */
 
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderPlanner } from "@/components/admin/planner/__tests__/renderPlanner";
 import DayPlannerPage from "@/components/admin/planner/DayPlannerPage";
 import type { WeekplannerDay } from "@/lib/weekplanner/types";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
@@ -117,7 +118,7 @@ beforeEach(() => {
 describe("DayPlannerPage — chronological timeline rendering", () => {
   it("renders TRAINING and MATCH items in chronological order with time labels", () => {
     const day = makeDay([TRAINING_ITEM, MATCH_ITEM]);
-    render(<DayPlannerPage day={day} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
+    renderPlanner(<DayPlannerPage day={day} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
 
     const timeline = screen.getByTestId("dayplanner-timeline");
     const rows = within(timeline).getAllByTestId(/^dayplanner-item-/);
@@ -128,14 +129,14 @@ describe("DayPlannerPage — chronological timeline rendering", () => {
   });
 
   it("shows an empty state when there are no items for the day", () => {
-    render(<DayPlannerPage day={makeDay([])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
+    renderPlanner(<DayPlannerPage day={makeDay([])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
     expect(screen.getByText("Keine Einträge")).toBeInTheDocument();
   });
 });
 
 describe("DayPlannerPage — VIEW vs MANAGE (Standardplan safety)", () => {
   it("renders no override editor for a read-only VIEW-only user, even with an alternative plan selected", () => {
-    render(
+    renderPlanner(
       <DayPlannerPage
         day={makeDay([TRAINING_ITEM])}
         {...BASE_PROPS}
@@ -149,20 +150,20 @@ describe("DayPlannerPage — VIEW vs MANAGE (Standardplan safety)", () => {
   });
 
   it("shows the canonical-module safety note for MANAGE users on the Standardplan, and no override editor", () => {
-    render(<DayPlannerPage day={makeDay([TRAINING_ITEM])} {...BASE_PROPS} plans={[PLAN]} activePlanId={null} canManagePlans />);
+    renderPlanner(<DayPlannerPage day={makeDay([TRAINING_ITEM])} {...BASE_PROPS} plans={[PLAN]} activePlanId={null} canManagePlans />);
 
     expect(screen.getByTestId("dayplanner-standardplan-safety-note")).toHaveTextContent("Standardplan aktiv");
     expect(screen.queryByTestId(`weekplanner-anpassen-toggle-TRAINING:session-1`)).not.toBeInTheDocument();
   });
 
   it("hides the safety note for read-only viewers", () => {
-    render(<DayPlannerPage day={makeDay([TRAINING_ITEM])} {...BASE_PROPS} plans={[PLAN]} activePlanId={null} canManagePlans={false} />);
+    renderPlanner(<DayPlannerPage day={makeDay([TRAINING_ITEM])} {...BASE_PROPS} plans={[PLAN]} activePlanId={null} canManagePlans={false} />);
     expect(screen.queryByTestId("dayplanner-standardplan-safety-note")).not.toBeInTheDocument();
   });
 
   it("renders the reused Weekplanner override editor for a MANAGE user once an alternative plan is active", async () => {
     const user = userEvent.setup();
-    render(
+    renderPlanner(
       <DayPlannerPage
         day={makeDay([TRAINING_ITEM])}
         {...BASE_PROPS}
@@ -187,20 +188,20 @@ describe("DayPlannerPage — VIEW vs MANAGE (Standardplan safety)", () => {
 
 describe("DayPlannerPage — shared occupancy visibility", () => {
   it("renders a shared-occupancy badge and a day-level summary count", () => {
-    render(<DayPlannerPage day={makeDay([TRAINING_ITEM])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
+    renderPlanner(<DayPlannerPage day={makeDay([TRAINING_ITEM])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
     expect(screen.getByTestId("dayplanner-conflict-badge")).toHaveTextContent(/Kunstrasen 2|Planungskonflikt/);
     expect(screen.getByTestId("dayplanner-conflict-summary")).toHaveTextContent("1 Eintrag mit geteilter Ressourcenbelegung");
   });
 
   it("shows no conflict summary when the day has zero conflicts", () => {
-    render(<DayPlannerPage day={makeDay([MATCH_ITEM])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
+    renderPlanner(<DayPlannerPage day={makeDay([MATCH_ITEM])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
     expect(screen.queryByTestId("dayplanner-conflict-summary")).not.toBeInTheDocument();
   });
 });
 
 describe("DayPlannerPage — day navigation", () => {
   it("links previous/Heute/next day and shows the weekday + date heading", () => {
-    render(<DayPlannerPage day={makeDay([])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
+    renderPlanner(<DayPlannerPage day={makeDay([])} {...BASE_PROPS} plans={[]} activePlanId={null} canManagePlans={false} />);
 
     expect(screen.getByTestId("dayplanner-previous-day")).toHaveAttribute("href", "/dashboard/planner/day?day=2026-08-09");
     expect(screen.getByTestId("dayplanner-today")).toHaveAttribute("href", "/dashboard/planner/day?day=2026-08-10");

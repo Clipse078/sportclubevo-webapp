@@ -5,9 +5,10 @@
  */
 
 import type { ReactNode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderPlanner } from "@/components/admin/planner/__tests__/renderPlanner";
 import PlanningHubConflictResolutionActions from "../PlanningHubConflictResolutionActions";
 import PlanningHubConflictWorkspaceDialog from "../PlanningHubConflictWorkspaceDialog";
 import {
@@ -146,7 +147,7 @@ function mockManipulation(
 }
 
 function renderWithManipulation(ui: ReactNode, value: PlanningHubManipulationContextValue) {
-  return render(
+  return renderPlanner(
     <PlanningHubManipulationContext.Provider value={value}>{ui}</PlanningHubManipulationContext.Provider>,
   );
 }
@@ -310,7 +311,7 @@ describe("PlanningHubConflictResolutionActions — elevated editor over workspac
       ],
     };
 
-    render(
+    renderPlanner(
       <>
         <PlanningHubManipulationProvider
           week={week}
@@ -392,7 +393,7 @@ describe("PlanningHubConflictWorkspaceDialog — open lifecycle (08-05R8)", () =
       ],
     };
 
-    const { rerender } = render(
+    const { rerender } = renderPlanner(
       <PlanningHubConflictWorkspaceDialog
         open={false}
         onClose={vi.fn()}
@@ -440,7 +441,7 @@ describe("PlanningHubConflictWorkspaceDialog — resource-type list clarity (08-
       ],
     };
 
-    render(
+    renderPlanner(
       <PlanningHubConflictWorkspaceDialog
         open
         onClose={vi.fn()}
@@ -477,7 +478,7 @@ describe("PlanningHubConflictWorkspaceDialog — time presentation", () => {
       ],
     };
 
-    render(
+    renderPlanner(
       <PlanningHubConflictWorkspaceDialog
         open
         onClose={vi.fn()}
