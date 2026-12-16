@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Shared registration render lookup
+
+- Registration detail, inbox, waiting list, coordinators and scope options reuse the active tenant lookup for the same exact slug within one React server render. Separate URL membership and permission checks remain in place. Status writes still resolve the active tenant directly.
+- 196 local tests in 30 suites and scoped types passed. In a simulated render for two clubs, six helper calls performed two active tenant resolutions and each query retained its tenant scope. Recheck on the next combined Preview. No measured cold-start gain claimed.
+
 ## 16 December 2026 · Verified phase creation rights and live progress
 
 - [Frankfurt phase Preview](https://sportclubevo-webapp-stage-d9ilxhd8d-mds-projects-462da62c.vercel.app/vereinsleitung/sprints) 17fc9abd1ef9d0048e03f9b6e18a10b395aeb682 includes 999e473fb. Board counts come directly from the visible tasks, bypassing separate header reads and unused strategy/child lookups. 174 tests in 24 suites and scoped types passed.

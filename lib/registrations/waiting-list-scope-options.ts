@@ -6,14 +6,14 @@
 
 import { moduleReadClient, prisma } from "@/lib/db/prisma";
 import { trainingSeriesTeamSeasonEligibilityWhere } from "@/lib/training/team-season-eligibility";
-import { requireTenant } from "@/lib/tenants/require-tenant";
+import { readRegistrationTenant } from "./read-tenant";
 import type { OrgUnitOption, TeamSeasonOption } from "./workflow-types";
 
 export async function getWaitingListScopeOptionsForTenant(tenantSlug: string): Promise<{
   orgUnits: OrgUnitOption[];
   teamSeasons: TeamSeasonOption[];
 }> {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const [orgUnits, teamSeasonRows] = await Promise.all([
     prisma.orgUnit.findMany({

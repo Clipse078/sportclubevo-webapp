@@ -1,3 +1,4 @@
+import { readRegistrationTenant } from "./read-tenant";
 import { Prisma, RegistrationStatus } from "@prisma/client";
 import { moduleReadClient, prisma } from "@/lib/db/prisma";
 import { requireTenant } from "@/lib/tenants/require-tenant";
@@ -159,7 +160,7 @@ async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
 //
 // Resolve person candidates within the same tenant as the registration query.
 export async function listRegistrationsForTenant(tenantSlug: string, statuses?: RegistrationStatus[]) {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const registrations = await moduleReadClient().registration.findMany({
     where: {
@@ -179,7 +180,7 @@ export async function getRegistrationForTenant(
   tenantSlug: string,
   registrationId: string
 ) {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
   const registration = await moduleReadClient().registration.findFirst({
     where: {
