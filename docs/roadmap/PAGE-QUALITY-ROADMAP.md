@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Phase Preview results and creation access
+
+- 02c273c52bc95601f132d08bb0d1dc15ec51babb · [Phase Preview](https://sportclubevo-webapp-stage-kh9wd3ejm-mds-projects-462da62c.vercel.app/vereinsleitung/sprints). Chromium 390 / 1440 / 3440 / 320. Verified stale 409, preserved competing edit, DONE persisted, phone status filters and Enter creation with one actual task and one membership per width. No overflow. Task POST 226 / 245 / 210 / 185 ms. LCP 2476 / 1584 / 528 / 532 ms on authorized pass, 5824 ms on first cold entry. Programmatic conflict plus move shifts 0.064 / 0 / 0 / 0.073, down from 0.213 / 0 / 0 / 0.180. Including creation 0.113 / 0 / 0 / 0.122. Both QA runs cleaned up, reference and audit history retained.
+- The first run with a manager lacking tasks.create exposed a create control and returned 500 at 390 and 1440. Local fix 999e473fb checks that right on planning, board and API, returning 403 before attempting creation. 173 checks across 23 suites and scoped types passed. Next verify hidden controls and direct 403 in next combined isolated Preview. Investigate phone shift after creation. Production unchanged.
+
 ## 16 December 2026 · Stable phase task list and creation recovery
 
 - 6cba1f090 preserves mobile task order, status counts, grouping and creation drafts across resizing. Desktop keeps drag targets. 75554aa66 adds Enter and keeps assignment retries tied to the created task after further errors. 02c273c52 rejects creation against an already completed phase before writing. A concurrent closure between creation and assignment can still produce a partial save handled by the retry flow.
