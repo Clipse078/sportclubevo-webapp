@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December · Board request for research and proposal
+
+See [Vereinsentwicklung board and backlog research](VEREINSENTWICKLUNG-BOARD-PROPOSAL.md). The user requested a proposal. Do not replace the live hierarchy yet. The interactive offline file Vereinsentwicklung.html in the shared workspace and SCE-preview-qa/proposal-{320,390,1440,3440}.png demonstrate the option. Separate from the existing desk191 Preview. Continue independent safe work on Spielbetrieb and Kommunikation and verify first loads. Final handoff from 11:50 Paris.
+
 ## 16 December 2026 · 11:21 Paris · consolidated Preview verified
 
 [Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-bvtdqqkdk-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) from 874f00044. Preview ready, no deployment pending. Synthetic QA cleanup confirmed. STAGE and production unchanged. No messages sent.
