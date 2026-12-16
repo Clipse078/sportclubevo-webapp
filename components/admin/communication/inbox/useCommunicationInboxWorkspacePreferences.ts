@@ -24,16 +24,18 @@ type UseCommunicationInboxWorkspacePreferencesResult = {
 };
 
 export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInboxWorkspacePreferencesResult {
-  const cached = readInboxWorkspacePrefCache();
+
   const [preference, setPreference] = useState<InboxWorkspacePreferenceSnapshot>(
-    () => cached ?? defaultInboxWorkspacePreference(),
+    () => readInboxWorkspacePrefCache() ?? defaultInboxWorkspacePreference(),
   );
   const [persistError, setPersistError] = useState<string | null>(null);
   const preferenceRef = useRef(preference);
-  preferenceRef.current = preference;
+
   const persistInFlightRef = useRef(false);
-  /** True after local cache or any user-driven preference change — blocks stale GET hydration. */
-  const userPreferenceTouchedRef = useRef(cached != null);
+  const changes = useRef<Partial<InboxWorkspacePreferenceSnapshot>>({});
+  const queued = useRef<{ method: "PUT" | "DELETE"; snapshot: InboxWorkspacePreferenceSnapshot } | null>(null);
+  // Only a local edit supersedes hydration. Cached values are provisional.
+  const userPreferenceTouchedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,6 +46,7 @@ export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInb
         const data = (await res.json()) as { preference?: InboxWorkspacePreferenceSnapshot };
         if (cancelled || !data.preference) return;
         if (userPreferenceTouchedRef.current) return;
+        preferenceRef.current = data.preference;
         setPreference(data.preference);
         writeInboxWorkspacePrefCache(data.preference);
       } catch {
@@ -55,28 +58,38 @@ export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInb
     };
   }, []);
 
-  const persist = useCallback(async (body: Record<string, unknown>, method: "PUT" | "DELETE") => {
+  const persist = useCallback(async (method: "PUT" | "DELETE", patch: Partial<InboxWorkspacePreferenceSnapshot> = {}) => {
+    // Serialize writes. During a slow save, retain only the latest combined
+    // choice so a resize or reset cannot be lost to an earlier response.
+    changes.current = method === "DELETE" ? { ...preferenceRef.current } : { ...changes.current, ...patch };
+    queued.current = { method, snapshot: preferenceRef.current };
     if (persistInFlightRef.current) return;
     persistInFlightRef.current = true;
     try {
-      const res = await fetch("/api/communication/inbox/workspace-preferences", {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: method === "PUT" ? JSON.stringify(body) : undefined,
-      });
-      if (!res.ok) {
-        setPersistError("Ansicht konnte nicht gespeichert werden.");
-        return;
+      while (queued.current) {
+        const pending = queued.current;
+        queued.current = null;
+        const { layout, density, listSplitPercent } = changes.current;
+        try {
+          const res = await fetch("/api/communication/inbox/workspace-preferences", {
+            method: pending.method,
+            headers: { "Content-Type": "application/json" },
+            body: pending.method === "PUT" ? JSON.stringify({ layout, density, listSplitPercent }) : undefined,
+          });
+          if (!res.ok) throw new Error("Preference save failed");
+          const { preference: saved } = await res.json() as { preference?: InboxWorkspacePreferenceSnapshot };
+          if (!saved) throw new Error("Missing preference");
+          if (queued.current) continue;
+          changes.current = {};
+          if (pending.snapshot !== preferenceRef.current) continue;
+          setPersistError(null);
+          preferenceRef.current = saved;
+          setPreference(saved);
+          if (pending.method === "PUT") writeInboxWorkspacePrefCache(saved);
+        } catch {
+          if (!queued.current) setPersistError("Ansicht konnte nicht gespeichert werden.");
+        }
       }
-      setPersistError(null);
-      const data = (await res.json()) as { preference?: InboxWorkspacePreferenceSnapshot };
-      if (data.preference) {
-        userPreferenceTouchedRef.current = false;
-        setPreference(data.preference);
-        writeInboxWorkspacePrefCache(data.preference);
-      }
-    } catch {
-      setPersistError("Ansicht konnte nicht gespeichert werden.");
     } finally {
       persistInFlightRef.current = false;
     }
@@ -96,9 +109,10 @@ export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInb
         hasStoredPreference: true,
       };
       userPreferenceTouchedRef.current = true;
+      preferenceRef.current = next;
       setPreference(next);
       writeInboxWorkspacePrefCache(next);
-      void persist({ layout, listSplitPercent }, "PUT");
+      void persist("PUT", { layout, listSplitPercent });
     },
     [persist],
   );
@@ -107,9 +121,10 @@ export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInb
     (density: InboxWorkspaceDensity) => {
       const next = { ...preferenceRef.current, density, hasStoredPreference: true };
       userPreferenceTouchedRef.current = true;
+      preferenceRef.current = next;
       setPreference(next);
       writeInboxWorkspacePrefCache(next);
-      void persist({ density }, "PUT");
+      void persist("PUT", { density });
     },
     [persist],
   );
@@ -119,25 +134,27 @@ export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInb
       const clamped = clampListSplitPercent(Math.round(listSplitPercent));
       const next = { ...preferenceRef.current, listSplitPercent: clamped, hasStoredPreference: true };
       userPreferenceTouchedRef.current = true;
+      preferenceRef.current = next;
       setPreference(next);
-      writeInboxWorkspacePrefCache(next);
       if (options?.persist) {
-        void persist({ listSplitPercent: clamped }, "PUT");
+        writeInboxWorkspacePrefCache(next);
+        void persist("PUT", { listSplitPercent: clamped });
       }
     },
     [persist],
   );
 
   const persistListSplitPercent = useCallback(() => {
-    void persist({ listSplitPercent: preferenceRef.current.listSplitPercent }, "PUT");
+    void persist("PUT", { listSplitPercent: preferenceRef.current.listSplitPercent });
   }, [persist]);
 
   const resetToDefaults = useCallback(() => {
     const defaults = defaultInboxWorkspacePreference();
     userPreferenceTouchedRef.current = true;
+    preferenceRef.current = defaults;
     setPreference(defaults);
     clearInboxWorkspacePrefCache();
-    void persist({}, "DELETE");
+    void persist("DELETE");
   }, [persist]);
 
   return {
