@@ -77,7 +77,7 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
     setSelected(id);
     requestAnimationFrame(() => {
       const nav = root.current;
-      if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({block:"start"});
+      if (nav && nav.getBoundingClientRect().top < 64) nav.scrollIntoView({block:"start"});
     });
   }
   if (!current) return <p>Keine Bereiche freigegeben.</p>;

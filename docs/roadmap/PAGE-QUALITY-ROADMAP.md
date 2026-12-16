@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15:38 · mobile drill-down
+
+Compacted the goal filters, kept the selection stable while creating, and made opening a board bring the task list into view if space is tight. Local Chromium component checks with synthetic responses passed at 320, 390, 1440 and 3440 after increasing the fixture timeout on a busy machine. Verified branch opening, task display, returning from Backlog, unassigned filtering and horizontal fit. Images local206-goals-* and local206-tasks-* in SCE-preview-qa show the components without site navigation. 16 focused tests and scoped types passed. Authenticated Preview remains blocked as recorded below. Next check planner layout shift and role-specific controls.
+
 ## 13:23 · weekly match crests
 
 The list now passes tenant identity through to the match presenter and preserves pre-resolved home and opponent logos when no newer source exists. Both image URLs, current logo precedence and square bounds verified. All seven previously failing suites passed locally, 34 tests, and scoped planner TypeScript passed. The full suite has not been repeated.

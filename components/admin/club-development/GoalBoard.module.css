@@ -92,3 +92,13 @@
  .taskSection:not([hidden]){display:flex;flex-direction:column}
  .taskSection>[data-testid=create-target-task-contextual-card]{order:-1}
 }
+
+.goalFilters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.875rem}
+.goalFilters button{border:1px solid var(--border)}
+@media(max-width:480px){
+ .goalFilters{font-size:.8125rem;gap:4px}
+ .goalFilters button{padding-inline:8px;flex:1 1 auto}
+ .goalFilters>span[data-filtered=false]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+.records button[aria-expanded]{scroll-margin-top:8rem}

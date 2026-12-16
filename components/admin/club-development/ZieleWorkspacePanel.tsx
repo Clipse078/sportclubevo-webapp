@@ -201,7 +201,18 @@ export default function ZieleWorkspacePanel({
                       ref={createdId === target.id ? createdBoardButton : undefined}
                       aria-expanded={expanded === target.id}
                       aria-label={"Aufgabenboard · " + target.title}
-                      onClick={()=>setExpanded(expanded === target.id ? null : target.id)}
+                      onClick={event => {
+                        const button = event.currentTarget;
+                        const opening = expanded !== target.id;
+                        setExpanded(opening ? target.id : null);
+                        if (opening && window.innerHeight - button.getBoundingClientRect().bottom < 440) {
+                          requestAnimationFrame(() => {
+                            if (button.isConnected && button.getAttribute("aria-expanded") === "true") {
+                              button.scrollIntoView?.({ block: "start", behavior: "instant" });
+                            }
+                          });
+                        }
+                      }}
                       className="min-h-11 text-xs font-semibold text-[var(--sce-primary)] hover:underline">
                       {expanded === target.id ? "Board schliessen ↑" : "Aufgabenboard ↓"}
                     </button>}
@@ -241,15 +252,15 @@ export default function ZieleWorkspacePanel({
         />
       ) : null}
 
-      {(strategies.length > 0 || showOwnerFilter) && <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
+      {(strategies.length > 0 || showOwnerFilter) && <div className={boardStyles.goalFilters}>
         {strategies.length > 0 && (
-          <button type="button" disabled={createOpen} className="min-h-11 rounded-xl bg-[var(--surface-2)] px-3 font-semibold"
+          <button type="button" disabled={createOpen} className="min-h-11 rounded-xl bg-[var(--surface-2)] px-3 font-semibold" aria-label={grouped ? "Alle Ziele als Liste" : "Nach Strategie gruppieren"}
             onClick={() => { setFlat(!flat); selectBranch(""); }}>
-            {grouped ? "Alle Ziele als Liste" : "Nach Strategie gruppieren"}
+            {grouped ? "Alle Ziele" : "Gruppieren"}
           </button>
         )}
-        {showOwnerFilter && <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>}
-        <span className="ml-auto text-xs tabular-nums" aria-live="polite">{visibleGoals.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
+        {showOwnerFilter && <button type="button" disabled={createOpen} aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>}
+        <span className="ml-auto text-xs tabular-nums" data-filtered={onlyFree} aria-live="polite">{visibleGoals.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
       </div>}
       {grouped ? (
         <StrategyBranches branches={branches} active={selected?.id ?? ""} disabled={createOpen} onSelect={selectBranch}>
