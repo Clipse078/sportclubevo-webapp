@@ -306,7 +306,7 @@ function CloseActions({
         disabled={pending || blocked || !!message}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--sce-primary)] bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
-        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+        {pending && !message ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         {CD_SPRINT_WORKSPACE_COPY.closePhase}
       </button>
       {message ? <p role="status" className="text-xs text-[var(--sce-success)]">{message}</p> : null}
