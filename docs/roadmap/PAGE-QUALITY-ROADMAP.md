@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Complete meeting task lists (local)
+
+Follow all authorized pages of 50 for meeting follow-ups, decision tasks and minutes. Permission checks stay on every page. A broken cursor or failed read no longer silently produces incomplete minutes. Print resolves the task context once and queries at most four decisions concurrently. 42 tests and scoped TypeScript passed including 101 synthetic tasks, permission loss and a repeated cursor. Still verify over 50 tasks in isolated Preview.
+
+## 16 December 2026 · Compact registration data and drawer
+
+[Isolated Preview](https://sportclubevo-webapp-stage-gnyjl6tt5-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at b9590d367. Decoded inbox response fell from 990,472 to 376,126 bytes (62% smaller) for 1,000 synthetic rows. Shared fields transfer once without another detail fetch. 189 tests, scoped TypeScript, production build in Preview and eight read-only checks passed. Phone header fits the sample email on one line, with notes visible and one full-detail link. Fixture cleanup confirmed.
+
+390 / 1440 / 3440 / 320 px inbox LCP 3192 / 2024 / 1468 / 804 ms. Search 32–196 ms across both screens. First mobile response started at 165 ms versus 2838 ms previously, so these runs do not isolate cold-start improvement. Keep the performance target open. Next review duplicated contact actions and the disabled workflow prompt for readers.
+
 ## 16 December 2026 · Registration detail and archive recheck
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-786yr92xu-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at 502d0c2e5. All 12 inbox, waiting and archive checks passed at 390 / 1440 / 3440 / 320 px after narrowing an ambiguous test locator to the archive counter. Accepted reduced 50 records to one and toggled back. Waiting detail opened with Close visible and returned focus to the applicant. Notes appeared above the workflow. Search took 34–130 ms. No document or tab overflow. Both fixture runs confirmed cleanup.

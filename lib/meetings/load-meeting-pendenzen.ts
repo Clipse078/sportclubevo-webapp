@@ -7,13 +7,12 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { hasTaskPermission } from "@/lib/tasks/visibility";
 import { TaskContextType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { listTasksForContext } from "@/lib/tasks/list-tasks-for-context";
+import { listMeetingTaskPages } from "./list-meeting-task-pages";
 import type { TaskServiceContext } from "@/lib/tasks/types";
 import { MEETING_ACTION_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
 import { resolveStoredPersonDisplayName } from "@/lib/meetings/meeting-person-display";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 import {
-  PENDENZ_TASK_LIST_OPTIONS,
   countOpenPendenzen,
   countOverduePendenzen,
   mergeMeetingPendenzen,
@@ -59,13 +58,12 @@ export async function loadMeetingPendenzenSnapshot(input: {
   }> = [];
 
   if (input.taskCtx && hasTaskPermission(input.taskCtx, PERMISSIONS.TASKS_VIEW)) {
-    const page = await listTasksForContext(
+    const summaries = await listMeetingTaskPages(
       input.taskCtx,
       TaskContextType.MEETING,
       input.meeting.id,
-      PENDENZ_TASK_LIST_OPTIONS,
     );
-    for (const task of page.tasks) {
+    for (const task of summaries) {
       tasks.push({
         id: task.id,
         title: task.title,
