@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Internal comment reliability
+- Local 3abbd4cd3. A thread lookup no longer creates a record on opening an empty discussion. Only an editor submitting the first comment requests creation. Disabled panels do no work. Keyed state and cancelled lookups prevent cross-record draft carryover. Loading no longer briefly displays an empty thread.
+- Confirmed comments stay visible if their follow-up read fails. Retry reloads comments only and keeps a new draft intact. Unconfirmed saves retain the text and explain the uncertainty. 235 tests across 34 suites and scoped types passed. New tests used synthetic responses only. No communications sent.
+- Next fix mention search races and keyboard selection. Current keyup resets the highlighted row after arrow navigation and can reopen a dismissed menu. Removed mentions must not leave a recipient in the submitted payload. Verify these with synthetic responses before any additional Preview.
+
 ## 16 December 2026 - Registration delivery and editor retest
 - [Frankfurt isolated Preview](https://sportclubevo-webapp-stage-nw37eopda-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) c76cf5bb2f461a8fa85f45a246722c3fd5aa4f33 includes 124ba6602 and Finance 6234f1cac. Registration checks only on this deployment. Chromium widths 390 / 1440 / 3440 / 320.
 - 1,000 waiting rows, 30 initially rendered. Search 99 / 109 / 82 / 42 ms. Focus, detail, remark, filters and both drawers passed. Eight email and eight internal-comment tab openings used browser-intercepted synthetic responses. No communication requests on focus or writes. The empty comment label briefly appeared before the final request in one trace. Fix initial loading and stale responses next.
