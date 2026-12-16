@@ -132,6 +132,7 @@ export function useCommunicationInboxWorkspacePreferences(): UseCommunicationInb
   const setListSplitPercent = useCallback(
     (listSplitPercent: number, options?: { persist?: boolean }) => {
       const clamped = clampListSplitPercent(Math.round(listSplitPercent));
+      if (clamped === preferenceRef.current.listSplitPercent && !options?.persist) return;
       const next = { ...preferenceRef.current, listSplitPercent: clamped, hasStoredPreference: true };
       userPreferenceTouchedRef.current = true;
       preferenceRef.current = next;

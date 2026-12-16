@@ -112,7 +112,7 @@ export function computeListSplitPercentBounds(containerPrimaryPx: number): {
     ((INBOX_LIST_PANE_MIN_PX + INBOX_SPLIT_HANDLE_PX / 2) / containerPrimaryPx) * 100,
   );
   const maxPercent = Math.floor(
-    ((containerPrimaryPx - INBOX_READING_PANE_MIN_PX - INBOX_SPLIT_HANDLE_PX / 2) /
+    ((containerPrimaryPx - INBOX_READING_PANE_MIN_PX - INBOX_SPLIT_HANDLE_PX) /
       containerPrimaryPx) *
       100,
   );
