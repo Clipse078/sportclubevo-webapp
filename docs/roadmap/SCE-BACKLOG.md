@@ -2,7 +2,7 @@
 
 ## 16 December 2026 · Finance allocations
 
-Shared department and nested team splits implemented locally. Component Preview and disposable database tests passed. Full authenticated Preview and release remain open. See PAGE-QUALITY-ROADMAP.
+Authenticated two-editor checks passed at four widths, including nested allocation graphs and stale edits. Next isolate first-load delays, review the draft approval handoff and plan the migration before any release. See PAGE-QUALITY-ROADMAP.
 
 ## 16 December 2026 · STAGE release candidate
 

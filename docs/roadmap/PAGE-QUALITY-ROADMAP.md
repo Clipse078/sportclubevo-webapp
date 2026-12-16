@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Authenticated Finance allocations
+
+Tested application 1197e1801 in [isolated Vercel Preview](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/3FMTCXtaFdT1TEyHpqdFGxPT7enU) via QA wrapper bb947dab4. Only the synthetic QA database received the allocation migration. No production changes. 17 focused tests passed.
+
+Two independent signed-in Finance editors at 320, 390, 1440 and 3440 px in Chromium. Verified amount replacement and unsaved indicator, rejection of team and department overspend, stale save refusal, reload, second editor save, first editor reload, graph expansion and document width. The expense graph uses club expenses as denominator, then department amounts for team detail. Team splits remain inside the parent. Verified on the server that an expense cut below allocated funds failed, a valid update persisted and the restored expense and income lines matched the starting amounts. The observer must wait for autosave completion before refreshing.
+
+First contentful paint on the first paired mobile navigation was 3.82 and 4.04 seconds. Follow-up paired desktop loads were 1.04 and 1.40 seconds, ultrawide 1.77 and 3.89 seconds, narrow mobile 1.24 and 1.86 seconds. This is a short protected Preview sample, with no production speed inference. Next investigate initial response and client delivery separately before sign-off. No approval or banking changes. Both test users, roles and synthetic budget fixtures removed after the check.
+
 ## 16 December 2026 · Finance allocation review
 
 Budget versions own an optional expense distribution and revision counter. Use department labels (club suggestions or custom names) and unique active club team IDs. Team amounts consume their department's envelope. Only account lines contribute to club totals. Draft edits use a version lock, recheck expenses and reject stale saves. Working revisions copy the approved split. Existing allocation files remain importable. Approved versions are read-only.
