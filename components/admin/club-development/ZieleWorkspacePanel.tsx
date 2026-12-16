@@ -59,6 +59,7 @@ export default function ZieleWorkspacePanel({
   const strategy = strategies.find(s => s.id === filter);
   const scope = new Set(strategy?.focusTargetIds);
   const targets = allTargets.filter(t => (!strategy || scope.has(t.id)) && (!onlyFree || !t.responsibleLabel));
+  const showOwnerFilter = onlyFree || (allTargets.some(t => t.responsibleLabel) && allTargets.some(t => !t.responsibleLabel));
   const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
   const createdBoardButton = useRef<HTMLButtonElement>(null);
@@ -123,19 +124,23 @@ export default function ZieleWorkspacePanel({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
-        <select disabled={createOpen} aria-label="Nach Strategie filtern" className="min-h-11 min-w-0 max-w-full rounded-xl bg-[var(--surface-2)] px-3" value={filter}
+      {(strategies.length > 0 || showOwnerFilter) && <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
+        {strategies.length > 0 && <select disabled={createOpen} aria-label="Nach Strategie filtern" className="min-h-11 min-w-0 max-w-full rounded-xl bg-[var(--surface-2)] px-3" value={filter}
           onChange={event=>{setFilter(event.target.value);setExpanded(null);}}>
           <option value="">Alle Strategien</option>
           {strategies.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
-        </select>
-        <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>
+        </select>}
+        {showOwnerFilter && <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>}
         <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
-      </div>
+      </div>}
       {/* The full-screen creator covers the list. Keep its scroll geometry while refreshed rows settle. */}
       <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records + (createOpen ? " max-[48rem]:invisible" : "")}>
         {targets.length === 0 ? (
-          strategy || onlyFree ? <p className="p-4">Keine Ziele für diese Auswahl.</p> : <SceClubDevelopmentEmptyState
+          strategy || onlyFree ? <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+            <p>Keine Ziele für diese Auswahl.</p>
+            <button type="button" disabled={createOpen} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-[var(--sce-primary)]"
+              onClick={() => { setFilter(""); setOnlyFree(false); setExpanded(null); }}>Alle Ziele anzeigen</button>
+          </div> : <SceClubDevelopmentEmptyState
             testId="ziele-workspace-empty"
             message={
               canManageTargets
@@ -172,7 +177,7 @@ export default function ZieleWorkspacePanel({
                       }),
                     }
                   : strategyLinkByTargetId.get(target.id) ?? null;
-              const strategyLabel = strategyLink?.title ?? "—";
+              const strategyLabel = strategyLink?.title ?? "Keine sichtbare Strategie";
               const orgUnitLabel =
                 target.orgUnitLabel?.trim() || (isFocus ? "Schwerpunkt" : null);
               const deliveryEmpty = target.deliveryProgressCaption === "Noch keine Aufgaben";

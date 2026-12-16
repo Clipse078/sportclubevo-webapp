@@ -122,6 +122,9 @@ describe("VereinsentwicklungWorkspaceGridAlignment", () => {
         canManageTargets={false}
       />,
     );
+    expect(screen.queryByLabelText("Nach Strategie filtern")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nicht zugewiesen" })).toBeNull();
+    expect(screen.queryByTestId("ziele-toolbar-create")).toBeNull();
     const zieleHeader = screen.getByTestId("ziele-workspace-list-header");
     expect(zieleHeader.className).toContain(SCE_CD_OVERVIEW_UNIFIED_GRID);
     expect(() => assertOverviewHeadersShareGridTemplate([strategienHeader, zieleHeader])).not.toThrow();
