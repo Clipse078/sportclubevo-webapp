@@ -55,3 +55,18 @@ it("requests training approval with local time and preserves the current booking
     body:JSON.stringify({date:slot.date,startsAt:slot.startsAt,endsAt:slot.endsAt}),
   }]);
 });
+
+it("focuses the planner region and closes a pending request without resubmitting",async()=>{
+  const pending={date:"2027-03-04",startsAt:"17:30",endsAt:"19:00"};
+  const close=vi.fn();
+  const request=vi.fn().mockResolvedValue(Response.json({pending,resources:[],people:0,slots:[]}));
+  vi.stubGlobal("fetch",request);
+  render(<MatchMove id="t1" available planner={{close,training:{...pending,timezone:"Europe/Zurich"}}}/>);
+  const panel=screen.getByRole("region",{name:"Termin verschieben"});
+  expect(panel).toHaveFocus();
+  expect(await screen.findByText(/Anfrage offen/)).toHaveTextContent("17:30–19:00");
+  expect(screen.queryByRole("button",{name:/Verschiebung anfragen/})).toBeNull();
+  fireEvent.keyDown(panel,{key:"Escape"});
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledTimes(1);
+});

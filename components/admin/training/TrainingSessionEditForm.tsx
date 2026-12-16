@@ -69,7 +69,11 @@ export default function TrainingSessionEditForm({
   const [startTime, setStartTime] = useState(effectiveStartTime);
   const [endTime, setEndTime] = useState(effectiveEndTime);
   const [direct,setDirect]=useState(initialSuggestions?.direct===true);
-  const loaded=useCallback((r:SuggestionResult|null)=>setDirect(!!r?.direct),[]);
+  const [pending, setPending] = useState(!!initialSuggestions?.pending);
+  const loaded = useCallback((result: SuggestionResult | null) => {
+    setDirect(!!result?.direct);
+    setPending(!!result?.pending);
+  }, []);
   const [submitted,setSubmitted]=useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -104,6 +108,7 @@ export default function TrainingSessionEditForm({
   }, [date, startTime, endTime, locale, timezone]);
 
   async function handleSave() {
+    if (pending || submitted || saving || !canManage) return;
     if (!startTime || !endTime) {
       toast.danger(t("validationTimesRequired"));
       return;
@@ -184,7 +189,7 @@ export default function TrainingSessionEditForm({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            disabled={!canManage || submitted || saving}
+            disabled={!canManage || pending || submitted || saving}
             data-testid="training-session-edit-date"
             className={TRAINING_SESSION_EDIT_DATE_INPUT_CLASS}
           />
@@ -195,7 +200,7 @@ export default function TrainingSessionEditForm({
           <SceClockField
             value={startTime}
             onChange={(clockText) => setStartTime(clockText)}
-            disabled={!canManage || submitted || saving}
+            disabled={!canManage || pending || submitted || saving}
             data-testid="training-session-edit-start-time"
             className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
           />
@@ -206,7 +211,7 @@ export default function TrainingSessionEditForm({
           <SceClockField
             value={endTime}
             onChange={(clockText) => setEndTime(clockText)}
-            disabled={!canManage || submitted || saving}
+            disabled={!canManage || pending || submitted || saving}
             data-testid="training-session-edit-end-time"
             className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
           />
@@ -232,7 +237,7 @@ export default function TrainingSessionEditForm({
           <button
             type="button"
             onClick={handleSave}
-            disabled={submitted || saving || !date || (date===effectiveDate && startTime===effectiveStartTime && endTime===effectiveEndTime)}
+            disabled={pending || submitted || saving || !date || (date===effectiveDate && startTime===effectiveStartTime && endTime===effectiveEndTime)}
             data-testid="training-session-edit-save"
             className="fca-button-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm"
           >
@@ -244,7 +249,7 @@ export default function TrainingSessionEditForm({
             ) : (
               <>
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                {submitted ? "Angefragt" : direct?"Direkt verschieben":"Verschiebung anfragen"}
+                {submitted || pending ? "Angefragt" : direct?"Direkt verschieben":"Verschiebung anfragen"}
               </>
             )}
           </button>
@@ -252,7 +257,7 @@ export default function TrainingSessionEditForm({
           <button
             type="button"
             onClick={handleUseSeriesDefault}
-            disabled={submitted || saving}
+            disabled={pending || submitted || saving}
             data-testid="training-session-edit-use-default"
             className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
           >

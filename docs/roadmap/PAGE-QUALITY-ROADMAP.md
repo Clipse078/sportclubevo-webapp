@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:25 · Pending training moves and keyboard return
+
+Both the training editor and planner use the same tenant-scoped pending check, in parallel with the managed session lookup. If a request exists, show its proposed local interval, skip availability work and hold further requests. The existing server uniqueness guard remains authoritative. The inline panel takes keyboard focus and Escape returns to the initiating activity.
+
+Local 7 suites / 45 tests passed, scoped TypeScript emitted no diagnostics. Chromium at 320 / 390 / 1440 / 3440 with synthetic HTTP responses exercised move, cancel via Escape, focus return, pending submission, reopen and absence of duplicate submit. No live requests, notification or deployments. Next check the proposal editor draft across reorder mode and accessible save feedback.
+
 ## 16:25 · Precise collision windows
 
 A full pitch could hide a second half-pitch collision or highlight only one of the two bookings. Compare each assigned pair and retain the local resource on both sides while preserving the shared incident reference. The desktop timeline marks the actual overlap within a booking. Mobile lists its exact interval separately. No assumption of a full-length overlap when times are missing.

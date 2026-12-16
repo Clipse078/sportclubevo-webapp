@@ -2,7 +2,7 @@
 import { moveLabel, moveDate } from "../training/TrainingMoves";
 
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ui from "./MatchMove.module.css";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
@@ -13,6 +13,11 @@ import styles from "../training/TrainingMoves.module.css";
 export default function MatchMove({id,children,available,eventKind,planner}:{planner?:{close:()=>void;training?:{date:string;startsAt:string;endsAt:string;timezone:string}};eventKind?:"club"|"tournament";id:string;children?:React.ReactNode;available:boolean}){
   const [open,setOpen]=useState(!!planner);
   const training = planner?.training;
+  const panel = useRef<HTMLDivElement>(null);
+  const embedded = !!planner;
+  useEffect(() => {
+    if (embedded) panel.current?.focus();
+  }, [embedded]);
   const [slot,select]=useState<Slot|null>(null);
   const [data,setData]=useState<SuggestionResult|null>(null);
   const [saving,setSaving]=useState(false);
@@ -37,14 +42,21 @@ export default function MatchMove({id,children,available,eventKind,planner}:{pla
     }catch(e){setError(e instanceof Error?e.message:"Bitte erneut prüfen.");reload(n=>n+1);select(null)}
     finally{setSaving(false)}
   }
-  return <div className={eventKind||planner?ui.reservation:ui.actions}>
+  return <div ref={panel} tabIndex={planner ? -1 : undefined} role={planner ? "region" : undefined}
+    aria-label={planner ? "Termin verschieben" : undefined}
+    onKeyDown={event => {
+      if (planner && !saving && event.key === "Escape" && !event.defaultPrevented) {
+        event.stopPropagation();
+        planner.close();
+      }
+    }} className={eventKind||planner?ui.reservation:ui.actions}>
     <div className={ui.tools}>
       {available&&<Link prefetch={false} className={ui.queue} href="/dashboard/spielbetrieb/anfragen">Anfragen & Verlauf</Link>}
       {children}
       {available&&
       <button className={ui.change} type="button"
         aria-expanded={open} onClick={()=>{if(planner){planner.close();return}setOpen(!open);if(!sent){select(null);setData(null)}}} disabled={saving||(!planner&&sent)}>
-        <CalendarClock size={17} aria-hidden/>{planner?(sent?"Schliessen":"Abbrechen"):sent?"Anfrage eingereicht":open?"Abbrechen":eventKind==="club"?"Veranstaltung verschieben":eventKind==="tournament"?"Turnier verschieben":"Spiel verschieben"}</button>}
+        <CalendarClock size={17} aria-hidden/>{planner?(sent||data?.pending?"Schliessen":"Abbrechen"):sent?"Anfrage eingereicht":open?"Abbrechen":eventKind==="club"?"Veranstaltung verschieben":eventKind==="tournament"?"Turnier verschieben":"Spiel verschieben"}</button>}
     </div>
     {open&&<div className="mt-2">
       {sent&&slot?<p className={styles.note} role="status">Beim Spielbetrieb eingereicht · {moveLabel(slot)}. Der bisherige Termin bleibt bis zur Freigabe gültig.</p>:
