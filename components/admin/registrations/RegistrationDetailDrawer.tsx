@@ -539,6 +539,7 @@ export default function RegistrationDetailDrawer({
                     orgUnits={orgUnits}
                     teamSeasons={teamSeasons}
                     showInlineTimeline={false}
+                    showContactAction={false}
                     onUpdate={(updated) => {
                       setRegistration(updated);
                       onUpdate(updated);
