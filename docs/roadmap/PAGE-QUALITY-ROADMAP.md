@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Inline goal tasks and stale board recovery
+
+- c7f114fe819d8f31cf31403b05e18e0970652cd3 · [Isolated goal board Preview](https://sportclubevo-webapp-stage-oj9sqkpc4-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele). Goal task creation stays on the board and focuses the saved task. Goal and phase conflicts reload current data without replaying writes. 143 local tests in 19 suites and scoped types passed, including draft recovery and phase conflict handling.
+- Chromium 390 / 1440 / 3440 / 320 px. Zero board reads before expansion. Enter submitted a single task and all four links to the correct goal were checked in the QA database. Simulated competing edit via isolated fixture, real 409 on stale move, preserved WAITING, then DONE persisted. No horizontal overflow. Synthetic goal, tasks and grants removed. QA issuance and audit history retained.
+- Single LCP samples 6064 / 2188 / 688 / 564 ms. Open to form ready 1078 / 228 / 234 / 225 ms. Initial and creation shifts zero, but programmatic conflict plus move registered 0.148 / 0.031 / 0.007 / 0.676. Next isolate the movement on phones. Avoid replacing the entire board with a loader during reconciliation. Review status control affordance, phase conflict checks in Preview and cold load separately. Production unchanged.
+
 ## 16 December 2026 · Goal delivery and concurrent moves
 
 - 3bad535d7 shares one scoped task read across linked initiatives and goals. Goal details use the same progress snapshot as their connected task list. The synthetic 100-goal regression verifies one task lookup, includes rows past 2,000 and counts an eligible child once even when many goals share its initiative.
