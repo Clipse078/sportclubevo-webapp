@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildPlanningHubHref, type PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
 import { planningHubFiltersActive } from "@/lib/planning-hub/list-operational";
@@ -55,10 +55,10 @@ export default function PlanningHubListeToolbar({
 
   return (
     <div
-      className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+      className="flex min-w-0 basis-full sm:flex-1 flex-wrap items-center gap-2"
       data-testid="planning-hub-liste-toolbar"
     >
-      <div className="relative min-w-[min(100%,11rem)] flex-1 sm:max-w-md">
+      <div className="relative min-w-0 flex-1 sm:max-w-md">
         <Search
           className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
           aria-hidden
@@ -97,13 +97,15 @@ export default function PlanningHubListeToolbar({
             onClick={() => { if (debounceRef.current) clearTimeout(debounceRef.current); setDraftSearch(""); }}
             href={resetHref}
             className={cn(
-              "rounded-full border border-[var(--border)] px-2.5 py-1 font-semibold transition",
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] px-2.5 py-1 font-semibold transition",
               "text-[var(--text-2)] hover:bg-[var(--surface-2)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
             )}
+            title="Filter zurücksetzen"
             data-testid="planning-hub-liste-reset-filters"
           >
-            Filter zurücksetzen
+            <RotateCcw aria-hidden size={16} className="sm:hidden" />
+            <span className="max-sm:sr-only">Filter zurücksetzen</span>
           </Link>
         )}
       </div>

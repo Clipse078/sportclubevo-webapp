@@ -254,7 +254,7 @@ export default function WeekPlannerChrome({
               weekHasItems={listOperationalWeekHasAnyItems(week)}
             />
           ) : null}
-          <details className="group min-w-0 flex-1 open:basis-full">
+          <details key={urlState.perspective} className="group min-w-0 flex-1 open:basis-full">
             <summary className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--foreground)] group-open:text-[var(--sce-primary)]">
               <SlidersHorizontal size={16} aria-hidden className="shrink-0" />
               Filter

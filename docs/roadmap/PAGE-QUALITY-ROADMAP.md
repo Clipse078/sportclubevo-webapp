@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## Afternoon check · fd93d2f6f
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-a3kub4qrb-mds-projects-462da62c.vercel.app) · week195b completed on 320/390/1440/3440 with synthetic data cleanup. Missing allocation editor opened and cancelled, search/reset kept browser context, filters and perspectives opened. 390 list controls fell from 715 to 486px. Escape left editor visible in week195, investigate. Follow-up improves squeezed search and closes expanded filters on perspective changes. Reverify on next build. Check .tmp/week195-unit.log and run .tmp/desk195-test.cjs on isolated QA next.
+
 ## 16 Dec 2026 afternoon · Spielbetrieb and Vereinsentwicklung
 
 Until 17:00 Paris focus on single-page planning and strategy drill-down. Synthetic Frankfurt Preview only. No live changes. Initial UX ratings 5/10 planner and 5.5/10 games. Baseline Preview 41b2a40e6 at 320/390/1440/3440 showed list controls ending at 715px on 390px phones. First pass groups filters, switches via client navigation, shows missing assignments with permission-aware editing, and shows preparation gaps on collapsed match cards. Local targeted types and 49 focused tests passed. Broader initial sweep had 30 failures out of 927 during edits, triage and rerun pending (.tmp/week194-unit.log). Responsive test now requires 44px tabs.
