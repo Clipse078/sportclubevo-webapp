@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Goal and phase board conflict checks
+
+- 2db29cd88c5309bdf357617fdf768851641d00c8 · [Isolated Preview](https://sportclubevo-webapp-stage-8n5fbzpx9-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele). Goal board now keeps cards stable on phones with a status filter. 144 tests across 19 suites and scoped types passed.
+- Chromium 390 / 1440 / 3440 / 320 px. Goal board only loads on expansion (447 / 243 / 269 / 263 ms). Enter created one task per width with focus restored. Verified phone filters. Both goal and phase boards returned real 409 for competing QA changes, reloaded WAITING, then persisted DONE across all sizes. Phase drag at 1440 needed a separate retry with stepped pointer motion after a synthetic drop missed. All fixtures and grants removed, issuance and audit history retained. No production changes.
+- No initial shift or horizontal overflow. Goal LCP 6328 / 2120 / 508 / 548 ms. Programmatic conflict plus move shifts improved to 0.040 / 0.023 / 0.005 / 0.110. Phase LCP 840 / 604 (retry) / 2116 / 548 ms. Phase shifts 0.213 / 0 / 0 / 0.180. Next replace stacked empty phase lanes on narrow screens with stable rows and a status filter, retain desktop drag and creation. Review conflict notice height at 320. Cold entry remains below target.
+
 ## 16 December 2026 · Inline goal tasks and stale board recovery
 
 - c7f114fe819d8f31cf31403b05e18e0970652cd3 · [Isolated goal board Preview](https://sportclubevo-webapp-stage-oj9sqkpc4-mds-projects-462da62c.vercel.app/vereinsleitung/strategie-und-ziele?ansicht=ziele). Goal task creation stays on the board and focuses the saved task. Goal and phase conflicts reload current data without replaying writes. 143 local tests in 19 suites and scoped types passed, including draft recovery and phase conflict handling.
