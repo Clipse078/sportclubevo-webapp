@@ -1648,6 +1648,7 @@
       "createSuccessCopyExcluded": "{count} Positionen wurden nicht übernommen, weil die zugehörigen Konten archiviert sind.",
       "startDraft": "Budgetentwurf starten",
       "incomeSection": "Einnahmen",
+      "moreAccounts": "Weitere Konten anzeigen (+{count})",
       "incomeSectionWithYear": "Einnahmen · {year}",
       "expenseSection": "Ausgaben",
       "expenseSectionWithYear": "Ausgaben · {year}",

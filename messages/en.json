@@ -1185,6 +1185,7 @@
       "createSuccessCopyExcluded": "{count} lines were not copied because the related accounts are archived.",
       "startDraft": "Start budget draft",
       "incomeSection": "Income",
+      "moreAccounts": "Show more accounts (+{count})",
       "incomeSectionWithYear": "Income · {year}",
       "expenseSection": "Expenses",
       "expenseSectionWithYear": "Expenses · {year}",

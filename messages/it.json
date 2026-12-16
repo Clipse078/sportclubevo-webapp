@@ -597,6 +597,7 @@
       "createSuccessCopyExcluded": "{count} righe non copiate perché i conti associati sono archiviati.",
       "startDraft": "Avvia bozza budget",
       "incomeSection": "Entrate",
+      "moreAccounts": "Mostra altri conti (+{count})",
       "incomeSectionWithYear": "Entrate · {year}",
       "expenseSection": "Uscite",
       "expenseSectionWithYear": "Uscite · {year}",

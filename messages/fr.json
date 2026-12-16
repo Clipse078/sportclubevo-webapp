@@ -597,6 +597,7 @@
       "createSuccessCopyExcluded": "{count} lignes n'ont pas été reprises car les comptes associés sont archivés.",
       "startDraft": "Démarrer un brouillon",
       "incomeSection": "Recettes",
+      "moreAccounts": "Afficher plus de comptes (+{count})",
       "incomeSectionWithYear": "Recettes · {year}",
       "expenseSection": "Charges",
       "expenseSectionWithYear": "Charges · {year}",

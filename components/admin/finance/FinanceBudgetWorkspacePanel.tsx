@@ -4,6 +4,7 @@ import { DepartmentPlan } from "./DepartmentPlan";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -854,6 +855,11 @@ function BudgetSection(props: {
 }) {
   const t = useTranslations("Finance.budget");
 
+  // Keep entered values and validation errors mounted as the list grows.
+  // Totals, approval checks and the chart still use the entire draft.
+  const [limit, setLimit] = useState(25);
+  const visible = props.rows.slice(0, limit);
+
   return (
     <section className={FINANCE_SECTION_SURFACE_CLASS} data-finance-surface="budget-section">
       <h2 className={cn(FINANCE_SECTION_HEADER_CLASS, "break-words")}>{props.title}</h2>
@@ -866,7 +872,7 @@ function BudgetSection(props: {
           </tr>
         </thead>
         <tbody>
-          {props.rows.map((row) => (
+          {visible.map((row) => (
             <BudgetAmountRow
               key={row.accountId}
               row={row}
@@ -885,11 +891,19 @@ function BudgetSection(props: {
           ))}
         </tbody>
       </table>
+      {limit < props.rows.length && (
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+          <span className="text-sm tabular-nums" role="status">{visible.length} / {props.rows.length}</span>
+          <Button type="button" variant="secondary" onClick={() => setLimit(n => n + 25)}>
+            {t("moreAccounts", { count: Math.min(25, props.rows.length - limit) })}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
 
-function BudgetAmountRow(props: {
+const BudgetAmountRow = memo(function BudgetAmountRow(props: {
   row: BudgetWorkspaceSnapshot["rows"][number];
   currency: string | null;
   formattingLocale: string;
@@ -988,4 +1002,4 @@ function BudgetAmountRow(props: {
       </td>
     </tr>
   );
-}
+});
