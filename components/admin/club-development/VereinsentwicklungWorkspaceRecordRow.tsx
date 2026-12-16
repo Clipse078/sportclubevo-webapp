@@ -35,6 +35,7 @@ export type VereinsentwicklungWorkspaceRecordRowProps =
       titleHref?: string;
       strategyLabel?: string | null;
       strategyHref?: string | null;
+      otherStrategies?: readonly { id: string; title: string; href: string }[];
       orgUnitLabel?: string | null;
       responsibleLabel?: string | null;
       status: TargetStatus;
@@ -126,6 +127,17 @@ export default function VereinsentwicklungWorkspaceRecordRow(props: Vereinsentwi
             href={props.strategyHref ?? undefined}
             className="text-xs"
           />
+          {!!props.otherStrategies?.length && (
+            <details className="mt-1">
+              <summary className="cursor-pointer py-2 font-medium text-[var(--sce-primary)]">
+                + {props.otherStrategies.length} {props.otherStrategies.length === 1 ? "weitere Strategie" : "weitere Strategien"}
+              </summary>
+              {props.otherStrategies.map(link => (
+                <Link key={link.id} href={link.href} prefetch={false}
+                  className="block py-2 underline underline-offset-2 [overflow-wrap:anywhere]">{link.title}</Link>
+              ))}
+            </details>
+          )}
           {props.orgUnitLabel?.trim() ? (
             <span className="sr-only">{`, Org-Einheit: ${props.orgUnitLabel}`}</span>
           ) : null}

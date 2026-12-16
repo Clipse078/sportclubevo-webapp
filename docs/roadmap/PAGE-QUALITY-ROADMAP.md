@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 13:17 · shared goals
+
+Each goal now shows the selected strategy first and discloses additional visible strategy links. Flat lists keep one row per goal. The combined workspace reuses permission-filtered strategy assignments, eliminating three redundant metadata reads. Local verification passed 16 tests across six files, including hidden links, branch selection, unique counts and metadata query calls. Scoped type check passed. No new Preview or measured speed claim. Next verify narrow-screen strategy navigation and planner regressions using local fixtures while secure Preview access is pending.
+
 ## 13:10 · Preview pending for fa2f454fa
 
 Automatic approval review rejected sending a database credential via terminal input. Do not retry that method. A protected local secret source for the isolated QA database is needed. No new Preview verified. Continue local tests and browser fixtures, including multi-strategy goals, planner layout shift and regression checks. Staged QA script .tmp/desk199-test.cjs uses pending.invalid until a deployment exists.

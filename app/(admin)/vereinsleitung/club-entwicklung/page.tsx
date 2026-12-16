@@ -13,7 +13,7 @@ import { getMeetings } from "@/lib/meetings/queries";
 import { getTargets } from "@/lib/targets/queries";
 import { filterUpcomingMeetings } from "@/lib/club-development/overview-helpers";
 import { loadVereinsentwicklungLeadershipDashboard, filterTargetsForOrgEinheit } from "@/lib/club-development/vereinsentwicklung-leadership-dashboard";
-import { listAllFocusTargetIds, listClubStrategies, loadClubStrategyAuthoring } from "@/lib/club-development/club-strategy-service";
+import { listClubStrategies, loadClubStrategyAuthoring } from "@/lib/club-development/club-strategy-service";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadTaskOrgUnitMutationOptions } from "@/lib/tasks/task-org-options";
 import { getMeetingDecisionLinkOptions, getMeetingLinkOptions } from "@/lib/linking/queries";
@@ -53,9 +53,9 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const now = new Date();
   async function readGoals() {
     if (!goals) return { targets: [] };
-    if (!org) return loadStrategyOverview(actor);
+    if (!org) return loadStrategyOverview(actor, undefined, { includeStrategyMetadata: false });
     const ids = new Set(filterTargetsForOrgEinheit(await getTargets(actor), org).map(t => t.id));
-    return loadStrategyOverview(actor, {ids, limit: ids.size});
+    return loadStrategyOverview(actor, {ids, limit: ids.size}, { includeStrategyMetadata: false });
   }
   async function readPhases() {
     if (!views.includes("umsetzungsplanung")) return null;
@@ -75,13 +75,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       })),
     };
   }
-  const [dashboard, strategies, {targets}, focusTargetIds, authoring, availableMeetings, availableDecisions,
+  const [dashboard, strategies, {targets}, authoring, availableMeetings, availableDecisions,
     orgUnitOptions, tenant, snapshot, phases] = await Promise.all([
     views.includes("uebersicht") ? (canSeeMeetings ? getMeetings(actor) : Promise.resolve([])).then(meetings =>
       loadVereinsentwicklungLeadershipDashboard({actor, upcomingMeetings: filterUpcomingMeetings(meetings,now), orgEinheit:org, now})) : null,
     goals ? listClubStrategies(actor,{orgUnitId:org?.id}) : [],
     readGoals(),
-    goals ? listAllFocusTargetIds(actor) : [],
     strategyId ? loadClubStrategyAuthoring(actor,userId,strategyId) : null,
     strategyId ? getMeetingLinkOptions(actor) : [],
     strategyId ? getMeetingDecisionLinkOptions(actor) : [],
@@ -100,6 +99,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     content:<ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
   });
   if (goals) {
+    const focusTargetIds = [...new Set(strategies.flatMap(strategy => strategy.focusTargetIds))];
     const common = {
       permissionKeys: permissions, hasPlanningAccess: planning, strategies, targets, focusTargetIds,
       canManageTargets:permissions.includes(P.TARGETS_MANAGE),

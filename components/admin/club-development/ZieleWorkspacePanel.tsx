@@ -91,20 +91,23 @@ export default function ZieleWorkspacePanel({
     return () => cancelAnimationFrame(frame);
   }, [createdId, createOpen]);
 
-  const strategyLinkByTargetId = useMemo(() => {
-    const map = new Map<string, { title: string; href: string }>();
-    for (const strategy of strategies) {
-      for (const targetId of strategy.focusTargetIds) {
-        if (!map.has(targetId)) {
-          map.set(targetId, {
-            title: strategy.title,
-            href: buildStrategieReturnHref({ orgUnitId: orgQuery, strategyId: strategy.id }),
-          });
-        }
+  const strategyLinks = useMemo(() => {
+    const map = new Map<string, { id: string; title: string; href: string }[]>();
+    for (const branch of branches) {
+      if (branch.id === "__independent") continue;
+      const link = {
+        id: branch.id,
+        title: branch.title,
+        href: buildStrategieReturnHref({ orgUnitId: orgQuery, strategyId: branch.id }),
+      };
+      for (const goal of branch.goals) {
+        const links = map.get(goal.id) ?? [];
+        links.push(link);
+        map.set(goal.id, links);
       }
     }
     return map;
-  }, [strategies, orgQuery]);
+  }, [branches, orgQuery]);
 
   const primaryAction = canManageTargets ? (
     <button
@@ -159,18 +162,11 @@ export default function ZieleWorkspacePanel({
             }
           >
             {targets.map((target) => {
-              const isFocus = focusTargetIds.has(target.id);
+              const isFocus = strategyLinks.has(target.id) && focusTargetIds.has(target.id);
               const detailHref = buildZielDetailHref(target.id, orgQuery);
-              const strategyLink = strategy ? {title: strategy.title, href: buildStrategieReturnHref({orgUnitId: orgQuery, strategyId: strategy.id})} :
-                target.linkedClubStrategyTitle && target.linkedClubStrategyId
-                  ? {
-                      title: target.linkedClubStrategyTitle,
-                      href: buildStrategieReturnHref({
-                        orgUnitId: orgQuery,
-                        strategyId: target.linkedClubStrategyId,
-                      }),
-                    }
-                  : strategyLinkByTargetId.get(target.id) ?? null;
+              const links = strategyLinks.get(target.id) ?? [];
+              const primaryId = strategy?.id ?? target.linkedClubStrategyId;
+              const strategyLink = links.find(link => link.id === primaryId) ?? links[0];
               const strategyLabel = strategyLink?.title ?? "Keine sichtbare Strategie";
               const orgUnitLabel =
                 target.orgUnitLabel?.trim() || (isFocus ? "Schwerpunkt" : null);
@@ -185,6 +181,7 @@ export default function ZieleWorkspacePanel({
                   titleHref={detailHref}
                   strategyLabel={strategyLabel}
                   strategyHref={strategyLink?.href ?? null}
+                  otherStrategies={links.filter(link => link !== strategyLink)}
                   orgUnitLabel={orgUnitLabel}
                   responsibleLabel={target.responsibleLabel} responsibleImage={target.ownerImage}
                   status={target.status as TargetStatus}
