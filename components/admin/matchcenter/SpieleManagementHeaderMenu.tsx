@@ -1,67 +1,34 @@
-"use client";
-
 import Link from "next/link";
-import { CalendarDays, MoreHorizontal } from "lucide-react";
+import { CalendarDays, CalendarClock } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/cn";
 
 type Props = {
   canManage: boolean;
+  canReviewMoves?: boolean;
   wochenplanerHref: string;
   activityCreateTrigger?: ReactNode;
 };
 
 export default function SpieleManagementHeaderMenu({
   canManage,
+  canReviewMoves = false,
   wochenplanerHref,
   activityCreateTrigger = null,
 }: Props) {
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const overflowRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!overflowOpen) return;
-    function onPointerDown(event: MouseEvent) {
-      if (!overflowRef.current?.contains(event.target as Node)) {
-        setOverflowOpen(false);
-      }
-    }
-    window.addEventListener("mousedown", onPointerDown);
-    return () => window.removeEventListener("mousedown", onPointerDown);
-  }, [overflowOpen]);
-
+  const action = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]";
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       {canManage && activityCreateTrigger ? activityCreateTrigger : null}
-      <div ref={overflowRef} className="relative">
-        <button
-          type="button"
-          onClick={() => setOverflowOpen((v) => !v)}
-          className={cn(
-            "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)]",
-            "bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
-          )}
-          aria-label="Weitere Aktionen"
-          aria-expanded={overflowOpen}
-          data-testid="spiele-header-overflow"
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </button>
-        {overflowOpen ? (
-          <div className="absolute right-0 top-full z-50 mt-1 min-w-[12rem] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1 shadow-[var(--shadow-lg)]">
-            <Link
-              href={wochenplanerHref}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-              data-testid="spiele-open-wochenplaner"
-              onClick={() => setOverflowOpen(false)}
-            >
-              <CalendarDays className="h-4 w-4 text-[var(--muted)]" />
-              Wochenplaner öffnen
-            </Link>
-          </div>
-        ) : null}
-      </div>
+      <Link href={wochenplanerHref} prefetch={false} className={action} data-testid="spiele-open-wochenplaner">
+        <CalendarDays size={16} aria-hidden />
+        Wochenplaner
+      </Link>
+      {canReviewMoves && (
+        <Link href="/dashboard/spielbetrieb/anfragen" prefetch={false} className={action} aria-label="Verschiebungsanfragen">
+          <CalendarClock size={16} aria-hidden />
+          Anfragen
+        </Link>
+      )}
     </div>
   );
 }
