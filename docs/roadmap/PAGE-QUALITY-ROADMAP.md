@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Production review after PR #1046
+
+Read-only FC Allschwil review on 9d2eb7f43 at 390, 1440 and 3440 px. Board views opened, planner conflict filtering restored all activities, Finance showed the draft and the pending Raiffeisen request, and communication status filtering worked. No record edits, sends or bank actions. Audience text overlapped the magnifier by 14 px. Reset could replay the previous query on blur. Expanded task filters overlapped on mobile.
+
+Local follow-up uses the shared search inset, explicit Enter or icon submission and one navigation for status plus query. Group expanded task filters below search. Synthetic Chromium at 320, 390, 640, 768, 1024, 1440 and 3440 px showed 10 px icon clearance and no page overflow. 33 tests passed in six suites. Evidence in SCE-preview-qa/search1047-{width}.jpg. Verify the complete pages after deployment.
+
 ## 16 December 2026 · STAGE release candidate
 
 Forecast inputs now stay above changing comparisons. Mobile budget comparisons use labelled rows. A collapsed editor retains incomplete amounts. Local synthetic Chromium first edit moved 0 px at 320, 390, 1440 and 3440 px. Checked larger values through seven widths. After adding disclosure retention 175 tests in 21 suites passed and scoped TypeScript was clean. Whole-app performance remains unverified.

@@ -180,7 +180,7 @@ export default function VorhabenAufgabenWorkspace({
     ) : null;
 
   const filterBar = (
-    <>
+    <div className="min-w-0 w-full space-y-3">
       <VorhabenWorkspaceToolbar
         search={search}
         onSearchChange={setSearch}
@@ -196,7 +196,7 @@ export default function VorhabenAufgabenWorkspace({
         }
       />
       {secondaryFiltersOpen ? (
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_label]:min-w-0 [&_select]:min-h-11 [&_select]:min-w-0">
           {!isVorhabenView ? (
             <label className="block">
               <span className="mb-1 block text-xs text-[var(--muted)]">Übergeordnete Aufgabe</span>
@@ -216,7 +216,7 @@ export default function VorhabenAufgabenWorkspace({
             </label>
           ) : null}
           <label className="block">
-            <span className="mb-1 block text-xs text-[var(--muted)]">Aufgabenstatus</span>
+            <span className="mb-1 block text-xs text-[var(--muted)]">Status der übergeordneten Aufgabe</span>
             <select
               value={initiativeStatus}
               onChange={(e) => setInitiativeStatus(e.target.value)}
@@ -232,7 +232,7 @@ export default function VorhabenAufgabenWorkspace({
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[var(--muted)]">Aufgaben-Status</span>
+            <span className="mb-1 block text-xs text-[var(--muted)]">Aufgabenstatus</span>
             <select
               value={taskStatus}
               onChange={(e) => setTaskStatus(e.target.value)}
@@ -249,7 +249,7 @@ export default function VorhabenAufgabenWorkspace({
           </label>
         </div>
       ) : null}
-    </>
+    </div>
   );
 
   return (

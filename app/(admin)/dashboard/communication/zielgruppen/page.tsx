@@ -81,24 +81,23 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
           primaryAction: rows.length > 0 ? primaryAction : undefined,
         }}
       >
-      <CommunicationContentSurface padded={rows.length === 0 && !hasActiveFilters}>
+      <CommunicationContentSurface className="space-y-4">
         <Suspense fallback={null}>
           <ZielgruppenListToolbar canManage={canManage} showCreateAction={rows.length === 0 && hasActiveFilters} />
         </Suspense>
 
         {rows.length === 0 ? (
           hasActiveFilters ? (
-            <div className="py-8 text-center text-sm">
+            <div className="border-t border-[var(--border)] py-6 text-center text-sm">
               <p className="font-medium text-[var(--foreground)]">Keine Zielgruppen gefunden</p>
               <p className="mt-2 text-[var(--text-2)]">
-                Passen Sie Suche oder Filter an oder{" "}
+                Suche oder Status ändern.{" "}
                 <Link
                   href="/dashboard/communication/zielgruppen"
                   className="text-[var(--sce-primary)] hover:underline"
                 >
                   Filter zurücksetzen
                 </Link>
-                .
               </p>
             </div>
           ) : (
