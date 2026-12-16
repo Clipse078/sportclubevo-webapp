@@ -1,5 +1,12 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · First-load meeting totals, deadlines and registration editing
+
+[Frankfurt meetings](https://sportclubevo-webapp-stage-l4lzukjwi-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and [registration workspace](https://sportclubevo-webapp-stage-l4lzukjwi-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at d0243125d. 73 focused tests and scoped types passed. Measured at 390 / 1440 / 3440 / 320 px. Both temporary roles and fixture sets removed.
+
+- Meeting tabs showed 103 open items before opening the panel, including 101 authorized tasks. One snapshot refresh. Minutes contained every task and the same PA reference. The 30 December 23:30 UTC deadline printed as 31.12.2030 in Zurich. Search stayed within 0 px of its original position across results and empty states, previously moving 246 px on desktop. Meeting LCP 3280 / 676 / 672 / 568 ms. Initial shift zero. Interaction shifts still reached 0.194 on mobile and 0.156 on desktop. Next inspect whether the first two action rows move while the other tasks load and test real typing separately from scripted fills.
+- Editor assignment, removal, reassignment, contact and archive passed on all four widths. All 20 updates returned 200 and persisted, with 20 audit events, notes preserved and status timestamps verified. Warm registration detail LCP 804 / 1656 / 804 / 636 ms. No outbound messages.
+
 ## 16 December 2026 · Meeting task completeness and registration permissions
 
 [Meetings](https://sportclubevo-webapp-stage-ceeekzmu0-mds-projects-462da62c.vercel.app/vereinsleitung/meetings) and [registrations](https://sportclubevo-webapp-stage-ceeekzmu0-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) in isolated Frankfurt Preview at c5f706fa6. Synthetic records and temporary roles removed after each run. Widths 390 / 1440 / 3440 / 320 px.
