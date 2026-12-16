@@ -178,16 +178,16 @@ export default function SpieleManagementUpcomingList({
         {monthGroups.map((monthGroup) => (
           <section
             key={monthGroup.monthParam}
-            className="space-y-5"
+            className="space-y-2"
             data-testid={`spiele-month-group-${monthGroup.monthParam}`}
           >
             <h2
-              className="text-sm font-bold uppercase tracking-wide text-[var(--foreground)]"
+              className="sr-only"
               data-testid={`spiele-month-heading-${monthGroup.monthParam}`}
             >
               {monthGroup.label}
             </h2>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {monthGroup.dayGroups.map((group) => {
                 const heading = formatSpieleDayGroupHeadingLong(
                   group.rows[0]!.match.startAt,

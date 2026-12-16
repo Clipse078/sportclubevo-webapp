@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
@@ -95,6 +96,13 @@ export default function WeekPlannerChrome({
 }: WeekPlannerChromeProps) {
   const resolvedUrlState = { ...urlState, week: weekNav.param };
 
+  const activityNames = { alle: "", spiele: "Spiele", trainings: "Trainings", turniere: "Turniere", veranstaltungen: "Veranstaltungen" };
+  const activeFilters = [
+    activityNames[urlState.activity],
+    urlState.team && (teamOptions.find(t => t.value === urlState.team)?.label || "Team"),
+    urlState.facility && (facilityOptions.find(f => f.value === urlState.facility)?.label || "Anlage"),
+    urlState.conflictsOnly && "Nur Konflikte",
+  ].filter(Boolean);
   const listeFilteredWeek =
     week && urlState.perspective === "liste"
       ? applyListOperationalFilters(week, {
@@ -143,11 +151,11 @@ export default function WeekPlannerChrome({
       )}
 
       <div
-        className="space-y-3 rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]/35 p-3"
+        className="space-y-2 rounded-2xl border border-[var(--sce-surface-border)] bg-[var(--surface)] p-2 shadow-sm sm:px-4 sm:py-3"
         data-testid="planning-hub-command-surface"
       >
         <div
-          className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between"
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
           data-testid="weekplanner-primary-planning-bar"
         >
           <PlanningWeekNavigation
@@ -179,12 +187,12 @@ export default function WeekPlannerChrome({
         </div>
 
         <div
-          className="flex flex-col gap-2 border-t border-[var(--border)]/60 pt-3"
+          className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center"
           data-testid="planning-hub-toolbar"
         >
           <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
             <div
-              className="inline-flex max-w-full shrink-0 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
+              className="inline-flex w-full max-w-full shrink-0 overflow-x-auto rounded-xl sm:w-auto border border-[var(--border)] bg-[var(--surface-2)] p-0.5 [scrollbar-width:thin]"
               role="group"
               aria-label="Ansicht"
               data-testid="planning-hub-perspective"
@@ -201,11 +209,13 @@ export default function WeekPlannerChrome({
               return (
                 <Link
                   key={perspective}
+                  scroll={false}
+                  prefetch={false}
                   href={buildPlanningHubHref(resolvedUrlState, { perspective })}
                   data-testid={`planning-hub-perspective-${perspective}`}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "inline-flex min-h-9 items-center rounded-md px-3 py-2 text-xs font-semibold transition-colors duration-150",
+                    "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 py-2 text-[11px] sm:flex-none sm:px-3 sm:text-sm font-semibold transition-colors duration-150",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1",
                     active
                       ? "bg-[var(--sce-primary)] text-white shadow-sm"
@@ -234,7 +244,7 @@ export default function WeekPlannerChrome({
         </div>
 
         <div
-          className="flex flex-col gap-2"
+          className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-1"
           data-testid="planning-hub-filter-panel"
         >
           {urlState.perspective === "liste" && week ? (
@@ -244,15 +254,22 @@ export default function WeekPlannerChrome({
               weekHasItems={listOperationalWeekHasAnyItems(week)}
             />
           ) : null}
-          <div className="flex flex-wrap items-center gap-2">
+          <details className="group min-w-0 flex-1 open:basis-full">
+            <summary className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-xl bg-[var(--surface-2)] px-3 text-xs font-semibold text-[var(--foreground)] group-open:text-[var(--sce-primary)]">
+              <SlidersHorizontal size={16} aria-hidden className="shrink-0" />
+              Filter
+              {activeFilters.length > 0 && <span className="truncate text-[var(--sce-primary)]">{activeFilters.join(" · ")}</span>}
+            </summary>
+            <div className="pt-2">
             <PlanningHubWeekFilters
               urlState={resolvedUrlState}
               teamOptions={teamOptions}
               facilityOptions={facilityOptions}
               inline
             />
-            <PlanningHubPlannerViewOptions className="ml-auto sm:ml-0" />
-          </div>
+            </div>
+          </details>
+          <PlanningHubPlannerViewOptions className="ml-auto min-h-11" />
         </div>
       </div>
     </div>

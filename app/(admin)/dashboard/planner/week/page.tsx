@@ -105,9 +105,10 @@ export default async function PlannerWeekPageRoute({
     ? getTenantDressingRoomOccupancyPresetsCached(tenantContext.id)
     : null;
 
-  const [wochenplanPlans, weekplannerPlans] = await Promise.all([
+  const [wochenplanPlans, weekplannerPlans, tenantClubCrestUrl] = await Promise.all([
     listWochenplanPlansCached(tenantContext.id),
     listWeekplannerPlansCached(tenantContext.id, weekWindow.param),
+    getTenantClubCrestUrlCached(tenantContext.id),
   ]);
   perfTimer?.mark("plans");
 
@@ -172,7 +173,7 @@ export default async function PlannerWeekPageRoute({
   }
 
   const userId = session.user?.effectiveUserId ?? session.user?.id;
-  const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
+
 
   const createPermissions = resolveSceActivityCreatePermissionsFromFlags({
     canManageTrainings: canCreateTraining,
@@ -203,8 +204,7 @@ export default async function PlannerWeekPageRoute({
       widthMode="operational"
       breadcrumbLeaf="Wochenplaner"
       title="Wochenplaner"
-      description="Zentrale Wochenplanung und operative Übersicht über Trainings, Spiele, Turniere und Veranstaltungen."
-      descriptionTestId="weekplanner-header-subtitle"
+
       primaryAction={
         activityCreateMenuProps ? (
           <SceActivityCreateMenu

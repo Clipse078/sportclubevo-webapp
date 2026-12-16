@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import {
@@ -35,6 +36,7 @@ export default function PlanningHubWeekFilters({
   facilityOptions,
   inline = false,
 }: PlanningHubWeekFiltersProps) {
+  const router = useRouter();
   return (
     <div
       className={inline ? "flex flex-wrap items-center gap-1.5" : "flex flex-wrap items-center gap-2 py-1.5"}
@@ -49,9 +51,12 @@ export default function PlanningHubWeekFilters({
           return (
             <Link
               key={filter.key}
+              prefetch={false}
+              scroll={false}
+              aria-current={urlState.activity === filter.key ? "true" : undefined}
               href={buildPlanningHubHref(urlState, { activity: filter.key })}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-semibold transition",
                 urlState.activity === filter.key
                   ? "border-[var(--sce-primary)] bg-[var(--sce-primary-light)] text-[var(--sce-primary)]"
                   : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
@@ -66,15 +71,15 @@ export default function PlanningHubWeekFilters({
         })}
       </div>
 
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-xs text-[var(--text-2)]">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <label className="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-[var(--text-2)]">
           <span className="font-medium">Team</span>
           <select
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
+            className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
             value={urlState.team ?? ""}
             onChange={(event) => {
               const value = event.target.value || null;
-              window.location.href = buildPlanningHubHref(urlState, { team: value });
+              router.push(buildPlanningHubHref(urlState, { team: value }), { scroll: false });
             }}
           >
             <option value="">Alle</option>
@@ -84,14 +89,14 @@ export default function PlanningHubWeekFilters({
           </select>
         </label>
 
-        <label className="flex items-center gap-1.5 text-xs text-[var(--text-2)]">
+        <label className="flex min-w-0 max-w-full items-center gap-1.5 text-xs text-[var(--text-2)]">
           <span className="font-medium">Anlage</span>
           <select
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
+            className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
             value={urlState.facility ?? ""}
             onChange={(event) => {
               const value = event.target.value || null;
-              window.location.href = buildPlanningHubHref(urlState, { facility: value });
+              router.push(buildPlanningHubHref(urlState, { facility: value }), { scroll: false });
             }}
           >
             <option value="">Alle</option>
@@ -104,11 +109,14 @@ export default function PlanningHubWeekFilters({
         <Link
           href={buildPlanningHubHref(urlState, { conflictsOnly: !urlState.conflictsOnly })}
           className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-semibold transition",
+            "inline-flex min-h-11 items-center rounded-xl border px-2.5 py-1 text-xs font-semibold transition",
             urlState.conflictsOnly
               ? "border-rose-300 bg-rose-50 text-rose-800"
               : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
           )}
+          aria-current={urlState.conflictsOnly ? "true" : undefined}
+          scroll={false}
+          prefetch={false}
           data-testid="planning-hub-conflicts-only"
         >
           Nur Konflikte

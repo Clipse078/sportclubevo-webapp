@@ -127,7 +127,7 @@ export default function SpieleManagementSpielplanPanel({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <p
         className="text-xs text-[var(--muted)]"
         data-testid="matchcenter-spielplan-scope-label"

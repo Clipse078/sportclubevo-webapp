@@ -75,6 +75,14 @@ function week(): WeekplannerWeek {
 }
 
 describe("WeekPlannerWorkspace empty states", () => {
+  it("lists only missing allocations with local 24-hour times and protects read-only users", () => {
+    render(<WeekPlannerWorkspace week={week()} timezone="Europe/Zurich" />);
+    const panel = screen.getByTestId("weekplanner-incomplete-summary");
+    expect(panel).toHaveTextContent("Heimkabine · Gastkabine");
+    expect(panel).toHaveTextContent("20:30");
+    expect(panel.querySelector("button")).toBeNull();
+  });
+
   it("renders Liste filtered-empty copy when filters exclude all items but the week has activities", () => {
     render(
       <WeekPlannerWorkspace
@@ -93,6 +101,7 @@ describe("WeekPlannerWorkspace empty states", () => {
       />,
     );
 
+    expect(screen.queryByTestId("weekplanner-incomplete-summary")).toBeNull();
     expect(screen.getByText("Keine passenden Einträge")).toBeInTheDocument();
     expect(screen.getByText(/Für die aktuellen Filter/)).toBeInTheDocument();
     expect(screen.getByTestId("planning-hub-filtered-empty-reset")).toBeInTheDocument();

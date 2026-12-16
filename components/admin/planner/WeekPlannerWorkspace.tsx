@@ -39,6 +39,7 @@ import PlanningHubResourceDayView from "@/components/admin/planning-hub/Planning
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
 import PlanningHubListeView from "@/components/admin/planning-hub/PlanningHubListeView";
+import { applyListOperationalFilters } from "@/lib/planning-hub/list-operational";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
 import { buildPlanningHubTeamOptions } from "@/lib/planning-hub/team-filter";
 import {
@@ -139,20 +140,24 @@ function WeekPlannerWorkspaceBody({
     resourceFilterIds: null,
   };
 
-  const filteredWeek = applyPlanningHubFilters(week, urlState);
+  const filteredWeek = urlState.perspective === "liste" ? applyListOperationalFilters(week, urlState) : applyPlanningHubFilters(week, urlState);
   const weekTotalItems = week.days.reduce((sum, day) => sum + day.items.length, 0);
   const todayDayKey = dayKeyInTimeZone(new Date(), timezone);
 
   const isStandardplan = activePlanId === null;
   const activeAlternativePlanName =
     activePlanId != null ? plans.find((plan) => plan.id === activePlanId)?.name ?? null : null;
-  const incompleteCount = isStandardplan
-    ? filteredWeek.days.reduce(
-        (sum, day) =>
-          sum + day.items.filter((item) => getMissingAllocations(item).length > 0).length,
-        0,
-      )
-    : 0;
+  const gaps = isStandardplan ? filteredWeek.days.flatMap(day =>
+    day.items.flatMap(item => {
+      const missing = getMissingAllocations(item);
+      return missing.length ? [{ item, missing }] : [];
+    }),
+  ) : [];
+  const incompleteCount = gaps.length;
+  const scheduleTime = useMemo(() => new Intl.DateTimeFormat(locale, {
+    timeZone: timezone, weekday: "short", day: "2-digit", month: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }), [locale, timezone]);
 
   const teamOptions = useMemo(() => buildPlanningHubTeamOptions(week), [week]);
 
@@ -494,6 +499,28 @@ function WeekPlannerWorkspaceBody({
     >
       {wrapManipulation(
         <>
+          {gaps.length > 0 && (
+            <details className="mb-2 min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" data-testid="weekplanner-incomplete-summary">
+              <summary className="min-h-11 cursor-pointer rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950 focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]">
+                {gaps.length === 1 ? "1 Aktivität mit offenen Zuteilungen" : gaps.length + " Aktivitäten mit offenen Zuteilungen"}
+              </summary>
+              <ul className="max-h-[45dvh] divide-y divide-[var(--border)] overflow-auto">
+                {gaps.map(({item, missing}) => (
+                  <li key={item.id} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+                    <time className="text-xs tabular-nums text-[var(--text-2)]">{scheduleTime.format(new Date(item.startAt))}</time>
+                    <div className="min-w-0 flex-[1_1_14rem] [overflow-wrap:anywhere]">
+                      <strong>{item.title}</strong>
+                      <p className="text-xs text-[var(--text-2)]">Fehlend · {missing.join(" · ")}</p>
+                    </div>
+                    {canEditPlannerItem(item) && (
+                      <button type="button" className="min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--sce-primary)]"
+                        aria-label={"Zuteilen · " + item.title} onClick={() => handleEdit(item)}>Zuteilen</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {plannerPerspective}
           <PlanningHubConflictWorkspaceDialog
             open={conflictWorkspaceVisible}
@@ -511,7 +538,7 @@ function WeekPlannerWorkspaceBody({
         </>,
       )}
 
-      {canonicalEditing && urlState.perspective !== "liste" && (
+      {canonicalEditing && editingItem && (
         <WeekplannerPlanningSheet
           item={editingItem}
           facilityGroupsByAllocationGroup={

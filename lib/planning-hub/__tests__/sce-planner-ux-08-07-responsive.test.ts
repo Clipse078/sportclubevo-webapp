@@ -11,7 +11,7 @@ function read(rel: string): string {
 describe("SCE-PLANNER-UX-08-07 responsive contracts", () => {
   it("shell perspective tabs keep touch-friendly min height", () => {
     const chrome = read("components/admin/planner/WeekPlannerChrome.tsx");
-    expect(chrome).toContain("min-h-9");
+    expect(chrome).toContain("min-h-11 flex-1 items-center justify-center");
     expect(chrome).toContain("planning-hub-perspective");
   });
 

@@ -22,6 +22,7 @@ export default function PlanningHubConflictAttention({
   const incidents = buildPlanningConflictIncidents(week);
   const total = incidents.length;
 
+  if (total === 0 && incompleteCount > 0) return null;
   if (total === 0 && incompleteCount === 0) {
     return (
       <div
@@ -48,7 +49,7 @@ export default function PlanningHubConflictAttention({
         <button
           type="button"
           onClick={() => onReviewConflicts?.(incidents)}
-          className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]/30"
+          className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-amber-50 px-3 py-1 font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]/30"
         >
           <AlertTriangle className="h-3.5 w-3.5 text-amber-600/90" aria-hidden />
           <span>
@@ -60,15 +61,6 @@ export default function PlanningHubConflictAttention({
             <ChevronRight className="h-3 w-3" />
           </span>
         </button>
-      )}
-      {incompleteCount > 0 && (
-        <span
-          className="text-[var(--text-2)]"
-          data-testid="weekplanner-incomplete-summary"
-        >
-          {total > 0 ? "· " : ""}
-          {incompleteCount} ungeplant
-        </span>
       )}
     </div>
   );

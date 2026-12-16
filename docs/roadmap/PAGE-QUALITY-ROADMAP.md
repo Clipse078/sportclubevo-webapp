@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 Dec 2026 afternoon · Spielbetrieb and Vereinsentwicklung
+
+Until 17:00 Paris focus on single-page planning and strategy drill-down. Synthetic Frankfurt Preview only. No live changes. Initial UX ratings 5/10 planner and 5.5/10 games. Baseline Preview 41b2a40e6 at 320/390/1440/3440 showed list controls ending at 715px on 390px phones. First pass groups filters, switches via client navigation, shows missing assignments with permission-aware editing, and shows preparation gaps on collapsed match cards. Local targeted types and 49 focused tests passed. Broader initial sweep had 30 failures out of 927 during edits, triage and rerun pending (.tmp/week194-unit.log). Responsive test now requires 44px tabs.
+
+Next verify this commit and strategy hierarchy on isolated Preview using .tmp/week194.cjs and .tmp/desk192-test.cjs with updated URLs and screenshots. Check mobile space, editor access, filters, matches, performance and club strategy creation. Continue toward the unified board in VEREINSENTWICKLUNG-BOARD-PROPOSAL.md. No 9.5 sign-off yet.
+
 ## 16 December · 11:48 Paris · handoff for noon
 
 **Current isolated Preview** [41b2a40e6](https://sportclubevo-webapp-stage-o9bf1je6e-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung). Frankfurt ready. Synthetic QA passed and cleanup confirmed. Four widths (390, 1440, 3440, 320 px), all 16 redirects, retained phase filter, queue history and simulated 503 recovery, inbox search/filter reset, view menu bounds, End/ArrowDown/Escape and focus restoration, visible week planner and request links. No horizontal page overflow. Screenshots in SCE-preview-qa/desk192-{overview,tasks,priorities,phases,summary,queue,retry,inbox,viewmenu,filtered,games}-{width}.jpg. No external communications or production or STAGE changes.
