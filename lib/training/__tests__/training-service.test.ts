@@ -17,6 +17,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    playerSquadMember: { findMany: async () => [] },
+    trainerTeamMember: { findMany: async () => [] },
     trainingSeries: {
       create: vi.fn(),
       findFirst: vi.fn(),
