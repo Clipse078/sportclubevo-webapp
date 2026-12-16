@@ -608,7 +608,7 @@ function AgendaItemRow({
           {item.durationMin ? <p>Dauer: {item.durationMin} min</p> : null}
           {initiativeFromItem ? (
             <p>
-              Vorhaben:{" "}
+              Aufgabe:{" "}
               <Link href={`/vereinsleitung/initiativen/${initiativeFromItem.slug}`} className="font-semibold text-[#0b4aa2]">
                 {initiativeFromItem.title}
               </Link>{" "}

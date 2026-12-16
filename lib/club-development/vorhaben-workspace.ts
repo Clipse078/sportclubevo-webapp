@@ -321,7 +321,7 @@ export async function loadVorhabenWorkspace(
       canManageInitiatives,
       canManageTasks,
       restrictedReason:
-        "Für Vorhaben & Aufgaben benötigen Sie mindestens Leseberechtigung für Vorhaben oder Aufgaben.",
+        "Für den Backlog ist eine Leseberechtigung erforderlich.",
     };
   }
 
@@ -432,7 +432,7 @@ export async function loadVorhabenWorkspace(
         canViewTasks,
         canManageInitiatives,
         canManageTasks,
-        restrictedReason: "Das gewählte Vorhaben ist nicht sichtbar oder existiert nicht.",
+        restrictedReason: "Die gewählte Aufgabe ist nicht sichtbar oder existiert nicht.",
       };
     }
 

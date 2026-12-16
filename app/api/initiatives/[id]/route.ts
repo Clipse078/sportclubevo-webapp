@@ -22,7 +22,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   const initiative = await getInitiativeById(id, access.context.actor);
 
   if (!initiative) {
-    return NextResponse.json({ error: "Initiative nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   return NextResponse.json({ initiative });
@@ -150,7 +150,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   } catch (error) {
     console.error("Update initiative failed:", error);
     return NextResponse.json(
-      { error: "Initiative konnte nicht aktualisiert werden." },
+      { error: "Aufgabe konnte nicht aktualisiert werden." },
       { status: 500 },
     );
   }
@@ -180,11 +180,11 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
       after: null,
     });
 
-    return NextResponse.json({ message: "Initiative wurde gelöscht." });
+    return NextResponse.json({ message: "Aufgabe wurde gelöscht." });
   } catch (error) {
     console.error("Delete initiative failed:", error);
     return NextResponse.json(
-      { error: "Initiative konnte nicht gelöscht werden." },
+      { error: "Aufgabe konnte nicht gelöscht werden." },
       { status: 500 },
     );
   }

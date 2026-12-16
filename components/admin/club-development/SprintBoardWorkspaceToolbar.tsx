@@ -53,8 +53,8 @@ export default function SprintBoardWorkspaceToolbar({
   if (filters.initiativeId) {
     const label =
       filters.initiativeId === "none"
-        ? "Ohne Vorhaben"
-        : (initiativeOptions.find((i) => i.id === filters.initiativeId)?.label ?? "Vorhaben");
+        ? "Ohne übergeordnete Aufgabe"
+        : (initiativeOptions.find((i) => i.id === filters.initiativeId)?.label ?? "Übergeordnete Aufgabe");
     chips.push({
       key: "initiative",
       label,
@@ -64,7 +64,7 @@ export default function SprintBoardWorkspaceToolbar({
   if (filters.groupByInitiative) {
     chips.push({
       key: "group",
-      label: "Nach Vorhaben gruppiert",
+      label: "Nach übergeordneter Aufgabe gruppiert",
       clear: () => onFiltersChange({ ...filters, groupByInitiative: false }),
     });
   }
@@ -125,7 +125,7 @@ export default function SprintBoardWorkspaceToolbar({
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-[var(--muted)]">Vorhaben</span>
+            <span className="mb-1 block text-xs text-[var(--muted)]">Übergeordnete Aufgabe</span>
             <select
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
               value={filters.initiativeId ?? ""}
@@ -133,8 +133,8 @@ export default function SprintBoardWorkspaceToolbar({
                 onFiltersChange({ ...filters, initiativeId: e.target.value || null })
               }
             >
-              <option value="">Alle Vorhaben</option>
-              <option value="none">Ohne Vorhaben</option>
+              <option value="">Alle übergeordneten Aufgaben</option>
+              <option value="none">Ohne übergeordnete Aufgabe</option>
               {initiativeOptions.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.label}
@@ -149,7 +149,7 @@ export default function SprintBoardWorkspaceToolbar({
                 onFiltersChange({ ...filters, groupByInitiative: e.target.checked })
               }
             />
-            Nach Vorhaben gruppieren
+            Nach übergeordneter Aufgabe gruppieren
           </label>
         </div>
       ) : null}

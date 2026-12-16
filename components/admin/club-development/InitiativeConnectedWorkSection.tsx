@@ -23,7 +23,7 @@ export default function InitiativeConnectedWorkSection({ connected }: Props) {
       <SectionCard title="Sitzungen & Traktanden">
         {agendaLinks.length === 0 ? (
           <p className="text-sm text-[var(--text-2)]">
-            Noch keine Traktanden mit diesem Vorhaben verknüpft.
+            Noch keine Traktanden mit dieser Aufgabe verknüpft.
           </p>
         ) : (
           <ul className="space-y-3">
@@ -53,7 +53,7 @@ export default function InitiativeConnectedWorkSection({ connected }: Props) {
       <SectionCard title="Beschlüsse & Massnahmen">
         {decisions.length === 0 && tasks.length === 0 ? (
           <p className="text-sm text-[var(--text-2)]">
-            Noch keine Beschlüsse oder Aufgaben im Zusammenhang mit diesem Vorhaben.
+            Noch keine Beschlüsse oder Aufgaben im Zusammenhang mit dieser Aufgabe.
           </p>
         ) : (
           <div className="space-y-4">

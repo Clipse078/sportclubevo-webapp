@@ -42,7 +42,7 @@ export default function TargetInitiativeLinksSection({
       const res = await fetch(`/api/club-development/targets/${targetId}/initiative-links`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Vorhaben konnten nicht geladen werden.");
+        setError(typeof data.error === "string" ? data.error : "Aufgaben konnten nicht geladen werden.");
         return;
       }
       const canonical = (data.links ?? []) as InitiativeLinkRow[];
@@ -186,7 +186,7 @@ export default function TargetInitiativeLinksSection({
 
       {highlightSlug ? (
         <p className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Vorhaben verknüpft.{" "}
+          Aufgabe verknüpft.{" "}
           <Link
             href={`/vereinsleitung/initiativen/${highlightSlug}`}
             className="font-semibold text-emerald-800 underline"

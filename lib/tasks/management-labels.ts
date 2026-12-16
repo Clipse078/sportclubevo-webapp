@@ -34,7 +34,7 @@ export const TASK_CONTEXT_LABELS: Record<TaskContextType, string> = {
   CLUB_EVENT: "Veranstaltung",
   MEETING: "Sitzung",
   MEETING_DECISION: "Beschluss",
-  INITIATIVE: "Vorhaben",
+  INITIATIVE: "Übergeordnete Aufgabe",
   TARGET: "Ziel",
   REGISTRATION: "Anmeldung",
   TEAM: "Team",

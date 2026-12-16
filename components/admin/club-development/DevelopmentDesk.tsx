@@ -9,7 +9,7 @@ const areas = {
   strategie: ["Strategien", Compass],
   ziele: ["Ziele", Goal],
   aufgaben: ["Aufgaben", ListChecks],
-  vorhaben: ["Vorhaben", Layers3],
+  vorhaben: ["Prioritäten", Layers3],
   umsetzungsphasen: ["Umsetzungsphasen", CalendarRange],
 } as const;
 

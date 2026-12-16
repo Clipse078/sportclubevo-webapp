@@ -7,7 +7,7 @@ const sections: Section[] = [
   {id:"strategie",detail:"1 Strategie",content:<input aria-label="Entwurf" />},
   {id:"ziele",detail:"2 Ziele",content:<p>Ziel bearbeiten</p>},
   {id:"aufgaben",detail:"3 Aufgaben",content:<p>Aufgabenliste</p>},
-  {id:"vorhaben",detail:"1 Vorhaben",content:<p>Prioritäten</p>},
+  {id:"vorhaben",detail:"1 Aufgabe",content:<p>Priorisierte Aufgaben</p>},
   {id:"umsetzungsphasen",detail:"1 Phase",content:<input aria-label="Phase suchen" />},
 ];
 function click(name:string) {
@@ -29,10 +29,11 @@ describe("Vereinsentwicklung in three views",()=>{
     fireEvent.change(draft,{target:{value:"Jugendförderung"}});
     click("Backlog");
     expect(draft).not.toBeVisible();
-    expect(screen.getByText("Prioritäten")).toBeVisible();
+    expect(screen.getByRole("button",{name:"Prioritäten"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByText("Priorisierte Aufgaben")).toBeVisible();
     click("Aufgaben");
     expect(screen.getByText("Aufgabenliste")).toBeVisible();
-    expect(screen.getByText("Prioritäten")).not.toBeVisible();
+    expect(screen.getByText("Priorisierte Aufgaben")).not.toBeVisible();
     click("Strategie & Ziele");
     click("Strategien");
     expect(screen.getByLabelText("Entwurf")).toHaveValue("Jugendförderung");

@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Vorhaben workspace load failed:", error);
     return NextResponse.json(
-      { error: "Vorhaben & Aufgaben konnten nicht geladen werden." },
+      { error: "Aufgaben konnten nicht geladen werden." },
       { status: 500 },
     );
   }

@@ -51,7 +51,7 @@ it.each(["cancel","saved","reload"])("keeps a draft and restores keyboard focus 
   fireEvent.change(draft,{target:{value:"Kurs planen"}});
   const rank={name:"Reihenfolge bearbeiten"};
   fireEvent.click(await screen.findByRole("button",rank));
-  expect(screen.getByText("Vorhaben priorisieren")).toHaveFocus();
+  expect(screen.getByText("Aufgaben priorisieren")).toHaveFocus();
   expect(draft).not.toBeVisible();
   fireEvent.click(screen.getByLabelText("Nach unten · Training"));
   fireEvent.click(screen.getByRole("button",{name:result==="cancel"?"Abbrechen":"Speichern"}));

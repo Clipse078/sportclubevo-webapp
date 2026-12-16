@@ -199,7 +199,7 @@ export default function VorhabenAufgabenWorkspace({
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {!isVorhabenView ? (
             <label className="block">
-              <span className="mb-1 block text-xs text-[var(--muted)]">Vorhaben</span>
+              <span className="mb-1 block text-xs text-[var(--muted)]">Übergeordnete Aufgabe</span>
               <select
                 value={initiativeId}
                 onChange={(e) => setInitiativeId(e.target.value)}
@@ -216,7 +216,7 @@ export default function VorhabenAufgabenWorkspace({
             </label>
           ) : null}
           <label className="block">
-            <span className="mb-1 block text-xs text-[var(--muted)]">Vorhaben-Status</span>
+            <span className="mb-1 block text-xs text-[var(--muted)]">Aufgabenstatus</span>
             <select
               value={initiativeStatus}
               onChange={(e) => setInitiativeStatus(e.target.value)}

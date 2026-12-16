@@ -2,6 +2,10 @@
 
 16 December 2026 · Design proposal for discussion. No live changes. Baseline 874f00044. The local example is a disposable browser prototype with fictional records.
 
+## Board decision · 16 December 2026
+
+The visible hierarchy is **Strategie → Ziel → Aufgabe**. Backlog and Phasen are ways to manage this work. Use Prioritäten for ordering and Aufgaben for execution. When the relationship matters, identify the parent as “Übergeordnete Aufgabe”. Keep legacy links, storage models and permissions compatible. This is a language and workflow decision, not a migration or a merger of records.
+
 ## What needs to change
 
 The current one-page implementation preserves navigation and context between six sections. For a board member trying to decide what needs intervention it scores 6.5/10 in a heuristic review. This is a judgment of the supplied screen, not a measured user rating. In particular, “Kein Handlungsbedarf” appears beside an unowned goal. “Alle Strategien” appears when there are none. A third of tasks completed does not establish a third of the outcome. The tabs and accordion headings duplicate each other. A club with one goal pays the same navigation cost as a large club.

@@ -161,7 +161,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
   return (
     <PageShell fullWidth>
       <DetailPagePattern
-        eyebrow="Vorhaben"
+        eyebrow="Aufgabe"
         title={pageTitle}
         description={dbInitiative?.summary ?? undefined}
         headerBadge={
@@ -175,7 +175,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
         }
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Vorhaben", href: "/vereinsleitung/initiativen" },
+          { label: "Aufgaben", href: "/vereinsleitung/initiativen" },
           { label: pageTitle },
         ]}
         headerActions={
@@ -352,7 +352,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
             {connectedWork ? <InitiativeConnectedWorkSection connected={connectedWork} /> : null}
 
             {dbInitiative ? (
-              <SectionCard title="Aufgaben zum Vorhaben">
+              <SectionCard title="Zugeordnete Aufgaben">
                 <ContextRelatedTasksPanel
                   contextType="INITIATIVE"
                   contextId={dbInitiative.id}

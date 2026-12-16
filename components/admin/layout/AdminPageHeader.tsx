@@ -71,7 +71,7 @@ function getHeaderContent(pathname: string): HeaderContent {
   if (pathname === "/vereinsleitung/initiativen/new") {
     return {
       eyebrow: "Initiativen",
-      title: "Neues Vorhaben",
+      title: "Neue Aufgabe",
       description: "Initiative mit Sichtbarkeitseinstellungen erfassen.",
     };
   }
@@ -171,7 +171,7 @@ function getHeaderContent(pathname: string): HeaderContent {
   if (pathname === "/vereinsleitung/vorhaben") {
     return {
       eyebrow: "Vereinsentwicklung",
-      title: "Vorhaben & Aufgaben",
+      title: "Backlog",
       description: "Gemeinsamer Arbeitsbereich für Initiativen und Aufgaben — schrittweise Erweiterung.",
     };
   }

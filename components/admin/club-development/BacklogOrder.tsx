@@ -57,8 +57,8 @@ export default function BacklogOrder({ rows, onClose }: {
 
   return (
     <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
-      <h3 ref={heading} tabIndex={-1} className="font-semibold">Vorhaben priorisieren</h3>
-      <p className="text-sm text-[var(--text-2)]">Wichtigste Vorhaben zuerst. Speichern aktualisiert die Prioritäten aller sichtbaren Vorhaben.</p>
+      <h3 ref={heading} tabIndex={-1} className="font-semibold">Aufgaben priorisieren</h3>
+      <p className="text-sm text-[var(--text-2)]">Wichtigste Aufgaben zuerst. Speichern aktualisiert die Prioritäten aller sichtbaren Aufgaben.</p>
       <div className="sr-only" role="status">{message}</div>
       <ol ref={list} className="divide-y divide-[var(--border)]">
         {order.map((row, i) => (

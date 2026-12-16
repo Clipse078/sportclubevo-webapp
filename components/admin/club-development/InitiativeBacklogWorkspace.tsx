@@ -134,7 +134,7 @@ export default function InitiativeBacklogWorkspace({
 
   const fetchBacklog = useCallback(async () => {
     if (!canView) {
-      setError("Du hast keine Berechtigung, Vorhaben zu laden.");
+      setError("Du hast keine Berechtigung, Aufgaben zu laden.");
       return;
     }
     activeRead.current?.abort();
@@ -249,7 +249,7 @@ export default function InitiativeBacklogWorkspace({
           onSecondaryFiltersToggle={() => setSecondaryFiltersOpen((open) => !open)}
           showPrioritaetenControl={!loadOnOpen}
           prioritaetenActive={showPrioritaetenActive}
-          searchPlaceholder="Vorhaben suchen …"
+          searchPlaceholder="Aufgaben suchen …"
         />
 
         {saved && canRank && <p role="status" className="mb-2 text-sm font-semibold">Reihenfolge gespeichert.</p>}
@@ -260,7 +260,7 @@ export default function InitiativeBacklogWorkspace({
         {secondaryFiltersOpen ? (
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block">
-              <span className="mb-1 block text-xs text-[var(--muted)]">Vorhaben-Status</span>
+              <span className="mb-1 block text-xs text-[var(--muted)]">Aufgabenstatus</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -322,13 +322,13 @@ export default function InitiativeBacklogWorkspace({
           </button>
         ) : null}
 
-        {pending || initializing ? <VorhabenWorkspaceLoadingState label="Vorhaben werden geladen …" /> : null}
+        {pending || initializing ? <VorhabenWorkspaceLoadingState label="Aufgaben werden geladen …" /> : null}
 
         {initializing || pending || loadFailed ? null : listEmpty ? (
           <SceClubDevelopmentEmptyState
             message={
               hasFilters
-                ? "Keine Vorhaben für diese Suche oder Filter."
+                ? "Keine Aufgaben für diese Suche oder Filter."
                 : canManage
                   ? CD_INITIATIVE_COPY.emptyBacklogManage
                   : CD_INITIATIVE_COPY.emptyBacklogView

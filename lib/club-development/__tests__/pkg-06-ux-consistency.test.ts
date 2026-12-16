@@ -1,3 +1,4 @@
+import * as productCopy from "../product-copy";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -45,7 +46,7 @@ describe("PKG-06 UX consistency (Vorhaben + Umsetzungsphasen)", () => {
     expect(form).toContain("expectedOutcome");
     expect(form).toContain("backlogPriority");
     expect(form).toContain("initiative-form-advanced-toggle");
-    expect(form).toContain("Vorhaben erstellen");
+    expect(form).toContain("Aufgabe erstellen");
   });
 
   it("removes instructional Prioritäten banner and Backlog create copy", () => {
@@ -54,7 +55,7 @@ describe("PKG-06 UX consistency (Vorhaben + Umsetzungsphasen)", () => {
     expect(control).not.toContain("<p");
     const copy = read("lib/club-development/product-copy.ts");
     expect(copy).not.toContain("im Backlog");
-    expect(copy).toContain('createAction: "Vorhaben erstellen"');
+    expect(copy).toContain('createAction: "Aufgabe erstellen"');
   });
 
   it("uses Ziel filter chip and accessible loading states", () => {
@@ -128,4 +129,12 @@ describe("PKG-06 UX consistency (Vorhaben + Umsetzungsphasen)", () => {
       expect(collectVereinsentwicklungWorkspaceViolations(file, read(file))).toHaveLength(0);
     }
   });
+});
+it("keeps the board vocabulary to Strategie, Ziel and Aufgabe", () => {
+  expect(productCopy.CD_INITIATIVE_COPY.singular).toBe("Aufgabe");
+  expect(productCopy.CD_INITIATIVE_COPY.plural).toBe("Aufgaben");
+  expect(productCopy.CD_NAV_COPY.initiativeBacklog).toBe("Prioritäten");
+  const values = Object.values(productCopy).flatMap(group =>
+    typeof group === "object" && group ? Object.values(group) : []);
+  expect(values.join(" ")).not.toMatch(/\b(?:Vorgaben?|Vorhabens?|Initiativen?)\b/);
 });

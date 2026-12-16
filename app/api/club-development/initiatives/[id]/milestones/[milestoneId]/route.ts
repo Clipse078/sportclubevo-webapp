@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   const { id, milestoneId } = await params;
   const initiative = await getInitiativeBacklogItem(access.context.actor, id);
   if (!initiative) {
-    return NextResponse.json({ error: "Vorhaben nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   try {
@@ -52,7 +52,7 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext) {
   const { id, milestoneId } = await params;
   const initiative = await getInitiativeBacklogItem(access.context.actor, id);
   if (!initiative) {
-    return NextResponse.json({ error: "Vorhaben nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   try {

@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16:44 · Strategie → Ziel → Aufgabe
+
+Use only these three entity names in the club development workspace, including its task creation, prioritisation, phase planning and associated links. Use “Übergeordnete Aufgabe” to clarify a parent relationship. Keep legacy data types, role keys and deep links intact. Compact creation opens with title, expected outcome where applicable, owner and due date. The disclosure indicates visibility and reveals further settings. Connected labels, narrower fields and stacked phone actions fix an internal overflow.
+
+Local synthetic browser checks at 320 / 390 / 1440 / 3440 confirmed the labels, expanded and compact forms, draft restoration after ranking and no field overflow (order223). The combined local run passed 215 tests across 40 suites including both workspaces. No new Preview, customer changes or communication. Next review partial failures where creation succeeds but linking to a goal fails.
+
 ## 16:30 · Protect proposal drafts during prioritisation
 
 Reordering no longer unmounts an in-progress proposal. Move focus into ranking, restore it to the original control on cancel/save/reload and confirm only acknowledged changes. Local 31 tests across seven suites passed after fixing an initial JSX error. Browser fixture rank221 entered text in the real creation form, changed order by arrow and keyboard, saved once to a mocked endpoint and recovered both draft and focus at 320/390/1440/3440. Found internal form overflow at 320 to address next.

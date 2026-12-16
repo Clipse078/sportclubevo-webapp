@@ -20,7 +20,7 @@ export type CdVorhabenUmsetzungView = (typeof CD_VORHABEN_UMSETZUNG_VIEWS)[numbe
 
 export const CD_NAV_WORKSPACE_LABELS = {
   strategieUndZiele: "Strategie & Ziele",
-  vorhabenUndUmsetzung: "Vorhaben & Umsetzung",
+  vorhabenUndUmsetzung: "Aufgaben & Umsetzung",
 } as const;
 
 export const CD_STRATEGIE_ZIELE_VIEW_LABELS: Record<CdStrategieZieleView, string> = {
@@ -29,7 +29,7 @@ export const CD_STRATEGIE_ZIELE_VIEW_LABELS: Record<CdStrategieZieleView, string
 };
 
 export const CD_VORHABEN_UMSETZUNG_VIEW_LABELS: Record<CdVorhabenUmsetzungView, string> = {
-  vorhaben: "Vorhaben",
+  vorhaben: "Prioritäten",
   aufgaben: "Aufgaben",
   umsetzungsphasen: "Umsetzungsphasen",
 };

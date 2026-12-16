@@ -125,7 +125,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       initialInitiativeId={filters.initiativeId} variant="aufgaben" />,
   });
   if (snapshot?.canViewInitiatives) sections.push({
-    id:"vorhaben", detail:"Vorhaben nach Priorität",
+    id:"vorhaben", detail:"Aufgaben nach Priorität",
     content:<Priorities key={targetId} initialInitiatives={[]} loadOnOpen canView canManage={snapshot.canManageInitiatives}
       initialTargetId={targetId} filterTarget={filterTarget} />,
   });

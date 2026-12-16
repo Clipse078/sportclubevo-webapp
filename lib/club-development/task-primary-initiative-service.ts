@@ -21,7 +21,7 @@ export async function assertInitiativeOwnedByTenant(tenantId: string, initiative
     where: { id: initiativeId, tenantId },
     select: { id: true, slug: true, title: true },
   });
-  if (!row) throw new TaskPrimaryInitiativeError("Vorhaben nicht gefunden.");
+  if (!row) throw new TaskPrimaryInitiativeError("Aufgabe nicht gefunden.");
   return row;
 }
 
@@ -41,7 +41,7 @@ export async function setTaskPrimaryInitiative(
     task.contextId === initiativeId
   ) {
     throw new TaskPrimaryInitiativeError(
-      "Diese Aufgabe ist bereits direkt diesem Vorhaben als Kontext zugeordnet.",
+      "Diese Aufgaben sind bereits direkt miteinander verknüpft.",
     );
   }
 
@@ -67,7 +67,7 @@ export async function clearTaskPrimaryInitiative(
   });
   if (!existing) throw new TaskPrimaryInitiativeError("Aufgabe nicht gefunden.");
   if (existing.primaryInitiativeId !== initiativeId) {
-    throw new TaskPrimaryInitiativeError("Aufgabe ist nicht über Primär-Vorhaben verknüpft.");
+    throw new TaskPrimaryInitiativeError("Keine übergeordnete Aufgabe verknüpft.");
   }
 
   return prisma.task.update({
