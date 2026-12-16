@@ -9,7 +9,7 @@ import { CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 type Props = {
   sprintId: string;
   disabled?: boolean;
-  onCreated: () => void;
+  onCreated: (taskId: string) => void;
 };
 
 export default function SprintInlineTaskCreate({ sprintId, disabled, onCreated }: Props) {
@@ -33,6 +33,7 @@ export default function SprintInlineTaskCreate({ sprintId, disabled, onCreated }
       const unconfirmed = retryTaskId
         ? "Zuordnung nicht bestätigt. Bitte zuerst die Phase prüfen."
         : "Erstellung nicht bestätigt. Bitte vor einem neuen Versuch die Aufgaben prüfen.";
+      let createdId: string;
       try {
         const res = await fetch(retryTaskId ? path : path + "/create", {
           method: "POST",
@@ -49,11 +50,13 @@ export default function SprintInlineTaskCreate({ sprintId, disabled, onCreated }
             setError(unconfirmed);
             return;
           }
+          createdId = retryTaskId;
         } else {
           if (typeof data?.task?.id !== "string" || !data.task.id) {
             setError(unconfirmed);
             return;
           }
+          createdId = data.task.id;
           if (res.status === 207 || data.sprintAllocated !== true) {
             setRetryTaskId(data.task.id);
             setInfo(typeof data.allocationError === "string"
@@ -70,7 +73,7 @@ export default function SprintInlineTaskCreate({ sprintId, disabled, onCreated }
       setInfo(null);
       setTitle("");
       setExpanded(false);
-      onCreated();
+      onCreated(createdId);
     });
   };
 

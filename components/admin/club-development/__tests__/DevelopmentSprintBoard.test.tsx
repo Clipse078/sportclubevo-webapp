@@ -3,9 +3,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import DevelopmentSprintBoard from "../DevelopmentSprintBoard";
 
-vi.mock("../SprintInlineTaskCreate", () => ({ default: () => <input aria-label="Entwurf" /> }));
+vi.mock("../SprintInlineTaskCreate", () => ({ default: ({ onCreated }: { onCreated: (id: string) => void }) => (
+  <><input aria-label="Entwurf" /><button onClick={() => onCreated("saved")}>Speichern</button></>
+) }));
 vi.mock("../SprintBoardWorkspaceToolbar", () => ({ default: () => null }));
-vi.mock("../SprintTaskTitleLink", () => ({ default: ({ title }: { title: string }) => <span>{title}</span> }));
+vi.mock("../SprintTaskTitleLink", () => ({ default: ({ title }: { title: string }) => <a href="/task">{title}</a> }));
 
 afterEach(() => {
   cleanup();
@@ -146,4 +148,15 @@ it("keeps status editing independent from creation permission", async () => {
   const view = render(<DevelopmentSprintBoard sprintId="qa" currentUserId="qa" canManage canCreateTasks={false} />);
   await view.findByTestId("vereinsentwicklung-task-status-select-qa-card");
   expect(view.queryByLabelText("Entwurf")).toBeNull();
+});
+
+it("focuses the exact created task after the refreshed board arrives, even with duplicate titles", async () => {
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } }))
+    .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card, { ...card, taskId: "saved" }] } }));
+  vi.stubGlobal("fetch", request);
+  const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
+  fireEvent.click(await view.findByText("Speichern"));
+  await waitFor(() => expect(document.activeElement?.closest("article")?.id).toBe("phase-task-saved"));
+  expect(request).toHaveBeenCalledTimes(2);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./DevelopmentSprintBoard.module.css";
 import { GripVertical, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TaskPriority, TaskStatus } from "@prisma/client";
@@ -86,8 +87,19 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   const [secondaryFiltersOpen, setSecondaryFiltersOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
+  const createdTask = useRef<string | null>(null);
+  useEffect(() => {
+    if (!createdTask.current || !board || pending) return;
+    const card = document.getElementById("phase-task-" + createdTask.current);
+    createdTask.current = null;
+    // Avoid taking focus back if the user has already moved to another control.
+    if (!card || (document.activeElement !== document.body &&
+        !document.activeElement?.closest('[data-testid="sprint-inline-task-create"]'))) return;
+    card.querySelector("a")?.focus({ preventScroll: true });
+    card.scrollIntoView?.({ block: "nearest" });
+  }, [board, pending]);
   const pendingRead = useRef<AbortController | null>(null);
-  const loadBoard = useCallback((conflict?: string) => {
+  const loadBoard = useCallback((conflict?: string, focusTaskId?: string) => {
     pendingRead.current?.abort();
     const controller = new AbortController();
     pendingRead.current = controller;
@@ -115,6 +127,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
         DONE: columns?.DONE ?? [],
         CANCELLED: columns?.CANCELLED ?? [],
       };
+      createdTask.current = focusTaskId ?? null;
       setBoard(loaded);
       // Preserve the reading order across status changes and conflicting writes.
       setRowOrder((previous) => {
@@ -257,10 +270,10 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
 
       {canManage && canCreateTasks && !completed ? (
         <div className="max-w-lg">
-          <SprintInlineTaskCreate sprintId={sprintId} disabled={pending} onCreated={() => {
+          <SprintInlineTaskCreate sprintId={sprintId} disabled={pending} onCreated={(taskId) => {
             setStatusFilter("");
             setFilters(EMPTY_BOARD_FILTERS);
-            loadBoard();
+            loadBoard(undefined, taskId);
           }} />
         </div>
       ) : null}
@@ -289,7 +302,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
         <div role="status" className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
           <span>{board.DONE.length} von {totalCards} erledigt</span>
           {totalCards > 0 ? (
-            <progress aria-label="Fortschritt der Phase" className="h-1.5 min-w-16 flex-1 accent-[var(--sce-primary)]"
+            <progress aria-label="Fortschritt der Phase" className={styles.progress}
               value={board.DONE.length} max={totalCards} />
           ) : null}
         </div>
@@ -381,7 +394,7 @@ function BoardCardView({
   const patchUrl = `/api/club-development/sprints/${encodeURIComponent(sprintId)}/board/tasks/${encodeURIComponent(card.taskId)}/status`;
 
   return (
-    <article className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
+    <article id={"phase-task-" + card.taskId} className="scroll-my-24 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
       <div className="flex items-start gap-2">
         {draggable ? (
           <button

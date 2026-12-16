@@ -23,6 +23,7 @@ it("submits a trimmed title and refreshes only after allocation", async () => {
   const request = vi.fn().mockResolvedValueOnce(Response.json({ task: { id: "new" }, sprintAllocated: true }));
   const { created } = setup(request);
   await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
+  expect(created).toHaveBeenCalledWith("new");
   expect(request).toHaveBeenCalledTimes(1);
   expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({ title: "Aufbau" });
 });
@@ -44,13 +45,17 @@ it("recovers partial saves by retrying membership only, even after another failu
     .mockResolvedValueOnce(Response.json({ membership: { taskId: "existing", sprintId: "phase" } }, { status: 201 }));
   const { view, created } = setup(request);
   const retry = await view.findByRole("button", { name: "Erneut zuordnen" });
+  await waitFor(() => expect((retry as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(retry);
   await view.findByText("Fehler");
+  await waitFor(() => expect((retry as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(retry);
   await view.findByText(/Zuordnung nicht bestätigt/);
   expect(created).not.toHaveBeenCalled();
+  await waitFor(() => expect((retry as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(retry);
   await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
+  expect(created).toHaveBeenCalledWith("existing");
   const base = "/api/club-development/sprints/phase/tasks";
   expect(request.mock.calls.map(([url]) => url)).toEqual([base + "/create", base, base, base]);
   for (const [, init] of request.mock.calls.slice(1)) {
