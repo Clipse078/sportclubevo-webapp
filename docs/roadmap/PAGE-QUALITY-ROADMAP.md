@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · One-page Vereinsentwicklung
+
+Board direction supersedes the five-view design. The overview now combines leadership, strategies, goals, tasks, initiative priorities and phase scheduling. Keep multiple areas open, retain local drafts when collapsing and jump directly to a section. Existing explicit view links redirect with their filters. The phase planner opens unplanned work first. Record detail pages remain available.
+
+[Isolated Frankfurt Preview](https://sportclubevo-webapp-stage-nemz4o3kv-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung) 5838c5539. Synthetic signed-in Chromium at 390, 1440, 3440 and 320 px. All four old links opened the intended section at every width. No document overflow. Phase search persisted across section jumps. Fixture cleanup confirmed. First desktop, ultrawide and narrow phone LCP 888, 972 and 892 ms after initial phone LCP 3088 ms. Earlier Preview 220c29acf recorded 6000 ms on first phone visit. Single samples, no causal attribution. Fresh target 2500 ms remains open. No live data or production changes.
+
+Local tests passed across two runs, 380 in archived checkout with Git SQL bytes and 19 from installed workspace for Next resolution. Disposable DB integration not run. Replaced obsolete focus badge prop assertion with checks on current focus rows. Subsequent local render and read cleanup passed scoped types, focused lint and four interaction tests. Provisional UX 8.6/10 from 6.5/10 for board workflow. Need populated strategy and initiative edit coverage, simultaneous changes, and independent permissions before sign-off. Next simplify Spielbetrieb requests and communication inbox.
+
 ## 16 December 2026 - Authenticated registration and communication verification
 
 - [Replacement Frankfurt Preview](https://sportclubevo-webapp-stage-d6zbpaojv-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) f66b505269d5bd8f51d76e3504738359d0201fdc. Restored the exact approved PNG from [PR 743](https://github.com/Clipse078/sportclubevo-webapp/pull/743) in 92c503be6. Existing SHA256 unchanged, matches 583698df. ecce228a2 moved suggestion lists above drawers. f66b50526 removes duplicate empty-state audience creation and checks the single modal trigger. 798 local tests across 97 suites passed.

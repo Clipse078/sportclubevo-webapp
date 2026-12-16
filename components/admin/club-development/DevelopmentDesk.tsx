@@ -22,7 +22,7 @@ function Panel({ section, expanded, onToggle }: {
   onToggle: () => void;
 }) {
   const [visited, setVisited] = useState(expanded);
-  useEffect(() => { if (expanded) setVisited(true); }, [expanded]);
+  if (expanded && !visited) setVisited(true);
   const { id, detail, content } = section;
   const [label, Icon] = areas[id];
   return (
@@ -61,7 +61,11 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
 
     });
   }
-  useEffect(() => { if (first) jump(first); }, [first, initial, focusKey]);
+  useEffect(() => {
+    if (!first) return;
+    const frame = requestAnimationFrame(() => jump(first));
+    return () => cancelAnimationFrame(frame);
+  }, [first, focusKey]);
   if (!sections.length) return <p>Keine Bereiche freigegeben.</p>;
   return (
     <div ref={root} className={styles.desk}>

@@ -129,7 +129,6 @@ export default function InitiativeBacklogWorkspace({
   const [loadFailed, setLoadFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const skipInitialFetchRef = useRef(true);
-  const filtersChangedRef = useRef(false);
 
   const fetchBacklog = useCallback(() => {
     if (!canView) {
@@ -163,12 +162,13 @@ export default function InitiativeBacklogWorkspace({
   useEffect(() => {
     if (skipInitialFetchRef.current) {
       skipInitialFetchRef.current = false;
-      filtersChangedRef.current = false;
-      if (loadOnOpen) fetchBacklog();
+      if (loadOnOpen) {
+        const firstRead = window.setTimeout(fetchBacklog, 0);
+        return () => window.clearTimeout(firstRead);
+      }
       return;
     }
     const handle = window.setTimeout(() => {
-      filtersChangedRef.current = true;
       fetchBacklog();
     }, 300);
     return () => window.clearTimeout(handle);
@@ -209,7 +209,6 @@ export default function InitiativeBacklogWorkspace({
         filterTarget={filterTarget}
         variant="prioritaeten"
         onCreated={() => {
-          filtersChangedRef.current = true;
           fetchBacklog();
         }}
       />
@@ -287,7 +286,7 @@ export default function InitiativeBacklogWorkspace({
         {initializing ? null : listEmpty ? (
           <SceClubDevelopmentEmptyState
             message={
-              loadFailed && !filtersChangedRef.current
+              loadFailed
                 ? "Vorhaben konnten nicht geladen werden."
                 : canManage
                   ? CD_INITIATIVE_COPY.emptyBacklogManage

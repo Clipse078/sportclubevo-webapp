@@ -8,8 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { InitiativeStatus, TaskStatus } from "@prisma/client";
 import { CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import { buildVorhabenUndUmsetzungHref } from "@/lib/club-development/vereinsentwicklung-workspace-routing";
-import type { VorhabenWorkspaceSnapshot, VorhabenWorkspaceTaskRow } from "@/lib/club-development/vorhaben-workspace";
+import type { VorhabenWorkspaceSnapshot } from "@/lib/club-development/vorhaben-workspace";
 import { mapWorkspaceInitiativeToVorhabenCardSummary } from "@/lib/club-development/vorhaben-workspace-card-mappers";
 import VorhabenWorkspaceCardList from "./VorhabenWorkspaceCardList";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
@@ -18,7 +17,6 @@ import SceClubDevelopmentEmptyState from "./SceClubDevelopmentEmptyState";
 import { SCE_CD_WORKSPACE_PANEL_CLASS } from "./sce-club-development-surface-styles";
 import VereinsentwicklungWorkspaceToolbar from "./VereinsentwicklungWorkspaceToolbar";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
-import { Badge } from "@/components/ui";
 import CreateInitiativeWorkspaceCollapsibleCard from "@/components/admin/initiatives/CreateInitiativeWorkspaceCollapsibleCard";
 import VorhabenWorkspaceToolbar from "./VorhabenWorkspaceToolbar";
 import VorhabenZielFilterChip, {
@@ -87,6 +85,7 @@ export default function VorhabenAufgabenWorkspace({
   const [taskCreateOpen, setTaskCreateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const orgUnitId = initialFilters?.orgUnitId;
   const latestRead = useRef(0);
   const skipInitialFetchRef = useRef(true);
 
@@ -111,7 +110,7 @@ export default function VorhabenAufgabenWorkspace({
     startTransition(async () => {
       setError(null);
       const params = new URLSearchParams();
-      if (initialFilters?.orgUnitId) params.set("orgEinheit", initialFilters.orgUnitId);
+      if (orgUnitId) params.set("orgEinheit", orgUnitId);
       if (search.trim()) params.set("search", search.trim());
       if (initiativeId) params.set("initiativeId", initiativeId);
       if (targetIdFilter) params.set("targetId", targetIdFilter);
@@ -129,7 +128,7 @@ export default function VorhabenAufgabenWorkspace({
       setSnapshot(result.data);
     });
   }, [
-    initialFilters?.orgUnitId,
+    orgUnitId,
     initiativeId,
     initiativeStatus,
     search,

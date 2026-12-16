@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 16 December 2026 · Board workspace and morning priorities
+
+One-page Vereinsentwicklung with inline backlog and planning is the new default. Preserve bookmarks, permission boundaries, drafts and status updates. Next simplify Spielbetrieb, then Kommunikation. Keep production unchanged. See PAGE-QUALITY-ROADMAP.md for measures and remaining verification.
+
 ## SCE-wide creation consistency · 15 December 2026
 
 Apply the [creation standard](../design/SCE-CREATION.md) to every new flow. Existing forms need a route-by-route rollout and verification as detailed in the guide.
