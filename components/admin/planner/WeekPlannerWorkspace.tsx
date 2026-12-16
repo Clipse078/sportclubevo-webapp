@@ -39,7 +39,7 @@ import PlanningHubResourceDayView from "@/components/admin/planning-hub/Planning
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
 import { InitialResourcePicker } from "./WeekplannerPlanningResourceSection";
-import DailyAllocationBoard from "./DailyAllocationBoard";
+import DailyAllocationBoard, { type AllocationField } from "./DailyAllocationBoard";
 import PlanningHubListeView from "@/components/admin/planning-hub/PlanningHubListeView";
 import { applyListOperationalFilters, listOperationalMissingAllocationLabels } from "@/lib/planning-hub/list-operational";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
@@ -221,11 +221,11 @@ function WeekPlannerWorkspaceBody({
     };
   }
 
-  function handleEdit(item: WeekplannerItem, kind?: "pitch" | "dressing") {
+  function handleEdit(item: WeekplannerItem, kind?: AllocationField) {
     const access = plannerEditAccess();
     if (!access || !canOpenPlannerCanonicalEditor(item, access)) return;
     const target = item.type === "TRAINING" ? kind === "pitch" ? "pitch" : "room"
-      : item.type === "MATCH" ? kind === "pitch" ? "match-pitch" : item.dressingRoomAllocations.length && !item.awayDressingRoomAllocations.length ? "match-away-room" : "match-home-room"
+      : item.type === "MATCH" ? kind === "pitch" ? "match-pitch" : kind === "away-room" ? "match-away-room" : "match-home-room"
       : item.type === "TOURNAMENT" && kind === "pitch" ? "tournament-pitch" : null;
     setPicker(kind && target ? "wochenplaner-canonical-" + target : null);
     setEditingItem(item);

@@ -9,6 +9,8 @@ import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity"
 import { formatListOperationalDayHeading } from "@/lib/planning-hub/list-operational";
 import type { WeekplannerItem, WeekplannerResourceRef, WeekplannerWeek } from "@/lib/weekplanner/types";
 
+export type AllocationField = "pitch" | "dressing" | "home-room" | "away-room";
+
 type Props = {
   week: WeekplannerWeek;
   selectedDay?: string | null;
@@ -17,7 +19,7 @@ type Props = {
   tenantClubName: string | null;
   tenantLogoUrl: string | null;
   canEdit: (item: WeekplannerItem) => boolean;
-  onEdit: (item: WeekplannerItem, kind: "pitch" | "dressing") => void;
+  onEdit: (item: WeekplannerItem, kind: AllocationField) => void;
   onConflict: (item: WeekplannerItem) => void;
   children: ReactNode;
 };
@@ -29,8 +31,6 @@ function resources(refs: WeekplannerResourceRef[]) {
 }
 
 function roomText(item: WeekplannerItem) {
-  if (item.type === "MATCH" && !item.dressingRoomAllocations.length && !item.awayDressingRoomAllocations.length) return "–";
-  if (item.type === "MATCH") return "Heim · " + resources(item.dressingRoomAllocations) + " / Gast · " + resources(item.awayDressingRoomAllocations);
   if (item.type === "TOURNAMENT" && item.participantAllocations.length) {
     return item.participantAllocations.filter(p => p.dressingRoomAllocations.length).length+" von "+item.participantAllocations.length+" zugeteilt";
   }
@@ -75,22 +75,32 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
           {day.items.map(item => {
             const status = listOperationalRowStatus(item);
             const editable = canEdit(item);
-            const field = (kind: "pitch"|"dressing", value: ReactNode, missing: boolean) => {
-              const label = kind==="pitch" ? "Spielfeld / Halle" : "Garderobe";
-              return <div className="min-w-0">
+            const field = (kind: AllocationField, value: ReactNode, missing: boolean) => {
+              const side = kind === "home-room" ? "Heim" : kind === "away-room" ? "Gast" : null;
+              const label = side ? side + "kabine" : kind === "pitch" ? "Spielfeld / Halle" : "Garderobe";
+              const display = <>
+                {side && <span className="hidden shrink-0 text-xs font-semibold lg:inline">{side}</span>}
+                <span className="min-w-0 max-[360px]:text-xs">{missing && value==="–" && editable ? "+ Zuteilen" : value}</span>
+              </>;
+              return <div className={item.type === "MATCH" && kind === "pitch" ? "min-w-0 col-span-2 lg:col-span-1" : "min-w-0"}>
                 <div className="mb-1 text-xs text-[var(--text-2)] lg:hidden">{label}</div>
                 {editable ? <button type="button" onClick={()=>onEdit(item,kind)}
-                  aria-label={label+" zuteilen · "+item.title}
+                  aria-label={label+" zuteilen · "+item.title+(value==="–" ? "" : " · "+value)}
                   className={"flex min-h-11 w-full items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-left font-medium focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] lg:min-h-9 "+(missing ? "border-dashed border-amber-600 text-amber-900" : "border-[var(--border)] hover:bg-[var(--surface-2)]")}>
-                  <span>{missing && value==="–" ? "+ Zuteilen" : value}</span><ChevronDown size={15} className="shrink-0" aria-hidden/>
-                </button> : <div>{value}</div>}
+                  {display}<ChevronDown size={15} className="shrink-0" aria-hidden/>
+                </button> : <div className="flex gap-2 items-baseline">{display}</div>}
               </div>;
             };
             return <article key={item.id} id={"allocation-"+item.id} tabIndex={-1} className={grid+" scroll-mt-28 rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"}>
               <strong className="tabular-nums">{item.type === "VERANSTALTUNG" && item.allDay ? "Ganztägig" : item.type === "MATCH" && item.kickoffKnown === false ? "Zeit offen" : clock.format(new Date(item.startAt)) + "–" + clock.format(new Date(item.endAt))}</strong>
               <div className="col-span-2 lg:col-span-1"><Activity item={item} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl} /></div>
               {field("pitch", resources(item.pitchAllocations), !item.pitchAllocations.length)}
-              {field("dressing", roomText(item), item.type==="MATCH" ? !item.dressingRoomAllocations.length || !item.awayDressingRoomAllocations.length : item.type==="TRAINING" && !item.dressingRoomAllocations.length)}
+              {item.type === "MATCH" ? (
+                <div className="col-span-2 min-w-0 grid grid-cols-2 gap-2 lg:col-span-1 lg:grid-cols-1 lg:gap-1">
+                  {field("home-room", resources(item.dressingRoomAllocations), !item.dressingRoomAllocations.length)}
+                  {field("away-room", resources(item.awayDressingRoomAllocations), !item.awayDressingRoomAllocations.length)}
+                </div>
+              ) : field("dressing", roomText(item), item.type==="TRAINING" && !item.dressingRoomAllocations.length)}
               <div className="col-start-2 row-start-1 justify-self-end lg:col-auto lg:row-auto lg:justify-self-start">
                 {status==="conflict" ? <button type="button" className="min-h-11 font-semibold text-red-800" onClick={()=>onConflict(item)}>Konflikt prüfen</button> :
                 <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold "+(status==="ready" ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900")}>

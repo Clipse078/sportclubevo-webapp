@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 15:45 · direct match room selection
+
+The daily view now has separate Heimkabine and Gastkabine controls. A coordinator can choose either side even when both are already assigned. On phones the side label sits above the control. Verified both callbacks, 30 minute room buffers and horizontal fit in local Chromium at 320, 390, 1440 and 3440 with synthetic fixtures (wk209-board-* in SCE-preview-qa). Twelve local tests passed, covering view-only, training, events and allocation capabilities including the club event exception. No live edits. Next verify editor focus, assignment persistence and 320px transition stability when secure Preview access is available. Also check goal planning and phase workflows.
+
 ## 15:38 · mobile drill-down
 
 Compacted the goal filters, kept the selection stable while creating, and made opening a board bring the task list into view if space is tight. Local Chromium component checks with synthetic responses passed at 320, 390, 1440 and 3440 after increasing the fixture timeout on a busy machine. Verified branch opening, task display, returning from Backlog, unassigned filtering and horizontal fit. Images local206-goals-* and local206-tasks-* in SCE-preview-qa show the components without site navigation. 16 focused tests and scoped types passed. Authenticated Preview remains blocked as recorded below. Next check planner layout shift and role-specific controls.
