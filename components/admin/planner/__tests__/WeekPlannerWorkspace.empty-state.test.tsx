@@ -124,6 +124,37 @@ describe("WeekPlannerWorkspace empty states", () => {
     expect(screen.getByTestId("weekplanner-incomplete-summary")).toBeInTheDocument();
   });
 
+  it("renders real reservation windows on separate lanes and reuses a lane at handover", () => {
+    const a = matchItem();
+    const b = { ...a, id: "match:2", title: "Junioren", startAt:new Date("2026-10-09T19:30:00Z"),endAt:new Date("2026-10-09T21:00:00Z") };
+    const c = { ...a, id: "match:3", title: "Senioren", startAt:new Date("2026-10-09T20:45:00Z"),endAt:new Date("2026-10-09T21:30:00Z") };
+    const value = week();
+    value.days[0].items = [a,b,c];
+    render(<WeekPlannerWorkspace dayFirst week={value} />);
+    expect(screen.getByTestId("daily-allocation-board")).toBeVisible();
+    const bars = screen.getAllByRole("button", { name: /^Hauptfeld A ·/ });
+    expect(bars.map(b=>b.style.top)).toEqual(["3px","41px","3px"]);
+    expect(bars[0].getAttribute("aria-label")).toContain("20:15–22:30");
+    const target = document.getElementById("allocation-match:2")!;
+    target.scrollIntoView = vi.fn();
+    fireEvent.click(bars[1]);
+    expect(document.activeElement?.id).toBe("allocation-match:2");
+  });
+
+  it("shows both room reservations with one match and no allocation controls to a reader", () => {
+    const value = week();
+    const item = matchItem();
+    item.dressingRoomAllocations = [{ ...PITCH, facilityResourceId:"g1", name:"G1", resourceType:"DRESSING_ROOM" }];
+    item.awayDressingRoomAllocations = [{ ...PITCH, facilityResourceId:"g2", name:"G2", resourceType:"DRESSING_ROOM" }];
+    value.days[0].items = [item];
+    render(<WeekPlannerWorkspace week={value} dayFirst />);
+    const board = screen.getByTestId("daily-allocation-board");
+    expect(board).toHaveTextContent("Heim · G1 / Gast · G2");
+    expect(board).toHaveTextContent("Bereit");
+    expect(board.querySelector("button")).toBeNull();
+    expect(screen.getAllByRole("button",{name:/^G[12] ·/})).toHaveLength(2);
+  });
+
   it("renders genuine empty-week state when the week has no items", () => {
     render(
       <WeekPlannerWorkspace

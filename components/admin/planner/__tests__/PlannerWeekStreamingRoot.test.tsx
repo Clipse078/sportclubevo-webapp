@@ -21,6 +21,8 @@ import {
 } from "@/lib/planning-hub/weekplanner-visible-time-range";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard/planner/week",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
 }));
 
