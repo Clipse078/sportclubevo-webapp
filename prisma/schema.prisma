@@ -12086,6 +12086,8 @@ model FinanceBudget {
 }
 
 model FinanceBudgetVersion {
+  allocations Json?
+  allocationRevision Int @default(0)
   id               String                     @id @default(cuid())
   budgetId         String
   status           FinanceBudgetVersionStatus @default(DRAFT)

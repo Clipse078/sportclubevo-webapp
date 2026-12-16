@@ -39,3 +39,47 @@
 .outlook .next a{background:transparent;color:#913e12;padding-inline:0}
 .outlook .next a:hover{text-decoration:underline}
 .outlook:has(.next){row-gap:18px;padding-bottom:14px}
+
+.editor{border:0;padding:0;margin:0;min-width:0}
+.balance,.saveBar,.groupFoot,.groupFoot button{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:14px}
+.balance{padding:14px 0;margin-bottom:14px;border-block:1px solid #eadfd3}
+.balance .track{flex:1 1 120px;margin:0 14px}
+.balance strong{margin-left:6px}
+.group{padding:14px;border:1px solid #e8ded2;border-radius:16px;margin:10px 0;background:white}
+.group .row{margin-bottom:0}
+.group input,.teamLine select{min-width:0;width:100%;color:inherit;background:#fffcf8;border:1px solid #ded3c6;border-radius:10px;padding:9px 12px;min-height:44px;font:inherit}
+.group input:disabled,.group select:disabled{opacity:1}
+.teamLine{margin:10px 0 0 14px;padding-left:14px;border-left:2px solid #e6d4c0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 44px;align-items:center;gap:8px}
+.teamLine input{text-align:right}
+.teamLine button{display:grid;place-items:center;padding:0}
+.groupFoot{margin-top:8px;color:var(--muted)}
+.groupFoot button{color:#95410f;padding:0 6px;gap:4px}
+.saveBar{margin-top:16px;padding-top:14px;border-top:1px solid #eadfd3}
+.saveBar span{margin-right:auto}
+.plan .commit{background:linear-gradient(110deg,#86370f,#a94e1b);color:white}
+.plan button:disabled{opacity:.56;cursor:default}
+.plan input[aria-invalid=true]{border-color:#ae3125}
+.plan p[role=alert]{color:#ae3125}
+.plan{container-type:inline-size}
+@container(max-width:560px){
+.balance .track{order:3;flex-basis:100%;margin:0}
+.group .row{grid-template-columns:minmax(0,1fr) auto 44px}
+.group .row input:first-child,.teamLine select{grid-column:1/-1}
+.group{padding:10px}
+.group input,.teamLine select{font-size:16px}
+.teamLine{margin-left:0;padding-left:8px;grid-template-columns:minmax(0,1fr) 44px}
+.saveBar .commit{width:100%}
+.plan summary span{margin-left:0}
+}
+
+.labels{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:6px}
+.row+.labels{margin-top:18px}
+.groupFoot>span{margin-left:auto}
+.teamLine>span{text-align:right;color:var(--muted);font-size:14px}
+.group input,.teamLine select{font-variant-numeric:tabular-nums}
+@container(min-width:561px){
+.group .row,.teamLine,.labels{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,26%) 76px 44px;gap:8px}
+.labels span{text-align:right}
+.group .row input:first-child{grid-column:auto}
+}
+@container(max-width:560px){.teamLine{grid-template-columns:minmax(0,1fr) auto 44px}}

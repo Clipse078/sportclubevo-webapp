@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Finance allocation review
+
+Budget versions own an optional expense distribution and revision counter. Use department labels (club suggestions or custom names) and unique active club team IDs. Team amounts consume their department's envelope. Only account lines contribute to club totals. Draft edits use a version lock, recheck expenses and reject stale saves. Working revisions copy the approved split. Existing allocation files remain importable. Approved versions are read-only.
+
+[Protected component Preview](https://sportclubevo-webapp-stage-6br2wbm5b-mds-projects-462da62c.vercel.app) uses synthetic browser storage. Checked the downloaded assets against the build and replayed them in Chromium at 320, 390, 1440 and 3440 px, separately with browser storage and a local disposable PGlite database via the Prisma service. Save, reload, remove, duplicate prevention, overspend and width checks passed. Local replay first contentful paint 80–268 ms, excluding network. Separate database checks passed for migration, tenant/role, approval, revisions and unchanged ledger. 16 focused tests and scoped type check passed.
+
+Pending before release — apply 20261216220000_budget_allocations only in an isolated full app environment and verify authenticated line autosave, allocation and approval as two users. No shared migration, bank or production changes.
+
 ## 16 December 2026 · Production review after PR #1046
 
 Read-only FC Allschwil review on 9d2eb7f43 at 390, 1440 and 3440 px. Board views opened, planner conflict filtering restored all activities, Finance showed the draft and the pending Raiffeisen request, and communication status filtering worked. No record edits, sends or bank actions. Audience text overlapped the magnifier by 14 px. Reset could replay the previous query on blur. Expanded task filters overlapped on mobile.

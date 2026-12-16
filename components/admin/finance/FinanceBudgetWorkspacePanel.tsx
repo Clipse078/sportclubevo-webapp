@@ -46,7 +46,7 @@ import type { BudgetReadinessIssueCode } from "@/lib/finance/budget/budget-appro
 import {
   approveBudgetAction,
   createAnnualBudgetAction,
-  saveBudgetLineAction,
+  saveBudgetLineAction, readPlan, savePlan,
   startWorkingRevisionAction,
   type CreateAnnualBudgetActionResult,
 } from "@/app/(admin)/dashboard/finance/budget/actions";
@@ -485,6 +485,7 @@ function BudgetWorkspaceEditor(props: {
   const [draftAmounts, setDraftAmounts] = useState<BudgetDraftAmounts>(() =>
     buildBudgetDraftAmounts(props.snapshot.rows),
   );
+  const [allocationDirty, setAllocationDirty] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
   const { edit, save, readyForApproval: flushPendingLineSaves, lineErrors, dirtyAccountCount, inFlightSaveCount } = usePlanningLineSaves();
 
@@ -538,8 +539,8 @@ function BudgetWorkspaceEditor(props: {
 
   const ensurePersistedForApproval = useCallback(async () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
-    return flushPendingLineSaves();
-  }, [flushPendingLineSaves]);
+    return !allocationDirty && flushPendingLineSaves();
+  }, [allocationDirty, flushPendingLineSaves]);
 
   const readinessIssues = props.snapshot.approvalReadiness?.issues ?? [];
   const canApproveByReadiness = props.snapshot.approvalReadiness?.canApprove ?? true;
@@ -547,7 +548,9 @@ function BudgetWorkspaceEditor(props: {
   return (
     <>
       {props.workspaceCurrency && props.snapshot.versionId &&
-        <DepartmentPlan expenses={localTotals.totalExpenseMinor} version={props.snapshot.versionId}
+        <DepartmentPlan key={props.snapshot.versionId} load={readPlan} persist={savePlan} onDirty={setAllocationDirty}
+          pending={dirtyAccountCount>0||inFlightSaveCount>0||countFailedBudgetLineSaves(lineErrors)>0}
+          readOnly={props.readOnly} expenses={localTotals.totalExpenseMinor} version={props.snapshot.versionId}
           currency={props.workspaceCurrency} locale={props.formattingLocale} />}
       <AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
 
@@ -775,9 +778,10 @@ function BudgetWorkspaceEditor(props: {
       (props.snapshot.approvalMode === "FIRST_APPROVAL"
         ? !props.snapshot.approvedBaseline
         : props.snapshot.approvedBaseline) ? (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {allocationDirty && <span>Aufteilung vor der Freigabe speichern oder verwerfen.</span>}
           <Button
-            disabled={props.workspacePending || !canApproveByReadiness}
+            disabled={allocationDirty || props.workspacePending || !canApproveByReadiness}
             onClick={async () => {
               const ready = await ensurePersistedForApproval();
               if (!ready) {
