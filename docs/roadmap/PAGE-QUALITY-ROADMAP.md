@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17:15 · Finance draft dashboard, departmental planning and Raiffeisen
+
+Show a clearly labelled draft when there is no approved baseline, preserve year selection and only load for budget access. Parallelise independent year, currency, configuration and account reads. Department allocations are a version-specific worksheet with explicit JSON save/reopen, balance and overrun feedback. No shared persistence or postings. Pending bank requests allow status refresh, file reconciliation and explicit two-step withdrawal.
+
+[Protected synthetic component Preview](https://sportclubevo-webapp-stage-6og1anukt-mds-projects-462da62c.vercel.app) serves only the three components, sample records and simulated bank actions. 29 focused tests across five suites and scoped TypeScript passed locally. Chromium replayed authenticated Vercel responses at 320, 390, 1440 and 3440. Script and CSS byte hashes matched. Allocation edit, CHF overrun, file round trip, request refresh, cancel and confirmation passed without horizontal overflow. Screenshots SCE-preview-qa/preview230-{width}.jpg. No production changes. Next verify the actual authenticated shell, permissions, budget saves and first load when isolated QA access is available. Check department persistence options and avoid duplicating expense postings.
+
 ## 16:55 · Recover goal links in the filtered backlog
 
 When a new task saves but its goal link fails, retry only the link. Reject missing save IDs and conflicting confirmation. Local synthetic browser checks at 320, 390, 1440 and 3440 confirmed one creation through failed, mismatched and successful link attempts. Six suites, 31 tests and scoped TypeScript passed. No live changes. Next priority is Finance, with any real tenant records kept outside source control and isolated Preview.

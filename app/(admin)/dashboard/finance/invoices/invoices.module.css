@@ -632,10 +632,14 @@
 .pilot>div:first-child{flex:1 1 360px;min-width:0}
 .pilot h2,.pilot strong{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .pilot svg{flex:none;color:var(--brand)}
-.pilot strong{color:#11624f;font-size:14px}
+.pilot .actions{min-width:0;max-width:100%;align-items:center;flex-wrap:wrap}
+.pilot .actions .withdraw{background:transparent;border-color:transparent;color:var(--muted);font-size:13px}
+.pilot .actions .withdraw:hover{color:#982e20;text-decoration:underline}
+.pilot h2,.pilot .actions span{overflow-wrap:anywhere}
+.pilot strong{color:#874414;font-size:14px}
 .pilot a{color:var(--brand);font-weight:600;padding:12px 6px}
 .pilot a:hover{text-decoration:underline}
-@media(max-width:540px){.pilot .actions{width:100%;flex-direction:column-reverse}.pilot button{width:100%}}
+@media(max-width:540px){.pilot .actions{width:100%;flex-direction:column}.pilot button{width:100%}}
 
 .statementReview {
   display: grid;

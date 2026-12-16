@@ -1,5 +1,6 @@
 "use client";
 
+import { DraftOutlook } from "./DraftOutlook";
 import {LiquidityLine} from "./LiquidityLine";
 import { FinanceTrends } from "./FinanceTrends";
 import { ChartNoAxesCombined, CalendarDays, CircleAlert, ChartColumn, CalendarRange } from "lucide-react";
@@ -100,6 +101,7 @@ type FinanceOverviewPanelLabels = {
 type FinanceOverviewPanelProps = {
   state: FinanceOverviewState;
   canAdmin: boolean;
+  draft?: import("./DraftOutlook").DraftSummary;
   model: SerializedFinanceOverviewDecisionIntelligenceReadModel;
   formattingLocale: string;
   labels: FinanceOverviewPanelLabels;
@@ -220,12 +222,16 @@ export function FinanceOverviewPanel({
   state,
   canAdmin,
   model,
+  draft,
   formattingLocale,
   labels,
 }: FinanceOverviewPanelProps) {
-  const { management, conclusion, drivers, attentionItems, expectedMovement, capabilities } =
+  const { management, conclusion, drivers, attentionItems: allAttention, expectedMovement, capabilities } =
     model;
   const currency = management.baseCurrency;
+  const showDraft = draft && currency && capabilities.canOpenBudget &&
+    management.approvedBudget.availability === "NO_APPROVED_BUDGET";
+  const attentionItems = showDraft ? allAttention.filter(item => item.kind !== "MISSING_APPROVED_BUDGET") : allAttention;
 
   const showSetupFallback =
     state !== "CONFIGURED_WITH_CAPABILITIES" &&
@@ -299,6 +305,7 @@ export function FinanceOverviewPanel({
 
   return (
     <div className={cn(FINANCE_WORKSPACE_STACK_CLASS, "overflow-x-hidden")} data-finance-overview-panel data-finance-responsive-root>
+      {showDraft && <DraftOutlook draft={draft} currency={currency} locale={formattingLocale} />}
       {management.availability === "NO_BASE_CURRENCY" ? (
         <div className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-reporting-state="no-base-currency">
           <h2 className="text-base font-semibold text-[var(--foreground)]">{labels.noCurrencyTitle}</h2>
@@ -347,7 +354,7 @@ export function FinanceOverviewPanel({
       {management.availability === "AVAILABLE" ||
       management.availability === "PARTIAL_SOURCE_AVAILABILITY" ? (
         <>
-          <section
+          {(!showDraft || management.currentForecast.availability === "AVAILABLE" || management.actual.availability === "AVAILABLE") && <section
             className={cn(FINANCE_SUMMARY_STRIP_SURFACE_CLASS, "pb-4 sm:pb-5")}
             data-finance-overview-section="financial-conclusion"
             aria-labelledby="finance-overview-outlook-heading"
@@ -447,7 +454,7 @@ export function FinanceOverviewPanel({
                 </div>
               ) : null}
             </div>
-          </section>
+          </section>}
 
           {attentionItems.length > 0 ? (
             <section
@@ -719,7 +726,7 @@ export function FinanceOverviewPanel({
             </section>
           ) : null}
 
-          {management.approvedBudget.availability === "NO_APPROVED_BUDGET" ? (
+          {!showDraft && management.approvedBudget.availability === "NO_APPROVED_BUDGET" ? (
             <div className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-reporting-state="no-approved-baseline">
               <h2 className="text-base font-semibold text-[var(--foreground)]">{labels.noBaselineTitle}</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{labels.noBaselineBody}</p>

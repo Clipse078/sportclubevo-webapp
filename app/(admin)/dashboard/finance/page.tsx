@@ -1,3 +1,4 @@
+import { loadBudgetWorkspaceSnapshot } from "@/lib/finance/services/finance-budget-query-service";
 import { localDay } from "@/lib/finance/finance-season";
 import { ReceiptText, ArrowUpRight } from "lucide-react";
 import styles from "@/components/admin/finance/overview.module.css";
@@ -33,6 +34,13 @@ export default async function FinanceOverviewPage() {
   );
 
   const serialized = serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
+
+  const { management, capabilities } = decisionModel;
+  const year = management.financeYearId;
+  const draft = year && capabilities.canOpenBudget && workspace.showBudgetNav &&
+    management.approvedBudget.availability === "NO_APPROVED_BUDGET"
+    ? (await loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, year)).snapshot
+    : null;
 
   return (
     <PageShell>
@@ -79,6 +87,8 @@ export default async function FinanceOverviewPage() {
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
           model={serialized}
+          draft={draft?.status === "DRAFT" && draft.financeYearId === year && draft.rows.some(row => row.amountMinor != null)
+            ? { year: draft.financeYearId, name: draft.financeYearName, ...draft.totals } : undefined}
           formattingLocale={workspace.formattingLocale}
           labels={{
             notConfiguredTitle: t("overview.notConfiguredTitle"),

@@ -18,9 +18,7 @@ type PageProps = {
 };
 
 export default async function FinanceBudgetPage({ searchParams }: PageProps) {
-  const t = await getTranslations("Finance");
-  const workspace = await loadFinanceWorkspaceContext();
-  const params = await searchParams;
+  const [t, workspace, params] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext(), searchParams]);
 
   const budgetingEnabled = workspace.enabledCapabilities.has("BUDGETING");
   if (!budgetingEnabled) {

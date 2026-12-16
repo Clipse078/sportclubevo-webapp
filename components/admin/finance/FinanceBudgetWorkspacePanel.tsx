@@ -1,4 +1,5 @@
 "use client";
+import { DepartmentPlan } from "./DepartmentPlan";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
@@ -614,6 +615,9 @@ function BudgetWorkspaceEditor(props: {
 
   return (
     <>
+      {props.workspaceCurrency && props.snapshot.versionId &&
+        <DepartmentPlan expenses={localTotals.totalExpenseMinor} version={props.snapshot.versionId}
+          currency={props.workspaceCurrency} locale={props.formattingLocale} />}
       <AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
 
         rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!}))}/>

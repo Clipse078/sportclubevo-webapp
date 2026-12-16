@@ -37,18 +37,19 @@ export async function loadBudgetWorkspaceSnapshot(
   baseCurrency: string | null;
   annualCreation: AnnualBudgetCreationContext | null;
 }> {
-  const years = await listFinanceYearsForBudget(db, ctx);
-  const baseCurrency = await resolveTenantBudgetCurrency(db, ctx);
-  const financeConfig = await db.financeConfiguration.findUnique({
-    where: { tenantId: ctx.tenantId },
-    select: { currentFinanceYearId: true },
-  });
-
-  const accounts = await db.financialAccount.findMany({
-    where: { tenantId: ctx.tenantId },
-    include: { reportingGroup: true },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
+  const [years, baseCurrency, financeConfig, accounts] = await Promise.all([
+    listFinanceYearsForBudget(db, ctx),
+    resolveTenantBudgetCurrency(db, ctx),
+    db.financeConfiguration.findUnique({
+      where: { tenantId: ctx.tenantId },
+      select: { currentFinanceYearId: true },
+    }),
+    db.financialAccount.findMany({
+      where: { tenantId: ctx.tenantId },
+      include: { reportingGroup: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+  ]);
 
   const hasAccounts = accounts.some(
     (a) => a.canonicalSemantic === "INCOME" || a.canonicalSemantic === "EXPENSE",
