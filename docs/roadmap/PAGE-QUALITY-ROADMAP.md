@@ -1,5 +1,14 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December · 11:48 Paris · handoff for noon
+
+**Current isolated Preview** [41b2a40e6](https://sportclubevo-webapp-stage-o9bf1je6e-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung). Frankfurt ready. Synthetic QA passed and cleanup confirmed. Four widths (390, 1440, 3440, 320 px), all 16 redirects, retained phase filter, queue history and simulated 503 recovery, inbox search/filter reset, view menu bounds, End/ArrowDown/Escape and focus restoration, visible week planner and request links. No horizontal page overflow. Screenshots in SCE-preview-qa/desk192-{overview,tasks,priorities,phases,summary,queue,retry,inbox,viewmenu,filtered,games}-{width}.jpg. No external communications or production or STAGE changes.
+
+First navigation / reload LCP in ms at those widths respectively 6184/772, 848/700, 1504/792, 1072/736. First 390 px visit TTFB 2840 ms and another 2814 ms until response end. Delivery delays warrant investigation before claiming 9/10. One sample per width, not field data. Queue LCP 780–1048 ms, Inbox 668–1028 ms, games 696–824 ms. Max observed CLS below 0.009.
+
+**Local only after user said proceed**. StrategyBranches and goalBranches put the existing goal records and their task board under expandable strategy rows, one open branch at a time. The flat list remains available. Unlinked goals stay reachable. Shared goals reuse one record. Creation receives the selected strategy. Strategy authoring, overview, all tasks, backlog and phase entry points remain. Replaced the overly broad all-clear summary. 43 focused checks passed. No new deployment for the local hierarchy. The earlier standalone interactive prototype is a design example only.
+
+Next verify the local tree with populated, shared and restricted strategies and contextual saves at four widths. Complete navigation consolidation and cold-load work. Avoid treating proposed design scores as verified. The noon automation must finish after this handoff.
 ## 16 December · 11:41 Paris · next actions
 
 The user has now asked to proceed after the drill-down proposal. Begin the integrated hierarchy as a local change, preserving all six entry links and respecting permission-scoped goals. Check app/(admin)/vereinsleitung/club-entwicklung/page.tsx and its DevelopmentDesk. Keep this separate from the running deployment. Finish by noon.

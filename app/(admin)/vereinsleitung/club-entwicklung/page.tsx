@@ -96,7 +96,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
 
   const sections: Section[] = [];
   if (dashboard) sections.push({
-    id:"uebersicht", detail:dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Kein Handlungsbedarf",
+    id:"uebersicht", detail:dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
     content:<ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
   });
   if (goals) {
@@ -107,7 +107,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       timeZone:tenant?.timezone ?? "Europe/Zurich",
     };
     sections.push({
-      id:"strategie", startClosed:!strategies.length && !!targets.length, detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
+      id:"strategie", startClosed:!!targets.length && !strategyId && query.ansicht !== "strategie", detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
       content:<StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
         authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions}
         orgUnitOptions={orgUnitOptions} />,

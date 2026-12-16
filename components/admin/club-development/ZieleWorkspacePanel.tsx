@@ -4,6 +4,8 @@ import { useWorkspaceReady } from "./useWorkspaceReady";
 import boardStyles from "./GoalBoard.module.css";
 
 import { Fragment, useEffect, useRef } from "react";
+import StrategyBranches from "./StrategyBranches";
+import { goalBranches } from "@/lib/club-development/goal-branches";
 import GoalBoard from "./GoalBoard";
 import Link from "next/link";
 import { MoreVertical } from "lucide-react";
@@ -56,9 +58,21 @@ export default function ZieleWorkspacePanel({
   const [expanded, setExpanded] = useState<string | null>(null);
   const [filter, setFilter] = useState(searchParams.get("fokus") ?? "");
   const [onlyFree, setOnlyFree] = useState(false);
-  const strategy = strategies.find(s => s.id === filter);
-  const scope = new Set(strategy?.focusTargetIds);
-  const targets = allTargets.filter(t => (!strategy || scope.has(t.id)) && (!onlyFree || !t.responsibleLabel));
+  const [flat, setFlat] = useState(false);
+  const grouped = !flat && strategies.length > 0;
+  const visibleGoals = useMemo(() => onlyFree ? allTargets.filter(t => !t.responsibleLabel) : allTargets, [allTargets, onlyFree]);
+  const branches = useMemo(() => {
+    const {branches, independent} = goalBranches(strategies, visibleGoals);
+    if (independent.length) branches.push({id: "__independent", title: "Ohne sichtbare Strategie", goals: independent});
+    return branches;
+  }, [strategies, visibleGoals]);
+  const selected = grouped ? branches.find(branch => branch.id === filter) : undefined;
+  const strategy = strategies.find(s => s.id === selected?.id);
+  const targets = selected?.goals ?? visibleGoals;
+  function selectBranch(id: string) {
+    setFilter(id);
+    setExpanded(null);
+  }
   const showOwnerFilter = onlyFree || (allTargets.some(t => t.responsibleLabel) && allTargets.some(t => !t.responsibleLabel));
   const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
@@ -101,45 +115,25 @@ export default function ZieleWorkspacePanel({
       disabled={!ready}
       onClick={() => setCreateOpen(true)}
     >
-      + Ziel anlegen
+      {strategy ? "+ Ziel für diese Strategie" : "+ Ziel anlegen"}
     </button>
   ) : null;
 
-  return (
-    <div className="space-y-4" data-testid="ziele-workspace-panel">
+  const toolbar = (
       <VereinsentwicklungWorkspaceToolbar
         orgEinheitFilterLabel={orgEinheitFilterLabel}
         primaryAction={primaryAction}
         testId="ziele-workspace-toolbar"
       />
+  );
 
-      {canManageTargets ? (
-        <CreateTargetWorkspaceCollapsibleCard
-          strategy={strategy}
-          onCreated={id=>{setCreatedId(id);setExpanded(id);setOnlyFree(false);}}
-          canCreate
-          expanded={createOpen}
-          onExpandedChange={setCreateOpen}
-          hideToolbarTrigger
-        />
-      ) : null}
-
-      {(strategies.length > 0 || showOwnerFilter) && <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
-        {strategies.length > 0 && <select disabled={createOpen} aria-label="Nach Strategie filtern" className="min-h-11 min-w-0 max-w-full rounded-xl bg-[var(--surface-2)] px-3" value={filter}
-          onChange={event=>{setFilter(event.target.value);setExpanded(null);}}>
-          <option value="">Alle Strategien</option>
-          {strategies.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}
-        </select>}
-        {showOwnerFilter && <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>}
-        <span className="ml-auto text-xs tabular-nums" aria-live="polite">{targets.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
-      </div>}
-      {/* The full-screen creator covers the list. Keep its scroll geometry while refreshed rows settle. */}
+  const records = (
       <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records + (createOpen ? " max-[48rem]:invisible" : "")}>
         {targets.length === 0 ? (
-          strategy || onlyFree ? <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+          onlyFree ? <div className="flex flex-wrap items-center justify-between gap-2 p-4">
             <p>Keine Ziele für diese Auswahl.</p>
             <button type="button" disabled={createOpen} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-[var(--sce-primary)]"
-              onClick={() => { setFilter(""); setOnlyFree(false); setExpanded(null); }}>Alle Ziele anzeigen</button>
+              onClick={() => { selectBranch(""); setOnlyFree(false); setFlat(true); }}>Alle Ziele anzeigen</button>
           </div> : <SceClubDevelopmentEmptyState
             testId="ziele-workspace-empty"
             message={
@@ -167,7 +161,7 @@ export default function ZieleWorkspacePanel({
             {targets.map((target) => {
               const isFocus = focusTargetIds.has(target.id);
               const detailHref = buildZielDetailHref(target.id, orgQuery);
-              const strategyLink =
+              const strategyLink = strategy ? {title: strategy.title, href: buildStrategieReturnHref({orgUnitId: orgQuery, strategyId: strategy.id})} :
                 target.linkedClubStrategyTitle && target.linkedClubStrategyId
                   ? {
                       title: target.linkedClubStrategyTitle,
@@ -234,6 +228,38 @@ export default function ZieleWorkspacePanel({
           </VereinsentwicklungBacklogTableShell>
         )}
       </div>
+  );
+
+  return (
+    <div className="space-y-4" data-testid="ziele-workspace-panel">
+      {!strategy && toolbar}
+      {canManageTargets ? (
+        <CreateTargetWorkspaceCollapsibleCard
+          strategy={strategy}
+          onCreated={id=>{if (!strategy) setFlat(true);setCreatedId(id);setExpanded(id);setOnlyFree(false);}}
+          canCreate
+          expanded={createOpen}
+          onExpandedChange={setCreateOpen}
+          hideToolbarTrigger
+        />
+      ) : null}
+
+      {(strategies.length > 0 || showOwnerFilter) && <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-white p-3 text-sm">
+        {strategies.length > 0 && (
+          <button type="button" disabled={createOpen} className="min-h-11 rounded-xl bg-[var(--surface-2)] px-3 font-semibold"
+            onClick={() => { setFlat(!flat); selectBranch(""); }}>
+            {grouped ? "Alle Ziele als Liste" : "Nach Strategie gruppieren"}
+          </button>
+        )}
+        {showOwnerFilter && <button type="button" aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>setOnlyFree(!onlyFree)}>Nicht zugewiesen</button>}
+        <span className="ml-auto text-xs tabular-nums" aria-live="polite">{visibleGoals.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
+      </div>}
+      {grouped ? (
+        <StrategyBranches branches={branches} active={selected?.id ?? ""} disabled={createOpen} onSelect={selectBranch}>
+          {strategy && toolbar}
+          {records}
+        </StrategyBranches>
+      ) : records}
     </div>
   );
 }
