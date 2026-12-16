@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 13:23 · weekly match crests
+
+The list now passes tenant identity through to the match presenter and preserves pre-resolved home and opponent logos when no newer source exists. Both image URLs, current logo precedence and square bounds verified. All seven previously failing suites passed locally, 34 tests, and scoped planner TypeScript passed. The full suite has not been repeated.
+
 ## 13:21 · planner regressions
 
 18 tests passed across five suites covering the navigation wrapper, portal theme tokens, lazy training creation, streaming root and permission gating. Two remaining crest failures traced to lost pre-resolved logos in the weekly adapter. Recheck .tmp/week201.log and finish crest tests before committing adapter changes.
