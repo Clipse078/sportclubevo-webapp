@@ -59,3 +59,29 @@ it("preserves the draft if the create request fails",async()=>{
  expect(title.value).toBe("Test");
  expect(refresh).not.toHaveBeenCalled();
 });
+
+it("keeps the same phone card through a conflict and filters by the saved state",async()=>{
+ vi.stubGlobal("ResizeObserver",class{
+   constructor(private cb:(entries:unknown[])=>void){}
+   observe(){this.cb([{contentRect:{width:300}}])}
+   disconnect(){}
+ });
+ const other={...task,id:"b",title:"Budget",href:"/task/b",status:"DONE"};
+ const request=vi.fn().mockResolvedValueOnce(Response.json({tasks:[task,other]}))
+   .mockResolvedValueOnce(Response.json({error:"Aktualisiert"},{status:409}))
+   .mockResolvedValueOnce(Response.json({tasks:[other,{...task,status:"WAITING"}]}));
+ const ui=open(request);
+ const link=await ui.findByRole("link",{name:"Planung"});
+ expect(ui.queryByRole("heading",{name:/Erledigt/})).toBeNull();
+ const status=ui.getByRole("combobox",{name:/Planung/}) as HTMLSelectElement;
+ fireEvent.change(status,{target:{value:"IN_PROGRESS"}});
+ await waitFor(()=>expect(status.value).toBe("WAITING"));
+ expect(ui.getAllByRole("link")[0]).toBe(link);
+ const filter=ui.getByRole("combobox",{name:"Status"});
+ fireEvent.change(filter,{target:{value:"DONE"}});
+ expect(ui.queryByText("Planung")).toBeNull();
+ expect(ui.getByText("Budget")).toBeTruthy();
+ fireEvent.change(filter,{target:{value:""}});
+ expect(ui.getByText("Planung")).toBeTruthy();
+ expect(request).toHaveBeenCalledTimes(3);
+});
