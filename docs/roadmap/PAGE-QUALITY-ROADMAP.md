@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 2026-12-16 · Phase layout, assignment and board verification
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-oqqxdkhyx-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · c49200005f55fd82e9969ba54f04389e9f11892a. Local 61 tests across nine suites and scoped TypeScript passed. Phase controls wrap below the heading in narrow cards. Task lists open on demand, showing waiting and cancelled tasks. Cancelled tasks remain historical at closure. Date edits now validate partial ranges before activation.
+
+Isolated Chromium at 390 / 1440 / 3440 / 320 px showed no detected horizontal overflow, no heading overlap and zero initial layout shift in this sample. No board requests before expansion, one after. LCP 6256 / 1388 / 576 / 700 ms in order. Cold entry remains below target. Verified high priority, removing and reassigning the synthetic user, keyboard phase ordering and board moves against the database. One 390 px drag initially missed. A focused repeat with the handle in view passed at 390 and 320, as did the status selector in both directions. Physical touch dragging remains unverified. Synthetic records and role removed. Next review Finance usability. No STAGE or production change.
+
 ## 2026-12-16 · Phase close verified in isolation
 
 [Frankfurt planning Preview](https://sportclubevo-webapp-stage-gjxsfu16q-mds-projects-462da62c.vercel.app/vereinsleitung/vorhaben-und-umsetzung?ansicht=umsetzungsphasen) · 821aeb05e96d4da1087dc2b1ad893cfbf38c7039. At 390 / 1440 / 3440 / 320 px, selected a common target and one exception. Four successful POSTs took 364 / 245 / 517 / 305 ms from click in Chromium. Confirmed the saved phase, both transfers, completed task placement and report totals in synthetic QA. Fixtures and temporary access removed. The initial harness collapsed an already expanded phase and was corrected before the successful run.
