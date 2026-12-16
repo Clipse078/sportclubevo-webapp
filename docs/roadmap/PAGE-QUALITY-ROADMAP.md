@@ -1,5 +1,10 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 - Communication tabs and registration startup
+- 124ba6602. Keep registration details, the workflow and remarks immediately available. Load email and internal comments code separately on intent and mount panels only on selection. The internal comment panel no longer tries to create a thread when lookup fails with 403, 429 or 500. Preserved 404 missing-thread behavior. Extracted the shared spacing token after tests surfaced a circular import.
+- 231 local tests passed across 33 suites plus scoped types. Used real panels with synthetic responses. Hover and focus made no data calls. Selecting each tab loaded the existing thread and its content with no writes. Local minified esbuild component graphs including eager chunks, React and Next external, gzip bytes 88,610 to 80,810 for inbox and 75,294 to 68,021 for waiting list. These estimates do not measure deployed cold starts.
+- Next verify deferred tabs and assignment/status in one combined isolated Preview. Stub communication endpoints in the browser to avoid any thread creation or delivery. No shared deployment.
+
 ## 16 December 2026 - Invoice review at club scale
 - 6234f1cacba330f884be3a61c471d76c8b37440a. The review now searches names, email and town without changing the selected recipients or line prices. A filtered review disables confirmation until the full list is restored. Manual contact warnings use the same normalized identity as issuance. The existing server checks and totals still apply.
 - 46 Finance tests and scoped types passed. Offline Chromium tested 800 synthetic recipients at 320 / 390 / 1440 / 3440 px with the authenticated light theme, stub navigation, blocked network and disabled commands. Select-all through two animation frames 30 / 24 / 27 / 23 ms (one local sample each). Corrected two invalid entries, used PageDown and next page, found recipient 800, verified the disabled state and restored confirmation. No horizontal overflow detected. No invoices created or sent. No new deployment.
