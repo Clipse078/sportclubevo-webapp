@@ -104,8 +104,8 @@ export function CommunicationInboxToolbar({
       </nav>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        <label className="relative block min-w-[min(100%,16rem)] flex-1">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <label className="relative block min-w-0 flex-1">
           <span className="sr-only">Konversationen durchsuchen</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-2)]"
@@ -115,7 +115,7 @@ export function CommunicationInboxToolbar({
             type="search"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Konversationen durchsuchen …"
+            placeholder="Suchen …"
             className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
           />
         </label>
@@ -132,7 +132,7 @@ export function CommunicationInboxToolbar({
           <button
             type="button"
             onClick={onResetFilters}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
             Filter zurücksetzen
