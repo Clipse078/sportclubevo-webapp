@@ -31,7 +31,7 @@ export async function loadMeetingPendenzenSnapshot(input: {
   /** Already authorized rows for this meeting, when building the initial counts. */
   actions?: MeetingSubEntities["actions"];
 }): Promise<MeetingPendenzenSnapshot> {
-  const actions = input.actions ?? await prisma.meetingAction.findMany({
+  const actionsRead = input.actions ?? prisma.meetingAction.findMany({
     where: { meetingId: input.meeting.id },
     orderBy: { updatedAt: "desc" },
     select: {
@@ -57,24 +57,23 @@ export async function loadMeetingPendenzenSnapshot(input: {
     contextReference: string | null;
   }> = [];
 
-  if (input.taskCtx && hasTaskPermission(input.taskCtx, PERMISSIONS.TASKS_VIEW)) {
-    const summaries = await listMeetingTaskPages(
-      input.taskCtx,
-      TaskContextType.MEETING,
-      input.meeting.id,
-    );
-    for (const task of summaries) {
-      tasks.push({
-        id: task.id,
-        title: task.title,
-        description: null,
-        dueAt: task.dueAt ? new Date(task.dueAt) : null,
-        status: task.status,
-        statusLabel: TASK_STATUS_LABELS[task.status],
-        assigneeLabels: task.assignees.map((a) => `${a.firstName} ${a.lastName}`.trim()).filter(Boolean),
-        contextReference: null,
-      });
-    }
+  const [actions, summaries] = await Promise.all([
+    actionsRead,
+    input.taskCtx && hasTaskPermission(input.taskCtx, PERMISSIONS.TASKS_VIEW)
+      ? listMeetingTaskPages(input.taskCtx, TaskContextType.MEETING, input.meeting.id)
+      : [],
+  ]);
+  for (const task of summaries) {
+    tasks.push({
+      id: task.id,
+      title: task.title,
+      description: null,
+      dueAt: task.dueAt ? new Date(task.dueAt) : null,
+      status: task.status,
+      statusLabel: TASK_STATUS_LABELS[task.status],
+      assigneeLabels: task.assignees.map((a) => `${a.firstName} ${a.lastName}`.trim()).filter(Boolean),
+      contextReference: null,
+    });
   }
 
   const merged = mergeMeetingPendenzen({
