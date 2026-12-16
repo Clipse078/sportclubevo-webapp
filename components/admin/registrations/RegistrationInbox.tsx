@@ -457,7 +457,7 @@ export default function RegistrationInbox({
       <div
         className={cn(
           "mb-3 grid grid-cols-2 gap-2 sm:gap-2.5",
-          isArchive ? "sm:grid-cols-3" : "lg:grid-cols-4",
+          isArchive ? styles.archiveMetrics : "lg:grid-cols-4",
         )}
         role="group"
         aria-label="Operative Kennzahlen"
@@ -466,12 +466,15 @@ export default function RegistrationInbox({
           <>
             {(
               [
-                { icon: CheckCircle2, label: "Angenommen", value: metrics.accepted ?? 0, tone: "emerald" as const },
-                { icon: AlertTriangle, label: "Abgelehnt", value: metrics.rejected ?? 0, tone: "red" as const },
-                { icon: Archive, label: "Archiviert", value: metrics.archived ?? 0, tone: "blue" as const },
+                { status: "ACCEPTED" as const, icon: CheckCircle2, label: "Angenommen", value: metrics.accepted ?? 0, tone: "emerald" as const },
+                { status: "REJECTED" as const, icon: AlertTriangle, label: "Abgelehnt", value: metrics.rejected ?? 0, tone: "red" as const },
+                { status: "ARCHIVED" as const, icon: Archive, label: "Archiviert", value: metrics.archived ?? 0, tone: "blue" as const },
               ] as const
             ).map((kpi) => (
-              <div key={kpi.label} className="sce-kpi-card-compact" aria-hidden={false}>
+              <button key={kpi.label} type="button" className="sce-kpi-card-compact text-left"
+                aria-pressed={statusFilter === kpi.status}
+                data-active={statusFilter === kpi.status}
+                onClick={() => setStatusFilter(current => current === kpi.status ? "" : kpi.status)}>
                 <p className="sce-data-label flex items-center gap-1.5 text-[0.65rem]">
                   <kpi.icon className="h-3 w-3 opacity-80" aria-hidden />
                   {kpi.label}
@@ -479,15 +482,15 @@ export default function RegistrationInbox({
                 <p
                   className={cn(
                     "mt-0.5 text-lg font-bold tabular-nums",
-                    kpi.tone === "emerald" && "text-emerald-500",
-                    kpi.tone === "red" && "text-red-400",
+                    kpi.tone === "emerald" && "text-emerald-700",
+                    kpi.tone === "red" && "text-red-700",
                     kpi.tone === "blue" && "text-[var(--blue)]",
                   )}
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   {kpi.value}
                 </p>
-              </div>
+              </button>
             ))}
           </>
         ) : (
@@ -713,7 +716,7 @@ export default function RegistrationInbox({
                     Status
                   </th>
                   <th className="px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">
-                    {isArchive ? "Abschluss" : "Nächster Schritt"}
+                    {isArchive ? "Letzte Änderung" : "Nächster Schritt"}
                   </th>
                 </tr>
               </thead>
@@ -725,7 +728,9 @@ export default function RegistrationInbox({
                   const team = registration.targetGroup?.name ?? classified.get(registration.id)?.team;
                   const isSelected = selectedRegistration?.id === registration.id;
                   const duplicate = isActiveDuplicate(registration);
-                  const completionAt = registration.archivedAt ?? registration.updatedAt;
+                  const next = isArchive
+                    ? formatDateTimeCompact(registration.updatedAt, { locale, timezone })
+                    : getRegistrationNextStep(registration);
 
                   return (
                     <tr
@@ -790,11 +795,7 @@ export default function RegistrationInbox({
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-xs font-medium text-[var(--foreground)] sm:px-4 sm:py-3">
-                        <span className="line-clamp-2" title={isArchive ? formatDateTimeCompact(completionAt, { locale, timezone }) : getRegistrationNextStep(registration)}>
-                          {isArchive
-                            ? formatDateTimeCompact(completionAt, { locale, timezone })
-                            : getRegistrationNextStep(registration)}
-                        </span>
+                        <span className="line-clamp-2" title={next}>{isArchive ? "Geändert " : ""}{next}</span>
                       </td>
                     </tr>
                   );

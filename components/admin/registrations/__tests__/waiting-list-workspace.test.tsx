@@ -5,7 +5,9 @@ import type { WaitingListEntryItem } from "@/lib/registrations/waiting-list-quer
 import { WaitingListWorkspace } from "../WaitingListWorkspace";
 
 vi.mock("../WaitingListDetailDrawer", () => ({
-  WaitingListDetailDrawer: ({ entry }: { entry: WaitingListEntryItem }) => <div>Detail {entry.id}</div>,
+  WaitingListDetailDrawer: ({ entry, onClose }: { entry: WaitingListEntryItem; onClose: () => void }) => (
+    <div>Detail {entry.id}<button onClick={onClose}>Schliessen</button></div>
+  ),
 }));
 
 it("keeps active search global and shows withdrawn and rejected entries under the combined metric", () => {
@@ -31,6 +33,10 @@ it("keeps active search global and shows withdrawn and rejected entries under th
   fireEvent.change(status, { target: { value: "" } });
   expect(ui.getByText("30 von 1000 angezeigt")).toBeTruthy();
   fireEvent.change(ui.getByLabelText("Suchen"), { target: { value: "  person-1001 " } });
-  fireEvent.click(ui.getByRole("button", { name: "Details öffnen für Test Person-1001" }));
+  const opener = ui.getByRole("button", { name: "Details öffnen für Test Person-1001" });
+  fireEvent.click(opener);
+  expect(document.activeElement).toBe(ui.getByRole("complementary", { name: "Wartelistendetails" }));
   expect(ui.getByText("Detail 1001")).toBeTruthy();
+  fireEvent.click(ui.getByText("Schliessen"));
+  expect(document.activeElement).toBe(opener);
 });

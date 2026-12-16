@@ -126,3 +126,23 @@
 @container (max-width: 21rem) {
   .workspace :global(.sce-data-label) svg { display: none; }
 }
+
+.workspace .archiveMetrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@container (max-width: 36rem) {
+  .workspace .archiveMetrics button { padding: .5rem .25rem; }
+  .workspace .archiveMetrics p:first-child { font-size: .6875rem; }
+  .workspace .archiveMetrics svg { display: none; }
+  .workspace .metrics { margin-bottom: .5rem; }
+  .workspace .metrics button {
+    flex-direction: row;
+    gap: .25rem;
+    align-items: center;
+    padding: .5rem;
+    min-height: 2.75rem;
+  }
+  .workspace .metrics button p:last-child { margin-top: 0; }
+  .workspace .metrics button svg { display: none; }
+}

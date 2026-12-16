@@ -122,22 +122,22 @@ const TYPE_CONFIG: Record<string, TypeCfg> = {
   PROBETRAINING: {
     Icon: Volleyball,
     label: "Probetraining",
-    colorClass: "border-blue-500/30 bg-blue-500/10 text-blue-300",
+    colorClass: "border-blue-500/30 bg-blue-500/10 text-blue-800",
   },
   SPIELERANMELDUNG: {
     Icon: User,
     label: "Spieler",
-    colorClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+    colorClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-800",
   },
   TRAINERANMELDUNG: {
     Icon: GraduationCap,
     label: "Trainer",
-    colorClass: "border-orange-500/30 bg-orange-500/10 text-orange-300",
+    colorClass: "border-orange-500/30 bg-orange-500/10 text-orange-800",
   },
   SPONSORANFRAGE: {
     Icon: Handshake,
     label: "Sponsor",
-    colorClass: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+    colorClass: "border-amber-500/30 bg-amber-500/10 text-amber-800",
   },
   KONTAKTANFRAGE: {
     Icon: MessageSquare,

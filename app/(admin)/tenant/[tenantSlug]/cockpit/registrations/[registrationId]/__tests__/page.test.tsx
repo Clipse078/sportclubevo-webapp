@@ -9,6 +9,7 @@
  */
 
 import "@testing-library/jest-dom/vitest";
+import TenantRegistrationDetailPage from "../page";
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -77,9 +78,6 @@ const TENANT_A_CONTEXT = {
 };
 
 async function renderPage(tenantSlug: string, registrationId = "reg-1") {
-  const { default: TenantRegistrationDetailPage } = await import(
-    "@/app/(admin)/tenant/[tenantSlug]/cockpit/registrations/[registrationId]/page"
-  );
   return render(
     await TenantRegistrationDetailPage({
       params: Promise.resolve({ tenantSlug, registrationId }),
@@ -88,7 +86,6 @@ async function renderPage(tenantSlug: string, registrationId = "reg-1") {
 }
 
 beforeEach(() => {
-  vi.resetModules();
   vi.clearAllMocks();
   mocks.redirect.mockImplementation((path: string) => {
     throw new Error(`REDIRECT:${path}`);

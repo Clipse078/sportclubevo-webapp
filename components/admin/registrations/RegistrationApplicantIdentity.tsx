@@ -4,7 +4,7 @@ import { getRegistrationApplicantMetadata } from "@/lib/registrations/applicant-
 import type { RegistrationRawShape } from "@/lib/registrations/detail-view";
 
 type Props = {
-  onOpen?: () => void;
+  onOpen?: (button: HTMLButtonElement) => void;
   firstName: string;
   lastName: string;
   registration: RegistrationRawShape;
@@ -124,7 +124,7 @@ export function RegistrationApplicantIdentity({
             <button type="button" data-open-applicant
               aria-label={`Details öffnen für ${firstName} ${lastName}`}
               className="max-w-full rounded text-left [overflow-wrap:anywhere] hover:underline focus-visible:outline-2"
-              onClick={event => { event.stopPropagation(); onOpen(); }}>
+              onClick={event => { event.stopPropagation(); onOpen(event.currentTarget); }}>
               {firstName} {lastName}
             </button>
           ) : <>{firstName} {lastName}</>}

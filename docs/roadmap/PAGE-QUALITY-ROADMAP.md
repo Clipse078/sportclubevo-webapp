@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 16 December 2026 · Registration lists in isolated Preview
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-67gxa3nyz-mds-projects-462da62c.vercel.app/tenant/qa-club/cockpit/registrations) at 2a696d68b. 1,000 new registrations, 50 waiting-list entries and 50 archived records. The 12 Chromium checks covered 390 / 1440 / 3440 / 320 px with no document or tab overflow. Row 31 received focus after expansion. Search found distant records in 28–153 ms, Enter opened each detail, close and return worked. Verified type and coordinator filtering, combined ended status, individual rejection and urgent priority. Synthetic fixtures and temporary reader role removed.
+
+Observed LCP ms in width order above. Inbox 6260 / 1032 / 1192 / 856, waiting list 1004 / 2312 / 456 / 624, archive 2176 / 896 / 612 / 480. Shift below 0.006. First inbox response started at 2848 ms, ended at 5319 ms and decoded to 990,472 bytes. Other inbox loads ended in 439–596 ms. Full-page cold performance remains open.
+
+Follow-up local fixes address a misleading completion date on new registrations, low contrast type badges, a waiting-list panel opening halfway down the page and inactive archive counters. Archive shows last modification explicitly. An initial route import exceeded 5 seconds and overlapped the following test. Static page imports preserve all permission checks. 183 tests passed and scoped TypeScript passed. Next improve batch person matching and verify these refinements together.
+
 ## 16 December 2026 · Responsive registration lists
 
 Local Chromium with synthetic markup and app styles, 320 / 390 / 1440 / 3440 px. The eight-column waiting list needed 883 px on phones. It now fits the available 273 / 343 px, with status, duration, responsibility and next step visible. At 320 px the inbox long-name row shrank from 259 to 107 px. Wide views keep the table. Shared native filters remove the mouse-only option handlers. Coordinator filter accepts clicks and keyboard activation.

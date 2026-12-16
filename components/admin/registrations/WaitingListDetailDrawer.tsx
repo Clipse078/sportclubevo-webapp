@@ -285,7 +285,7 @@ export function WaitingListDetailDrawer({
         <ApplicantAvatar name={personName} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-bold text-[var(--foreground)]">{personName}</h2>
+            <h2 className="text-base font-bold text-[var(--foreground)] [overflow-wrap:anywhere]">{personName}</h2>
             <span
               className={cn(
                 "inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
@@ -310,7 +310,7 @@ export function WaitingListDetailDrawer({
         <button
           type="button"
           onClick={onClose}
-          className="flex-shrink-0 rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)]"
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)]"
           aria-label="Schließen"
         >
           <X className="h-4 w-4" aria-hidden />
@@ -411,7 +411,7 @@ export function WaitingListDetailDrawer({
             <Section title="Wartelisten-Eintrag" icon={ClipboardList}>
               <div className="space-y-1.5">
                 <DataRow
-                  label="Scope / Ziel"
+                  label="Ziel"
                   value={
                     <span>
                       {entry.scopeType === "TARGET_GROUP"

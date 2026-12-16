@@ -150,3 +150,15 @@ it("renders 30 rows at a time but searches all 1,000 applicants and opens an off
   fireEvent.change(search, { target: { value: "" } });
   expect(ui.getByText("30 von 1000 angezeigt")).toBeTruthy();
 });
+
+it("uses the archive counters as reversible filters without presenting an edit as a decision", () => {
+  const ui = render(<RegistrationInbox tenantSlug="test" workspaceMode="archive" canEdit={false}
+    initialRegistrations={[{ ...FIXTURES[0], status: "ACCEPTED" }, { ...FIXTURES[1], status: "ARCHIVED" }]} />);
+  const accepted = ui.getByRole("button", { name: /Angenommen/ });
+  fireEvent.click(accepted);
+  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);
+  expect(ui.getByText(/Geändert /)).toBeTruthy();
+  expect(ui.queryByText("Ben Zuweisen")).toBeNull();
+  fireEvent.click(accepted);
+  expect(ui.getByText("Ben Zuweisen")).toBeTruthy();
+});

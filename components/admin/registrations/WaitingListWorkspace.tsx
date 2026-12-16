@@ -11,7 +11,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * Phase 01E: Compact filter bar (no legacy selects), canonical coordinator filter.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   CheckCircle2,
@@ -150,6 +150,21 @@ export function WaitingListWorkspace({
 }: Props) {
   const [entries, setEntries] = useState<WaitingListEntryItem[]>(initialEntries);
   const [selectedEntry, setSelectedEntry] = useState<WaitingListEntryItem | null>(null);
+  const detail = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const selectedId = selectedEntry?.id;
+
+  useEffect(() => {
+    if (selectedId) {
+      detail.current?.focus({ preventScroll: true });
+      detail.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
+    } else if (opener.current) {
+      opener.current.focus({ preventScroll: true });
+      opener.current.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+      opener.current = null;
+    }
+  }, [selectedId]);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [priorityFilter, setPriorityFilter] = useState<WaitingListPriority | "">("");
@@ -336,7 +351,7 @@ export function WaitingListWorkspace({
         )}
       >
         {/* ── Header ─────────────────────────────────────────────────────── */}
-        <div className="border-b border-[var(--border)] bg-[var(--card)] p-3 sm:px-6 sm:py-4">
+        <div className="mb-3">
           {suppressPageTitle ? null : (
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
@@ -474,7 +489,7 @@ export function WaitingListWorkspace({
         </div>
 
         {/* ── Table ──────────────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="sce-integrated-list flex-1 overflow-y-auto">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
               {entries.length === 0 ? (
@@ -539,7 +554,10 @@ export function WaitingListWorkspace({
                   return (
                     <tr
                       key={entry.id}
-                      onClick={() => setSelectedEntry(entry)}
+                      onClick={event => {
+                        opener.current = event.currentTarget.querySelector<HTMLButtonElement>("[data-open-applicant]");
+                        setSelectedEntry(entry);
+                      }}
                       className={cn(
                         "cursor-pointer transition-colors hover:bg-[var(--surface-2)]",
                         isSelected &&
@@ -548,7 +566,10 @@ export function WaitingListWorkspace({
                     >
                       <td className="px-4 py-3">
                         <RegistrationApplicantIdentity
-                          onOpen={() => setSelectedEntry(entry)}
+                          onOpen={button => {
+                            opener.current = button;
+                            setSelectedEntry(entry);
+                          }}
                           firstName={applicantFirstName(entry)}
                           lastName={applicantLastName(entry)}
                           registration={registrationRawShape(entry)}
@@ -625,7 +646,8 @@ export function WaitingListWorkspace({
       </div>
 
       {selectedEntry ? (
-        <div className="w-full flex-shrink-0 overflow-hidden border-l border-[var(--border)] bg-[var(--card)] lg:w-[480px]">
+        <aside ref={detail} aria-label="Wartelistendetails" tabIndex={-1}
+          className="w-full min-w-0 flex-shrink-0 scroll-mt-16 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] lg:ml-3 lg:w-[480px]">
           <WaitingListDetailDrawer
             timezone={timezone}
             key={selectedEntry.id}
@@ -639,7 +661,7 @@ export function WaitingListWorkspace({
             onDelete={handleDelete}
             currentUserId={currentUserId}
           />
-        </div>
+        </aside>
       ) : null}
     </div>
   );
