@@ -651,3 +651,7 @@
   .statementReview .receipt > div:last-child { text-align: left; }
   .statementReview button:not([aria-label]):not([aria-pressed]), .statementReview .actions { width: 100%; }
 }
+
+.root .note input { scroll-margin-block: 110px; }
+.root .note input[aria-invalid="true"] { border-color: var(--sce-danger); }
+.root .note .addressHint { color: var(--sce-danger); font-weight: 500; }

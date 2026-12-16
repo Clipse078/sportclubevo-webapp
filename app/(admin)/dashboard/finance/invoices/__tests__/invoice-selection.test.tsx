@@ -38,7 +38,7 @@ it("counts all eligible matches across pages and clears pending confirmation on 
 it("keeps 800 recipients in sync across edits, team removal and undo", () => {
   const address = { street: "Testweg", houseNumber: "1", postalCode: "4000", city: "Basel", countryCode: "CH" };
   const people = Array.from({ length: 800 }, (_, i) => ({
-    ...address, key: "member:" + i, name: "Mitglied " + i, email: "",
+    ...address, city: i === 799 ? "" : address.city, key: "member:" + i, name: "Mitglied " + i, email: i === 32 ? "invalid" : "",
     teams: [{ id: String(i % 4), name: "Team " + i % 4 }],
   }));
   const ui = render(<InvoiceWorkspace tenantId="test" name="Test" day="2026-11-01" rows={[]} people={people}
@@ -71,5 +71,21 @@ it("keeps 800 recipients in sync across edits, team removal and undo", () => {
   expect(ui.getByText("200 von 200 Treffern ausgewählt")).toBeTruthy();
   fireEvent.change(ui.getByPlaceholderText("Name oder E-Mail"), { target: { value: "Mitglied 799" } });
   expect(ui.getByText("1 von 1 Treffern ausgewählt")).toBeTruthy();
+
+  // The two invalid contacts are beyond page one, one outside the search.
+  fireEvent.click(ui.getByText("Adressen prüfen"));
+  const email = ui.getByLabelText(/^E-Mail \(leer/);
+  expect(document.activeElement).toBe(email);
+  expect(email.getAttribute("aria-invalid")).toBe("true");
+  fireEvent.change(email, { target: { value: "ok@example.invalid" } });
+  fireEvent.click(ui.getByText("Nächste Adresse prüfen (1)"));
+  const city = ui.getByLabelText(/^Ort/);
+  expect(document.activeElement).toBe(city);
+  fireEvent.change(city, { target: { value: "Bern" } });
+  expect(ui.queryByText("Adressen prüfen")).toBeNull();
+  fireEvent.click(ui.getByText("Fertig"));
+  expect(total()).toContain(money(800 * 2500));
+  expect(people[799].city).toBe("");
+  expect(people[32].email).toBe("invalid");
   expect(runInvoiceCommand).not.toHaveBeenCalled();
 }, 15000);

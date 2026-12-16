@@ -14,7 +14,7 @@ import {
   type Appearance,
 } from "@/lib/finance/invoicing/theme";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -79,7 +79,7 @@ const blank = {
 const fields = {
   name: "Name / Organisation",
   street: "Strasse",
-  houseNumber: "Nr.",
+  houseNumber: "Nr. (optional)",
   postalCode: "PLZ",
   city: "Ort",
   countryCode: "Land (ISO)",
@@ -87,7 +87,9 @@ const fields = {
 function Address({
   value,
   change,
+  errors,
 }: {
+  errors: Set<string>;
   value: typeof blank;
   change: (patch: Partial<typeof blank>) => void;
 }) {
@@ -97,6 +99,7 @@ function Address({
         <label key={key}>
           {fields[key]}
           <input
+            aria-invalid={errors.has(key)}
             value={value[key]}
             onChange={(e) =>
               change({
@@ -107,6 +110,11 @@ function Address({
               })
             }
           />
+          {errors.has(key) && (
+            <small className={styles.addressHint}>
+              {key === "countryCode" ? "Zwei Buchstaben, z. B. CH" : !value[key].trim() ? "Bitte ausfüllen" : "Länge und Sonderzeichen prüfen"}
+            </small>
+          )}
         </label>
       ))}
     </div>
@@ -455,6 +463,27 @@ export function InvoiceWorkspace({
     }
   }
   const updating = selected.find((s) => s.key === edit);
+  const addressEditor = useRef<HTMLDivElement>(null);
+  const validation = updating && debtorSchema.safeParse(updating);
+  const errors = new Set<string>(
+    validation && !validation.success
+      ? validation.error.issues.map((issue) => String(issue.path[0]))
+      : [],
+  );
+  const nextInvalid = invalid.find((person) => person.key !== edit);
+  function focusAddress() {
+    const panel = addressEditor.current;
+    const target = panel?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')
+      ?? panel?.querySelector<HTMLInputElement>("input:not([type=checkbox])");
+    target?.focus();
+  }
+  useEffect(() => {
+    if (edit) focusAddress();
+  }, [edit]);
+  function checkAddress(key: string) {
+    if (edit === key) focusAddress();
+    else setEdit(key);
+  }
   const updateContact = (patch: Partial<Debtor>) =>
     setSelected(selected.map((p) => (p.key === edit ? { ...p, ...patch } : p)));
   return (
@@ -737,7 +766,7 @@ export function InvoiceWorkspace({
                           checked={selected.some((s) => s.key === p.key)}
                           onChange={() => {
                             toggle(p);
-                            if (p.key === "manual") setEdit(p.key);
+                            setEdit(p.key === "manual" && !indices.has(p.key) ? p.key : "");
                           }}
                         />
                         <PersonAvatar
@@ -777,9 +806,12 @@ export function InvoiceWorkspace({
                 </small>
               )}
               {invalid.length > 0 && (
-                <p className={styles.error}>
-                  {invalid.length} unvollständig · Rechnungsadressen ergänzen
-                </p>
+                <div className={styles.bar}>
+                  <p role="status">{invalid.length} unvollständig · Rechnungsadressen ergänzen</p>
+                  <button type="button" onClick={() => checkAddress(invalid[0].key)}>
+                    Adressen prüfen
+                  </button>
+                </div>
               )}
               {tariffSummary}
               {batchMode && selected.length > 0 && (
@@ -809,7 +841,8 @@ export function InvoiceWorkspace({
                     <button
                       key={p.key}
                       className={styles.contact}
-                      onClick={() => setEdit(p.key)}
+                      aria-expanded={edit === p.key}
+                      onClick={() => checkAddress(p.key)}
                     >
                       <PersonAvatar
                         name={p.name || "Kontakt"}
@@ -828,8 +861,9 @@ export function InvoiceWorkspace({
                 }}
               />
               {updating && (
-                <div className={styles.note}>
+                <div ref={addressEditor} className={styles.note}>
                   <h2>Rechnungsadresse für diesen Lauf</h2>
+                  <p>{updating.name || "Manueller Kontakt"} · Änderungen gelten nur für diesen Lauf.</p>
                   {automatic && updating.key.startsWith("member:") && (
                     <label className={styles.person}>
                       <SceCheckbox
@@ -847,16 +881,28 @@ export function InvoiceWorkspace({
                       Familienrabatt für {updating.name} bestätigt
                     </label>
                   )}
-                  <Address value={updating} change={updateContact} />
+                  <Address errors={errors} value={updating} change={updateContact} />
                   <label>
                     E-Mail (leer für PDF)
                     <input
                       type="email"
+                      aria-invalid={errors.has("email")}
                       value={updating.email}
                       onChange={(e) => updateContact({ email: e.target.value })}
                     />
+                    {errors.has("email") && (
+                      <small className={styles.addressHint}>E-Mail korrigieren oder für PDF leer lassen</small>
+                    )}
                   </label>
-                  <button onClick={() => setEdit("")}>Fertig</button>
+                  <div className={styles.actions}>
+                    <button type="button" onClick={() => setEdit("")}>{errors.size ? "Schliessen" : "Fertig"}</button>
+                    {nextInvalid && (
+                      <button type="button" className={styles.primary} disabled={!!errors.size}
+                        onClick={() => checkAddress(nextInvalid.key)}>
+                        Nächste Adresse prüfen ({invalid.length})
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
               <button className={styles.primary} onClick={review}>
