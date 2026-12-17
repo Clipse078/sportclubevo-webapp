@@ -1,7 +1,9 @@
 "use client";
 
+import { formatWorkspaceDateTime } from "./workspace-document-formatters";
+
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useCallback, useEffect } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { isExternalFileDrag } from "@/lib/workspace/drag-transfer";
 import { CalendarClock, FolderClosed } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -67,13 +69,6 @@ type WorkspaceClientShellProps = {
   resizableLayout?: boolean;
 };
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("de-CH", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 function WorkspaceClientShellInner({
   documents,
   initialSelectedDocumentId = null,
@@ -110,9 +105,13 @@ function WorkspaceClientShellInner({
     documentId: selectedDocumentId,
   });
 
-  useEffect(() => {
-    setSelectedDocumentId(initialSelectedDocumentId ?? null);
-  }, [initialSelectedDocumentId]);
+  // Reconcile back/forward navigation before committing an obsolete inspector.
+  const [routeDocumentId, setRouteDocumentId] = useState(initialSelectedDocumentId);
+  if (routeDocumentId !== initialSelectedDocumentId) {
+    setRouteDocumentId(initialSelectedDocumentId);
+    setSelectedDocumentId(initialSelectedDocumentId);
+  }
+
   const [isDragOver, setIsDragOver] = useState(false);
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [requirementCreateOpen, setRequirementCreateOpen] = useState(false);
@@ -344,7 +343,7 @@ function WorkspaceClientShellInner({
                     {t("folderDetails.createdLabel")}
                   </dt>
                   <dd className="mt-1 text-sm text-[var(--text-2)]">
-                    {formatDate(folderCreatedAt)}
+                    {formatWorkspaceDateTime(folderCreatedAt)}
                   </dd>
                 </div>
 
@@ -354,7 +353,7 @@ function WorkspaceClientShellInner({
                     {t("folderDetails.updatedLabel")}
                   </dt>
                   <dd className="mt-1 text-sm text-[var(--text-2)]">
-                    {formatDate(folderUpdatedAt)}
+                    {formatWorkspaceDateTime(folderUpdatedAt)}
                   </dd>
                 </div>
               </dl>
@@ -414,7 +413,7 @@ function WorkspaceClientShellInner({
 }
 
 export function WorkspaceClientShell(props: WorkspaceClientShellProps) {
-  const { folderId, folderName, canUpload, initialSelectedDocumentId } = props;
+  const { folderId, folderName, canUpload } = props;
   const router = useRouter();
 
   function handleUploadComplete(documentId: string | null) {

@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Workspace document list and keyboard navigation
+
+Baseline 7414ff06e. Mount the floating menu and dialogs only on demand. Share date formatters across document rows, audit history and folder metadata. Reconcile URL changes before committing the inspector. Let nested controls handle Enter. Fixed Escape in the shared dialog after reproducing a keyboard trap during rename. Handled keys and composition stay with the input.
+
+Local Chromium production React fixture with 100 editable synthetic PDF rows. Translations, routing, upload and collaboration providers stubbed. Median mount (three alternating samples) and lower median of 12 selection renders, in ms. Synchronous render only, excluding styles, layout and server time.
+
+| Width | Mount before / after | Selection before / after |
+| --- | --- | --- |
+| 390 | 97 / 33 | 50 / 12 |
+| 1440 | 89 / 45 | 47 / 11 |
+| 3440 | 93 / 32 | 52 / 12 |
+
+One desktop candidate mount took 230 ms. Recheck with a larger sample before scoring. Matched row text and verified keyboard menu, rename, Escape and selection at all widths. 36 Workspace and 18 dialog tests passed. After URL reconciliation, all five URL tests passed including browser navigation. Remaining lint warnings concern unused bindings and the download URL. No actual uploads or file edits. Next inspect Sponsoring and remaining module coverage.
+
 ## 17 December - Dokumentation tree loading
 
 Baseline 7a7a9aad7. Batch active page metadata and grants in one repeatable-read transaction scoped to tenant and space. Resolve published audiences along parent links, with one request-local organisation lookup if needed. Use the existing draft access evaluator. Retain direct discovery for missing ancestors. Do not expose grant or version metadata in tree nodes.

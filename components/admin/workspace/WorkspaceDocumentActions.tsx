@@ -193,7 +193,7 @@ export function WorkspaceDocumentActions({
     setMenuOpen((current) => !current);
   }
 
-  const menu = (
+  const menu = menuOpen ? (
     <WorkspaceFloatingContextMenu
       open={menuOpen}
       onOpenChange={setMenuOpen}
@@ -329,19 +329,20 @@ export function WorkspaceDocumentActions({
         </>
       ) : null}
     </WorkspaceFloatingContextMenu>
-  );
+  ) : null;
 
   const dialogs = (
     <>
-      <WorkspaceDocumentVersionHistoryDialog
-        documentId={workspaceDocument.id}
-        documentName={workspaceDocument.name}
-        open={versionHistoryOpen}
-        onClose={() => setVersionHistoryOpen(false)}
-        canRestore={canEditDocument}
-      />
-
-      {canManageAccess ? (
+      {versionHistoryOpen ? (
+        <WorkspaceDocumentVersionHistoryDialog
+          documentId={workspaceDocument.id}
+          documentName={workspaceDocument.name}
+          open={versionHistoryOpen}
+          onClose={() => setVersionHistoryOpen(false)}
+          canRestore={canEditDocument}
+        />
+      ) : null}
+      {canManageAccess && accessOpen ? (
         <WorkspaceAccessManagementDialog
           open={accessOpen}
           onClose={() => setAccessOpen(false)}
@@ -350,25 +351,24 @@ export function WorkspaceDocumentActions({
           resourceName={workspaceDocument.name}
         />
       ) : null}
-
-      {canEditDocument ? (
-        <>
-          <WorkspaceDocumentRenameDialog
-            open={renameOpen}
-            onClose={() => setRenameOpen(false)}
-            documentId={workspaceDocument.id}
-            currentName={workspaceDocument.name}
-          />
-          <WorkspaceDocumentMoveDialog
-            open={moveOpen}
-            onClose={() => setMoveOpen(false)}
-            documentId={workspaceDocument.id}
-            documentName={workspaceDocument.name}
-            currentFolderId={workspaceDocument.folderId}
-            currentFolderLabel={currentFolderLabel}
-            folders={folders}
-          />
-        </>
+      {canEditDocument && renameOpen ? (
+        <WorkspaceDocumentRenameDialog
+          open={renameOpen}
+          onClose={() => setRenameOpen(false)}
+          documentId={workspaceDocument.id}
+          currentName={workspaceDocument.name}
+        />
+      ) : null}
+      {canEditDocument && moveOpen ? (
+        <WorkspaceDocumentMoveDialog
+          open={moveOpen}
+          onClose={() => setMoveOpen(false)}
+          documentId={workspaceDocument.id}
+          documentName={workspaceDocument.name}
+          currentFolderId={workspaceDocument.folderId}
+          currentFolderLabel={currentFolderLabel}
+          folders={folders}
+        />
       ) : null}
     </>
   );
