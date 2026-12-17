@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Finance reporting ranges and member search
+
+Against 76efdcaff, local Chromium returned identical results for 78 contiguous ranges across 12 months and 1,000 synthetic accounts. Six-month calculation time in ms (median / p75 over 32 alternating batches of ten) at 390 px went from 0.43 / 0.47 to 0.14 / 0.16, at 1440 from 0.58 / 0.68 to 0.19 / 0.22 and at 3440 from 0.45 / 0.50 to 0.14 / 0.16. CPU only. Preserve zero bookings and credits and omit unbooked accounts for partial periods.
+
+Member directory first pages containing 0-29 results skip the redundant count. Mocked reads fell from two to one. Full pages still use two sequential reads, with no increase in concurrent connections. Checked exact totals, filters, tenant scope, access denial and page bounds through 1,000 members. Corrected the 65-match fixture to supply 30 rows on page one. 17 focused tests passed, scoped TypeScript and lint passed. No database latency or full-page rating inferred. Next inspect Spielbetrieb planner rendering and resource conflicts with local synthetic data.
+
 ## 17 December - Finance chart interactions
 
 Baseline 6e241da7f. Reuse the selected reporting window, liquidity series and localized formatters within each component. Local production React in Chromium, 1,000 synthetic markers over 12 months. Median synchronous LiquidityLine render in ms across seven alternating mounts per version and 91 point selections per width. Excludes layout, paint, authentication, network and server startup.

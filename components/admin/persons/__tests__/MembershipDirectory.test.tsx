@@ -46,12 +46,16 @@ it("scopes memberships and people, bounds pages and preserves search", async () 
 it("preserves membership type independently of status on the next page", async () => {
   db.access.mockResolvedValue({kind:"granted"});
   db.count.mockResolvedValue(65);
-  db.findMany.mockResolvedValue([]);
+  db.findMany.mockResolvedValue(Array.from({ length: 30 }, (_, i) => ({
+    id: "m" + i, status: "ACTIVE", membershipType: "PASSIVE_MEMBER", memberNumber: String(i),
+    person: { id: "p" + i, firstName: "Test", lastName: "Person " + i, imageUrl: null },
+  })));
   render(await MitgliederPage({searchParams:Promise.resolve({status:"ACTIVE",type:"PASSIVE_MEMBER"})}));
   expect(db.findMany.mock.calls[0][0].where).toMatchObject({
     tenantId:"club-a",status:"ACTIVE",membershipType:"PASSIVE_MEMBER"
   });
   expect(screen.getByLabelText("Mitgliedschaftsart")).toHaveValue("PASSIVE_MEMBER");
+  expect(screen.getByText("Seite 1 von 3")).toBeVisible();
   expect(screen.getByText("Weiter")).toHaveAttribute("href","/dashboard/mitglieder?status=ACTIVE&type=PASSIVE_MEMBER&page=2");
 });
 
