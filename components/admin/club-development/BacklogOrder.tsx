@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, GripVertical, X, Ellipsis } from "lucide-react";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { moveRankedRows, dropPosition } from "./backlog-ranking";
@@ -31,7 +31,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
   const [reload, setReload] = useState(false);
   const [position, setPosition] = useState<{ id:string; value:string } | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  const dirty = order.some((row, i) => row.id !== baseline[i]?.id);
+  const dirty = useMemo(() => order.some((row, i) => row.id !== baseline[i]?.id), [order, baseline]);
 
   const [page, setPage] = useState(0);
   const offset = page * 50;
@@ -66,7 +66,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
   function select(i: number, range: boolean, toggle: boolean) {
     if (locked) return;
     const id = order[i].id;
-    const start = order.findIndex(row => row.id === anchor.current);
+    const start = range ? order.findIndex(row => row.id === anchor.current) : -1;
     const next = toggle ? new Set(selected) : new Set<string>();
     if (range && start >= 0) {
       for (let n = Math.min(start, i); n <= Math.max(start, i); n++) next.add(order[n].id);
@@ -109,6 +109,12 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
     if (!selected.has(id) && selected.size) setSelected(new Set());
     apply(ids, to, index);
   }
+
+  // Avoid rebuilding every number input on selection changes. Event handlers still
+  // need the latest committed selection, including changes on other pages.
+  const currentMove = useRef(move);
+  useLayoutEffect(() => { currentMove.current = move; });
+  const moveFromControls = useCallback((index: number, to: number) => currentMove.current(index, to), []);
 
   function dragged(index: number, to: number) {
     if (index === to) return;
@@ -238,43 +244,8 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
                 aria-pressed={selected.has(row.id)} disabled={locked}
                 onClick={event => select(i, event.shiftKey, event.ctrlKey || event.metaKey || (event.detail > 0 && window.matchMedia?.("(pointer: coarse)")?.matches === true))}>{row.title}</button>
             </div>
-            <div className="flex flex-wrap items-center gap-1">
-              <label className="flex items-center gap-2 text-xs">
-                <span className="max-sm:sr-only">Position</span>
-                <input type="number" inputMode="numeric" min={1} max={order.length} step={1}
-                  aria-label={"Position · " + row.title} disabled={pending || reload}
-                  value={position?.id === row.id ? position.value : String(i + 1)}
-                  className="min-h-11 w-16 rounded-xl border border-[var(--border)] bg-white px-1 text-center text-sm tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                  onFocus={e => e.target.select()}
-                  onChange={e => setPosition({id:row.id, value:e.target.value})}
-                  onKeyDown={e => {
-                    if (e.key === "Escape") setPosition(null);
-                    if (e.key === "Enter" && e.currentTarget.value && e.currentTarget.reportValidity()) {
-                      e.preventDefault();
-                      move(i, Number(e.currentTarget.value)-1);
-                      setPosition(null);
-                    }
-                  }}/>
-              </label>
-              {position?.id === row.id ? <>
-                <button type="button" className="grid size-11 place-items-center rounded-xl bg-[var(--sce-primary)] text-white disabled:opacity-50"
-                  aria-label={"Position übernehmen · " + row.title}
-                  disabled={!Number.isInteger(Number(position.value)) || Number(position.value)<1 || Number(position.value)>order.length}
-                  onClick={() => { move(i, Number(position.value)-1); setPosition(null); }}>
-                  <Check size={18} aria-hidden/>
-                </button>
-                <button type="button" className="grid size-11 place-items-center rounded-xl hover:bg-[var(--surface-2)]"
-                  aria-label={"Position zurücksetzen · " + row.title} onClick={() => setPosition(null)}>
-                  <X size={18} aria-hidden/>
-                </button>
-              </> : ([-1, 1] as const).map(delta => (
-                <button type="button" key={delta} aria-label={(delta < 0 ? "Nach oben · " : "Nach unten · ") + row.title}
-                  disabled={pending || reload || !!position || !order[i+delta]} onClick={() => move(i, i+delta)}
-                  className="grid size-11 place-items-center rounded-xl text-[var(--sce-primary)] hover:bg-[var(--surface-2)] disabled:opacity-30 max-sm:hidden">
-                  {delta < 0 ? upIcon : downIcon}
-                </button>
-              ))}
-            </div>
+            <PositionControls row={row} i={i} count={order.length} disabled={pending || reload}
+              position={position} setPosition={setPosition} move={moveFromControls} />
           </li>
         );})}
       </ol>
@@ -313,3 +284,55 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
     </section>
   );
 }
+
+const PositionControls = memo(function PositionControls({
+  row, i, count, disabled, position, setPosition, move,
+}: {
+  row: Proposal;
+  i: number;
+  count: number;
+  disabled: boolean;
+  position: { id: string; value: string } | null;
+  setPosition: (next: { id: string; value: string } | null) => void;
+  move: (from: number, to: number) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <label className="flex items-center gap-2 text-xs">
+        <span className="max-sm:sr-only">Position</span>
+        <input type="number" inputMode="numeric" min={1} max={count} step={1}
+          aria-label={"Position · " + row.title} disabled={disabled}
+          value={position?.id === row.id ? position.value : String(i + 1)}
+          className="min-h-11 w-16 rounded-xl border border-[var(--border)] bg-white px-1 text-center text-sm tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          onFocus={e => e.target.select()}
+          onChange={e => setPosition({id:row.id, value:e.target.value})}
+          onKeyDown={e => {
+            if (e.key === "Escape") setPosition(null);
+            if (e.key === "Enter" && e.currentTarget.value && e.currentTarget.reportValidity()) {
+              e.preventDefault();
+              move(i, Number(e.currentTarget.value)-1);
+              setPosition(null);
+            }
+          }}/>
+      </label>
+      {position?.id === row.id ? <>
+        <button type="button" className="grid size-11 place-items-center rounded-xl bg-[var(--sce-primary)] text-white disabled:opacity-50"
+          aria-label={"Position übernehmen · " + row.title}
+          disabled={!Number.isInteger(Number(position.value)) || Number(position.value)<1 || Number(position.value)>count}
+          onClick={() => { move(i, Number(position.value)-1); setPosition(null); }}>
+          <Check size={18} aria-hidden/>
+        </button>
+        <button type="button" className="grid size-11 place-items-center rounded-xl hover:bg-[var(--surface-2)]"
+          aria-label={"Position zurücksetzen · " + row.title} onClick={() => setPosition(null)}>
+          <X size={18} aria-hidden/>
+        </button>
+      </> : ([-1, 1] as const).map(delta => (
+        <button type="button" key={delta} aria-label={(delta < 0 ? "Nach oben · " : "Nach unten · ") + row.title}
+          disabled={disabled || !!position || i + delta < 0 || i + delta >= count} onClick={() => move(i, i+delta)}
+          className="grid size-11 place-items-center rounded-xl text-[var(--sce-primary)] hover:bg-[var(--surface-2)] disabled:opacity-30 max-sm:hidden">
+          {delta < 0 ? upIcon : downIcon}
+        </button>
+      ))}
+    </div>
+  );
+});

@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - reduce repeated position control work
+
+Reused unchanged position controls, avoided scanning the list for non-range selection and cached the dirty comparison. A new test confirms arrow moves use the current multi-selection. 17 tests and component lint passed. Eight synthetic browser scenarios with 1,000 goals or phases at 320/390/1440/3440 px passed including simulated conflicting saves. Screenshots were identical to 9f19c4bbb at 390/1440/3440. Median task time for 100 scripted toggles in four alternating trials fell from 117 to 86 ms. This isolates CPU only. The first mobile goal toggle still took 231 ms in the 4x slowdown sample (component LCP 1472 ms), with later toggles 17-103 ms. Phase toggles 11-25 ms. Desktop and ultrawide maxima 19 and 20 ms. No overflow or observed CLS. Next check early interaction during initial rendering with repeated fresh mobile visits. No deployed performance conclusion.
+
 ## 17 December evening - goal and phase ranking interaction
 
 Kept static grip and arrow icons stable across updates to each 50-row page. In alternating local Chromium trials with 1,000 synthetic goals at 390 px, median browser task time per 100 scripted selection changes fell from 358.5 to 165.5 ms across four trials per version, excluding interleaved paints. Nine ordering tests passed. Goal screenshots matched byte for byte at 390, 1440 and 3440 px (.tmp/render44/{width}.png). Goal and phase fixtures had zero overflow and zero observed CLS. Single-run component LCP 960/928 ms at 390 px with 4x CPU slowdown, 296/128 at 1440 and 300/124 at 3440 unthrottled. Worst simulated click to next frame on mobile was 125 ms, above 100 ms. These are local component measurements, not authenticated navigation or INP. Next isolate remaining mobile updates while preserving focus, keyboard and drag behaviour.

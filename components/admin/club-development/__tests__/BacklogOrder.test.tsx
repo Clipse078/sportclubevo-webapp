@@ -121,3 +121,14 @@ for (const kind of ["goal","planned"] as const) {
     expect(close).not.toHaveBeenCalled();
   });
 }
+
+it("moves the latest selection from an unchanged row control", () => {
+  render(<BacklogOrder rows={rows} onClose={vi.fn()} />);
+  const down = screen.getByLabelText(/Nach unten .* Personal/);
+  fireEvent.click(screen.getByLabelText(/Ausw.hlen .* Personal/));
+  fireEvent.click(screen.getByLabelText(/Ausw.hlen .* Finanzen/));
+  fireEvent.click(down);
+  expect(screen.getByLabelText(/Position .* Jugend/)).toHaveValue(1);
+  expect(screen.getByLabelText(/Position .* Personal/)).toHaveValue(2);
+  expect(screen.getByLabelText(/Position .* Finanzen/)).toHaveValue(3);
+});
