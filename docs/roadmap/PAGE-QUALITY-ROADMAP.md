@@ -1,5 +1,21 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December · Browser verification of shared links
+
+[Coverage inventory](PERFORMANCE-COVERAGE.md) covers all 306 tracked page files, including aliases and test routes. Next measure Dashboard startup and the largest shared client imports.
+
+Compared 1d96d07ee and 840c5be39 in one isolated local Next.js 16.3.4 production-mode fixture with 20 static destinations, the actual IntentLink and its network policy. Chromium, localhost, fresh contexts, default cache, no throttling. Ten alternating visits per version and width per timing method. In the first series, crossing 20 links with the mouse before settling on one generated 20 distinct route prefetches and 27,586 transfer bytes per sweep before the change and zero after it. Hovering the intended link still warmed its route. Touch produced no speculative requests in either version. Destination and back navigation passed.
+
+The first series included automation input scheduling. Ultrawide p75 rose from 58 to 76 ms. A second series measured click event to destination DOM insertion directly using a MutationObserver. Results in ms, median / p75 / worst.
+
+| Width | Before | After |
+|---|---|---|
+| 390 touch | 20.8 / 22.1 / 34.5 | 20.7 / 21.4 / 23.7 |
+| 1440 mouse | 17.9 / 19.3 / 20.5 | 16.8 / 17.9 / 21.7 |
+| 3440 mouse | 18.4 / 19.4 / 20.6 | 16.1 / 18.0 / 20.1 |
+
+No earlier-than-80-ms mouse click was timed. Results isolate static navigation only. Authenticated dynamic pages, server latency and physical devices remain unverified.
+
 ## 17 December · Shared navigation prefetch
 
 Local baseline 1d96d07ee. A synthetic pointer moving across 20 destinations at 20 ms per item armed all 20 links for automatic prefetch. After an 80 ms mouse dwell the same sweep armed zero. The settled link armed by 100 ms and keyboard focus stayed immediate. This measures opt-ins, not network requests. The shared link is imported by 17 components across navigation, personal dashboard and Vereinsleitung. Drawer tests now wait for its asynchronous import while retaining visibility, close and permission assertions. Nine local suites passed, 27 tests, plus scoped lint. Next measure real browser navigation and payload cost on synthetic fixtures at each width. Full performance score remains open.
