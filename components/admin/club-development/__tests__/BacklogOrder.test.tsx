@@ -47,3 +47,17 @@ it("validates numeric positions and supports touch apply or cancel without savin
   expect(screen.getAllByRole("listitem")[2]).toHaveTextContent("Personal");
   expect(screen.getByText("Speichern")).toBeEnabled();
 });
+
+it("ranks using the grip without persisting until confirmed", () => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  render(<BacklogOrder rows={rows} onClose={vi.fn()} />);
+  const grip = screen.getByLabelText("Verschieben · Jugend");
+  fireEvent.keyDown(grip, { key: "Home" });
+  expect(screen.getByLabelText("Position · Jugend")).toHaveValue(1);
+  fireEvent.keyDown(grip, { key: "ArrowDown" });
+  expect(screen.getByLabelText("Position · Jugend")).toHaveValue(2);
+  fireEvent.keyDown(grip, { key: "End" });
+  expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  expect(request).not.toHaveBeenCalled();
+});

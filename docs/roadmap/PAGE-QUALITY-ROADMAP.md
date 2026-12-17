@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Drag to prioritise the backlog
+
+Vereinsentwicklung → Backlog → Reihenfolge bearbeiten. Managers can reorder an unfiltered backlog using a mouse or touch grip with an insertion line and edge scrolling, keyboard arrows / Home / End or direct position entry. Escape or dropping outside cancels the drag. Speichern persists ranked priorities via the existing revision-checked endpoint. Rank remains separate from the task urgency field. Compact mobile controls keep the rank visible.
+
+Local Vitest 14/14 across three suites and focused ESLint passed. Chromium component checks at 320/390/1440/3440 px verified cancellation, outside drop, position 1 to 3, a single mocked save with the expected order and keyboard focus. Captures in .tmp/backlogdragqa/. No deployment or live writes. Verify signed-in reload and concurrent manager edits in isolated Preview before rating 9.5. Direct ordering of strategies and goals is still separate work.
+
 ## 17 December 2026 · Overnight handoff
 
 Verified local code at c5b4c9297f3bce2ad4d0c92bf46470d3792b50d9. The final combined run at 07:46 Paris passed 108 tests across all 15 test files changed since 1f8ef3b8d in 42.07 s. The same diff passed git diff --check. Local screenshots are collected in SCE-preview-qa/overnight-17-dec.html (14 component views, 56 verified images). Additional link editor captures are in .tmp/signatureqa/{width}-link.png. No STAGE or production code changes. The authorised FCA sponsor import is complete and must not be repeated.
