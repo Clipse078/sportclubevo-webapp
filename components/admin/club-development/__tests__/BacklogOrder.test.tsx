@@ -61,3 +61,29 @@ it("ranks using the grip without persisting until confirmed", () => {
   expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
   expect(request).not.toHaveBeenCalled();
 });
+
+it("moves a non-adjacent selection in original order and undoes before saving", () => {
+  render(<BacklogOrder rows={rows} onClose={vi.fn()} />);
+  fireEvent.click(screen.getByText("Jugend"));
+  fireEvent.click(screen.getByText("Personal"), { ctrlKey: true });
+  fireEvent.click(screen.getByText("Ganz nach oben"));
+  expect(screen.getByLabelText("Position · Personal")).toHaveValue(1);
+  expect(screen.getByLabelText("Position · Jugend")).toHaveValue(2);
+  fireEvent.click(screen.getByText("Rückgängig"));
+  expect(screen.getByLabelText("Position · Jugend")).toHaveValue(3);
+});
+
+it("moves a range across pages of a thousand entries without losing hidden rows", async () => {
+  const many = Array.from({length:1000}, (_,n) => ({...rows[0],id:String(n),title:"Test "+n}));
+  const request = vi.fn().mockResolvedValue(Response.json({changed:1000}));
+  vi.stubGlobal("fetch", request);
+  render(<BacklogOrder rows={many} onClose={vi.fn()} />);
+  fireEvent.click(screen.getByText("Test 1"));
+  fireEvent.click(screen.getByText("Test 4"), {shiftKey:true});
+  fireEvent.click(screen.getByText("Ganz nach unten"));
+  expect(screen.getByLabelText("Position · Test 1")).toHaveValue(997);
+  fireEvent.click(screen.getByText("Speichern"));
+  const ids = JSON.parse(request.mock.calls[0][1].body).order.map((entry:{id:string})=>entry.id);
+  expect(new Set(ids).size).toEqual(1000);
+  expect(ids.slice(-4)).toEqual(["1","2","3","4"]);
+});

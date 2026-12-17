@@ -92,7 +92,7 @@ export function useBacklogDrag(
         cancel();
         if (disabled) return;
         if (!drag.active) {
-          event.currentTarget.closest("li")?.querySelector("input")?.focus();
+          event.currentTarget.closest("li")?.querySelector<HTMLInputElement>("input[type=number]")?.focus();
           return;
         }
         const to = target(event.clientX, event.clientY);

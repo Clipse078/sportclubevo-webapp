@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
+import { moveRankedRows, dropPosition } from "./backlog-ranking";
 import { useBacklogDrag } from "./useBacklogDrag";
 import type { InitiativeBacklogRow } from "./InitiativeBacklogWorkspace";
 
@@ -23,26 +24,72 @@ export default function BacklogOrder({ rows, onClose }: {
   const list = useRef<HTMLOListElement>(null);
   const dirty = order.some((row, i) => row.id !== rows[i]?.id);
 
-  function move(index: number, to: number) {
-    if (pending || reload || index === to || to < 0 || to >= order.length) return;
-    const gripFocused = list.current?.children[index]?.querySelector("button") === document.activeElement;
-    const next = [...order];
-    const [row] = next.splice(index, 1);
-    next.splice(to, 0, row);
+  const [page, setPage] = useState(0);
+  const offset = page * 50;
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const anchor = useRef<string | null>(null);
+  const [destination, setDestination] = useState("");
+  const [undo, setUndo] = useState<Proposal[] | null>(null);
+  const locked = pending || reload || !!position;
+
+  function select(i: number, range: boolean, toggle: boolean) {
+    if (locked) return;
+    const id = order[i].id;
+    const start = order.findIndex(row => row.id === anchor.current);
+    const next = toggle ? new Set(selected) : new Set<string>();
+    if (range && start >= 0) {
+      for (let n = Math.min(start, i); n <= Math.max(start, i); n++) next.add(order[n].id);
+    } else {
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      anchor.current = id;
+    }
+    setSelected(next);
+    setDestination("");
+  }
+
+  function apply(ids: Set<string>, to: number, index: number) {
+    if (pending || reload || to < 0) return;
+    const next = moveRankedRows(order, ids, to);
+    if (next === order) return;
+    const row = order[index];
+    const gripFocused = list.current?.children[index - offset]?.querySelector("button") === document.activeElement;
+    setUndo(order);
     setPosition(null);
+    setDestination("");
     setOrder(next);
-    setMessage(row.title + " · Position " + (to + 1) + " von " + order.length);
+    const first = next.findIndex(item => ids.has(item.id));
+    setMessage((ids.size > 1 ? ids.size + " Aufgaben" : row.title) + " · Position " + (first + 1) + " von " + order.length);
+    const focusIndex = gripFocused ? next.indexOf(row) : first;
+    setPage(Math.floor(focusIndex / 50));
     requestAnimationFrame(() => {
-      const item = list.current?.children[to];
-      const input = item?.querySelector("input");
+      const item = list.current?.children[focusIndex % 50];
       if (gripFocused) item?.querySelector("button")?.focus({ preventScroll: true });
-      else if (input && !item?.contains(document.activeElement)) input.focus({preventScroll:true});
+      else if (!item?.contains(document.activeElement)) item?.querySelector("button")?.focus({preventScroll:true});
       item?.scrollIntoView?.({block:"nearest"});
     });
   }
 
-  const { preview, handle } = useBacklogDrag(list, move, pending || reload || !!position);
+  function move(index: number, to: number) {
+    if (to < 0 || to >= order.length) return;
+    const id = order[index].id;
+    const ids = selected.has(id) ? selected : new Set([id]);
+    if (!selected.has(id) && selected.size) setSelected(new Set());
+    apply(ids, to, index);
+  }
 
+  function dragged(index: number, to: number) {
+    if (index === to) return;
+    if (!selected.has(order[index].id)) return move(index, to);
+    apply(selected, dropPosition(order, selected, index, to), index);
+  }
+
+  const { preview, handle } = useBacklogDrag(list, dragged, locked);
+  const selectedStart = selected.size ? order.findIndex(row => selected.has(row.id)) : -1;
+  const maxStart = order.length - selected.size + 1;
+  const blockDrag = preview && selected.has(order[preview.from].id);
+  const landing = preview && blockDrag ? dropPosition(order, selected, preview.from, preview.to) : preview?.to;
+  const actionClass = "min-h-11 rounded-xl border border-[var(--border)] bg-white px-3 text-sm font-medium disabled:opacity-50";
   async function save() {
     if (!dirty || pending || reload) return;
     setPending(true);
@@ -63,15 +110,50 @@ export default function BacklogOrder({ rows, onClose }: {
   return (
     <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
       <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">Aufgaben priorisieren</h3>
-      <p className="text-sm text-[var(--text-2)]">Wichtigste Aufgaben nach oben ziehen oder mit den Pfeiltasten verschieben. Erst beim Speichern ändern sich die Prioritäten.</p>
+      <p className="text-sm text-[var(--text-2)]">Aufgaben auswählen und zusammen ziehen. Mit Umschalt einen Bereich markieren, mit Strg oder ⌘ einzelne Aufgaben ergänzen. Erst beim Speichern ändern sich die Prioritäten.</p>
       <div className="sr-only" role="status">{message}</div>
-      <ol ref={list} className="divide-y divide-[var(--border)]">
-        {order.map((row, i) => (
-          <li key={row.id} data-rank-index={i}
-            className={`flex scroll-mt-36 scroll-mb-20 flex-wrap items-center gap-2 py-2 text-sm
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
+        <label className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold">
+          <input type="checkbox" aria-label="Alle auswählen" className="size-4 accent-[var(--sce-primary)]"
+            ref={input => { if (input) input.indeterminate = selected.size > 0 && selected.size < order.length; }}
+            checked={selected.size === order.length} disabled={locked}
+            onChange={event => { anchor.current = null; setSelected(new Set(event.target.checked ? order.map(row => row.id) : [])); }} />
+          <span aria-live="polite">{selected.size ? selected.size + " ausgewählt" : order.length + " Aufgaben"}</span>
+        </label>
+        {order.length > 50 && <select aria-label="Positionen anzeigen" className={actionClass} disabled={locked || !!preview}
+          value={page} onChange={event => { setPage(+event.target.value); list.current?.scrollIntoView?.({block:"start"}); }}>
+          {Array.from({length:Math.ceil(order.length / 50)}, (_, n) =>
+            <option key={n} value={n}>{n * 50 + 1}–{Math.min(order.length, n * 50 + 50)}</option>)}
+        </select>}
+        {selected.size > 0 && <>
+          <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, 0, selectedStart)}>Ganz nach oben</button>
+          <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, maxStart - 1, selectedStart)}>Ganz nach unten</button>
+          <div className="flex items-center gap-1">
+            <input aria-label="Erste Position der Auswahl" className="min-h-11 w-24 rounded-xl border border-[var(--border)] px-2 text-sm"
+              placeholder="Position" type="number" inputMode="numeric" min={1} max={maxStart} value={destination} disabled={locked}
+              onChange={event => setDestination(event.target.value)}
+              onKeyDown={event => { if (event.key === "Enter" && destination && event.currentTarget.reportValidity()) apply(selected, Number(destination)-1, selectedStart); }} />
+            <button type="button" className={actionClass}
+              disabled={locked || !Number.isInteger(+destination) || +destination < 1 || +destination > maxStart}
+              onClick={() => apply(selected, Number(destination)-1, selectedStart)}>Verschieben</button>
+          </div>
+          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }}>Auswahl aufheben</button>
+        </>}
+        {undo && <button type="button" className={actionClass} disabled={locked}
+          onClick={() => { setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
+      </div>
+      <ol ref={list} className="scroll-mt-56 divide-y divide-[var(--border)]">
+        {order.slice(offset, offset + 50).map((row, local) => {
+          const i = offset + local;
+          return (
+          <li key={row.id} data-rank-index={i} data-selected={selected.has(row.id)}
+            className={`flex scroll-mt-56 data-[selected=true]:bg-orange-50 scroll-mb-20 flex-wrap items-center gap-2 py-2 text-sm
               ${preview?.from === i ? "bg-[var(--surface-2)]" : ""}
-              ${preview?.to === i && i !== preview.from ? (i < preview.from ? "shadow-[inset_0_3px_var(--sce-primary)]" : "shadow-[inset_0_-3px_var(--sce-primary)]") : ""}`}>
+              ${preview?.to === i && landing !== -1 && i !== preview.from ? (i < preview.from ? "shadow-[inset_0_3px_var(--sce-primary)]" : "shadow-[inset_0_-3px_var(--sce-primary)]") : ""}`}>
             <div className="flex min-w-0 flex-1 items-center gap-1">
+              <input type="checkbox" className="ml-2 size-4 shrink-0 accent-[var(--sce-primary)]" checked={selected.has(row.id)}
+                aria-label={"Auswählen · " + row.title} disabled={locked} onChange={() => {}}
+                onClick={event => select(i, event.shiftKey, true)} />
               <button type="button" aria-label={"Verschieben · " + row.title}
                 title="Ziehen oder mit Pfeiltasten verschieben"
                 disabled={pending || reload || !!position}
@@ -86,11 +168,13 @@ export default function BacklogOrder({ rows, onClose }: {
                   move(i, to);
                 }}
                 onClick={event => {
-                  if (event.detail === 0) event.currentTarget.closest("li")?.querySelector("input")?.focus();
+                  if (event.detail === 0) event.currentTarget.closest("li")?.querySelector<HTMLInputElement>("input[type=number]")?.focus();
                 }}>
                 <GripVertical size={19} aria-hidden />
               </button>
-              <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{row.title}</span>
+              <button type="button" className="min-h-11 min-w-0 flex-1 select-none text-left font-medium [overflow-wrap:anywhere]"
+                aria-pressed={selected.has(row.id)} disabled={locked}
+                onClick={event => select(i, event.shiftKey, event.ctrlKey || event.metaKey || (event.detail > 0 && window.matchMedia?.("(pointer: coarse)")?.matches === true))}>{row.title}</button>
             </div>
             <div className="flex flex-wrap items-center gap-1">
               <label className="flex items-center gap-2 text-xs">
@@ -130,14 +214,14 @@ export default function BacklogOrder({ rows, onClose }: {
               ))}
             </div>
           </li>
-        ))}
+        );})}
       </ol>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
         <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload ? "reload" : "cancel")}>{reload ? "Neu laden" : "Abbrechen"}</button>
         {preview && <span className="order-first mr-auto self-center text-xs font-semibold text-[var(--sce-primary)]">
-          <span className="max-sm:sr-only">{preview.to < 0 ? "Ausserhalb der Liste" : "Position " + (preview.to + 1) + " von " + order.length}</span>
-          <span aria-hidden className="sm:hidden">{preview.to < 0 ? "–" : (preview.to + 1) + " / " + order.length}</span>
+          <span className="max-sm:sr-only">{landing === -1 ? "Ausserhalb der Liste" : "Position " + ((landing ?? 0) + 1) + " von " + order.length}</span>
+          <span aria-hidden className="sm:hidden">{landing === -1 ? "–" : ((landing ?? 0) + 1) + " / " + order.length}</span>
         </span>}
         {!reload && <button type="button" disabled={!dirty || pending || !!position || !!preview} onClick={save}
           className="min-h-11 rounded-xl bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50">
