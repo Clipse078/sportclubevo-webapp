@@ -111,7 +111,7 @@ describe("Umsetzungsplanung workspace", () => {
     expect(unplanned).not.toContain("showRowProgress");
     expect(unplanned).toContain("showReorderHandle");
     expect(unplanned).toContain("unplanned-order");
-    expect(unplanned).toContain("canReorder: !reorderBlocked");
+    expect(unplanned).toContain("canReorder: !disabled && !reorderBlocked");
     expect(unplanned).not.toMatch(/canReorder:.*assignDisabled/);
     expect(workspace).toContain("UmsetzungsplanungDragProvider");
     expect(workspace).not.toContain("Dialog");
