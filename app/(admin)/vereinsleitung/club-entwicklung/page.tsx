@@ -1,3 +1,4 @@
+import { goalListPayload } from "@/lib/club-development/goal-list-payload";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
@@ -120,7 +121,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   if (loadGoals) {
     const focusTargetIds = [...new Set(strategies.flatMap(strategy => strategy.focusTargetIds))];
     const common = {
-      permissionKeys: permissions, hasPlanningAccess: planning, strategies, targets, focusTargetIds,
+      permissionKeys: permissions, hasPlanningAccess: planning, strategies, targets: goalListPayload(targets), focusTargetIds,
       canManageTargets:permissions.includes(P.TARGETS_MANAGE),
       canCreateTargetTasks:permissions.includes(P.TARGETS_VIEW) && permissions.includes(P.TASKS_MANAGE),
       timeZone:tenant?.timezone ?? "Europe/Zurich",

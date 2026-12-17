@@ -1,5 +1,33 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December · Shared goal ordering and SCE performance run
+
+[Isolated Frankfurt build](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/13Nd8HourXVA4RMsw15yAsUUis2Q) 9f68f74976347e5b5b93aa82ae9378760a7957d2 from 3bfb80af1. Two synthetic managers with 1,000 shared tasks linked to two Ziele. For each viewport, moved two items by drag in one Ziel, checked the other remained unchanged, moved a different pair to the end in the other and checked both orders after both users reloaded. Passed at 390, 1440 and 3440 px. Six phase navigation round trips retained selection. Filter visible in 2187–2677 / 582–623 / 359–565 ms respectively. Board opening 901–1265 ms. Temporary data including all 2,000 ranks, settings and branch removed. One approved Preview used. No further deployments.
+
+Initial concurrent phone visits LCP 7064/7116 ms and TTFB 2775/2778 ms. Cold function status unconfirmed. Separate Chromium benchmark, no hardware throttling, cleared browser cache then five repeats per case. Mobile goal run started near the end of the paired tests. Timings in ms.
+
+| View | Fresh LCP | Repeat LCP median/p75/worst | Max CLS | Repeat TTFB p75 | Ready p75 | Editor p75 |
+|---|---:|---:|---:|---:|---:|---:|
+| goal390 | 2108 | 1624/2824/3492 | 0 | 53.5 | 4035 | 737 |
+| planned390 | 544 | 600/648/1904 | 0 | 15.6 | 978 | 408 |
+| goal1440 | 984 | 936/988/1032 | 0 | 21.8 | 1478 | 508 |
+| planned1440 | 1196 | 812/1104/1112 | 0 | 21.3 | 1799 | 492 |
+| goal3440 | 700 | 840/904/984 | 0 | 33.9 | 1205 | 492 |
+| planned3440 | 924 | 836/1032/1124 | 0 | 36.2 | 1756 | 464 |
+
+Local follow-up only. Compress repeated defaults on large goal lists. The 1,000-goal synthetic JSON round trip preserved all values at under half the uncompressed size. Actual network and rendering improvement pending. Fixed Undo crowding the position field. Local Chromium fixture passed eight runs at 320/390/1440/3440 including 1,000 items and concurrent saves. 65 focused tests, scoped lint and types passed.
+
+### Remaining performance coverage
+
+Use the [performance manifest](PERFORMANCE-MANIFEST.md) per workflow. All areas below pending measured 9/10. Prioritise common startup, session, navigation, first paint and client payload before individual pages. Use local synthetic fixtures only after this Preview.
+
+1. Login, dashboard, account, notifications, personal programme, shared navigation.
+2. Vereinsleitung, meetings, goals, phases, task lists and calendar.
+3. Spielbetrieb, weekly planner, training, events, Matchcenter, tournaments, venues and approvals.
+4. Finance, members, people, teams, registrations and organisation.
+5. Communication, target groups, website, publishing and Infoboard.
+6. Sponsoring, workspace, documentation, club administration, season settings, users, roles and tenant tools. Check remaining routes against the route inventory before handoff.
+
 ## 17 December 2026 · Priorities inside a Ziel
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-qk14tk576-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=ziele) e9da81e932cc32e5cb5872d89012f41331981c3d, application dbeb84f642c4309933783d98981eaf071578ebe7. Aufgaben priorisieren uses the shared multi-select editor. Ranks belong to each Ziel independently. Moving a card between status lanes remains separate.

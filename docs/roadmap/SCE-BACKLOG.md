@@ -2,7 +2,7 @@
 
 ## 17 December 2026 · Per-goal task priority release checks
 
-Recheck phase navigation and layout stability with the deferred backlog, then measure 1,000-task board opening and concurrent cold goal loads. Check one task shared by two Ziele for independent order. Apply migration 20261217121500_goal_task_rank before releasing the feature outside isolated QA. No production change authorised in this pass.
+Recheck phase navigation and layout stability with the deferred backlog, then measure 1,000-task board opening and concurrent cold goal loads. Independent order passed for 1,000 shared tasks in two Ziele at all three widths. Recheck the local compact payload and Undo toolbar before release. Apply migration 20261217121500_goal_task_rank before releasing the feature outside isolated QA. No production change authorised in this pass.
 
 ## 17 December 2026 · Goals and planned phases
 

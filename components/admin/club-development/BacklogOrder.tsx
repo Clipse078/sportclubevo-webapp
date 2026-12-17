@@ -166,7 +166,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, 0, selectedStart)}>Ganz nach oben</button>
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, maxStart - 1, selectedStart)}>Ganz nach unten</button>
           </div>
-          <div className="flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:[&>button]:px-2">
+          <div className="flex min-w-0 basis-52 grow items-center gap-1 whitespace-nowrap sm:grow-0 max-sm:[&>button]:px-2">
             <input aria-label="Erste Position der Auswahl" className="min-h-11 w-24 max-sm:flex-1 max-sm:min-w-0 rounded-xl border border-[var(--border)] px-2 text-sm"
               placeholder="Position" type="number" inputMode="numeric" min={1} max={maxStart} value={destination} disabled={locked}
               onChange={event => setDestination(event.target.value)}
