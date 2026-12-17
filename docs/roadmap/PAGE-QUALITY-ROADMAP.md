@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - shared header JavaScript
+
+Baseline 5062ef86a. Both account and notification triggers used the same positioning library. Deferring just one increased estimated gzip by 123 bytes. Deferring both moved it out of the initial navigation graph. Intent via pointer or focus warms the code, simultaneous opens share the same module promise and subsequent opens reuse only the component code. Pending loads can be dismissed by Escape or outside pointer. Failed imports allow retry.
+
+Local esbuild minified static navigation graph with framework and server actions external, 243,433 to 204,227 bytes and 67,730 to 52,742 bytes summed gzip. Other routes may already require the same library. Six suites with 14 tests including delayed loading, cancellation, fresh props, mocked sign-out and notification read errors passed. Scoped TypeScript and component lint passed. Next measure first and repeat opens in isolated browsers and verify the deferred goal form. Real Next.js transfers, timings and end-to-end scores remain open.
+
 ## 17 December evening run - defer the goal editor
 
 Baseline 6c05f8896. The closed Ziele workspace no longer imports TargetNewPageClient and its rich form on first display. The creation dialog and close control are available while the editor chunk loads. A permitted user still gets the selected strategy and cancel handler.

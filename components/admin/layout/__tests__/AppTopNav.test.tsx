@@ -81,6 +81,7 @@ describe("AppTopNav", () => {
     );
 
     await user.click(screen.getByLabelText("Konto-Menü"));
+    await screen.findByRole("dialog");
     expect(screen.getByRole("link", { name: "Mein Konto" })).toHaveAttribute(
       "href",
       "/dashboard/account",

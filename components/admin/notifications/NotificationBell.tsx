@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck } from "lucide-react";
 import { SceIcon } from "@/components/design-system/icons/SceIcon";
-import { PopoverContent } from "@/components/ui/Popover";
+import { HeaderPopover, warmPopover } from "@/components/admin/layout/HeaderPopover";
 import { cn } from "@/lib/cn";
 import type { NotificationListItem } from "@/lib/notifications/read-service";
 import { notificationListIcon } from "@/lib/notifications/notification-presentation";
@@ -128,6 +128,8 @@ export default function NotificationBell() {
     <>
       <button
         ref={triggerRef}
+        onPointerEnter={warmPopover}
+        onFocus={warmPopover}
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
@@ -147,7 +149,7 @@ export default function NotificationBell() {
         {badge}
       </button>
 
-      <PopoverContent
+      {open && <HeaderPopover
         open={open}
         onOpenChange={setOpen}
         anchorRef={triggerRef}
@@ -228,7 +230,7 @@ export default function NotificationBell() {
             Alle Benachrichtigungen
           </Link>
         </div>
-      </PopoverContent>
+      </HeaderPopover>}
     </>
   );
 }

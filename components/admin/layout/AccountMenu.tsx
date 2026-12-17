@@ -6,8 +6,9 @@ import Link from "@/components/sce/navigation/IntentLink";
 import { useRef, useState } from "react";
 import { LogOut, UserCircle2 } from "lucide-react";
 import SignOutForm from "@/components/admin/layout/SignOutForm";
-import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
+
+import { HeaderPopover, warmPopover } from "./HeaderPopover";
 
 type AccountMenuProps = {
   firstName: string;
@@ -32,6 +33,8 @@ export default function AccountMenu({
       <button
         ref={triggerRef}
         type="button"
+        onPointerEnter={warmPopover}
+        onFocus={warmPopover}
         onClick={() => setOpen((value) => !value)}
         className={cn(
           "ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
@@ -48,7 +51,7 @@ export default function AccountMenu({
         <AccountAvatar imageUrl={imageUrl} initials={initials} size={28} />
       </button>
 
-      <PopoverContent
+      {open && <HeaderPopover
         open={open}
         onOpenChange={setOpen}
         anchorRef={triggerRef}
@@ -99,7 +102,7 @@ export default function AccountMenu({
             Abmelden
           </button>
         </SignOutForm>
-      </PopoverContent>
+      </HeaderPopover>}
     </>
   );
 }
