@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { afterEach, expect, it, vi } from "vitest";
-import { capacityPreview, createReadGate, monitorPool } from "../preview-capacity";
+import { isolatedPreview, capacityPreview, createReadGate, monitorPool } from "../preview-capacity";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -24,6 +24,21 @@ it("requires a pinned isolated preview even if the flag is set", () => {
   expect(capacityPreview()).toBe(true);
   vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "other");
   expect(capacityPreview()).toBe(false);
+});
+
+it("can isolate shell delivery from database experiments without relaxing the data boundary", () => {
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("SCE_DATA_ENVIRONMENT", "PREVIEW");
+  vi.stubEnv("SCE_ISOLATED_PREVIEW_FINGERPRINT", "fixture");
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "fixture");
+  vi.stubEnv("SCE_CAPACITY_TRIAL", "0");
+  expect(isolatedPreview()).toBe(true);
+  expect(capacityPreview()).toBe(false);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "other");
+  expect(isolatedPreview()).toBe(false);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "fixture");
+  vi.stubEnv("VERCEL_ENV", "production");
+  expect(isolatedPreview()).toBe(false);
 });
 
 it("bounds a synchronized 100-call burst and recovers without running rejected work", async () => {
