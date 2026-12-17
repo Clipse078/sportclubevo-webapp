@@ -7,6 +7,11 @@ import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const targets = [
+  ["components/admin/club-development/ClubDevelopmentOverviewPageClient.tsx", 31000],
+  ["components/admin/club-development/UmsetzungsplanungWorkspace.tsx", 70000],
+  ["components/admin/club-development/DevelopmentSprintDetailWorkspace.tsx", 25000],
+  ["components/admin/club-development/DevelopmentSprintBoard.tsx", 26000],
+  ["components/admin/meetings/workspace/MeetingWorkspace.tsx", 81000],
   ["components/admin/planner/WeekPlannerWorkspace.tsx", 135000],
   ["components/admin/targets/TargetNewPageClient.tsx", 35000],
   ["components/admin/layout/AppShellNavigation.tsx", 57000],

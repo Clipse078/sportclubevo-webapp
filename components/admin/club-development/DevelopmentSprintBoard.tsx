@@ -3,7 +3,7 @@
 import styles from "./DevelopmentSprintBoard.module.css";
 import { GripVertical, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { TaskPriority, TaskStatus } from "@prisma/client";
+import type { TaskPriority, TaskStatus } from "@prisma/client";
 import { taskPriorityVisual } from "@/lib/tasks/task-priority-visual";
 import SprintTaskAssigneeDisplay from "./SprintTaskAssigneeDisplay";
 import SprintTaskTitleLink from "./SprintTaskTitleLink";
@@ -43,15 +43,15 @@ function allBoardCards(board: BoardState): SprintBoardCard[] {
 function statusForBoardColumn(column: SprintBoardColumnKey): TaskStatus {
   switch (column) {
     case "DONE":
-      return TaskStatus.DONE;
+      return "DONE";
     case "IN_PROGRESS":
-      return TaskStatus.IN_PROGRESS;
+      return "IN_PROGRESS";
     case "WAITING":
-      return TaskStatus.WAITING;
+      return "WAITING";
     case "CANCELLED":
-      return TaskStatus.CANCELLED;
+      return "CANCELLED";
     default:
-      return TaskStatus.OPEN;
+      return "OPEN";
   }
 }
 
@@ -230,7 +230,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     if (!isVereinsentwicklungWorkflowBoardColumn(columnKey)) return;
     const card = allCards.find((c) => c.taskId === taskId);
     if (!card) return;
-    if (card.status === TaskStatus.CANCELLED) return;
+    if (card.status === "CANCELLED") return;
     const targetStatus = statusForBoardColumn(columnKey);
     if (card.status !== targetStatus) moveCard(taskId, targetStatus);
   };
@@ -390,7 +390,7 @@ function BoardCardView({
 }) {
   const priorityVisual = taskPriorityVisual(card.priority as TaskPriority);
   const due = formatDue(card.dueAt);
-  const overdue = card.status !== TaskStatus.DONE && card.status !== TaskStatus.CANCELLED && isTaskOverdue(card.dueAt);
+  const overdue = card.status !== "DONE" && card.status !== "CANCELLED" && isTaskOverdue(card.dueAt);
   const patchUrl = `/api/club-development/sprints/${encodeURIComponent(sprintId)}/board/tasks/${encodeURIComponent(card.taskId)}/status`;
 
   return (
@@ -581,11 +581,11 @@ function CardStack({
             key={card.taskId}
             card={card}
             pending={pending}
-            canManage={actionable && card.status !== TaskStatus.CANCELLED}
+            canManage={actionable && card.status !== "CANCELLED"}
             sprintId={sprintId}
             onBoardRefresh={onBoardRefresh}
             onStatusError={onStatusError}
-            draggable={!compact && actionable && !pending && card.status !== TaskStatus.CANCELLED}
+            draggable={!compact && actionable && !pending && card.status !== "CANCELLED"}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
           />

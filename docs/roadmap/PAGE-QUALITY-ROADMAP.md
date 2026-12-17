@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - First-load JavaScript for development and meetings
+
+Kept generated Prisma enums as types only in shared review, task and visibility helpers and the sprint and creation UI. Isolated initial gzip estimates before and after in bytes: development overview 74,746 to 28,017, planning 110,205 to 63,664, phase detail 69,408 to 22,698, board 69,766 to 23,091, meeting workspace 120,367 to 73,768 and task creation 219,181 to 172,872. Shared bytes overlap. Do not add the savings. All 95 synthetic old/new workflow outputs matched including approval transitions. All 33 focused checks, 13 bundle limits and 21 performance checks passed locally. No deployment or authenticated mobile timing. The task composer still imports the rich editor eagerly.
+
 ## 17 December evening - Shared authenticated first load
 
 Removed the unused active season query and its People import from the club header. A before/after run of the navigation function with 100 synthetic users in two clubs counted 100 to zero season lookups, with all four identity and access helpers still called 100 times each. The People pages retain their own season reads. All 53 local navigation checks passed across 10 suites, including the exact selected-season planner link and asynchronous mobile drawer. This measures helper calls only. Authenticated device timings still need a future approved environment.
