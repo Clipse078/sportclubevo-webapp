@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - repeated actor hydration
+
+Baseline cc8b645b2. The pool and QA engine already guard initialization per process. Leave connection limits unchanged. After the active membership gate, reuse tenant role, organisational unit and target group reads only within the same React server render for an identical actor and tenant. Copy arrays into each actor. Unscoped callers retain independent reads.
+
+Local mocked render with ten concurrent calls for one actor produced one role query and one call to each scope loader, compared with ten each in the previous code. No reduction implied across independent requests. Verified a blocked actor, distinct tenant and user, isolated arrays and role removal on the next render. 31 tests across seven suites including startup and capacity, scoped TypeScript and lint passed. No external database or deployment. Next profile initial JavaScript for shared shell providers and goals, then repeat navigation.
+
 ## 17 December evening run - actor startup
 
 Baseline 579825803. Check a single identity directly in active target group rules instead of allocating two sets and arrays per group. Preserved the existing explicit mention semantics of both nested clause types. Full audience evaluation, tenant query and permissions unchanged.
