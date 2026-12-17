@@ -27,12 +27,12 @@ export const UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_GROUP_HEADING_CLASS =
 
 export const UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_PHASE_ITEM_CLASS = [
   SCE_OVERFLOW_MENU_ITEM_CLASS,
-  "!min-h-[2rem] py-1.5 pl-5 pr-3 text-xs",
+  "!min-h-[44px] [overflow-wrap:anywhere] py-1.5 pl-5 pr-3 text-xs",
 ].join(" ");
 
 export const UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_ACTION_ITEM_CLASS = [
   SCE_OVERFLOW_MENU_ITEM_CLASS,
-  "!min-h-[2rem] py-1.5 text-xs font-medium",
+  "!min-h-[44px] [overflow-wrap:anywhere] py-1.5 text-xs font-medium",
 ].join(" ");
 
 export const UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_EMPTY_CLASS =

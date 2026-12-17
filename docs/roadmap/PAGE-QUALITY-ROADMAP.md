@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Phase menu controls
+
+Phase destinations now have 44 px touch targets and scroll within available screen height. Arrow keys, Home, End and Escape support keyboard navigation. Failed moves display feedback in the menu. Repeat submission is locked during saves. Seven suites passed 28 tests and focused ESLint passed. Local Chromium at 320/390/1440/3440 px checked opening from a grip, cancellation, last-item visibility and one mocked move in a 12-phase fixture. Screens in .tmp/menuqa/. Full persisted moves remain unverified. Next Spielbetrieb resource conflicts, then Kommunikation.
+
 ## 17 December 2026 · Phase scheduling drag
 
 Reproduced Chromium cancelling a slow mouse drag at 4.5 px before the custom 5 px threshold. Trusted native mouse drags now start correctly. Only an active matching planning drag may assign or return a task. Disabled, pending and non-selectable states block scheduling. Return refreshes the original phase, and cancellation clears delayed expansion. Five focused suites passed 19 tests, ESLint passed. Local Chromium at 1440 and 3440 px verified Escape then a successful slow drag with one mocked assignment. Next check phase menus with touch and keyboard, then Spielbetrieb resource conflicts and Kommunikation. No live writes.
