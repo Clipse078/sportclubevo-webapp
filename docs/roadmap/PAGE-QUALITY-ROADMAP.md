@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Finance navigation regression coverage
+
+Finance route checks now evaluate exact generated overview and report destinations, including the alias redirect, active tab and restricted visibility fallback. All 189 checks across 19 local reporting and overview suites passed after this test-only correction. No production or Preview changes.
+
 ## 17 December evening - Bounded forecast reads
 
 Management overview, profit and loss, variance and detail now select only the pointed forecast with two fields per line. A synthetic fixture with 100 historical revisions verifies a single current relation instead of 101 versions and rejects wrong-parent totals and cutoff. No historical data changed. Local Finance reporting suite 188/189 passed, with one independent navigation test expecting literal route strings in source. No deployed latency claim.

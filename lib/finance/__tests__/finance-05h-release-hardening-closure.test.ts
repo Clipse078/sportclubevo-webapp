@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { buildFinanceTabNavigationConfig } from "@/lib/finance/finance-tab-config";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { YTD_BUDGET_VARIANCE_SUPPORTED } from "@/lib/finance/actual/period-semantics";
 import {
@@ -365,12 +366,21 @@ describe("FIN-05H release hardening & FIN-05 closure", () => {
       "utf8",
     );
     expect(aliasPage).toContain('redirect("/dashboard/finance/reports")');
-    const tabConfig = readFileSync(
-      join(process.cwd(), "lib/finance/finance-tab-config.ts"),
-      "utf8",
-    );
-    expect(tabConfig).toContain('reporting: "/dashboard/finance/reports"');
-    expect(tabConfig).toContain('overview: "/dashboard/finance"');
+    const config = buildFinanceTabNavigationConfig({
+      showStructure: false, showReporting: true, showBudget: false, showActuals: false,
+      showForecast: false, showCommitments: false, showSettings: false,
+      labels: {
+        overview: "Overview", reporting: "Reports", structure: "Structure", budget: "Budget",
+        actuals: "Actuals", forecast: "Forecast", commitments: "Expenses", settings: "Settings",
+      },
+    });
+    expect(config.tabRoutes.reporting).toBe("/dashboard/finance/reports");
+    expect(config.tabRoutes.overview).toBe("/dashboard/finance");
+    const visible = config.tabs.map(tab => tab.key);
+    for (const path of ["/dashboard/finance/reports", "/dashboard/finance/income_statement"]) {
+      expect(config.resolveActiveTabFromPathname(path, visible)).toBe("reporting");
+      expect(config.resolveActiveTabFromPathname(path, ["overview"])).toBe("overview");
+    }
   });
 
   it("S — DE/EN finance reporting keys exist (no raw key leakage contract)", () => {
