@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Administration / Personen und Zugänge
+
+Baseline 9848ca3bf. Search and filters still use the complete authorized list. Initially display 50 matches across accounts and people without accounts, then reveal 50 more per click. Changing filters restores the first batch. The full dataset still reaches the browser, so server query and payload costs remain open.
+
+Offline production React fixture with stubbed navigation, 630 synthetic accounts and 370 people. DOM elements 29,541 to 1,954. Single synchronous mounts at 390 / 1440 / 3440 px took 185 / 99 / 125 ms before and 27 / 23 / 24 ms after. These samples exclude layout, network and authentication. All three widths passed expansion, search for the last person and reset. 64 targeted tests passed, then all three inline tests including the new mixed-list regression passed. Scoped TypeScript reported no diagnostics and lint passed. Next check public registration intake and cross-module gaps.
+
 ## 17 December - Aufgaben personal inbox and task ordering
 
 Baseline 2ae49535c. The personal inbox uses the existing route permission snapshot for creation controls. Management still resolves its own full contexts. Count all authorized, deduplicated items before applying the existing 50-item display limit. This removes a second count pass across tasks, participation and requirements. Source reads remain uncapped as before.
