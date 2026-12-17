@@ -1,5 +1,18 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December · Dashboard agenda, public events and Infoboard date grouping
+
+Baseline f48de3e5c. Reuse up to 32 Intl.DateTimeFormat rules by timezone. No event data or computed dates cached. Synthetic local CPU comparison for 1,000 timestamps across Zurich and New York, identical day keys checked on every alternating run. First / median of seven repeats / p75 / worst repeat in ms.
+
+| Environment | Before | After |
+|---|---|---|
+| Node | 78.48 / 64.06 / 73.87 / 77.58 | 3.04 / 2.96 / 6.38 / 8.08 |
+| Chromium 390 touch | 117.8 / 94.4 / 97.9 / 113.9 | 6.1 / 8.3 / 19.6 / 22.9 |
+| Chromium 1440 | 131.9 / 74.8 / 76.7 / 87.1 | 5.4 / 10 / 21.7 / 25.2 |
+| Chromium 3440 | 94.6 / 67.6 / 69.8 / 81 | 3.5 / 7.4 / 19.6 / 20.4 |
+
+304 tests passed across seven suites including alternating timezones around both Swiss clock changes. Confirmed the Screen 1 test expected an unsupported OTHER event even on the baseline. Matched the existing publication policy test with both visibility flags and a visible training control. Publication behaviour unchanged. These unthrottled CPU timings do not measure authenticated page latency. Next check shared long-date and currency formatting for Finance and meetings.
+
 ## 17 December · Shared navigation client imports
 
 Baseline 26b6511dc. Moved the network preference check out of the permission-aware shell hook and reused it in the drawer. Permission-filtered destinations remain in the shell. The standalone link no longer imports the navigation model. A local esbuild probe suggested 25,869 fewer minified bytes, but Next.js already eliminates most unused code. Separate production-mode Next.js fixtures with identical synthetic links transferred 136,297 vs 135,918 encoded JavaScript bytes at all three widths, a modest 379-byte reduction. Decoded totals were 455,970 vs 455,501. Do not multiply this by link count.

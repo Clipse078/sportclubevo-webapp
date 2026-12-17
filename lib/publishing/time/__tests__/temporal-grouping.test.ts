@@ -18,6 +18,20 @@ import {
 // ── toLocalDateKey ────────────────────────────────────────────────────────────
 
 describe("toLocalDateKey", () => {
+  it("keeps alternating zones independent through both Swiss clock changes", () => {
+    for (const [stamp, zurich, utc] of [
+      ["2026-03-28T22:30Z", "2026-03-28", "2026-03-28"],
+      ["2026-03-29T22:30Z", "2026-03-30", "2026-03-29"],
+      ["2026-10-24T22:30Z", "2026-10-25", "2026-10-24"],
+      ["2026-10-25T22:30Z", "2026-10-25", "2026-10-25"],
+    ] as const) {
+      const date = new Date(stamp);
+      expect(toLocalDateKey(date, "Europe/Zurich")).toBe(zurich);
+      expect(toLocalDateKey(date, "UTC")).toBe(utc);
+      expect(toLocalDateKey(date, "Europe/Zurich")).toBe(zurich);
+    }
+  });
+
   it("Swiss summer time: 22:15 UTC on Jul 23 maps to Jul 24 in Zurich", () => {
     // Europe/Zurich is UTC+2 in summer (CEST).
     // 22:15 UTC = 00:15 CEST next day.
