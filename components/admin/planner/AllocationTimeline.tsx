@@ -71,7 +71,16 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
       }) })));
   const intervals = rows.flatMap(r => r.bookings);
   const dated = new Intl.DateTimeFormat(locale, {timeZone: timezone, weekday: "short", day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
-  const time = (date: Date) => dayKeyInTimeZone(date, timezone) === dayKey ? clock.format(date) : dated.format(date);
+  // Desktop, mobile and accessible labels share the same times within this render.
+  const labels = new Map<number, string>();
+  const time = (date: Date) => {
+    const instant = date.getTime();
+    const cached = labels.get(instant);
+    if (cached !== undefined) return cached;
+    const label = dayKeyInTimeZone(date, timezone) === dayKey ? clock.format(date) : dated.format(date);
+    labels.set(instant, label);
+    return label;
+  };
   const range = (s: ResourceOccupancySegment) => time(s.startAt) + "–" + time(s.endAt);
   const details = (b: typeof intervals[number]) => b.windows.map(w => time(new Date(w.from))+"–"+time(new Date(w.to))).join(", ");
   const start = Math.floor(Math.min(...intervals.map(s => +s.startAt))/HOUR)*HOUR;

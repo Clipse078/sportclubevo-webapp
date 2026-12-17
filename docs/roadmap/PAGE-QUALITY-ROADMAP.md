@@ -1,5 +1,17 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Spielbetrieb resource timeline
+
+Baseline 81e50d94a. Reuse a bounded set of 32 time-zone formatting rules in the scheduler and share time labels only within each timeline render. No tenant data retained. Local production React in Chromium with 48 synthetic matches, 144 pitch and changing-room reservations including buffers and 16 pitch conflicts. Median synchronous render time in ms across three alternating mounts and 15 timezone changes per version per width.
+
+| Width | Mount before / after | Update before / after |
+| --- | --- | --- |
+| 390 | 348.3 / 24.1 | 272.7 / 9.9 |
+| 1440 | 339.2 / 15.7 | 244.6 / 8.5 |
+| 3440 | 220.4 / 31.8 | 216.0 / 8.3 |
+
+Compared text, titles, accessible names and click callbacks for all 288 desktop and mobile controls after switching between Zurich and New York. All matched, including 32 conflict review actions. 20 tests across eight files and focused lint passed. Local component benchmark excludes CSS, layout, paint and network. Full-page timing and physical touch remain unverified. Next investigate weekly planner filtering and communication list performance.
+
 ## 17 December - Finance reporting ranges and member search
 
 Against 76efdcaff, local Chromium returned identical results for 78 contiguous ranges across 12 months and 1,000 synthetic accounts. Six-month calculation time in ms (median / p75 over 32 alternating batches of ten) at 390 px went from 0.43 / 0.47 to 0.14 / 0.16, at 1440 from 0.58 / 0.68 to 0.19 / 0.22 and at 3440 from 0.45 / 0.50 to 0.14 / 0.16. CPU only. Preserve zero bookings and credits and omit unbooked accounts for partial periods.
