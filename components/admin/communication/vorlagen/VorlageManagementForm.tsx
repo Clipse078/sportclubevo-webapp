@@ -1,5 +1,6 @@
 "use client";
 
+import { selectedOptionNames } from "../audience/selected-option-names";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -197,19 +198,17 @@ export default function VorlageManagementForm({
     };
   }
 
+  const selectedSponsorOrgIdsSet = useMemo(() => new Set(selectedSponsorOrgIds), [selectedSponsorOrgIds]);
+  const selectedGroupIdsSet = useMemo(() => new Set(selectedGroupIds), [selectedGroupIds]);
   const audienceSummaryLabel = useMemo(() => {
     if (isCampaign && audienceMode === "SPONSORS") {
       if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
-      const names = selectedSponsorOrgIds
-        .map((id) => sponsorOrganisations.find((o) => o.id === id)?.name)
-        .filter(Boolean);
+      const names = selectedOptionNames(selectedSponsorOrgIds, sponsorOrganisations);
       return names.length > 0 ? names.join(", ") : "Ausgewählte Sponsoren";
     }
     if (audienceMode === "WHOLE_ORG") return "Ganzer Verein";
     if (selectedGroupIds.length === 0) return "Keine Zielgruppe ausgewählt";
-    const names = selectedGroupIds
-      .map((id) => targetGroups.find((tg) => tg.id === id)?.name)
-      .filter(Boolean);
+    const names = selectedOptionNames(selectedGroupIds, targetGroups);
     return names.length > 0 ? names.join(", ") : `${selectedGroupIds.length} Zielgruppe(n)`;
   }, [
     audienceMode,
@@ -579,7 +578,7 @@ export default function VorlageManagementForm({
                   <label key={tg.id} className="flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"
-                      checked={selectedGroupIds.includes(tg.id)}
+                      checked={selectedGroupIdsSet.has(tg.id)}
                       onChange={(e) => {
                         setSelectedGroupIds((prev) =>
                           e.target.checked ? [...prev, tg.id] : prev.filter((id) => id !== tg.id),
@@ -613,7 +612,7 @@ export default function VorlageManagementForm({
                       <label key={org.id} className="flex items-center gap-2 text-sm">
                         <input
                           type="checkbox"
-                          checked={selectedSponsorOrgIds.includes(org.id)}
+                          checked={selectedSponsorOrgIdsSet.has(org.id)}
                           onChange={(e) => {
                             setSelectedSponsorOrgIds((prev) =>
                               e.target.checked ? [...prev, org.id] : prev.filter((id) => id !== org.id),

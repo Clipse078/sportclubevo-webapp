@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { selectedOptionNames } from "../audience/selected-option-names";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
@@ -278,6 +279,8 @@ export default function CampaignComposer({
     };
   }
 
+  const selectedSponsorOrgIdsSet = useMemo(() => new Set(selectedSponsorOrgIds), [selectedSponsorOrgIds]);
+  const selectedSponsorContactIdsSet = useMemo(() => new Set(selectedSponsorContactIds), [selectedSponsorContactIds]);
   const audienceSummaryLabel = useMemo(() => {
     if (audienceMode !== "SPONSORS") {
       if (audiencePreview?.audienceSummary) return audiencePreview.audienceSummary;
@@ -289,9 +292,7 @@ export default function CampaignComposer({
     }
     if (audienceMode === "SPONSORS") {
       if (sponsorMode === "ALL_ACTIVE") return "Alle aktiven Sponsoren / Partner";
-      const orgNames = selectedSponsorOrgIds
-        .map((id) => sponsorOrganisations.find((o) => o.id === id)?.name)
-        .filter(Boolean);
+      const orgNames = selectedOptionNames(selectedSponsorOrgIds, sponsorOrganisations);
       return orgNames.length > 0 ? orgNames.join(", ") : "Ausgewählte Sponsoren";
     }
     return "Empfängerauswahl";
@@ -692,7 +693,7 @@ export default function CampaignComposer({
                     <label className="flex items-center gap-2 text-sm font-medium">
                       <input
                         type="checkbox"
-                        checked={selectedSponsorOrgIds.includes(org.id)}
+                        checked={selectedSponsorOrgIdsSet.has(org.id)}
                         onChange={() => toggleSponsorOrg(org.id)}
                       />
                       {org.name}
@@ -705,7 +706,7 @@ export default function CampaignComposer({
                         >
                           <input
                             type="checkbox"
-                            checked={selectedSponsorContactIds.includes(contact.id)}
+                            checked={selectedSponsorContactIdsSet.has(contact.id)}
                             onChange={() => toggleSponsorContact(contact.id)}
                           />
                           {contact.displayName}

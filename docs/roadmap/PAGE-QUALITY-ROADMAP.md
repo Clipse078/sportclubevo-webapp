@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Weekly planner search and Kommunikation
+
+Against ab26f6106, normalize the search once per week and avoid rescanning already indexed facility labels. Campaign and template recipient summaries resolve selected names in selection order and checkboxes reuse membership sets. No changes to outbound data or permissions.
+
+Local Chromium median CPU time in ms from 15 alternating batches of four. Search over 350 synthetic activities with no match. Audience calculation with 500 of 1,000 options selected, including building the set. Checked equality for eight searches and all selected names and checkbox states.
+
+| Width | Search before / after | Audience before / after |
+| --- | --- | --- |
+| 390 | 6.2 / 2.2 | 2.375 / 0.125 |
+| 1440 | 6.225 / 2.025 | 2.55 / 0.15 |
+| 3440 | 6.25 / 1.975 | 2.675 / 0.125 |
+
+35 focused tests and scoped TypeScript passed. Lint reported one existing unused _targetGroups binding. No messages sent. Rendering and complete route timings remain unverified. Next inspect Inbox navigation and list rendering, then Workspace and Dokumentation.
+
 ## 17 December - Spielbetrieb resource timeline
 
 Baseline 81e50d94a. Reuse a bounded set of 32 time-zone formatting rules in the scheduler and share time labels only within each timeline render. No tenant data retained. Local production React in Chromium with 48 synthetic matches, 144 pitch and changing-room reservations including buffers and 16 pitch conflicts. Median synchronous render time in ms across three alternating mounts and 15 timezone changes per version per width.
