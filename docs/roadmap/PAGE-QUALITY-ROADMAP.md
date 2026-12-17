@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Shared authenticated first load
+
+Removed the unused active season query and its People import from the club header. A before/after run of the navigation function with 100 synthetic users in two clubs counted 100 to zero season lookups, with all four identity and access helpers still called 100 times each. The People pages retain their own season reads. All 53 local navigation checks passed across 10 suites, including the exact selected-season planner link and asynchronous mobile drawer. This measures helper calls only. Authenticated device timings still need a future approved environment.
+
 ## 17 December evening - Finance navigation regression coverage
 
 Finance route checks now evaluate exact generated overview and report destinations, including the alias redirect, active tab and restricted visibility fallback. All 189 checks across 19 local reporting and overview suites passed after this test-only correction. No production or Preview changes.

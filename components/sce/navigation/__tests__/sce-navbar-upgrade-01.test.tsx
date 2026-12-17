@@ -72,8 +72,6 @@ describe("AppShellNavigation landmarks", () => {
         permissionKeys={adminKeys}
         workspaceContext="club"
         clubName="FC Allschwil"
-        activeSeasonLabel="2025/2026"
-        activeSeasonKey="2025/2026"
         firstName="Test"
         lastName="User"
         email="test@example.com"
@@ -101,9 +99,10 @@ describe("AppShellNavigation landmarks", () => {
     expect(panel).toBeInTheDocument();
     const wochenplaner = within(panel).getByRole("link", { name: "Wochenplaner" });
     expect(wochenplaner).toHaveAttribute("aria-current", "page");
+    expect(wochenplaner).toHaveAttribute("href", "/dashboard/planner/week?season=2025%2F2026");
 
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
-    expect(screen.getByTestId("global-nav-drawer")).toBeInTheDocument();
+    expect(await screen.findByTestId("global-nav-drawer")).toBeInTheDocument();
   });
 
   it("aligns L1/L2 through the shared navigation spine grid", () => {
@@ -112,8 +111,6 @@ describe("AppShellNavigation landmarks", () => {
         permissionKeys={adminKeys}
         workspaceContext="club"
         clubName="FC Allschwil"
-        activeSeasonLabel="2025/2026"
-        activeSeasonKey="2025/2026"
         firstName="Test"
         lastName="User"
         email="test@example.com"

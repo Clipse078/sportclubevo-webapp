@@ -62,9 +62,6 @@ type AppShellNavigationProps = {
   clubName?: string;
   logoUrl?: string | null;
   navCapabilities?: NavCapabilityContext;
-  /** Passed from layout for URL season context; switching UI lives at /dashboard/seasons (R4). */
-  activeSeasonLabel?: string | null;
-  activeSeasonKey?: string | null;
   firstName: string;
   lastName: string;
   email: string;

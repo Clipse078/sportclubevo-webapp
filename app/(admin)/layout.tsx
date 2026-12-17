@@ -20,7 +20,6 @@ import "./global-app-navigation.css";
 import { resolvePersonalParticipationNavCapability } from "@/lib/personal-actions/access";
 import { resolveShellNavigationPermissionKeys } from "@/lib/nav/resolve-shell-navigation-permission-keys";
 import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
-import { getActiveSeasonForTenant } from "@/lib/people/queries";
 import {
   initSceHotfixLogin01DashboardTrace,
   logSceHotfixLogin01Milestone,
@@ -36,7 +35,7 @@ type AdminLayoutProps = {
 
 export const dynamic = "force-dynamic";
 
-function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null, workspaceContext: ReturnType<typeof resolveWorkspaceContextFromSessionUser>) {
+function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null) {
   // Start with the identity reads. Propagate even an early failure inside the navigation boundary.
   return Promise.all([
     getPersonProfileByUserIdCached(userId, activeTenantId),
@@ -57,9 +56,6 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
     activeTenantId
       ? userHasVereinsleitungWorkspaceAccess(actorUserId, activeTenantId)
       : Promise.resolve(false),
-    activeTenantId && workspaceContext !== "platform"
-      ? getActiveSeasonForTenant(activeTenantId)
-      : Promise.resolve(null),
   ]).then(values => ({ values }), (error: unknown) => ({ error }));
 }
 
@@ -113,7 +109,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
   const workspaceContext = resolveWorkspaceContextFromSessionUser(session.user);
 
   const actorUserId = session.user.effectiveUserId ?? session.user.id;
-  const navigation = loadNavigation(session.user.id, actorUserId, activeTenantId, workspaceContext);
+  const navigation = loadNavigation(session.user.id, actorUserId, activeTenantId);
   const ctx = await (sceHotfixLogin01TraceEnabled()
     ? runWithSceHotfixLogin01Trace("layout-tenant", () => getActiveTenant())
     : getActiveTenant());
@@ -196,7 +192,7 @@ async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
 }) {
   const result = await data;
   if ("error" in result) throw result.error;
-  const [linkedPersonProfile, shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace, activeSeason] = result.values;
+  const [linkedPersonProfile, shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace] = result.values;
   // For ordinary sessions only navigation consumes the profile. Keep its request off the page's critical path.
   const shellIdentity = resolveAccountIdentityName({
     linkedPerson: linkedPersonProfile,
@@ -212,8 +208,6 @@ async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
       imageUrl={linkedPersonProfile?.imageUrl ?? null}
       permissionKeys={shellNavigationPermissionKeys}
       navCapabilities={{ personalActionsModule, vereinsleitungWorkspace }}
-      activeSeasonLabel={activeSeason?.name ?? activeSeason?.key ?? null}
-      activeSeasonKey={activeSeason?.key ?? null}
     />
   );
 }

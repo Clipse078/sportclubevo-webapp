@@ -56,8 +56,6 @@ function renderClubShell() {
         permissionKeys={adminKeys}
         workspaceContext="club"
         clubName="FC Allschwil"
-        activeSeasonLabel="2025/2026"
-        activeSeasonKey="2025/2026"
         firstName="Test"
         lastName="User"
         email="test@example.com"
