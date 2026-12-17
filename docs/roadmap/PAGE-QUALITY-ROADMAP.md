@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Registration inbox, detail and assignment refresh
+
+Baseline 2db8f98df. The authenticated registration inbox now reuses duplicate summaries already returned for the same tenant. Only missing references trigger a scoped lookup, concurrent with independent person matching. Detail and before/after update projections reuse the same function. Public submission and duplicate detection are unchanged.
+
+A local mock with 500 references among 1,000 linked rows required one registration read instead of the previous list plus lookup. The mixed case confirmed that only unresolved IDs were requested, with the tenant constraint, and person matching started before that lookup finished. 40 focused tests, scoped TypeScript and lint passed. No live database timings or browser performance score inferred. See [coverage](PERFORMANCE-COVERAGE.md) for remaining gaps.
+
 ## 17 December - Administration / Personen und Zugänge
 
 Baseline 9848ca3bf. Search and filters still use the complete authorized list. Initially display 50 matches across accounts and people without accounts, then reveal 50 more per click. Changing filters restores the first batch. The full dataset still reaches the browser, so server query and payload costs remain open.
