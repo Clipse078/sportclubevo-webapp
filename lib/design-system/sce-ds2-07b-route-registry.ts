@@ -9918,7 +9918,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "authenticatedRedirectCount": 25,
   "publicRenderableCount": 40,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 730,
+  "routeHandlerCount": 731,
   "frameworkFileCount": 42,
   "architecture": {
     "CANONICAL": 233,
