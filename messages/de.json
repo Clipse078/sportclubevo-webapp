@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Mehr anzeigen",
+      "search": "Alle Ordner durchsuchen",
+      "empty": "Keine Ordner gefunden.",
+      "reset": "Suche zurücksetzen"
+    },
     "page": {
       "eyebrow": "Club Workspace",
       "title": "Workspace",

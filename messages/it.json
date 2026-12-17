@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Mostra altro",
+      "search": "Cerca in tutte le cartelle",
+      "empty": "Nessuna cartella trovata.",
+      "reset": "Cancella ricerca"
+    },
     "navigation": {
       "workSection": "Lavoro",
       "workSectionAria": "Navigazione quotidiana del workspace",

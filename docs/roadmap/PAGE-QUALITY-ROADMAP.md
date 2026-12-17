@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Workspace directory
+
+Replaced the locked-looking placeholder with a searchable grid of authorised folders, nested paths, mobile recent/favourites shortcuts and 24-at-a-time rendering. Browse skips three unused archive/trash list queries and only loads tenant formatting context for direct document selection. Existing archive section retained. Local Vitest 36 passed, focused ESLint clean. Chromium component fixture with 906 synthetic folders checked search, expansion, reset and width at 320/390/1440/3440 px. Final single-run search to six matches took 48/46/58/51 ms respectively including automation overhead. Screens in .tmp/wpanels/. These are local results only. Signed-in full page, lifecycle views and server timing remain open. Next assess existing drag and drop in backlog and phase planning before extending it.
+
 ## 17 December 2026 · Dokumentation reading and navigation
 
 The current space now drives tree loading and page creation directly, removing a serial lookup that could select the wrong space. Mobile navigation collapses above the white reading canvas. Inline page creation preserves input on failure. Search cancels stale responses and separates errors from zero results. Failed publishing now shows an error instead of reloading. Ten local tests and focused ESLint passed. Synthetic Chromium checks at 320/390/1440/3440 px covered navigation, creation cancellation, empty search and width. Screenshots in .tmp/docnav/. Full signed-in publishing, collaboration and performance remain unverified. Next Workspace.

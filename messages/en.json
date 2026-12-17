@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Show more",
+      "search": "Search all folders",
+      "empty": "No matching folders.",
+      "reset": "Clear search"
+    },
     "navigation": {
       "workSection": "Work",
       "workSectionAria": "Daily workspace navigation",
