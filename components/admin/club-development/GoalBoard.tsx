@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useRef, useState } from "react";
+import WorkspaceRanking from "./WorkspaceRanking";
 import { GoalHistory, GoalMetrics } from "./GoalTracking";
 import { TaskMoveHandle } from "./TaskMoveHandle";
 import Link from "next/link";
@@ -200,7 +201,10 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
       {failed && createdId && <p role="status">Aufgabe gespeichert. Board bitte erneut laden.</p>}
       {failed && <button type="button" onClick={()=>{setFailed(false); retry(attempt+1);}}>Aufgaben erneut laden</button>}
       {!failed && showTasks && !tasks && <p className={styles.loading} role="status">Aufgaben werden geladen …</p>}
-      {tasks && showTasks && <div className={styles.lanes} data-compact={compact} aria-busy={reconciling}>
+      {tasks && showTasks && <WorkspaceRanking kind="task" targetId={goal.id} items={tasks}
+        enabled={editTasks && !reconciling && !moving && !creating && !createdId && !(compact && filter)}
+        onReload={()=>{setTasks(null);setReconciling(true);retry(n=>n+1);}}>
+      <div className={styles.lanes} data-compact={compact} aria-busy={reconciling}>
         {(compact ? [null] : columns).map(status=>{
           const cards = tasks.filter(t=>status ? t.status===status : !filter || t.status===filter);
           return <div key={status??"list"} className={styles.lane} data-lane={status??"list"} data-hover={!!status && over===status}
@@ -242,7 +246,8 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
             </article>)}
           </div>;
         })}
-      </div>}
+      </div>
+      </WorkspaceRanking>}
 
       {createTask}
       </div>

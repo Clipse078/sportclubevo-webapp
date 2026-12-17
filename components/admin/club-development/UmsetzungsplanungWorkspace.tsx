@@ -62,7 +62,7 @@ export default function UmsetzungsplanungWorkspace({
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [plannedLimit,setPlannedLimit] = useState(20);
+  const [plannedLimit,setPlannedLimit] = useState(6);
   const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
   const [reorderError, setReorderError] = useState<string | null>(null);

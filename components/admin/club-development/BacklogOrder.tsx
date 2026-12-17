@@ -9,8 +9,9 @@ import { useBacklogDrag } from "./useBacklogDrag";
 
 type Proposal = {id:string; title:string; updatedAt?:string};
 
-export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
-  kind?: "backlog" | "goal" | "planned";
+export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog" }: {
+  kind?: "backlog" | "goal" | "planned" | "task";
+  targetId?: string;
   rows: Proposal[];
   onClose: (result: "saved" | "reload" | "cancel") => void;
 }) {
@@ -120,7 +121,9 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
     if (!dirty || pending || reload) return;
     setPending(true);
     setError("");
-    const result = await clubDevelopmentFetchJson<{ changed: number }>(kind !== "backlog"
+    const result = await clubDevelopmentFetchJson<{ changed: number }>(kind === "task" && targetId
+      ? "/api/club-development/targets/"+encodeURIComponent(targetId)+"/tasks"
+      : kind !== "backlog"
       ? "/api/club-development/umsetzungsplanung/" + kind + "-order"
       : "/api/club-development/initiatives/backlog", kind !== "backlog" ? {
       method:"PUT", headers:{"Content-Type":"application/json"},

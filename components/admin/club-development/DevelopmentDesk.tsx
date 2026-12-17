@@ -22,6 +22,11 @@ const groups: { label: string; ids: Area[] }[] = [
   { label: "Phasen", ids: ["umsetzungsphasen"] },
 ];
 
+// Fetch code on navigation intent only. Data still goes through the authorised page.
+function warmPlanning() {
+  void import("./UmsetzungsplanungWorkspace").catch(() => undefined);
+}
+
 function Panel({ section, active }: { section: Section; active: boolean }) {
   const [visited, setVisited] = useState(active);
   if (active && !visited) setVisited(true);
@@ -99,6 +104,9 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
       <nav className={styles.links} aria-label="Vereinsentwicklung">
         {visible.map(group => (
           <button key={group.label} type="button" aria-current={group === current ? "page" : undefined}
+            onPointerEnter={group.ids[0] === "umsetzungsphasen" ? warmPlanning : undefined}
+            onFocus={group.ids[0] === "umsetzungsphasen" ? warmPlanning : undefined}
+            onTouchStart={group.ids[0] === "umsetzungsphasen" ? warmPlanning : undefined}
             onClick={() => show(group.ids[0])}>{group.label}</button>
         ))}
         {pending && <span role="status" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--sce-primary)] motion-safe:animate-pulse">
