@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Avoid a second task aggregation on Ziele
+
+Baseline e1fd1532c. The consolidated page now uses the same skipDelivery option as the standalone Ziele view. Each goal keeps its own task progress. Filtering by strategy needs only visible memberships, IDs and labels. Opening or retaining the strategy panel restores its full progress calculation.
+
+19 focused tests passed across four suites including scoped loader flags, retained panels, overlapping goal assignments, and zero task reads for an empty aggregation. Scoped loader TypeScript, changed-file lint and diff checks passed. This removes redundant work when strategies have linked goals. No claim of a new authenticated LCP measurement.
+
 ## 17 December - Vereinsentwicklung first-load reads
 
 Baseline 9dcd3f427. Ziele alone no longer requests the tenant timezone used only by strategy dates. The strategy list skips the goal overview unless editing a strategy, retaining Ziele or resolving a goal-filtered backlog. The strategy panel only receives target rows when authoring is available. Existing permission checks stay in place.

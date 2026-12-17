@@ -43,6 +43,7 @@ it.each([
   await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht,bereiche})});
   expect(reads.goals).toHaveBeenCalledTimes(goals);
   expect(reads.strategies).toHaveBeenCalledTimes(goals);
+  if (goals) expect(reads.strategies).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({skipDelivery:true}));
   expect(reads.phases).toHaveBeenCalledTimes(phases);
   expect(reads.timezone).not.toHaveBeenCalled();
   expect(reads.dashboard).not.toHaveBeenCalled();
@@ -65,6 +66,7 @@ it.each([
   await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"strategie", strategyId, bereiche})});
   expect(reads.timezone).toHaveBeenCalledOnce();
   expect(reads.strategies).toHaveBeenCalledOnce();
+  expect(reads.strategies).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({skipDelivery:false}));
   expect(reads.goals).toHaveBeenCalledTimes(count);
 });
 
@@ -74,4 +76,10 @@ it("keeps goal labels for a filtered backlog without loading strategy dates", as
   expect(reads.backlog).toHaveBeenCalledOnce();
   expect(reads.goals).toHaveBeenCalledOnce();
   expect(reads.timezone).not.toHaveBeenCalled();
+});
+
+it("keeps strategy progress when switching back to Ziele with a retained strategy", async () => {
+  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"ziele", bereiche:"strategie"})});
+  expect(reads.goals).toHaveBeenCalledOnce();
+  expect(reads.strategies).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({skipDelivery:false}));
 });

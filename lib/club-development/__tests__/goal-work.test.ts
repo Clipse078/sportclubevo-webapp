@@ -58,3 +58,10 @@ it("does not query tasks if a target falls outside the authorized tenant",async(
   await expect(readTargetDelivery({tenantId:"club",userId:"reader"} as ActorContext,["missing"])).rejects.toThrow("Target not found");
   expect(query).not.toHaveBeenCalled();
 });
+
+it("skips task reads when a strategy is used only for goal filtering", async () => {
+  query.mockClear();
+  const progress = await readGoalWork({tenantId:"club",userId:"reader"} as ActorContext, [], new Map());
+  expect(progress(["g1"]).totalCount).toBe(0);
+  expect(query).not.toHaveBeenCalled();
+});

@@ -100,7 +100,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const [dashboard, strategies, {targets}, authoring, availableMeetings, availableDecisions,
     orgUnitOptions, tenant, snapshot, phases] = await Promise.all([
     readDashboard(),
-    loadStrategyList ? listClubStrategies(actor,{orgUnitId:org?.id}) : [],
+    // Ziele displays per-goal progress from readGoals. Only a visible or
+    // retained strategy panel needs the separate cross-goal task rollup.
+    loadStrategyList ? listClubStrategies(actor, {
+      orgUnitId: org?.id,
+      skipDelivery: !opened.has("strategie"),
+    }) : [],
     readGoals(),
     opened.has("strategie") && strategyId ? loadClubStrategyAuthoring(actor,userId,strategyId) : null,
     opened.has("strategie") && strategyId ? import("@/lib/linking/queries").then(m=>m.getMeetingLinkOptions(actor)) : [],
