@@ -1,5 +1,20 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - sustained isolated module reads
+
+Tested 2d2967d1a on a fresh in-memory PGlite PostgreSQL instance with 324 tables generated from the local Prisma schema. Only a loopback socket, no external URLs, clean child process environment and 100 synthetic session identities split evenly among four test clubs. Reused mixed.mjs application handlers directly with the QA compact reader, capacity gates and pool of eight. First smoke burst completed 100/100. The subsequent continuous run rotated users through the four paths below.
+
+| Handler | Completed | p95 ms | Worst ms |
+|---|---:|---:|---:|
+| Dashboard news | 12,693 | 188 | 524 |
+| Mitglieder first page | 12,682 | 266 | 708 |
+| Spielbetrieb duration policy | 12,682 | 183 | 513 |
+| Finance workspace setup | 12,674 | 190 | 571 |
+
+60.08 seconds, 50,731 started and completed, peak 100 concurrent handlers, minimum 501 completions per user. 29,448 pool checkouts, observed peak 22 waiting, zero at end. Permission resolver parity, tenant separation, revocation and recovery passed. Database disposed. This measures local read handlers with a multiplexed embedded database and synthetic sessions. It excludes full pages, real login, network, writes and Vercel. No production throughput or score inferred.
+
+Next turn the local harness into a reproducible isolated check and exercise uneven tenant traffic. Local temporary files .tmp/schema38.cjs, .tmp/memory39.mjs, .tmp/start39.cjs, .tmp/continuous39.log. Do not run the remote local.mjs entry.
+
 ## 17 December evening run - repeat navigation
 
 Baseline 66423fdf5. The shell remembers only the most recent prefetch hint for up to five seconds and rechecks data saver after the hover delay. Invalidation or a new permission model permits an immediate fresh hint. No page responses cached by SCE. Ten rapid opens of one permitted menu produced one mocked router prefetch call. Covered season changes, out-of-order invalidation, expiry, permissions and reduced data mode. 18 tests and scoped lint passed. Network savings unverified because Next.js may already merge some requests.
