@@ -3,7 +3,7 @@
 .pad{padding:28px}.tenant{font-size:13px;font-weight:700;color:var(--sce-color-text-secondary,#52647a);margin:0 0 8px}
 .title{font-family:var(--font-display,"Barlow Semi Condensed"),sans-serif;font-size:32px;font-weight:800;font-style:italic;line-height:1.1;text-transform:uppercase;margin:0 0 24px}.title:focus{outline:none}
 .identity{display:flex;align-items:center;gap:12px;padding:16px;background:var(--sce-color-surface-subtle,#fbf8f4);border-radius:12px}
-.identity span,.identity strong{display:block}.identity span{font-size:12px;color:var(--sce-color-text-secondary,#52647a)}.identity strong{font-size:18px}
+.identity > div > span,.identity > div > strong{display:block}.identity > div > span{font-size:12px;color:var(--sce-color-text-secondary,#52647a)}.identity > div > strong{font-size:18px}
 .responder{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sce-color-text-secondary,#52647a);margin-block:12px 24px}
 .copy{white-space:pre-wrap;line-height:1.6;font-size:14px}.progress{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .purposes{display:grid;gap:24px;margin-block:24px}.purpose{min-width:0;border:0;border-top:1px solid var(--sce-color-border-standard,#e4ddd3);padding:16px 0 0;margin:0}
