@@ -1,5 +1,14 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Overnight handoff
+
+Verified local code at c5b4c9297f3bce2ad4d0c92bf46470d3792b50d9. The final combined run at 07:46 Paris passed 108 tests across all 15 test files changed since 1f8ef3b8d in 42.07 s. The same diff passed git diff --check. Local screenshots are collected in SCE-preview-qa/overnight-17-dec.html (14 component views, 56 verified images). Additional link editor captures are in .tmp/signatureqa/{width}-link.png. No STAGE or production code changes. The authorised FCA sponsor import is complete and must not be repeated.
+
+Open before release
+- Recheck Finance in isolated Preview with the latest background check changes. Previous mobile first loads were 2.97–2.98 s against 2.5 s. Four rate-limit responses were observed. Two users do not demonstrate capacity.
+- Investigate the three separate shell and user menu source assertions listed below. The final changed-file run did not include those tests.
+- Verify signed-in persistence, permission failures, editing and reload across the changed modules using disposable synthetic data. Browser fixtures did not send email or prove production behaviour. Visual and performance targets remain open.
+
 ## 17 December 2026 · Background session checks
 
 Rapid ordinary navigation can now share a pending background request for up to three seconds inside the same mounted shell and server snapshot. A single follow-up checks the final page. Active impersonation still refreshes immediately on each route. A received Retry-After survives route changes. No shared session cache, permission changes or deployment.
