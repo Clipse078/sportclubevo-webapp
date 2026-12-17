@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Simultaneous activity comparison
+
+Phone rows fit without horizontal scrolling. A keyboard button selects each activity. Double-click now respects the same opening rights as Öffnen. Search and selection survive item refresh, reset on reopen and remain scoped to the day. Fixed the new-tab link. Local Vitest 64/64 across nine suites and both edited files clean in ESLint. Synthetic Chromium verified touch or keyboard selection and search restoration at 320×568, 390×844, 1440×844 and 3440×844 with screenshots in .tmp/aggregateqa/. No authenticated writes. Next Kommunikation and handoff. Finance mobile LCP and background rate limits remain open.
+
 ## 17 December 2026 · Whole and half pitch conflicts
 
 Each booking now identifies its own pitch separately from its counterpart in either ordering. Conflict review matches the resource pair, participants and overlap, labels both reservation windows separately and sends the selected booking’s own pitch to the editor. Nine focused local suites passed 60 tests including both orderings with different end times. Two existing aggregate inspection selection effect lint errors remain. No persistence or live changes. Next check aggregate selection and dialog reopen behaviour, verify responsive review in Chromium and move to Kommunikation. Finance mobile LCP and background rate limits remain open.

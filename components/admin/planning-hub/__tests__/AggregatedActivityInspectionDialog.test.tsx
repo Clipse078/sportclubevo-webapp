@@ -88,6 +88,34 @@ function buildItems(count: number, withConflictOnFirst = false): WeekplannerItem
 }
 
 describe("AggregatedActivityInspectionDialog", () => {
+  it("keeps keyboard selection and search on refresh, resets on reopen and guards double click", async () => {
+    const user = userEvent.setup();
+    const onOpenItem = vi.fn();
+    const view = (open: boolean) => (
+      <AggregatedActivityInspectionDialog open={open} items={buildItems(4)}
+        dayKey="2026-09-16" locale="de-CH" timezone="Europe/Zurich"
+        onClose={vi.fn()} onOpenItem={onOpenItem}
+        permissionContext={{ canManageTrainings: false, canManageEvents: false, canManageAllocations: false,
+          isStandardplan: true, alternativePlanId: null }} />
+    );
+    const { rerender } = render(view(true));
+    const row = () => screen.getByTestId("aggregate-inspection-row-training:1");
+    within(row()).getByRole("button").focus();
+    await user.keyboard("{Enter}");
+    expect(row()).toHaveAttribute("data-selected", "true");
+    fireEvent.doubleClick(row());
+    expect(onOpenItem).not.toHaveBeenCalled();
+    const search = () => screen.getByLabelText("Aktivitäten durchsuchen");
+    await user.type(search(), "Team");
+    rerender(view(true));
+    expect(search()).toHaveValue("Team");
+    expect(row()).toHaveAttribute("data-selected", "true");
+    rerender(view(false));
+    rerender(view(true));
+    expect(search()).toHaveValue("");
+    expect(row()).toHaveAttribute("data-selected", "false");
+  });
+
   it("shows activity count, time range, and all rows", () => {
     const items = buildItems(8);
     render(
