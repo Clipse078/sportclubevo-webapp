@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import dynamic from "next/dynamic";
 import { ClubDevelopmentComposerCancelBridge } from "@/components/sce/club-development/ClubDevelopmentComposerCancelBridge";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
@@ -11,8 +12,11 @@ import {
   useSceInlineDiscardPrompt,
 } from "@/components/sce/club-development/SceClubDevelopmentInlineDirtyCloseProvider";
 
-// Keep the dialog and its close controls immediate. Load the editor only
-// when a permitted user opens the creation flow.
+// A press may begin the transfer before click. The editor mounts only in the open dialog.
+export function warmGoalEditor() {
+  if (allowRoutePrefetch()) void import("./TargetNewPageClient").catch(() => undefined);
+}
+
 const TargetNewPageClient = dynamic(() => import("./TargetNewPageClient"), {
   loading: () => <p role="status" className="p-4 text-sm">Zielformular wird geladen …</p>,
 });

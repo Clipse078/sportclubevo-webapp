@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { render, fireEvent } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import CreateTargetWorkspaceCollapsibleCard from "../../targets/CreateTargetWorkspaceCollapsibleCard";
+import CreateTargetWorkspaceCollapsibleCard, { warmGoalEditor } from "../../targets/CreateTargetWorkspaceCollapsibleCard";
 
 const loaded = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -20,6 +20,14 @@ it("defers the editor until permitted opening and retains strategy context and c
   expect(loaded).not.toHaveBeenCalled();
   ui.rerender(<CreateTargetWorkspaceCollapsibleCard {...props} expanded={false} canCreate />);
   expect(loaded).not.toHaveBeenCalled();
+  vi.stubGlobal("navigator", {connection:{saveData:true}});
+  try {
+    warmGoalEditor();
+    await vi.dynamicImportSettled();
+    expect(loaded).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
   ui.rerender(<CreateTargetWorkspaceCollapsibleCard {...props} expanded canCreate />);
   fireEvent.click(await ui.findByText("Cancel s1"));
   expect(loaded).toHaveBeenCalledOnce();

@@ -33,7 +33,7 @@ import {
 } from "./sce-club-development-surface-styles";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
 import { CD_WORKSPACE_ORG_UNIT_QUERY } from "@/lib/club-development/vereinsentwicklung-connected-workspace";
-import CreateTargetWorkspaceCollapsibleCard from "@/components/admin/targets/CreateTargetWorkspaceCollapsibleCard";
+import CreateTargetWorkspaceCollapsibleCard, { warmGoalEditor } from "@/components/admin/targets/CreateTargetWorkspaceCollapsibleCard";
 
 type Props = {
   targets: StrategyTargetOverview[];
@@ -122,6 +122,12 @@ export default function ZieleWorkspacePanel({
       data-testid="ziele-toolbar-create"
       data-sce-contextual-create-flow="inline-collapsible"
       disabled={!ready}
+      onPointerDown={event => {
+        if (ready && event.isPrimary && event.button === 0) warmGoalEditor();
+      }}
+      onKeyDown={event => {
+        if (ready && !event.repeat && (event.key === "Enter" || event.key === " ")) warmGoalEditor();
+      }}
       onClick={() => setCreateOpen(true)}
     >
       {strategy ? "+ Ziel für diese Strategie" : "+ Ziel anlegen"}

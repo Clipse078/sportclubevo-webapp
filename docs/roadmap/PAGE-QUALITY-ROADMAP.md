@@ -1,5 +1,17 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - menu and editor intent
+
+Baseline 2dd244cd8. Start the goal editor transfer on a permitted primary press or keyboard activation. Do not speculate on hover. Respect data saver or slow 2G for this and menu warming. A normal click always works. Local Chromium fixture with the real menu components, Next dynamic editor and form, mocked server actions, navigation, images and notifications, synthetic content and intercepted local GETs only. No styling or full-page score. Four opens per control per width. Escape closed each. Both chunks absent on initial load, each fetched once. Data saver blocked the simulated goal press prefetch. With an 80 ms simulated press lead, click to first nonzero element width in an animation frame, ms, first / three repeats:
+
+| Width | Account | Notifications after account | Goal input |
+|---|---|---|---|
+| 390 | 46 / 6,7,10 | 18 / 9,6,6 | 132 / 28,21,20 |
+| 1440 | 34 / 7,8,12 | 12 / 8,10,12 | 58 / 12,13,11 |
+| 3440 | 30 / 8,10,12 | 12 / 6,7,13 | 56 / 16,11,14 |
+
+Corrected the previous goal dependency estimate. The initial analyzer followed the mentions server action into server code. Repeated with both server actions external and both original source files at 6c05f8896. Minified 686,235 to 106,586 bytes, summed gzip 210,591 to 38,655. Isolated esbuild only. 26 tests passed and four rechecked after adding a data-saver assertion. Changed-file lint passed. Next inspect repeat navigation and the isolated local capacity harness in scripts/qa/capacity.
+
 ## 17 December evening run - shared header JavaScript
 
 Baseline 5062ef86a. Both account and notification triggers used the same positioning library. Deferring just one increased estimated gzip by 123 bytes. Deferring both moved it out of the initial navigation graph. Intent via pointer or focus warms the code, simultaneous opens share the same module promise and subsequent opens reuse only the component code. Pending loads can be dismissed by Escape or outside pointer. Failed imports allow retry.
@@ -10,7 +22,7 @@ Local esbuild minified static navigation graph with framework and server actions
 
 Baseline 6c05f8896. The closed Ziele workspace no longer imports TargetNewPageClient and its rich form on first display. The creation dialog and close control are available while the editor chunk loads. A permitted user still gets the selected strategy and cancel handler.
 
-Paired local esbuild production dependency analysis of StrategieUndZieleWorkspaceClient plus the ZieleWorkspacePanel entry and transitive static imports, excluding framework and server-only dependencies. Summed minified JS 903,628 to 106,451 bytes, per-file gzip total 279,810 to 38,719 bytes. The editor moved out of this path. These are estimates for an isolated bundle, not Next.js network measurements. First editor use can incur a chunk request. Six suites with 30 tests passed including deferred module loading, permission gating, contextual cancellation and workspace layout. Scoped TypeScript and lint passed. Next measure the local editor opening path and shared navigation bundle, then navigation, synthetic load and regression gates.
+Paired local esbuild production dependency analysis of StrategieUndZieleWorkspaceClient plus the ZieleWorkspacePanel entry and transitive static imports, excluding framework and server-only dependencies. Summed minified JS 686,235 to 106,291 bytes, per-file gzip total 210,591 to 38,534 bytes after correcting the server-action boundary at 2dd244cd8. The editor moved out of this path. These are estimates for an isolated bundle, not Next.js network measurements. First editor use can incur a chunk request. Six suites with 30 tests passed including deferred module loading, permission gating, contextual cancellation and workspace layout. Scoped TypeScript and lint passed. Next measure the local editor opening path and shared navigation bundle, then navigation, synthetic load and regression gates.
 
 ## 17 December evening run - repeated actor hydration
 

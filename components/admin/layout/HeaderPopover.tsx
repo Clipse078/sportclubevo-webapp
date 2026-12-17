@@ -1,5 +1,6 @@
 "use client";
 
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { useEffect, useState, type ComponentProps } from "react";
 
 type Surface = typeof import("@/components/ui/Popover").PopoverContent;
@@ -17,7 +18,9 @@ function loadPopover() {
       throw error;
     });
 }
-export const warmPopover = () => { void loadPopover().catch(() => undefined); };
+export const warmPopover = () => {
+  if (allowRoutePrefetch()) void loadPopover().catch(() => undefined);
+};
 
 type Props = ComponentProps<Surface>;
 
