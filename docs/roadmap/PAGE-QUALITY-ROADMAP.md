@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Sponsor follow-up
+
+Category and status filters combine with search. Active sponsors without a logo now have a direct upload link for managers in the missing-logo filter. Mobile action links no longer overlap the organisation link. Local synthetic Chromium checks passed at 320, 390, 1440 and 3440 px including filter combinations, link destinations and overlap checks. Screenshots in .tmp/sponsor-filters/{width}.png. All 16 focused tests and ESLint passed. No new data access or uploads. Full signed-in verification and performance rating remain open. Next Dokumentation, then Workspace.
+
 ## 17 December 2026 · Goal assignment checks
 
 Local Chromium with synthetic component data passed 320/390 px touch selection and 1440/3440 px desktop drag. Escape restored focus, cancellation sent nothing, submission sent one expected mocked POST at each width. Fixed mobile action wrapping and stale selection across views. 35 tests passed in six suites, including service mocks for reader denial, tenant isolation and preserving existing links. Focused ESLint passed. Evidence in .tmp/goallink/{width}.png. No disposable TEST_DATABASE_URL was configured, so real database persistence remains unverified. Next continue Sponsoring, then Dokumentation and Workspace.

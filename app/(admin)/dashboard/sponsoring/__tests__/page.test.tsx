@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type {} from "@testing-library/jest-dom/vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -75,4 +75,25 @@ it("only offers the direct new-contact action to managers", async () => {
   ui.rerender(await SponsoringPage());
   expect(screen.queryByRole("link", { name:/Kontakt hinzufügen/ })).toBeNull();
   expect(screen.getByText("Kein aktiver Kontakt")).toBeTruthy();
+});
+
+it("combines category, status and search and clears all three filters", async () => {
+  mocks.listSponsorOrganisationsForTenant.mockResolvedValue([
+    { id:"a", name:"Beispiel AG", status:"ACTIVE", logoUrl:null, category:{name:"Gold"}, _count:{ contacts:0 } },
+    { id:"b", name:"Beispiel GmbH", status:"ACTIVE", logoUrl:null, category:{name:"Silber"}, _count:{ contacts:1 } },
+    { id:"c", name:"Archiv", status:"INACTIVE", logoUrl:null, category:{name:"Gold"}, _count:{ contacts:0 } },
+  ]);
+  const ui = render(await SponsoringPage());
+  fireEvent.change(screen.getByLabelText("Kategorie"), { target: { value:"Gold" } });
+  fireEvent.change(screen.getByLabelText("Sponsoren filtern"), { target: { value:"logo" } });
+  expect(screen.getByRole("link", {name:"Logo hinzufügen für Beispiel AG"})).toHaveAttribute("href","/dashboard/sponsoring/a#sponsor-logo");
+  expect(within(screen.getByLabelText("Sponsorenverzeichnis")).getAllByRole("listitem")).toHaveLength(1);
+  mocks.requireSponsorRouteAccess.mockResolvedValueOnce({
+    tenant:{id:"tenant-1"}, authorization:{canViewSponsorData:true, canManageSponsorData:false}
+  });
+  ui.rerender(await SponsoringPage());
+  expect(screen.queryByRole("link", {name:/Logo hinzufügen/})).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"), { target:{value:"xyz"} });
+  fireEvent.click(screen.getByText("Filter zurücksetzen"));
+  expect(within(screen.getByLabelText("Sponsorenverzeichnis")).getAllByRole("listitem")).toHaveLength(3);
 });
