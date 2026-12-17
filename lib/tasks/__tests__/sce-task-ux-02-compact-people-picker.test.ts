@@ -19,7 +19,11 @@ describe("SCE-TASK-UX-02 — compact task assignee picker", () => {
 
   it("meeting inline create shares the contextual form without legacy meeting form", () => {
     const meeting = read("components/admin/aufgaben/contextual/MeetingContextualTaskInlineCreateCard.tsx");
-    expect(meeting).toContain("ContextualTaskInlineCreateCard");
-    expect(meeting).not.toContain("ContextualTaskCreateFormBody");
+    expect(meeting).toContain("<ContextualTaskInlineCreateCard");
+    expect(meeting).toContain("<ContextualTaskCreateFormBody");
+    expect(meeting).not.toContain("<form");
+    const body = read("components/admin/aufgaben/contextual/ContextualTaskCreateFormBody.tsx");
+    expect(body).toContain("<TaskPeopleMultiPicker");
+    expect(body).toContain("<OptionalTaskDescription");
   });
 });

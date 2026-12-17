@@ -7,6 +7,7 @@ import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const targets = [
+  ["components/admin/aufgaben/contextual/ContextualTaskCreateFormBody.tsx", 22000],
   ["components/admin/club-development/ClubDevelopmentOverviewPageClient.tsx", 31000],
   ["components/admin/club-development/UmsetzungsplanungWorkspace.tsx", 70000],
   ["components/admin/club-development/DevelopmentSprintDetailWorkspace.tsx", 25000],
