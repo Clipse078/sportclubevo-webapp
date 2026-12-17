@@ -9,7 +9,7 @@ import {createConsentTemplateVersion} from "@/lib/consent/template-version";
 import {authorityPolicyHash,type ConsentAuthorityAnswer} from "@/lib/consent/authority-policy";
 import {sealConsentReceipt,verifyConsentReceipt} from "@/lib/consent/receipt-core";
 import type {ConsentPublicFlowTransport,PublicConsentState} from "@/lib/consent/public-flow-types";
-afterEach(cleanup);
+afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 const policy={locale:"de",title:"Synthetic authority",emailNotice:"Synthetic email notice",selfDeclaration:"Synthetic self declaration",guardianDeclaration:"Synthetic guardian declaration",intentDeclaration:"Synthetic intent declaration",reviewNotice:"Synthetic review notice",allowSelfDeclarations:true,allowGuardianDeclarations:true};
 const template=createConsentTemplateVersion({tenantId:"tenant",versionId:"v1"},{locale:"de",title:"Synthetic media",introduction:"Synthetic",controller:"Synthetic",privacyNotice:"Synthetic",withdrawalInstructions:"Synthetic",purposes:CONSENT_CATEGORIES.map(category=>({category,label:category,description:"Synthetic exact wording"}))});
 const declarationView={sessionKey:"session",expiresAt:new Date(Date.now()+600000).toISOString(),subjectName:"Sam Example",responderName:"Alex Example",policyVersionId:"p1",policyWordingHash:authorityPolicyHash(policy),wording:policy};
@@ -50,6 +50,19 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen"}));
  fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern"}));
  await screen.findByRole("button",{name:"Bestätigung herunterladen"});
+ expect(document.activeElement).toBe(screen.getByRole("heading",{name:"Ihre Bestätigung"}));
+ const originalURL=globalThis.URL;
+ const createObjectURL=vi.fn().mockImplementationOnce(()=>{throw Error("local download unavailable");}).mockReturnValue("blob:synthetic-receipt");
+ const revokeObjectURL=vi.fn();
+ vi.stubGlobal("URL",Object.assign(class extends originalURL {},{createObjectURL,revokeObjectURL}));
+ const click=vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{});
+ fireEvent.click(screen.getByRole("button",{name:"Bestätigung herunterladen"}));
+ expect(screen.getByRole("alert").textContent).toContain("Ihre Entscheidungen sind gespeichert.");
+ fireEvent.click(screen.getByRole("button",{name:"Bestätigung herunterladen"}));
+ expect(screen.queryByRole("alert")).toBeNull();expect(click).toHaveBeenCalledTimes(1);
+ expect(document.querySelector('a[download="consent-receipt.json"]')).toBeNull();
+ expect(createObjectURL.mock.calls[1][0]).toBeInstanceOf(Blob);
+ await vi.waitFor(()=>expect(revokeObjectURL).toHaveBeenCalledWith("blob:synthetic-receipt"),{timeout:2000});
  expect(transport.declare).toHaveBeenCalledTimes(1);expect(transport.submit).toHaveBeenCalledTimes(1);
 });
 it("unconfirmed representation completes into club review with direct choices only",async()=>{

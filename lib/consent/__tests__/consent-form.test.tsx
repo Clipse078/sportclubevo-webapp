@@ -4,6 +4,26 @@ import {render,screen,within,fireEvent,cleanup,act} from "@testing-library/react
 import {ConsentForm,type VerifiedConsentFormView} from "@/components/consent/ConsentForm";
 import {CONSENT_CATEGORIES} from "@/lib/consent/categories";
 afterEach(()=>{cleanup();vi.useRealTimers();});
+it.each([false,true])("bundled media choice preserves explicit denial or withdrawal (withdrawal=%s)",async(withdrawalOnly)=>{
+ const submit=vi.fn().mockResolvedValue({ok:true});
+ const context=view({withdrawalOnly});context.wording={...context.wording,choiceMode:"CLUB_MEDIA"};
+ render(<ConsentForm state="VERIFIED" view={context} submit={submit}/>);
+ expect(screen.queryAllByRole("radio",{checked:true})).toHaveLength(0);
+ expect(screen.getByRole("button",{name:"Auswahl prüfen"})).toBeDisabled();
+ if(withdrawalOnly){
+  expect(screen.queryByText("Bitte wählen Sie Ja oder Nein. Es ist nichts vorausgewählt.")).toBeNull();
+  fireEvent.click(screen.getByRole("radio",{name:"Unverändert lassen",exact:true}));
+  expect(screen.getByRole("button",{name:"Auswahl prüfen"})).toBeDisabled();
+ }
+ fireEvent.click(screen.getByRole("radio",{name:withdrawalOnly?"Widerrufen":"Nein, ich stimme nicht zu.",exact:true}));
+ review();expect(submit).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:withdrawalOnly?"Ausgewählte Freigaben widerrufen":"Entscheidungen speichern"}));
+ await screen.findByText("Ihre Antworten wurden gespeichert.");
+ const selections=submit.mock.calls[0][0].selections;
+ expect(selections.length).toBeGreaterThan(0);
+ expect(selections.every((selection:{decision:string})=>selection.decision===(withdrawalOnly?"WITHDRAWN":"DENIED"))).toBe(true);
+ expect(submit).toHaveBeenCalledTimes(1);
+});
 const view=(patch:Partial<VerifiedConsentFormView>={}):VerifiedConsentFormView=>({
  sessionKey:"synthetic-session-a",wordingHash:"a".repeat(64),tenantName:"Synthetic Club",expiresAt:new Date(Date.now()+600000).toISOString(),
  subject:{name:"Synthetic Child"},responder:{name:"Synthetic Guardian"},withdrawalOnly:false,
@@ -13,6 +33,23 @@ function answerAll(answer="Nicht zustimmen"){
  for(const group of CONSENT_CATEGORIES.map(category=>screen.getByRole("group",{name:category,exact:true})))fireEvent.click(within(group).getByRole("radio",{name:answer,exact:true}));
 }
 function review(){fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen",exact:true}));}
+it("rapid save activation shares one in-flight request and retries a lost response with the same key",async()=>{
+ let reject!:(error:Error)=>void;
+ const submit=vi.fn().mockImplementationOnce(()=>new Promise((_resolve,fail)=>{reject=fail;})).mockResolvedValueOnce({ok:true});
+ render(<ConsentForm state="VERIFIED" view={view()} submit={submit}/>);
+ answerAll();review();
+ const save=screen.getByRole("button",{name:"Entscheidungen speichern"});
+ fireEvent.click(save);fireEvent.click(save);
+ expect(submit).toHaveBeenCalledTimes(1);
+ expect(save).toBeDisabled();
+ await act(async()=>reject(Error("response lost after server commit")));
+ await screen.findByRole("alert");
+ expect(screen.queryByText("response lost after server commit")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern"}));
+ await screen.findByText("Ihre Antworten wurden gespeichert.");
+ expect(submit).toHaveBeenCalledTimes(2);
+ expect(submit.mock.calls[1][0]).toEqual(submit.mock.calls[0][0]);
+});
 it("hides private identities and controls before verification or when unavailable",()=>{
  const rendered=render(<ConsentForm state="VERIFICATION_REQUIRED"/>);
  expect(screen.getByText("Berechtigung bestätigen")).toBeTruthy();expect(screen.queryByRole("radio")).toBeNull();

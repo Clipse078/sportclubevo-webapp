@@ -68,7 +68,7 @@ function ConsentFormSession({view,submit}:{view:VerifiedConsentFormView;submit:(
    {step==="choose"?<>
     <p className={s.copy}>{view.wording.introduction}</p>
     <p className={s.progress} role="status">{single?(draft.WEBSITE_GROUP_PHOTOS?"Auswahl getroffen":"Noch keine Auswahl"):answered+" von "+CONSENT_CATEGORIES.length+" Bereichen beantwortet"}</p>
-    <p>{single?"Bitte wählen Sie Ja oder Nein. Es ist nichts vorausgewählt.":"Bitte wählen Sie für jeden Bereich eine Antwort. Es ist nichts vorausgewählt."}</p>
+    <p>{view.withdrawalOnly?"Wählen Sie, welche Freigaben Sie widerrufen möchten. Alle anderen bleiben unverändert. Es ist nichts vorausgewählt.":single?"Bitte wählen Sie Ja oder Nein. Es ist nichts vorausgewählt.":"Bitte wählen Sie für jeden Bereich eine Antwort. Es ist nichts vorausgewählt."}</p>
     <div className={s.purposes}>{purposes.map(purpose=><fieldset key={purpose.category} className={s.purpose}>
      <legend>{purpose.label}</legend><p id={instance+"-"+purpose.category+"-description"} className={s.copy}>{purpose.description}</p>
      <div className={s.choices}>{options.map(answer=><label key={answer} className={s.choice}>
