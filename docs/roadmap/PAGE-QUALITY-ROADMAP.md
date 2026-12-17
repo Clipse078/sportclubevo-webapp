@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - initial JavaScript budgets
+
+npm run test:performance now checks initial static import sizes before behaviour tests. Local esbuild 0.27.7 with Next and React external, server action stubs and deferred imports excluded. Estimated gzip bytes for AccountMenu 12,115 / 14,500 allowed, AppTopNav 34,558 / 38,500 and goal creation control 17,097 / 20,000. The graphs overlap. Do not sum them or compare to actual network transfers. Replacing the menu and goal controls in memory with eager versions from 6c05f8896 produced 26,470, 48,956 and 188,697 respectively, all over budget. Current code passed all three budgets and 20 behaviour tests. Remote CI and real mobile startup remain unverified. Next investigate local synthetic mobile rendering.
+
 ## 17 December evening - repeatable performance safeguards
 
 Added a read-only GitHub Actions workflow for pull requests and STAGE pushes. Local npm run test:performance passed 20/20 tests in seven files (7.21 s) covering deferred goal and header controls, intent navigation, capacity admission, permissions and repeated actor lookups. Parsed workflow triggers and command locally. Hosted CI and required-check enforcement remain unverified. These tests check behaviour, not visual timing or capacity under sustained load. Next quantify initial bundle regressions and mobile startup.
