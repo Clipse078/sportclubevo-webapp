@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import ClubEntwicklungPage from "@/app/(admin)/vereinsleitung/club-entwicklung/page";
 
 const reads = vi.hoisted(() => ({
+  timezone: vi.fn(async () => null),
   goals: vi.fn(async () => ({targets:[]})),
   phases: vi.fn(async () => []),
   dashboard: vi.fn(),
@@ -16,15 +17,15 @@ vi.mock("@/lib/club-development/vereinsentwicklung-workspace-org-filter",()=>({p
 vi.mock("@/lib/club-development/sprints/queries",()=>({hasSprintManagePermission:()=>true,listPlanningPhases:reads.phases}));
 vi.mock("@/lib/club-development/sprints/planned-sprint-rank",()=>({}));
 vi.mock("@/lib/club-development/strategy-overview",()=>({loadStrategyOverview:reads.goals}));
-vi.mock("@/lib/club-development/club-strategy-service",()=>({listClubStrategies:reads.strategies}));
+vi.mock("@/lib/club-development/club-strategy-service",()=>({listClubStrategies:reads.strategies,loadClubStrategyAuthoring:async()=>null}));
 vi.mock("@/lib/club-development/vorhaben-workspace",()=>({loadVorhabenWorkspace:reads.backlog}));
 vi.mock("@/lib/club-development/vereinsentwicklung-leadership-dashboard",()=>({loadVereinsentwicklungLeadershipDashboard:reads.dashboard}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findUnique:async()=>null}}}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findUnique:reads.timezone}}}));
 vi.mock("@/lib/meetings/queries",()=>({}));
 vi.mock("@/lib/targets/queries",()=>({}));
 vi.mock("@/lib/tasks/server-context",()=>({}));
 vi.mock("@/lib/tasks/task-org-options",()=>({}));
-vi.mock("@/lib/linking/queries",()=>({}));
+vi.mock("@/lib/linking/queries",()=>({getMeetingLinkOptions:async()=>[],getMeetingDecisionLinkOptions:async()=>[]}));
 vi.mock("@/components/ui/page",()=>({PageShell:"div"}));
 vi.mock("@/components/ui/patterns",()=>({ListPagePattern:"div"}));
 vi.mock("@/components/admin/club-development/ClubDevelopmentOverview",()=>({default:"div"}));
@@ -43,6 +44,7 @@ it.each([
   expect(reads.goals).toHaveBeenCalledTimes(goals);
   expect(reads.strategies).toHaveBeenCalledTimes(goals);
   expect(reads.phases).toHaveBeenCalledTimes(phases);
+  expect(reads.timezone).not.toHaveBeenCalled();
   expect(reads.dashboard).not.toHaveBeenCalled();
   expect(reads.backlog).not.toHaveBeenCalled();
 });
@@ -53,4 +55,23 @@ it("cannot open or retain inaccessible sections through query parameters",async(
   expect(reads.phases).not.toHaveBeenCalled();
   expect(reads.dashboard).not.toHaveBeenCalled();
   expect(reads.backlog).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["", "", 0],
+  ["", "ziele", 1],
+  ["strategy-1", "", 1],
+] as const)("limits strategy targets for selection '%s' and retained '%s'", async (strategyId, bereiche, count) => {
+  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"strategie", strategyId, bereiche})});
+  expect(reads.timezone).toHaveBeenCalledOnce();
+  expect(reads.strategies).toHaveBeenCalledOnce();
+  expect(reads.goals).toHaveBeenCalledTimes(count);
+});
+
+it("keeps goal labels for a filtered backlog without loading strategy dates", async () => {
+  reads.backlog.mockResolvedValueOnce({canViewInitiatives:true});
+  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"vorhaben",targetId:"goal-1"})});
+  expect(reads.backlog).toHaveBeenCalledOnce();
+  expect(reads.goals).toHaveBeenCalledOnce();
+  expect(reads.timezone).not.toHaveBeenCalled();
 });

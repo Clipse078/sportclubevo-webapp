@@ -57,11 +57,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const initial = available.find(id => id === requested) ?? available[0];
   const retained = new Set(query.bereiche?.split(","));
   const opened = new Set(available.filter(id => id === initial || retained.has(id)));
-  const loadGoals = opened.has("ziele") || opened.has("strategie");
+  const loadStrategyList = opened.has("ziele") || opened.has("strategie");
+  const needsTargets = opened.has("ziele") || (opened.has("strategie") && !!strategyId);
   const loadBacklog = opened.has("aufgaben") || opened.has("vorhaben");
   const now = new Date();
   async function readGoals() {
-    if (!loadGoals && !(targetId && goals && loadBacklog)) return { targets: [] };
+    if (!needsTargets && !(targetId && goals && loadBacklog)) return { targets: [] };
     if (!org) return loadStrategyOverview(actor, undefined, { includeStrategyMetadata: false });
     const [{getTargets},{filterTargetsForOrgEinheit}] = await Promise.all([
       import("@/lib/targets/queries"),import("@/lib/club-development/vereinsentwicklung-leadership-dashboard"),
@@ -99,14 +100,14 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const [dashboard, strategies, {targets}, authoring, availableMeetings, availableDecisions,
     orgUnitOptions, tenant, snapshot, phases] = await Promise.all([
     readDashboard(),
-    loadGoals ? listClubStrategies(actor,{orgUnitId:org?.id}) : [],
+    loadStrategyList ? listClubStrategies(actor,{orgUnitId:org?.id}) : [],
     readGoals(),
     opened.has("strategie") && strategyId ? loadClubStrategyAuthoring(actor,userId,strategyId) : null,
     opened.has("strategie") && strategyId ? import("@/lib/linking/queries").then(m=>m.getMeetingLinkOptions(actor)) : [],
     opened.has("strategie") && strategyId ? import("@/lib/linking/queries").then(m=>m.getMeetingDecisionLinkOptions(actor)) : [],
     opened.has("strategie") && userId && permissions.includes(P.TARGETS_MANAGE) ? buildTaskServiceContextForActor(userId,tenantId).then(ctx =>
       ctx ? import("@/lib/tasks/task-org-options").then(m=>m.loadTaskOrgUnitMutationOptions(ctx)) : []) : [],
-    loadGoals ? prisma.tenant.findUnique({where:{id:tenantId},select:{timezone:true}}) : null,
+    opened.has("strategie") ? prisma.tenant.findUnique({where:{id:tenantId},select:{timezone:true}}) : null,
     loadBacklog ? import("@/lib/club-development/vorhaben-workspace").then(m=>m.loadVorhabenWorkspace(actor, filters, {
       returnToPath:buildUebersichtHref({ansicht:"aufgaben",orgEinheit:org?.id,targetId}),
     })) : null,
@@ -118,7 +119,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     id:"uebersicht", detail:dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
     content:<ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
   });
-  if (loadGoals) {
+  if (loadStrategyList) {
     const focusTargetIds = [...new Set(strategies.flatMap(strategy => strategy.focusTargetIds))];
     const common = {
       permissionKeys: permissions, hasPlanningAccess: planning, strategies, targets: goalListPayload(targets), focusTargetIds,
@@ -129,7 +130,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     if (opened.has("strategie")) sections.push({
       id:"strategie", detail:!strategies.length ? "Noch keine Strategie" : strategies.length+" gesamt",
       content:<StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
-        authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions}
+        targets={authoring ? common.targets : []} authoring={authoring} availableMeetings={availableMeetings} availableDecisions={availableDecisions}
         orgUnitOptions={orgUnitOptions} />,
     });
     if (opened.has("ziele")) sections.push({

@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Vereinsentwicklung first-load reads
+
+Baseline 9dcd3f427. Ziele alone no longer requests the tenant timezone used only by strategy dates. The strategy list skips the goal overview unless editing a strategy, retaining Ziele or resolving a goal-filtered backlog. The strategy panel only receives target rows when authoring is available. Existing permission checks stay in place.
+
+Local synthetic route tests verified zero timezone calls for Ziele, zero goal overview calls for the unselected strategy list and one for the editor, retained goals or a filtered backlog. 23 tests passed across five suites. Scoped TypeScript, lint and diff checks passed. No new deployment. The previous concurrent phone LCP of 7.06 and 7.12 seconds still needs an authenticated recheck. [Coverage and gaps](PERFORMANCE-COVERAGE.md).
+
 ## 17 December - Registration inbox, detail and assignment refresh
 
 Baseline 2db8f98df. The authenticated registration inbox now reuses duplicate summaries already returned for the same tenant. Only missing references trigger a scoped lookup, concurrent with independent person matching. Detail and before/after update projections reuse the same function. Public submission and duplicate detection are unchanged.
