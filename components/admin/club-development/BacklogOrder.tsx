@@ -140,8 +140,8 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
 
   return (
     <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
-      <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">{noun} priorisieren</h3>
-      <p className="text-sm text-[var(--text-2)]">Auswahl am Griff ziehen oder Position eingeben. <span className="hidden sm:inline">Umschalt für Bereiche, Strg oder ⌘ für einzelne {noun}. </span>Mit Speichern bestätigen.</p>
+      <h3 ref={heading} tabIndex={-1} className="scroll-mt-32 text-lg font-semibold outline-none">{noun} priorisieren</h3>
+      <p className="text-sm text-[var(--text-2)]">Am Griff ziehen oder Position eingeben. <span className="hidden sm:inline">Umschalt für Bereiche, Strg oder ⌘ für einzelne {noun}. </span>Mit Speichern bestätigen.</p>
       <div className="sr-only" role="status">{message}</div>
       <div className="sticky top-28 z-10 [@media(max-height:680px)]:gap-1 [@media(max-height:680px)]:py-1 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
         <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold [@media(max-height:680px)]:text-xs">
@@ -173,7 +173,7 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
           <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }} aria-label="Auswahl aufheben" title="Auswahl aufheben"><X size={17} aria-hidden /></button>
         </>}
         {undo && <button type="button" className={actionClass} disabled={locked}
-          onClick={() => { setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
+          onClick={() => { const restored = undo.findIndex(item=>selected.has(item.id)); if (restored >= 0) setPage(Math.floor(restored/50)); setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
         </div>
       </div>
       <ol ref={list} className="scroll-mt-80 divide-y divide-[var(--border)]">
