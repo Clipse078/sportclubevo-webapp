@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Dokumentation reading and navigation
+
+The current space now drives tree loading and page creation directly, removing a serial lookup that could select the wrong space. Mobile navigation collapses above the white reading canvas. Inline page creation preserves input on failure. Search cancels stale responses and separates errors from zero results. Failed publishing now shows an error instead of reloading. Ten local tests and focused ESLint passed. Synthetic Chromium checks at 320/390/1440/3440 px covered navigation, creation cancellation, empty search and width. Screenshots in .tmp/docnav/. Full signed-in publishing, collaboration and performance remain unverified. Next Workspace.
+
 ## 17 December 2026 · Sponsor follow-up
 
 Category and status filters combine with search. Active sponsors without a logo now have a direct upload link for managers in the missing-logo filter. Mobile action links no longer overlap the organisation link. Local synthetic Chromium checks passed at 320, 390, 1440 and 3440 px including filter combinations, link destinations and overlap checks. Screenshots in .tmp/sponsor-filters/{width}.png. All 16 focused tests and ESLint passed. No new data access or uploads. Full signed-in verification and performance rating remain open. Next Dokumentation, then Workspace.

@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  */
 
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("next/dynamic", () => ({
   default: () => () => <div data-testid="edit-panel-stub">Edit panel</div>,
@@ -14,6 +14,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { TenantDocumentationWorkspaceClient } from "../TenantDocumentationWorkspaceClient";
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("TenantDocumentationWorkspaceClient", () => {
   it("opens in read mode by default even when canEdit is true (Club Admin)", () => {
@@ -52,4 +54,58 @@ describe("TenantDocumentationWorkspaceClient", () => {
     expect(screen.getByRole("button", { name: /Bearbeiten/i })).toBeInTheDocument();
     expect(screen.queryByTestId("edit-panel-stub")).not.toBeInTheDocument();
   });
+});
+function mount(canCreatePages = true) {
+  return render(<TenantDocumentationWorkspaceClient
+    pageId="active" spaceId="space-b" pageTitle="Willkommen" spaceTitle="Sport"
+    breadcrumb={["Sport"]} canCreatePages={canCreatePages} canEdit={false} canPublish={false}
+    canManage={false} lifecycleState="ACTIVE" displayName="Test" publishedHtml={null}
+    publishedMeta={null} publishedContent={null}
+    visibilitySummary={{inheritedLabel:"Verein", effectiveLabel:"Verein", hasExplicit:false}} />);
+}
+const tree = {tree:[{id:"active",title:"Start",canView:true,children:[]}]};
+
+it("loads only the current space and cancels child creation without a write", async () => {
+  const request = vi.fn().mockResolvedValue({ok:true,json:async()=>tree});
+  vi.stubGlobal("fetch",request);
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"Seiten und Suche"}));
+  const child = await screen.findByRole("button",{name:/Unterseite erstellen für Start/});
+  expect(request).toHaveBeenCalledWith("/api/tenant-documentation/spaces/space-b/tree",expect.anything());
+  expect(screen.getByRole("link",{name:"Start"})).toHaveAttribute("aria-current","page");
+  fireEvent.click(child);
+  fireEvent.keyDown(screen.getByLabelText("Titel der Unterseite"),{key:"Escape"});
+  expect(screen.queryByLabelText("Titel der Unterseite")).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("retains the title and parent on a failed create",async()=>{
+  const request = vi.fn().mockResolvedValueOnce({ok:true,json:async()=>tree})
+    .mockResolvedValueOnce({ok:false,json:async()=>({})});
+  vi.stubGlobal("fetch",request);
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:/Unterseite erstellen für Start/}));
+  fireEvent.change(screen.getByLabelText("Titel der Unterseite"),{target:{value:" Spielbetrieb "}});
+  fireEvent.click(screen.getByRole("button",{name:"Erstellen"}));
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.getByLabelText("Titel der Unterseite")).toHaveValue(" Spielbetrieb ");
+  expect(request).toHaveBeenLastCalledWith("/api/tenant-documentation/spaces/space-b/pages",
+    expect.objectContaining({method:"POST",body:JSON.stringify({title:"Spielbetrieb",parentId:"active"})}));
+});
+
+it("separates failed and empty searches and restores the tree for readers",async()=>{
+  const request = vi.fn().mockResolvedValueOnce({ok:true,json:async()=>tree})
+    .mockResolvedValueOnce({ok:false}).mockResolvedValueOnce({ok:true,json:async()=>({hits:[]})});
+  vi.stubGlobal("fetch",request);
+  mount(false);
+  await screen.findByRole("link",{name:"Start"});
+  expect(screen.queryByRole("button",{name:/erstellen/i})).toBeNull();
+  const input=screen.getByRole("searchbox");
+  fireEvent.change(input,{target:{value:"Sport"}});
+  expect(await screen.findByText("Suche fehlgeschlagen.")).toBeInTheDocument();
+  fireEvent.change(input,{target:{value:"Budget"}});
+  expect(await screen.findByText("Keine Seiten gefunden.")).toBeInTheDocument();
+  fireEvent.keyDown(input,{key:"Escape"});
+  expect(screen.getByRole("link",{name:"Start"})).toBeInTheDocument();
+  expect(screen.queryByText("Papierkorb")).toBeNull();
 });

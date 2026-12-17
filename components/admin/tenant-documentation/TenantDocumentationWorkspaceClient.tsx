@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Check, Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Check, ChevronDown, Pencil, Plus } from "lucide-react";
 
 import { TenantDocumentationArchivRestoreButton } from "@/components/admin/tenant-documentation/TenantDocumentationArchivRestoreButton";
 import { TenantDocumentationPageActionsMenu } from "@/components/admin/tenant-documentation/TenantDocumentationPageActionsMenu";
@@ -88,16 +88,18 @@ function TreeNodes({
   activePageId: string;
   depth?: number;
   canCreatePages: boolean;
-  onCreateChild: (parentId: string) => void;
+  onCreateChild: (parentId: string, button: HTMLButtonElement) => void;
 }) {
   return (
-    <ul className={depth > 0 ? "ml-3 border-l border-[var(--border)] pl-2" : ""}>
+    <ul className={depth > 0 && depth < 4 ? "ml-3 border-l border-[var(--border)] pl-2" : ""}>
       {nodes.map((node) => (
         <li key={node.id} className="py-0.5">
           <div className="flex items-center gap-1">
             <Link
               href={`/dashboard/dokumentation/p/${node.id}`}
-              className={`block flex-1 rounded px-2 py-1 text-sm ${
+              prefetch={false}
+              aria-current={node.id === activePageId ? "page" : undefined}
+              className={`flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-2 py-1 text-sm [overflow-wrap:anywhere] ${
                 node.id === activePageId
                   ? "bg-orange-50 font-medium text-orange-800"
                   : "text-[var(--sce-color-text-secondary)] hover:bg-[var(--sce-color-surface-hover)]"
@@ -109,10 +111,11 @@ function TreeNodes({
               <button
                 type="button"
                 title="Unterseite erstellen"
-                className="rounded px-1 text-xs text-[var(--muted)] hover:bg-[var(--surface-2)]"
-                onClick={() => onCreateChild(node.id)}
+                aria-label={"Unterseite erstellen für " + node.title}
+                className="grid size-11 shrink-0 place-items-center rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--surface-2)]"
+                onClick={event => onCreateChild(node.id, event.currentTarget)}
               >
-                +
+                <Plus size={16} aria-hidden />
               </button>
             ) : null}
           </div>
@@ -132,12 +135,15 @@ function TreeNodes({
 }
 
 export function TenantDocumentationWorkspaceClient(props: Props) {
+  return <DocumentationPage key={props.pageId} {...props} />;
+}
+
+function DocumentationPage(props: Props) {
   const router = useRouter();
+  const [publishError, setPublishError] = useState(false);
   const [mode, setMode] = useState<"read" | "edit">("read");
   const [publishing, setPublishing] = useState(false);
   const [tree, setTree] = useState<PageTreeNode[]>([]);
-  const [spaceTitle, setSpaceTitle] = useState(props.spaceTitle);
-  const [spaceId, setSpaceId] = useState(props.spaceId);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [creating, setCreating] = useState(false);
@@ -146,72 +152,99 @@ export function TenantDocumentationWorkspaceClient(props: Props) {
     props.lifecycleState === "ARCHIVED" || props.lifecycleState === "TRASHED";
   const readOnlyVersion = Boolean(props.versionView);
 
-  async function loadTree() {
-    const spacesRes = await fetch("/api/tenant-documentation/spaces");
-    if (!spacesRes.ok) return;
-    const spacesPayload = (await spacesRes.json()) as {
-      spaces: Array<{ id: string; title: string }>;
-    };
-    const first = spacesPayload.spaces[0];
-    if (!first) return;
-    setSpaceTitle(first.title);
-    setSpaceId(first.id);
-    const treeRes = await fetch(`/api/tenant-documentation/spaces/${first.id}/tree`);
-    if (!treeRes.ok) return;
-    const treePayload = (await treeRes.json()) as { tree: PageTreeNode[] };
-    setTree(treePayload.tree);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [treeError, setTreeError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [searchState, setSearchState] = useState<"loading" | "error" | "ready">("loading");
+  const [draft, setDraft] = useState<{ parentId: string | null; title: string } | null>(null);
+  const [error, setError] = useState("");
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const searching = searchQuery.trim().length >= 2;
+
+  useEffect(() => {
+    const request = new AbortController();
+    void fetch("/api/tenant-documentation/spaces/" + encodeURIComponent(props.spaceId) + "/tree", { signal: request.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const payload = await response.json();
+        if (!Array.isArray(payload.tree)) throw new Error();
+        if (!request.signal.aborted) setTree(payload.tree);
+      })
+      .catch(() => { if (!request.signal.aborted) setTreeError(true); });
+    return () => request.abort();
+  }, [props.spaceId, props.pageId, retry]);
+
+  function search(value: string) {
+    setSearchQuery(value);
+    setSearchState("loading");
+    setSearchHits([]);
   }
 
   useEffect(() => {
-    void loadTree();
-  }, [props.pageId]);
-
-  useEffect(() => {
     const q = searchQuery.trim();
-    if (q.length < 2) {
-      setSearchHits([]);
-      return undefined;
-    }
+    if (q.length < 2) return;
+    const request = new AbortController();
     const timer = window.setTimeout(() => {
-      void fetch(`/api/tenant-documentation/search?q=${encodeURIComponent(q)}`)
-        .then((res) => (res.ok ? res.json() : { hits: [] }))
-        .then((payload: { hits: SearchHit[] }) => setSearchHits(payload.hits ?? []))
-        .catch(() => setSearchHits([]));
+      void fetch("/api/tenant-documentation/search?q=" + encodeURIComponent(q), { signal: request.signal })
+        .then(async response => {
+          if (!response.ok) throw new Error();
+          const payload = await response.json();
+          if (!Array.isArray(payload.hits)) throw new Error();
+          if (!request.signal.aborted) {
+            setSearchHits(payload.hits);
+            setSearchState("ready");
+          }
+        })
+        .catch(() => { if (!request.signal.aborted) setSearchState("error"); });
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => { request.abort(); window.clearTimeout(timer); };
   }, [searchQuery]);
 
-  async function createPage(parentId: string | null) {
-    if (!props.canCreatePages || creating) return;
-    const title = window.prompt(
-      parentId ? "Titel der Unterseite" : "Titel der neuen Seite",
-    );
-    if (!title?.trim()) return;
+  function startPage(parentId: string | null, button: HTMLButtonElement) {
+    if (!props.canCreatePages || draft) return;
+    trigger.current = button;
+    setError("");
+    setDraft({ parentId, title: "" });
+  }
+
+  function cancelPage() {
+    if (creating) return;
+    setDraft(null);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+
+  async function createPage() {
+    if (!props.canCreatePages || creating || !draft?.title.trim()) return;
     setCreating(true);
+    setError("");
     try {
-      const res = await fetch(`/api/tenant-documentation/spaces/${spaceId}/pages`, {
+      const res = await fetch("/api/tenant-documentation/spaces/" + encodeURIComponent(props.spaceId) + "/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), parentId }),
+        body: JSON.stringify({ title: draft.title.trim(), parentId: draft.parentId }),
       });
-      const payload = (await res.json()) as { page?: { href: string }; error?: string };
-      if (!res.ok || !payload.page?.href) {
-        window.alert(payload.error ?? "Seite konnte nicht erstellt werden.");
-        return;
-      }
-      window.location.href = payload.page.href;
+      const payload = await res.json();
+      if (!res.ok || !payload.page?.id) throw new Error();
+      router.push("/dashboard/dokumentation/p/" + encodeURIComponent(payload.page.id));
+      setDraft(null);
+    } catch {
+      setError("Seite konnte nicht erstellt werden. Bitte erneut versuchen.");
     } finally {
       setCreating(false);
     }
   }
 
   async function publish() {
+    setPublishError(false);
     setPublishing(true);
     try {
-      await fetch(`/api/tenant-documentation/pages/${props.pageId}/publish`, {
+      const response = await fetch(`/api/tenant-documentation/pages/${props.pageId}/publish`, {
         method: "POST",
       });
+      if (!response.ok || !(await response.json())?.id) throw new Error();
       window.location.reload();
+    } catch {
+      setPublishError(true);
     } finally {
       setPublishing(false);
     }
@@ -226,73 +259,71 @@ export function TenantDocumentationWorkspaceClient(props: Props) {
       className={TENANT_DOCUMENTATION_WORKSPACE_ROOT_CLASS}
       data-testid="tenant-documentation-workspace"
     >
-      <aside className={TENANT_DOCUMENTATION_SIDEBAR_CLASS}>
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--sce-color-text-primary)]">
-          Dokumentation
-        </div>
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Seiten suchen"
-          className="mb-2 w-full rounded-md border border-[var(--border)] bg-white px-2 py-1.5 text-sm"
-        />
-        {searchHits.length > 0 ? (
-          <ul className="mb-3 max-h-40 overflow-y-auto rounded-md border border-[var(--border)] bg-white text-sm">
-            {searchHits.map((hit) => (
-              <li key={hit.pageId}>
-                <Link
-                  href={`/dashboard/dokumentation/p/${hit.pageId}`}
-                  className="block px-2 py-1.5 hover:bg-[var(--surface-2)]"
-                  onClick={() => setSearchQuery("")}
-                >
-                  <span className="font-medium">{hit.title}</span>
+      <aside className={TENANT_DOCUMENTATION_SIDEBAR_CLASS} aria-label="Dokumentation">
+        <button type="button" className="flex min-h-11 w-full items-center gap-2 font-semibold md:hidden"
+          aria-expanded={navigationOpen} aria-controls="doc-pages" onClick={() => setNavigationOpen(!navigationOpen)}>
+          <BookOpen size={18} aria-hidden /> Seiten und Suche
+          <ChevronDown size={18} aria-hidden className={navigationOpen ? "ml-auto rotate-180" : "ml-auto"} />
+        </button>
+        <div id="doc-pages" className={navigationOpen ? "block" : "hidden md:block"}>
+          <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
+            <strong className="text-sm [overflow-wrap:anywhere]">{props.spaceTitle}</strong>
+            {props.canCreatePages && !draft && (
+              <button type="button" onClick={event => startPage(null, event.currentTarget)}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-[var(--sce-primary)] px-3 text-sm font-semibold text-white">
+                <Plus size={16} aria-hidden /> Seite erstellen
+              </button>
+            )}
+          </div>
+          {props.canCreatePages && draft && (
+            <form className="mb-4 grid gap-2 rounded-xl border border-[var(--border)] bg-white p-3 text-sm"
+              onSubmit={event => {event.preventDefault(); void createPage();}}
+              onKeyDown={event => { if (event.key === "Escape") cancelPage(); }}>
+              <label htmlFor="doc-title">{draft.parentId ? "Titel der Unterseite" : "Titel der neuen Seite"}</label>
+              <input id="doc-title" autoFocus required disabled={creating} value={draft.title}
+                className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] px-2 text-base"
+                onChange={event => setDraft({...draft, title:event.target.value})} />
+              {error && <p role="alert">{error}</p>}
+              <div className="flex flex-wrap justify-end gap-3">
+                <button type="button" disabled={creating} className="min-h-11" onClick={cancelPage}>Abbrechen</button>
+                <button type="submit" className="min-h-11 font-semibold text-[var(--sce-primary)] disabled:opacity-50"
+                  disabled={creating || !draft.title.trim()}>{creating ? "Erstellt …" : "Erstellen"}</button>
+              </div>
+            </form>
+          )}
+          <input type="search" value={searchQuery} onChange={event => search(event.target.value)}
+            onKeyDown={event => { if (event.key === "Escape") search(""); }}
+            aria-label="Seiten suchen" placeholder="Seiten suchen"
+            className="mb-3 min-h-11 w-full rounded-xl border border-[var(--border)] bg-white px-3 text-base" />
+          {searching ? (
+            <div className="text-sm">
+              <p role="status" className="mb-2 text-xs text-[var(--muted)]">
+                {searchState === "loading" ? "Suche läuft …" : searchState === "error" ? "Suche fehlgeschlagen." :
+                  searchHits.length ? searchHits.length + " Treffer" : "Keine Seiten gefunden."}
+              </p>
+              {searchHits.map(hit => (
+                <Link key={hit.pageId} prefetch={false} href={"/dashboard/dokumentation/p/" + encodeURIComponent(hit.pageId)}
+                  onClick={() => search("")} className="block min-h-11 rounded-lg p-2 hover:bg-white [overflow-wrap:anywhere]">
+                  <strong>{hit.title}</strong>
+                  {hit.snippet && hit.snippet !== hit.title && <span className="line-clamp-2 text-xs text-[var(--muted)]">{hit.snippet}</span>}
                 </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <label className="mb-1 block text-xs text-[var(--muted)]">Bereich</label>
-        <select className="mb-3 w-full rounded-md border border-[var(--border)] bg-white px-2 py-1.5 text-sm">
-          <option>{spaceTitle}</option>
-        </select>
-        {props.canManage ? (
-          <>
-            <Link
-              href="/dashboard/dokumentation/archiv"
-              className="mb-1 block rounded-md px-2 py-1.5 text-sm text-[var(--text-2)] hover:bg-white"
-            >
-              Archiv
-            </Link>
-            <Link
-              href={TENANT_DOCUMENTATION_PAPIERKORB_PATH}
-              className="mb-3 block rounded-md px-2 py-1.5 text-sm text-[var(--text-2)] hover:bg-white"
-              data-testid="tenant-doc-papierkorb-link"
-            >
-              Papierkorb
-            </Link>
-          </>
-        ) : null}
-        {props.canCreatePages ? (
-          <button
-            type="button"
-            disabled={creating}
-            className="mb-3 w-full rounded-md border border-dashed border-[var(--border)] bg-white px-2 py-1.5 text-sm text-[var(--text-2)] hover:bg-[var(--surface-1)]"
-            onClick={() => void createPage(null)}
-          >
-            Seite erstellen
-          </button>
-        ) : null}
-        <TreeNodes
-          nodes={tree}
-          activePageId={props.pageId}
-          canCreatePages={props.canCreatePages}
-          onCreateChild={(parentId) => void createPage(parentId)}
-        />
+              ))}
+              <button className="min-h-11 text-[var(--sce-primary)]" type="button" onClick={() => search("")}>Zurück zu den Seiten</button>
+            </div>
+          ) : treeError ? (
+            <button type="button" className="min-h-11 text-sm" onClick={() => {setTreeError(false); setRetry(n => n+1);}}>Seiten erneut laden</button>
+          ) : (
+            <TreeNodes nodes={tree} activePageId={props.pageId} canCreatePages={props.canCreatePages && !draft} onCreateChild={startPage} />
+          )}
+          {props.canManage && <div className="mt-4 flex flex-wrap gap-4 border-t border-[var(--border)] text-sm">
+            <Link href="/dashboard/dokumentation/archiv" className="inline-flex min-h-11 items-center">Archiv</Link>
+            <Link href={TENANT_DOCUMENTATION_PAPIERKORB_PATH} className="inline-flex min-h-11 items-center" data-testid="tenant-doc-papierkorb-link">Papierkorb</Link>
+          </div>}
+        </div>
       </aside>
 
       <main className={TENANT_DOCUMENTATION_MAIN_CANVAS_CLASS}>
-        <header className="mb-4">
+        <header className="mb-4 [overflow-wrap:anywhere]">
           <nav className="mb-1 text-xs text-[var(--sce-color-text-muted)]">
             {props.breadcrumb.join(" › ")}
           </nav>
@@ -337,6 +368,7 @@ export function TenantDocumentationWorkspaceClient(props: Props) {
           </div>
         ) : null}
 
+        {publishError && mode === "edit" && <p role="alert" className="mb-3 text-sm text-red-900">Veröffentlichung fehlgeschlagen. Bitte erneut versuchen.</p>}
         {mode === "read" ? (
           <>
             {props.publishedMeta ? (
@@ -354,7 +386,7 @@ export function TenantDocumentationWorkspaceClient(props: Props) {
               {props.canEdit && !lifecycleBlocksEditing && !readOnlyVersion ? (
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--surface-2)]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--surface-2)]"
                   onClick={() => setMode("edit")}
                 >
                   <Pencil className="h-4 w-4" aria-hidden /> Bearbeiten
