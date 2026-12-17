@@ -103,6 +103,8 @@ export function detectPairwiseWeekplannerConflicts(
 
         const reverseConflict: WeekplannerConflict = {
           ...conflict,
+          facilityResourceId: resourceA.facilityResourceId,
+          facilityResourceName: resourceA.name,
           occupiedResourceId: resourceB.facilityResourceId,
           occupiedResourceName: resourceB.name,
           partnerItemId: a.item.id,

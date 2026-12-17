@@ -52,8 +52,6 @@ function capsForConflict(
 export default function PlanningHubConflictResolutionActions({
   item,
   conflict,
-  locale: _locale,
-  timezone: _timezone,
   permissionContext,
   onOpenItem,
   onEditItem,
@@ -67,7 +65,7 @@ export default function PlanningHubConflictResolutionActions({
     canEditActivity: canEditItem ? canEditItem(item) : undefined,
   });
   const prioritized = capsForConflict(caps, conflict);
-  const resourceId = conflict.facilityResourceId;
+  const resourceId = conflict.occupiedResourceId ?? conflict.facilityResourceId;
   const prefix = `${testIdPrefix}-${item.id}-${resourceId}`;
 
   const showEdit =

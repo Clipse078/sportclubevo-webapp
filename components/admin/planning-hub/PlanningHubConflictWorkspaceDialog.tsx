@@ -424,16 +424,17 @@ function ConflictReview({
                         conflict,
                         locale,
                         timezone,
+                        itemsById,
                       );
                       const ownReservation = weekplannerResourceOccupancyTimeLabel(
                         selectedActivity,
-                        conflict.facilityResourceId,
+                        conflict.occupiedResourceId ?? conflict.facilityResourceId,
                         locale,
                         timezone,
                       );
                       return (
                         <div
-                          key={`${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
+                          key={`${conflict.occupiedResourceId ?? ""}-${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
                           className="rounded-lg border border-amber-500/25 bg-amber-500/[0.05] px-3 py-2.5"
                           data-testid="conflict-workspace-conflict-block"
                         >
@@ -449,7 +450,7 @@ function ConflictReview({
                               className="mt-2 text-xs text-[var(--text-2)]"
                               data-testid="conflict-workspace-own-reservation"
                             >
-                              Reservierung {conflict.facilityResourceName}:{" "}
+                              Reservierung {conflict.occupiedResourceName ?? conflict.facilityResourceName}:{" "}
                               <span className="tabular-nums font-medium">{ownReservation}</span>
                             </p>
                           )}

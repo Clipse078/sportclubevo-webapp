@@ -15,7 +15,15 @@ export function weekplannerConflictPartnerTimeLabel(
   conflict: WeekplannerConflict,
   locale: string,
   timeZone: string,
+  itemsById?: ReadonlyMap<string, WeekplannerItem>,
 ): string | null {
+  // Annotated occupancy belongs to the selected booking, not its neighbour.
+  if (itemsById && conflict.partnerItemId) {
+    const partner = itemsById.get(conflict.partnerItemId);
+    return partner
+      ? weekplannerResourceOccupancyTimeLabel(partner, conflict.facilityResourceId, locale, timeZone)
+      : null;
+  }
   return formatConflictTimeRange(conflict.occupancyStartAt, conflict.occupancyEndAt, locale, timeZone);
 }
 

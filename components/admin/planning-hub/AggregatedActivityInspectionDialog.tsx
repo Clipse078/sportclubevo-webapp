@@ -545,10 +545,11 @@ export default function AggregatedActivityInspectionDialog({
                           conflict,
                           locale,
                           timezone,
+                          itemsById,
                         );
                         return (
                           <div
-                            key={`${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
+                            key={`${conflict.occupiedResourceId ?? ""}-${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
                             className="rounded-lg border border-amber-500/25 bg-amber-500/[0.05] px-3 py-2.5"
                           >
                             <p className="flex items-start gap-1.5 text-sm font-semibold text-amber-900/95">

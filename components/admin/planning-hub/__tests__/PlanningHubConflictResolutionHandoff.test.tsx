@@ -426,6 +426,34 @@ describe("PlanningHubConflictWorkspaceDialog — open lifecycle (08-05R8)", () =
 });
 
 describe("PlanningHubConflictWorkspaceDialog — resource-type list clarity (08-05R7)", () => {
+  it.each([false, true])("opens the booking’s own pitch when sharing capacity (reverse %s)", async (reverse) => {
+    const user = userEvent.setup();
+    const start = new Date("2026-09-28T15:00:00Z");
+    const end = new Date("2026-09-28T16:00:00Z");
+    const full = training("training:full", "Alpha", start, new Date("2026-09-28T17:00:00Z"));
+    const half = training("training:half", "Bravo", start, end);
+    full.pitchAllocations = [{ ...PITCH, facilityResourceId: "full", name: "Platz", resourceType: "FULL_PITCH" }];
+    half.pitchAllocations = [{ ...PITCH, facilityResourceId: "half", name: "Platz A", resourceType: "HALF_PITCH" }];
+    const items = annotateWeekplannerConflicts(reverse ? [half, full] : [full, half]);
+    const week: WeekplannerWeek = {
+      weekNumberLabel: "KW 40", rangeLabel: "28.09.–04.10.2026", param: "2026-09-28",
+      previousParam: "2026-09-21", nextParam: "2026-10-05", days: [{ dayKey: "2026-09-28", items }],
+    };
+    const manipulation = mockManipulation();
+    renderWithManipulation(
+      <PlanningHubConflictWorkspaceDialog open week={week} onClose={vi.fn()} onOpenItem={vi.fn()}
+        focusActivityId={half.id} locale={LOCALE} timezone={TIMEZONE} permissionContext={permissionContext} />,
+      manipulation,
+    );
+    expect(screen.getByTestId("conflict-workspace-own-reservation").textContent).toContain("Platz A");
+    expect(screen.getByTestId("conflict-workspace-own-reservation").textContent).toContain("18:00");
+    expect(screen.getByTestId("conflict-workspace-conflict-block").textContent).toContain("19:00");
+    await user.click(screen.getByTestId("conflict-workspace-training:half-half-change-pitch"));
+    expect(manipulation.openResourceEditorForConflict).toHaveBeenCalledWith(
+      items.find((entry) => entry.id === half.id), "half", "pitch",
+    );
+  });
+
   it("targets the clicked activity and hides unrelated actions when filtering", async () => {
     const user = userEvent.setup();
     const items = ["Alpha", "Bravo", "Charlie", "Delta"].map((team, i) => {

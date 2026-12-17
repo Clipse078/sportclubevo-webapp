@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Whole and half pitch conflicts
+
+Each booking now identifies its own pitch separately from its counterpart in either ordering. Conflict review matches the resource pair, participants and overlap, labels both reservation windows separately and sends the selected booking’s own pitch to the editor. Nine focused local suites passed 60 tests including both orderings with different end times. Two existing aggregate inspection selection effect lint errors remain. No persistence or live changes. Next check aggregate selection and dialog reopen behaviour, verify responsive review in Chromium and move to Kommunikation. Finance mobile LCP and background rate limits remain open.
+
 ## 17 December 2026 · Conflict review selection
 
 Review now opens on the clicked booking, even when it is the second team. The detail and edit actions follow visible incidents, disappear on empty search and restore the selection when cleared. An unrelated decrease in weekly conflicts alone no longer triggers success. Removed four dialog state effects. Local Vitest passed 40 tests across six suites, including disjoint pairs sharing a pitch and dressing room. Dialog and handoff test lint clean. One existing facility catalogue effect finding remains in WeekPlannerWorkspace. No live changes. Next check split-pitch reverse targeting, reopen feedback and responsive review in synthetic Chromium, then Kommunikation. Finance mobile LCP and background rate limits remain open.
