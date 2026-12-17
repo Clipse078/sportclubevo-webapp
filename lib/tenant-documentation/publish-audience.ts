@@ -37,7 +37,7 @@ function viewPublishGrants(
   );
 }
 
-function grantsToAudience(
+export function grantsToAudience(
   grants: readonly TenantDocumentationAccessGrant[],
 ): TenantDocumentationPublishAudience | null {
   const view = viewPublishGrants(grants);
@@ -158,24 +158,32 @@ export async function actorMatchesPublishAudience(
   actor: TenantDocumentationActorContext,
   audience: TenantDocumentationPublishAudience,
 ): Promise<boolean> {
-  if (audience.mode === "club") {
-    return actorMatchesAudience(actor.identity, actor.membership, {
-      kind: "ORGANISATION",
-    });
-  }
+  return createPublishAudienceMatcher(actor)(audience);
+}
 
-  const parentById = await loadOrgUnitAncestorMap(actor.identity.tenantId);
-  for (const grantUnitId of audience.orgUnitIds) {
-    for (const actorUnitId of actor.membership.orgUnitIds) {
-      if (
-        actorUnitId === grantUnitId ||
-        orgUnitInSubtree(actorUnitId, grantUnitId, parentById)
-      ) {
-        return true;
+/** Scoped to a single actor and request. Only load the organisation tree if needed. */
+export function createPublishAudienceMatcher(actor: TenantDocumentationActorContext) {
+  let ancestors: ReturnType<typeof loadOrgUnitAncestorMap> | undefined;
+  return async (audience: TenantDocumentationPublishAudience): Promise<boolean> => {
+    if (audience.mode === "club") {
+      return actorMatchesAudience(actor.identity, actor.membership, {
+        kind: "ORGANISATION",
+      });
+    }
+
+    const parentById = await (ancestors ??= loadOrgUnitAncestorMap(actor.identity.tenantId));
+    for (const grantUnitId of audience.orgUnitIds) {
+      for (const actorUnitId of actor.membership.orgUnitIds) {
+        if (
+          actorUnitId === grantUnitId ||
+          orgUnitInSubtree(actorUnitId, grantUnitId, parentById)
+        ) {
+          return true;
+        }
       }
     }
-  }
-  return false;
+    return false;
+  };
 }
 
 export function audienceBreadthRank(audience: TenantDocumentationPublishAudience): number {

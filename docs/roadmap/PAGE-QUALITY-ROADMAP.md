@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Dokumentation tree loading
+
+Baseline 7a7a9aad7. Batch active page metadata and grants in one repeatable-read transaction scoped to tenant and space. Resolve published audiences along parent links, with one request-local organisation lookup if needed. Use the existing draft access evaluator. Retain direct discovery for missing ancestors. Do not expose grant or version metadata in tree nodes.
+
+Local synthetic comparison with 1,000 published pages inheriting a restricted root. The previous implementation made 5,999 mocked read calls per actor, the candidate made three, excluding transaction control. Deep equality passed for a descendant organisation member (all pages visible) and an unrelated member (none visible). Also checked mixed draft and published permissions, hidden parents, missing ancestors, cycles and scoped queries. Seven tests passed, four database integration tests skipped without a test database. Scoped TypeScript passed. Lint has two pre-existing unused declarations in publish-audience.ts.
+
+No live or shared database access. Real database timing, integration checks and full browser navigation remain pending. Next profile Workspace document list rendering and document selection.
+
 ## 17 December - Kommunikation inbox reading pane
 
 Baseline 71f4224ef. Show the selected message on detail delivery while read status synchronizes. Cancel superseded detail GETs and guard against stale refreshes. Keep the unread indicator on failed read receipts. Reuse 24-hour timestamp formatters for rows and messages.
