@@ -30,6 +30,27 @@ export default function BacklogOrder({ rows, onClose }: {
   const anchor = useRef<string | null>(null);
   const [destination, setDestination] = useState("");
   const [undo, setUndo] = useState<Proposal[] | null>(null);
+  const shortcutAt = useRef(0);
+  const [menu, setMenu] = useState<{x:number; y:number; index:number} | null>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    popup.current?.querySelector("button")?.focus({ preventScroll: true });
+    const dismiss = (event: Event) => {
+      if (!popup.current?.contains(event.target as Node)) setMenu(null);
+    };
+    const close = () => setMenu(null);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [menu]);
   const locked = pending || reload || !!position;
 
   function select(i: number, range: boolean, toggle: boolean) {
@@ -147,6 +168,24 @@ export default function BacklogOrder({ rows, onClose }: {
           const i = offset + local;
           return (
           <li key={row.id} data-rank-index={i} data-selected={selected.has(row.id)}
+            onContextMenu={event => {
+              if (locked || preview || event.target instanceof HTMLInputElement) return;
+              event.preventDefault();
+              if (!selected.has(row.id)) select(i, false, false);
+              const rect = event.currentTarget.getBoundingClientRect();
+              setMenu({ index:i, x:Math.max(8, Math.min(event.clientX || rect.left, innerWidth - 224)),
+                y:Math.max(8, Math.min(event.clientY || rect.top, innerHeight - 180)) });
+            }}
+            onKeyDown={event => {
+              if (locked || preview || event.target instanceof HTMLInputElement || event.altKey || event.metaKey || event.ctrlKey) return;
+              const key = event.key.toLowerCase();
+              if (key === "s") { shortcutAt.current = Date.now(); return; }
+              if (Date.now() - shortcutAt.current < 1200 && (key === "t" || key === "b")) {
+                event.preventDefault();
+                move(i, key === "t" ? 0 : order.length - 1);
+              }
+              shortcutAt.current = 0;
+            }}
             className={`flex scroll-mt-80 data-[selected=true]:bg-orange-50 scroll-mb-36 flex-wrap items-center gap-2 py-2 text-sm
               ${preview?.from === i ? "bg-[var(--surface-2)]" : ""}
               ${preview?.to === i && landing !== -1 && i !== preview.from ? (i < preview.from ? "shadow-[inset_0_3px_var(--sce-primary)]" : "shadow-[inset_0_-3px_var(--sce-primary)]") : ""}`}>
@@ -216,6 +255,26 @@ export default function BacklogOrder({ rows, onClose }: {
           </li>
         );})}
       </ol>
+      {menu && !locked && (
+        <div ref={popup} role="group" aria-label="Auswahl verschieben"
+          style={{left:menu.x, top:menu.y}}
+          className="fixed z-[100] grid w-[216px] rounded-2xl border border-[var(--border)] bg-white p-1 text-sm shadow-lg"
+          onKeyDown={e => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setMenu(null);
+              list.current?.children[menu.index - offset]?.querySelector("button")?.focus({ preventScroll:true });
+            }
+          }}>
+          {(["An den Anfang", "Ans Ende"] as const).map((label,n) =>
+            <button key={label} type="button"
+              className="flex min-h-11 items-center justify-between rounded-xl px-3 hover:bg-orange-50 focus-visible:bg-orange-50"
+              onClick={() => { setMenu(null); move(menu.index, n ? order.length - 1 : 0); }}>
+              {label}<kbd aria-hidden className="text-xs text-[var(--text-2)]">{n ? "S B" : "S T"}</kbd>
+            </button>
+          )}
+        </div>
+      )}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
         <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload ? "reload" : "cancel")}>{reload ? "Neu laden" : "Abbrechen"}</button>

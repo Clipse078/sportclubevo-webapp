@@ -87,3 +87,17 @@ it("moves a range across pages of a thousand entries without losing hidden rows"
   expect(new Set(ids).size).toEqual(1000);
   expect(ids.slice(-4)).toEqual(["1","2","3","4"]);
 });
+
+it("offers contextual group ranking and scoped Jira key sequences", () => {
+  render(<BacklogOrder rows={rows} onClose={vi.fn()} />);
+  fireEvent.click(screen.getByText("Personal"));
+  fireEvent.click(screen.getByText("Jugend"), {metaKey:true});
+  fireEvent.contextMenu(screen.getByText("Personal"));
+  fireEvent.click(screen.getByRole("button",{name:"An den Anfang"}));
+  expect(screen.getByLabelText("Position · Jugend")).toHaveValue(2);
+  const title = screen.getByText("Jugend");
+  fireEvent.keyDown(title,{key:"s"});
+  fireEvent.keyDown(title,{key:"b"});
+  expect(screen.getByLabelText("Position · Jugend")).toHaveValue(3);
+  expect(screen.getByLabelText("Position · Personal")).toHaveValue(2);
+});
