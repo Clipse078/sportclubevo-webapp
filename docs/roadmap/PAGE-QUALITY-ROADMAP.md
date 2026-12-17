@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Strategy and goal startup reads
+
+The strategy list now starts unit labels, active portraits and permitted goal links together after loading strategies. Removed an unused relation count and indexed portraits once. With 1,000 synthetic strategies and two owners, the portrait lookup receives two IDs instead of 1,000. A blocked unit lookup previously delayed portraits and now runs alongside them. Denied roles caused zero reads and only distinct visible goal IDs reached the tenant-scoped link query. 25 local tests passed across six suites, then two additional access cases passed with the original startup check. No authenticated timings or database pool measurements for this change.
+
 ## 17 December evening - Goal and phase link startup
 
 Goal and strategy titles, connected task links and phase navigation now defer speculative route loading until intent. Duplicate detail shortcuts stay clickable without scheduling a second prefetch. In a mocked Next Link test with 1,000 synthetic goals the initial 20 rows had 40 auto-prefetch eligible anchors before, zero after, one after title focus. This measures eligibility, not network requests. 44 local tests passed, including task reordering. Added the startup case to test:performance. Offline Chromium mounted the first title at 1340 / 1211 / 358 / 270 ms at 320 / 390 / 1440 / 3440 px (4x CPU slowdown on mobile). Each width retained 40 links, one eligible after focus, no horizontal page overflow. Screenshots .tmp/goal60-{width}.png. Isolated component with mocked routing and fixture CSS, not authenticated LCP or server timing.
