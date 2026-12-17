@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - lighter goal creation
+
+In an empty goal composer, Beschreibung hinzufügen now opens the optional rich editor on demand. Existing text, templates with descriptions, edits and standalone forms still show it automatically. The title has an associated unique label. Isolated gzip estimate for TargetNewPageClient fell from 171,071 to 30,797 bytes, excluding the deferred editor. Added a 35,000 byte limit. All seven budgets, eight focused tests and scoped lint passed. Local Chromium at 390/1440/3440 confirmed no description chunk until activation and a working editable field afterward. Final synthetic first click to title input 105/128/72 ms, repeats 9–16 ms. Times varied and the title interaction still needs measurement on deployed routes. No authenticated saves tested. The previous complete inventory job 59979 was stopped after exceeding its time budget, so full icon coverage remains unverified. Next inspect Finance and planner entry components.
+
 ## 17 December evening - reduce repeated audit work
 
 Stopped the broad icon suite after over 15 minutes of repeated repository scans. The three previously flagged tests passed separately. The entire suite is unverified. In webapp-icon-coverage-audit cache direct dependency lists only for one synchronous audit, preserve per-route traversal order and limits, reuse the same root's inventory and precompute mobile paths. A 60-file cyclic fixture with 32 different traversals had identical ordered results. Reads fell from 1,408 to 60 and elapsed time from 1,426 to 93 ms. This measures tooling only. Single full source scan still pending in session 59979 (.tmp/scan52.log), check first and avoid another duplicate run. Next focus on customer-facing performance and leave the audit incomplete if blocked.

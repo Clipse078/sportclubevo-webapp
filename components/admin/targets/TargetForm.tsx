@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useGuardedComposerCancel } from "@/lib/ux/use-guarded-composer-cancel";
 import { useSceComposerFormDirty } from "@/lib/ux/use-sce-composer-form-dirty";
@@ -17,7 +17,12 @@ import {
 import {
   parseTargetMetricNumericInput,
 } from "@/lib/targets/target-metric-payload";
-import TaskDescriptionFormField from "@/components/admin/aufgaben/TaskDescriptionFormField";
+import dynamic from "next/dynamic";
+
+const TaskDescriptionFormField = dynamic(
+  () => import("@/components/admin/aufgaben/TaskDescriptionFormField"),
+  { loading: () => <p role="status" className="min-h-48 text-sm">Beschreibung wird geladen …</p> },
+);
 
 type MetricDraft = {
   id?: string;
@@ -156,8 +161,12 @@ export default function TargetForm({
 }: TargetFormProps) {
   const router = useRouter();
 
+  const titleId = useId();
   const [title, setTitle] = useState(defaultValues?.title ?? "");
   const [description, setDescription] = useState(defaultValues?.description ?? "");
+  const [showDescription, setShowDescription] = useState(
+    mode !== "create" || layout !== "composer" || Boolean(defaultValues?.description),
+  );
   const [category, setCategory] = useState(defaultValues?.category ?? "SPORTLICHE_ENTWICKLUNG");
   const [status, setStatus] = useState(defaultValues?.status ?? "ACTIVE");
   const [period, setPeriod] = useState(defaultValues?.period ?? "SEASON");
@@ -349,9 +358,10 @@ export default function TargetForm({
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2">
-            <label className={labelClass}>Titel *</label>
+            <label className={labelClass} htmlFor={titleId}>Titel *</label>
             <input
               type="text"
+              id={titleId}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="z.B. Frauenfussball ausbauen"
@@ -360,17 +370,28 @@ export default function TargetForm({
             />
           </div>
 
-          <div className="md:col-span-2">
-            <TaskDescriptionFormField
-              label="Beschreibung"
-              optional
-              initialStored={defaultValues?.description ?? null}
-              inputId="target-form-description"
-              placeholder="Ziel beschreiben …"
-              enableMentions
-              mentionScope="tenant"
-              onSerializedChange={setDescription}
-            />
+          <div className="md:col-span-2" tabIndex={-1}>
+            {showDescription ? (
+              <TaskDescriptionFormField
+                label="Beschreibung"
+                optional
+                initialStored={defaultValues?.description ?? null}
+                inputId="target-form-description"
+                placeholder="Ziel beschreiben …"
+                enableMentions
+                mentionScope="tenant"
+                onSerializedChange={setDescription}
+              />
+            ) : (
+              <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
+                onClick={event => {
+                  event.currentTarget.parentElement?.focus({ preventScroll: true });
+                  setShowDescription(true);
+                }}>
+                <Plus size={16} aria-hidden />
+                Beschreibung hinzufügen
+              </button>
+            )}
           </div>
 
           <div>

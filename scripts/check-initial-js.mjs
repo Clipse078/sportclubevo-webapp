@@ -7,6 +7,7 @@ import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const targets = [
+  ["components/admin/targets/TargetNewPageClient.tsx", 35000],
   ["components/admin/layout/AppShellNavigation.tsx", 57000],
   ["components/ui/dashboard/PersonalQuickAccess.tsx", 38000],
   ["components/ui/dashboard/PersonalDashboardWorkspace.tsx", 69000],
