@@ -946,6 +946,8 @@
       "largest": "Grösste Abweichung"
     },
     "explore": {
+      "range": "Kontenbereich",
+      "browse": "{n} Positionen durchsehen",
       "structure": "Konten nach Gruppe",
       "reports": "Erfolgsrechnung nach Konto",
       "budget": "Budgetverteilung",

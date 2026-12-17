@@ -483,6 +483,8 @@
       "largest": "Largest variance"
     },
     "explore": {
+      "range": "Account range",
+      "browse": "Browse {n} entries",
       "structure": "Accounts by group",
       "reports": "Profit and loss by account",
       "budget": "Budget allocation",

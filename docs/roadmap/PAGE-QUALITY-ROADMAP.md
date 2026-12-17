@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Finance account charts
+
+Large rankings now render 25 accounts at a time with a range selector. Totals and scales still use every eligible account. Local offline Chromium, 1,000 synthetic income lines, three expansions per width, click through two animation frames. Median expansion at 390 / 1440 / 3440 px went from 101 / 183 / 104 ms to 83 / 36 / 33 ms. Mobile worst 103 ms. No page overflow. Screenshots .tmp/after56{390,1440,3440}.png. Five suites passed 53 tests including account 1,000 details, full totals and comparison reset. Authenticated route and real-device interactions unverified.
+
 ## 17 December evening - Weekly list interaction
 
 Woche now starts loading the list code on mouse hover, focus or press when network policy allows. Local Chromium with one synthetic match, intercepted requests, mocked navigation and existing fixture CSS at 390 / 1440 / 3440 px showed no weekly chunk on day entry or data-saver focus and exactly one fetch across three round trips per width. First click to visible list took 69 / 83 / 77 ms after 70 ms touch or 150 ms mouse lead time. Repeat week clicks took 16–22 ms. These single samples exclude lead time and cannot establish end-to-end improvement. No horizontal page overflow. Local screenshots in .tmp/warm55-{390,1440,3440}.png. Nine tests and eight size checks passed. Authenticated device performance remains open.
