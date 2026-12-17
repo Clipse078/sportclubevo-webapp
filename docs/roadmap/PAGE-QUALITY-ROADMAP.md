@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - defer the goal editor
+
+Baseline 6c05f8896. The closed Ziele workspace no longer imports TargetNewPageClient and its rich form on first display. The creation dialog and close control are available while the editor chunk loads. A permitted user still gets the selected strategy and cancel handler.
+
+Paired local esbuild production dependency analysis of StrategieUndZieleWorkspaceClient plus the ZieleWorkspacePanel entry and transitive static imports, excluding framework and server-only dependencies. Summed minified JS 903,628 to 106,451 bytes, per-file gzip total 279,810 to 38,719 bytes. The editor moved out of this path. These are estimates for an isolated bundle, not Next.js network measurements. First editor use can incur a chunk request. Six suites with 30 tests passed including deferred module loading, permission gating, contextual cancellation and workspace layout. Scoped TypeScript and lint passed. Next measure the local editor opening path and shared navigation bundle, then navigation, synthetic load and regression gates.
+
 ## 17 December evening run - repeated actor hydration
 
 Baseline cc8b645b2. The pool and QA engine already guard initialization per process. Leave connection limits unchanged. After the active membership gate, reuse tenant role, organisational unit and target group reads only within the same React server render for an identical actor and tenant. Copy arrays into each actor. Unscoped callers retain independent reads.

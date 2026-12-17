@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import TargetNewPageClient from "@/components/admin/targets/TargetNewPageClient";
+import dynamic from "next/dynamic";
 import { ClubDevelopmentComposerCancelBridge } from "@/components/sce/club-development/ClubDevelopmentComposerCancelBridge";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import {
@@ -10,6 +10,12 @@ import {
   useOptionalSceClubDevelopmentInlineDirtyClose,
   useSceInlineDiscardPrompt,
 } from "@/components/sce/club-development/SceClubDevelopmentInlineDirtyCloseProvider";
+
+// Keep the dialog and its close controls immediate. Load the editor only
+// when a permitted user opens the creation flow.
+const TargetNewPageClient = dynamic(() => import("./TargetNewPageClient"), {
+  loading: () => <p role="status" className="p-4 text-sm">Zielformular wird geladen …</p>,
+});
 
 const PANEL_ID = "ziele-workspace-create-target-panel";
 const CARD_TEST_ID = "ziele-workspace-create-target-card";
