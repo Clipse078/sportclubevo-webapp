@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Group ranking in Vereinsentwicklung
+
+Open Prioritäten → Reihenfolge bearbeiten as a manager with filters cleared. Use checkboxes, Shift for a range or Ctrl/⌘ for separate tasks. Drag the grip to the insertion line, enter the first target position or move to either end via toolbar, right-click or S then T / B on a focused row. A group keeps its backlog order. Only Speichern commits changes. Rückgängig reverses the last unsaved move. A stale save requires reloading the latest order. Relative rank is independent of task urgency and phase assignment. See [Jira ranking](https://support.atlassian.com/jira-software-cloud/docs/rank-an-issue/).
+
+Both views render up to 50 rows. The editor retains selection across pages and sends the complete revision-checked order. Use direct positions for moves beyond the visible page. Recheck with two isolated managers reading identical 1,000-item orders, selecting different pairs, dragging one pair and sending the other to the end. Submit together. Require a single success, a conflict with reload and an exact match for every ID on both fresh reads.
+
+Verified app 932445665bcc650ad274081fd972e13c0f0d90eb in [isolated Frankfurt Preview](https://sportclubevo-webapp-stage-d5fwean28-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=vorhaben), wrapper 2ce2e86b14b483be006e36dcf5e45b0230f727e5. Automated Chromium 390×844 touch emulation, 1440×1100 right-click and 3440×1100 S B. All three drag races yielded 200/409. Each losing user reloaded and saved positions 501–502. Both users matched all 1,000 IDs after each race and retry. Mobile save visible. Editor opening including browser automation took 176–675 ms across 18 samples, previously 1,134–2,548 ms. Navigation to ranking button took 1.69–3.18 s in the completed run, up to 4.60 s on initial mobile visit. No field performance claim. Synthetic rows, test accounts, branch overrides and temporary branch removed. Production untouched.
+
+19 focused tests passed. Broader run had 439 passes, 38 skipped and four failed assertions. Updated the stale unplanned reordering assertion to require both guards and all nine tests in that file passed. Three migration checksum failures came from CRLF checkout conversion. All three HEAD blobs match expected SHA-256. Disposable database suite blocked without a local test database. Next verify physical phones and reduce initial load.
+
 ## 17 December 2026 · Drag to prioritise the backlog
 
 Vereinsentwicklung → Backlog → Reihenfolge bearbeiten. Managers can reorder an unfiltered backlog using a mouse or touch grip with an insertion line and edge scrolling, keyboard arrows / Home / End or direct position entry. Escape or dropping outside cancels the drag. Speichern persists ranked priorities via the existing revision-checked endpoint. Rank remains separate from the task urgency field. Compact mobile controls keep the rank visible.
