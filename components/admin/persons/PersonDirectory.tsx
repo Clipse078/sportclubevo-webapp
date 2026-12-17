@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useMemo, useState, useCallback, useEffect, useRef } from "react";
+import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react";
 import Link from "next/link";
 import IntentLink from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
@@ -20,14 +20,14 @@ import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
-import type { PersonDirectoryItem } from "@/lib/people/queries";
+import type { PersonDirectoryRow } from "@/lib/people/queries";
 import PersonDeleteButton from "./PersonDeleteButton";
 
 type OrgUnitOption = { id: string; name: string };
 type TeamOption = { id: string; name: string; shortName?: string | null };
 
 type PersonDirectoryProps = {
-  persons: PersonDirectoryItem[];
+  persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   canDelete?: boolean;
@@ -60,7 +60,7 @@ const FUNCTION_GROUPS: Record<string, string[]> = {
   freiwillige: ["FREIWILLIGER"],
 };
 
-function matchesQuickFilter(person: PersonDirectoryItem, filter: QuickFilter): boolean {
+function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): boolean {
   if (filter === "alle") return true;
   if (filter === "ohne_zuordnung") {
     return person.assignments.length === 0;
@@ -82,7 +82,7 @@ function PersonFunctionChip({ label }: { label: string }) {
 function AssignmentTag({
   assignment,
 }: {
-  assignment: PersonDirectoryItem["assignments"][number];
+  assignment: PersonDirectoryRow["assignments"][number];
 }) {
   const label = assignment.team?.shortName ?? assignment.team?.name ?? assignment.orgUnit?.name ?? "";
   if (!label) return null;
@@ -101,6 +101,7 @@ export default function PersonDirectory({
   onAddPerson,
 }: PersonDirectoryProps) {
   const router = useRouter();
+  const filterId = useId();
   const [query, setQuery] = useState("");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("alle");
   const [filterOrgUnitId, setFilterOrgUnitId] = useState<string>("");
@@ -256,8 +257,9 @@ export default function PersonDirectory({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="fca-label block">Organisationseinheit</label>
+              <label htmlFor={filterId + "-Organisationseinheit"} className="fca-label block">Organisationseinheit</label>
               <select
+                id={filterId + "-Organisationseinheit"}
                 value={filterOrgUnitId}
                 onChange={(e) => { setLimit(BATCH_SIZE); setFilterOrgUnitId(e.target.value); }}
                 className="fca-input"
@@ -271,8 +273,9 @@ export default function PersonDirectory({
               </select>
             </div>
             <div>
-              <label className="fca-label block">Team</label>
+              <label htmlFor={filterId + "-Team"} className="fca-label block">Team</label>
               <select
+                id={filterId + "-Team"}
                 value={filterTeamId}
                 onChange={(e) => { setLimit(BATCH_SIZE); setFilterTeamId(e.target.value); }}
                 className="fca-input"
@@ -286,8 +289,9 @@ export default function PersonDirectory({
               </select>
             </div>
             <div>
-              <label className="fca-label block">Status</label>
+              <label htmlFor={filterId + "-Status"} className="fca-label block">Status</label>
               <select
+                id={filterId + "-Status"}
                 value={filterStatus}
                 onChange={(e) => {
                   setLimit(BATCH_SIZE);

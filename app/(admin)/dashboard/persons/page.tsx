@@ -5,7 +5,7 @@ import {importAccess} from "@/lib/people/member-import-service";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getActiveTenantId } from "@/lib/tenants/active-tenant";
 import {
-  getPersonsForDirectory,
+  getPersonDirectoryRows,
   getOrgUnitsForTenant,
   getTeamsForTenant,
   getActiveSeasonForTenant,
@@ -22,7 +22,7 @@ export default async function PersonsPage() {
   const tenantId = await getActiveTenantId();
 
   const [persons, orgUnits, teams, activeSeason] = await Promise.all([
-    tenantId ? getPersonsForDirectory(tenantId) : Promise.resolve([]),
+    tenantId ? getPersonDirectoryRows(tenantId) : Promise.resolve([]),
     tenantId ? getOrgUnitsForTenant(tenantId) : Promise.resolve([]),
     tenantId ? getTeamsForTenant(tenantId) : Promise.resolve([]),
     tenantId ? getActiveSeasonForTenant(tenantId) : Promise.resolve(null),
@@ -62,11 +62,10 @@ export default async function PersonsPage() {
         headerActions={<>
           {await importAccess() && <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link>}
           <PersonsPageClient
-            persons={persons}
+            persons={[]}
             orgUnits={orgUnitOptions}
             teams={teamOptions}
             activeSeason={activeSeason}
-            canDelete={canDelete}
             ctaOnly
           /></>
         }

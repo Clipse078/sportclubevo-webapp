@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Smaller People directory payload
+
+A page-specific query keeps both tenant checks and active assignment filtering. Phone numbers, assignment notes, season records and redundant fields no longer travel to this directory. The header action receives no person rows. Full API and profile reads are unchanged. With 1,000 synthetic people and one assignment each, equivalent display/filter data matched across both query projections. JSON decreased from 473,341 to 258,061 bytes (gzip 19,177 to 12,673). This is an estimate, not a Next response capture. All 35 targeted checks passed, including combined function, team, organisation, status and email filters. The directory still receives all compact rows for global search.
+
 ## 17 December evening - People directory on large clubs
 
 Personen renders 40 rows initially and shows 40 more per request with focus on the first new row. Search and filters still use all loaded records. Profile links in Personen and Mitglieder now wait for intent. Fixed collapsed mobile search and raised filter tap targets. With 1,000 synthetic people, React mount to first DOM rows at 320/390/1440/3440 measured 2726/551/152/138 ms before and 301/119/40/52 ms after (single runs, 4x CPU slowdown on phones, no network). Automatic prefetch eligibility 1,000 to zero with a stub Link, one on focus. No overflow. Last record search, expansion, reset and 17 local tests passed. Evidence in .tmp/person67-{width}.png. The server still sends the full list. No authenticated timing or writes.

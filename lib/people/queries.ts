@@ -36,6 +36,36 @@ export type PersonListFilter = {
 
 import { PERSON_FUNCTION_GROUPS } from "./functions";
 
+/** The directory only needs display and filter fields. Keep the full API contract separate. */
+export async function getPersonDirectoryRows(tenantId: string) {
+  const rows = await prisma.person.findMany({
+    where: { tenantId },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    select: {
+      id: true, displayName: true, firstName: true, lastName: true,
+      email: true, imageUrl: true, isActive: true,
+      personAssignments: {
+        where: { tenantId, status: PersonAssignmentStatus.ACTIVE },
+        select: {
+          id: true, functionKey: true, status: true,
+          orgUnit: { select: { id: true, name: true } },
+          team: { select: { id: true, name: true, shortName: true } },
+        },
+      },
+    },
+  });
+  return rows.map(person => ({
+    id: person.id,
+    name: person.displayName || person.firstName + " " + person.lastName,
+    email: person.email,
+    imageUrl: person.imageUrl,
+    isActive: person.isActive,
+    assignments: person.personAssignments,
+  }));
+}
+
+export type PersonDirectoryRow = Awaited<ReturnType<typeof getPersonDirectoryRows>>[number];
+
 export async function getPersonsForDirectory(tenantId: string, filter: PersonListFilter = {}) {
   const { query, orgUnitId, teamId, functionKey, status, quickFilter } = filter;
 

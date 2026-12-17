@@ -91,6 +91,7 @@ vi.mock("@/lib/db/prisma", () => ({
 
 import {
   getPersonsForDirectory,
+  getPersonDirectoryRows,
   findDuplicateCandidates,
   getPersonByIdForTenant,
   getPersonAssignments,
@@ -182,6 +183,24 @@ describe("getPersonsForDirectory — strict tenant isolation", () => {
       );
       expect(hasTenantNullFallback).toBe(false);
     }
+  });
+
+  it("selects only display and filter data for the rendered directory", async () => {
+    mocks.personFindMany.mockResolvedValue([
+      makePerson({ displayName: "Alias" }),
+      makePerson({ displayName: null, firstName: "First", lastName: "Last" }),
+    ]);
+    const rows = await getPersonDirectoryRows("tenant-1");
+    const { where, select } = mocks.personFindMany.mock.calls[0][0];
+    expect(where).toEqual({ tenantId: "tenant-1" });
+    expect(select.personAssignments.where).toEqual({ tenantId: "tenant-1", status: "ACTIVE" });
+    expect(select).not.toHaveProperty("phone");
+    expect(select.personAssignments.select).not.toHaveProperty("notes");
+    expect(select.personAssignments.select).not.toHaveProperty("season");
+    expect(select.personAssignments.select.team.select).toEqual({ id: true, name: true, shortName: true });
+    expect(select.personAssignments.select.orgUnit.select).toEqual({ id: true, name: true });
+    expect(rows.map(row => row.name)).toEqual(["Alias", "First Last"]);
+    expect(Object.keys(rows[0]).sort()).toEqual(["assignments", "email", "id", "imageUrl", "isActive", "name"]);
   });
 
   it("returns persons matching exact tenantId", async () => {

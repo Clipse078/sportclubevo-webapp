@@ -29,3 +29,23 @@ it("bounds initial rows and searches beyond the visible batch", () => {
   fireEvent.change(input, { target: { value: "" } });
   expect(links()).toHaveLength(40);
 });
+
+it("combines function, organisation, team, status and email on minimal rows", () => {
+  const team = { id: "t", name: "Team A", shortName: null };
+  const orgUnit = { id: "o", name: "Academy" };
+  const assigned = {
+    id: "a", name: "Example A", email: "first@example.invalid", imageUrl: null, isActive: true,
+    assignments: [{ id: "assignment", functionKey: "PHYSIO", status: "ACTIVE" as const, team, orgUnit }],
+  };
+  const other = { ...assigned, id: "b", name: "Example B", email: null, assignments: [], isActive: false };
+  const view = render(<PersonDirectory persons={[assigned, other]} orgUnits={[orgUnit]} teams={[team]} />);
+  fireEvent.click(view.getByRole("button", { name: "Filter" }));
+  fireEvent.change(view.getByLabelText("Organisationseinheit"), { target: { value: "o" } });
+  fireEvent.change(view.getByLabelText("Team"), { target: { value: "t" } });
+  fireEvent.change(view.getByLabelText("Status"), { target: { value: "active" } });
+  fireEvent.click(view.getByRole("button", { name: "Trainer & Staff" }));
+  fireEvent.change(view.getByLabelText("Personen suchen"), { target: { value: "FIRST@" } });
+  expect(view.getByRole("link")).toHaveAttribute("href", "/dashboard/persons/a");
+  fireEvent.change(view.getByLabelText("Status"), { target: { value: "inactive" } });
+  expect(view.queryByRole("link")).toBeNull();
+});
