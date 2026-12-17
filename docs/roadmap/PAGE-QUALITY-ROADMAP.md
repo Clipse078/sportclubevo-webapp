@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Background session checks
+
+Rapid ordinary navigation can now share a pending background request for up to three seconds inside the same mounted shell and server snapshot. A single follow-up checks the final page. Active impersonation still refreshes immediately on each route. A received Retry-After survives route changes. No shared session cache, permission changes or deployment.
+
+Nine direct local tests passed, including four overlapping paths sharing a single pending request and one trailing check, throttling, new snapshots and active exit controls. Both edited files lint clean. An additional source-contract run surfaced three failures in untouched layout, navigation CSS and user menu assertions (main tag, sticky styles and PopoverContent). Kept those checks intact. Finance mobile LCP and real Preview rate limiting remain unverified after this change. Next consolidate overnight evidence and risks.
+
 ## 17 December 2026 · Inline signature links
 
 Replaced the browser prompt with an inline address field. Supports applying to selected text, inserting an address at the cursor, removal, cancellation and validation. Pending edits block conflicting actions. Four local suites passed 27 checks, focused lint clean. Synthetic Chromium at 320/390/1440/3440 px verified the resulting link markup, cancellation, removal and logo insertion using mocked upload responses (.tmp/signatureqa/). No live writes. The separate local overnight gallery includes 56 earlier captures across 14 views. Finance mobile LCP and background rate limits remain open.
