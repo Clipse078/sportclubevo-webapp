@@ -168,6 +168,7 @@ function WeekPlannerWorkspaceBody({
 
   const teamOptions = useMemo(() => buildPlanningHubTeamOptions(week), [week]);
 
+  const [conflictFocusActivityId, setConflictFocusActivityId] = useState<string | null>(null);
   const [conflictFocusIncidentId, setConflictFocusIncidentId] = useState<string | null>(null);
   const [internalConflictWorkspaceOpen, setInternalConflictWorkspaceOpen] = useState(false);
   const conflictWorkspaceVisible = onCloseConflictWorkspace
@@ -176,7 +177,8 @@ function WeekPlannerWorkspaceBody({
   const closeConflictWorkspace = onCloseConflictWorkspace ?? (() => setInternalConflictWorkspaceOpen(false));
 
   const handleReviewConflicts = useCallback(
-    (_incidents: PlanningConflictIncident[], focusIncidentId?: string | null) => {
+    (_incidents: PlanningConflictIncident[], focusIncidentId?: string | null, activityId?: string) => {
+      setConflictFocusActivityId(activityId ?? null);
       setConflictFocusIncidentId(focusIncidentId ?? null);
       if (onOpenConflictWorkspace) {
         onOpenConflictWorkspace();
@@ -191,7 +193,7 @@ function WeekPlannerWorkspaceBody({
   const handleReviewConflictForItem = useCallback(
     (item: WeekplannerItem, resourceId?: string) => {
       const incident = incidentForBooking(weekIncidents, item, resourceId);
-      handleReviewConflicts(weekIncidents, incident?.id ?? null);
+      handleReviewConflicts(weekIncidents, incident?.id ?? null, item.id);
     },
     [weekIncidents, handleReviewConflicts],
   );
@@ -555,6 +557,7 @@ function WeekPlannerWorkspaceBody({
             week={week}
             incidents={weekIncidents}
             focusIncidentId={conflictFocusIncidentId}
+            focusActivityId={conflictFocusActivityId}
             locale={locale}
             timezone={timezone}
             permissionContext={manipulationPermissionContext}

@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Conflict review selection
+
+Review now opens on the clicked booking, even when it is the second team. The detail and edit actions follow visible incidents, disappear on empty search and restore the selection when cleared. An unrelated decrease in weekly conflicts alone no longer triggers success. Removed four dialog state effects. Local Vitest passed 40 tests across six suites, including disjoint pairs sharing a pitch and dressing room. Dialog and handoff test lint clean. One existing facility catalogue effect finding remains in WeekPlannerWorkspace. No live changes. Next check split-pitch reverse targeting, reopen feedback and responsive review in synthetic Chromium, then Kommunikation. Finance mobile LCP and background rate limits remain open.
+
 ## 17 December 2026 · Spielbetrieb resource review
 
 A conflicting booking in Belegung opens review for the selected resource. Ordinary bookings still focus the activity. The weekly incident list is reused by the dialog and resolution tracking, and filtering is memoised. Four focused suites passed 16 tests. Synthetic Chromium at 320/390/1440/3440 px checked room review and normal pitch selection callbacks (.tmp/timelineqa/). ESLint findings in the workspace fell from ten to one, four existing dialog findings remain. No live writes. Next verify multi-resource and split pitch targeting end to end and review planner dialog state, then Kommunikation.
