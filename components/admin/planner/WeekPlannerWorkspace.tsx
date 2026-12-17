@@ -20,6 +20,22 @@ import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/page/EmptyState";
 import type { WeekplannerItem, WeekplannerWeek } from "@/lib/weekplanner/types";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
+// The daily board only mounts these views when switching to the weekly workspace.
+function WeekViewLoading() {
+  return <div role="status" aria-busy="true" className="min-h-64 rounded-2xl bg-white p-5">Wochenplan wird geladen…</div>;
+}
+const PlanningHubCalendarView = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubCalendarView"),
+  { loading: WeekViewLoading },
+);
+const PlanningHubResourceDayView = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubResourceDayView"),
+  { loading: WeekViewLoading },
+);
+const PlanningHubListeView = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubListeView"),
+  { loading: WeekViewLoading },
+);
 const WeekplannerPlanningSheet = dynamic(
   () => import("./WeekplannerPlanningSheet").then((m) => m.WeekplannerPlanningSheet),
   { ssr: false },
@@ -34,13 +50,10 @@ import {
   usePlanningHubPlannerWeek,
 } from "@/components/admin/planning-hub/PlanningHubPlannerWeekContext";
 import PlanningHubConflictWorkspaceDialog from "@/components/admin/planning-hub/PlanningHubConflictWorkspaceDialog";
-import PlanningHubCalendarView from "@/components/admin/planning-hub/PlanningHubCalendarView";
-import PlanningHubResourceDayView from "@/components/admin/planning-hub/PlanningHubResourceDayView";
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
-import { InitialResourcePicker } from "./WeekplannerPlanningResourceSection";
+import { InitialResourcePicker } from "./InitialResourcePicker";
 import DailyAllocationBoard, { type AllocationField } from "./DailyAllocationBoard";
-import PlanningHubListeView from "@/components/admin/planning-hub/PlanningHubListeView";
 import { applyListOperationalFilters, listOperationalMissingAllocationLabels } from "@/lib/planning-hub/list-operational";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
 import { buildPlanningHubTeamOptions } from "@/lib/planning-hub/team-filter";

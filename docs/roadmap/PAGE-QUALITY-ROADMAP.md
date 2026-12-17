@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Daily planner delivery
+
+WeekPlannerWorkspace now loads the weekly list, calendar and resource timeline on demand. The picker context no longer pulls the editor into the daily board. Local isolated dependency estimate fell from 204,868 to 124,081 gzip bytes (-39.4%). All eight local size checks passed including a new 135,000-byte ceiling. Seven workspace checks passed after waiting for the deferred list in the filtered-empty test. The other 36 view tests passed on the first run. Actual Next transfer, weekly switch latency and mobile/desktop/ultrawide timings remain unverified. No deployment.
+
 ## 17 December evening - lighter goal creation
 
 In an empty goal composer, Beschreibung hinzufügen now opens the optional rich editor on demand. Existing text, templates with descriptions, edits and standalone forms still show it automatically. The title has an associated unique label. Isolated gzip estimate for TargetNewPageClient fell from 171,071 to 30,797 bytes, excluding the deferred editor. Added a 35,000 byte limit. All seven budgets, eight focused tests and scoped lint passed. Local Chromium at 390/1440/3440 confirmed no description chunk until activation and a working editable field afterward. Final synthetic first click to title input 105/128/72 ms, repeats 9–16 ms. Times varied and the title interaction still needs measurement on deployed routes. No authenticated saves tested. The previous complete inventory job 59979 was stopped after exceeding its time budget, so full icon coverage remains unverified. Next inspect Finance and planner entry components.

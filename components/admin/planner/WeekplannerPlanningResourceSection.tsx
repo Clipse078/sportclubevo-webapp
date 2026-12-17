@@ -5,7 +5,8 @@
  * (current row + Zuweisen/Ändern + PlanningResourcePicker on demand).
  */
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { InitialResourcePicker } from "./InitialResourcePicker";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { FacilityResourceType } from "@prisma/client";
 import { PlanningResourceSemanticIconTile } from "@/components/admin/shared/planning/FacilityResourceIdentity";
@@ -64,8 +65,6 @@ function primaryResourceMeta(facilityGroups: FacilityGroup[], selectedResourceId
   if (!firstId) return null;
   return resolveResourceMeta(facilityGroups, firstId);
 }
-
-export const InitialResourcePicker = createContext<string | null>(null);
 
 export function WeekplannerPlanningResourceSection({
   kind,

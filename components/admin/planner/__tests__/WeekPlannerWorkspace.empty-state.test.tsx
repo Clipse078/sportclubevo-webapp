@@ -3,7 +3,7 @@
  * SCE-PLANNER-UX-08-06R2 — workspace must not swallow Liste filtered-empty state.
  */
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import WeekPlannerWorkspace from "../WeekPlannerWorkspace";
 import type { WeekplannerMatchItem, WeekplannerWeek } from "@/lib/weekplanner/types";
@@ -83,7 +83,7 @@ describe("WeekPlannerWorkspace empty states", () => {
     expect(panel.querySelector("button")).toBeNull();
   });
 
-  it("renders Liste filtered-empty copy when filters exclude all items but the week has activities", () => {
+  it("renders Liste filtered-empty copy when filters exclude all items but the week has activities", async () => {
     render(
       <WeekPlannerWorkspace
         week={week()}
@@ -102,7 +102,8 @@ describe("WeekPlannerWorkspace empty states", () => {
     );
 
     expect(screen.queryByTestId("weekplanner-incomplete-summary")).toBeNull();
-    expect(screen.getByText("Keine passenden Einträge")).toBeInTheDocument();
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(await screen.findByText("Keine passenden Einträge")).toBeInTheDocument();
     expect(screen.getByText(/Für die aktuellen Filter/)).toBeInTheDocument();
     expect(screen.getByTestId("planning-hub-filtered-empty-reset")).toBeInTheDocument();
     expect(screen.queryByText("Keine Planungseinträge")).not.toBeInTheDocument();
