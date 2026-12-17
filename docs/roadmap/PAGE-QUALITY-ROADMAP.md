@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Shared mobile entry
+
+Authenticated header requests the scoped unread count on mount and full message details on open. Badge tests verified one notification count and zero latest-row queries, preserving the full endpoint, tenant, recipient and delivery restrictions. Mobile menu code warms on intent or after load plus 2.5 seconds and browser idle time on eligible visible screens. Search indexing waits for text, hidden mobile module links mount on demand and route prefetch requires intent. Local Chromium, synthetic navigation with intercepted requests, 4x CPU slowdown at 320/390 and normal 1440/3440. Badge only, no drawer chunk during first 500 ms after mount. Early 320 press and idle-warmed 390 press mounted in 118/119 ms from scripted click after 70 ms pointer lead. Search, domain selection and close passed. Shell mounted in 1383/1111/250/329 ms. Single samples vary, idle chunk not guaranteed by 3.2 seconds. 39 tests and eight size checks passed. This excludes server, network and real authenticated LCP. 9/10 remains pending.
+
 ## 17 December evening - Finance account charts
 
 Large rankings now render 25 accounts at a time with a range selector. Totals and scales still use every eligible account. Local offline Chromium, 1,000 synthetic income lines, three expansions per width, click through two animation frames. Median expansion at 390 / 1440 / 3440 px went from 101 / 183 / 104 ms to 83 / 36 / 33 ms. Mobile worst 103 ms. No page overflow. Screenshots .tmp/after56{390,1440,3440}.png. Five suites passed 53 tests including account 1,000 details, full totals and comparison reset. Authenticated route and real-device interactions unverified.

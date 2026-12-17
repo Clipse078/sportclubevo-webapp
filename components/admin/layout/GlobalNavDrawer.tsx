@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { NavDestinationSceIcon } from "@/components/nav/NavDestinationSceIcon";
 import { useCallback, useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { ChevronLeft, Search } from "lucide-react";
@@ -221,14 +221,13 @@ function GlobalNavExplorerPanel({
   );
 
   const [expandedModuleKey, setExpandedModuleKey] = useState<string | null>(() => {
-    const domain = model.domains.find((entry) => entry.id === initialDomainId) ?? null;
-    const initialModules = domain ? resolveExplorerModulesForDomain(domain) : [];
-    return resolveInitialExpandedModuleKey(active, initialModules);
+    return resolveInitialExpandedModuleKey(active, modules);
   });
 
+  const isSearchActive = searchQuery.trim().length > 0;
   const searchIndex = useMemo(
-    () => buildExplorerSearchIndex(model, domainLabel),
-    [model, domainLabel],
+    () => isSearchActive ? buildExplorerSearchIndex(model, domainLabel) : [],
+    [isSearchActive, model, domainLabel],
   );
 
   const searchResults = useMemo(
@@ -246,7 +245,7 @@ function GlobalNavExplorerPanel({
     setMobilePane("modules");
   }, []);
 
-  const isSearchActive = searchQuery.trim().length > 0;
+
 
   const showModules = isSearchActive || mobilePane === "modules";
 
@@ -309,7 +308,19 @@ function GlobalNavExplorerPanel({
     </div>
   );
 
-  const modulePane = (
+  // The drawer is client-only. Phones start on the domain chooser, so avoid
+  // mounting hidden links and icons until a domain or search is selected.
+  const widePane = useMemo(() => typeof window === "undefined" ? undefined : window.matchMedia?.("(min-width: 48rem)"), []);
+  const [twoColumns, setTwoColumns] = useState(widePane?.matches ?? true);
+  useEffect(() => {
+    if (!widePane) return;
+    const sync = () => setTwoColumns(widePane.matches);
+    sync();
+    widePane.addEventListener?.("change", sync);
+    return () => widePane.removeEventListener?.("change", sync);
+  }, [widePane]);
+
+  const modulePane = (twoColumns || showModules) && (
     <div
       className="sce-app-explorer-module-pane sce-app-explorer-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-4"
       data-testid="global-nav-explorer-module-pane"

@@ -65,11 +65,11 @@ export default function NotificationBell() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (badgeOnly = false) => {
     const request = ++latest.current;
     setLoading(true);
     try {
-      const res = await fetch("/api/notifications/summary", { cache: "no-store" });
+      const res = await fetch(badgeOnly ? "/api/notifications/summary?view=badge" : "/api/notifications/summary", { cache: "no-store" });
       if (!res.ok) throw new Error("Summary unavailable");
       const data = (await res.json()) as SummaryResponse;
       if (latest.current !== request) return;
@@ -83,13 +83,14 @@ export default function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-    window.addEventListener(NOTIFICATIONS_CHANGED, refresh);
-    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, refresh);
+    void refresh(true);
   }, [refresh]);
 
   useEffect(() => {
     if (open) void refresh();
+    const onChange = () => void refresh(!open);
+    window.addEventListener(NOTIFICATIONS_CHANGED, onChange);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChange);
   }, [open, refresh]);
 
   async function markAllRead() {

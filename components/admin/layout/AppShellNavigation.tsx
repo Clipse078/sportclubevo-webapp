@@ -43,6 +43,7 @@ import {
 } from "@/lib/shell/sce-app-shell-nav";
 import type { WorkspaceContext } from "@/lib/workspace/workspace-context";
 import { cn } from "@/lib/cn";
+import { scheduleMobileDrawer } from "@/lib/nav/schedule-mobile-drawer";
 import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-route-prefetch";
 import {
@@ -85,7 +86,9 @@ const DOMAIN_MESSAGE_KEY: Record<AppNavigationDomainId, `domains.${string}`> = {
 
 const loadDrawer = () => import("@/components/admin/layout/GlobalNavDrawer");
 const GlobalNavDrawer = dynamic(loadDrawer, { ssr: false });
-const warmDrawer = () => { void loadDrawer().catch(() => undefined); };
+const warmDrawer = () => {
+  if (allowRoutePrefetch()) void loadDrawer().catch(() => undefined);
+};
 
 function AppShellNavigationInner({
   permissionKeys,
@@ -102,12 +105,7 @@ function AppShellNavigationInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedSeason = searchParams.get("season");
-  useEffect(() => {
-    if (!window.matchMedia?.("(max-width: 1023px)")?.matches) return;
-    if (!allowRoutePrefetch()) return;
-    const timer = window.setTimeout(warmDrawer, 1200);
-    return () => window.clearTimeout(timer);
-  }, []);
+  useEffect(() => scheduleMobileDrawer(warmDrawer), []);
   const [globalNavDrawerOpen, setGlobalNavDrawerOpen] = useState(false);
   const [globalNavExplorerResetKey, setGlobalNavExplorerResetKey] = useState(0);
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -469,6 +467,7 @@ function AppShellNavigationInner({
           data-testid="global-nav-mobile-menu"
           onFocus={warmDrawer}
           onPointerEnter={warmDrawer}
+          onPointerDown={warmDrawer}
           onClick={openGlobalNavDrawer}
         >
           <CopperGlyph name="more" size={20} />
