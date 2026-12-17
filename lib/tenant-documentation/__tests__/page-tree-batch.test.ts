@@ -79,4 +79,3 @@ it("keeps hidden subtrees hidden, handles cycles and checks absent ancestors", a
   expect(await listAccessiblePageTree(actor("junior"), "s")).toEqual([]);
   expect(db.tenantDocumentationPage.findFirst).toHaveBeenCalledTimes(1);
 });
-
