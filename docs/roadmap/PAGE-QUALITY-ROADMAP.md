@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - goal and phase ranking interaction
+
+Kept static grip and arrow icons stable across updates to each 50-row page. In alternating local Chromium trials with 1,000 synthetic goals at 390 px, median browser task time per 100 scripted selection changes fell from 358.5 to 165.5 ms across four trials per version, excluding interleaved paints. Nine ordering tests passed. Goal screenshots matched byte for byte at 390, 1440 and 3440 px (.tmp/render44/{width}.png). Goal and phase fixtures had zero overflow and zero observed CLS. Single-run component LCP 960/928 ms at 390 px with 4x CPU slowdown, 296/128 at 1440 and 300/124 at 3440 unthrottled. Worst simulated click to next frame on mobile was 125 ms, above 100 ms. These are local component measurements, not authenticated navigation or INP. Next isolate remaining mobile updates while preserving focus, keyboard and drag behaviour.
+
 ## 17 December evening - initial JavaScript budgets
 
 npm run test:performance now checks initial static import sizes before behaviour tests. Local esbuild 0.27.7 with Next and React external, server action stubs and deferred imports excluded. Estimated gzip bytes for AccountMenu 12,115 / 14,500 allowed, AppTopNav 34,558 / 38,500 and goal creation control 17,097 / 20,000. The graphs overlap. Do not sum them or compare to actual network transfers. Replacing the menu and goal controls in memory with eager versions from 6c05f8896 produced 26,470, 48,956 and 188,697 respectively, all over budget. Current code passed all three budgets and 20 behaviour tests. Remote CI and real mobile startup remain unverified. Next investigate local synthetic mobile rendering.

@@ -7,6 +7,11 @@ import { moveRankedRows, dropPosition } from "./backlog-ranking";
 import { useBacklogDrag } from "./useBacklogDrag";
 
 
+// Keep the 150 unchanged SVG subtrees stable while selecting or dragging on a full page.
+const gripIcon = <GripVertical size={19} aria-hidden />;
+const upIcon = <ArrowUp size={17} aria-hidden />;
+const downIcon = <ArrowDown size={17} aria-hidden />;
+
 type Proposal = {id:string; title:string; updatedAt?:string};
 
 export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog" }: {
@@ -227,7 +232,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
                 onClick={event => {
                   if (event.detail === 0) event.currentTarget.closest("li")?.querySelector<HTMLInputElement>("input[type=number]")?.focus();
                 }}>
-                <GripVertical size={19} aria-hidden />
+                {gripIcon}
               </button>
               <button type="button" className="min-h-11 min-w-0 flex-1 select-none text-left font-medium [overflow-wrap:anywhere]"
                 aria-pressed={selected.has(row.id)} disabled={locked}
@@ -266,7 +271,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
                 <button type="button" key={delta} aria-label={(delta < 0 ? "Nach oben · " : "Nach unten · ") + row.title}
                   disabled={pending || reload || !!position || !order[i+delta]} onClick={() => move(i, i+delta)}
                   className="grid size-11 place-items-center rounded-xl text-[var(--sce-primary)] hover:bg-[var(--surface-2)] disabled:opacity-30 max-sm:hidden">
-                  {delta < 0 ? <ArrowUp size={17} aria-hidden/> : <ArrowDown size={17} aria-hidden/>}
+                  {delta < 0 ? upIcon : downIcon}
                 </button>
               ))}
             </div>
