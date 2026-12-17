@@ -49,7 +49,7 @@ const conversationB = {
 };
 
 function detailFor(
-  item: typeof conversationA,
+  item: typeof conversationA | typeof conversationB,
   bodyText: string,
 ): {
   id: string;
@@ -92,6 +92,7 @@ function detailFor(
 }
 
 function installInboxFetch(options?: {
+  receipt?: Promise<Response>;
   detailDelayMs?: number;
   detailFailFor?: string | null;
   detailSequence?: Array<{ id: string; delayMs: number; bodyText: string }>;
@@ -130,6 +131,7 @@ function installInboxFetch(options?: {
     }
 
     if (url.includes("/read") && method === "POST") {
+      if (options?.receipt) return options.receipt;
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
 
@@ -179,6 +181,33 @@ describe("SCE-COMM-UX-03R2 reading pane selection defect", () => {
     await waitFor(() => expect(screen.getByText("Sicherheitswarnung")).toBeInTheDocument());
     expect(screen.getByText("Wählen Sie eine Konversation aus.")).toBeInTheDocument();
     expect(screen.queryByText("Konversation wird geladen …")).not.toBeInTheDocument();
+  });
+
+  it("opens the message while the read receipt is pending", async () => {
+    let finish!: (result: Response) => void;
+    installInboxFetch({ receipt: new Promise<Response>(resolve => { finish = resolve; }) });
+    render(<CommunicationInboxWorkspace currentUserId="user-1" canReply canManage canSettings={false} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Sicherheitswarnung/i }));
+    try {
+      expect(await screen.findByText("Inhalt für Sicherheitswarnung")).toBeVisible();
+      expect(screen.queryByText("Konversation wird geladen …")).toBeNull();
+      expect(mocks.fetch.mock.calls.some(([url]) => requestUrl(url).endsWith("/conv-a/read"))).toBe(true);
+    } finally {
+      finish(new Response(null, { status: 503 }));
+    }
+  });
+
+  it("cancels obsolete detail reads when switching and unmounting", async () => {
+    installInboxFetch({ detailDelayMs: 120 });
+    const { unmount } = render(<CommunicationInboxWorkspace currentUserId="user-1" canReply canManage canSettings={false} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Sicherheitswarnung/i }));
+    const signalFor = (id: string) => mocks.fetch.mock.calls.find(([url]) => requestUrl(url).endsWith("/" + id))?.[1].signal;
+    expect(signalFor("conv-a").aborted).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Trainingsplan/i }));
+    expect(signalFor("conv-a").aborted).toBe(true);
+    expect(signalFor("conv-b").aborted).toBe(false);
+    unmount();
+    expect(signalFor("conv-b").aborted).toBe(true);
   });
 
   it("selects A, shows loading, renders detail and messages, then switches to B", async () => {

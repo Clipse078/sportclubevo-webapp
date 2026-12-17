@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Kommunikation inbox reading pane
+
+Baseline 71f4224ef. Show the selected message on detail delivery while read status synchronizes. Cancel superseded detail GETs and guard against stale refreshes. Keep the unread indicator on failed read receipts. Reuse 24-hour timestamp formatters for rows and messages.
+
+Offline Chromium, production React component, 80 synthetic threads. Injected 300 ms delay only on the mocked read receipt. Times in ms from initial render to last row in DOM (single sample) and median of three programmatic selections A/B/A to message in DOM. These exclude CSS, paint, network and authenticated startup.
+
+| Width | List before / after | Message before / after |
+| --- | --- | --- |
+| 390 | 135 / 48 | 312 / 10 |
+| 1440 | 112 / 57 | 346 / 21 |
+| 3440 | 109 / 50 | 333 / 22 |
+
+43 focused tests passed. Widened the test helper type to include the assigned thread fixture, then reran its 11 tests and scoped TypeScript successfully. Component lint clean. No real messages or external requests. Next profile Workspace and Dokumentation.
+
 ## 17 December - Weekly planner search and Kommunikation
 
 Against ab26f6106, normalize the search once per week and avoid rescanning already indexed facility labels. Campaign and template recipient summaries resolve selected names in selection order and checkboxes reuse membership sets. No changes to outbound data or permissions.
