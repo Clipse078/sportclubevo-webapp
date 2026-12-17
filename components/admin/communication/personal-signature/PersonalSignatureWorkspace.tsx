@@ -29,6 +29,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
   const [useByDefault, setUseByDefault] = useState(initialPreference.useByDefault);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [imagePending, setImagePending] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const bodyText = useMemo(() => signatureContentToPlainText(contentJson), [contentJson]);
@@ -101,7 +102,8 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
         <PersonalSignatureEditor
           inputId="personal-signature-body"
           value={contentJson}
-          onChange={setContentJson}
+          onChange={(value) => { setContentJson(value); setStatus(null); }}
+          onImagePending={setImagePending}
           disabled={busy}
         />
         <p
@@ -164,7 +166,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <button
           type="button"
-          disabled={busy || lengthInvalid}
+          disabled={busy || imagePending || lengthInvalid}
           onClick={() => void save()}
           className="rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
@@ -172,7 +174,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
         </button>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || imagePending}
           onClick={() => void remove()}
           className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium"
         >

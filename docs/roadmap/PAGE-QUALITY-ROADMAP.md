@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Kommunikation signature logos
+
+Drop a single logo or choose it on touch, edit its accessible description and explicitly confirm insertion. Escape cancels before transfer. The editor blocks save and removal while the logo is pending. It shares the server size and count limits, keeps validation and permissions server-side and offers retry on failure. Toolbar controls now support keyboard activation and announce active marks. Removed the duplicate link extension and tenant-specific placeholder.
+
+Four local suites passed 27 tests and all six edited files passed ESLint. Synthetic Chromium exercised the real editor with a mocked upload response at 320×568, 390×844, 1440×844 and 3440×844. Confirmed keyboard formatting, cancellation without upload, one insertion and no page overflow (.tmp/signatureqa/). No files sent, messages sent or live changes. Authenticated persistence and email delivery unverified. Next check additional suitable communication workflows and consolidate handoff evidence. Finance mobile LCP and background rate limits remain open.
+
 ## 17 December 2026 · Simultaneous activity comparison
 
 Phone rows fit without horizontal scrolling. A keyboard button selects each activity. Double-click now respects the same opening rights as Öffnen. Search and selection survive item refresh, reset on reopen and remain scoped to the day. Fixed the new-tab link. Local Vitest 64/64 across nine suites and both edited files clean in ESLint. Synthetic Chromium verified touch or keyboard selection and search restoration at 320×568, 390×844, 1440×844 and 3440×844 with screenshots in .tmp/aggregateqa/. No authenticated writes. Next Kommunikation and handoff. Finance mobile LCP and background rate limits remain open.
