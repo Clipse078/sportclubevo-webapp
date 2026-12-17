@@ -353,7 +353,7 @@ export type OrgUnitDetail = Awaited<ReturnType<typeof getOrgUnitById>>;
 /**
  * Load all target group IDs that a user (or person) belongs to via resolved membership.
  * Used by getActorContext to populate ActorContext.targetGroupIds.
- * Calls resolveTargetGroupMemberIds for each active target group.
+ * Checks explicit identity references in each active group.
  */
 export async function loadTargetGroupIds(
   userId: string,
@@ -375,44 +375,19 @@ export async function loadTargetGroupIds(
 
   const ids: string[] = [];
   for (const group of groups) {
-    const members = resolveRuleJsonMemberIds(group.ruleJson);
-    const inGroup =
-      members.userIds.includes(userId) ||
-      (resolvedPersonId ? members.personIds.includes(resolvedPersonId) : false);
-    if (inGroup) ids.push(group.id);
+    if (mentionsMember(group.ruleJson, userId, resolvedPersonId)) ids.push(group.id);
   }
   return ids;
 }
 
-/**
- * Minimal in-process ruleJson evaluation — extracts explicit userIds and personIds.
- * Full rule evaluation (orgUnit-based, role-based) is in lib/org/target-group-resolver.ts.
- * This lightweight version is used in loadTargetGroupIds to avoid circular imports.
- */
-function resolveRuleJsonMemberIds(ruleJson: unknown): {
-  userIds: string[];
-  personIds: string[];
-} {
-  if (!ruleJson || typeof ruleJson !== "object") return { userIds: [], personIds: [] };
-  const rule = ruleJson as Record<string, unknown>;
-
-  const userIds = new Set<string>();
-  const personIds = new Set<string>();
-
-  function processClause(clause: unknown) {
-    if (!clause || typeof clause !== "object") return;
-    const c = clause as Record<string, unknown>;
-    if (c.type === "userIds" && Array.isArray(c.value)) {
-      c.value.filter((v): v is string => typeof v === "string").forEach((v) => userIds.add(v));
-    }
-    if (c.type === "personIds" && Array.isArray(c.value)) {
-      c.value.filter((v): v is string => typeof v === "string").forEach((v) => personIds.add(v));
-    }
-    if ((c.type === "union" || c.type === "intersection") && Array.isArray(c.clauses)) {
-      (c.clauses as unknown[]).forEach(processClause);
-    }
-  }
-
-  processClause(rule);
-  return { userIds: Array.from(userIds), personIds: Array.from(personIds) };
+// This scope lookup checks explicit mentions in either kind of nested clause.
+// Full rule evaluation stays in target-group-resolver.ts.
+function mentionsMember(clause: unknown, userId: string, personId?: string): boolean {
+  if (!clause || typeof clause !== "object") return false;
+  const rule = clause as Record<string, unknown>;
+  if (rule.type === "userIds") return typeof userId === "string" && Array.isArray(rule.value) && rule.value.includes(userId);
+  if (rule.type === "personIds") return !!personId && typeof personId === "string" && Array.isArray(rule.value) && rule.value.includes(personId);
+  return (rule.type === "union" || rule.type === "intersection") &&
+    Array.isArray(rule.clauses) &&
+    rule.clauses.some(child => mentionsMember(child, userId, personId));
 }

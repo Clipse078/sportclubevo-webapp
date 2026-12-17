@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - actor startup
+
+Baseline 579825803. Check a single identity directly in active target group rules instead of allocating two sets and arrays per group. Preserved the existing explicit mention semantics of both nested clause types. Full audience evaluation, tenant query and permissions unchanged.
+
+Local synthetic CPU check, 100 groups of 1,000 IDs and 22 alternating iterations. Middle sample 4.15 to 1.17 ms. 11,000 comparisons matched the baseline. Nine focused tests and lint passed. No deployed measurement. Next inspect server initialization and database connection paths, then initial JavaScript, navigation, local synthetic sustained load, release regressions and remaining roadmap. No additional Preview.
+
 ## 17 December - Avoid a second task aggregation on Ziele
 
 Baseline e1fd1532c. The consolidated page now uses the same skipDelivery option as the standalone Ziele view. Each goal keeps its own task progress. Filtering by strategy needs only visible memberships, IDs and labels. Opening or retaining the strategy panel restores its full progress calculation.
