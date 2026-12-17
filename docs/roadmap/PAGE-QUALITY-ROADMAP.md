@@ -1,5 +1,17 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Finance chart interactions
+
+Baseline 6e241da7f. Reuse the selected reporting window, liquidity series and localized formatters within each component. Local production React in Chromium, 1,000 synthetic markers over 12 months. Median synchronous LiquidityLine render in ms across seven alternating mounts per version and 91 point selections per width. Excludes layout, paint, authentication, network and server startup.
+
+| Width | Mount before / after | Selection before / after | Selection p75 before / after |
+| --- | --- | --- | --- |
+| 390 touch | 11.9 / 3.6 | 7.5 / 0.6 | 9.4 / 0.9 |
+| 1440 | 10.5 / 4.3 | 7.6 / 0.5 | 9.4 / 0.8 |
+| 3440 | 14.6 / 4.2 | 8.8 / 0.6 | 12 / 0.9 |
+
+All 13 point labels and details matched. Checked opening balance input, tap/click and disclosure of 13 table rows. Zero page overflow, chart and table scroll internally on phones. Separate local screenshots with Tailwind preflight in .tmp/liquid20-proof-{390,1440,3440}.png. 25 focused tests passed, scoped TypeScript and component lint passed. Next measure reporting ranges and high-volume member lists. Full authenticated Finance first load and module score remain unverified.
+
 ## 17 December · Dashboard agenda, public events and Infoboard date grouping
 
 Baseline f48de3e5c. Reuse up to 32 Intl.DateTimeFormat rules by timezone. No event data or computed dates cached. Synthetic local CPU comparison for 1,000 timestamps across Zurich and New York, identical day keys checked on every alternating run. First / median of seven repeats / p75 / worst repeat in ms.

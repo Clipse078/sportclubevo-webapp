@@ -21,3 +21,15 @@ it("updates projected balances and exposes signed amounts on focus",()=>{
  expect(v.container.querySelector('[aria-live] [data-sign="-1"]')?.textContent).toBe("-3,000 CHF");
  v.unmount();
 });
+it("refreshes labels, fractional values and forecast data when props change",()=>{
+ const v=render(<LiquidityLine visual={visual} locale="en" currency="CHF"/>);
+ const ui=within(v.container);
+ fireEvent.change(ui.getByRole("textbox"),{target:{value:"-0,25"}});
+ expect(v.container.textContent).toContain("101,999.75 CHF");
+ v.rerender(<LiquidityLine visual={{...visual,markers:[visual.markers[0]]}} locale="de-DE" currency="EUR"/>);
+ expect(v.container.textContent).toContain("59.999,75 EUR");
+ expect(ui.getAllByRole("button")).toHaveLength(2);
+ v.rerender(<LiquidityLine visual={{...visual,isOverallocated:true}} locale="de-DE" currency="EUR"/>);
+ expect(ui.queryByRole("textbox")).toBeNull();
+ v.unmount();
+});
