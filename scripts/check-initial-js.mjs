@@ -7,6 +7,7 @@ import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
 const targets = [
+  ["components/ui/dashboard/PersonalDashboardWorkspace.tsx", 84000],
   ["components/admin/layout/AccountMenu.tsx", 14500],
   ["components/admin/layout/AppTopNav.tsx", 38500],
   ["components/admin/targets/CreateTargetWorkspaceCollapsibleCard.tsx", 20000],

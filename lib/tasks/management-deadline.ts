@@ -1,4 +1,4 @@
-import { TaskStatus } from "@prisma/client";
+import type { TaskStatus } from "@prisma/client";
 
 export type DeadlinePresentationKind =
   | "NONE"
@@ -15,10 +15,8 @@ export type DeadlinePresentation = {
   emphasis: "calm" | "attention" | "urgent";
 };
 
-const ACTIVE_STATUSES = [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] as const;
-
 export function isActiveTaskStatus(status: TaskStatus): boolean {
-  return (ACTIVE_STATUSES as readonly TaskStatus[]).includes(status);
+  return status === "OPEN" || status === "IN_PROGRESS";
 }
 
 export function startOfLocalDay(date: Date, timeZone: string): Date {

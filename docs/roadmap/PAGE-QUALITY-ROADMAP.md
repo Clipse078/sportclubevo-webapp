@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - personal Dashboard dependency reduction
+
+Ten local client graphs at 01bcf2b24 flagged PersonalDashboardWorkspace as largest. Programme grouping pulled the generated Prisma browser module through management-deadline just to compare two statuses. Replaced the runtime import with a type-only import and direct typed comparisons. Same esbuild settings reduced the workspace static gzip estimate from 122,341 to 75,866 bytes (38%). Added an 84,000-byte budget, all four targets passed. Five suites passed 36 tests including all five status values and programme previews. This is a component estimate. Next.js transfer, cold start and cross-device LCP remain open. Next update the evidence inventory and inspect large shared dependencies.
+
 ## 17 December evening - workspace and activity navigation
 
 Shared section links now follow the existing intent policy. In the dashboard test the three inbox, calendar and task links were initially ineligible for automatic prefetch and only the calendar opted in after focus. For event and training details served by an in-page sheet, skip automatic prefetch of the unused full-page route by default. Keep the real href, explicit overrides and normal navigation outside sheet routes. Four local suites passed 19 tests, then three suites passed 12 including the repeated agenda suite. These are mocked Next link props and click checks. Actual transfer, interaction and three-width timings remain pending. Next refresh the evidence inventory and review the heaviest outstanding dashboard entry points.

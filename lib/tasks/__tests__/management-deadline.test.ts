@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { presentTaskDeadline, startOfLocalDay } from "../management-deadline";
+import { isActiveTaskStatus, presentTaskDeadline, startOfLocalDay } from "../management-deadline";
 
 describe("task management deadline presentation", () => {
   const timeZone = "Europe/Zurich";
+
+  it.each([
+    ["OPEN", true],
+    ["IN_PROGRESS", true],
+    ["WAITING", false],
+    ["DONE", false],
+    ["CANCELLED", false],
+  ] as const)("preserves deadline eligibility for %s", (status, expected) => {
+    expect(isActiveTaskStatus(status)).toBe(expected);
+  });
 
   it("marks overdue active tasks", () => {
     const now = new Date("2026-09-20T10:00:00.000Z");
