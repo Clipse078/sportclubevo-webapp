@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Priorities inside a Ziel
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-qk14tk576-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=ziele) e9da81e932cc32e5cb5872d89012f41331981c3d, application dbeb84f642c4309933783d98981eaf071578ebe7. Aufgaben priorisieren uses the shared multi-select editor. Ranks belong to each Ziel independently. Moving a card between status lanes remains separate.
+
+Two synthetic managers, 1,000 entries each for Aufgaben within one Ziel, Ziele and planned phases. Chromium at 390, 1440 and 3440 px. All nine paired edits produced one accepted save and one 409. Both users matched the entire order after save and retry at 501–502. All six navigation round trips preserved selection. Temporary records, branch settings and QA branch removed. GoalTaskRank remains in sce_staff_preview only.
+
+Performance gate open. Concurrent initial mobile goal LCP 6.18/6.39 s. Fresh browser LCP in ms at the three widths for goals 3036/1024/960 and phases 3232/964/3256. Five repeat visits per case, p75 goals 2360/1744/1328 and phases 680/1196/1188. Phase CLS peaked at 0.606. Filtering could race an automatic backlog render of 32,237 elements.
+
+Local follow-up only. Defer the catalog when phases exist unless explicitly opened, show 20 tasks per lane with 50 more on request and keep recently changed cards visible. Compact mobile controls. 63 focused tests, scoped lint and type checks passed. Local ranking fixture passed at 320/390/1440/3440 px.
+
 ## 17 December 2026 · Ziele and Umsetzungsphasen performance verification
 
 [Frankfurt Preview](https://sportclubevo-webapp-stage-46u5phiny-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=ziele) 9af036062771b35b8b134bcaece60d2323d417fb, application 49c548373, region and cron config only. Two synthetic managers, 1,000 goals and 1,000 planned phases. All six paired edits returned one success and one stale-write rejection. After reload both sessions matched all IDs and matched again after moving the selected pair to 501–502. Selection survived six tab switches. Opening Phasen from Ziele took 628–1,034 ms to the filter, 1,260–2,865 ms including selecting Geplant, 164–552 ms to return. Temporary users, permissions, data, branch overrides and QA branch removed. No production changes.

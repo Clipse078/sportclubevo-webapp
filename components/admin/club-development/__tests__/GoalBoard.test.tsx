@@ -114,3 +114,13 @@ it("supports touch drop and cancels an abandoned gesture without saving",async()
    else Reflect.deleteProperty(document,"elementFromPoint");
  }
 });
+
+it("bounds the first render without limiting goal task prioritisation",async()=>{
+ const tasks=Array.from({length:1000},(_,i)=>({...task,id:"t"+i,title:"Aufgabe "+i}));
+ const ui=open(vi.fn().mockResolvedValueOnce(Response.json({tasks})));
+ await ui.findByText("Aufgabe 0");
+ expect(ui.container.querySelectorAll("article")).toHaveLength(20);
+ expect(ui.getByRole("button",{name:"Aufgaben priorisieren"})).toBeTruthy();
+ fireEvent.click(ui.getByText("Weitere Aufgaben anzeigen · 20 von 1000"));
+ expect(ui.container.querySelectorAll("article")).toHaveLength(70);
+});

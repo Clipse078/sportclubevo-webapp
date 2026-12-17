@@ -162,10 +162,12 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
         {selected.size > 0 && <button type="button" aria-label="Auswahloptionen" aria-expanded={toolsOpen} className="hidden [@media(max-height:680px)]:grid size-11 place-items-center rounded-xl border" onClick={()=>setToolsOpen(!toolsOpen)}><Ellipsis size={18} /></button>}
         <div hidden={reload} className={reload ? "hidden" : toolsOpen ? "contents" : "contents [@media(max-height:680px)]:hidden"}>
         {selected.size > 0 && <>
+          <div className="grid w-full grid-cols-2 gap-2 sm:contents max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs">
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, 0, selectedStart)}>Ganz nach oben</button>
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, maxStart - 1, selectedStart)}>Ganz nach unten</button>
-          <div className="flex items-center gap-1">
-            <input aria-label="Erste Position der Auswahl" className="min-h-11 w-24 rounded-xl border border-[var(--border)] px-2 text-sm"
+          </div>
+          <div className="flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:[&>button]:px-2">
+            <input aria-label="Erste Position der Auswahl" className="min-h-11 w-24 max-sm:flex-1 max-sm:min-w-0 rounded-xl border border-[var(--border)] px-2 text-sm"
               placeholder="Position" type="number" inputMode="numeric" min={1} max={maxStart} value={destination} disabled={locked}
               onChange={event => setDestination(event.target.value)}
               onKeyDown={event => { if (event.key === "Enter" && destination && event.currentTarget.reportValidity()) apply(selected, Number(destination)-1, selectedStart); }} />

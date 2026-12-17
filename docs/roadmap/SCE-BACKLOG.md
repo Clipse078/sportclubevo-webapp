@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 17 December 2026 · Per-goal task priority release checks
+
+Recheck phase navigation and layout stability with the deferred backlog, then measure 1,000-task board opening and concurrent cold goal loads. Check one task shared by two Ziele for independent order. Apply migration 20261217121500_goal_task_rank before releasing the feature outside isolated QA. No production change authorised in this pass.
+
 ## 17 December 2026 · Goals and planned phases
 
 - Local deferral implemented with complete ranking baselines. Checked 9af036062. Open · Trace cold concurrent Ziele delivery (6.42 s worst LCP), desktop repeat p75 (1.052 s) and recheck phase readiness after local picker removal. See PAGE-QUALITY-ROADMAP. Prior baseline follows. Isolated Preview 614669639 with cache enabled, one pair per width (390/1440/3440). Goals LCP first/repeat ms 2996/2460, 1236/2008, 788/1484. Phases 1224/648, 1204/576, 988/1072. Shared browser cache after first mobile load. First uncached concurrent goals attempt reached 6976 ms. Editor open 404–627 ms, feedback 27–100 ms, p95 frame interval 17 ms, max CLS 0.002. Repeat loads miss 1 s. Measure local changes on a future isolated build before claiming 9/10.

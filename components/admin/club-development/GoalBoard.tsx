@@ -24,6 +24,8 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   const router = useRouter();
   const board = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
+  const [limits,setLimits] = useState<Record<string,number>>({});
+  const [recentTask,setRecentTask] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [reconciling, setReconciling] = useState(false);
   useEffect(() => {
@@ -53,6 +55,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
     clearDrag();
     if(!editTasks || reconciling || creating || createdId || moving || next===task.status || task.status==="CANCELLED" || next==="CANCELLED") return;
     const previous = tasks;
+    setRecentTask(task.id);
     setMoving(task.id);
     setTasks(old => old?.map(t => t.id === task.id ? { ...t, status: next } : t) ?? null);
     setMessage("");
@@ -119,6 +122,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
         card.querySelector("a")?.focus({preventScroll:true});
         card.scrollIntoView?.({block:"nearest"});
       }
+      setRecentTask(createdId);
       setCreatedId(null);
     });
     return () => cancelAnimationFrame(frame);
@@ -207,6 +211,10 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
       <div className={styles.lanes} data-compact={compact} aria-busy={reconciling}>
         {(compact ? [null] : columns).map(status=>{
           const cards = tasks.filter(t=>status ? t.status===status : !filter || t.status===filter);
+          const lane = status ?? ("list:" + filter);
+          const limit = limits[lane] ?? 20;
+          // Keep the newly created or moved card reachable even beyond the first batch.
+          const visible = cards.filter((task,index)=>index < limit || task.id === (createdId ?? recentTask));
           return <div key={status??"list"} className={styles.lane} data-lane={status??"list"} data-hover={!!status && over===status}
             onDragOver={e=>{if(drag && editTasks){e.preventDefault();e.dataTransfer.dropEffect="move";setOver(status);}}}
             onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node | null))setOver(null);}}
@@ -226,7 +234,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
               </label>
               {!cards.length && <p className="text-sm py-3 text-center">{filter?"Keine Aufgaben mit diesem Status.":"Noch keine Aufgaben."}</p>}
             </>}
-            {cards.map(task=><article key={task.id} id={"goal-card-" + task.id}
+            {visible.map(task=><article key={task.id} id={"goal-card-" + task.id}
               data-status={task.status} data-dragging={drag===task.id} draggable={task.status!=="CANCELLED" && !compact && !reconciling && editTasks && !moving && !creating && !createdId} aria-busy={moving===task.id}
               onDragStart={event=>{
                 if(!editTasks || moving || (event.target as HTMLElement).closest("select")) {event.preventDefault();return;}
@@ -244,6 +252,12 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
                 fieldLabel={"Status · " + task.title} disabled={Boolean(reconciling || moving || creating || createdId)}
                 onRequest={next=>void move(task,next)} />
             </article>)}
+            {visible.length < cards.length && (
+              <button type="button" className="mt-2 min-h-11 w-full rounded-xl border bg-white px-2 text-sm"
+                onClick={()=>setLimits(prev=>({...prev,[lane]:limit+50}))}>
+                Weitere Aufgaben anzeigen · {visible.length} von {cards.length}
+              </button>
+            )}
           </div>;
         })}
       </div>

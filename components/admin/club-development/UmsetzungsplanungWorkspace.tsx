@@ -136,7 +136,8 @@ export default function UmsetzungsplanungWorkspace({
   const [sectionOpen, setSectionOpen] = useState(() =>
     applyUmsetzungsplanungSectionDeepLink(
       resolveUmsetzungsplanungSectionOpenDefaults(counts, canManageSprints),
-      sectionFocus ?? (backlogFirst ? "unplanned" : null),
+      // Display order must not trigger a full task catalog fetch.
+      sectionFocus,
     ),
   );
   const touchSection = (key: UmsetzungsplanungSectionKey, open: boolean) => {
