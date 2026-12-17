@@ -132,3 +132,17 @@ it("moves the latest selection from an unchanged row control", () => {
   expect(screen.getByLabelText(/Position .* Personal/)).toHaveValue(2);
   expect(screen.getByLabelText(/Position .* Finanzen/)).toHaveValue(3);
 });
+
+it("keeps mobile actions collapsed on first selection and resets after clearing", () => {
+  render(<BacklogOrder rows={rows} onClose={vi.fn()} />);
+  const check = screen.getByLabelText(/Ausw.hlen .* Personal/);
+  fireEvent.click(check);
+  const options = screen.getByRole("button", { name: /1 gew.hlt .* Auswahloptionen/ });
+  expect(options).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(options);
+  expect(options).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(check);
+  expect(options).not.toBeInTheDocument();
+  fireEvent.click(check);
+  expect(screen.getByLabelText(/Auswahloptionen/)).toHaveAttribute("aria-expanded", "false");
+});

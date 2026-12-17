@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useLayoutEffect, useMemo, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, GripVertical, X, Ellipsis } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, GripVertical, X, ChevronDown } from "lucide-react";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { moveRankedRows, dropPosition } from "./backlog-ranking";
 import { useBacklogDrag } from "./useBacklogDrag";
@@ -75,6 +75,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
       else next.add(id);
       anchor.current = id;
     }
+    if (!next.size) setToolsOpen(false);
     setSelected(next);
     setDestination("");
   }
@@ -106,7 +107,7 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
     if (to < 0 || to >= order.length) return;
     const id = order[index].id;
     const ids = selected.has(id) ? selected : new Set([id]);
-    if (!selected.has(id) && selected.size) setSelected(new Set());
+    if (!selected.has(id) && selected.size) { setSelected(new Set()); setToolsOpen(false); }
     apply(ids, to, index);
   }
 
@@ -162,16 +163,22 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
           <input type="checkbox" aria-label="Alle auswählen" className="size-4 accent-[var(--sce-primary)]"
             ref={input => { if (input) input.indeterminate = selected.size > 0 && selected.size < order.length; }}
             checked={selected.size === order.length} disabled={locked}
-            onChange={event => { anchor.current = null; setSelected(new Set(event.target.checked ? order.map(row => row.id) : [])); }} />
-          <span aria-live="polite">{selected.size ? selected.size + " ausgewählt" : order.length + " " + noun}</span>
+            onChange={event => { anchor.current = null; setToolsOpen(false); setSelected(new Set(event.target.checked ? order.map(row => row.id) : [])); }} />
+          <span aria-live="polite" className={selected.size && !reload ? "max-sm:sr-only [@media(max-height:680px)]:sr-only" : undefined}>{selected.size ? selected.size + " ausgewählt" : order.length + " " + noun}</span>
         </label>
-        {order.length > 50 && <select aria-label="Positionen anzeigen" className={actionClass} disabled={locked || !!preview}
+        {selected.size > 0 && !reload && (
+          <button type="button" aria-label={selected.size + " gewählt – Auswahloptionen"} aria-expanded={toolsOpen}
+            className="hidden max-sm:flex [@media(max-height:680px)]:flex min-h-11 items-center gap-1 rounded-xl border border-[var(--border)] bg-orange-50 px-2 text-xs font-semibold text-[var(--sce-primary)]"
+            onClick={() => setToolsOpen(!toolsOpen)}>
+            {selected.size} gewählt <ChevronDown size={15} aria-hidden className={toolsOpen ? "rotate-180" : undefined} />
+          </button>
+        )}
+        {order.length > 50 && <select aria-label="Positionen anzeigen" className={actionClass + " max-sm:px-1"} disabled={locked || !!preview}
           value={page} onChange={event => { setPage(+event.target.value); list.current?.scrollIntoView?.({block:"start"}); }}>
           {Array.from({length:Math.ceil(order.length / 50)}, (_, n) =>
             <option key={n} value={n}>{n * 50 + 1}–{Math.min(order.length, n * 50 + 50)}</option>)}
         </select>}
-        {selected.size > 0 && <button type="button" aria-label="Auswahloptionen" aria-expanded={toolsOpen} className="hidden [@media(max-height:680px)]:grid size-11 place-items-center rounded-xl border" onClick={()=>setToolsOpen(!toolsOpen)}><Ellipsis size={18} /></button>}
-        <div hidden={reload} className={reload ? "hidden" : toolsOpen ? "contents" : "contents [@media(max-height:680px)]:hidden"}>
+        <div hidden={reload} className={reload ? "hidden" : toolsOpen || !selected.size ? "contents" : "contents max-sm:hidden [@media(max-height:680px)]:hidden"}>
         {selected.size > 0 && <>
           <div className="grid w-full grid-cols-2 gap-2 sm:contents max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs">
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, 0, selectedStart)}>Ganz nach oben</button>
@@ -186,11 +193,11 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
               disabled={locked || !Number.isInteger(+destination) || +destination < 1 || +destination > maxStart}
               onClick={() => apply(selected, Number(destination)-1, selectedStart)}>Verschieben</button>
           </div>
-          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }} aria-label="Auswahl aufheben" title="Auswahl aufheben"><X size={17} aria-hidden /></button>
+          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); setToolsOpen(false); anchor.current = null; }} aria-label="Auswahl aufheben" title="Auswahl aufheben"><X size={17} aria-hidden /></button>
         </>}
-        {undo && <button type="button" className={actionClass} disabled={locked}
-          onClick={() => { const restored = undo.findIndex(item=>selected.has(item.id)); if (restored >= 0) setPage(Math.floor(restored/50)); setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
         </div>
+        {undo && !reload && <button type="button" className={actionClass} disabled={locked}
+          onClick={() => { const restored = undo.findIndex(item=>selected.has(item.id)); if (restored >= 0) setPage(Math.floor(restored/50)); setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
       </div>
       <ol ref={list} className="scroll-mt-80 divide-y divide-[var(--border)]">
         {order.slice(offset, offset + 50).map((row, local) => {
