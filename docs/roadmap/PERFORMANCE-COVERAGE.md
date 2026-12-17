@@ -24,3 +24,22 @@ Local source inventory at 840c5be39. Counted 306 tracked page.tsx files under ap
 ## Verification order
 
 Start with the shared shell, Dashboard and session reads. For each group select a common landing page, a detail or editor, and a slow large-list or reporting path where relevant. Verify first visit, repeat navigation and useful content independently. Preserve tenant permissions, access checks and status visibility. Run local synthetic checks only. Record missing authenticated evidence separately.
+
+## 17 December afternoon checkpoint
+
+Recount at 4763fece2 confirmed 306 page files. The [roadmap](PAGE-QUALITY-ROADMAP.md) contains sample sizes, methods and limitations. The sole authenticated Preview was 9f68f7497. Subsequent changes are local. No module has complete evidence for 9/10 across all three widths.
+
+| Area | Measured path | Main outstanding check |
+|---|---|---|
+| Shared navigation and Dashboard | Hover request suppression, time grouping | Authenticated cold load, repeat navigation and account flows |
+| Tasks | Personal task and mixed action sorting, inbox count | Full inbox and volunteer flows with permissions |
+| Sports operations | Planner timeline rendering and resource search | Matchcenter, training and event editing |
+| Finance | Chart updates and period calculations | First load, full budget editor and concurrent usage |
+| People and teams | Member count shortcut and duplicate lookup read counts | Team pages, registration detail and public intake |
+| Communication | Recipient selection and inbox opening | Website publishing, delivery and large mailboxes |
+| Knowledge and partners | Tree grants, document controls and sponsor logo requests | Real permission inheritance and authenticated document navigation |
+| Administration | 1,000-entry people access list rendering | Transport size, role editor and platform routes |
+| Vereinsleitung | Two-user goal priorities and phase switching in Preview | Mobile concurrent cold LCP exceeded seven seconds. Recheck payload fix first, then meetings and remaining workflows |
+| Other | Shared formatter used in public events and Infoboard | Authentication, print, public and share routes lack end-to-end measurements |
+
+Use synthetic fixtures for the next verification. Start with concurrent fresh visits to Ziele on two phones, separate server timing from client rendering and compare repeat visits. Check each role at 390, 1440 and 3440 px. Keep unresolved scores pending until the performance manifest criteria are met.
