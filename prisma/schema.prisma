@@ -5208,6 +5208,7 @@ model MeetingAction {
 // free-text owner fields. MeetingAction remains separate until AUFGABEN-04.
 // ---------------------------------------------------------------------------
 model Task {
+  goalRanks GoalTaskRank[]
   id              String        @id @default(cuid())
   tenantId        String
   scePublicNumber BigInt?
@@ -6278,7 +6279,22 @@ model MeetingParticipant {
   @@index([meetingId, userId])
 }
 
+model GoalTaskRank {
+  tenantId String
+  targetId String
+  taskId String
+  rank Int
+  target Target @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, targetId, taskId])
+  @@index([taskId])
+  @@index([targetId])
+}
+
 model Target {
+  taskRanks GoalTaskRank[]
+  workspaceRank Int?
   responsiblePersonId String?
   responsiblePerson Person? @relation("ClubTargetOwner", fields: [responsiblePersonId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   id            String         @id @default(cuid())
@@ -12121,6 +12137,8 @@ model FinanceBudget {
 }
 
 model FinanceBudgetVersion {
+  allocations Json?
+  allocationRevision Int @default(0)
   id               String                     @id @default(cuid())
   budgetId         String
   status           FinanceBudgetVersionStatus @default(DRAFT)

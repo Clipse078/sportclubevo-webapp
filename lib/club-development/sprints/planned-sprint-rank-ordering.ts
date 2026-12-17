@@ -12,8 +12,8 @@ export function comparePlannedSprintsByRank<
 >(a: T, b: T, rankMap: ReadonlyMap<string, number>): number {
   const ra = rankMap.get(a.id);
   const rb = rankMap.get(b.id);
-  if (ra != null && rb != null) return ra - rb;
+  if (ra != null && rb != null) return ra - rb || a.id.localeCompare(b.id);
   if (ra != null) return -1;
   if (rb != null) return 1;
-  return compareNullableIso(a.startsAt ?? null, b.startsAt ?? null);
+  return compareNullableIso(a.startsAt ?? null, b.startsAt ?? null) || a.id.localeCompare(b.id);
 }

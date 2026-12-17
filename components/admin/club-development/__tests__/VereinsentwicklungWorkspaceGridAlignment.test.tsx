@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TargetStatus, TaskStatus } from "@prisma/client";
 import StrategienWorkspaceListPanel from "../StrategienWorkspaceListPanel";
@@ -78,6 +78,26 @@ const taskRows: VereinsentwicklungConnectedTaskTableRowModel[] = [
 ];
 
 describe("VereinsentwicklungWorkspaceGridAlignment", () => {
+  it("drills into linked goals and keeps unlinked goals available in a flat list", () => {
+    const shared = { id: "g", title: "Gemeinsam", status: TargetStatus.ACTIVE, deliveryProgressCaption: "Noch keine Aufgaben" };
+    render(<ZieleWorkspacePanel
+      targets={[shared, { ...shared, id: "g2", title: "Eigenständig" }] as React.ComponentProps<typeof ZieleWorkspacePanel>["targets"]}
+      strategies={["A", "B"].map(id => ({ id, title: "Strategie " + id, focusTargetIds: ["g"] })) as React.ComponentProps<typeof ZieleWorkspacePanel>["strategies"]}
+      focusTargetIds={new Set()} canManageTargets={false} canReadTasks />);
+    expect(screen.queryByTestId("ziele-row-g")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Strategie A/ }));
+    expect(screen.getByRole("button", { name: /Aufgabenboard · Gemeinsam/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("ziele-row-g2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Strategie B/ }));
+    expect(screen.getAllByTestId("ziele-row-g")).toHaveLength(1);
+    expect(screen.queryByText("+ Ziel für diese Strategie")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ohne sichtbare Strategie/ }));
+    expect(screen.getByTestId("ziele-row-g2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Alle Ziele als Liste" }));
+    expect(screen.getAllByTestId("ziele-row-g")).toHaveLength(1);
+    expect(screen.getByTestId("ziele-row-g2")).toBeInTheDocument();
+  });
+
   it("uses unified grid on Strategien and Ziele workspace headers", () => {
     const { container: strategienContainer } = render(
       <StrategienWorkspaceListPanel
@@ -122,6 +142,9 @@ describe("VereinsentwicklungWorkspaceGridAlignment", () => {
         canManageTargets={false}
       />,
     );
+    expect(screen.queryByLabelText("Nach Strategie filtern")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nicht zugewiesen" })).toBeNull();
+    expect(screen.queryByTestId("ziele-toolbar-create")).toBeNull();
     const zieleHeader = screen.getByTestId("ziele-workspace-list-header");
     expect(zieleHeader.className).toContain(SCE_CD_OVERVIEW_UNIFIED_GRID);
     expect(() => assertOverviewHeadersShareGridTemplate([strategienHeader, zieleHeader])).not.toThrow();

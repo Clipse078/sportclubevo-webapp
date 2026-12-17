@@ -42,7 +42,7 @@
  *   - Later: email/Slack/push hooks per governance event type.
  */
 
-import { ReviewWorkflowStage } from "@prisma/client";
+import type { ReviewWorkflowStage } from "@prisma/client";
 
 // ---------------------------------------------------------------------------
 // Stage metadata
@@ -60,23 +60,23 @@ export type ReviewStageInfo = {
 };
 
 const STAGE_META: Record<ReviewWorkflowStage, Omit<ReviewStageInfo, "stage" | "isDraft" | "isSubmitted" | "isApproved" | "isRejected" | "isPublished">> = {
-  [ReviewWorkflowStage.DRAFT]: {
+  DRAFT: {
     label: "Entwurf",
     badgeClasses: "border-slate-200 bg-slate-50 text-slate-600",
   },
-  [ReviewWorkflowStage.SUBMITTED]: {
+  SUBMITTED: {
     label: "Zur Prüfung",
     badgeClasses: "border-amber-200 bg-amber-50 text-amber-700",
   },
-  [ReviewWorkflowStage.APPROVED]: {
+  APPROVED: {
     label: "Genehmigt",
     badgeClasses: "border-emerald-200 bg-emerald-50 text-emerald-700",
   },
-  [ReviewWorkflowStage.REJECTED]: {
+  REJECTED: {
     label: "Abgelehnt",
     badgeClasses: "border-rose-200 bg-rose-50 text-rose-700",
   },
-  [ReviewWorkflowStage.PUBLISHED]: {
+  PUBLISHED: {
     label: "Veröffentlicht",
     badgeClasses: "border-blue-200 bg-blue-50 text-[#0b4aa2]",
   },
@@ -87,11 +87,11 @@ export function getReviewStageInfo(stage: ReviewWorkflowStage): ReviewStageInfo 
   return {
     stage,
     ...meta,
-    isDraft: stage === ReviewWorkflowStage.DRAFT,
-    isSubmitted: stage === ReviewWorkflowStage.SUBMITTED,
-    isApproved: stage === ReviewWorkflowStage.APPROVED,
-    isRejected: stage === ReviewWorkflowStage.REJECTED,
-    isPublished: stage === ReviewWorkflowStage.PUBLISHED,
+    isDraft: stage === "DRAFT",
+    isSubmitted: stage === "SUBMITTED",
+    isApproved: stage === "APPROVED",
+    isRejected: stage === "REJECTED",
+    isPublished: stage === "PUBLISHED",
   };
 }
 
@@ -105,23 +105,23 @@ export function getReviewStageInfo(stage: ReviewWorkflowStage): ReviewStageInfo 
  * Reviewers can send back to DRAFT (e.g. needs more info).
  */
 const ALLOWED_TRANSITIONS: Record<ReviewWorkflowStage, ReviewWorkflowStage[]> = {
-  [ReviewWorkflowStage.DRAFT]: [
-    ReviewWorkflowStage.SUBMITTED,
+  DRAFT: [
+    "SUBMITTED",
   ],
-  [ReviewWorkflowStage.SUBMITTED]: [
-    ReviewWorkflowStage.APPROVED,
-    ReviewWorkflowStage.REJECTED,
-    ReviewWorkflowStage.DRAFT,
+  SUBMITTED: [
+    "APPROVED",
+    "REJECTED",
+    "DRAFT",
   ],
-  [ReviewWorkflowStage.APPROVED]: [
-    ReviewWorkflowStage.PUBLISHED,
-    ReviewWorkflowStage.REJECTED,
+  APPROVED: [
+    "PUBLISHED",
+    "REJECTED",
   ],
-  [ReviewWorkflowStage.REJECTED]: [
-    ReviewWorkflowStage.DRAFT,
-    ReviewWorkflowStage.SUBMITTED,
+  REJECTED: [
+    "DRAFT",
+    "SUBMITTED",
   ],
-  [ReviewWorkflowStage.PUBLISHED]: [],
+  PUBLISHED: [],
 };
 
 export function canTransitionTo(
@@ -143,19 +143,19 @@ export function getAllowedTransitions(
 
 /** Entity is editable only in DRAFT or REJECTED state. */
 export function canEditDraft(stage: ReviewWorkflowStage): boolean {
-  return stage === ReviewWorkflowStage.DRAFT || stage === ReviewWorkflowStage.REJECTED;
+  return stage === "DRAFT" || stage === "REJECTED";
 }
 
 /** Entity is awaiting review action. */
 export function isReviewPending(stage: ReviewWorkflowStage): boolean {
-  return stage === ReviewWorkflowStage.SUBMITTED;
+  return stage === "SUBMITTED";
 }
 
 /** Entity has passed review (approved or published). */
 export function isPublishedLikeState(stage: ReviewWorkflowStage): boolean {
   return (
-    stage === ReviewWorkflowStage.APPROVED ||
-    stage === ReviewWorkflowStage.PUBLISHED
+    stage === "APPROVED" ||
+    stage === "PUBLISHED"
   );
 }
 
@@ -167,8 +167,8 @@ export function isTerminalState(stage: ReviewWorkflowStage): boolean {
 /** Whether moving to this stage should record a reviewer stamp. */
 export function requiresReviewerStamp(to: ReviewWorkflowStage): boolean {
   return (
-    to === ReviewWorkflowStage.APPROVED ||
-    to === ReviewWorkflowStage.REJECTED
+    to === "APPROVED" ||
+    to === "REJECTED"
   );
 }
 
@@ -190,8 +190,8 @@ export function getDefaultReviewStage(
   // immediately submit or approve at creation time via API.
   switch (domain) {
     case "events":
-      return ReviewWorkflowStage.SUBMITTED;
+      return "SUBMITTED";
     default:
-      return ReviewWorkflowStage.DRAFT;
+      return "DRAFT";
   }
 }

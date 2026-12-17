@@ -1,15 +1,15 @@
+import { packRegistrations } from "@/lib/registrations/registration-rows";
 import RegistrationInbox from "@/components/admin/registrations/RegistrationInbox";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { listEligibleRegistrationCoordinatorsForTenant } from "@/lib/registrations/coordinator-queries";
-import { getWaitingListScopeOptionsForTenant } from "@/lib/registrations/waiting-list-scope-options";
 import { listRegistrationsForTenant } from "@/lib/registrations/queries";
-import { isArchiveRegistrationStatus } from "@/lib/registrations/status";
+import { ARCHIVE_STATUSES } from "@/lib/registrations/status";
 import { requireTenantContextForSlug } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
-import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { PageShell } from "@/components/ui/page/PageShell";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import RegistrationWorkspaceTabs from "@/components/admin/registrations/RegistrationWorkspaceTabs";
 
 type Props = {
@@ -29,13 +29,9 @@ export default async function TenantRegistrationArchivePage({ params }: Props) {
     tenantId,
   );
 
-  const [allRegistrations, assignableUsers, eligibleCoordinators, targetGroups, scopeOptions] = await Promise.all([
-    listRegistrationsForTenant(tenantSlug),
-    prisma.user.findMany({
-      where: { isActive: true, tenantId },
-      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-      select: { id: true, firstName: true, lastName: true, email: true },
-    }),
+  const canEdit = hasPermission(session, PERMISSIONS.REGISTRATIONS_EDIT);
+  const [registrations, eligibleCoordinators, targetGroups, scopeOptions] = await Promise.all([
+    listRegistrationsForTenant(tenantSlug, ARCHIVE_STATUSES),
     listEligibleRegistrationCoordinatorsForTenant(tenantSlug),
     prisma.targetGroup.findMany({
       where: {
@@ -45,14 +41,12 @@ export default async function TenantRegistrationArchivePage({ params }: Props) {
       orderBy: { name: "asc" },
       select: { id: true, name: true, key: true },
     }),
-    getWaitingListScopeOptionsForTenant(tenantSlug),
+    canEdit
+      ? import("@/lib/registrations/waiting-list-scope-options").then(({ getWaitingListScopeOptionsForTenant }) =>
+          getWaitingListScopeOptionsForTenant(tenantSlug))
+      : { orgUnits: [], teamSeasons: [] },
   ]);
 
-  const registrations = allRegistrations.filter((registration) =>
-    isArchiveRegistrationStatus(registration.status),
-  );
-
-  const canEdit = hasPermission(session, PERMISSIONS.REGISTRATIONS_EDIT);
   const canDelete = hasPermission(session, PERMISSIONS.REGISTRATIONS_DELETE);
   const currentUserId = session.user?.effectiveUserId ?? session.user?.id ?? null;
 
@@ -71,13 +65,12 @@ export default async function TenantRegistrationArchivePage({ params }: Props) {
       >
       <RegistrationInbox
         tenantSlug={tenantSlug}
-        initialRegistrations={registrations}
+        initialRegistrations={packRegistrations(registrations)}
         workspaceMode="archive"
         canEdit={canEdit}
         canDelete={canDelete}
         locale={tenantContext.locale ?? undefined}
         timezone={tenantContext.timezone ?? undefined}
-        assignableUsers={assignableUsers}
         eligibleCoordinators={eligibleCoordinators}
         targetGroups={targetGroups}
         orgUnits={scopeOptions.orgUnits}

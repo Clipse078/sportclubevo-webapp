@@ -102,7 +102,11 @@ function SummaryMetric({
   );
 }
 
-export default function AggregatedActivityInspectionDialog({
+export default function AggregatedActivityInspectionDialog(props: AggregatedActivityInspectionDialogProps) {
+  return props.open ? <ActivityComparison key={props.dayKey} {...props} /> : null;
+}
+
+function ActivityComparison({
   open,
   onClose,
   items,
@@ -123,9 +127,9 @@ export default function AggregatedActivityInspectionDialog({
   const descId = "aggregated-activity-inspection-desc";
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [conflictsOnly, setConflictsOnly] = useState(false);
+  const [filterConflicts, setConflictsOnly] = useState(false);
   const [sortKey, setSortKey] = useState<AggregateInspectionSortKey>("start-asc");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [chosenId, setSelectedId] = useState<string | null>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
 
   const metrics = useMemo(() => computeAggregateInspectionMetrics(items), [items]);
@@ -135,6 +139,7 @@ export default function AggregatedActivityInspectionDialog({
     [items],
   );
 
+  const conflictsOnly = filterConflicts && metrics.conflictActivityCount > 0;
   const visibleItems = useMemo(
     () =>
       filterAggregateInspectionItems(items, {
@@ -145,18 +150,7 @@ export default function AggregatedActivityInspectionDialog({
     [items, searchQuery, conflictsOnly, sortKey],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    setSearchQuery("");
-    setConflictsOnly(false);
-    setSortKey("start-asc");
-    setSelectedId(resolveAggregateSelectionId(items, null));
-    setOverflowOpen(false);
-  }, [open, items]);
-
-  useEffect(() => {
-    setSelectedId((current) => resolveAggregateSelectionId(visibleItems, current));
-  }, [visibleItems]);
+  const selectedId = resolveAggregateSelectionId(visibleItems, chosenId);
 
   useEffect(() => {
     if (open && items.length === 0) {
@@ -260,7 +254,7 @@ export default function AggregatedActivityInspectionDialog({
           ) : null}
 
           <div
-            className="mt-3 flex flex-wrap gap-2"
+            className="mt-3 flex flex-wrap gap-2 [@media(max-height:640px)]:hidden max-md:[&>*:nth-child(n+4)]:hidden max-md:[&>*]:flex-1 max-md:[&>*]:px-2 max-md:[&>*]:py-1"
             data-testid="aggregate-inspection-metrics"
           >
             <SummaryMetric value={metrics.activityCount} label="Aktivitäten" />
@@ -275,7 +269,7 @@ export default function AggregatedActivityInspectionDialog({
           </div>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,19rem)] lg:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,0.7fr)] lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,19rem)] lg:grid-rows-1">
           <section
             className="flex min-h-0 min-w-0 flex-col border-[var(--border)] lg:border-r"
             aria-label="Aktivitäten vergleichen"
@@ -331,10 +325,10 @@ export default function AggregatedActivityInspectionDialog({
               data-testid="aggregate-inspection-table-scroll"
             >
               <table
-                className="w-full min-w-[42rem] table-fixed border-collapse text-left text-xs"
+                className="w-full max-md:block md:min-w-[42rem] table-fixed border-collapse text-left text-xs"
                 data-testid="aggregate-inspection-table"
               >
-                <colgroup>
+                <colgroup className="max-md:hidden">
                   <col className="w-[7.5rem]" />
                   <col className="w-[6.25rem]" />
                   <col />
@@ -343,7 +337,7 @@ export default function AggregatedActivityInspectionDialog({
                   <col className="w-[7rem]" />
                   <col className="w-[5.5rem]" />
                 </colgroup>
-                <thead className="sticky top-0 z-[1] bg-[var(--surface)] shadow-[0_1px_0_var(--border)]">
+                <thead className="max-md:sr-only sticky top-0 z-[1] bg-[var(--surface)] shadow-[0_1px_0_var(--border)]">
                   <tr className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                     <th className="px-2 py-2 font-semibold sm:px-3">Zeit</th>
                     <th className="px-1.5 py-2 font-semibold">Typ</th>
@@ -356,7 +350,7 @@ export default function AggregatedActivityInspectionDialog({
                     </th>
                   </tr>
                 </thead>
-                <tbody data-testid="aggregate-inspection-table-body">
+                <tbody className="max-md:block" data-testid="aggregate-inspection-table-body">
                   {visibleItems.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-sm text-[var(--muted)]">
@@ -366,6 +360,7 @@ export default function AggregatedActivityInspectionDialog({
                   ) : (
                     visibleItems.map((item) => {
                       const selected = item.id === selectedId;
+                      const allowedToOpen = canOpenItem(item);
                       const semantic = activityVisualStyle(item.type);
                       const status = aggregateInspectionRowStatus(item);
                       const statusLabel = aggregateInspectionStatusLabel(status);
@@ -375,21 +370,21 @@ export default function AggregatedActivityInspectionDialog({
                           data-testid={`aggregate-inspection-row-${item.id}`}
                           data-selected={selected ? "true" : "false"}
                           className={cn(
-                            "cursor-pointer border-b border-[var(--border)]/40 transition-colors",
+                            "cursor-pointer border-b border-[var(--border)]/40 transition-colors max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:px-2 max-md:py-1 max-md:[&>td]:py-1",
                             selected
                               ? "bg-[var(--sce-primary)]/[0.08] ring-1 ring-inset ring-[var(--sce-primary)]/25"
                               : "hover:bg-[var(--surface-2)]/80",
                           )}
-                          onClick={() => setSelectedId(item.id)}
-                          onDoubleClick={() => onOpenItem(item)}
+                          onClick={() => { setSelectedId(item.id); setOverflowOpen(false); }}
+                          onDoubleClick={() => { if (allowedToOpen) onOpenItem(item); }}
                         >
                           <td
-                            className="whitespace-nowrap px-2 py-1.5 tabular-nums text-[var(--text-2)] sm:px-3"
+                            className="whitespace-nowrap px-2 py-1.5 tabular-nums text-[var(--text-2)] sm:px-3 max-md:row-start-2 max-md:col-start-1"
                             data-testid={`aggregate-inspection-zeit-${item.id}`}
                           >
                             {weekplannerTimingDetail(item, locale, timezone)}
                           </td>
-                          <td className="px-1.5 py-1.5">
+                          <td className={cn("px-1.5 py-1.5", allowedToOpen ? "max-md:hidden" : "max-md:col-start-2 max-md:row-start-2 max-md:text-right")}>
                             <span className="inline-flex min-w-0 max-w-full items-center gap-1">
                               <span
                                 className={cn("h-2 w-2 shrink-0 rounded-full", semantic.markerClass)}
@@ -403,10 +398,14 @@ export default function AggregatedActivityInspectionDialog({
                               </span>
                             </span>
                           </td>
-                          <td className="min-w-0 px-1.5 py-1.5">
-                            <span className="block truncate font-medium text-[var(--foreground)]">
+                          <td className="min-w-0 px-1.5 py-1.5 max-md:col-start-1 max-md:row-start-1">
+                            <button
+                              type="button"
+                              aria-pressed={selected}
+                              className="block truncate font-medium w-full rounded text-left text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
+                            >
                               {schedulerDisplayIdentity(item)}
-                            </span>
+                            </button>
                           </td>
                           <td className="hidden truncate px-1.5 py-1.5 text-[var(--text-2)] md:table-cell">
                             {itemInspectionPitchLabel(item)}
@@ -414,7 +413,7 @@ export default function AggregatedActivityInspectionDialog({
                           <td className="hidden truncate px-1.5 py-1.5 text-[var(--text-2)] lg:table-cell">
                             {itemInspectionDressingLabel(item)}
                           </td>
-                          <td className="px-1.5 py-1.5">
+                          <td className="px-1.5 py-1.5 max-md:col-start-2 max-md:row-start-1 max-md:text-right">
                             <span
                               className={cn(
                                 "inline-flex whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-semibold",
@@ -431,8 +430,8 @@ export default function AggregatedActivityInspectionDialog({
                               {statusLabel}
                             </span>
                           </td>
-                          <td className="px-1.5 py-1.5">
-                            {canOpenItem(item) ? (
+                          <td className={cn("px-1.5 py-1.5 max-md:text-right", !allowedToOpen && "max-md:hidden")}>
+                            {allowedToOpen ? (
                               <button
                                 type="button"
                                 className="whitespace-nowrap rounded-md px-1.5 py-1 text-[10px] font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
@@ -545,10 +544,11 @@ export default function AggregatedActivityInspectionDialog({
                           conflict,
                           locale,
                           timezone,
+                          itemsById,
                         );
                         return (
                           <div
-                            key={`${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
+                            key={`${conflict.occupiedResourceId ?? ""}-${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
                             className="rounded-lg border border-amber-500/25 bg-amber-500/[0.05] px-3 py-2.5"
                           >
                             <p className="flex items-start gap-1.5 text-sm font-semibold text-amber-900/95">
@@ -622,6 +622,8 @@ export default function AggregatedActivityInspectionDialog({
                         <div className="absolute bottom-full right-0 z-10 mb-1 min-w-[10rem] rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg">
                           <a
                             href={openHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="block px-3 py-2 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"
                             onClick={() => setOverflowOpen(false)}
                           >

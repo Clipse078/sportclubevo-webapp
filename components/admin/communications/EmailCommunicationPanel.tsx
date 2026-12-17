@@ -16,7 +16,7 @@ import {
 import type { PublicEmailThreadMessage } from "@/lib/communication/message-enrichment";
 import type { CommunicationRecipient } from "@/lib/communication/recipient-resolver";
 import { formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
-import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "@/components/admin/registrations/RegistrationDrawerTabShell";
+import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "@/components/admin/registrations/drawer-tab-layout";
 import {
   EmailAttachmentComposer,
   formatAttachmentSize,

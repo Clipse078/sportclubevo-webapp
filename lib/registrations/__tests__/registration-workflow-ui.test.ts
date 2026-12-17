@@ -40,6 +40,20 @@ describe("registration-workflow-ui", () => {
     });
     expect(accepted.currentIndex).toBe(4);
     expect(accepted.terminal).toBe(true);
+    expect(accepted.steps[4].timestamp).toBeNull();
+  });
+
+  it("never presents an edit or an earlier archive as the completion of an open registration", () => {
+    const submittedAt = "2026-12-01T12:00:00Z";
+    const updatedAt = "2026-12-12T12:00:00Z";
+    const archivedAt = "2026-12-10T12:00:00Z";
+    for (const status of [RegistrationStatus.NEW, RegistrationStatus.REVIEWING, RegistrationStatus.ASSIGNED,
+      RegistrationStatus.CONTACTED, RegistrationStatus.WAITING]) {
+      expect(resolveRegistrationWorkflowState({ status, submittedAt, updatedAt, archivedAt }).steps[4].timestamp).toBeNull();
+    }
+    expect(resolveRegistrationWorkflowState({
+      status: RegistrationStatus.ARCHIVED, submittedAt, updatedAt, archivedAt,
+    }).steps[4].timestamp).toBe(archivedAt);
   });
 });
 

@@ -48,6 +48,7 @@ export function mapTaskStatusToBoardColumn(status: TaskStatus): SprintBoardColum
 export async function loadSprintBoard(
   taskCtx: TaskServiceContext,
   sprintId: string,
+  view: "full" | "cards" = "full",
 ) {
   const tenantId = taskCtx.tenantId;
   const memberships = await prisma.developmentSprintTaskMembership.findMany({
@@ -120,11 +121,12 @@ export async function loadSprintBoard(
     ),
   );
 
-  const contextLabels = await loadTaskContextLabelBundles(tenantId, tasks);
-  const childProgressMap = await loadTaskChildRollupProgressMap(
+  // Only the planning panel renders strategy labels and child progress.
+  const contextLabels = view === "full" ? await loadTaskContextLabelBundles(tenantId, tasks) : null;
+  const childProgressMap = view === "full" ? await loadTaskChildRollupProgressMap(
     taskCtx,
     tasks.map((t) => t.id),
-  );
+  ) : null;
 
   for (const task of tasks) {
     const column = mapTaskStatusToBoardColumn(task.status);
@@ -133,9 +135,9 @@ export async function loadSprintBoard(
         ? task.contextId
         : task.primaryInitiativeId;
     const initiative = initiativeIdForLabel ? initiativeById.get(initiativeIdForLabel) : null;
-    const labels = contextLabels.get(task.id);
+    const labels = contextLabels?.get(task.id);
 
-    const rollup = childProgressMap.get(task.id);
+    const rollup = childProgressMap?.get(task.id);
     const card: SprintBoardCard = {
       taskId: task.id,
       publicReference: resolveTenantPublicReferenceDisplay({

@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import type { DevelopmentSprintStatus } from "@prisma/client";
 import { CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
+import PhaseTaskControls from "./PhaseTaskControls";
+import SprintClosePanel from "./SprintClosePanel";
 import type { SprintBoardCard } from "@/lib/club-development/sprints/sprint-board";
 import { mapSprintBoardCardToTableModel } from "@/lib/club-development/vereinsentwicklung-connected-task-table-mappers";
 import VereinsentwicklungConnectedTaskTable from "./VereinsentwicklungConnectedTaskTable";
@@ -18,13 +20,7 @@ import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 
-type BoardResponse = {
-  columns: {
-    OPEN?: SprintBoardCard[];
-    IN_PROGRESS?: SprintBoardCard[];
-    DONE?: SprintBoardCard[];
-  };
-};
+import { flattenBoardCards, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
 
 type Props = {
   sprintId: string;
@@ -38,18 +34,10 @@ type Props = {
   expandSignal?: number;
 };
 
-function flattenBoardCards(data: BoardResponse): SprintBoardCard[] {
-  const columns = data.columns ?? {};
-  return [
-    ...(columns.OPEN ?? []),
-    ...(columns.IN_PROGRESS ?? []),
-    ...(columns.DONE ?? []),
-  ];
-}
-
 export default function UmsetzungsplanungPhaseAssignedTasksPanel({
   sprintId,
   sprintSlug,
+  sprintStatus,
   canManageAssignments,
   moveTargetPhases,
   schedulePhaseOptions,
@@ -78,19 +66,29 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     if (expandSignal > 0) setExpanded(true);
   }, [expandSignal]);
 
+  const request = useRef(0);
   const loadAssignedTasks = useCallback(async () => {
+    const seq = ++request.current;
     setLoading(true);
     setError(null);
     const result = await clubDevelopmentFetchJson<BoardResponse>(
       `/api/club-development/sprints/${sprintId}/board`,
     );
+    if (request.current !== seq) return;
     setLoading(false);
     if (!result.ok) {
       setError(result.message);
       setCards(null);
       return;
     }
-    setCards(flattenBoardCards(result.data));
+    const rows = flattenBoardCards(result.data);
+    if (!rows) {
+      setCards(null);
+      setError("Aufgaben konnten nicht geladen werden.");
+      return;
+    }
+    setCards(rows);
+    setSelectedIds(prev=>new Set([...prev].filter(id=>rows.some(row=>row.taskId===id && row.status!=="CANCELLED" && row.status!=="DONE"))));
   }, [sprintId]);
 
   useEffect(() => {
@@ -98,6 +96,15 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     void loadAssignedTasks();
   }, [expanded, loadAssignedTasks]);
 
+  useEffect(() => {
+    const reload = (event:Event) => {
+      if (expanded && (event as CustomEvent).detail === sprintId) void loadAssignedTasks();
+    };
+    window.addEventListener("sce:phase-tasks",reload);
+    return ()=>window.removeEventListener("sce:phase-tasks",reload);
+  },[expanded,sprintId,loadAssignedTasks]);
+
+  const selectedTask = selectedIds.size===1 ? cards?.find(t=>selectedIds.has(t.taskId)) : null;
   const taskCount = cards?.length;
   const completedCount = cards?.filter((c) => c.status === "DONE").length ?? 0;
   const tableRows = useMemo(
@@ -124,88 +131,23 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     });
   };
 
-  const removeSelected = () => {
-    if (selectedIds.size === 0) return;
-    const count = selectedIds.size;
-    runBulkMutation(async () => {
-      for (const taskId of selectedIds) {
-        const res = await fetch(
-          `/api/club-development/sprints/${sprintId}/tasks?taskId=${encodeURIComponent(taskId)}`,
-          { method: "DELETE" },
-        );
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(typeof data.error === "string" ? data.error : "Zuordnung konnte nicht entfernt werden.");
-        }
-      }
-      setInfo(`${count} Zuordnung${count === 1 ? "" : "en"} entfernt.`);
-    });
-  };
-
-  const moveTaskToPhase = (taskId: string, targetPhaseId: string) => {
-    if (!targetPhaseId || targetPhaseId === sprintId) return;
-    runBulkMutation(async () => {
-      const addRes = await fetch(`/api/club-development/sprints/${targetPhaseId}/tasks/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskIds: [taskId] }),
+  const transfer = (ids:string[], destinationId:string|null) => {
+    if(!ids.length || destinationId===sprintId) return;
+    runBulkMutation(async()=>{
+      const res=await fetch("/api/club-development/sprints/"+sprintId+"/tasks/bulk",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({taskIds:ids,destinationId}),
       });
-      const addData = await addRes.json().catch(() => ({}));
-      if (!addRes.ok) {
-        throw new Error(typeof addData.error === "string" ? addData.error : "Verschieben fehlgeschlagen.");
-      }
-      const res = await fetch(
-        `/api/club-development/sprints/${sprintId}/tasks?taskId=${encodeURIComponent(taskId)}`,
-        { method: "DELETE" },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(
-          typeof data.error === "string" ? data.error : "Zuordnung konnte nicht entfernt werden.",
-        );
-      }
-      setInfo(CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.einplanenSuccess);
+      const data=await res.json().catch(()=>null);
+      if(!res.ok || data?.movedCount!==ids.length) throw new Error(data?.error ?? "Zuordnung nicht gespeichert.");
+      window.dispatchEvent(new CustomEvent("sce:phase-tasks",{detail:destinationId}));
+      setInfo(ids.length+" "+(ids.length===1?"Aufgabe":"Aufgaben")+(destinationId?" verschoben.":" zurückgestellt."));
     });
   };
-
-  const returnTaskToUnplanned = (taskId: string) => {
-    runBulkMutation(async () => {
-      const res = await fetch(
-        `/api/club-development/sprints/${sprintId}/tasks?taskId=${encodeURIComponent(taskId)}`,
-        { method: "DELETE" },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(
-          typeof data.error === "string" ? data.error : "Zuordnung konnte nicht entfernt werden.",
-        );
-      }
-      setInfo(CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.taskReturnedUnplannedInfo);
-    });
-  };
-
-  const moveSelected = () => {
-    if (!moveTargetId || selectedIds.size === 0) return;
-    const movedCount = selectedIds.size;
-    runBulkMutation(async () => {
-      const addRes = await fetch(`/api/club-development/sprints/${moveTargetId}/tasks/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskIds: [...selectedIds] }),
-      });
-      const addData = await addRes.json().catch(() => ({}));
-      if (!addRes.ok) {
-        throw new Error(typeof addData.error === "string" ? addData.error : "Verschieben fehlgeschlagen.");
-      }
-      for (const taskId of selectedIds) {
-        await fetch(`/api/club-development/sprints/${sprintId}/tasks?taskId=${encodeURIComponent(taskId)}`, {
-          method: "DELETE",
-        });
-      }
-      const moved = typeof addData.addedCount === "number" ? addData.addedCount : movedCount;
-      setInfo(`${moved} Aufgabe${moved === 1 ? "" : "n"} verschoben.`);
-    });
-  };
+  const removeSelected = ()=>transfer([...selectedIds],null);
+  const moveSelected = ()=>transfer([...selectedIds],moveTargetId);
+  const moveTaskToPhase = (id:string,target:string)=>transfer([id],target);
+  const returnTaskToUnplanned = (id:string)=>transfer([id],null);
 
   const canRemoveAssignments = canManageAssignments && selectedIds.size > 0 && !pending;
   const canMoveAssignments =
@@ -215,7 +157,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     <div className="px-1" data-testid={`umsetzungsplanung-phase-tasks-${sprintSlug}`}>
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 rounded-md py-1.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]/60"
+        className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-md py-1.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]/60"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
         data-testid={`umsetzungsplanung-phase-tasks-toggle-${sprintSlug}`}
@@ -269,7 +211,10 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
               testId={`umsetzungsplanung-phase-tasks-empty-${sprintSlug}`}
             />
           ) : null}
-          {canManageAssignments && cards && cards.length > 0 ? (
+          {canManageAssignments && cards?.some((card) => !["DONE", "CANCELLED"].includes(card.status)) && !selectedIds.size &&
+            <p className="text-xs text-[var(--text-2)]">Aufgabe auswählen, um Priorität, Verantwortliche oder Phase zu ändern.</p>}
+          {canManageAssignments && selectedTask && <PhaseTaskControls key={selectedTask.taskId} task={selectedTask} pending={pending} run={runBulkMutation} />}
+          {canManageAssignments && selectedIds.size > 0 ? (
             <div className="flex flex-wrap items-end gap-2 rounded-md bg-[var(--surface-2)]/50 px-2 py-2">
               {moveTargetPhases.length > 0 ? (
                 <label className="min-w-[10rem] flex-1 text-xs">
@@ -277,7 +222,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                     {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.chooseMoveTargetPhase}
                   </span>
                   <select
-                    className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm"
+                    className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm"
                     value={moveTargetId}
                     onChange={(e) => setMoveTargetId(e.target.value)}
                     disabled={pending}
@@ -292,7 +237,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
               ) : null}
               <button
                 type="button"
-                className="rounded-md bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                 disabled={!canMoveAssignments}
                 onClick={moveSelected}
               >
@@ -301,7 +246,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
               </button>
               <button
                 type="button"
-                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] disabled:opacity-50"
+                className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] disabled:opacity-50"
                 disabled={!canRemoveAssignments}
                 onClick={removeSelected}
               >
@@ -309,8 +254,8 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
               </button>
             </div>
           ) : null}
-          {info ? <p className="text-xs text-[var(--sce-primary)]">{info}</p> : null}
-          {!loading && !error && cards && cards.length > 0 ? (
+          {info ? <p role="status" className="text-xs text-[var(--sce-primary)]">{info}</p> : null}
+          {!loading && cards && cards.length > 0 ? (
             <VereinsentwicklungConnectedTaskTable
               rows={tableRows}
               canEditStatus={canManageAssignments}
@@ -322,6 +267,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                   ? {
                       enabled: true,
                       phaseId: sprintId,
+                      pending,
                       onDragStart: (taskId) => {
                         dragCtx?.beginDrag({ taskId, source: "phase", sourcePhaseId: sprintId });
                       },
@@ -330,7 +276,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                   : undefined
               }
               renderRowActions={(row) =>
-                canManageAssignments ? (
+                canManageAssignments && row.status !== "DONE" && row.status !== "CANCELLED" ? (
                   <div className="flex items-center justify-end gap-1">
                     <UmsetzungsplanungTaskScheduleMenu
                       taskId={row.taskId}
@@ -363,6 +309,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
               }
             />
           ) : null}
+          {sprintStatus==="ACTIVE" && canManageAssignments && cards && !loading && <SprintClosePanel inline sprintId={sprintId} memberships={cards} />}
         </div>
       ) : null}
     </div>

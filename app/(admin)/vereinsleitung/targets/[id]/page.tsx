@@ -18,10 +18,9 @@ import TargetDataPointForm from "@/components/admin/targets/TargetDataPointForm"
 import TargetStageActions from "@/components/admin/targets/TargetStageActions";
 import TargetLinksPanel from "@/components/admin/targets/TargetLinksPanel";
 import TargetTasksSection from "@/components/admin/targets/TargetTasksSection";
-import { loadTargetConnectedTasks } from "@/lib/club-development/target-connected-tasks";
+import { loadTargetTaskOverview } from "@/lib/club-development/target-connected-tasks";
 import { loadTargetLinkedClubStrategy } from "@/lib/club-development/target-linked-club-strategy";
 import {
-  computeTargetDeliveryProgress,
   formatProgressCountLabel,
 } from "@/lib/club-development/vereinsentwicklung-workspace-progress";
 import { buildStrategieReturnHref } from "@/lib/club-development/vereinsentwicklung-create-routing";
@@ -93,12 +92,11 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
   const canCreateTargetTasks =
     actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) &&
     actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE);
-  const [connectedTasks, creatorDisplayName, linkedStrategy, targetDelivery, tenantRow] =
+  const [{connectedTasks, targetDelivery}, creatorDisplayName, linkedStrategy, tenantRow] =
     await Promise.all([
-    loadTargetConnectedTasks(actor, id, detailReturnTo),
+    loadTargetTaskOverview(actor, id, detailReturnTo),
     tenantId ? resolveTargetCreatorDisplayName(tenantId, target.createdByUserId) : Promise.resolve(null),
     tenantId ? loadTargetLinkedClubStrategy(tenantId, id) : Promise.resolve(null),
-    computeTargetDeliveryProgress(actor, id),
     tenantId
       ? prisma.tenant.findUnique({
           where: { id: tenantId },

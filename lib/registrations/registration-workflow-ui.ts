@@ -85,7 +85,8 @@ export function resolveRegistrationWorkflowState(registration: {
   steps[2] = { ...steps[2], timestamp: registration.contactedAt ?? null };
   steps[4] = {
     ...steps[4],
-    timestamp: registration.archivedAt ?? registration.updatedAt ?? null,
+    // An edit (for example assigning a coordinator) is not evidence of completion.
+    timestamp: isTerminalRegistrationStatus(registration.status) ? registration.archivedAt ?? null : null,
   };
 
   const status = registration.status;

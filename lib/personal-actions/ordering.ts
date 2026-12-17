@@ -1,75 +1,46 @@
-import {
-  comparePersonalTasks,
-  getPersonalTaskUrgencyBucket,
-} from "@/lib/tasks/personal-ordering";
+import { comparePersonalTaskKeys, personalTaskSortKey } from "@/lib/tasks/personal-ordering";
 import type { PersonalAction } from "./types";
 
-function getNoDeadlineBucket(action: PersonalAction, now: Date): number {
-  if (action.dueAt) {
-    return getPersonalTaskUrgencyBucket(
-      {
-        id: action.id,
-        dueAt: action.dueAt,
-        status: "OPEN",
-        createdAt: action.createdAt ?? new Date(0).toISOString(),
-        priority: action.priority ?? "NORMAL",
-      },
-      now,
-    );
-  }
-  return 5;
+const epoch = new Date(0).toISOString();
+
+function actionRow(action: PersonalAction, now: Date) {
+  const deadline = action.dueAt ? personalTaskSortKey({
+    id: action.id,
+    dueAt: action.dueAt,
+    status: "OPEN",
+    createdAt: action.createdAt ?? epoch,
+    priority: action.priority ?? "NORMAL",
+  }, now) : null;
+  const start = action.context?.eventStartAt;
+  const event = start ? Date.parse(start) : NaN;
+  return { action, deadline, event: Number.isNaN(event) ? null : event };
 }
 
-function eventStartMs(action: PersonalAction): number | null {
-  const iso = action.context?.eventStartAt;
-  if (!iso) return null;
-  const ms = new Date(iso).getTime();
-  return Number.isNaN(ms) ? null : ms;
+type ActionRow = ReturnType<typeof actionRow>;
+
+function compareRows(a: ActionRow, b: ActionRow): number {
+  if (a.deadline && b.deadline) {
+    const diff = comparePersonalTaskKeys(a.deadline, b.deadline);
+    if (diff !== 0) return diff;
+  } else if (a.deadline || b.deadline) {
+    return a.deadline ? -1 : 1;
+  }
+
+  // Undated actions use event start and ID, never the creation timestamp.
+  if (a.event !== b.event) {
+    if (a.event === null) return 1;
+    if (b.event === null) return -1;
+    return a.event - b.event;
+  }
+  return a.action.id.localeCompare(b.action.id);
 }
 
 export function comparePersonalActions(a: PersonalAction, b: PersonalAction, now: Date = new Date()): number {
-  const bucketA = getNoDeadlineBucket(a, now);
-  const bucketB = getNoDeadlineBucket(b, now);
-  if (bucketA !== bucketB) return bucketA - bucketB;
-
-  if (a.dueAt && b.dueAt) {
-    const taskCmp = comparePersonalTasks(
-      {
-        id: a.id,
-        dueAt: a.dueAt,
-        status: "OPEN",
-        createdAt: a.createdAt ?? new Date(0).toISOString(),
-        priority: a.priority ?? "NORMAL",
-      },
-      {
-        id: b.id,
-        dueAt: b.dueAt,
-        status: "OPEN",
-        createdAt: b.createdAt ?? new Date(0).toISOString(),
-        priority: b.priority ?? "NORMAL",
-      },
-      now,
-    );
-    if (taskCmp !== 0) return taskCmp;
-  } else if (a.dueAt && !b.dueAt) {
-    return -1;
-  } else if (!a.dueAt && b.dueAt) {
-    return 1;
-  }
-
-  const startA = eventStartMs(a);
-  const startB = eventStartMs(b);
-  if (startA != null && startB != null && startA !== startB) {
-    return startA - startB;
-  }
-  if (startA != null && startB == null) return -1;
-  if (startA == null && startB != null) return 1;
-
-  return a.id.localeCompare(b.id);
+  return compareRows(actionRow(a, now), actionRow(b, now));
 }
 
 export function sortPersonalActions(actions: PersonalAction[], now: Date = new Date()): PersonalAction[] {
-  return [...actions].sort((a, b) => comparePersonalActions(a, b, now));
+  return actions.map(action => actionRow(action, now)).sort(compareRows).map(row => row.action);
 }
 
 export function dedupePersonalActionsById(actions: PersonalAction[]): PersonalAction[] {

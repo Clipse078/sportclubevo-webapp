@@ -98,8 +98,8 @@ const patrickRationale: Record<string, string> = {
   "targets.manage": "Vereinsentwicklung — Ziele bearbeiten",
   "meetings.view": "Vereinsentwicklung — Sitzungen lesen",
   "meetings.manage": "Vereinsentwicklung — Sitzungen mitgestalten",
-  "initiatives.view": "Vereinsentwicklung — Vorhaben lesen",
-  "initiatives.manage": "Vereinsentwicklung — Vorhaben bearbeiten",
+  "initiatives.view": "Vereinsentwicklung — übergeordnete Aufgaben lesen",
+  "initiatives.manage": "Vereinsentwicklung — übergeordnete Aufgaben bearbeiten",
 };
 
 /** FCA Human UAT: Sandra Spielbetrieb baseline + Präsident document/registration surfaces. */
@@ -122,8 +122,8 @@ const vlContributorRationale: Record<string, string> = {
   "targets.manage": "Vereinsentwicklung — Ziele mitgestalten",
   "meetings.view": "Vereinsentwicklung — Sitzungen lesen",
   "meetings.manage": "Vereinsentwicklung — Sitzungen mitgestalten",
-  "initiatives.view": "Vereinsentwicklung — Vorhaben lesen",
-  "initiatives.manage": "Vereinsentwicklung — Vorhaben bearbeiten",
+  "initiatives.view": "Vereinsentwicklung — übergeordnete Aufgaben lesen",
+  "initiatives.manage": "Vereinsentwicklung — übergeordnete Aufgaben bearbeiten",
 };
 
 /**

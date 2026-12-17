@@ -45,6 +45,7 @@ import {
 } from "./birth-year";
 
 export type RegistrationRawShape = {
+  type?: string;
   id: string;
   firstName: string;
   lastName: string;
@@ -229,6 +230,20 @@ const MAPPED_RAWDATA_KEYS = new Set([
   "webVersion",
 ]);
 
+// The trial form posts notes as message. Prefer the submitted text over the
+// database summary, which can also contain generated football details.
+export function trialRemarks(registration: {
+  message?: string | null;
+  payloadJson?: unknown;
+}): string[] {
+  const payload = toRecord(registration.payloadJson);
+  const raw = toRecord(payload.rawData);
+  const message = pickString(payload, ["message"]) ??
+    (toRecord(payload.football).currentClub ? null : pickString(registration, ["message"]));
+  const values = [message, ...["remarks", "bemerkungen", "anmerkungen", "notes"].map(key => pickString(raw, [key]))];
+  return [...new Set(values.filter((text): text is string => !!text && text !== "-"))];
+}
+
 // ── Main extraction function ──────────────────────────────────────────────
 
 /**
@@ -321,6 +336,7 @@ export function getRegistrationDetailFields(
   const additionalRawData: RegistrationDetailFields["additional"]["additionalRawData"] = [];
   for (const [key, value] of Object.entries(rawData)) {
     if (MAPPED_RAWDATA_KEYS.has(key)) continue;
+    if (registration.type === "PROBETRAINING" && key === "notes" && typeof value === "string") continue;
     const stringified = stringifyRawValue(value);
     if (!stringified) continue;
     additionalRawData.push({ key, label: humanizeKey(key), value: stringified });

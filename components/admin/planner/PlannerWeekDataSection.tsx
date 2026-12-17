@@ -125,6 +125,7 @@ export default async function PlannerWeekDataSection({
   return (
     <PlannerWeekContentReveal>
       <WeekPlannerWorkspace
+        dayFirst
         week={week}
         locale={locale}
         timezone={timezone}

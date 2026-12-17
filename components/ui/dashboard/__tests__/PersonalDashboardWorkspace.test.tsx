@@ -3,11 +3,16 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import deMessages from "@/messages/de.json";
 import { PersonalDashboardWorkspace } from "../PersonalDashboardWorkspace";
 import type { PersonalProgrammeItem } from "@/lib/personal-agenda/personal-programme-types";
+
+vi.mock("next/link", () => ({
+  default: ({ prefetch, ...props }: React.ComponentProps<"a"> & { prefetch?: boolean | null }) =>
+    <a {...props} data-prefetch={String(prefetch !== false)} />,
+}));
 
 const baseItem: PersonalProgrammeItem = {
   id: "event-1",
@@ -48,6 +53,27 @@ describe("PersonalDashboardWorkspace", () => {
     expect(screen.queryByTestId("mock-select-day")).toBeNull();
     expect(screen.queryByTestId("personal-calendar-open")).toBeNull();
     expect(screen.queryByTestId("dashboard-cockpit-grid")).toBeNull();
+  });
+
+  it("keeps inbox, calendar and task links idle until the chosen section receives focus", () => {
+    render(
+      <NextIntlClientProvider locale="de" messages={deMessages}>
+        <PersonalDashboardWorkspace
+          groups={[]}
+          programmeSupported
+          timeLabelById={{}}
+          attentionSlot={<span>Inbox</span>}
+          attentionViewAllHref="/dashboard/notifications"
+          tasksSlot={<span>Tasks</span>}
+        />
+      </NextIntlClientProvider>,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link).toHaveAttribute("data-prefetch", "false");
+    const calendar = screen.getByTestId("personal-programme-open-calendar");
+    fireEvent.focus(calendar);
+    for (const link of links) expect(link).toHaveAttribute("data-prefetch", String(link === calendar));
   });
 
   it("top-aligns programme and tasks grid without stretch height utilities", () => {

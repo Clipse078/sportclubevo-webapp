@@ -145,6 +145,20 @@ function compactFormatter(cfg: TenantFormatConfig, kind: "date" | "time") {
   return formatter;
 }
 
+/** Calendar-day number for local date differences, independent of DST and device timezone. */
+export function tenantCalendarDay(date: Date | string, cfg: Pick<TenantFormatConfig, "timezone">): number {
+  const instant = toDate(date);
+  if (!Number.isFinite(instant.getTime())) return NaN;
+  try {
+    const parts = compactFormatter({ ...cfg, locale: "de-CH" }, "date").formatToParts(instant);
+    const part = (name: string) => Number(parts.find(p => p.type === name)?.value);
+    return Date.UTC(part("year"), part("month") - 1, part("day")) / 86400000;
+  } catch {
+    // Match formatDateShort's UTC fallback when the configured timezone is invalid.
+    return Math.floor(instant.getTime() / 86400000);
+  }
+}
+
 /**
  * Short date: "03.06.2026"
  */

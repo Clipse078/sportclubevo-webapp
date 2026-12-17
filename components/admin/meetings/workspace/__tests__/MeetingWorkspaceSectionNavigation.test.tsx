@@ -274,13 +274,13 @@ describe("Meeting workspace section navigation (runtime)", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("labels each attendance control and limits sends to eligible meetings", () => {
+  it("labels each attendance control and limits sends to eligible meetings", async () => {
     const props = { meetingId: "m-1", canManage: true, items: previewParticipants, onItemsChange: vi.fn() };
     const view = render(<MeetingParticipantsSection {...props} />);
     expect(screen.getByRole("combobox", { name: "Anwesenheit von Alice Example" })).toHaveValue("INVITED");
     expect(screen.queryByText("Einladungen senden")).toBeNull();
     view.rerender(<MeetingParticipantsSection {...props} allowInvitations />);
-    expect(screen.getByText("Einladungen senden")).toBeInTheDocument();
+    expect(await screen.findByText("Einladungen senden")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("meeting-participants-add-toggle"));
     expect(screen.queryByText("Einladungen senden")).toBeNull();
     expect(screen.getByLabelText("Rolle (optional)")).toBeInTheDocument();

@@ -9,12 +9,11 @@ import {
 import { buildFinanceForecastTimingVisualModel } from "@/lib/finance/forecast/build-forecast-timing-visual-model";
 import { buildFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/reporting/build-finance-overview-decision-intelligence-read-model";
 import type { FinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/reporting/finance-overview-decision-intelligence-read-model";
-import { listFinanceExpectedFinancialEvents } from "@/lib/finance/services/finance-expected-financial-event-service";
 import {
   loadFinanceManagementOverviewReadModel,
   type LoadFinanceManagementReportingInput,
 } from "@/lib/finance/services/finance-management-reporting-query-service";
-import { loadFinanceForecastTimingOverview } from "@/lib/finance/services/finance-forecast-timing-query-service";
+import { loadFinanceForecastTimingBundle } from "@/lib/finance/services/finance-forecast-timing-query-service";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 type Db = Pick<
@@ -55,6 +54,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
   const management = await loadFinanceManagementOverviewReadModel(db, ctx, {
     financeYearId: input.financeYearId,
     includeTrends: input.includeTrends,
+    includeDraftTotals: input.includeDraftTotals,
     trendDay: input.trendDay,
     actualGrain: input.actualGrain,
     actualYtdCutoffDate: input.actualYtdCutoffDate,
@@ -68,20 +68,14 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
 
   if (
     timingVisible &&
+    management.currentForecast.availability === "AVAILABLE" &&
     management.availability !== "NO_FINANCE_YEAR" &&
     management.financeYearId
   ) {
-    const year = await db.financeYear.findUnique({
-      where: { id: management.financeYearId },
-      select: { startDate: true, endDate: true },
-    });
-
     try {
-      const options = { financeYearId: management.financeYearId };
-      const [overview, events] = await Promise.all([
-        loadFinanceForecastTimingOverview(db, ctx, options),
-        listFinanceExpectedFinancialEvents(db, ctx, options),
-      ]);
+      const { overview, events, year } = await loadFinanceForecastTimingBundle(db, ctx, {
+        financeYearId: management.financeYearId,
+      });
       timingOverview = overview;
       const accountNameById = new Map(
         timingOverview.accounts.map((account) => [
@@ -122,7 +116,7 @@ export async function loadFinanceOverviewDecisionIntelligenceReadModel(
     capabilities: {
       canOpenReports,
       canOpenBudget: canViewFinanceBudgetMeasures(ctx),
-      canOpenForecast: canViewFinanceForecastMeasures(ctx),
+      canOpenForecast: timingVisible,
       canOpenTiming: timingVisible,
       canOpenActuals: canViewFinanceActualMeasures(ctx),
       canOpenStructure: input.canStructure,

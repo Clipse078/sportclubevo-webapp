@@ -116,3 +116,18 @@ describe("AUFGABEN-05-UI — parent-only Aufgaben page", () => {
     expect(screen.queryByTestId("aufgaben-scope-toggle")).toBeNull();
   });
 });
+
+it("counts the complete inbox in one pass while showing at most 50 items", async () => {
+  const { loadPersonalActions, countPersonalActions } = await import("@/lib/personal-actions");
+  vi.clearAllMocks();
+  vi.mocked(loadPersonalActions).mockResolvedValueOnce(Array.from({ length: 73 }, (_, i) => ({
+    id: "task:" + i, sourceType: "TASK" as const, sourceId: String(i), title: "QA " + i,
+    dueAt: null, status: "ACTIONABLE" as const, href: null, actionKind: "TASK" as const,
+  })));
+  render(await AufgabenPage({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByTestId("personal-inbox-range-summary")).toHaveTextContent(/50.*73/);
+  expect(screen.getByText("QA 49")).toBeVisible();
+  expect(screen.queryByText("QA 50")).toBeNull();
+  expect(loadPersonalActions).toHaveBeenCalledOnce();
+  expect(countPersonalActions).not.toHaveBeenCalled();
+});

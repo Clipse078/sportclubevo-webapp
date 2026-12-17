@@ -79,6 +79,7 @@ export type StrategyTargetOverview = {
 export async function loadStrategyOverview(
   actor: ActorContext,
   preview?: OverviewScope,
+  { includeStrategyMetadata = true } = {},
 ): Promise<{ targets: StrategyTargetOverview[] }> {
   if (
     !actor.tenantId ||
@@ -125,7 +126,7 @@ export async function loadStrategyOverview(
         },
       },
       // Bulk-created goals can share a timestamp. An owner edit must not reorder peers.
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }, { id: "asc" }],
+      orderBy: [{ workspaceRank: "asc" }, { status: "asc" }, { createdAt: "desc" }, { id: "asc" }],
     }),
     prisma.initiativeTargetLink.findMany({
       where: { tenantId },
@@ -148,7 +149,8 @@ export async function loadStrategyOverview(
     }),
   ]);
 
-  const [focusLinks, orgUnits] = await Promise.all([
+  // The combined board already has visibility-filtered strategy links.
+  const [focusLinks, orgUnits] = includeStrategyMetadata ? await Promise.all([
     prisma.clubStrategyFocusTarget.findMany({
       where: { tenantId },
       select: {
@@ -168,7 +170,7 @@ export async function loadStrategyOverview(
       where: { tenantId, status: "ACTIVE" },
       select: { id: true, name: true },
     }),
-  ]);
+  ]) : [[], []] as const;
 
   const orgUnitNameById = new Map(orgUnits.map((row) => [row.id, row.name]));
 

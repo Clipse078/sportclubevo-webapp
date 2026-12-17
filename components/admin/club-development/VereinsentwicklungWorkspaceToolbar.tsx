@@ -26,7 +26,7 @@ export default function VereinsentwicklungWorkspaceToolbar({
       className="mb-4 flex flex-wrap items-center justify-between gap-3"
       data-testid={testId}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+      <div className="flex min-w-0 flex-[1_1_min(100%,28rem)] flex-wrap items-center gap-3">
         {orgEinheitFilterLabel ? (
           <VereinsentwicklungOrgEinheitFilterChip label={orgEinheitFilterLabel} />
         ) : null}

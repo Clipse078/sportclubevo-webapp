@@ -1,4 +1,5 @@
 "use client";
+import { TrialRemarks } from "./TrialRemarks";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -42,12 +43,12 @@ import { TeamSeasonScopePicker } from "./WaitingListScopePickers";
 import { WaitingListWorkflowSteps } from "./WaitingListWorkflowSteps";
 import {
   REGISTRATION_DRAWER_TAB_CONTENT_CLASS,
+  InternalCommentsPanel,
+  EmailCommunicationPanel,
   RegistrationDrawerTabBody,
   RegistrationDrawerTabStrip,
   type RegistrationDrawerTab,
 } from "./RegistrationDrawerTabShell";
-import { InternalCommentsPanel } from "@/components/admin/communications/InternalCommentsPanel";
-import { EmailCommunicationPanel } from "@/components/admin/communications/EmailCommunicationPanel";
 import type { WaitingListPriority } from "@prisma/client";
 import { ContactEmailEditDialog } from "@/components/admin/registrations/ContactEmailEditDialog";
 
@@ -284,7 +285,7 @@ export function WaitingListDetailDrawer({
         <ApplicantAvatar name={personName} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-bold text-[var(--foreground)]">{personName}</h2>
+            <h2 className="text-base font-bold text-[var(--foreground)] [overflow-wrap:anywhere]">{personName}</h2>
             <span
               className={cn(
                 "inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
@@ -303,13 +304,13 @@ export function WaitingListDetailDrawer({
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Warteliste · seit {formatWaitingListDate(entry.addedAt)} ({waitingListDuration(entry.addedAt)})
+            Warteliste · seit {formatWaitingListDate(entry.addedAt, timezone)} ({waitingListDuration(entry.addedAt, timezone)})
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="flex-shrink-0 rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)]"
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)]"
           aria-label="Schließen"
         >
           <X className="h-4 w-4" aria-hidden />
@@ -332,8 +333,10 @@ export function WaitingListDetailDrawer({
         {activeTab === "overview" ? (
           <div className={cn("space-y-4", REGISTRATION_DRAWER_TAB_CONTENT_CLASS)}>
 
+            <TrialRemarks registration={entry.registration} />
+
             {/* Workflow & Status */}
-            <WaitingListWorkflowSteps entry={entry} />
+            <WaitingListWorkflowSteps timezone={timezone} entry={entry} />
 
             {/* Bewerber/in — compact card */}
             <Section title="Bewerber/in" icon={User}>
@@ -408,7 +411,7 @@ export function WaitingListDetailDrawer({
             <Section title="Wartelisten-Eintrag" icon={ClipboardList}>
               <div className="space-y-1.5">
                 <DataRow
-                  label="Scope / Ziel"
+                  label="Ziel"
                   value={
                     <span>
                       {entry.scopeType === "TARGET_GROUP"
@@ -421,8 +424,8 @@ export function WaitingListDetailDrawer({
                     </span>
                   }
                 />
-                <DataRow label="Seit" value={formatWaitingListDate(entry.addedAt)} />
-                <DataRow label="Wartezeit" value={waitingListDuration(entry.addedAt)} />
+                <DataRow label="Seit" value={formatWaitingListDate(entry.addedAt, timezone)} />
+                <DataRow label="Wartezeit" value={waitingListDuration(entry.addedAt, timezone)} />
                 <DataRow label="Priorität" value={WAITING_LIST_PRIORITY_LABELS[entry.priority]} />
                 {entry.reason ? <DataRow label="Grund" value={entry.reason} /> : null}
                 {entry.internalNote ? <DataRow label="Interne Notiz" value={entry.internalNote} /> : null}
@@ -597,7 +600,7 @@ export function WaitingListDetailDrawer({
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-[var(--muted)]">Eingegangen:</span>
-                  <span className="text-[var(--foreground)]">{formatWaitingListDateTime(entry.registration.submittedAt)}</span>
+                  <span className="text-[var(--foreground)]">{formatWaitingListDateTime(entry.registration.submittedAt, timezone)}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-[var(--muted)]">Status:</span>
@@ -624,7 +627,7 @@ export function WaitingListDetailDrawer({
                     <div>
                       <p className="text-sm font-semibold text-emerald-800">Erfolgreich platziert</p>
                       {entry.resolvedAt ? (
-                        <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt)}</p>
+                        <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt, timezone)}</p>
                       ) : null}
                     </div>
                   </div>
@@ -713,7 +716,7 @@ export function WaitingListDetailDrawer({
                   <div>
                     <p className="text-sm font-semibold text-emerald-800">Erfolgreich platziert</p>
                     {entry.resolvedAt ? (
-                      <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt)}</p>
+                      <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt, timezone)}</p>
                     ) : null}
                   </div>
                 </div>
@@ -780,7 +783,7 @@ export function WaitingListDetailDrawer({
                     <div className="min-w-0 flex-1 pb-4">
                       <p className="text-sm font-medium text-[var(--foreground)]">{event.label}</p>
                       <p className="mt-0.5 text-[0.7rem] text-[var(--muted)]">
-                        {formatWaitingListDateTime(event.occurredAt)}
+                        {formatWaitingListDateTime(event.occurredAt, timezone)}
                         {event.actorName ? ` · ${event.actorName}` : ""}
                       </p>
                     </div>

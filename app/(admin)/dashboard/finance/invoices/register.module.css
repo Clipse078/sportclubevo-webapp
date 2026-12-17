@@ -45,3 +45,16 @@
 .root .metrics button:hover{transform:translateY(-2px)}
 }
 @media(max-width:740px){.root .row{padding-inline:0}.row .right{align-items:baseline}.root .row small{font-size:12px}.root .tools button{flex-grow:1}}
+
+.lookup{display:flex;gap:8px;align-items:center}
+.lookup .search{min-width:0}
+.lookup button{flex:none}
+.root button.primary svg,.root button.primary svg path{color:white;stroke:white;opacity:1}
+@media(max-width:740px){
+  .root{gap:12px}
+  .root .metrics button{padding:10px;gap:4px}
+  .root .metrics button:first-child:nth-last-child(3){flex-direction:row;align-items:center;justify-content:space-between}
+  .root .lookup button{width:46px;padding:0}
+  .lookup button span{display:none}
+  .lookup .search input{font-size:16px}
+}

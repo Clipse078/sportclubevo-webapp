@@ -321,9 +321,7 @@ describe("FIN-05B management reporting query service", () => {
           if (!forecast) return null;
           return {
             ...forecast,
-            versions: store.forecastVersions
-              .filter((v) => v.forecastId === forecast.id)
-              .map((v) => ({ ...v, lines: v.lines })),
+            currentVersion: store.forecastVersions.find((v) => v.id === forecast.currentVersionId) ?? null,
           };
         },
       ),
@@ -434,6 +432,70 @@ describe("FIN-05B management reporting query service", () => {
         effectiveDate: new Date("2027-03-01"),
       },
     ];
+  });
+
+  const overviewWithDraft = (key = PERMISSIONS.FINANCE_BUDGET_VIEW as string) =>
+    loadFinanceManagementOverviewReadModel(db as never, ctx(tenantA, [key]), {
+      financeYearId: "year-1", includeDraftTotals: true,
+    });
+
+  it("reads initial draft totals once without substituting them for an approved baseline", async () => {
+    store.budgets[0].currentBaselineVersionId = null;
+    Object.assign(store.versions[0], { status: "DRAFT", approvedAt: null });
+    db.financeBudget.findUnique.mockClear();
+    const model = await overviewWithDraft();
+    expect(model.draftTotals).toEqual({totalIncomeMinor:10000,totalExpenseMinor:6000,resultMinor:4000});
+    expect(model.approvedBudget.summary).toBeNull();
+    expect(db.financeBudget.findUnique).toHaveBeenCalledTimes(1);
+    expect((await loadFinanceManagementOverviewReadModel(db as never,
+      ctx(tenantA, [PERMISSIONS.FINANCE_BUDGET_VIEW]), {financeYearId:"year-1"})).draftTotals).toBeUndefined();
+  });
+
+  it("suppresses unrequested, inaccessible, wrong currency or mixed-tenant draft amounts", async () => {
+    store.budgets[0].currentBaselineVersionId = null;
+    Object.assign(store.versions[0], {status:"DRAFT", approvedAt:null});
+    db.financeBudget.findUnique.mockClear();
+    expect((await overviewWithDraft(PERMISSIONS.FINANCE_ACTUAL_VIEW)).draftTotals).toBeUndefined();
+    expect(db.financeBudget.findUnique).not.toHaveBeenCalled();
+    store.versions[0].baseCurrency = "CHF";
+    expect((await overviewWithDraft()).draftTotals).toBeUndefined();
+    store.versions[0].baseCurrency = "EUR";
+    store.accounts[0].tenantId = "other";
+    expect((await overviewWithDraft()).draftTotals).toBeUndefined();
+  });
+
+  it("keeps revisions out of the initial draft card", async () => {
+    store.versions.push({...store.versions[0], id:"v2", status:"DRAFT", approvedAt:null});
+    const model = await overviewWithDraft();
+    expect(model.draftTotals).toBeUndefined();
+    expect(model.approvedBudget.summary?.resultMinor).toBe(4000);
+  });
+
+  it("requests only the pointed forecast and line amounts even with a long history", async () => {
+    db.financeForecast.findUnique.mockClear();
+    for (let i = 0; i < 100; i++) {
+      store.forecastVersions.push({ ...store.forecastVersions[0], id: "past-" + i });
+    }
+    const model = await overviewWithDraft(PERMISSIONS.FINANCE_VIEW);
+    expect(model.currentForecast.summary?.resultMinor).toBe(55_00);
+    expect(db.financeForecast.findUnique).toHaveBeenCalledTimes(1);
+    const query = db.financeForecast.findUnique.mock.calls[0][0];
+    expect(query).not.toHaveProperty("select.versions");
+    expect(query).not.toHaveProperty("include");
+    expect(query).toHaveProperty("select.currentVersion.select.lines", {
+      select: { financialAccountId: true, amountMinor: true },
+    });
+  });
+
+  it("ignores both amounts and cutoff when the pointer belongs to another forecast", async () => {
+    Object.assign(store.forecastVersions[0], {
+      forecastId: "other-forecast",
+      actualsThroughDate: new Date("2026-01-01"),
+    });
+    const model = await overviewWithDraft(PERMISSIONS.FINANCE_VIEW);
+    expect(model.currentForecast.summary).toBeNull();
+    expect(model.actualCutoffDate).toBeNull();
+    expect(model.actual.summary?.incomeMinor).toBe(90_00);
   });
 
   it("loads management overview with all sources", async () => {

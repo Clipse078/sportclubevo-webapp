@@ -7,6 +7,7 @@ type PointerStart = {
   x: number;
   y: number;
   pointerId: number;
+  mouse: boolean;
 };
 
 export function useUmsetzungsplanungTaskRowPointerDrag() {
@@ -27,6 +28,7 @@ export function useUmsetzungsplanungTaskRowPointerDrag() {
       x: event.clientX,
       y: event.clientY,
       pointerId: event.pointerId,
+      mouse: event.pointerType === "mouse",
     };
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -73,7 +75,10 @@ export function useUmsetzungsplanungTaskRowPointerDrag() {
     [resetPointerGesture],
   );
 
-  const shouldAllowDragStart = useCallback(() => thresholdMetRef.current, []);
+  // Chromium may start native mouse dragging before the fifth pixel.
+  // Cancelling that event prevents the entire gesture from starting.
+  const shouldAllowDragStart = useCallback((event: React.DragEvent) =>
+    thresholdMetRef.current || (event.isTrusted && pendingRef.current?.mouse === true), []);
 
   const onDragStartAfterThreshold = useCallback(() => {
     suppressClickRef.current = true;

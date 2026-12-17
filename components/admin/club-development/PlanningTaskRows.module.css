@@ -1,0 +1,35 @@
+.planning {
+  container-type: inline-size;
+}
+@container (max-width: 52rem) {
+  .planning > div:first-child { display: none; }
+  .planning [data-sce-overview-unified-grid="true"] {
+    grid-template-columns: 2.5rem minmax(0,1fr) auto;
+    align-items: center;
+    gap: .375rem .5rem;
+    padding: .625rem 0;
+  }
+  .planning [data-sce-overview-unified-grid="true"] > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 2.5rem;
+  }
+  .planning [data-sce-overview-col="titel"] {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: 600;
+  }
+  .planning [data-sce-overview-col="actions"] {
+    grid-column: 3;
+    grid-row: 1;
+    width: auto;
+  }
+  .planning [data-sce-overview-col="referenz"],
+  .planning [data-sce-overview-col="kontext"],
+  .planning [data-sce-overview-col="status"],
+  .planning [data-sce-overview-col="verantwortlich"] { grid-column: 2 / -1; }
+  .planning span[data-sce-overview-col="verantwortlich"],
+  .planning [data-sce-overview-col="progress"],
+  .planning [data-sce-overview-col="kontext"][data-empty],
+  .planning [data-sce-overview-col="referenz"][aria-hidden="true"] { display:none; }
+}

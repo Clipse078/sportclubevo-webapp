@@ -52,7 +52,7 @@ async function getFinanceYearOrThrow(db: Db, ctx: FinanceAuthContext, financeYea
 }
 
 async function getAccountForBudgetOrThrow(
-  db: Db,
+  db: Omit<Db, "$transaction">,
   ctx: FinanceAuthContext,
   financialAccountId: string,
 ) {
@@ -88,7 +88,7 @@ async function getBudgetWithVersionsOrThrow(
   return budget;
 }
 
-async function getVersionOrThrow(db: Db, ctx: FinanceAuthContext, versionId: string) {
+async function getVersionOrThrow(db: Omit<Db, "$transaction">, ctx: FinanceAuthContext, versionId: string) {
   const version = await db.financeBudgetVersion.findUnique({
     where: { id: versionId },
     include: { budget: true },
@@ -189,7 +189,7 @@ export async function loadBudgetForYear(
 }
 
 export async function upsertBudgetLine(
-  db: Db,
+  db: Omit<Db, "$transaction">,
   ctx: FinanceAuthContext,
   input: {
     budgetVersionId: string;
@@ -426,6 +426,7 @@ export async function createWorkingBudgetRevision(
       budgetId: budget.id,
       status: "DRAFT",
       versionNumber: nextVersionNumber,
+      allocations: approved.allocations ?? undefined,
       createdByUserId: ctx.userId,
       lines: {
         create: approved.lines.map((line) => ({

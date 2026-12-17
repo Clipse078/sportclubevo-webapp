@@ -1,4 +1,5 @@
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
+import { readBankOverview, readPilotStatus } from "../invoices/bank-read";
 import { BankPilot } from "../invoices/BankPilot";
 import { PageShell } from "@/components/ui/page";
 import { FinanceSectionNav } from "@/components/admin/finance/FinanceSectionNav";
@@ -11,14 +12,19 @@ import { getTranslations } from "next-intl/server";
 export const dynamic = "force-dynamic";
 
 export default async function BankingPage() {
-  const { ctx } = await invoiceContext();
-  const t = await getTranslations("Finance.financeHub");
+  const access = await invoiceContext();
+  const { ctx } = access;
+  const [t, pilot, overview] = await Promise.all([
+    getTranslations("Finance.financeHub"),
+    readPilotStatus(access).catch(() => null),
+    readBankOverview(ctx).catch(() => null),
+  ]);
   return <PageShell>
     <SceWorkspaceChrome contextTabs={<FinanceSectionNav />}>
     <section className={styles.root}>
       <h1 className="sce-type-page-title">{t("banking")}</h1>
-      <BankPilot key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
-      <Receivables key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
+      <BankPilot initial={pilot} key={"pilot-"+ctx.tenantId} tenantId={ctx.tenantId} />
+      <Receivables initialBank={overview} key={ctx.tenantId} bankOnly tenantId={ctx.tenantId} rows={[]} day={today()} filter="" />
     </section>
   </SceWorkspaceChrome>
     </PageShell>;

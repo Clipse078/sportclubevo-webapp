@@ -18,6 +18,7 @@ import WeekPlannerChrome, { type WeekPlannerChromeProps } from "./WeekPlannerChr
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 
 export type PlannerWeekChromeBridgePayload = {
+  daily?: WeekPlannerChromeProps["daily"];
   week?: WeekplannerWeek;
   teamOptions?: { value: string; label: string }[];
   facilityOptions?: { value: string; label: string }[];
@@ -66,6 +67,7 @@ export default function PlannerWeekStreamingRoot({
 
   const mergedChrome: WeekPlannerChromeProps = {
     ...chromeProps,
+    daily: bridge.daily,
     week: bridge.week,
     teamOptions: bridge.teamOptions ?? [],
     facilityOptions: bridge.facilityOptions ?? [],

@@ -2,7 +2,7 @@ import { CD_NAV_COPY, CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/pr
 
 export const CD_SPRINT_BREADCRUMB_COPY = {
   vereinsentwicklung: "Vereinsentwicklung",
-  vorhabenUndUmsetzung: "Vorhaben & Umsetzung",
+  vorhabenUndUmsetzung: "Aufgaben & Umsetzung",
   umsetzungsphasen: "Umsetzungsphasen",
 } as const;
 

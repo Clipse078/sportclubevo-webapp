@@ -12,8 +12,14 @@ const YJS_BROWSER_ENTRY = path.join(process.cwd(), "node_modules/yjs/dist/yjs.mj
 const previewReader = process.env.VERCEL_ENV === "preview" &&
   process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
 
+const previewDriver = previewReader && process.env.SCE_CAPACITY_TRIAL === "1" &&
+  process.env.SCE_DATA_ENVIRONMENT === "PREVIEW" &&
+  process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT === process.env.SCE_DATA_DATABASE_FINGERPRINT &&
+  process.env.SCE_BUNDLE_PG === "1";
+
 export const nextConfig: NextConfig = {
-  serverExternalPackages: previewReader ? ["sce-meeting-reader"] : [],
+  serverExternalPackages: previewDriver ? ["sce-meeting-reader", "sce-preview-driver"] :
+    previewReader ? ["sce-meeting-reader"] : [],
   poweredByHeader: false,
   transpilePackages: [
     "yjs",
@@ -23,6 +29,7 @@ export const nextConfig: NextConfig = {
   ],
   turbopack: {
     resolveAlias: {
+      ...(previewDriver ? { "@/lib/db/driver": "sce-preview-driver" } : {}),
       ...(previewReader ? { "@/lib/db/reader-factory": "sce-meeting-reader" } : {}),
       yjs: "./node_modules/yjs/dist/yjs.mjs",
     },

@@ -134,7 +134,7 @@ export default function MeetingWorkspaceStatusBar({
   }
 
   return (
-    <section className="flex flex-col gap-1.5" data-testid="meeting-workspace-status-bar">
+    <section className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 empty:hidden" data-testid="meeting-workspace-status-bar">
       {summary.attentionLine ? (
         <p className="text-xs text-amber-800" role="status" data-testid="meeting-attention-hint">
           {summary.attentionLine}
@@ -142,11 +142,11 @@ export default function MeetingWorkspaceStatusBar({
       ) : null}
 
       {showSecondaryMenu ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <button
             ref={menuTriggerRef}
             type="button"
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             data-testid="meeting-workspace-secondary-menu"

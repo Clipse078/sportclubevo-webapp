@@ -121,7 +121,8 @@ describe("SCE-TASK-01 task-hierarchy-progress", () => {
     ]);
     expect(units.map((u) => u.id).sort()).toEqual(["c1", "c2", "solo"].sort());
     const snap = computeInitiativeProgressFromUnits(units);
-    expect(snap.percent).toBe(67);
+    // SCE floors incomplete progress, consistent with the goal board.
+    expect(snap.percent).toBe(66);
     expect(snap.completedCount).toBe(2);
     expect(snap.totalCount).toBe(3);
   });
@@ -170,6 +171,23 @@ describe("SCE-TASK-01 task-service guards", () => {
       }),
     );
     mocks.auditCreate.mockResolvedValue({});
+  });
+
+  it("rejects stale board changes before writing", async () => {
+    mocks.taskFindFirst.mockResolvedValue(taskRow());
+    await expect(updateTask(ctx, PARENT, {status:TaskStatus.IN_PROGRESS}, TaskStatus.WAITING))
+      .rejects.toMatchObject({name:"TaskStatusConflictError"});
+    expect(mocks.taskUpdate).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+
+  it("checks the authorized tenant and expected status again inside the transaction", async () => {
+    mocks.taskFindFirst.mockResolvedValue(taskRow());
+    mocks.taskUpdate.mockRejectedValueOnce({code:"P2025"});
+    await expect(updateTask(ctx, PARENT, {status:TaskStatus.IN_PROGRESS}, TaskStatus.OPEN))
+      .rejects.toMatchObject({name:"TaskStatusConflictError"});
+    expect(mocks.taskUpdate.mock.calls[0][0].where).toEqual({id:PARENT,tenantId:TENANT,status:TaskStatus.OPEN});
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
   });
 
   it("blocks parent completion via updateTask when subtasks remain open", async () => {

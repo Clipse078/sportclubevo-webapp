@@ -1,8 +1,9 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react";
 import Link from "next/link";
+import IntentLink from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -19,19 +20,21 @@ import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
-import type { PersonDirectoryItem } from "@/lib/people/queries";
+import type { PersonDirectoryRow } from "@/lib/people/queries";
 import PersonDeleteButton from "./PersonDeleteButton";
 
 type OrgUnitOption = { id: string; name: string };
 type TeamOption = { id: string; name: string; shortName?: string | null };
 
 type PersonDirectoryProps = {
-  persons: PersonDirectoryItem[];
+  persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   canDelete?: boolean;
   onAddPerson?: () => void;
 };
+
+const BATCH_SIZE = 40;
 
 type QuickFilter =
   | "alle"
@@ -57,7 +60,7 @@ const FUNCTION_GROUPS: Record<string, string[]> = {
   freiwillige: ["FREIWILLIGER"],
 };
 
-function matchesQuickFilter(person: PersonDirectoryItem, filter: QuickFilter): boolean {
+function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): boolean {
   if (filter === "alle") return true;
   if (filter === "ohne_zuordnung") {
     return person.assignments.length === 0;
@@ -79,7 +82,7 @@ function PersonFunctionChip({ label }: { label: string }) {
 function AssignmentTag({
   assignment,
 }: {
-  assignment: PersonDirectoryItem["assignments"][number];
+  assignment: PersonDirectoryRow["assignments"][number];
 }) {
   const label = assignment.team?.shortName ?? assignment.team?.name ?? assignment.orgUnit?.name ?? "";
   if (!label) return null;
@@ -98,6 +101,7 @@ export default function PersonDirectory({
   onAddPerson,
 }: PersonDirectoryProps) {
   const router = useRouter();
+  const filterId = useId();
   const [query, setQuery] = useState("");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("alle");
   const [filterOrgUnitId, setFilterOrgUnitId] = useState<string>("");
@@ -148,7 +152,19 @@ export default function PersonDirectory({
     });
   }, [persons, query, quickFilter, filterOrgUnitId, filterTeamId, filterStatus, deletedIds]);
 
+  // Keep filters global, but mount only the requested rows and their avatars.
+  const [limit, setLimit] = useState(BATCH_SIZE);
+  const visible = filtered.slice(0, limit);
+  const list = useRef<HTMLDivElement>(null);
+  const focusIndex = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusIndex.current === null) return;
+    list.current?.children[focusIndex.current]?.querySelector("a")?.focus({ preventScroll: true });
+    focusIndex.current = null;
+  }, [limit]);
+
   const clearFilters = useCallback(() => {
+    setLimit(BATCH_SIZE);
     setFilterOrgUnitId("");
     setFilterTeamId("");
     setFilterStatus("");
@@ -195,19 +211,21 @@ export default function PersonDirectory({
 
       {/* Search + filter row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="sce-page-search flex-1">
+        <div className="sce-page-search min-h-11 sm:flex-1">
           <Search className="h-4 w-4 flex-shrink-0 text-[var(--muted)]" />
           <input
             type="text"
+            aria-label="Personen suchen"
+            className="h-full"
             placeholder="Name oder E-Mail suchen…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setLimit(BATCH_SIZE); setQuery(e.target.value); }}
             autoComplete="off"
           />
           {query ? (
             <button
               type="button"
-              onClick={() => setQuery("")}
+              onClick={() => { setLimit(BATCH_SIZE); setQuery(""); }}
               className="flex-shrink-0 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
             >
               Löschen
@@ -216,8 +234,9 @@ export default function PersonDirectory({
         </div>
         <button
           type="button"
+          aria-expanded={showFilters}
           onClick={() => setShowFilters((v) => !v)}
-          className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
             showFilters || hasActiveFilters
               ? "border-[var(--sce-primary)] bg-[var(--sce-accent)] text-[var(--sce-primary)]"
               : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]"
@@ -238,10 +257,11 @@ export default function PersonDirectory({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="fca-label block">Organisationseinheit</label>
+              <label htmlFor={filterId + "-Organisationseinheit"} className="fca-label block">Organisationseinheit</label>
               <select
+                id={filterId + "-Organisationseinheit"}
                 value={filterOrgUnitId}
-                onChange={(e) => setFilterOrgUnitId(e.target.value)}
+                onChange={(e) => { setLimit(BATCH_SIZE); setFilterOrgUnitId(e.target.value); }}
                 className="fca-input"
               >
                 <option value="">Alle</option>
@@ -253,10 +273,11 @@ export default function PersonDirectory({
               </select>
             </div>
             <div>
-              <label className="fca-label block">Team</label>
+              <label htmlFor={filterId + "-Team"} className="fca-label block">Team</label>
               <select
+                id={filterId + "-Team"}
                 value={filterTeamId}
-                onChange={(e) => setFilterTeamId(e.target.value)}
+                onChange={(e) => { setLimit(BATCH_SIZE); setFilterTeamId(e.target.value); }}
                 className="fca-input"
               >
                 <option value="">Alle</option>
@@ -268,12 +289,14 @@ export default function PersonDirectory({
               </select>
             </div>
             <div>
-              <label className="fca-label block">Status</label>
+              <label htmlFor={filterId + "-Status"} className="fca-label block">Status</label>
               <select
+                id={filterId + "-Status"}
                 value={filterStatus}
-                onChange={(e) =>
-                  setFilterStatus(e.target.value as "" | "active" | "inactive")
-                }
+                onChange={(e) => {
+                  setLimit(BATCH_SIZE);
+                  setFilterStatus(e.target.value as "" | "active" | "inactive");
+                }}
                 className="fca-input"
               >
                 <option value="">Alle</option>
@@ -302,9 +325,10 @@ export default function PersonDirectory({
         {QUICK_FILTERS.map((f) => (
           <button
             key={f.key}
+            aria-pressed={quickFilter === f.key}
             type="button"
-            onClick={() => setQuickFilter(f.key)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+            onClick={() => { setLimit(BATCH_SIZE); setQuickFilter(f.key); }}
+            className={`min-h-11 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               quickFilter === f.key
                 ? "bg-[var(--sce-primary)] text-white shadow-sm"
                 : "bg-[var(--surface-2)] text-[var(--text-2)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
@@ -352,9 +376,9 @@ export default function PersonDirectory({
           description="Passe die Suche oder die Filter an."
         />
       ) : (
-        <div className="sce-integrated-list">
-          {filtered.map((person, idx) => {
-            const isLast = idx === filtered.length - 1;
+        <div ref={list} className="sce-integrated-list">
+          {visible.map((person, idx) => {
+            const isLast = idx === visible.length - 1;
             const activeAssignments = person.assignments.filter(
               (a) => a.status === "ACTIVE",
             );
@@ -384,7 +408,7 @@ export default function PersonDirectory({
                 }`}
               >
                 {/* Clickable row area (navigates to detail) */}
-                <Link
+                <IntentLink
                   href={`/dashboard/persons/${person.id}`}
                   className="flex min-w-0 flex-1 items-center gap-4"
                 >
@@ -433,7 +457,7 @@ export default function PersonDirectory({
                       ) : null}
                     </div>
                   </div>
-                </Link>
+                </IntentLink>
 
                 {/* Right: status + chevron + optional ••• menu */}
                 <div className="flex flex-shrink-0 items-center gap-2">
@@ -485,13 +509,23 @@ export default function PersonDirectory({
         </div>
       )}
 
-      {/* Extra spacing */}
-      {filtered.length > 0 ? (
-        <p className="text-center text-xs text-[var(--muted)]">
-          {filtered.length}{" "}
-          {filtered.length === 1 ? "Person" : "Personen"} angezeigt
-        </p>
-      ) : null}
+      {filtered.length > 0 && (
+        <div className="flex flex-col items-center gap-2">
+          <p role="status" className="text-center text-xs text-[var(--muted)]">
+            {visible.length < filtered.length ? visible.length + " von " : ""}{filtered.length}{" "}
+            {filtered.length === 1 ? "Person" : "Personen"} angezeigt
+          </p>
+          {visible.length < filtered.length && (
+            <button type="button" className="fca-button-secondary min-h-11"
+              onClick={() => {
+                focusIndex.current = visible.length;
+                setLimit(current => current + BATCH_SIZE);
+              }}>
+              Weitere {Math.min(BATCH_SIZE, filtered.length - visible.length)} anzeigen
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Confirmation dialog for list-row hard-delete — mounted outside the
           transient dropdown so React cannot unmount it before the Dialog opens. */}

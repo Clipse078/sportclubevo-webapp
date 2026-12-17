@@ -4,7 +4,6 @@ import SceInlineDiscardConfirm from "@/components/sce/club-development/SceInline
 
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { TaskContextType } from "@prisma/client";
 import ContextualTaskCreateFormBody from "@/components/admin/aufgaben/contextual/ContextualTaskCreateFormBody";
 import { useContextualTaskCreateForm } from "@/components/admin/aufgaben/contextual/useContextualTaskCreateForm";
 import type { ContextualTaskCreateViewDto } from "@/lib/tasks/load-contextual-task-create-view";
@@ -54,7 +53,7 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
     if (!expanded || !targetId) return;
     let active = true;
     void clubDevelopmentFetchJson<{ view: ContextualTaskCreateViewDto }>(
-      "/api/club-development/contextual-task-create?contextType=" + TaskContextType.TARGET +
+      "/api/club-development/contextual-task-create?contextType=TARGET" +
       "&contextId=" + encodeURIComponent(targetId),
     ).then(result => {
       if (active) setLoaded(result.ok
@@ -76,7 +75,7 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
     clearDraft,
     fieldsKey,
   } = useContextualTaskCreateForm({
-    contextType: TaskContextType.TARGET,
+    contextType: "TARGET",
     contextId: targetId,
     successMode: "refresh",
     onCreated: () => {
@@ -147,7 +146,7 @@ export default function VereinsentwicklungAufgabeWorkspaceCreateCard({
               <ContextualTaskCreateFormBody
                 formId={FORM_ID}
                 formRef={formRef}
-                contextType={TaskContextType.TARGET}
+                contextType="TARGET"
                 presentation={createView.presentation}
                 orgUnitOptions={createView.orgUnitOptions}
                 timeZone={createView.timeZone}

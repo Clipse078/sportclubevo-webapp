@@ -55,8 +55,8 @@ export function PremiumWorkflowSteps({
         </span>
       </div>
 
-      <div className="mt-4">
-        <ol className="flex flex-wrap items-start gap-y-3">
+      <div className="@container mt-4">
+        <ol className="flex flex-col gap-y-2 @[28rem]:flex-row @[28rem]:items-start">
           {steps.map((step, index) => {
             const isCompleted = step.state === "completed";
             const isCurrent = step.state === "current";
@@ -68,12 +68,12 @@ export function PremiumWorkflowSteps({
               steps[index + 1]?.state === "current";
 
             return (
-              <li key={step.key} className="relative flex min-w-[4.5rem] flex-1 flex-col items-center text-center">
+              <li key={step.key} className="relative flex min-w-0 items-center gap-1 @[28rem]:flex-1 @[28rem]:flex-col @[28rem]:gap-0 @[28rem]:text-center">
                 {index > 0 ? (
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute left-0 top-3 h-0.5 w-1/2 -translate-x-1/2",
+                      "absolute left-0 top-3 hidden h-0.5 w-1/2 @[28rem]:block -translate-x-1/2",
                       isCompleted || isCurrent ? "bg-[var(--tenant-primary)]" : "bg-[var(--border)]",
                     )}
                   />
@@ -82,7 +82,7 @@ export function PremiumWorkflowSteps({
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute right-0 top-3 h-0.5 w-1/2 translate-x-1/2",
+                      "absolute right-0 top-3 hidden h-0.5 w-1/2 @[28rem]:block translate-x-1/2",
                       connectorActive ? "bg-[var(--tenant-primary)]" : "bg-[var(--border)]",
                     )}
                   />
@@ -90,7 +90,7 @@ export function PremiumWorkflowSteps({
 
                 <div
                   className={cn(
-                    "relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 text-[0.62rem] font-bold",
+                    "relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[0.62rem] font-bold",
                     isCurrent
                       ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)] text-white shadow-[0_0_0_4px_rgba(11,74,162,0.12)]"
                       : isCompleted
@@ -107,7 +107,7 @@ export function PremiumWorkflowSteps({
 
                 <p
                   className={cn(
-                    "mt-2 px-1 text-[0.68rem] font-semibold leading-tight",
+                    "px-1 text-[0.68rem] [overflow-wrap:anywhere] @[28rem]:mt-2 font-semibold leading-tight",
                     isCurrent
                       ? "text-[var(--tenant-primary)]"
                       : isFuture
@@ -118,7 +118,7 @@ export function PremiumWorkflowSteps({
                   {step.label}
                 </p>
                 {step.timestamp && formatTimestamp ? (
-                  <p className="mt-0.5 px-1 text-[0.62rem] text-[var(--muted)]">
+                  <p className="ml-auto px-1 text-right text-[0.62rem] @[28rem]:ml-0 @[28rem]:mt-0.5 @[28rem]:text-center text-[var(--muted)]">
                     {formatTimestamp(step.timestamp)}
                   </p>
                 ) : null}

@@ -103,8 +103,8 @@ export default function CommunicationInboxWorkspace({
         /* ignore */
       }
     }
-    void loadSignaturePreference();
-  }, []);
+    if (canReply) void loadSignaturePreference();
+  }, [canReply]);
 
   useEffect(() => {
     if (
@@ -126,8 +126,13 @@ export default function CommunicationInboxWorkspace({
     }
   }, []);
 
+  const listRead = useRef<AbortController | null>(null);
   const loadList = useCallback(
     async (mode: "replace" | "append" = "replace", cursor?: string | null) => {
+      listRead.current?.abort();
+      const controller = new AbortController();
+      listRead.current = controller;
+      const { signal } = controller;
       if (mode === "append") {
         setLoadingMore(true);
       } else {
@@ -138,7 +143,8 @@ export default function CommunicationInboxWorkspace({
         const params = new URLSearchParams({ filter, mailbox });
         if (debouncedSearch) params.set("search", debouncedSearch);
         if (cursor) params.set("cursor", cursor);
-        const res = await fetch(`/api/communication/inbox/conversations?${params.toString()}`);
+        const res = await fetch(`/api/communication/inbox/conversations?${params.toString()}`, { signal });
+        if (signal.aborted) return;
         if (!res.ok) {
           setListError("Konversationen konnten nicht geladen werden.");
           if (mode === "replace") {
@@ -151,14 +157,18 @@ export default function CommunicationInboxWorkspace({
           items?: InboxConversationListItem[];
           nextCursor?: string | null;
         };
+        if (signal.aborted) return;
         const items = data.items ?? [];
         setNextCursor(data.nextCursor ?? null);
         setConversations((prev) => (mode === "append" ? [...prev, ...items] : items));
       } catch {
+        if (signal.aborted) return;
         setListError("Konversationen konnten nicht geladen werden.");
       } finally {
-        setLoadingList(false);
-        setLoadingMore(false);
+        if (!signal.aborted) {
+          setLoadingList(false);
+          setLoadingMore(false);
+        }
       }
     },
     [filter, debouncedSearch, mailbox],
@@ -166,18 +176,30 @@ export default function CommunicationInboxWorkspace({
 
   useEffect(() => {
     void loadList("replace");
-    void loadMailboxCounts();
     setSelectedIds(new Set());
-  }, [loadList, loadMailboxCounts]);
+    return () => listRead.current?.abort();
+  }, [loadList]);
 
+  useEffect(() => {
+    void loadMailboxCounts();
+  }, [loadMailboxCounts, mailbox]);
+
+  const detailRead = useRef<AbortController | null>(null);
   const loadDetail = useCallback(async (conversationId: string) => {
+    // A prior mutation may finish after the reader has opened another thread.
+    if (selectedConversationRef.current !== conversationId) return;
+    detailRead.current?.abort();
+    const controller = new AbortController();
+    detailRead.current = controller;
+    const { signal } = controller;
+    const current = () => !signal.aborted && selectedConversationRef.current === conversationId;
     setLoadingDetail(true);
     setDetailError(null);
     setActionError(null);
     setReplyError(null);
     try {
-      const res = await fetch(`/api/communication/inbox/conversations/${conversationId}`);
-      if (selectedConversationRef.current !== conversationId) {
+      const res = await fetch(`/api/communication/inbox/conversations/${conversationId}`, { signal });
+      if (!current()) {
         return;
       }
       if (!res.ok) {
@@ -186,7 +208,7 @@ export default function CommunicationInboxWorkspace({
         return;
       }
       const data = (await res.json()) as { conversation?: InboxConversationDetail };
-      if (selectedConversationRef.current !== conversationId) {
+      if (!current()) {
         return;
       }
       const conversation = data.conversation ?? null;
@@ -196,14 +218,16 @@ export default function CommunicationInboxWorkspace({
         return;
       }
       setDetail(conversation);
+      // Reading the message must not wait for the read receipt.
+      setLoadingDetail(false);
       try {
-        await fetch(`/api/communication/inbox/conversations/${conversationId}/read`, {
+        const receipt = await fetch(`/api/communication/inbox/conversations/${conversationId}/read`, {
           method: "POST",
         });
-        if (selectedConversationRef.current === conversationId) {
+        if (receipt.ok && current()) {
           setConversations((prev) =>
             prev.map((item) =>
-              item.id === conversationId ? { ...item, unread: false } : item,
+              item.id === conversationId && item.unread ? { ...item, unread: false } : item,
             ),
           );
         }
@@ -211,13 +235,13 @@ export default function CommunicationInboxWorkspace({
         // Detail remains visible; read state sync is best-effort.
       }
     } catch {
-      if (selectedConversationRef.current !== conversationId) {
+      if (!current()) {
         return;
       }
       setDetail(null);
       setDetailError("Die Konversation konnte nicht geladen werden.");
     } finally {
-      if (selectedConversationRef.current === conversationId) {
+      if (current()) {
         setLoadingDetail(false);
       }
     }
@@ -232,6 +256,7 @@ export default function CommunicationInboxWorkspace({
     }
     setDetail(null);
     void loadDetail(selectedId);
+    return () => detailRead.current?.abort();
   }, [selectedId, loadDetail]);
 
   const selectedConversation = useMemo(

@@ -19,11 +19,11 @@ export const CD_LEADERSHIP_DASHBOARD_COPY = {
 } as const;
 
 export const CD_NAV_COPY = {
-  initiativeBacklog: "Vorhaben & Prioritäten",
+  initiativeBacklog: "Prioritäten",
   implementationPlanning: "Umsetzungsplanung",
-  initiativesEyebrow: "Vorhaben",
+  initiativesEyebrow: "Aufgaben",
   strategyOverview: "Strategie",
-  initiativesAndTasksHub: "Vorhaben & Aufgaben",
+  initiativesAndTasksHub: "Backlog",
 } as const;
 
 /** PKG-05 — club strategy authoring (Strategie route). */
@@ -85,14 +85,14 @@ export const CD_MEETINGS_WORKSPACE_COPY = {
 /** PKG-01 — navigation hub copy (routes unchanged). */
 export const CD_OVERVIEW_SHORTCUT_COPY = {
   strategyDescription: "Ausrichtung, Ziele, Kennzahlen und Fortschritt im Überblick.",
-  backlogDescription: "Priorisierte Vorhaben mit Einordnung und Erwartetem Ergebnis.",
+  backlogDescription: "Priorisierte Aufgaben mit Einordnung und erwartetem Ergebnis.",
   sprintDescription: "Umsetzungsphasen planen, Aufgaben zuordnen und abschließen.",
-  workHubDescription: "Vorhaben, Aufgaben und Umsetzungsphasen in einem Arbeitsbereich.",
+  workHubDescription: "Aufgaben und Phasen an einem Ort planen.",
 } as const;
 
 /** Consolidated Vorhaben & Umsetzung workspace — page-level subtitle only. */
 export const CD_VORHABEN_UMSETZUNG_WORKSPACE_COPY = {
-  pageSubtitle: "Vorhaben priorisieren, Aufgaben erledigen und Umsetzung planen.",
+  pageSubtitle: "Aufgaben priorisieren und die Umsetzung planen.",
 } as const;
 
 /** Consolidated Umsetzungsplanung tab inside Vorhaben & Umsetzung. */
@@ -150,17 +150,17 @@ export const CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY = {
 
 /** PKG-02 — CD-WORK Vorhaben & Aufgaben workspace copy. */
 export const CD_VORHABEN_WORKSPACE_COPY = {
-  targetFilterHint: "Anzeige auf Vorhaben mit Verknüpfung zum gewählten strategischen Ziel.",
-  searchPlaceholder: "Vorhaben oder Aufgaben suchen …",
+  targetFilterHint: "Anzeige auf Aufgaben mit Verknüpfung zum gewählten strategischen Ziel.",
+  searchPlaceholder: "Aufgaben suchen …",
   tasksSearchPlaceholder: "Aufgaben suchen …",
-  allInitiatives: "Alle sichtbaren Vorhaben",
+  allInitiatives: "Alle sichtbaren Aufgaben",
   anyOpenTaskStatus: "Aktive Aufgaben (ohne Abbruch)",
   focusInitiative: "Fokus:",
-  initiativesHeading: "Vorhaben",
+  initiativesHeading: "Aufgaben",
   tasksHeading: "Zugehörige Aufgaben",
-  tasksSubheading: "Zugehörige Aufgaben zu den gelisteten Vorhaben.",
-  emptyInitiatives: "Keine Vorhaben für die aktuelle Filterung sichtbar.",
-  emptyTasks: "Keine passenden Aufgaben — prüfen Sie Filter oder Verknüpfungen im Vorhaben-Detail.",
+  tasksSubheading: "Zugeordnete Aufgaben im Überblick.",
+  emptyInitiatives: "Keine Aufgaben für die aktuelle Filterung sichtbar.",
+  emptyTasks: "Keine passenden Aufgaben — prüfen Sie Filter oder Verknüpfungen im Aufgabendetail.",
   emptyTasksUnfiltered: "Noch keine Aufgaben sichtbar.",
   clearFiltersAction: "Filter zurücksetzen",
   createTaskAction: "+ Aufgabe erstellen",
@@ -169,29 +169,29 @@ export const CD_VORHABEN_WORKSPACE_COPY = {
   allRootTasksAction: "Alle übergeordneten Aufgaben anzeigen",
   moreFiltersAction: "Weitere Filter",
   hideFiltersAction: "Filter einklappen",
-  noInitiativeAccess: "Keine Berechtigung zur Vorhaben-Ansicht.",
+  noInitiativeAccess: "Keine Berechtigung zur Aufgabenansicht.",
   noTaskAccess: "Keine Berechtigung zur Aufgaben-Ansicht.",
 } as const;
 
 export const CD_INITIATIVE_COPY = {
-  singular: "Vorhaben",
-  plural: "Vorhaben",
+  singular: "Aufgabe",
+  plural: "Aufgaben",
   dispositionFilter: "Einordnung",
-  createInBacklog: "Vorhaben erstellen",
-  createNew: "Neues Vorhaben",
-  createAction: "Vorhaben erstellen",
+  createInBacklog: "Aufgabe erstellen",
+  createNew: "Neue Aufgabe",
+  createAction: "Aufgabe erstellen",
   saveChanges: "Änderungen speichern",
-  notFound: "Vorhaben nicht gefunden",
-  notFoundHeading: "Dieses Vorhaben ist noch nicht erfasst",
-  deleteTitle: "Vorhaben endgültig löschen",
-  deleteFailed: "Vorhaben konnte nicht gelöscht werden.",
-  emptyBacklogManage: "Keine Vorhaben sichtbar. Erfassen Sie das erste Vorhaben oben.",
-  emptyBacklogView: "Keine sichtbaren Vorhaben für die aktuelle Filterung.",
-  composerTitle: "Neues Vorhaben",
-  composerDescription: "Vorhaben direkt in der Übersicht erfassen.",
-  prioritaetenCreateContext: "Priorität und erwartetes Ergebnis optional mit erfassen.",
+  notFound: "Aufgabe nicht gefunden",
+  notFoundHeading: "Diese Aufgabe ist noch nicht erfasst",
+  deleteTitle: "Aufgabe endgültig löschen",
+  deleteFailed: "Aufgabe konnte nicht gelöscht werden.",
+  emptyBacklogManage: "Keine Aufgaben sichtbar. Erfassen Sie die erste Aufgabe oben.",
+  emptyBacklogView: "Keine sichtbaren Aufgaben für die aktuelle Filterung.",
+  composerTitle: "Neue Aufgabe",
+  composerDescription: "Aufgabe direkt in der Übersicht erfassen.",
+  prioritaetenCreateContext: "Titel genügt. Die Reihenfolge lässt sich später ändern.",
   ownerTextFilterLabel: "Verantwortlich",
-  withoutInitiative: "Ohne Vorhaben",
+  withoutInitiative: "Ohne übergeordnete Aufgabe",
   reviewBanner: "Prüfung & Freigabe",
 } as const;
 
@@ -271,7 +271,7 @@ export const CD_SPRINT_API_COPY = {
 } as const;
 
 export const CD_TASK_WORKSPACE_COPY = {
-  primaryInitiative: "Primäres Vorhaben",
+  primaryInitiative: "Übergeordnete Aufgabe",
   assignedImplementationPhase: "Zugeordnete Umsetzungsphase",
   priorImplementationPhases: "Frühere Umsetzungsphasen",
   returnToImplementationPhase: "Zurück zur Umsetzungsphase",
@@ -293,23 +293,23 @@ export const CD_TARGET_COPY = {
   governanceSection: "Prüfung & Freigabe",
   reviewStatusLabel: "Prüfstatus",
   targetStatusLabel: "Zielstatus",
-  linksInitiatives: "Vorhaben",
+  linksInitiatives: "Aufgaben",
   linksMeetings: "Sitzungen",
-  noLinkedInitiatives: "Keine Vorhaben verknüpft.",
+  noLinkedInitiatives: "Keine Aufgaben verknüpft.",
   noLinkedMeetings: "Keine Sitzungen verknüpft.",
   createWithMetrics: "Strategisches Ziel mit messbaren Kennzahlen erfassen.",
   createWithMetricsComposer: "Strategisches Ziel mit Kennzahlen — Vorlagen optional im Composer.",
   progressDetail: "Fortschritt, Kennzahlen und Messwerte im Detail.",
-  linkedInitiativesProgress: "Ziele mit Outcome-Fortschritt, Umsetzungsfortschritt über verknüpfte Vorhaben und Kennzahlen.",
-  backlogDescriptionEinordnung: "Priorisierte Vorhaben mit Einordnung",
-  vorhabenSectionHeading: "Vorhaben",
-  vorhabenSectionHint: "Umsetzung zu diesem Ziel — verknüpfte Vorhaben erscheinen in Strategie und Vorhaben & Prioritäten.",
-  createInitiativeAndLink: "Vorhaben erstellen & verknüpfen",
-  linkExistingInitiative: "Bestehendes Vorhaben verknüpfen",
-  openLinkedInitiative: "Vorhaben öffnen",
+  linkedInitiativesProgress: "Ziele mit Outcome-Fortschritt, Umsetzungsfortschritt über verknüpfte Aufgaben und Kennzahlen.",
+  backlogDescriptionEinordnung: "Priorisierte Aufgaben mit Einordnung",
+  vorhabenSectionHeading: "Aufgaben",
+  vorhabenSectionHint: "Diese Aufgaben tragen zum Ziel bei.",
+  createInitiativeAndLink: "Aufgabe erstellen & verknüpfen",
+  linkExistingInitiative: "Bestehende Aufgabe verknüpfen",
+  openLinkedInitiative: "Aufgabe öffnen",
   initiativeLinkRetry: "Verknüpfung erneut versuchen",
   initiativeCreatedLinkFailed:
-    "Vorhaben wurde erstellt, die Verknüpfung zum Ziel ist jedoch fehlgeschlagen.",
+    "Aufgabe wurde erstellt, die Verknüpfung zum Ziel ist jedoch fehlgeschlagen.",
   preselectedTargetLabel: "Verknüpftes Ziel",
   createTargetAndLinkSchwerpunkt: "Ziel erstellen & verknüpfen",
   linkExistingTargetToStrategy: "Bestehendes Ziel verknüpfen",
@@ -319,9 +319,9 @@ export const CD_TARGET_COPY = {
   focusLinkRetry: "Schwerpunkt-Verknüpfung erneut versuchen",
   legacyInitiativeBadge: "Legacy-Verknüpfung",
   legacyLinkRemainsAfterUnlink:
-    "Die Verknüpfung in der Datenbank wurde entfernt. Eine ältere Legacy-Verknüpfung (JSON) zu diesem Vorhaben besteht weiterhin und wird in der Liste angezeigt.",
+    "Eine ältere Verknüpfung besteht weiterhin. Die Aufgabe bleibt deshalb sichtbar.",
   vorhabenManagedInSectionAbove:
-    "Vorhaben verwalten Sie im Abschnitt «Vorhaben» darüber — nicht über die Sitzungs-Verknüpfungen.",
+    "Verwalte die Aufgaben im Abschnitt «Aufgaben» weiter oben.",
   meetingsEditorSection: "Sitzungen",
   meetingsEditorHint:
     "Verknüpfe relevante Sitzungen, in denen dieses Ziel besprochen wurde.",
@@ -337,5 +337,5 @@ export function isSprintWorkspaceReturnPath(returnTo: string | null): boolean {
 }
 
 export function formatLinkedInitiativeCount(count: number): string {
-  return count === 1 ? "1 verknüpftes Vorhaben" : `${count} verknüpfte Vorhaben`;
+  return count === 1 ? "1 verknüpfte Aufgabe" : `${count} verknüpfte Aufgaben`;
 }

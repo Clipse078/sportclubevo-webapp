@@ -162,7 +162,9 @@ export function SponsorOrganisationWorkspace({
   return (
     <div className="space-y-6">
       <SectionCard title="Organisation" description="Stammdaten des Sponsors im aktiven Vereinskontext.">
-        <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+        <div id="sponsor-logo" tabIndex={-1} className="scroll-mt-24">
+          <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+        </div>
         <OrganisationFields
           fields={orgForm}
           categories={categories}
@@ -246,7 +248,7 @@ export function SponsorOrganisationWorkspace({
         ) : null}
 
         {canManage ? (
-          <div className="mt-6 rounded-xl border border-dashed border-[var(--border)] p-4">
+          <div id="neuer-kontakt" tabIndex={-1} className="mt-6 scroll-mt-24 rounded-xl border border-dashed border-[var(--border)] p-4">
             <h3 className="text-sm font-semibold text-[var(--foreground)]">Neuer Kontakt</h3>
             <ContactFields
               value={{

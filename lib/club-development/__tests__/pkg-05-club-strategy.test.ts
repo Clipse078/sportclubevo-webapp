@@ -218,6 +218,28 @@ describe("PKG-05 club strategy authoring", () => {
     ).rejects.toThrow(/DOCUMENT_FORBIDDEN/);
   });
 
+  it("rejects a reader and a destination outside the active tenant without falling back", async () => {
+    await expect(addClubStrategyFocusTarget(actorWith([]), "user-1", "goal", "a")).rejects.toThrow("FORBIDDEN");
+    expect(prismaMocks.clubStrategyFindFirst).not.toHaveBeenCalled();
+    await expect(addClubStrategyFocusTarget(actorWith([PERMISSIONS.TARGETS_MANAGE]), "user-1", "goal", "other"))
+      .rejects.toThrow("STRATEGY_NOT_FOUND");
+    expect(prismaMocks.clubStrategyFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: "tenant-a", id: "other" },
+    }));
+    expect(prismaMocks.clubStrategyCreate).not.toHaveBeenCalled();
+    expect(prismaMocks.focusUpsert).not.toHaveBeenCalled();
+  });
+
+  it("links only the chosen strategy without modifying an existing link", async () => {
+    prismaMocks.clubStrategyFindFirst.mockResolvedValueOnce({ id: "b" });
+    await addClubStrategyFocusTarget(actorWith([PERMISSIONS.TARGETS_MANAGE]), "user-1", "goal", "b");
+    expect(prismaMocks.focusUpsert).toHaveBeenCalledWith({
+      where: { clubStrategyId_targetId: { clubStrategyId: "b", targetId: "goal" } },
+      create: { tenantId: "tenant-a", clubStrategyId: "b", targetId: "goal", sortOrder: 0 },
+      update: {},
+    });
+  });
+
   it("links focus target only after target access guard", async () => {
     prismaMocks.clubStrategyFindUnique.mockResolvedValue({ id: "strategy-1" });
 

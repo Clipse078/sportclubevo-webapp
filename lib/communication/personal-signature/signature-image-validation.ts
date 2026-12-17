@@ -5,7 +5,8 @@
 import { fileTypeFromBuffer } from "file-type";
 import { sanitizeWorkspaceFilename } from "@/lib/workspace/upload-types";
 
-export const MAX_PERSONAL_SIGNATURE_IMAGE_BYTES = 512 * 1024;
+import { MAX_PERSONAL_SIGNATURE_IMAGE_BYTES } from "./personal-signature-constants";
+export { MAX_PERSONAL_SIGNATURE_IMAGE_BYTES };
 
 const ALLOWED_IMAGE_MIME = {
   png: "image/png",

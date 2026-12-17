@@ -2,8 +2,7 @@
 
 /** SCE-DS2-05B-R9 — primary header plus portalled mega menu. No persistent L2/L3 rows. */
 
-import { SCE_ICON_REGISTRY_NAMES } from "@/components/design-system/icons/registry";
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { CopperGlyph, isCopperIconName } from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -44,6 +43,8 @@ import {
 } from "@/lib/shell/sce-app-shell-nav";
 import type { WorkspaceContext } from "@/lib/workspace/workspace-context";
 import { cn } from "@/lib/cn";
+import { scheduleMobileDrawer } from "@/lib/nav/schedule-mobile-drawer";
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-route-prefetch";
 import {
   SceDomainNavigationPanel,
@@ -61,9 +62,6 @@ type AppShellNavigationProps = {
   clubName?: string;
   logoUrl?: string | null;
   navCapabilities?: NavCapabilityContext;
-  /** Passed from layout for URL season context; switching UI lives at /dashboard/seasons (R4). */
-  activeSeasonLabel?: string | null;
-  activeSeasonKey?: string | null;
   firstName: string;
   lastName: string;
   email: string;
@@ -85,7 +83,9 @@ const DOMAIN_MESSAGE_KEY: Record<AppNavigationDomainId, `domains.${string}`> = {
 
 const loadDrawer = () => import("@/components/admin/layout/GlobalNavDrawer");
 const GlobalNavDrawer = dynamic(loadDrawer, { ssr: false });
-const warmDrawer = () => { void loadDrawer().catch(() => undefined); };
+const warmDrawer = () => {
+  if (allowRoutePrefetch()) void loadDrawer().catch(() => undefined);
+};
 
 function AppShellNavigationInner({
   permissionKeys,
@@ -102,13 +102,7 @@ function AppShellNavigationInner({
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedSeason = searchParams.get("season");
-  useEffect(() => {
-    if (!window.matchMedia?.("(max-width: 1023px)")?.matches) return;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
-    const timer = window.setTimeout(warmDrawer, 1200);
-    return () => window.clearTimeout(timer);
-  }, []);
+  useEffect(() => scheduleMobileDrawer(warmDrawer), []);
   const [globalNavDrawerOpen, setGlobalNavDrawerOpen] = useState(false);
   const [globalNavExplorerResetKey, setGlobalNavExplorerResetKey] = useState(0);
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -456,7 +450,7 @@ function AppShellNavigationInner({
                 isActive && "sce-mobile-bottom-nav-item--active",
               )}
             >
-              <SceIcon name={SCE_ICON_REGISTRY_NAMES.find(name => name === domain.l1SceIconKey) ?? "more"} size={20} artwork="tulip" />
+              <CopperGlyph name={isCopperIconName(domain.l1SceIconKey) ? domain.l1SceIconKey : "more"} size={20} />
               <span>{domainLabel(domain)}</span>
             </Link>
           );
@@ -470,9 +464,10 @@ function AppShellNavigationInner({
           data-testid="global-nav-mobile-menu"
           onFocus={warmDrawer}
           onPointerEnter={warmDrawer}
+          onPointerDown={warmDrawer}
           onClick={openGlobalNavDrawer}
         >
-          <SceIcon name="more" size={20} artwork="tulip" />
+          <CopperGlyph name="more" size={20} />
           <span>{t("more")}</span>
         </button>
       </nav>

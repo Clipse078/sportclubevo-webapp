@@ -6,28 +6,32 @@ import { money, dateLabel } from "@/lib/finance/invoicing/model";
 import { bankOverview, changeBank } from "./bank-actions";
 import s from "./invoices.module.css";
 
-export function BankLinks({ tenantId }: { tenantId: string }) {
+export type BankOverview = Awaited<ReturnType<typeof bankOverview>>;
+
+export function BankLinks({ tenantId, initial }: { tenantId: string; initial?: BankOverview | null }) {
   const router = useRouter();
-  const [data, set] = useState<Awaited<ReturnType<typeof bankOverview>> | null>(
-    null,
-  );
+  const [data, set] = useState<BankOverview | null>(initial ?? null);
+  const [failed, setFailed] = useState(initial === null);
+  const [attempt, retry] = useState(0);
   const [confirming, confirmBank] = useState(false);
   const [bank, choose] = useState("");
   const [busy, wait] = useState(false);
   const [notice, tell] = useState("");
   useEffect(() => {
+    if (initial !== undefined && attempt === 0) return;
     let current = true;
+    setFailed(false);
     bankOverview(tenantId)
       .then((d) => {
         if (current) set(d);
       })
       .catch(() => {
-        if (current) tell("Bankverbindungen konnten nicht geladen werden.");
+        if (current) setFailed(true);
       });
     return () => {
       current = false;
     };
-  }, [tenantId]);
+  }, [tenantId, initial, attempt]);
   async function run(action: "connect" | "sync" | "stop", id: string) {
     if (
       action === "stop" &&
@@ -59,8 +63,14 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
       <div role="status">
         {busy
           ? "Bitte warten …"
-          : notice || (!data ? "Banken werden geladen …" : "")}
+          : notice || (!data && !failed ? "Banken werden geladen …" : "")}
       </div>
+      {failed && (
+        <div className={s.guide} role="alert">
+          Bankverbindungen konnten nicht geladen werden.{" "}
+          <button type="button" onClick={() => retry((value) => value + 1)}>Erneut laden</button>
+        </div>
+      )}
       {data &&
         (!data.banks.length && !data.links.length ? (
           <p>
@@ -83,7 +93,7 @@ export function BankLinks({ tenantId }: { tenantId: string }) {
                     ·{" "}
                     {l.last
                       ? new Date(l.last).toLocaleString("de-CH", {
-                          timeZone: "Europe/Zurich",
+                          timeZone: "Europe/Zurich", dateStyle: "medium", timeStyle: "short", hourCycle: "h23",
                         })
                       : "Noch kein Abruf"}
                   </small>

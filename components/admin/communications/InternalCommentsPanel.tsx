@@ -11,7 +11,7 @@ import type { CommunicationTargetType } from "@prisma/client";
 import { cn } from "@/lib/cn";
 import { formatDateTimeCompact } from "@/lib/tenant-runtime/formatters";
 import type { EnrichedInternalComment } from "@/lib/communication/comment-enrichment";
-import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "@/components/admin/registrations/RegistrationDrawerTabShell";
+import { REGISTRATION_DRAWER_TAB_CONTENT_CLASS } from "@/components/admin/registrations/drawer-tab-layout";
 import { CoordinatorAvatar } from "@/components/admin/registrations/WaitingListCoordinatorPicker";
 import { CommentBody } from "./CommentBody";
 import { InternalCommentComposer } from "./InternalCommentComposer";
@@ -144,7 +144,14 @@ function CommentItem({
   );
 }
 
-export function InternalCommentsPanel({
+export function InternalCommentsPanel(props: Props) {
+  if (props.enabled === false) return null;
+  // A late response must never replace a different record's comments or draft.
+  const key = JSON.stringify([props.tenantSlug, props.targetType, props.targetId, props.currentUserId, props.canEdit]);
+  return <CommentsForTarget key={key} {...props} />;
+}
+
+function CommentsForTarget({
   tenantSlug,
   targetType,
   targetId,
@@ -152,36 +159,41 @@ export function InternalCommentsPanel({
   currentUserId,
   locale = "de-CH",
   timezone = "Europe/Zurich",
-  enabled = true }: Props) {
+}: Props) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [comments, setComments] = useState<EnrichedInternalComment[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [deleteError, setDeleteError] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingComment, setEditingComment] = useState<EnrichedInternalComment | null>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
 
+  const latestRead = useRef(0);
   const loadComments = useCallback(
-    async (resolvedThreadId: string) => {
+    async (resolvedThreadId: string, signal?: AbortSignal) => {
+      const read = ++latestRead.current;
       const res = await fetch(
         `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(resolvedThreadId)}/comments`,
-        { cache: "no-store" },
+        { cache: "no-store", signal },
       );
       const payload = (await res.json()) as CommentsResponse & { error?: string };
       if (!res.ok) {
         throw new Error(payload.error ?? "Kommentare konnten nicht geladen werden.");
       }
-      setComments(Array.isArray(payload.comments) ? payload.comments : []);
+      if (!Array.isArray(payload.comments)) throw new Error("Kommentare konnten nicht geladen werden.");
+      if (!signal?.aborted && read === latestRead.current) setComments(payload.comments);
     },
     [tenantSlug],
   );
 
-  const ensureThreadAndLoad = useCallback(async () => {
+  const loadThread = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
       const getRes = await fetch(
         `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads?targetType=${encodeURIComponent(targetType)}&targetId=${encodeURIComponent(targetId)}`,
-        { cache: "no-store" },
+        { cache: "no-store", signal },
       );
 
       let resolvedThreadId: string | null = null;
@@ -189,23 +201,12 @@ export function InternalCommentsPanel({
       if (getRes.ok) {
         const getPayload = (await getRes.json()) as ThreadResponse;
         resolvedThreadId = getPayload.thread?.id ?? null;
+        if (!resolvedThreadId) throw new Error("Kommentare konnten nicht geladen werden.");
+      } else if (getRes.status !== 404) {
+        throw new Error("Kommentare konnten nicht geladen werden.");
       }
 
-      if (!resolvedThreadId && canEdit) {
-        const postRes = await fetch(
-          `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ targetType, targetId }) },
-        );
-        const postPayload = (await postRes.json()) as ThreadResponse & { error?: string };
-        if (!postRes.ok) {
-          throw new Error(postPayload.error ?? "Thread konnte nicht erstellt werden.");
-        }
-        resolvedThreadId = postPayload.thread?.id ?? null;
-      }
-
+      if (signal?.aborted) return;
       if (!resolvedThreadId) {
         setThreadId(null);
         setComments([]);
@@ -213,26 +214,25 @@ export function InternalCommentsPanel({
       }
 
       setThreadId(resolvedThreadId);
-      await loadComments(resolvedThreadId);
+      await loadComments(resolvedThreadId, signal);
     } catch (loadError) {
+      if (signal?.aborted) return;
       setError(loadError instanceof Error ? loadError.message : "Kommentare konnten nicht geladen werden.");
       setComments([]);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }, [canEdit, loadComments, targetId, targetType, tenantSlug]);
+  }, [loadComments, targetId, targetType, tenantSlug]);
 
   useEffect(() => {
-    if (!enabled) return;
-    setComments(null);
-    setThreadId(null);
-    setEditingComment(null);
-    void ensureThreadAndLoad();
-  }, [enabled, ensureThreadAndLoad, targetId, targetType]);
+    const controller = new AbortController();
+    void loadThread(controller.signal);
+    return () => controller.abort();
+  }, [loadThread]);
 
   useEffect(() => {
     if (!comments?.length) return;
-    listEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    listEndRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   }, [comments?.length]);
 
   const mutateComment = async (
@@ -240,12 +240,28 @@ export function InternalCommentsPanel({
     payload?: { body: string; mentionedUserIds: string[] },
     commentId?: string,
   ) => {
-    if (!threadId) return;
+    // Opening an empty conversation is read-only, even for editors.
+    let destination = threadId;
+    if (!destination && method === "POST" && canEdit) {
+      const created = await fetch(
+        "/api/tenants/" + encodeURIComponent(tenantSlug) + "/communications/threads",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetType, targetId }),
+        },
+      );
+      const result = (await created.json()) as ThreadResponse;
+      if (!created.ok || !result.thread?.id) throw new Error("Thread konnte nicht erstellt werden.");
+      destination = result.thread.id;
+      setThreadId(destination);
+    }
+    if (!destination || !canEdit) throw new Error("Keine Berechtigung.");
 
     const url =
       method === "POST"
-        ? `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(threadId)}/comments`
-        : `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(threadId)}/comments/${encodeURIComponent(commentId ?? "")}`;
+        ? `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(destination)}/comments`
+        : `/api/tenants/${encodeURIComponent(tenantSlug)}/communications/threads/${encodeURIComponent(destination)}/comments/${encodeURIComponent(commentId ?? "")}`;
 
     const res = await fetch(url, {
       method,
@@ -265,10 +281,25 @@ export function InternalCommentsPanel({
       throw new Error(responsePayload.error ?? "Kommentar konnte nicht gespeichert werden.");
     }
 
-    await loadComments(threadId);
-
-    if (method !== "DELETE" && "comment" in responsePayload && responsePayload.comment) {
-      setEditingComment(null);
+    if (!("comment" in responsePayload) || !responsePayload.comment) {
+      throw new Error("Änderung nicht bestätigt.");
+    }
+    const saved = responsePayload.comment;
+    if (saved.threadId !== destination) throw new Error("Änderung nicht bestätigt.");
+    // The confirmed response remains visible even when the following refresh fails.
+    setComments(current => {
+      const list = current ?? [];
+      return list.some(item => item.id === saved.id)
+        ? list.map(item => item.id === saved.id ? saved : item)
+        : [...list, saved];
+    });
+    if (method === "PATCH") setEditingComment(null);
+    setRefreshFailed(false);
+    try {
+      await loadComments(destination);
+    } catch {
+      // The write succeeded. A retry must only reload, never send it again.
+      setRefreshFailed(true);
     }
   };
 
@@ -286,8 +317,22 @@ export function InternalCommentsPanel({
         </div>
       </div>
 
-      {loading && !comments ? (
-        <div className="flex flex-1 items-center gap-2 text-sm text-[var(--muted)]">
+      {refreshFailed && threadId && (
+        <div className="mb-3 text-sm" role="alert">
+          Änderung gespeichert. Kommentare konnten nicht aktualisiert werden.
+          <button type="button" className="ml-2 underline" onClick={async () => {
+            try {
+              await loadComments(threadId);
+              setRefreshFailed(false);
+            } catch {
+              setRefreshFailed(true);
+            }
+          }}>Erneut versuchen</button>
+        </div>
+      )}
+      {deleteError && <p role="alert">Löschen nicht bestätigt. Bitte Verlauf prüfen.</p>}
+      {loading ? (
+        <div role="status" className="flex flex-1 items-center gap-2 text-sm text-[var(--muted)]">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           Wird geladen…
         </div>
@@ -296,7 +341,7 @@ export function InternalCommentsPanel({
           <p className="text-sm text-red-600">{error}</p>
           <button
             type="button"
-            onClick={() => void ensureThreadAndLoad()}
+            onClick={() => void loadThread()}
             className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
           >
             Erneut versuchen
@@ -315,7 +360,7 @@ export function InternalCommentsPanel({
                         mentionTargetType={targetType}
                         mentionTargetId={targetId}
                         initialBody={comment.body ?? ""}
-                        initialMentionedUserIds={comment.mentions.map((mention) => mention.mentionedUserId)}
+                        initialMentions={comment.mentions.map(({ mentionedUserId, displayName }) => ({ userId: mentionedUserId, displayName }))}
                         submitLabel="Speichern"
                         onCancel={() => setEditingComment(null)}
                         onSubmit={async (payload) => {
@@ -333,7 +378,12 @@ export function InternalCommentsPanel({
                       timezone={timezone}
                       onEdit={setEditingComment}
                       onDelete={async (target) => {
-                        await mutateComment("DELETE", undefined, target.id);
+                        setDeleteError(false);
+                        try {
+                          await mutateComment("DELETE", undefined, target.id);
+                        } catch {
+                          setDeleteError(true);
+                        }
                       }}
                     />
                   ),
@@ -348,13 +398,12 @@ export function InternalCommentsPanel({
             )}
           </div>
 
-          {canEdit && threadId && !editingComment ? (
+          {canEdit && !editingComment ? (
             <div className="mt-4 border-t border-[var(--border)] pt-4">
               <InternalCommentComposer
                 tenantSlug={tenantSlug}
                 mentionTargetType={targetType}
                 mentionTargetId={targetId}
-                disabled={!threadId}
                 onSubmit={async (payload) => {
                   await mutateComment("POST", payload);
                 }}

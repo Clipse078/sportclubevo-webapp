@@ -155,10 +155,10 @@ export default async function WorkspacePage({
             )
           : getWorkspaceFolderById(tenantId, selectedFolderId, readWhere.folderIds)
         : Promise.resolve(null),
-      getArchivedWorkspaceFolders(tenantId, readWhere.folderIds),
-      getArchivedWorkspaceDocuments(tenantId, readWhere.documentIds),
-      getTrashedWorkspaceFolders(tenantId, readWhere.folderIds),
-      getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds),
+      lifecycleView !== "trash" ? getArchivedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
+      lifecycleView === "archived" ? getArchivedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
+      lifecycleView === "trash" ? getTrashedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
+      lifecycleView === "trash" ? getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
     ]);
 
   const documentsRaw = selectedFolder
@@ -226,7 +226,7 @@ export default async function WorkspacePage({
     ? buildWorkspaceBreadcrumbs(folders, selectedFolder.id)
     : [];
 
-  const tenantContext = await getActiveTenant();
+  const tenantContext = initialSelectedDocumentId ? await getActiveTenant() : null;
   const workspaceLocale = tenantContext?.locale ?? "de-CH";
   const workspaceTimeZone = tenantContext?.timezone ?? "Europe/Zurich";
 
@@ -384,7 +384,7 @@ export default async function WorkspacePage({
             hasInspectorContext={false}
             main={
               <WorkspaceNoFolderSelectedPanel
-                hasFolders={folders.length > 0}
+                folders={folders}
                 canManage={canManage}
               />
             }

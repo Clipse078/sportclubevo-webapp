@@ -55,6 +55,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenant: { findFirst: async () => null },
     trainingSeries: {
       findFirst: vi.fn(),
     },

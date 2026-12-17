@@ -25,7 +25,6 @@ import {
   type ConflictResolutionFilterKind,
 } from "@/lib/planning-hub/conflict-resolution";
 import { reconcileConflictWorkspaceActivityId } from "@/lib/planning-hub/training-cancellation-reconciliation";
-import { reconcileSelectedConflictIncidentId } from "@/lib/planning-hub/conflict-resolution-workspace";
 import {
   conflictPartnerDisplayTitle,
   itemInspectionDressingLabel,
@@ -56,6 +55,8 @@ export type PlanningHubConflictWorkspaceDialogProps = {
   open: boolean;
   onClose: () => void;
   week: WeekplannerWeek;
+  incidents?: PlanningConflictIncident[];
+  focusActivityId?: string | null;
   focusIncidentId?: string | null;
   locale: string;
   timezone: string;
@@ -89,11 +90,17 @@ function formatIncidentOverlapRange(
   return `${fmt.format(incident.startAt)}–${fmt.format(incident.endAt)}`;
 }
 
-export default function PlanningHubConflictWorkspaceDialog({
+export default function PlanningHubConflictWorkspaceDialog(props: PlanningHubConflictWorkspaceDialogProps) {
+  return props.open ? <ConflictReview {...props} /> : null;
+}
+
+function ConflictReview({
   open,
   onClose,
   week,
   focusIncidentId,
+  focusActivityId,
+  incidents: suppliedIncidents,
   locale,
   timezone,
   permissionContext,
@@ -107,7 +114,7 @@ export default function PlanningHubConflictWorkspaceDialog({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = "planning-conflict-workspace-title";
 
-  const incidents = useMemo(() => buildPlanningConflictIncidents(week), [week]);
+  const incidents = useMemo(() => suppliedIncidents ?? buildPlanningConflictIncidents(week), [suppliedIncidents, week]);
   const itemsById = useMemo(
     () =>
       new Map(
@@ -117,9 +124,9 @@ export default function PlanningHubConflictWorkspaceDialog({
   );
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [kindFilter, setKindFilter] = useState<ConflictResolutionFilterKind>("all");
-  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
-  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [requestedKind, setKindFilter] = useState<ConflictResolutionFilterKind>("all");
+  const [chosenIncidentId, setSelectedIncidentId] = useState(focusIncidentId ?? null);
+  const [chosenActivityId, setSelectedActivityId] = useState(focusActivityId ?? null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const internalPendingRef = useRef<{
     itemId: string;
@@ -130,7 +137,10 @@ export default function PlanningHubConflictWorkspaceDialog({
     successMessage: string | null;
   } | null>(null);
   const pendingResolutionRef = externalPendingRef ?? internalPendingRef;
-  const openInitializedRef = useRef(false);
+  const kindFilterOptions = useMemo(() => buildConflictResolutionFilterOptions(incidents), [incidents]);
+  const kindFilter = kindFilterOptions.some((option) => option.kind === requestedKind)
+    ? requestedKind
+    : "all";
 
   const filteredIncidents = useMemo(
     () =>
@@ -142,57 +152,26 @@ export default function PlanningHubConflictWorkspaceDialog({
     [incidents, searchQuery, kindFilter, itemsById],
   );
 
-  useEffect(() => {
-    if (!open) {
-      openInitializedRef.current = false;
-      return;
-    }
-    if (openInitializedRef.current) return;
-    openInitializedRef.current = true;
-    setSearchQuery("");
-    setKindFilter("all");
-    setFeedback(null);
-    const initial =
-      focusIncidentId && incidents.some((i) => i.id === focusIncidentId)
-        ? focusIncidentId
-        : (incidents[0]?.id ?? null);
-    setSelectedIncidentId(initial);
-  }, [open, focusIncidentId, incidents]);
-
-  useEffect(() => {
-    if (!open) return;
-    setSelectedIncidentId((current) =>
-      reconcileSelectedConflictIncidentId(current, incidents, filteredIncidents),
-    );
-  }, [filteredIncidents, incidents, open]);
-
-  const selectedIncident = selectedIncidentId
-    ? incidents.find((i) => i.id === selectedIncidentId) ?? null
-    : null;
-
-  useEffect(() => {
-    if (!open) return;
-    if (!selectedIncident) {
-      setSelectedActivityId(null);
-      return;
-    }
-    setSelectedActivityId((current) =>
-      reconcileConflictWorkspaceActivityId(current, selectedIncident, itemsById),
-    );
-  }, [open, selectedIncident, itemsById]);
+  // A filter or a refreshed week can hide the old selection. Never expose its edit actions.
+  const selectedIncident = filteredIncidents.find((i) => i.id === chosenIncidentId)
+    ?? filteredIncidents[0] ?? null;
+  const selectedIncidentId = selectedIncident?.id ?? null;
+  const selectedActivityId = reconcileConflictWorkspaceActivityId(
+    chosenActivityId && selectedIncident?.itemIds.includes(chosenActivityId) ? chosenActivityId : null,
+    selectedIncident,
+    itemsById,
+  );
 
   useEffect(() => {
     const pending = pendingResolutionRef.current;
     if (!pending) return;
     const after = itemsById.get(pending.itemId);
-    const afterIncidentTotal = incidents.length;
     const incidentResolved =
       pending.incidentId != null && !incidents.some((incident) => incident.id === pending.incidentId);
-    const incidentCountDecreased = afterIncidentTotal < pending.beforeIncidentTotal;
     const itemConflictsReduced =
       !!after && after.conflicts.length < pending.beforeItemConflictCount;
 
-    if (!incidentResolved && !incidentCountDecreased && !itemConflictsReduced) return;
+    if (!incidentResolved && !itemConflictsReduced) return;
 
     if (pending.successMessage) {
       setFeedback(pending.successMessage);
@@ -219,19 +198,6 @@ export default function PlanningHubConflictWorkspaceDialog({
 
   useSceModalDialog({ open, onClose, panelRef, initialFocusRef: titleRef });
 
-  const kindFilterOptions = useMemo(
-    () => buildConflictResolutionFilterOptions(incidents),
-    [incidents],
-  );
-
-  useEffect(() => {
-    if (!open) return;
-    if (kindFilter !== "all" && !kindFilterOptions.some((option) => option.kind === kindFilter)) {
-      setKindFilter("all");
-    }
-  }, [kindFilter, kindFilterOptions, open]);
-
-  if (!open) return null;
 
   const selectedActivity = selectedActivityId ? itemsById.get(selectedActivityId) : undefined;
   const incidentIndex = selectedIncident
@@ -458,16 +424,17 @@ export default function PlanningHubConflictWorkspaceDialog({
                         conflict,
                         locale,
                         timezone,
+                        itemsById,
                       );
                       const ownReservation = weekplannerResourceOccupancyTimeLabel(
                         selectedActivity,
-                        conflict.facilityResourceId,
+                        conflict.occupiedResourceId ?? conflict.facilityResourceId,
                         locale,
                         timezone,
                       );
                       return (
                         <div
-                          key={`${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
+                          key={`${conflict.occupiedResourceId ?? ""}-${conflict.facilityResourceId}-${conflict.partnerItemId ?? index}`}
                           className="rounded-lg border border-amber-500/25 bg-amber-500/[0.05] px-3 py-2.5"
                           data-testid="conflict-workspace-conflict-block"
                         >
@@ -483,7 +450,7 @@ export default function PlanningHubConflictWorkspaceDialog({
                               className="mt-2 text-xs text-[var(--text-2)]"
                               data-testid="conflict-workspace-own-reservation"
                             >
-                              Reservierung {conflict.facilityResourceName}:{" "}
+                              Reservierung {conflict.occupiedResourceName ?? conflict.facilityResourceName}:{" "}
                               <span className="tabular-nums font-medium">{ownReservation}</span>
                             </p>
                           )}

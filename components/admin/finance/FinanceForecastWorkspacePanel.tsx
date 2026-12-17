@@ -1,4 +1,6 @@
 "use client";
+import forecastStyles from "./forecastAccounts.module.css";
+import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
@@ -32,7 +34,6 @@ import { computeForecastBudgetComparisonMetrics } from "@/lib/finance/forecast/f
 import {
   buildForecastDraftAmounts,
   forecastTotalsFromDraft,
-  isStaleForecastSaveResult,
   mergeForecastDraftAmount,
   type ForecastDraftAmounts,
 } from "@/lib/finance/forecast/forecast-draft-editing";
@@ -102,7 +103,7 @@ type FinanceForecastWorkspacePanelProps = {
 export function FinanceForecastWorkspacePanel({
   years,
   snapshot,
-  rollingUx,
+  rollingUx: comparisonSnapshot,
   projection,
   baseCurrency,
   hasAccounts,
@@ -173,6 +174,12 @@ export function FinanceForecastWorkspacePanel({
     return options;
   }, [creation.canInitializeFromBaseline, t]);
 
+  const [local, setLocal] = useState<{ version: string; amounts: ForecastDraftAmounts } | null>(null);
+  const amounts = useMemo(() => {
+    if (!snapshot) return {};
+    return local && local.version === snapshot.versionId ? local.amounts : buildForecastDraftAmounts(snapshot.rows);
+  }, [local, snapshot]);
+
   if (years.length === 0) {
     return (
       <div className={FINANCE_WORKSPACE_STACK_CLASS}>
@@ -203,8 +210,14 @@ export function FinanceForecastWorkspacePanel({
 
   const yearSelected = Boolean(selectedYearId);
   const hasForecast = Boolean(snapshot?.versionId);
+  const changed = snapshot && local?.version === snapshot.versionId &&
+    snapshot.rows.some(row => amounts[row.accountId] !== row.amountMinor);
+  // Comparisons and formalisation must refer to the same saved revision as the visible figures.
+  const needsRefresh = changed || persistencePhase === "unsaved" ||
+    persistencePhase === "saving" || persistencePhase === "error";
+  const rollingUx = needsRefresh ? null : comparisonSnapshot;
   const displayTotals = snapshot
-    ? forecastTotalsFromDraft(snapshot.rows, buildForecastDraftAmounts(snapshot.rows))
+    ? forecastTotalsFromDraft(snapshot.rows, amounts)
     : null;
 
   function openCreateDialog() {
@@ -218,7 +231,8 @@ export function FinanceForecastWorkspacePanel({
         <SceFormField label={t("yearLabel")} htmlFor={yearSelectId}>
           <SceToolbarSelect
             id={yearSelectId}
-            wrapperClassName="min-w-[12rem]"
+            wrapperClassName="min-w-[9rem]"
+            className="lg:w-full"
             value={selectedYearId ?? ""}
             onChange={(e) => onYearChange(e.target.value)}
           >
@@ -281,6 +295,24 @@ export function FinanceForecastWorkspacePanel({
 
       {yearSelected && hasForecast && snapshot && displayTotals ? (
         <>
+          {/* Keep active inputs above the changing comparison and chart content. */}
+          <ForecastEditableSection
+            key={snapshot.versionId}
+            draftAmounts={amounts}
+            onDraftChange={setLocal}
+            snapshot={snapshot}
+            projection={projection}
+            incomeRows={incomeRows}
+            expenseRows={expenseRows}
+            readOnly={readOnly}
+            formattingLocale={formattingLocale}
+            workspaceCurrency={workspaceCurrency}
+            yearName={selectedYearName}
+            onPersistencePhaseChange={setPersistencePhase}
+            t={t}
+            tVariance={tVariance}
+          />
+
           {rollingUx ? (
             <FinanceForecastRollingUxSections
               snapshot={snapshot}
@@ -310,18 +342,32 @@ export function FinanceForecastWorkspacePanel({
             />
           ) : null}
 
-          <ForecastEditableSection
-            snapshot={snapshot}
-            projection={projection}
-            incomeRows={incomeRows}
-            expenseRows={expenseRows}
-            readOnly={readOnly}
-            formattingLocale={formattingLocale}
-            workspaceCurrency={workspaceCurrency}
-            yearName={selectedYearName}
-            onPersistencePhaseChange={setPersistencePhase}
-            t={t}
-            tVariance={tVariance}
+          {comparisonSnapshot && needsRefresh ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span>{t("refreshComparisonsHint")}</span>
+              <Button variant="secondary" disabled={workspacePending || persistencePhase !== "saved"}
+                onClick={() => startWorkspaceTransition(() => router.refresh())}>
+                {t("refreshComparisons")}
+              </Button>
+            </div>
+          ) : null}
+
+          <AccountChart
+            kind="forecast"
+            scope={snapshot.financeYearName}
+            currency={workspaceCurrency}
+            locale={formattingLocale}
+            reference={t("budgetColumn")}
+            rows={snapshot.rows
+              .filter(row => row.semantic === "INCOME" || row.semantic === "EXPENSE")
+              .map(row => ({
+                id: row.accountId,
+                name: row.accountName,
+                context: row.reportingGroupName,
+                income: row.semantic === "INCOME",
+                value: amounts[row.accountId] === undefined ? row.amountMinor : amounts[row.accountId]!,
+                reference: row.approvedBudgetMinor,
+              }))}
           />
         </>
       ) : null}
@@ -450,6 +496,8 @@ function ForecastSummarySection(props: {
 }
 
 function ForecastEditableSection(props: {
+  draftAmounts: ForecastDraftAmounts;
+  onDraftChange: (draft: {version: string; amounts: ForecastDraftAmounts}) => void;
   snapshot: ForecastWorkspaceSnapshot;
   projection: ProjectionWorkspaceViewModel | null;
   incomeRows: ForecastWorkspaceSnapshot["rows"];
@@ -462,132 +510,78 @@ function ForecastEditableSection(props: {
   t: ReturnType<typeof useTranslations<"Finance.forecast">>;
   tVariance: ReturnType<typeof useTranslations<"Finance.actuals">>;
 }) {
-  const [draftAmounts, setDraftAmounts] = useState<ForecastDraftAmounts>(() =>
-    buildForecastDraftAmounts(props.snapshot.rows),
-  );
-  const [inFlightSaveCount, setInFlightSaveCount] = useState(0);
-  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
-  const dirtyAccountIdsRef = useRef(new Set<string>());
-  const saveGenerationRef = useRef(new Map<string, number>());
-  const pendingSavePromisesRef = useRef(new Set<Promise<void>>());
-  const syncedVersionIdRef = useRef(props.snapshot.versionId);
+  const { edit, save, lineErrors, dirtyAccountCount, inFlightSaveCount } = usePlanningLineSaves();
+  const { draftAmounts, onDraftChange, onPersistencePhaseChange, readOnly, t } = props;
+  const versionId = props.snapshot.versionId;
+  const phase = deriveBudgetWorkspacePersistencePhase({
+    editable: !readOnly,
+    dirtyAccountCount,
+    inFlightSaveCount,
+    failedLineSaveCount: Object.keys(lineErrors).length,
+  });
+  useEffect(() => { onPersistencePhaseChange(phase); }, [phase, onPersistencePhaseChange]);
+  useEffect(() => () => onPersistencePhaseChange("hidden"), [onPersistencePhaseChange]);
 
-  useEffect(() => {
-    if (props.snapshot.versionId !== syncedVersionIdRef.current) {
-      syncedVersionIdRef.current = props.snapshot.versionId;
-      setDraftAmounts(buildForecastDraftAmounts(props.snapshot.rows));
-      dirtyAccountIdsRef.current.clear();
-      setLineErrors({});
-    }
-  }, [props.snapshot]);
-
-  const syncDirtyAccountCount = useCallback(() => {
-    props.onPersistencePhaseChange(
-      deriveBudgetWorkspacePersistencePhase({
-        editable: !props.readOnly,
-        dirtyAccountCount: dirtyAccountIdsRef.current.size,
-        inFlightSaveCount,
-        failedLineSaveCount: Object.keys(lineErrors).length,
-      }),
-    );
-  }, [inFlightSaveCount, lineErrors, props]);
-
-  useEffect(() => {
-    syncDirtyAccountCount();
-  }, [syncDirtyAccountCount]);
-
-  const persistLine = useCallback(
-    async (accountId: string, amountMinor: number) => {
-      const versionId = props.snapshot.versionId;
-      if (!versionId || props.readOnly) return;
-      const nextGen = (saveGenerationRef.current.get(accountId) ?? 0) + 1;
-      saveGenerationRef.current.set(accountId, nextGen);
-      setInFlightSaveCount((c) => c + 1);
-      const savePromise = (async () => {
-        try {
-          const result = await saveForecastLineAction({
-            forecastVersionId: versionId,
-            financialAccountId: accountId,
-            amountMinor,
-          });
-          if (isStaleForecastSaveResult(accountId, nextGen, saveGenerationRef.current)) return;
-          if (result.ok) {
-            dirtyAccountIdsRef.current.delete(accountId);
-            setLineErrors((prev) => {
-              if (!prev[accountId]) return prev;
-              const next = { ...prev };
-              delete next[accountId];
-              return next;
-            });
-          } else {
-            setLineErrors((prev) => ({ ...prev, [accountId]: result.error }));
-          }
-        } finally {
-          setInFlightSaveCount((c) => Math.max(0, c - 1));
-        }
-      })();
-      pendingSavePromisesRef.current.add(savePromise);
-      await savePromise.finally(() => pendingSavePromisesRef.current.delete(savePromise));
-    },
-    [props.readOnly, props.snapshot.versionId],
-  );
+  const persistLine = useCallback((accountId: string, amountMinor: number | null) => {
+    if (!versionId || readOnly || amountMinor === null) return;
+    save(accountId, () => saveForecastLineAction({
+      forecastVersionId: versionId, financialAccountId: accountId, amountMinor,
+    }), t("persistenceError"));
+  }, [versionId, readOnly, save, t]);
 
   const updateLocalDraftAmount = useCallback((accountId: string, amountMinor: number | null) => {
-    setDraftAmounts((prev) => mergeForecastDraftAmount(prev, accountId, amountMinor));
-    dirtyAccountIdsRef.current.add(accountId);
-  }, []);
+    if (!versionId || readOnly) return;
+    edit(accountId);
+    onDraftChange({version: versionId, amounts: mergeForecastDraftAmount(draftAmounts, accountId, amountMinor)});
+  }, [versionId, readOnly, edit, draftAmounts, onDraftChange]);
 
   const accountCount = props.incomeRows.length + props.expenseRows.length;
 
   return (
     <div className={FINANCE_FORECAST_TABLES_STACK_CLASS} data-finance-forecast-editable>
-      <AccountChart kind="forecast" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
-        reference={props.t("budgetColumn")}
-        rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!,reference:r.approvedBudgetMinor}))}/>
       <FinanceWorkspaceDisclosure
-        title={props.t("accountColumn")}
+        variant="row"
+        preserveDraft
+        className={FINANCE_SECTION_SURFACE_CLASS}
+        title={props.t("forecastAccounts")}
         summary={props.t("clarity.accountsSummary", { count: accountCount })}
         expandLabel={props.t("clarity.accountsShowAll")}
         collapseLabel={props.t("clarity.accountsHide")}
         data-finance-disclosure="forecast-accounts"
       >
-      <ForecastAccountTable
-        title={props.t("incomeSectionWithYear", { year: props.yearName })}
-        rows={props.incomeRows}
-        projection={props.projection}
-        draftAmounts={draftAmounts}
-        readOnly={props.readOnly}
-        formattingLocale={props.formattingLocale}
-        workspaceCurrency={props.workspaceCurrency}
-        showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
-        onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={(accountId, amountMinor) => {
-          if (amountMinor === null) return;
-          void persistLine(accountId, amountMinor);
-        }}
-        t={props.t}
-        tVariance={props.tVariance}
-        lineErrors={lineErrors}
-      />
+        <div className={FINANCE_FORECAST_TABLES_STACK_CLASS}>
+          <ForecastAccountTable
+            title={props.t("incomeSectionWithYear", { year: props.yearName })}
+            rows={props.incomeRows}
+            projection={props.projection}
+            draftAmounts={draftAmounts}
+            readOnly={props.readOnly}
+            formattingLocale={props.formattingLocale}
+            workspaceCurrency={props.workspaceCurrency}
+            showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
+            onLocalDraftChange={updateLocalDraftAmount}
+            onPersist={persistLine}
+            t={props.t}
+            tVariance={props.tVariance}
+            lineErrors={lineErrors}
+          />
 
-      <ForecastAccountTable
-        title={props.t("expenseSectionWithYear", { year: props.yearName })}
-        rows={props.expenseRows}
-        projection={props.projection}
-        draftAmounts={draftAmounts}
-        readOnly={props.readOnly}
-        formattingLocale={props.formattingLocale}
-        workspaceCurrency={props.workspaceCurrency}
-        showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
-        onLocalDraftChange={updateLocalDraftAmount}
-        onPersist={(accountId, amountMinor) => {
-          if (amountMinor === null) return;
-          void persistLine(accountId, amountMinor);
-        }}
-        t={props.t}
-        tVariance={props.tVariance}
-        lineErrors={lineErrors}
-      />
+          <ForecastAccountTable
+            title={props.t("expenseSectionWithYear", { year: props.yearName })}
+            rows={props.expenseRows}
+            projection={props.projection}
+            draftAmounts={draftAmounts}
+            readOnly={props.readOnly}
+            formattingLocale={props.formattingLocale}
+            workspaceCurrency={props.workspaceCurrency}
+            showComparison={Boolean(props.snapshot.approvedBaselineTotals)}
+            onLocalDraftChange={updateLocalDraftAmount}
+            onPersist={persistLine}
+            t={props.t}
+            tVariance={props.tVariance}
+            lineErrors={lineErrors}
+          />
+        </div>
       </FinanceWorkspaceDisclosure>
     </div>
   );
@@ -613,13 +607,13 @@ function ForecastAccountTable(props: {
     : "w-full min-w-0 table-fixed text-sm";
 
   return (
-    <section className={FINANCE_SECTION_SURFACE_CLASS} data-finance-surface="forecast-section">
+    <section className={cn(FINANCE_SECTION_SURFACE_CLASS, forecastStyles.accounts)} data-finance-surface="forecast-section">
       <h3 className="border-b border-[var(--sce-surface-border-subtle)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
         {props.title}
       </h3>
       <div className="min-w-0 overflow-x-auto">
         <table
-          className={tableClass}
+          className={cn(tableClass, props.showComparison && forecastStyles.compare)}
           data-finance-variance-comparison-table={props.showComparison ? "forecast" : undefined}
         >
           {props.showComparison ? <FinanceVarianceComparisonColGroup mode="FULL_YEAR" /> : null}
@@ -688,7 +682,7 @@ function ForecastAccountTable(props: {
                   </td>
                   {props.showComparison ? (
                     <>
-                      <td className={FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS}>
+                      <td data-label={props.t("budgetColumn")} className={FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS}>
                         {row.approvedBudgetMinor === null
                           ? "—"
                           : formatFinanceManagementPlanningWholeMajorNumber(
@@ -697,7 +691,7 @@ function ForecastAccountTable(props: {
                               props.formattingLocale,
                             )}
                       </td>
-                      <td className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
+                      <td data-label={props.t("forecastColumn")} className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
                         <ForecastAmountCell
                           accountId={row.accountId}
                           amountMinor={amountMinor}
@@ -711,6 +705,7 @@ function ForecastAccountTable(props: {
                         />
                       </td>
                       <td
+                        data-label={props.t("deltaColumn")}
                         className={cn(
                           FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS,
                           financeVarianceComparisonSemanticTextClass({
@@ -749,7 +744,7 @@ function ForecastAccountTable(props: {
                       </td>
                     </>
                   ) : (
-                    <td className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
+                    <td data-label={props.t("forecastColumn")} className={cn(FINANCE_VARIANCE_COMPARISON_NUMERIC_CELL_CLASS, "align-middle")}>
                       <ForecastAmountCell
                         accountId={row.accountId}
                         amountMinor={amountMinor}
@@ -785,10 +780,14 @@ function ForecastAmountCell(props: {
   onPersist: (accountId: string, amountMinor: number | null) => void;
 }) {
   const inputId = useId();
+  const edited = useRef(false);
   const [focused, setFocused] = useState(false);
   const [editValue, setEditValue] = useState(() => budgetDraftInputFromMinor(props.amountMinor));
 
-  const displayValue = focused
+  const [invalid, setInvalid] = useState(false);
+  const hint = useTranslations("Finance.budget");
+  const errorText = invalid ? hint("invalidWholeAmount") : props.error;
+  const displayValue = focused || invalid
     ? editValue
     : props.amountMinor !== null
       ? formatFinanceManagementPlanningWholeMajorNumber(
@@ -819,27 +818,26 @@ function ForecastAmountCell(props: {
         type="text"
         inputMode="numeric"
         aria-label={props.label}
-        aria-invalid={props.error ? true : undefined}
+        aria-invalid={errorText ? true : undefined}
+        aria-describedby={errorText ? inputId + "-error" : undefined}
         className={FINANCE_FORECAST_MONEY_CELL_INPUT_CLASS}
         value={displayValue}
         onFocus={() => {
           setFocused(true);
-          setEditValue(budgetDraftInputFromMinor(props.amountMinor));
+          if (!invalid) setEditValue(budgetDraftInputFromMinor(props.amountMinor));
         }}
         onChange={(e) => {
+          edited.current = true;
           const next = normalizeBudgetAmountInput(e.target.value);
-          setEditValue(next);
-          if (next === "") {
-            props.onLocalDraftChange(props.accountId, null);
-            return;
-          }
           const minor = parseBudgetInputToMinor(next);
-          if (minor !== null) {
-            props.onLocalDraftChange(props.accountId, minor);
-          }
+          setEditValue(minor === null ? e.target.value : next);
+          setInvalid(minor === null);
+          props.onLocalDraftChange(props.accountId, minor);
         }}
         onBlur={() => {
           setFocused(false);
+          if (!edited.current && !errorText) return;
+          edited.current = false;
           if (editValue.trim() === "") {
             props.onLocalDraftChange(props.accountId, null);
             return;
@@ -854,8 +852,8 @@ function ForecastAmountCell(props: {
           }
         }}
       />
-      {props.error ? (
-        <span className="text-xs text-[var(--destructive)]">{props.error}</span>
+      {errorText ? (
+        <span role="alert" id={inputId + "-error"} className="text-xs text-[var(--destructive)]">{errorText}</span>
       ) : null}
     </div>
   );

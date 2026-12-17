@@ -11,7 +11,7 @@ function read(rel: string): string {
 describe("SCE-PLANNER-UX-08-07 responsive contracts", () => {
   it("shell perspective tabs keep touch-friendly min height", () => {
     const chrome = read("components/admin/planner/WeekPlannerChrome.tsx");
-    expect(chrome).toContain("min-h-9");
+    expect(chrome).toContain("min-h-11 flex-1 items-center justify-center");
     expect(chrome).toContain("planning-hub-perspective");
   });
 
@@ -44,7 +44,10 @@ describe("SCE-PLANNER-UX-08-07 responsive contracts", () => {
     expect(surface).toContain("PlannerOperationalStatusSection");
     expect(surface).not.toContain("ring-[var(--sce-primary)]");
     expect(surface).toContain("suppressActivityTypeHeader");
-    expect(surface).toContain("data-sce-theme");
+    const tokens = read("lib/planning-hub/planner-floating-surface.ts");
+    expect(tokens).toContain('PLANNER_PORTAL_WHITE_THEME_ATTR = "data-sce-theme"');
+    expect(tokens).toContain('PLANNER_PORTAL_WHITE_THEME_VALUE = "white"');
+    expect(surface).toContain("[PLANNER_PORTAL_WHITE_THEME_ATTR]: PLANNER_PORTAL_WHITE_THEME_VALUE");
     expect(surface).toContain("PLANNER_ACTIVITY_DETAIL_POPOVER_CLASS");
   });
 

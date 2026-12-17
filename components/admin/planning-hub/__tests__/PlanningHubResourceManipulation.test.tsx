@@ -4,9 +4,10 @@
  * PLANNING-HUB-03A — Ressourcen drag/resize composition + capability matrix.
  */
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderPlanner } from "@/components/admin/planner/__tests__/renderPlanner";
 import WeekPlannerPage from "@/components/admin/planner/WeekPlannerPage";
 import PlanningHubResourceDayView from "@/components/admin/planning-hub/PlanningHubResourceDayView";
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
@@ -208,7 +209,7 @@ const URL_STATE = {
 function renderResourceView(items: WeekplannerItem[], isStandardplan = true) {
   const week = weekWithDay("2026-09-20", items);
   const onActivate = vi.fn();
-  render(
+  renderPlanner(
     <WeekplannerVisibleTimeRangeProvider>
       <PlanningHubManipulationProvider
         week={week}
@@ -435,7 +436,7 @@ describe("WeekPlannerPage — manipulation provider mounting", () => {
 
   it("mounts manipulation provider for Ressourcen when canonical editing is present", () => {
     const week = weekWithDay("2026-09-20", [TRAINING]);
-    render(
+    renderPlanner(
       <WeekPlannerPage
         week={week}
         todayParam="2026-09-20"

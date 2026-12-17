@@ -123,7 +123,7 @@ export default function TargetZieleCollapsibleCard({
               })}
               className="font-medium text-[var(--sce-primary)] hover:underline"
             >
-              In Vorhaben & Umsetzung anzeigen
+              In Aufgaben & Umsetzung anzeigen
             </Link>
           </p>
         ) : null}

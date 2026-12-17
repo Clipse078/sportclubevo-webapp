@@ -54,13 +54,6 @@ export function collectWeekplannerOccupiedResources(item: WeekplannerItem): Occu
   });
 }
 
-function findSharedResource(
-  resourceA: OccupiedWeekplannerResource,
-  resourcesB: OccupiedWeekplannerResource[],
-): OccupiedWeekplannerResource | undefined {
-  return resourcesB.find((candidate) => facilityResourcesShareConflictCapacity(resourceA, candidate));
-}
-
 export function detectPairwiseWeekplannerConflicts(
   items: readonly WeekplannerItem[],
 ): Map<string, Map<string, WeekplannerConflict>> {
@@ -78,9 +71,8 @@ export function detectPairwiseWeekplannerConflicts(
       const b = withResources[j];
       if (a.canonicalKey === b.canonicalKey) continue;
 
-      for (const resourceA of a.resources) {
-        const resourceB = findSharedResource(resourceA, b.resources);
-        if (!resourceB) continue;
+      for (const resourceA of a.resources) for (const resourceB of b.resources) {
+        if (!facilityResourcesShareConflictCapacity(resourceA, resourceB)) continue;
         if (!resourceOccupancyWindowsOverlap(resourceA, resourceB)) continue;
 
         const overlapStart = new Date(
@@ -92,6 +84,8 @@ export function detectPairwiseWeekplannerConflicts(
 
         const conflict: WeekplannerConflict = {
           facilityResourceId: resourceB.facilityResourceId,
+          occupiedResourceId: resourceA.facilityResourceId,
+          occupiedResourceName: resourceA.name,
           facilityResourceName: resourceB.name,
           resourceKind: resourceA.resourceKind,
           partnerItemId: b.item.id,
@@ -103,18 +97,23 @@ export function detectPairwiseWeekplannerConflicts(
         };
 
         const aMap = conflictsById.get(a.item.id) ?? new Map();
-        aMap.set(`${conflict.facilityResourceId}:${b.item.id}`, conflict);
+        const key = resourceA.facilityResourceId === resourceB.facilityResourceId ? resourceA.facilityResourceId : JSON.stringify([resourceA.facilityResourceId,resourceB.facilityResourceId]);
+        aMap.set(`${key}:${b.item.id}`, conflict);
         conflictsById.set(a.item.id, aMap);
 
         const reverseConflict: WeekplannerConflict = {
           ...conflict,
+          facilityResourceId: resourceA.facilityResourceId,
+          facilityResourceName: resourceA.name,
+          occupiedResourceId: resourceB.facilityResourceId,
+          occupiedResourceName: resourceB.name,
           partnerItemId: a.item.id,
           partnerTitle: a.item.title,
           occupancyStartAt: resourceB.effectiveStartAt,
           occupancyEndAt: resourceB.effectiveEndAt,
         };
         const bMap = conflictsById.get(b.item.id) ?? new Map();
-        bMap.set(`${reverseConflict.facilityResourceId}:${a.item.id}`, reverseConflict);
+        bMap.set(`${key}:${a.item.id}`, reverseConflict);
         conflictsById.set(b.item.id, bMap);
       }
     }

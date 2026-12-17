@@ -41,7 +41,7 @@ const trainingComposer: TrainingComposerCreateSurfaceProps = {
 };
 
 describe("PlanningHubCreateMenu — canonical re-export", () => {
-  it("opens Training composer overlay without /dashboard/training/new navigation", () => {
+  it("opens Training composer overlay without /dashboard/training/new navigation", async () => {
     render(
       <PlanningHubCreateMenu
         permissions={{ training: true, match: false, tournament: false, veranstaltung: false }}
@@ -65,7 +65,7 @@ describe("PlanningHubCreateMenu — canonical re-export", () => {
     const trainingItem = screen.getByTestId("sce-activity-create-training-overlay");
     expect(trainingItem.tagName).toBe("BUTTON");
     fireEvent.click(trainingItem);
-    expect(screen.getByTestId("training-create-form-mock")).toHaveAttribute(
+    expect(await screen.findByTestId("training-create-form-mock")).toHaveAttribute(
       "data-container-mode",
       "overlay",
     );

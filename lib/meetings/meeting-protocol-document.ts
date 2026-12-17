@@ -1,3 +1,4 @@
+import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 import {
   ReviewWorkflowStage,
   type MeetingApprovalDecisionKind,
@@ -149,6 +150,7 @@ export const MEETING_PROTOCOL_PENDENZEN_OVERVIEW_FOOTNOTE =
   "Aktueller Stand zum Exportzeitpunkt. Enthält die dieser Sitzung zugeordneten offenen Massnahmen und Aufgaben.";
 
 export type MeetingProtocolPendenzRow = {
+  reference: string;
   sourceTypeLabel: "Massnahme" | "Aufgabe";
   title: string;
   ownerLabel: string;
@@ -228,7 +230,7 @@ function mapAction(
       name: action.owner,
       personId: action.ownerPersonId,
     }),
-    dueDateLabel: formatOptionalDate(action.dueDate, cfg),
+    dueDateLabel: formatOptionalDate(action.dueDate, {...cfg,timezone:"UTC"}),
     statusLabel: MEETING_ACTION_STATUS_LABEL[action.status],
     linkedAgendaItemId: links.agendaItemId ?? null,
     linkedDecisionId: links.decisionId ?? null,
@@ -254,7 +256,10 @@ function buildMetadataRows(
   const rows: MeetingProtocolMetadataRow[] = [
     {
       label: "Datum",
-      value: formatDateShort(meeting.meetingDate, cfg),
+      value: new Intl.DateTimeFormat("de-CH", {
+        weekday: "short", day: "2-digit", month: "2-digit", year: "numeric",
+        timeZone: cfg.timezone || "Europe/Zurich",
+      }).format(new Date(meeting.meetingDate)),
     },
     {
       label: "Beginn (geplant)",
@@ -366,10 +371,11 @@ function mapPendenzRowToProtocol(row: PendenzListItem, cfg: TenantFormatConfig):
     row.description?.trim()?.slice(0, 160) ||
     null;
   return {
+    reference: pendenzReference(row.sourceKind, row.sourceId),
     sourceTypeLabel: row.sourceKind === "MASSNAHME" ? "Massnahme" : "Aufgabe",
     title: row.title,
     ownerLabel: row.ownerLabel ?? PROTOCOL_NOT_RECORDED,
-    dueDateLabel: formatOptionalDate(row.deadline, cfg) ?? PROTOCOL_NOT_RECORDED,
+    dueDateLabel: formatOptionalDate(row.deadline, row.sourceKind === "MASSNAHME" ? {...cfg, timezone:"UTC"} : cfg) ?? PROTOCOL_NOT_RECORDED,
     statusLabel: row.statusLabel,
     sourceMeetingLabel: row.contextReference,
     compactSummary: summary,
@@ -591,10 +597,10 @@ export function mapContextTaskToProtocolRow(task: {
   id: string;
   title: string;
   status: TaskStatus;
-  dueAt: string | null;
+  dueAt: Date | null;
   assignees: Array<{ firstName: string; lastName: string }>;
   contextReference?: string | null;
-}): MeetingProtocolTaskRow {
+}, cfg: TenantFormatConfig): MeetingProtocolTaskRow {
   const assigneeLabels = task.assignees
     .map((a) => `${a.firstName} ${a.lastName}`.trim())
     .filter(Boolean);
@@ -604,8 +610,8 @@ export function mapContextTaskToProtocolRow(task: {
     description: null,
     status: task.status,
     statusLabel: TASK_STATUS_LABELS[task.status],
-    dueAtLabel: task.dueAt ? task.dueAt : null,
-    dueAtInstant: task.dueAt ? new Date(task.dueAt) : null,
+    dueAtLabel: formatOptionalDate(task.dueAt, cfg),
+    dueAtInstant: task.dueAt,
     assigneeLabels,
     contextReference: task.contextReference ?? null,
   };

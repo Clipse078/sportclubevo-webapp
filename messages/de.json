@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Mehr anzeigen",
+      "search": "Alle Ordner durchsuchen",
+      "empty": "Keine Ordner gefunden.",
+      "reset": "Suche zurücksetzen"
+    },
     "page": {
       "eyebrow": "Club Workspace",
       "title": "Workspace",
@@ -940,6 +946,8 @@
       "largest": "Grösste Abweichung"
     },
     "explore": {
+      "range": "Kontenbereich",
+      "browse": "{n} Positionen durchsehen",
       "structure": "Konten nach Gruppe",
       "reports": "Erfolgsrechnung nach Konto",
       "budget": "Budgetverteilung",
@@ -1648,12 +1656,14 @@
       "createSuccessCopyExcluded": "{count} Positionen wurden nicht übernommen, weil die zugehörigen Konten archiviert sind.",
       "startDraft": "Budgetentwurf starten",
       "incomeSection": "Einnahmen",
+      "moreAccounts": "Weitere Konten anzeigen (+{count})",
       "incomeSectionWithYear": "Einnahmen · {year}",
       "expenseSection": "Ausgaben",
       "expenseSectionWithYear": "Ausgaben · {year}",
       "accountColumn": "Konto",
       "groupColumn": "Berichtsgruppe",
       "plannedColumn": "Planbetrag",
+      "invalidWholeAmount": "Ganze Zahl von 0 bis 21’474’836 eingeben.",
       "plannedAmountLabel": "Planbetrag für {account}",
       "archivedAccount": "Archiviert",
       "totalIncome": "Geplante Einnahmen",
@@ -2083,6 +2093,9 @@
       "persistenceUnsaved": "Ungespeicherte Änderungen",
       "persistenceSaved": "Gespeichert",
       "persistenceError": "Speichern fehlgeschlagen",
+      "forecastAccounts": "Einnahmen & Ausgaben",
+      "refreshComparisonsHint": "Nach dem Speichern können Sie die Vergleiche und den Versionsverlauf aktualisieren.",
+      "refreshComparisons": "Vergleiche aktualisieren",
       "currentForecastSectionTitle": "Aktuelle Prognose",
       "clarity": {
         "expectedResultLabel": "Erwartetes Ergebnis",

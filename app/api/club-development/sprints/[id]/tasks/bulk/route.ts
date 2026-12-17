@@ -7,6 +7,7 @@ import {
 import {
   assertTaskInTenant,
   bulkAddTasksToSprint,
+  movePhaseTasks,
   SprintServiceError,
   type BulkAddTaskRejection,
 } from "@/lib/club-development/sprints/sprint-service";
@@ -56,6 +57,21 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ error: "taskIds ist erforderlich." }, { status: 400 });
     }
 
+    if (Object.hasOwn(body,"destinationId")) {
+      const destination = body.destinationId;
+      if (destination !== null && (typeof destination !== "string" || !destination.trim())) {
+        return NextResponse.json({error:"Ungültige Zielphase."},{status:400});
+      }
+      if (destination && !(await getDevelopmentSprintById(destination,access.context.actor))) {
+        return NextResponse.json({error:CD_SPRINT_API_COPY.phaseNotFound},{status:404});
+      }
+      for (const taskId of new Set(taskIds)) {
+        const task = await requireVisibleTask(taskCtx,taskId);
+        if(task.tenantId!==access.context.tenantId) return NextResponse.json({error:"Forbidden"},{status:403});
+      }
+      await movePhaseTasks(access.context.tenantId,id,destination,taskIds);
+      return NextResponse.json({movedCount:new Set(taskIds).size});
+    }
     const result = await bulkAddTasksToSprint(
       access.context.tenantId,
       id,
@@ -116,6 +132,8 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       partial: false,
     });
   } catch (err) {
+    if (err instanceof TaskForbiddenError || err instanceof TaskNotFoundError) return NextResponse.json({error:"Keine Berechtigung."},{status:403});
+    if (err && typeof err==="object" && "code" in err && ["P2034","P2002"].includes(String(err.code))) return NextResponse.json({error:"Die Planung wurde geändert. Bitte erneut versuchen."},{status:409});
     if (err instanceof SprintServiceError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }

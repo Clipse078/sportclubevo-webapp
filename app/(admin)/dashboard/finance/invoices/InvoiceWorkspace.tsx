@@ -14,7 +14,7 @@ import {
   type Appearance,
 } from "@/lib/finance/invoicing/theme";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -39,6 +39,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
   dateLabel,
   debtorSchema,
+  invoiceTarget,
   eligible,
   includedTax,
   issuerSchema,
@@ -79,7 +80,7 @@ const blank = {
 const fields = {
   name: "Name / Organisation",
   street: "Strasse",
-  houseNumber: "Nr.",
+  houseNumber: "Nr. (optional)",
   postalCode: "PLZ",
   city: "Ort",
   countryCode: "Land (ISO)",
@@ -87,7 +88,9 @@ const fields = {
 function Address({
   value,
   change,
+  errors,
 }: {
+  errors: Set<string>;
   value: typeof blank;
   change: (patch: Partial<typeof blank>) => void;
 }) {
@@ -97,6 +100,7 @@ function Address({
         <label key={key}>
           {fields[key]}
           <input
+            aria-invalid={errors.has(key)}
             value={value[key]}
             onChange={(e) =>
               change({
@@ -107,6 +111,11 @@ function Address({
               })
             }
           />
+          {errors.has(key) && (
+            <small className={styles.addressHint}>
+              {key === "countryCode" ? "Zwei Buchstaben, z. B. CH" : !value[key].trim() ? "Bitte ausfüllen" : "Länge und Sonderzeichen prüfen"}
+            </small>
+          )}
         </label>
       ))}
     </div>
@@ -163,16 +172,21 @@ export function InvoiceWorkspace({
   const [error, fail] = useState("");
   const [limit, setLimit] = useState(25);
   const [edit, setEdit] = useState("");
+  const avatars = useMemo(() => new Map(people.map(p => [p.key, p.imageUrl])), [people]);
+  const term = query.trim().toLowerCase().replace(/\s+/g, " ");
+  const compactReference = term.replace(/\s/g, "");
   const matches = (...values: string[]) =>
-    values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
-  const candidates =
-    category === "manual"
-      ? [manual]
-      : people.filter(
-          (p) => p.key.startsWith(category + ":") && matches(p.name, p.email),
-        );
-  const windowed = useFinanceRange(rows.map(r=>r.issuedOn),"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
-  const issued = rows.filter(r=>windowed.contains(r.issuedOn));
+    !term || values.join(" ").toLowerCase().includes(term);
+  const categoryPeople = useMemo(
+    () => people.filter((p) => p.key.startsWith(category + ":")),
+    [people, category],
+  );
+  const candidates = category === "manual"
+    ? [manual]
+    : batchMode ? [] : categoryPeople.filter((p) => matches(p.name, p.email));
+  const issueDates = useMemo(() => rows.map((r) => r.issuedOn), [rows]);
+  const windowed = useFinanceRange(issueDates,"de-CH","Rechnungsdatum",()=>{pick([]);setOperation(null);setLimit(25)},true);
+  const issued = screen === "list" ? rows.filter(r=>windowed.contains(r.issuedOn)) : [];
   const visible = issued.filter(
     (r) =>
       (!filter || ageingBand(r,day) === filter ||
@@ -183,9 +197,15 @@ export function InvoiceWorkspace({
             : filter === "Zu erinnern"
               ? eligible(r, "remind", day)
               : state(r, day) === filter)) &&
-      matches(r.batch, r.title, r.number, r.name, r.reference, r.email),
+      (matches(r.batch, r.title, r.number, r.name, r.reference, r.email) ||
+        r.reference.replace(/\s/g, "").toLowerCase().includes(compactReference)),
   );
-  const chosen = visible.filter((r) => picked.includes(r.id));
+  const selectedIds = new Set(picked);
+  const chosen = visible.filter(r => selectedIds.has(r.id));
+  const selectable = {
+    send: visible.filter(r => eligible(r, "send", day)),
+    remind: visible.filter(r => eligible(r, "remind", day)),
+  };
   const [saved, setSaved] = useState(tariffs);
   const [products, setProducts] = useState(initialProducts);
   const [lineVersion, resetLines] = useState(0);
@@ -203,15 +223,20 @@ export function InvoiceWorkspace({
   const extras = automatic ? supplements : positions;
   const setExtras = automatic ? setSupplements : setPositions;
   const dirty = JSON.stringify(saved) !== JSON.stringify(rules);
-  const normalized = extrasSchema.safeParse(extras);
-  const pricing = {
+  const normalized = useMemo(() => extrasSchema.safeParse(extras), [extras]);
+  const pricing = useMemo(() => ({
     automatic,
     itemized: !automatic,
     extras: normalized.success ? normalized.data : extras,
-  };
-  const quotes = selected.map((p) =>
-    quote(p, terms, pricing, saved, automatic && !!p.family),
-  );
+  }), [automatic, normalized, extras]);
+  const quotes = useMemo(() => {
+    // Itemized positions apply identically to everyone. Only tariffs depend on the member.
+    if (!pricing.automatic && selected.length) {
+      const common = quote(selected[0], terms, pricing, saved, false);
+      return selected.map(() => common);
+    }
+    return selected.map((p) => quote(p, terms, pricing, saved, !!p.family));
+  }, [selected, terms, pricing, saved]);
   const breakdown = new Map<string, { count: number; amount: number }>();
   if (automatic)
     for (const q of quotes) {
@@ -281,22 +306,38 @@ export function InvoiceWorkspace({
       window.scrollTo(0, 0);
     }
   }
-  const invalid = selected.filter((p) => !debtorSchema.safeParse(p).success);
-  const problems = new Set(invalid.map((p) => p.key));
-  quotes.forEach((q, i) => {
-    if (q.error) problems.add(selected[i].key);
-  });
-  const billed = new Set(
-    rows
-      .filter(
-        (r) =>
-          r.batch.toLowerCase().replace(/\s+/g, " ") ===
-          terms.batch.trim().toLowerCase().replace(/\s+/g, " "),
-      )
-      .map((r) => r.target),
+  const invalid = useMemo(
+    () => selected.filter((p) => !debtorSchema.safeParse(p).success),
+    [selected],
   );
+  const problems = useMemo(() => {
+    const keys = new Set(invalid.map((p) => p.key));
+    quotes.forEach((q, i) => {
+      if (q.error) keys.add(selected[i].key);
+    });
+    return keys;
+  }, [invalid, quotes, selected]);
+  const batchKey = terms.batch.trim().toLowerCase().replace(/\s+/g, " ");
+  const billed = useMemo(() => new Set(
+    rows.filter((r) => r.batch.toLowerCase().replace(/\s+/g, " ") === batchKey)
+      .map((r) => r.target),
+  ), [rows, batchKey]);
+  const existingCount = selected.filter((p) => billed.has(invoiceTarget(p))).length;
+  const [reviewSearch, setReviewSearch] = useState("");
+  const reviewTerm = reviewSearch.trim().toLowerCase();
+  const reviewed = reviewTerm
+    ? selected.filter((p) => [p.name, p.email, p.city].join(" ").toLowerCase().includes(reviewTerm))
+    : selected;
   const [problemsOnly, focusProblems] = useState(false);
-  const indices = new Map(selected.map((p, i) => [p.key, i]));
+  const indices = useMemo(
+    () => new Map(selected.map((p, i) => [p.key, i])),
+    [selected],
+  );
+  function changeRecipients(contacts: Contact[]) {
+    setSelected(contacts);
+    setEdit("");
+    fail("");
+  }
   const inspect =
     problemsOnly && problems.size
       ? selected.filter((p) => problems.has(p.key))
@@ -304,6 +345,7 @@ export function InvoiceWorkspace({
   const reset = () => {
     notice("");
     fail("");
+    setReviewSearch("");
     search("");
     pick([]);
     setLimit(25);
@@ -349,11 +391,12 @@ export function InvoiceWorkspace({
       );
     if (terms.rate !== "none" && !issuer.vatId)
       return fail("Zuerst die MWST-Nummer in den Bankdaten hinterlegen.");
+    setReviewSearch("");
     go("review");
     window.scrollTo(0, 0);
   }
   async function execute() {
-    if (busy) return;
+    if (busy || (screen === "review" && reviewTerm)) return;
     window.scrollTo(0, 0);
     notice("");
     fail("");
@@ -429,6 +472,27 @@ export function InvoiceWorkspace({
     }
   }
   const updating = selected.find((s) => s.key === edit);
+  const addressEditor = useRef<HTMLDivElement>(null);
+  const validation = updating && debtorSchema.safeParse(updating);
+  const errors = new Set<string>(
+    validation && !validation.success
+      ? validation.error.issues.map((issue) => String(issue.path[0]))
+      : [],
+  );
+  const nextInvalid = invalid.find((person) => person.key !== edit);
+  function focusAddress() {
+    const panel = addressEditor.current;
+    const target = panel?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')
+      ?? panel?.querySelector<HTMLInputElement>("input:not([type=checkbox])");
+    target?.focus();
+  }
+  useEffect(() => {
+    if (edit) focusAddress();
+  }, [edit]);
+  function checkAddress(key: string) {
+    if (edit === key) focusAddress();
+    else setEdit(key);
+  }
   const updateContact = (patch: Partial<Debtor>) =>
     setSelected(selected.map((p) => (p.key === edit ? { ...p, ...patch } : p)));
   return (
@@ -685,17 +749,11 @@ export function InvoiceWorkspace({
                 <GroupPicker
                   key={category}
                   members={category === "member"}
-                  people={people.filter((p) =>
-                    p.key.startsWith(category + ":"),
-                  )}
+                  people={categoryPeople}
                   selected={selected}
                   billed={billed}
                   problems={problems}
-                  change={(v) => {
-                    setSelected(v);
-                    setEdit("");
-                    fail("");
-                  }}
+                  change={changeRecipients}
                 />
               ) : (
                 <>
@@ -717,7 +775,7 @@ export function InvoiceWorkspace({
                           checked={selected.some((s) => s.key === p.key)}
                           onChange={() => {
                             toggle(p);
-                            if (p.key === "manual") setEdit(p.key);
+                            setEdit(p.key === "manual" && !indices.has(p.key) ? p.key : "");
                           }}
                         />
                         <PersonAvatar
@@ -757,16 +815,19 @@ export function InvoiceWorkspace({
                 </small>
               )}
               {invalid.length > 0 && (
-                <p className={styles.error}>
-                  {invalid.length} unvollständig · Rechnungsadressen ergänzen
-                </p>
+                <div className={styles.bar}>
+                  <p role="status">{invalid.length} unvollständig · Rechnungsadressen ergänzen</p>
+                  <button type="button" onClick={() => checkAddress(invalid[0].key)}>
+                    Adressen prüfen
+                  </button>
+                </div>
               )}
               {tariffSummary}
               {batchMode && selected.length > 0 && (
                 <div className={styles.bar}>
                   <p>
                     {selected.filter((p) => !p.email).length} nur PDF ·{" "}
-                    {selected.filter((p) => billed.has(p.key)).length} im Lauf
+                    {existingCount} im Lauf
                     erfasst · {problems.size} zu prüfen
                   </p>
                   {problems.size > 0 && (
@@ -789,7 +850,8 @@ export function InvoiceWorkspace({
                     <button
                       key={p.key}
                       className={styles.contact}
-                      onClick={() => setEdit(p.key)}
+                      aria-expanded={edit === p.key}
+                      onClick={() => checkAddress(p.key)}
                     >
                       <PersonAvatar
                         name={p.name || "Kontakt"}
@@ -808,8 +870,9 @@ export function InvoiceWorkspace({
                 }}
               />
               {updating && (
-                <div className={styles.note}>
+                <div ref={addressEditor} className={styles.note}>
                   <h2>Rechnungsadresse für diesen Lauf</h2>
+                  <p>{updating.name || "Manueller Kontakt"} · Änderungen gelten nur für diesen Lauf.</p>
                   {automatic && updating.key.startsWith("member:") && (
                     <label className={styles.person}>
                       <SceCheckbox
@@ -827,16 +890,28 @@ export function InvoiceWorkspace({
                       Familienrabatt für {updating.name} bestätigt
                     </label>
                   )}
-                  <Address value={updating} change={updateContact} />
+                  <Address errors={errors} value={updating} change={updateContact} />
                   <label>
-                    E-Mail (leer für PDF)
+                    E-Mail (leer für PDF) · {updating.name || "Kontakt"}
                     <input
                       type="email"
+                      aria-invalid={errors.has("email")}
                       value={updating.email}
                       onChange={(e) => updateContact({ email: e.target.value })}
                     />
+                    {errors.has("email") && (
+                      <small className={styles.addressHint}>E-Mail korrigieren oder für PDF leer lassen</small>
+                    )}
                   </label>
-                  <button onClick={() => setEdit("")}>Fertig</button>
+                  <div className={styles.actions}>
+                    <button type="button" onClick={() => setEdit("")}>{errors.size ? "Schliessen" : "Fertig"}</button>
+                    {nextInvalid && (
+                      <button type="button" className={styles.primary} disabled={!!errors.size}
+                        onClick={() => checkAddress(nextInvalid.key)}>
+                        Nächste Adresse prüfen ({invalid.length - Number(!!errors.size)})
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
               <button className={styles.primary} onClick={review}>
@@ -847,92 +922,114 @@ export function InvoiceWorkspace({
         )}
         {screen === "review" && (
           <div className={styles.card}>
-            <h2>
-              {terms.batch} · {selected.length}{" "}
-              {selected.length === 1 ? "Rechnung" : "Rechnungen"} ·{" "}
-              {money(total)}
-            </h2>
+            <div className={styles.bar}>
+              <h2>{terms.batch} · {selected.length} {selected.length === 1 ? "Rechnung" : "Rechnungen"}</h2>
+              <strong className={styles.reviewTotal}>{money(total)}</strong>
+            </div>
             {tariffSummary}
             <InvoiceHeader name={name} appearance={appearance} draft={issuer} />
-            {batchMode && (
-              <p>
-                {selected.filter((p) => !p.email).length} nur PDF ·{" "}
-                {selected.filter((p) => billed.has(p.key)).length} bereits
-                erfasst · {Math.ceil(selected.length / 10)}{" "}
-                Verarbeitungsschritte. Bereits erfasste Beträge sind im Total
-                enthalten.
+            {existingCount > 0 && (
+              <p className={styles.note} role="status">
+                Bereits in diesem Lauf erfasst · {existingCount} von {selected.length}.
+                Das Total enthält auch diese Positionen. Abweichende Daten können die Erstellung stoppen.
               </p>
             )}
-            <p>Zahlungskonto · {displayIban(issuer.iban)}</p>
-            <p>
-              {terms.title} · {terms.service} · fällig am{" "}
-              {dateLabel(terms.dueOn)}
-            </p>
-            <p>
-              {terms.rate === "none"
-                ? "Ohne MWST-Ausweis"
-                : "Enthaltene MWST gesamt: " +
-                  money(
-                    quotes.reduce(
-                      (sum, q) =>
-                        sum +
-                        includedTax({ ...terms, amountMinor: q.amountMinor }),
-                      0,
-                    ),
-                  )}
-            </p>
+            <div className={styles.reviewFacts}>
+              <p>Zahlungskonto · {displayIban(issuer.iban)}</p>
+              <p>
+                {terms.title} · {terms.service} · fällig am{" "}
+                {dateLabel(terms.dueOn)}
+              </p>
+              <p>
+                {terms.rate === "none"
+                  ? "Ohne MWST-Ausweis"
+                  : "Enthaltene MWST gesamt: " +
+                    money(
+                      quotes.reduce(
+                        (sum, q) =>
+                          sum +
+                          includedTax({ ...terms, amountMinor: q.amountMinor }),
+                        0,
+                      ),
+                    )}
+              </p>
+              {batchMode && <p>{selected.filter((p) => !p.email).length} nur PDF</p>}
+            </div>
+            {selected.length > 1 && (
+              <div className={styles.reviewSearch}>
+                <label>
+                  Auswahl durchsuchen
+                  <input type="search" value={reviewSearch} placeholder="Name, E-Mail oder Ort"
+                    onChange={(e) => setReviewSearch(e.target.value)} />
+                </label>
+                {reviewTerm && (
+                  <>
+                    <span role="status">{reviewed.length} von {selected.length} · Die Auswahl bleibt unverändert.</span>
+                    <button type="button" onClick={() => setReviewSearch("")}>Alle anzeigen</button>
+                  </>
+                )}
+              </div>
+            )}
             <Paged
+              key={reviewTerm}
               label="Rechnungen"
-              people={selected}
-              render={(p, i) => (
-                <div key={p.key} className={styles.review}>
-                  <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
-                  <div>
-                    <strong>{p.name}</strong>
-                    <small>
-                      {p.street} {p.houseNumber}, {p.postalCode} {p.city}{" "}
-                      {p.countryCode}
-                    </small>
-                    <small>{p.email || "Nur PDF"}</small>
-                    {quotes[i].lines.map((item, n) => (
-                      <small className={styles.charge} key={n}>
-                        <span>
-                          {item.name}{" "}
-                          {" · " +
-                            item.quantity +
-                            " × " +
-                            money(item.amountMinor)}
-                        </span>
-                        <span>{money(item.quantity * item.amountMinor)}</span>
+              focusable
+              people={reviewed}
+              render={(p) => {
+                const i = indices.get(p.key)!;
+                return (
+                  <div key={p.key} className={styles.review}>
+                    <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32} />
+                    <div>
+                      <strong>{p.name}</strong>
+                      {billed.has(invoiceTarget(p)) && <small>Im Lauf erfasst</small>}
+                      <small>
+                        {p.street} {p.houseNumber}, {p.postalCode} {p.city}{" "}
+                        {p.countryCode}
                       </small>
-                    ))}
-                    <strong className={styles.charge}>
-                      <span>Total</span>
-                      <span>{money(quotes[i].amountMinor)}</span>
-                    </strong>
+                      <small>{p.email || "Nur PDF"}</small>
+                    </div>
+                    <div className={styles.reviewAmounts}>
+                      {quotes[i].lines.map((item, n) => (
+                        <small className={styles.charge} key={n}>
+                          <span>
+                            {item.name}
+                            {item.quantity !== 1 && " · " + item.quantity + " × " + money(item.amountMinor)}
+                          </span>
+                          {quotes[i].lines.length > 1 && <span>{money(item.quantity * item.amountMinor)}</span>}
+                        </small>
+                      ))}
+                      <strong className={styles.charge}>
+                        <span>Total</span>
+                        <span>{money(quotes[i].amountMinor)}</span>
+                      </strong>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              }}
             />
-            <p>
-              {selected.length === 1
-                ? "Die Rechnung wird verbindlich erstellt."
-                : "Die Rechnungen werden verbindlich erstellt."}{" "}
-              Der Versand erfolgt separat.{" "}
-              {selected.length > 10
-                ? "Nach der Bestätigung läuft die Erstellung im Hintergrund."
-                : "Diese Seite bis zum Abschluss offen lassen."}
-            </p>
-            <button className={styles.primary} onClick={execute}>
-              <Check size={16} />
-              {selected.length > 10 ? "Lauf starten" : "Jetzt erstellen"}
-            </button>
+            <div className={styles.confirmReview}>
+              <p>
+                {selected.length === 1
+                  ? "Die Rechnung wird verbindlich erstellt."
+                  : "Die Rechnungen werden verbindlich erstellt."}{" "}
+                Der Versand erfolgt separat.{" "}
+                {selected.length > 10
+                  ? "Nach der Bestätigung läuft die Erstellung im Hintergrund."
+                  : "Diese Seite bis zum Abschluss offen lassen."}
+              </p>
+              {reviewTerm && <p>Vor der Bestätigung bitte alle Rechnungen anzeigen.</p>}
+              <button className={styles.primary} disabled={!!reviewTerm} onClick={execute}>
+                <Check size={16} />
+                {selected.length > 10 ? "Lauf starten" : "Jetzt erstellen"}
+              </button>
+            </div>
           </div>
         )}
         {screen === "list" && (
           <>
             {windowed.control}
-            {windowed.active&&rows.some(r=>r.status==="OPEN"&&!windowed.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. Alle Monate auswählen, um sie zu sehen.</p>}
+            {windowed.active&&rows.some(r=>r.status==="OPEN"&&!windowed.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={windowed.showAll}>Alle anzeigen</button></p>}
             <Receivables
               key={tenantId}
               rows={issued}
@@ -966,6 +1063,7 @@ export function InvoiceWorkspace({
                     value={query}
                     onChange={(e) => {
                       search(e.target.value);
+                      setLimit(25);
                       pick([]);
                       setOperation(null);
                     }}
@@ -976,6 +1074,7 @@ export function InvoiceWorkspace({
                   value={filter}
                   onChange={(e) => {
                     setFilter(e.target.value);
+                    setLimit(25);
                     pick([]);
                     setOperation(null);
                   }}
@@ -996,6 +1095,15 @@ export function InvoiceWorkspace({
                   ))}
                 </select>
               </div>
+              <div className={styles.bar}>
+                <small role="status">
+                  {Math.min(limit, visible.length)} von {visible.length} angezeigt
+                  {visible.length > limit && " · Auswahl gilt für alle Treffer"}
+                </small>
+                {(query || filter) && (
+                  <button onClick={() => { reset(); setFilter(""); }}>Suche und Status zurücksetzen</button>
+                )}
+              </div>
               {visible.length > 0 && (
                 <div className={styles.actions}>
                   {chosen.length > 0 && (
@@ -1011,18 +1119,14 @@ export function InvoiceWorkspace({
                   {(["send", "remind"] as const).map((action) => (
                     <button
                       key={action}
-                      disabled={!visible.some((r) => eligible(r, action, day))}
+                      disabled={!selectable[action].length}
                       onClick={() => {
-                        pick(
-                          visible
-                            .filter((r) => eligible(r, action, day))
-                            .map((r) => r.id),
-                        );
+                        pick(selectable[action].map(r => r.id));
                         setOperation(null);
                       }}
                     >
                       {action === "send" ? "Für Versand" : "Zum Erinnern"}{" "}
-                      wählen
+                      wählen ({selectable[action].length})
                     </button>
                   ))}
                 </div>
@@ -1084,12 +1188,12 @@ export function InvoiceWorkspace({
                 <article key={r.id} className={styles.row}>
                   <SceCheckbox
                     aria-label={r.number + " auswählen"}
-                    checked={picked.includes(r.id)}
+                    checked={selectedIds.has(r.id)}
                     disabled={r.status !== "OPEN" || !!r.dispatch}
                     onChange={() => {
                       setOperation(null);
                       pick(
-                        picked.includes(r.id)
+                        selectedIds.has(r.id)
                           ? picked.filter((v) => v !== r.id)
                           : [...picked, r.id],
                       );
@@ -1097,7 +1201,7 @@ export function InvoiceWorkspace({
                   />
                   <PersonAvatar
                     name={r.name}
-                    imageUrl={people.find((p) => p.key === r.target)?.imageUrl}
+                    imageUrl={avatars.get(r.target)}
                     size={36}
                   />
                   <div>

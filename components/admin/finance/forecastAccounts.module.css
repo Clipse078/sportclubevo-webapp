@@ -1,0 +1,53 @@
+.accounts {
+  container-type: inline-size;
+}
+@container (max-width: 54rem) {
+  .accounts .compare, .accounts .compare tbody { display: block; }
+  .accounts .compare colgroup { display: none; }
+  .accounts .compare thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .accounts .compare tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .5rem;
+    padding: .8rem;
+  }
+  .accounts .compare tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .accounts .compare td:first-child { grid-column: 1 / -1; }
+  .accounts .compare td:nth-child(even) { text-align: start; }
+  .accounts .compare td:nth-child(2) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-bottom: .65rem;
+  }
+  .accounts .compare td:nth-child(5) { align-self: end; }
+  .accounts td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: .75rem;
+    color: var(--muted);
+    margin-bottom: .2rem;
+  }
+  .accounts td input {
+    min-width: 0;
+    min-height: 2.75rem;
+    font-size: 1rem;
+    border-color: var(--sce-surface-border-subtle);
+  }
+}
+@container (max-width: 23rem) {
+  .accounts table:not(.compare) td, .accounts table:not(.compare) th { padding-inline: .5rem; }
+  .accounts table:not(.compare) td input { padding-inline: .25rem; }
+}

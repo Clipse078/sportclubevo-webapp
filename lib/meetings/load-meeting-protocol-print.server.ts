@@ -1,4 +1,5 @@
 import "server-only";
+import { TaskForbiddenError } from "@/lib/tasks/errors";
 
 import { TaskContextType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
@@ -12,10 +13,10 @@ import {
   type MeetingProtocolTaskRow,
 } from "@/lib/meetings/meeting-protocol-document";
 import type { MeetingLiveData, MeetingSubEntities } from "@/lib/meetings/queries";
-import { listTasksForContext } from "@/lib/tasks/list-tasks-for-context";
+import { listMeetingTaskPages } from "./list-meeting-task-pages";
 import { getTaskServiceContext } from "@/lib/tasks/server-context";
 import type { ContextRelatedTaskSummaryDto } from "@/lib/tasks/context-related-task-types";
-import { formatDateShort, type TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
+import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 
 function mapTaskSummary(
   task: ContextRelatedTaskSummaryDto,
@@ -26,54 +27,48 @@ function mapTaskSummary(
     id: task.id,
     title: task.title,
     status: task.status,
-    dueAt: task.dueAt ? formatDateShort(task.dueAt, cfg) : null,
+    dueAt: task.dueAt ? new Date(task.dueAt) : null,
     assignees: task.assignees.map((a) => ({
       firstName: a.firstName,
       lastName: a.lastName,
     })),
     contextReference,
-  });
+  }, cfg);
 }
 
-async function loadAuthorizedMeetingTasks(
-  meetingId: string,
+async function loadAuthorizedTasks(
+  ctx: Awaited<ReturnType<typeof getTaskServiceContext>>,
+  type: typeof TaskContextType.MEETING | typeof TaskContextType.MEETING_DECISION,
+  id: string,
   cfg: TenantFormatConfig,
+  reference: string,
 ): Promise<MeetingProtocolTaskRow[]> {
-  const ctx = await getTaskServiceContext();
   if (!ctx) return [];
   try {
-    const page = await listTasksForContext(ctx, TaskContextType.MEETING, meetingId, { limit: 50 });
-    return page.tasks.map((task) => mapTaskSummary(task, cfg, "Sitzung"));
-  } catch {
-    return [];
+    const tasks = await listMeetingTaskPages(ctx, type, id);
+    return tasks.map(task => mapTaskSummary(task, cfg, reference));
+  } catch (error) {
+    if (error instanceof TaskForbiddenError) return [];
+    throw error;
   }
 }
 
 async function loadAuthorizedDecisionTasks(
-  subEntities: MeetingSubEntities,
+  ctx: Awaited<ReturnType<typeof getTaskServiceContext>>,
+  { decisions }: MeetingSubEntities,
   cfg: TenantFormatConfig,
-): Promise<Record<string, MeetingProtocolTaskRow[]>> {
-  const ctx = await getTaskServiceContext();
-  if (!ctx) return {};
-
+) {
   const byDecisionId: Record<string, MeetingProtocolTaskRow[]> = {};
-  await Promise.all(
-    subEntities.decisions.map(async (decision) => {
-      try {
-        const page = await listTasksForContext(
-          ctx,
-          TaskContextType.MEETING_DECISION,
-          decision.id,
-          { limit: 50 },
-        );
-        byDecisionId[decision.id] = page.tasks.map((task) =>
-          mapTaskSummary(task, cfg, `Beschluss: ${decision.title}`),
-        );
-      } catch {
-        byDecisionId[decision.id] = [];
-      }
-    }),
-  );
+  if (!ctx) return byDecisionId;
+  // Avoid opening a database request for every decision at once.
+  const batchSize = 4;
+  for (let offset = 0; offset < decisions.length; offset += batchSize) {
+    await Promise.all(decisions.slice(offset, offset + batchSize).map(async decision => {
+      byDecisionId[decision.id] = await loadAuthorizedTasks(
+        ctx, TaskContextType.MEETING_DECISION, decision.id, cfg, "Beschluss: " + decision.title,
+      );
+    }));
+  }
   return byDecisionId;
 }
 
@@ -109,6 +104,7 @@ export async function loadMeetingProtocolDocumentModel(input: {
     }
   }
 
+  const taskContext = getTaskServiceContext();
   const [approvalData, meetingTasks, decisionTasksByDecisionId] = await Promise.all([
     getMeetingApprovalWorkspaceData({
       tenantId,
@@ -116,8 +112,8 @@ export async function loadMeetingProtocolDocumentModel(input: {
       protocolApproverPersonIds: input.meeting.protocolApproverPersonIds,
       decisionApproverIdsByDecisionId: decisionApproverIds,
     }),
-    loadAuthorizedMeetingTasks(input.meeting.id, cfg),
-    loadAuthorizedDecisionTasks(input.subEntities, cfg),
+    taskContext.then(ctx => loadAuthorizedTasks(ctx, TaskContextType.MEETING, input.meeting.id, cfg, "Sitzung")),
+    taskContext.then(ctx => loadAuthorizedDecisionTasks(ctx, input.subEntities, cfg)),
   ]);
 
   return buildMeetingProtocolDocument({

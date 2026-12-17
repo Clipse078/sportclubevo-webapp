@@ -122,3 +122,21 @@ export function countConflictsByKind(incidents: PlanningConflictIncident[]): {
   }
   return { pitch, dressing };
 }
+
+/** Resolve the selected booking even if the other side occupies a full pitch. */
+export function incidentForBooking(
+  incidents: PlanningConflictIncident[],
+  item: WeekplannerItem,
+  resourceId?: string,
+) {
+  const related = incidents.filter(entry => entry.itemIds.includes(item.id));
+  if (!resourceId) return related[0];
+  const direct = related.find(entry => entry.facilityResourceId === resourceId);
+  if (direct) return direct;
+  const conflicts = item.conflicts.filter(c => (c.occupiedResourceId ?? c.facilityResourceId) === resourceId);
+  return related.find(entry => conflicts.some(c =>
+    c.resourceKind === entry.resourceKind && c.partnerItemId && entry.itemIds.includes(c.partnerItemId) &&
+    c.overlapStartAt && c.overlapEndAt &&
+    +new Date(c.overlapStartAt) === +entry.startAt && +new Date(c.overlapEndAt) === +entry.endAt
+  ));
+}

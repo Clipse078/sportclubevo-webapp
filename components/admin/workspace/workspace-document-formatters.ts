@@ -19,27 +19,34 @@ export function formatWorkspaceFileSize(
   return `${size.toFixed(precision)} ${units[unitIndex]}`;
 }
 
+let mediumDate: Intl.DateTimeFormat | undefined;
+let dateTime: Intl.DateTimeFormat | undefined;
+let longDate: Intl.DateTimeFormat | undefined;
+
 export function formatWorkspaceDate(
   value: Date | string,
 ): string {
-  return new Intl.DateTimeFormat("de-CH", {
+  mediumDate ??= new Intl.DateTimeFormat("de-CH", {
     dateStyle: "medium",
-  }).format(new Date(value));
+  });
+  return mediumDate.format(new Date(value));
 }
 
 export function formatWorkspaceDateTime(
   value: Date | string,
 ): string {
-  return new Intl.DateTimeFormat("de-CH", {
+  dateTime ??= new Intl.DateTimeFormat("de-CH", {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(value));
+  });
+  return dateTime.format(new Date(value));
 }
 
 export function formatWorkspaceDateLong(
   value: Date | string,
 ): string {
-  return new Intl.DateTimeFormat("de-CH", {
+  longDate ??= new Intl.DateTimeFormat("de-CH", {
     dateStyle: "long",
-  }).format(new Date(value));
+  });
+  return longDate.format(new Date(value));
 }

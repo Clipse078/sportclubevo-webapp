@@ -40,6 +40,13 @@ describe("Umsetzungsplanung workspace", () => {
     expect(options.map((o) => o.id)).toEqual(["a", "p"]);
   });
 
+  it("keeps the catalog on demand for planned phases and respects explicit links", () => {
+    const defaults = resolveUmsetzungsplanungSectionOpenDefaults({ ongoing: 0, planned: 1000, completed: 0 }, true);
+    expect(defaults.planned).toBe(true);
+    expect(defaults.unplanned).toBe(false);
+    expect(applyUmsetzungsplanungSectionDeepLink(defaults, "unplanned").unplanned).toBe(true);
+  });
+
   it("opens unplanned work by default when no open phase exists for planners", () => {
     const buckets = partitionSprintsForUmsetzungsplanung([
       { id: "1", status: "COMPLETED", endsAt: "2026-01-01", startsAt: "2025-12-01" },
@@ -111,7 +118,7 @@ describe("Umsetzungsplanung workspace", () => {
     expect(unplanned).not.toContain("showRowProgress");
     expect(unplanned).toContain("showReorderHandle");
     expect(unplanned).toContain("unplanned-order");
-    expect(unplanned).toContain("canReorder: !reorderBlocked");
+    expect(unplanned).toContain("canReorder: !disabled && !reorderBlocked");
     expect(unplanned).not.toMatch(/canReorder:.*assignDisabled/);
     expect(workspace).toContain("UmsetzungsplanungDragProvider");
     expect(workspace).not.toContain("Dialog");

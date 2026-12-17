@@ -1,3 +1,4 @@
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
@@ -60,7 +61,9 @@ export default async function DevelopmentSprintBoardPage({ params }: PageProps) 
           >
             <DevelopmentSprintBoard
               sprintId={sprint.id}
+              completed={sprint.status === "COMPLETED"}
               canManage={canManage}
+              canCreateTasks={actor.permissionKeys.includes(PERMISSIONS.TASKS_CREATE)}
               currentUserId={session.user.id ?? null}
             />
           </DevelopmentSprintWorkspaceShell>

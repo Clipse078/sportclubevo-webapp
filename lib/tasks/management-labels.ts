@@ -1,5 +1,4 @@
 import type { TaskContextType, TaskPriority, TaskStatus, TaskVisibilityScope } from "@prisma/client";
-import { TaskVisibilityScope as TaskVisibilityScopeEnum } from "@prisma/client";
 import type { TaskSeriesWeekday, TaskRecurrenceFrequency } from "@prisma/client";
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -34,7 +33,7 @@ export const TASK_CONTEXT_LABELS: Record<TaskContextType, string> = {
   CLUB_EVENT: "Veranstaltung",
   MEETING: "Sitzung",
   MEETING_DECISION: "Beschluss",
-  INITIATIVE: "Vorhaben",
+  INITIATIVE: "Übergeordnete Aufgabe",
   TARGET: "Ziel",
   REGISTRATION: "Anmeldung",
   TEAM: "Team",
@@ -133,13 +132,13 @@ export function formatTaskOrgUnitListLabel(input: {
   orgUnitLabel: string | null;
   visibilityScope: TaskVisibilityScope;
 }): string {
-  if (input.visibilityScope === TaskVisibilityScopeEnum.ASSIGNEES_ONLY) {
+  if (input.visibilityScope === "ASSIGNEES_ONLY") {
     return TASK_VISIBILITY_SCOPE_LABELS.ASSIGNEES_ONLY;
   }
   if (input.orgUnitLabel) {
     return input.orgUnitLabel;
   }
-  if (input.visibilityScope === TaskVisibilityScopeEnum.CLUB) {
+  if (input.visibilityScope === "CLUB") {
     return "Verein";
   }
   return "—";

@@ -1,16 +1,20 @@
 "use client";
+import ContextRelatedTasksPanelView from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanelView";
+import { pendenzReference } from "@/lib/meetings/pendenz-reference";
+
 
 import Link from "next/link";
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   useTransition,
-  type ReactNode,
+  type ComponentProps,
 } from "react";
-import { Loader2, Plus, RefreshCw } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { SceExpandablePanel } from "@/components/sce/page/SceExpandablePanel";
 import {
   MeetingWorkspacePeopleField,
@@ -43,7 +47,10 @@ type SerializedPendenz = Omit<PendenzListItem, "meetingDate" | "deadline"> & {
   deadline: string | null;
 };
 
+export type MeetingTaskPanelProps = ComponentProps<typeof ContextRelatedTasksPanelView>;
+
 type Props = {
+  timeZone?: string;
   meetingId: string;
   meetingTitle: string;
   meetingSlug: string;
@@ -51,7 +58,8 @@ type Props = {
   canManage: boolean;
   actions: MeetingAction[];
   onActionsChange: (actions: MeetingAction[]) => void;
-  relatedTasksCreateSlot?: ReactNode;
+  relatedTasksCreateSlot?: MeetingTaskPanelProps | null;
+  expectedOpenCount?: number;
   refreshToken?: number;
   onSnapshot?: (snapshot: {
     openCount: number;
@@ -61,25 +69,16 @@ type Props = {
   actionOrigins?: Record<string, MeetingOutcomeOrigin>;
 };
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("de-CH", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(d);
-}
 
-function TaskPendenzRow({ item }: { item: PendenzListItem }) {
+const TaskPendenzRow = memo(function TaskPendenzRow({ item, dateFormat }: { item: PendenzListItem; dateFormat: Intl.DateTimeFormat }) {
   const statusClass = item.isOverdue ? "text-amber-800" : "text-[var(--text-2)]";
   return (
     <SceExpandablePanel
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_4rem] [overflow-wrap:anywhere]"
       defaultOpen={false}
       summary={
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-medium text-[var(--foreground)]">{item.title}</span>
+          <span className="font-medium text-[var(--foreground)]"><small className="block font-mono text-xs">{pendenzReference(item.sourceKind, item.sourceId)}</small>{item.title}</span>
           <span className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
             Aufgabe
           </span>
@@ -89,7 +88,7 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
           </span>
           {item.ownerLabel ? <span className="text-xs text-[var(--text-2)]">{item.ownerLabel}</span> : null}
           <span className="text-xs text-[var(--text-2)]">
-            Fällig: {item.deadline ? formatDate(item.deadline.toISOString()) : "—"}
+            Fällig: {item.deadline ? dateFormat.format(item.deadline) : "—"}
           </span>
         </div>
       }
@@ -104,7 +103,8 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
         ) : null}
         <Link
           href={taskWorkspaceHref(item.sourceId)}
-          className="inline-flex text-xs font-semibold text-[#0b4aa2] hover:underline"
+          prefetch={false}
+          className="inline-flex text-xs font-semibold text-[var(--sce-primary)] hover:underline"
           data-testid={`pendenz-task-open-${item.sourceId}`}
         >
           Im Aufgaben-Center bearbeiten
@@ -112,9 +112,10 @@ function TaskPendenzRow({ item }: { item: PendenzListItem }) {
       </div>
     </SceExpandablePanel>
   );
-}
+});
 
 export default function MeetingPendenzenPanel({
+  timeZone = "Europe/Zurich",
   meetingId,
   meetingTitle,
   meetingSlug,
@@ -123,11 +124,14 @@ export default function MeetingPendenzenPanel({
   actions,
   onActionsChange,
   relatedTasksCreateSlot,
+  expectedOpenCount = 0,
   refreshToken = 0,
   onSnapshot,
   actionOrigins = {},
 }: Props) {
-  const [items, setItems] = useState<SerializedPendenz[]>([]);
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat("de-CH", {timeZone, day:"2-digit",month:"2-digit",year:"numeric"}), [timeZone]);
+  const [items, setItems] = useState<PendenzListItem[]>([]);
+  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<PendenzListFilter>("open");
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -148,32 +152,47 @@ export default function MeetingPendenzenPanel({
     }));
   }, []);
 
+  // Reporting a snapshot updates the parent. A new callback must not trigger another fetch.
+  const snapshotRef = useRef(onSnapshot);
+  useEffect(() => {
+    snapshotRef.current = onSnapshot;
+  }, [onSnapshot]);
+
+  const currentRequest = useRef<AbortController | null>(null);
   const load = useCallback(
     async (mode: "initial" | "refresh") => {
+      currentRequest.current?.abort();
+      const controller = new AbortController();
+      currentRequest.current = controller;
       if (mode === "initial") setInitialLoading(true);
       else setRefreshing(true);
       setError(null);
       try {
-        const res = await fetch(`/api/meetings/${meetingId}/pendenzen`);
+        const res = await fetch(`/api/meetings/${meetingId}/pendenzen`, { signal: controller.signal });
         const data = await res.json();
+        if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(data?.error ?? "Laden fehlgeschlagen");
         const nextItems = Array.isArray(data.items) ? data.items : [];
-        setItems(nextItems);
         const deserialized = deserializeItems(nextItems);
-        onSnapshot?.({
+        setItems(deserialized);
+        snapshotRef.current?.({
           openCount: typeof data.openCount === "number" ? data.openCount : 0,
           overdueCount: typeof data.overdueCount === "number" ? data.overdueCount : 0,
           items: deserialized,
         });
       } catch (e) {
+        if (controller.signal.aborted) return;
         setError(e instanceof Error ? e.message : "Fehler");
         if (mode === "initial") setItems([]);
       } finally {
-        if (mode === "initial") setInitialLoading(false);
-        else setRefreshing(false);
+        if (!controller.signal.aborted) {
+          currentRequest.current = null;
+          setInitialLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [deserializeItems, meetingId, onSnapshot],
+    [deserializeItems, meetingId],
   );
 
   const firstLoad = useRef(true);
@@ -181,6 +200,7 @@ export default function MeetingPendenzenPanel({
     const mode = firstLoad.current ? "initial" : "refresh";
     firstLoad.current = false;
     void load(mode);
+    return () => currentRequest.current?.abort();
   }, [load, refreshToken]);
 
   useEffect(() => {
@@ -192,8 +212,9 @@ export default function MeetingPendenzenPanel({
   }, [load]);
 
   const mergedForDisplay = useMemo(() => {
-    const tasksFromApi = deserializeItems(items).filter((i) => i.sourceKind === "AUFGABE");
+    const tasksFromApi = items.filter((i) => i.sourceKind === "AUFGABE");
     return mergeMeetingPendenzen({
+      timeZone,
       meeting: {
         id: meetingId,
         title: meetingTitle,
@@ -221,16 +242,18 @@ export default function MeetingPendenzenPanel({
         contextReference: row.contextReference,
       })),
     });
-  }, [actions, deserializeItems, items, meetingDate, meetingId, meetingSlug, meetingTitle]);
+  }, [actions, items, meetingDate, meetingId, meetingSlug, meetingTitle, timeZone]);
 
   const filtered = useMemo(
-    () => filterPendenzen(mergedForDisplay, filter),
-    [filter, mergedForDisplay],
+    () => filterPendenzen(mergedForDisplay, filter, search),
+    [filter, mergedForDisplay, search],
   );
 
-  const openCountLabel = formatOpenPendenzenCountLabel(
-    mergedForDisplay.filter((row) => !row.isTerminal).length,
-  );
+  const openCount = mergedForDisplay.filter(row => !row.isTerminal).length;
+  const openCountLabel = formatOpenPendenzenCountLabel(openCount);
+  // Avoid showing a partial sort that will move actions under the pointer.
+  // Keep existing results visible during later background refreshes.
+  const waitingForTasks = initialLoading && (expectedOpenCount > openCount || filter === "all");
 
   function openAufgabeCreate() {
     window.dispatchEvent(new CustomEvent("meeting-open-inline-task-create"));
@@ -251,13 +274,13 @@ export default function MeetingPendenzenPanel({
         });
         const res = await fetch(`/api/meetings/${meetingId}/actions`);
         const data = await res.json();
-        if (res.ok) onActionsChange(data.actions);
+        if (!res.ok) throw new Error(data?.error ?? "Aktualisieren fehlgeschlagen");
+        onActionsChange(data.actions);
         setCreateTitle("");
         setCreateDescription("");
         setCreateExpectedOutcome("");
         setCreateOwner(null);
         setShowMassnahmeCreate(false);
-        void load("refresh");
       } catch (e) {
         setCreateError(e instanceof Error ? e.message : "Fehler");
       }
@@ -269,35 +292,44 @@ export default function MeetingPendenzenPanel({
   return (
     <section
       id="meeting-section-pendenzen"
-      className="space-y-3"
+      className={mergedForDisplay.length >= 6 ? "space-y-3 focus-within:min-h-[calc(100svh-9rem)]" : "space-y-3"}
       data-testid="meeting-section-pendenzen"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[var(--text-2)]" aria-live="polite">
-          {openCountLabel}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {refreshing ? (
-            <span className="inline-flex items-center gap-1 text-[var(--muted)]" aria-live="polite">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              Aktualisiere…
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className={`rounded-lg px-2.5 py-1 font-medium ${filter === "open" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
-            onClick={() => setFilter("open")}
-          >
-            Offen
-          </button>
-          <button
-            type="button"
-            className={`rounded-lg px-2.5 py-1 font-medium ${filter === "all" ? "bg-[#0b4aa2] text-white" : "border border-[var(--border)] text-[var(--muted)]"}`}
-            onClick={() => setFilter("all")}
-          >
-            Alle
-          </button>
+      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div role="group" aria-label="Status der Pendenzen" className="flex gap-1 rounded-xl bg-[var(--surface-2)] p-1 sm:col-start-2 sm:row-start-1">
+          {(["open", "all"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] ${filter === value ? "bg-[var(--sce-primary)] text-white shadow-sm" : "text-[var(--text-2)] hover:bg-[var(--surface)]"}`}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {value === "open" ? "Offen" : "Alle"}
+            </button>
+          ))}
         </div>
+        <div className="relative min-w-0 sm:col-start-1 sm:row-start-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden />
+          <input
+            type="search"
+            aria-label="Pendenzen nach Nummer, Titel oder Person suchen"
+            placeholder="Nummer, Titel oder Person"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-2 text-base text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <p className="flex min-h-5 items-center gap-2 text-xs text-[var(--text-2)] sm:col-span-2" role="status">
+          {initialLoading || refreshing ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden />
+              {initialLoading ? "Pendenzen werden geladen…" : "Aktualisiere…"}
+            </>
+          ) : (
+            <>{search.trim() ? `${filtered.length} Treffer · ` : ""}{openCountLabel}</>
+          )}
+        </p>
       </div>
 
       {canManage ? (
@@ -312,15 +344,17 @@ export default function MeetingPendenzenPanel({
             <Plus className="h-3.5 w-3.5" />
             <span className="ml-1">Massnahme erfassen</span>
           </button>
-          <button
-            type="button"
-            className={workspaceGhostButtonClass}
-            onClick={openAufgabeCreate}
-            data-testid="meeting-pendenzen-aufgabe-create-toggle"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span className="ml-1">Aufgabe erstellen</span>
-          </button>
+          {relatedTasksCreateSlot ? (
+            <button
+              type="button"
+              className={workspaceGhostButtonClass}
+              onClick={openAufgabeCreate}
+              data-testid="meeting-pendenzen-aufgabe-create-toggle"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="ml-1">Aufgabe erstellen</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -369,25 +403,7 @@ export default function MeetingPendenzenPanel({
         </div>
       ) : null}
 
-      {relatedTasksCreateSlot ? <div className="min-w-0">{relatedTasksCreateSlot}</div> : null}
-
-      {initialLoading && actions.length === 0 && items.length === 0 ? (
-        <p className="flex items-center gap-2 text-sm text-[var(--text-2)]">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          Pendenzen werden geladen…
-        </p>
-      ) : null}
-
-      {initialLoading && (actions.length > 0 || items.length > 0) ? (
-        <p
-          className="flex items-center gap-2 text-xs text-[var(--muted)]"
-          aria-live="polite"
-          data-testid="meeting-pendenzen-tasks-loading"
-        >
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-          Verknüpfte Aufgaben werden ergänzt…
-        </p>
-      ) : null}
+      {relatedTasksCreateSlot ? <div className="min-w-0"><ContextRelatedTasksPanelView {...relatedTasksCreateSlot} /></div> : null}
 
       {error ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-red-600">
@@ -398,19 +414,25 @@ export default function MeetingPendenzenPanel({
         </div>
       ) : null}
 
-      {!initialLoading && filtered.length === 0 ? (
-        <p className="text-sm text-[var(--text-2)]">Keine Pendenzen für den gewählten Filter.</p>
+      {!initialLoading && !error && filtered.length === 0 ? (
+        <p className="text-sm text-[var(--text-2)]">{search.trim() ? "Keine Treffer im gewählten Filter." : "Keine Pendenzen für den gewählten Filter."}</p>
       ) : null}
 
-      <div className="space-y-2">
-        {filtered.map((row) => {
+      <div className="space-y-2" aria-busy={initialLoading || refreshing}>
+        {waitingForTasks ? (
+          <div aria-hidden="true" className="space-y-2">
+            {[0, 1, 2].map(key => (
+              <div key={key} className="h-16 rounded-xl bg-[var(--surface-2)] motion-safe:animate-pulse" />
+            ))}
+          </div>
+        ) : filtered.map((row) => {
           if (row.sourceKind === "MASSNAHME") {
             const action = actionById.get(row.sourceId);
             if (!action) return null;
             return (
               <div key={row.dedupeKey} data-pendenz-source="massnahme" className="space-y-1">
                 <span className="inline-block rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                  Massnahme
+                  Massnahme · {pendenzReference(row.sourceKind, row.sourceId)}
                 </span>
                 <MeetingActionRow
                   action={action}
@@ -421,17 +443,15 @@ export default function MeetingPendenzenPanel({
                     onActionsChange(
                       actions.map((entry) => (entry.id === action.id ? { ...entry, ...updated } : entry)),
                     );
-                    void load("refresh");
                   }}
                   onRemoved={() => {
                     onActionsChange(actions.filter((entry) => entry.id !== action.id));
-                    void load("refresh");
                   }}
                 />
               </div>
             );
           }
-          return <TaskPendenzRow key={row.dedupeKey} item={row} />;
+          return <TaskPendenzRow key={row.dedupeKey} item={row} dateFormat={dateFormat} />;
         })}
       </div>
     </section>

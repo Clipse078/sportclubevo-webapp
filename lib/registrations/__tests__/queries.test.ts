@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
+  moduleReadClient: () => ({ registration: { findMany: mocks.registrationFindMany, findFirst: mocks.registrationFindFirst } }),
   prisma: {
     registration: {
       findMany: mocks.registrationFindMany,
@@ -96,6 +97,14 @@ beforeEach(() => {
 });
 
 describe("listRegistrationsForTenant — duplicate reference enrichment", () => {
+  it("limits the source query to requested tenant statuses before enrichment", async () => {
+    mocks.registrationFindMany.mockResolvedValueOnce([]);
+    await listRegistrationsForTenant("fc-allschwil", ["NEW", "CONTACTED"]);
+    expect(mocks.registrationFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { tenantId: TENANT_ID, status: { in: ["NEW", "CONTACTED"] } },
+    }));
+  });
+
   it("attaches duplicateReference:null when nothing is flagged as a duplicate (no extra query)", async () => {
     mocks.registrationFindMany.mockResolvedValueOnce([makeRegistration()]);
 
@@ -357,5 +366,49 @@ describe("listRegistrationsForTenant / getRegistrationForTenant — person match
     const result = await getRegistrationForTenant("fc-allschwil", "reg-1");
 
     expect(result?.personMatch).toEqual({ status: "NONE", candidates: [] });
+  });
+});
+
+describe("registration inbox read budget", () => {
+  it("resolves 500 duplicate links in 1,000 rows in one registration read without exposing payloads", async () => {
+    const records = Array.from({ length: 1000 }, (_, i) => makeRegistration({
+      id: "r-" + i,
+      personId: "linked-" + i,
+      payloadJson: i < 500
+        ? { possibleDuplicate: true, possibleDuplicateOf: "r-" + (i + 500) }
+        : { internal: true },
+    }));
+    mocks.registrationFindMany.mockResolvedValueOnce(records);
+    const result = await listRegistrationsForTenant("club-a");
+    expect(mocks.registrationFindMany).toHaveBeenCalledTimes(1);
+    expect(result).toHaveLength(1000);
+    expect(result[499].duplicateReference).toEqual({
+      id: "r-999", firstName: records[999].firstName, lastName: records[999].lastName,
+      status: "NEW", submittedAt: records[999].submittedAt.toISOString(),
+    });
+    expect(result[999].duplicateReference).toBeNull();
+  });
+
+  it("starts person matching while fetching only unresolved tenant references", async () => {
+    const link = (id: string) => ({ possibleDuplicate: true, possibleDuplicateOf: id });
+    let matchingStarted = false;
+    mocks.personFindMany.mockImplementationOnce(async () => {
+      matchingStarted = true;
+      return [];
+    });
+    mocks.registrationFindMany.mockResolvedValueOnce([
+      makeRegistration({ id: "a", payloadJson: link("b") }),
+      makeRegistration({ id: "b", payloadJson: link("missing") }),
+    ]).mockImplementationOnce(async () => {
+      await Promise.resolve();
+      expect(matchingStarted).toBe(true);
+      return [];
+    });
+    const rows = await listRegistrationsForTenant("club-a");
+    expect(mocks.registrationFindMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      where: { tenantId: TENANT_ID, id: { in: ["missing"] } },
+    }));
+    expect(rows[0].duplicateReference?.id).toBe("b");
+    expect(rows[1].duplicateReference).toBeNull();
   });
 });

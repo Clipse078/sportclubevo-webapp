@@ -471,7 +471,7 @@ describe("FIN-05C query service", () => {
     financeForecast: {
       findUnique: vi.fn(async () => ({
         ...store.forecasts[0],
-        versions: store.forecastVersions.map((v) => ({ ...v, lines: v.lines })),
+        currentVersion: store.forecastVersions.find((v) => v.id === store.forecasts[0].currentVersionId) ?? null,
       })),
     },
     financeActualEntry: {

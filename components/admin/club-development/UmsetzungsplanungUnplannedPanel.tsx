@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import type { SprintPlanningCatalogDto, SprintPlanningTaskDto } from "@/lib/club-development/sprints/sprint-planning-types";
+import type { SprintPlanningCatalogDto } from "@/lib/club-development/sprints/sprint-planning-types";
 import { flattenUnplannedCatalogTasks } from "@/lib/club-development/sprints/unplanned-catalog-flatten";
 import { applyUnplannedOrderToCatalog } from "@/lib/club-development/unplanned-catalog-reorder";
 import type { UmsetzungsplanungPhaseOption } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
@@ -55,7 +55,6 @@ export default function UmsetzungsplanungUnplannedPanel({
   const [search, setSearch] = useState("");
   const effectiveSearch = searchQuery ?? search;
   const [serverSearch, setServerSearch] = useState("");
-  const [defaultPhaseId, setDefaultPhaseId] = useState(() => phaseOptions[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -65,12 +64,6 @@ export default function UmsetzungsplanungUnplannedPanel({
   const lastPersistedOrderRef = useRef<string | null>(null);
   const [assigningTaskId, setAssigningTaskId] = useState<string | null>(null);
   const [returnDropActive, setReturnDropActive] = useState(false);
-
-  useEffect(() => {
-    if (!defaultPhaseId && phaseOptions[0]?.id) {
-      setDefaultPhaseId(phaseOptions[0].id);
-    }
-  }, [phaseOptions, defaultPhaseId]);
 
   const loadCatalog = useCallback(async (q: string) => {
     setLoading(true);
@@ -175,6 +168,11 @@ export default function UmsetzungsplanungUnplannedPanel({
     [loadCatalog, serverSearch],
   );
 
+  useEffect(()=>{
+    const reload=(event:Event)=>{if(open && (event as CustomEvent).detail===null) void loadCatalog(serverSearch)};
+    window.addEventListener("sce:phase-tasks",reload);
+    return ()=>window.removeEventListener("sce:phase-tasks",reload);
+  },[open,loadCatalog,serverSearch]);
   const optimisticRemoveTask = useCallback((taskId: string) => {
     setCatalog((current) => {
       if (!current) return current;
@@ -202,7 +200,7 @@ export default function UmsetzungsplanungUnplannedPanel({
   }, [dragCtx, loadCatalog, optimisticRemoveTask, serverSearch]);
 
   const assignTaskToPhase = async (taskId: string, phaseId: string) => {
-    if (!phaseId || submittingRef.current || !schedulingCapable) return;
+    if (!phaseId || submittingRef.current || !schedulingCapable || assignDisabled || disabled) return;
     submittingRef.current = true;
     setAssigningTaskId(taskId);
     setError(null);
@@ -221,6 +219,7 @@ export default function UmsetzungsplanungUnplannedPanel({
         await loadCatalog(serverSearch);
         throw new Error(message);
       }
+      window.dispatchEvent(new CustomEvent("sce:phase-tasks",{detail:phaseId}));
       setInfo(CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.einplanenSuccess);
       await loadCatalog(serverSearch);
       onAssigned?.();
@@ -231,7 +230,7 @@ export default function UmsetzungsplanungUnplannedPanel({
   };
 
   const unassignFromPhase = (taskId: string, phaseId: string) => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || disabled || pending || assignDisabled || !schedulingCapable) return;
     submittingRef.current = true;
     setError(null);
     setInfo(null);
@@ -246,9 +245,12 @@ export default function UmsetzungsplanungUnplannedPanel({
           setError(typeof data.error === "string" ? data.error : "Zuordnung konnte nicht entfernt werden.");
           return;
         }
+        window.dispatchEvent(new CustomEvent("sce:phase-tasks", { detail: phaseId }));
         setInfo(CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.taskReturnedUnplannedInfo);
         await loadCatalog(serverSearch);
         onAssigned?.();
+      } catch {
+        setError("Zuordnung konnte nicht entfernt werden. Bitte erneut versuchen.");
       } finally {
         submittingRef.current = false;
       }
@@ -258,16 +260,17 @@ export default function UmsetzungsplanungUnplannedPanel({
   const handleReturnDrop = async (event: React.DragEvent) => {
     event.preventDefault();
     setReturnDropActive(false);
-    const raw =
-      event.dataTransfer.getData(UMSETZUNGSPLANUNG_DND_MIME) ||
-      event.dataTransfer.getData("text/plain");
+    if (!returnDropVisible) return;
+    const raw = event.dataTransfer.getData(UMSETZUNGSPLANUNG_DND_MIME);
     const payload = parseUmsetzungsplanungDragPayload(raw);
     if (!payload || payload.source !== "phase" || !payload.sourcePhaseId) return;
-    dragCtx?.endDrag();
+    if (dragCtx?.dragging?.taskId !== payload.taskId || dragCtx.dragging.sourcePhaseId !== payload.sourcePhaseId) return;
+    dragCtx.endDrag();
     unassignFromPhase(payload.taskId, payload.sourcePhaseId);
   };
 
-  const returnDropVisible = dragCtx?.dragging?.source === "phase";
+  const returnDropVisible = !disabled && !pending && !assignDisabled && schedulingCapable &&
+    dragCtx?.canManagePlanning && dragCtx.dragging?.source === "phase";
 
   return (
     <UmsetzungsplanungCollapsibleSection
@@ -320,8 +323,8 @@ export default function UmsetzungsplanungUnplannedPanel({
             {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.unplannedDropReturnHint}
           </p>
         ) : null}
-        <div className="flex flex-wrap items-end gap-3 px-1">
-          {searchQuery === undefined ? (
+        {searchQuery === undefined && (
+          <div className="flex flex-wrap items-end gap-3 px-1">
             <label className="min-w-[12rem] flex-1 text-sm">
               <span className="mb-1 block text-xs text-[var(--muted)]">Aufgaben suchen …</span>
               <input
@@ -331,27 +334,8 @@ export default function UmsetzungsplanungUnplannedPanel({
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
               />
             </label>
-          ) : null}
-          {phaseOptions.length > 0 ? (
-            <label className="min-w-[12rem] flex-1 text-sm">
-              <span className="mb-1 block text-xs text-[var(--muted)]">
-                {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.choosePhaseTarget}
-              </span>
-              <select
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                value={defaultPhaseId}
-                onChange={(e) => setDefaultPhaseId(e.target.value)}
-                disabled={!schedulingCapable || pending}
-              >
-                {phaseOptions.map((phase) => (
-                  <option key={phase.id} value={phase.id}>
-                    {phase.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-        </div>
+          </div>
+        )}
         {reorderBlocked ? (
           <p className="px-1 text-xs text-[var(--muted)]">
             {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.unplannedReorderFilteredHint}
@@ -384,13 +368,15 @@ export default function UmsetzungsplanungUnplannedPanel({
             rows={tableRows}
             showReorderHandle
             reorder={{
-              dragEnabled: phaseOptions.length > 0,
-              canReorder: !reorderBlocked,
+              dragEnabled: schedulingCapable && !assignDisabled && !disabled && phaseOptions.length > 0,
+              canReorder: !disabled && !reorderBlocked,
               pending: pending,
               allOrderedTaskIds,
               onPersistOrder: persistOrder,
               onDragStart: (taskId) => {
-                dragCtx?.beginDrag({ taskId, source: "unplanned" });
+                if (disabled || pending || assignDisabled || !schedulingCapable || !phaseOptions.length) return;
+                const task = filteredTasks.find(item => item.id === taskId);
+                if (task && task.selectable !== false) dragCtx?.beginDrag({ taskId, source: "unplanned" });
               },
               onDragEnd: () => dragCtx?.endDrag(),
             }}
@@ -400,7 +386,7 @@ export default function UmsetzungsplanungUnplannedPanel({
             testId="umsetzungsplanung-unplanned-task-table"
             renderRowActions={(row) => {
               const task = filteredTasks.find((t) => t.id === row.taskId);
-              const canPlan = schedulingCapable && task?.selectable !== false;
+              const canPlan = schedulingCapable && !assignDisabled && !disabled && task?.selectable !== false;
               const isAssigning = assigningTaskId === row.taskId && pending;
               return (
                 <UmsetzungsplanungTaskScheduleMenu

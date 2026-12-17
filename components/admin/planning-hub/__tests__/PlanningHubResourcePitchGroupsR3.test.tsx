@@ -3,9 +3,10 @@
  * SCE-PLANNER-UX-08-01-R3 — collapsed activity, hierarchy, DnD invariants
  */
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderPlanner } from "@/components/admin/planner/__tests__/renderPlanner";
 import PlanningHubResourceDayView from "@/components/admin/planning-hub/PlanningHubResourceDayView";
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { WeekplannerVisibleTimeRangeProvider } from "@/components/admin/planning-hub/WeekplannerVisibleTimeRangeContext";
@@ -107,7 +108,7 @@ function renderSpielfeld(items: WeekplannerItem[], resourceFilterIds: string[] |
     ...WEEK,
     days: [{ dayKey: "2026-09-20", items }],
   };
-  render(
+  renderPlanner(
     <WeekplannerVisibleTimeRangeProvider>
       <PlanningHubManipulationProvider
         week={week}

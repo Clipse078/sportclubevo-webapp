@@ -7,13 +7,16 @@ import {
 
 import { prisma } from "@/lib/db/prisma";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
-import { accessLevelPermits } from "@/lib/tenant-documentation/authorization";
+import { accessLevelPermits, resolveEffectivePageAccess } from "@/lib/tenant-documentation/authorization";
 import {
   loadPageAccessContext,
   resolvePageEffectiveAccess,
 } from "@/lib/tenant-documentation/page-access-service";
 import { actorCanDiscoverPage } from "@/lib/tenant-documentation/page-visibility-service";
 import {
+  createPublishAudienceMatcher,
+  grantsToAudience,
+  type TenantDocumentationPublishAudience,
   wouldMoveBroadenPublishAudience,
 } from "@/lib/tenant-documentation/publish-audience";
 import { TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE } from "@/lib/tenant-documentation/page-lifecycle";
@@ -33,34 +36,76 @@ export async function listAccessiblePageTree(
   actor: TenantDocumentationActorContext,
   spaceId: string,
 ): Promise<TenantDocumentationTreeNode[]> {
-  const pages = await prisma.tenantDocumentationPage.findMany({
-    where: {
-      tenantId: actor.identity.tenantId,
-      spaceId,
-      ...TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE,
-    },
-    orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }, { title: "asc" }],
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      parentId: true,
-      sortOrder: true,
-    },
-  });
+  const tenantId = actor.identity.tenantId;
+  const scope = { tenantId, spaceId, ...TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE };
+  // Read page metadata and grants from the same snapshot, without one lookup per node.
+  const [pages, grants] = await prisma.$transaction([
+    prisma.tenantDocumentationPage.findMany({
+      where: scope,
+      orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }, { title: "asc" }],
+      select: { id: true, title: true, slug: true, parentId: true, sortOrder: true, publishedVersionId: true },
+    }),
+    prisma.tenantDocumentationAccessGrant.findMany({
+      where: {
+        tenantId,
+        OR: [
+          { resourceType: TenantDocumentationResourceType.SPACE, spaceId },
+          { resourceType: TenantDocumentationResourceType.PAGE, page: scope },
+        ],
+      },
+    }),
+  ], { isolationLevel: "RepeatableRead" });
 
-  const visibility = new Map<string, boolean>();
-  for (const page of pages) {
-    visibility.set(page.id, await actorCanDiscoverPage(actor, page.id));
+  const spaceGrants = grants.filter(g => g.resourceType === TenantDocumentationResourceType.SPACE);
+  const pageGrants = new Map<string, typeof grants>();
+  for (const grant of grants) {
+    if (grant.resourceType !== TenantDocumentationResourceType.PAGE || !grant.pageId) continue;
+    const group = pageGrants.get(grant.pageId) ?? [];
+    group.push(grant);
+    pageGrants.set(grant.pageId, group);
+  }
+
+  const matches = createPublishAudienceMatcher(actor);
+  const spaceAudience = grantsToAudience(spaceGrants) ?? { mode: "club" as const };
+  const parents = new Map(pages.map(page => [page.id, page.parentId]));
+  const audiences = new Map<string, TenantDocumentationPublishAudience>();
+  for (const [id, group] of pageGrants) {
+    const explicit = grantsToAudience(group);
+    if (explicit) audiences.set(id, explicit);
+  }
+
+  function inheritedAudience(id: string) {
+    const path = new Set<string>();
+    let cursor: string | null = id;
+    while (cursor !== null && !audiences.has(cursor)) {
+      if (path.has(cursor)) return false;
+      // For a parent outside the active tree, defer to the canonical direct read.
+      if (!parents.has(cursor)) return null;
+      path.add(cursor);
+      cursor = parents.get(cursor)!;
+    }
+    const audience = cursor === null ? spaceAudience : audiences.get(cursor)!;
+    for (const key of path) audiences.set(key, audience);
+    return audience;
   }
 
   const nodes = new Map<string, TenantDocumentationTreeNode>();
-  for (const page of pages) {
-    nodes.set(page.id, {
-      ...page,
-      children: [],
-      canView: visibility.get(page.id) === true,
-    });
+  for (const { publishedVersionId, ...page } of pages) {
+    let canView: boolean;
+    if (publishedVersionId) {
+      const audience = inheritedAudience(page.id);
+      canView = audience === null
+        ? await actorCanDiscoverPage(actor, page.id)
+        : audience !== false && await matches(audience);
+    } else {
+      const effective = resolveEffectivePageAccess(actor, {
+        spaceGrants,
+        pageGrants: pageGrants.get(page.id) ?? [],
+        spaceHasExplicitGrants: spaceGrants.length > 0,
+      });
+      canView = accessLevelPermits(effective, TenantDocumentationAccessLevel.VIEW);
+    }
+    nodes.set(page.id, { ...page, children: [], canView });
   }
 
   const roots: TenantDocumentationTreeNode[] = [];

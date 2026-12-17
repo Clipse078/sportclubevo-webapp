@@ -6,7 +6,8 @@ import type {
   ClubStrategyListItemDto,
 } from "@/lib/club-development/club-strategy-service";
 import StrategienWorkspaceListPanel from "./StrategienWorkspaceListPanel";
-import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
+import { useMemo } from "react";
+import { readGoalList, type GoalListPayload } from "@/lib/club-development/goal-list-payload";
 import type { EntityRef } from "@/lib/linking/types";
 import dynamic from "next/dynamic";
 
@@ -16,6 +17,7 @@ import { parseStrategieZieleView } from "@/lib/club-development/vereinsentwicklu
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
 
 type Props = {
+  embedded?: "strategie" | "ziele";
   permissionKeys: string[];
   hasPlanningAccess: boolean;
   orgEinheitFilterLabel?: string | null;
@@ -24,7 +26,7 @@ type Props = {
   authoring: ClubStrategyAuthoringDto | null;
   canManageTargets: boolean;
   canCreateTargetTasks: boolean;
-  targets: StrategyTargetOverview[];
+  targets: GoalListPayload;
   focusTargetIds: string[];
   availableMeetings: EntityRef[];
   availableDecisions: EntityRef[];
@@ -36,6 +38,7 @@ const StrategyAuthoringPanel = dynamic(() => import("./StrategyAuthoringPanel"))
 const ZieleWorkspacePanel = dynamic(() => import("./ZieleWorkspacePanel"));
 
 export default function StrategieUndZieleWorkspaceClient({
+  embedded,
   permissionKeys,
   hasPlanningAccess,
   orgEinheitFilterLabel = null,
@@ -44,24 +47,25 @@ export default function StrategieUndZieleWorkspaceClient({
   authoring,
   canManageTargets,
   canCreateTargetTasks,
-  targets,
+  targets: payload,
   focusTargetIds,
   availableMeetings,
   availableDecisions,
   orgUnitOptions,
   timeZone,
 }: Props) {
+  const targets = useMemo(() => readGoalList(payload), [payload]);
   const searchParams = useSearchParams();
-  const activeView = parseStrategieZieleView(searchParams.get("ansicht"));
+  const activeView = embedded ?? parseStrategieZieleView(searchParams.get("ansicht"));
   const focusSet = new Set(focusTargetIds);
 
   return (
     <SceContextDirtyGuardProvider>
-      <VereinsentwicklungConnectedWorkspaceNav
+      {!embedded && <VereinsentwicklungConnectedWorkspaceNav
         permissionKeys={permissionKeys}
         hasPlanningAccess={hasPlanningAccess}
         activeView={activeView === "ziele" ? "ziele" : "strategien"}
-      />
+      />}
 
       {activeView === "strategie" && (
       <div className="space-y-4">

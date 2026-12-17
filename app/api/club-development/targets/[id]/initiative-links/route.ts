@@ -70,7 +70,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
 
   const canSee = await canActorSeeInitiative(access.context.actor, initiativeId);
   if (!canSee) {
-    return NextResponse.json({ error: "Vorhaben nicht sichtbar." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht sichtbar." }, { status: 404 });
   }
 
   try {

@@ -8,6 +8,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import DailyAllocationBoard from "../DailyAllocationBoard";
+import { canDomainManagePlannerItem, canOpenPlannerCanonicalEditor } from "@/lib/planning-hub/planner-canonical-edit-access";
 import WeekPlannerPage from "@/components/admin/planner/WeekPlannerPage";
 import type { WeekplannerWeek } from "@/lib/weekplanner/types";
 import { WEEKPLANNER_DRESSING_OCCUPANCY_STUB } from "@/lib/weekplanner/test-fixtures";
@@ -330,4 +332,69 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
     expect(screen.queryByTestId("planning-hub-liste-action-edit-train-1")).toBeNull();
     expect(screen.getByText(/Betriebsplan-Editor/)).toBeInTheDocument();
   });
+});
+
+describe("Daily allocation controls by capability", () => {
+  it.each([
+    ["viewer", false, false, false, 0],
+    ["training manager", true, false, false, 2],
+    ["event manager", false, true, false, 7],
+    ["allocation coordinator", false, false, true, 7],
+  ] as const)("%s sees only permitted resource controls", async (_, canManageTrainings, canManageEvents, canManageAllocations, count) => {
+    const edit = vi.fn();
+    const access = { canManageTrainings, canManageEvents, canManageAllocations };
+    const clubEvent = {
+      ...TRAINING_ITEM, id: "club-event", type: "VERANSTALTUNG" as const, title: "Vereinsfest",
+      eventId: "ev3", allDay: true, location: "Clubhaus", teamSeasonId: null,
+    };
+    render(<DailyAllocationBoard week={makeWeek([...ALL_ITEMS, clubEvent])} selectedDay="2026-09-22"
+      locale="de-CH" timezone="Europe/Zurich" tenantClubName="FC Muster" tenantLogoUrl={null}
+      canMove={item => canDomainManagePlannerItem(item, access)} canEdit={item => canOpenPlannerCanonicalEditor(item, access)} onEdit={edit} onConflict={vi.fn()}>
+      {null}
+    </DailyAllocationBoard>);
+    expect(screen.queryAllByRole("button", { name: /zuteilen/ })).toHaveLength(count);
+    expect(screen.queryAllByRole("button", {name:/Verschieben ·/})).toHaveLength(canManageEvents ? 2 : canManageTrainings ? 1 : 0);
+    expect(screen.getByText("Ganztägig")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /zuteilen · Vereinsfest/ })).toHaveLength(canManageEvents ? 2 : 0);
+    expect(screen.queryAllByRole("button", { name: /zuteilen · Juniorenturnier/ })).toHaveLength(canManageEvents || canManageAllocations ? 2 : 0);
+    if (canManageEvents || canManageAllocations) {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: /Gastkabine zuteilen/ }));
+      expect(edit).toHaveBeenCalledWith(MATCH_ITEM, "away-room");
+      await user.click(screen.getByRole("button", { name: /Heimkabine zuteilen/ }));
+      expect(edit).toHaveBeenLastCalledWith(MATCH_ITEM, "home-room");
+    } else {
+      expect(screen.queryByRole("button", { name: /kabine zuteilen/ })).toBeNull();
+    }
+  });
+});
+
+it("isolates conflicts without marking unrelated pitches and restores the other activities", async () => {
+  const clash = {
+    ...MATCH_ITEM, matchStatus:"SCHEDULED", eventSource:"SFV",
+    dressingRoomAllocations:[{facilityResourceId:"g1",facilityId:"f",facilityName:"Sportplatz",code:"G1",name:"Heim 1",occupancyBeforeMinutes:30,occupancyAfterMinutes:30}],
+    conflicts:[{facilityResourceId:"g1",facilityResourceName:"Heim 1",partnerTitle:"Junioren D",overlapStartAt:new Date("2026-09-22T13:30Z"),overlapEndAt:new Date("2026-09-22T14:00Z")}],
+  };
+  const review=vi.fn();
+  const user=userEvent.setup();
+  render(<DailyAllocationBoard week={makeWeek([clash,TRAINING_ITEM])} selectedDay="2026-09-22"
+    locale="de-CH" timezone="Europe/Zurich" tenantClubName="FC Muster" tenantLogoUrl={null}
+    canMove={()=>true} canEdit={()=>true} onEdit={vi.fn()} onConflict={review}>{null}</DailyAllocationBoard>);
+  await user.click(screen.getByRole("button",{name:/Konflikte anzeigen/}));
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.queryByRole("button",{name:/Verschieben ·/})).toBeNull();
+  expect(screen.getByText("Überschneidung 15:30–16:00")).toBeInTheDocument();
+  expect(screen.getByText("Heim 1 · 15:30–16:00 · Junioren D")).toBeVisible();
+  expect(screen.getByRole("button",{name:/Heimkabine zuteilen.*Konflikt/})).toBeVisible();
+  expect(screen.queryByRole("button",{name:/Spielfeld.*Konflikt/})).toBeNull();
+  await user.click(screen.getByRole("button",{name:"Konflikt prüfen"}));
+  expect(review).toHaveBeenCalledWith(clash);
+  const targets = screen.getAllByRole("button", {name:/Konflikt prüfen · Heim 1/});
+  expect(targets).toHaveLength(2);
+  for (const target of targets) {
+    await user.click(target);
+    expect(review).toHaveBeenLastCalledWith(clash, "g1");
+  }
+  await user.click(screen.getByRole("button",{name:"Alle anzeigen"}));
+  expect(screen.getAllByRole("article")).toHaveLength(2);
 });

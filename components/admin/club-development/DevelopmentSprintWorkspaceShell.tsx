@@ -33,7 +33,8 @@ export default async function DevelopmentSprintWorkspaceShell({
   activeTab,
   children,
 }: Props) {
-  const taskCtx = await buildTaskServiceContextForActor(actorUserId, tenantId);
+  // The live board already counts exactly the visible cards, including edits.
+  const taskCtx = activeTab === "board" ? null : await buildTaskServiceContextForActor(actorUserId, tenantId);
   const stats = taskCtx
     ? await loadSprintProgressStats(taskCtx, sprint.id)
     : { total: 0, completed: 0 };

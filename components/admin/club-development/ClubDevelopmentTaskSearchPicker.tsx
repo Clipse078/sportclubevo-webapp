@@ -148,7 +148,7 @@ export default function ClubDevelopmentTaskSearchPicker({
                       {name}
                     </span>
                   ))}
-                    {task.initiativeTitle ? ` · Vorhaben: ${task.initiativeTitle}` : ""}
+                    {task.initiativeTitle ? ` · Übergeordnete Aufgabe: ${task.initiativeTitle}` : ""}
                     {task.contextLabel && !task.initiativeTitle ? ` · ${task.contextLabel}` : ""}
                   </p>
                 </button>

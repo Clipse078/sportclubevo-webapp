@@ -1,3 +1,4 @@
+import { computeBudgetPlanningTotals } from "../budget/budget-planning-totals";
 import {buildTrends, comparableYear, priorDate} from "../reporting/overview-trends";
 import type { PrismaClient } from "@prisma/client";
 import { resolveBudgetSelectedYearId } from "@/lib/finance/budget/resolve-budget-selected-year";
@@ -44,6 +45,7 @@ type Db = Pick<
 export type LoadFinanceManagementReportingInput = {
   financeYearId: string | null;
   includeTrends?: boolean;
+  includeDraftTotals?: boolean;
   trendDay?: string;
   actualGrain?: "ANNUAL_FULL_YEAR" | "YTD";
   actualYtdCutoffDate?: Date | null;
@@ -148,7 +150,13 @@ async function loadCanonicalMeasures(
           where: {
             tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId },
           },
-          include: { versions: { include: { lines: true } } },
+          select: {
+            currentBaselineVersionId: true,
+            versions: { select: {
+              id: true, status: true, approvedAt: true, baseCurrency: true,
+              lines: { select: { financialAccountId: true, amountMinor: true } },
+            } },
+          },
         })
       : Promise.resolve(null),
     sourceVisibility.currentForecast
@@ -156,7 +164,19 @@ async function loadCanonicalMeasures(
           where: {
             tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId },
           },
-          include: { versions: { include: { lines: true } } },
+          select: {
+            id: true,
+            currentVersionId: true,
+            currentVersion: {
+              select: {
+                id: true,
+                forecastId: true,
+                status: true,
+                actualsThroughDate: true,
+                lines: { select: { financialAccountId: true, amountMinor: true } },
+              },
+            },
+          },
         })
       : Promise.resolve(null),
     sourceVisibility.actual
@@ -178,28 +198,22 @@ async function loadCanonicalMeasures(
       })
     : null;
 
+  // A version pointer alone does not establish ownership. Guard both amounts and cutoff.
+  const currentForecastVersion =
+    forecast?.currentVersion &&
+    forecast.currentVersion.id === forecast.currentVersionId &&
+    forecast.currentVersion.forecastId === forecast.id
+      ? forecast.currentVersion
+      : null;
   const forecastMeasure =
-    forecast && sourceVisibility.currentForecast
+    forecast && currentForecastVersion
       ? resolveCurrentForecastMeasure({
           forecastId: forecast.id,
           currentVersionId: forecast.currentVersionId,
-          versions: forecast.versions.map((v) => ({
-            id: v.id,
-            status: v.status,
-            forecastId: forecast.id,
-            lines: v.lines,
-          })),
+          versions: [currentForecastVersion],
         })
       : null;
-
-  const currentForecastVersion =
-    forecast?.currentVersionId != null
-      ? forecast.versions.find((v) => v.id === forecast.currentVersionId)
-      : null;
-  const forecastActualsThroughDate =
-    currentForecastVersion && "actualsThroughDate" in currentForecastVersion
-      ? (currentForecastVersion.actualsThroughDate as Date | null)
-      : null;
+  const forecastActualsThroughDate = currentForecastVersion?.actualsThroughDate ?? null;
 
   let actualGrain = input.actualGrain ?? (forecastActualsThroughDate ? "YTD" : "ANNUAL_FULL_YEAR");
   let actualYtdCutoff = input.actualYtdCutoffDate ?? forecastActualsThroughDate;
@@ -217,6 +231,10 @@ async function loadCanonicalMeasures(
     : null;
 
   return {
+    // Keep drafts outside all approved comparisons, reports and trend data.
+    firstDraft: input.includeDraftTotals && budget && !approvedMeasure &&
+      !budget.currentBaselineVersionId && budget.versions.length === 1 &&
+      budget.versions[0]?.status === "DRAFT" ? budget.versions[0] : null,
     actualEntries,
     sourceVisibility,
     approvedMeasure,
@@ -314,6 +332,19 @@ export async function loadFinanceManagementOverviewReadModel(
     forecastMeasure: measures.forecastMeasure,
     sourceVisibility: measures.sourceVisibility,
   });
+  const draft = measures.firstDraft;
+  if (draft?.lines.length && overview.approvedBudget.availability === "NO_APPROVED_BUDGET" &&
+      (!draft.baseCurrency || draft.baseCurrency === context.baseCurrency)) {
+    const accounts = new Map(context.accounts.map(account => [account.id, account]));
+    const lines = draft.lines.flatMap(line => {
+      const financialAccount = accounts.get(line.financialAccountId);
+      return financialAccount && financialAccount.tenantId === ctx.tenantId &&
+        (financialAccount.canonicalSemantic === "INCOME" || financialAccount.canonicalSemantic === "EXPENSE")
+        ? [{ amountMinor: line.amountMinor, financialAccount }] : [];
+    });
+    // Suppress an incomplete summary if an account cannot be resolved in this tenant.
+    if (lines.length === draft.lines.length) overview.draftTotals = computeBudgetPlanningTotals(lines);
+  }
   if(input.includeTrends && measures.sourceVisibility.actual && overview.actual.availability==="AVAILABLE"){
     // Forecast snapshots stay frozen. The independent actuals series follows the tenant's calendar.
     const today=input.trendDay ? new Date(input.trendDay+"T00:00:00Z") : null;

@@ -1,7 +1,7 @@
 "use client";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
-import {useState} from "react";
+import {useMemo,useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
 import type {RegisterData} from "@/lib/finance/invoicing/register";
@@ -65,34 +65,45 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const [limit,more]=useState(30);
  const [billId,selectBill]=useState("");
  const supplier=role==="suppliers";
- const items=accounts(data,people,rows);
+ const items=useMemo(()=>accounts(data,people,rows),[data,people,rows]);
  const current=items.find(p=>p.key===selected);
  const party=current?.master;
  const bill=current?.bills.find(b=>b.id===billId);
  const profile=source ? people.find(p=>p.key===source) : (current?.contact&&!current.key.startsWith("party:")?current.contact:undefined);
- const list=items.filter(p=>supplier ? p.master?.supplier : p.invoices.length||p.master?.customer||p.contact&&!p.key.startsWith("party:"));
  const period=useFinanceRange((supplier?data.bills:rows).map(r=>r.issuedOn),"de-CH","Rechnungsdatum",()=>more(30),true);
- const records=(p:Item):Entry[]=>(supplier?p.bills:p.invoices).filter(r=>period.contains(r.issuedOn));
+ const {active: limited, contains}=period;
  const late=(r:Entry)=>open(r)&&r.dueOn<day;
- const due=(p:Item)=>records(p).filter(open);
- const scoped=period.active?list.filter(p=>records(p).length):list;
- const eligible=scoped.filter(p=>filter==="archive"?p.master?.archived:!p.master?.archived);
- const active=scoped.filter(p=>!p.master?.archived);
- const all=active.flatMap(records);
- const metrics=[
-   ["all",supplier?"Lieferanten":"Debitoren",String(active.length)],
-   ["open","Offen",totals(all.filter(open))],
-   ["late","Überfällig",totals(all.filter(late))],
-   ...(supplier?[["approve","Zur Freigabe",String(all.filter(x=>x.status==="PENDING").length)]]:[])
- ];
- const deadlines=new Map(eligible.map(p=>[p.key,due(p).map(x=>x.dueOn).sort()[0]]));
- const nextDue=(p:Item)=>deadlines.get(p.key);
- const visible=eligible.filter(p=>{
-    const entries=(supplier?p.bills:p.invoices).filter(r=>period.contains(r.issuedOn));
-    return (filter==="open"?due(p).length:filter==="late"?records(p).some(late):filter==="approve"?p.bills.some(b=>b.status==="PENDING"):true)
-      && [p.name,p.email,...entries.flatMap(x=>[x.number,x.title])].join(" ").toLowerCase().includes(search.toLowerCase().trim());
- }).sort((a,b)=>(nextDue(a)??"z").localeCompare(nextDue(b)??"z")||a.name.localeCompare(b.name,"de"));
- const selectedSources=new Set(data.parties.map(p=>p.source));
+ // Build one index per reporting period. Search and status filters share the same documents.
+ const scoped=useMemo(()=>{
+   const list=items.filter(p=>supplier ? p.master?.supplier : p.invoices.length||p.master?.customer||p.contact&&!p.key.startsWith("party:"));
+   return list.map(p=>{
+     const documents=(supplier?p.bills:p.invoices).filter(r=>contains(r.issuedOn));
+     const outstanding=documents.filter(open);
+     const deadline=outstanding.reduce<string|undefined>((first,r)=>!first||r.dueOn<first?r.dueOn:first,undefined);
+     const text=[p.name,p.email,...documents.flatMap(r=>[r.number,r.title])].join(" ").toLowerCase();
+     return {p,documents,outstanding,deadline,text};
+   }).filter(entry=>!limited||entry.documents.length)
+     .sort((a,b)=>(a.deadline??"z").localeCompare(b.deadline??"z")||a.p.name.localeCompare(b.p.name,"de"));
+ },[items,supplier,contains,limited]);
+ const metrics=useMemo(()=>{
+   const active=scoped.filter(({p})=>!p.master?.archived);
+   const outstanding=active.flatMap(entry=>entry.outstanding);
+   return [
+     ["all",supplier?"Lieferanten":"Debitoren",String(active.length)],
+     ["open","Offen",totals(outstanding)],
+     ["late","Überfällig",totals(outstanding.filter(r=>r.dueOn<day))],
+     ...(supplier?[["approve","Zur Freigabe",String(outstanding.filter(x=>x.status==="PENDING").length)]]:[])
+   ];
+ },[scoped,supplier,day]);
+ const needle=search.toLowerCase().trim();
+ const visible=scoped.filter(({p,outstanding,text})=>{
+    if (!!p.master?.archived !== (filter==="archive")) return false;
+    if (filter==="open"&&!outstanding.length) return false;
+    if (filter==="late"&&!outstanding.some(late)) return false;
+    if (filter==="approve"&&!outstanding.some(r=>r.status==="PENDING")) return false;
+    return text.includes(needle);
+ });
+ const selectedSources=useMemo(()=>new Set(data.parties.map(p=>p.source)),[data.parties]);
  function navigate(key="",view="",id=""){
    choose(key);screen(view);selectBill(id);fail("");tell("");link("");
  }
@@ -129,7 +140,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
  const canIssue=current&&!party?.archived&&(party?.source||!party?!!current.contact:party.customer);
  return <section className={s.root}>
   {(current||mode)&&<button className={s.back} type="button" disabled={busy} onClick={()=>navigate(mode?selected:"")}><ArrowLeft size={16}/>Zurück</button>}
-  <header><div><small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small><h2 className="sce-type-section-title">{heading}</h2>
+  <header><div>{(current||mode)&&<small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small>}<h2 className="sce-type-section-title">{heading}</h2>
     {current&&!mode&&<p>{current.email} {party?.archived?" · Archiv":""}</p>}</div>
     {!mode&&!current&&<button className={s.primary} onClick={()=>navigate("","save")}><Plus size={17}/>Kontakt hinzufügen</button>}
     {current&&!mode&&<div className={s.tools}>
@@ -143,19 +154,19 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   {message&&<p role="status">{message}</p>}
   {!mode&&!current&&<>
     {period.control}
-    {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. Alle Monate auswählen, um sie zu sehen.</p>}
+    {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={period.showAll}>Alle anzeigen</button></p>}
     <div className={s.metrics}>{metrics.map(([id,title,val])=><button key={id} type="button" aria-pressed={filter===id}
       onClick={()=>{setFilter(filter===id?"all":id);more(30)}}>
       <span>{id==="all"?(supplier?<Building2/>:<Users/>):id==="late"?<Clock3/>:<FileText/>}{title}</span><b>{val}</b>
     </button>)}</div>
     <div className={s.card}>
-     <div className={s.tools}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder="Kontakt oder Nr." value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
-      <button aria-pressed={filter==="archive"} onClick={()=>setFilter(filter==="archive"?"all":"archive")}><Archive size={15}/>Archiv</button></div>
-     {(filter!=="all"||search)&&<button className={s.reset} onClick={()=>{query("");setFilter("all");more(30)}}>Filter zurücksetzen</button>}<small role="status">{visible.length} Treffer · Fälligkeit zuerst</small>
-     {visible.slice(0,limit).map(p=><button className={s.row} key={p.key} onClick={()=>navigate(p.key)}>
+     <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder="Kontakt oder Nr." value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
+      <button title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={17}/><span>Archiv</span></button></div>
+     {(filter!=="all"||search)&&<button className={s.reset} onClick={()=>{query("");setFilter("all");more(30)}}>Filter zurücksetzen</button>}<small role="status">{Math.min(visible.length,limit)} von {visible.length} angezeigt · Fälligkeit zuerst</small>
+     {visible.slice(0,limit).map(({p,documents,outstanding,deadline})=><button className={s.row} key={p.key} onClick={()=>navigate(p.key)}>
        <span className={s.avatar}>{p.name.slice(0,1).toUpperCase()}</span>
        <span><b>{p.name}</b><small>{p.key.startsWith("single:")?"Einmalrechnung · "+p.invoices[0].number:p.email||"Keine E-Mail"}</small></span>
-       <span className={s.right}><b data-late={due(p).length>0&&due(p).every(late)}>{totals(due(p))}</b><small data-late={records(p).some(late)}>{nextDue(p)?(nextDue(p)!<day?"Überfällig":"Fällig")+" · "+dateLabel(nextDue(p)!):records(p).length?"Ausgeglichen":"Keine Belege"}</small></span>
+       <span className={s.right}><b data-late={outstanding.length>0&&outstanding.every(late)}>{totals(outstanding)}</b><small data-late={documents.some(late)}>{deadline?(deadline<day?"Überfällig":"Fällig")+" · "+dateLabel(deadline):documents.length?"Ausgeglichen":"Keine Belege"}</small></span>
        <ChevronRight size={16}/></button>)}
      {!visible.length&&<p>Keine passenden Einträge. Suchbegriff oder Filter ändern oder einen Kontakt hinzufügen.</p>}
      {visible.length>limit&&<button onClick={()=>more(limit+50)}>Mehr anzeigen</button>}

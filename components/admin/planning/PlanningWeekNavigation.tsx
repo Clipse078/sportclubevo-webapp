@@ -21,11 +21,11 @@ export default function PlanningWeekNavigation({
 }: Props) {
   return (
     <section
-      className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 p-3"
+      className="min-w-0"
       aria-label="Wochennavigation"
       data-testid="planning-week-navigation"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1 sm:gap-4">
         <p
           className="min-w-0 text-sm font-semibold capitalize text-[var(--foreground)]"
           data-testid={rangeLabelTestId}
@@ -34,25 +34,31 @@ export default function PlanningWeekNavigation({
         </p>
         <div className="flex shrink-0 items-center gap-0.5">
           <Link
+            scroll={false}
+            prefetch={false}
             href={previousWeekHref}
             aria-label="Vorherige Woche"
             data-testid="weekplanner-previous-week"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)]"
           >
             <ChevronLeft className="h-4 w-4" />
           </Link>
           <Link
+            scroll={false}
+            prefetch={false}
             href={todayHref}
             data-testid="weekplanner-today"
-            className="rounded-md px-2 py-1 text-[0.6875rem] font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+            className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)]"
           >
             Heute
           </Link>
           <Link
+            scroll={false}
+            prefetch={false}
             href={nextWeekHref}
             aria-label="Nächste Woche"
             data-testid="weekplanner-next-week"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)]"
           >
             <ChevronRight className="h-4 w-4" />
           </Link>

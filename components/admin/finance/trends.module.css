@@ -362,6 +362,7 @@
 .basis{font-size:13px;font-weight:600;color:var(--text-2);padding-inline:4px}
 .period{min-width:0;width:100%;box-sizing:border-box;line-height:1.4;color:var(--foreground)}
 .period .controls button{margin:0;min-width:0;width:auto;background-color:transparent;border:0;box-shadow:none}
+.period .presets button[aria-pressed=true],.period .editor button:last-of-type{background:linear-gradient(115deg,#934013,#ad501b);color:white}
 .period .navigator button{min-width:44px}
 .period .navigator button[aria-expanded]{border-inline:1px solid var(--border)}
 .period .controls select{min-height:44px;color:var(--foreground);background:var(--surface)}
@@ -387,4 +388,12 @@
   .presets:has(button:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
   .presets:has(button:nth-child(5):last-child) button:first-child{grid-column:1/-1}
   .period .presets button{font-size:13px;line-height:1.25;padding:6px;min-height:44px;overflow-wrap:anywhere}
+}
+
+@media(max-width:380px){
+ .period{padding-inline:10px}
+}
+@container(max-width:300px){
+ .period .navigator button[aria-expanded]{font-size:12px;letter-spacing:-.01em;gap:3px;padding-inline:1px}
+ .period .navigator button[aria-expanded] svg:last-child{width:13px;flex:none}
 }

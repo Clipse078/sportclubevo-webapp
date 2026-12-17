@@ -369,19 +369,26 @@ function findJsxOccurrences(source: string, tag: string): Array<{ index: number;
   return out;
 }
 
-function collectComponentClosure(entryFiles: string[], root: string, maxFiles = 400): string[] {
+function collectComponentClosure(entryFiles: string[], root: string, imports: Map<string, string[]>, maxFiles = 400): string[] {
   const visited = new Set<string>();
   const queue = [...entryFiles];
   while (queue.length > 0 && visited.size < maxFiles) {
     const file = queue.shift()!;
     const abs = resolve(root, file);
-    if (visited.has(abs) || !existsSync(abs)) continue;
+    if (visited.has(abs) || (!imports.has(abs) && !existsSync(abs))) continue;
     if (relative(root, abs).startsWith(DESIGN_SYSTEM_ICONS)) continue;
     visited.add(abs);
-    const source = readFileSync(abs, "utf8");
-    for (const spec of extractImports(source)) {
-      const resolved = resolveImportPath(abs, spec, root);
-      if (resolved && !visited.has(resolved)) queue.push(resolved);
+    // Resolve each shared component once per audit. Each route retains its own
+    // traversal order, visited set and limit, including circular references.
+    let dependencies = imports.get(abs);
+    if (!dependencies) {
+      dependencies = extractImports(readFileSync(abs, "utf8"))
+        .map(spec => resolveImportPath(abs, spec, root))
+        .filter((path): path is string => path !== null);
+      imports.set(abs, dependencies);
+    }
+    for (const dependency of dependencies) {
+      if (!visited.has(dependency)) queue.push(dependency);
     }
   }
   return [...visited].map((f) => relative(root, f));
@@ -681,13 +688,13 @@ function buildMissingMasterBacklog(all: IconOccurrenceRecord[]): MissingMasterBa
   return [...byConcept.values()].sort((a, b) => a.concept.localeCompare(b.concept));
 }
 
-function buildMasterAdoption(all: IconOccurrenceRecord[], root = process.cwd()): MasterAdoptionReport {
+function buildMasterAdoption(all: IconOccurrenceRecord[], inventory: ReturnType<typeof runProductDomainIconInventory>): MasterAdoptionReport {
   const usedMasters = new Set<string>();
   for (const r of all) {
     if (r.classification === "SCE_DOMAIN_APPROVED" && r.sceMaster) usedMasters.add(r.sceMaster);
   }
 
-  const importUnresolved = runProductDomainIconInventory(root).unresolvedDomainWithExistingMaster.map((r) => ({
+  const importUnresolved = inventory.unresolvedDomainWithExistingMaster.map((r) => ({
     file: r.file,
     line: r.line,
     symbol: r.symbol,
@@ -717,9 +724,8 @@ function buildMasterAdoption(all: IconOccurrenceRecord[], root = process.cwd()):
   };
 }
 
-function summarizeIconSources(root: string) {
+function summarizeIconSources(root: string, inventory: ReturnType<typeof runProductDomainIconInventory>) {
   const legacy = runLegacyIconInventory(root);
-  const inventory = runProductDomainIconInventory(root);
   return {
     lucide: inventory.counts.UTILITY_ALLOWED + inventory.counts.DOMAIN_REPLACE + inventory.counts.AMBIGUOUS,
     sceIcon: inventory.counts.SCE_APPROVED,
@@ -821,9 +827,11 @@ export function runWebappIconCoverageAudit(root = process.cwd()): WebappIconCove
   const allOccurrences: IconOccurrenceRecord[] = [];
   const routeMatrix: RouteModuleAuditRow[] = [];
 
+  const imports = new Map<string, string[]>();
   const shellFiles = collectComponentClosure(
     [join(root, "components/admin/layout/AppShellNavigation.tsx")],
     root,
+    imports,
     120,
   );
 
@@ -864,6 +872,7 @@ export function runWebappIconCoverageAudit(root = process.cwd()): WebappIconCove
       closure = collectComponentClosure(
         chain.map((f) => join(root, f)),
         root,
+        imports,
         180,
       ).filter((rel) => !SHARED_SHELL_PREFIXES.some((p) => rel === p || rel.endsWith(p)));
       closureCache.set(cacheKey, closure);
@@ -912,9 +921,8 @@ export function runWebappIconCoverageAudit(root = process.cwd()): WebappIconCove
   const mobileFiles = walk(join(root, "components")).filter(
     (f) => /Mobile|Drawer|BottomNav/i.test(f) && f.endsWith(".tsx"),
   );
-  const mobileOccurrences = allOccurrences.filter((r) =>
-    mobileFiles.some((mf) => relative(root, mf) === r.file),
-  );
+  const mobilePaths = new Set(mobileFiles.map(file => relative(root, file)));
+  const mobileOccurrences = allOccurrences.filter(r => mobilePaths.has(r.file));
 
   const utilityReport: UtilityBoundaryReport = {
     allowlistBefore: LUCIDE_UTILITY_ALLOWLIST.size,
@@ -946,7 +954,7 @@ export function runWebappIconCoverageAudit(root = process.cwd()): WebappIconCove
     },
     routeMatrix: routeMatrix.sort((a, b) => a.route.localeCompare(b.route)),
     veranstaltungenDeepDive: auditVeranstaltungen(allOccurrences),
-    masterAdoption: buildMasterAdoption(dedupedOccurrences),
+    masterAdoption: buildMasterAdoption(dedupedOccurrences, importInventory),
     missingMasterBacklog: buildMissingMasterBacklog(dedupedOccurrences),
     legacyDomainReport: {
       legacyWithAvailableMaster: dedupedOccurrences.filter((r) => r.legacyDespiteMaster).length,
@@ -964,7 +972,7 @@ export function runWebappIconCoverageAudit(root = process.cwd()): WebappIconCove
       mobileMissingMaster: mobileOccurrences.filter((r) => r.classification === "SCE_DOMAIN_MISSING_MASTER").length,
     },
     accessibility: auditAccessibility(dedupedOccurrences),
-    iconSourceInventory: summarizeIconSources(root),
+    iconSourceInventory: summarizeIconSources(root, importInventory),
     navCompleteness: navReport,
     globalShellOccurrences: allOccurrences.filter((r) => r.route === "__global_shell__"),
   };

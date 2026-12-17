@@ -18,6 +18,7 @@ type ClubLogoProps = {
   bare?: boolean;
   /** When true, crest is redundant with adjacent visible text (alt="" + aria-hidden). */
   decorative?: boolean;
+  loading?: "lazy" | "eager";
   className?: string;
 };
 
@@ -54,6 +55,7 @@ export function ClubLogo({
   size = "md",
   bare = false,
   decorative = false,
+  loading,
   className,
 }: ClubLogoProps) {
   const sizeClass = SIZE_CLASSES[size];
@@ -66,6 +68,7 @@ export function ClubLogo({
       <img
         key={logoUrl}
         src={logoUrl}
+        loading={loading}
         onError={() => setFailedUrl(logoUrl)}
         alt={decorative ? "" : `Logo ${name}`}
         aria-hidden={decorative ? true : undefined}

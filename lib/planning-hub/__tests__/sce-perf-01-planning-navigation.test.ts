@@ -32,10 +32,15 @@ describe("SCE-PERF-01 Planning navigation contract", () => {
   it("Planning shell navigation uses next/link (client navigation)", () => {
     for (const relativePath of [
       "components/admin/layout/AdminSidebar.tsx",
+      "components/sce/navigation/IntentLink.tsx",
       "components/admin/layout/AppShellNavigation.tsx",
     ]) {
       const source = readFileSync(join(process.cwd(), relativePath), "utf8");
-      expect(source, relativePath).toContain('import Link from "next/link"');
+      const modulePath = relativePath.endsWith("/AppShellNavigation.tsx")
+        ? "@/components/sce/navigation/IntentLink"
+        : "next/link";
+      expect(source, relativePath).toContain('import Link from "' + modulePath + '"');
+      expect(source, relativePath).toMatch(/<Link\b/);
       expect(source, relativePath).not.toMatch(
         /window\.location|location\.href|router\.refresh\(/,
       );

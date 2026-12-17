@@ -23,18 +23,6 @@ vi.mock("@/lib/finance/services/finance-management-reporting-query-service", asy
   };
 });
 
-vi.mock("@/lib/finance/services/finance-forecast-timing-query-service", () => ({
-  loadFinanceForecastTimingOverview: vi.fn(),
-}));
-
-vi.mock("@/lib/finance/services/finance-expected-financial-event-service", () => ({
-  listFinanceExpectedFinancialEvents: vi.fn(),
-}));
-
-vi.mock("@/lib/finance/forecast/build-forecast-timing-visual-model", () => ({
-  buildFinanceForecastTimingVisualModel: vi.fn(),
-}));
-
 function baseManagement(
   partial: Partial<FinanceManagementOverviewReadModel> = {},
 ): FinanceManagementOverviewReadModel {
@@ -343,6 +331,20 @@ describe("FIN-05D architecture", () => {
 describe("FIN-05D permission composition (loader)", () => {
   beforeEach(() => {
     vi.mocked(loadFinanceManagementOverviewReadModel).mockReset();
+  });
+
+  it.each([false,true])("skips timing queries without a forecast (capability %s)", async enabled => {
+    vi.mocked(loadFinanceManagementOverviewReadModel).mockResolvedValue(baseManagement({
+      currentForecast: { availability:"NO_CURRENT_FORECAST", summary:null, currentForecastVersionId:null },
+    }));
+    const findUnique = vi.fn();
+    const model = await loadFinanceOverviewDecisionIntelligenceReadModel({financeYear:{findUnique}} as never,
+      { tenantId:"t1", userId:"u1", permissionKeys:new Set([PERMISSIONS.FINANCE_VIEW]) },
+      { financeYearId:"y1", forecastingCapabilityEnabled:enabled, reportingCapabilityEnabled:true,
+        canBudgetManage:false, canStructure:false });
+    expect(findUnique).not.toHaveBeenCalled();
+    expect(model.capabilities.canOpenForecast).toBe(enabled);
+    expect(model.expectedMovement.availability).toBe(enabled ? "NO_CURRENT_FORECAST" : "NOT_VISIBLE");
   });
 
   it("delegates to management overview loader", async () => {

@@ -35,8 +35,8 @@ export function groupAssignedSprintBoardCards(
     const initiativeId = key === ohneKey ? null : key;
     const initiativeLabel =
       initiativeId === null
-        ? "Ohne Vorhaben"
-        : initiativeCards[0]?.initiativeLabel?.trim() || "Vorhaben";
+        ? "Ohne übergeordnete Aufgabe"
+        : initiativeCards[0]?.initiativeLabel?.trim() || "Aufgaben";
 
     const byStatusMap = new Map<TaskStatus, SprintBoardCard[]>();
     for (const card of initiativeCards) {

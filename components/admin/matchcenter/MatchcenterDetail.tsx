@@ -52,7 +52,7 @@ export default function MatchcenterDetail({
 
   const wochenplanerHref = buildMatchWochenplanerHref({
     startAt: match.startAt,
-    teamId: match.teamId,
+    teamId: match.teamSeasonId,
     timezone,
   });
 

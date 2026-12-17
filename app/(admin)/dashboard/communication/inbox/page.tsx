@@ -65,9 +65,10 @@ export default async function CommunicationInboxPage() {
           { label: "Kommunikationscenter" },
         ]}
         header={{
-          eyebrow: "Kommunikation",
           title: "Kommunikationscenter",
           description: "Nachrichten und Antworten zentral bearbeiten.",
+          descriptionTestId: "inbox-description",
+          className: "max-sm:[&_[data-testid=inbox-description]]:sr-only",
           primaryAction: neueNachrichtAction ?? settingsAction,
           secondaryActions:
             neueNachrichtAction && settingsAction ? settingsAction : undefined,
@@ -76,7 +77,7 @@ export default async function CommunicationInboxPage() {
       >
         <CommunicationContentSurface
           padded={false}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 md:p-5"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 md:p-5"
         >
           <CommunicationInboxWorkspace
             currentUserId={session.user.id}

@@ -223,7 +223,6 @@ export async function listClubStrategies(
       responsiblePersonId: true,
       focusTargets: { select: { targetId: true, target: { select: TARGET_VISIBILITY_SELECT } } },
       orgUnitAssignments: { select: { orgUnitId: true } },
-      _count: { select: { focusTargets: true } },
     },
     }),
   ]);
@@ -233,22 +232,26 @@ export async function listClubStrategies(
     for (const a of row.orgUnitAssignments) allOrgUnitIds.add(a.orgUnitId);
     if (row.scopeOrgUnitId) allOrgUnitIds.add(row.scopeOrgUnitId);
   }
-  const labelByOrgUnitId = new Map<string, string>();
-  if (allOrgUnitIds.size > 0) {
-    const units = await prisma.orgUnit.findMany({
-      where: { tenantId: actor.tenantId, id: { in: [...allOrgUnitIds] } },
-      select: { id: true, name: true },
-    });
-    for (const unit of units) labelByOrgUnitId.set(unit.id, unit.name);
-  }
-
   const visible = rows.map(r => applyVisibilityFilter(r.focusTargets.map(f => f.target), actor));
   const ids = options.skipDelivery ? [] : [...new Set(visible.flat().map(t => t.id))];
-  const people = rows.flatMap(r => r.responsiblePersonId ? [r.responsiblePersonId] : []);
-  const [links, portraits] = await Promise.all([
-    ids.length ? prisma.initiativeTargetLink.findMany({ where: {tenantId: actor.tenantId, targetId: { in: ids }}, select: {initiativeId: true, targetId: true} }) : [],
-    people.length ? prisma.person.findMany({ where: {tenantId: actor.tenantId, isActive: true, id: { in: people }}, select: {id: true, imageUrl: true} }) : [],
+  const people = [...new Set(rows.flatMap(r => r.responsiblePersonId ? [r.responsiblePersonId] : []))];
+  // Independent lookups share one round after strategy visibility is resolved.
+  const [units, links, portraits] = await Promise.all([
+    allOrgUnitIds.size ? prisma.orgUnit.findMany({
+      where: { tenantId: actor.tenantId, id: { in: [...allOrgUnitIds] } },
+      select: { id: true, name: true },
+    }) : [],
+    ids.length ? prisma.initiativeTargetLink.findMany({
+      where: { tenantId: actor.tenantId, targetId: { in: ids } },
+      select: { initiativeId: true, targetId: true },
+    }) : [],
+    people.length ? prisma.person.findMany({
+      where: { tenantId: actor.tenantId, isActive: true, id: { in: people } },
+      select: { id: true, imageUrl: true },
+    }) : [],
   ]);
+  const labelByOrgUnitId = new Map(units.map(unit => [unit.id, unit.name]));
+  const portraitById = new Map(portraits.map(person => [person.id, person.imageUrl]));
   const groups = new Map<string, Set<string>>();
   for (const link of links) {
     if (!groups.has(link.targetId)) groups.set(link.targetId, new Set());
@@ -294,7 +297,7 @@ export async function listClubStrategies(
       scopeOrgUnitLabel: orgUnitLabelDisplay,
       orgUnitLabels,
       responsibleLabel: row.responsibleLabel,
-      responsibleImage: portraits.find(p => p.id === row.responsiblePersonId)?.imageUrl,
+      responsibleImage: row.responsiblePersonId ? portraitById.get(row.responsiblePersonId) : undefined,
       focusTargetCount: focusIds.length,
       focusTargetIds: focusIds,
       goalAchievementPercent: goalAchievement.percent,

@@ -47,6 +47,7 @@ export type PeoplePickerProps = {
   onSelect: (person: PersonPickerResult) => void;
   /** Called when the user clears the chip (single-select deselect) */
   onClearSelected?: () => void;
+  inputId?: string;
   placeholder?: string;
   disabled?: boolean;
 };
@@ -63,6 +64,7 @@ function PeoplePickerLegacySearch({
   selected = null,
   onSelect,
   onClearSelected,
+  inputId,
   placeholder = "Person suchen\u2026",
   disabled = false,
 }: PeoplePickerProps) {
@@ -215,6 +217,7 @@ function PeoplePickerLegacySearch({
             <Search className="h-4 w-4 flex-shrink-0 text-[var(--muted)]" />
           )}
           <input
+            id={inputId}
             ref={inputRef}
             type="text"
             value={query}

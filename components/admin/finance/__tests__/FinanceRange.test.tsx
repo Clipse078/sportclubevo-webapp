@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {financeSeason,localDay,seasonSlice} from "@/lib/finance/finance-season";
+import { SeasonProvider } from "../SeasonProvider";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, fireEvent, within, cleanup } from "@testing-library/react";
@@ -59,4 +60,51 @@ describe("Club finance season",()=>{
     expect(seasonSlice(monthKeys(["2031-01","2031-12"]),season)).toEqual({...season,end:"2031-12"});
     expect(seasonSlice(["2025-07","2025-08"],season)).toBeNull();
   });
+});
+
+vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
+
+function Invoices({dates}:{dates:string[]}) {
+ const p=useFinanceRange(dates,"de-CH","Invoices",undefined,true);
+ return <>{p.control}<output>{dates.filter(p.contains).join(",")}</output></>;
+}
+function invoicesAt(day:string,dates:string[]) {
+ return <SeasonProvider day={day} zone="Europe/Zurich" season={financeSeason(day,{seasonTransitionMonth:8})}>
+  <Invoices dates={dates}/>
+ </SeasonProvider>;
+}
+describe("Invoice registers follow the club day",()=>{
+ it("anchors presets to today across month changes and keeps future invoices reachable",()=>{
+  const dates=["2031-07-11","2031-08-03","2031-12-16","2031-12-17","2032-02-05"];
+  const v=render(invoicesAt("2031-12-16",dates));
+  try{
+   const ui=within(v.container);
+   const shown=()=>ui.getByRole("status").textContent;
+   expect(shown()).toBe("2031-08-03,2031-12-16");
+   expect(ui.getByText(/16\. Dez\. 2031/)).toBeTruthy();
+   fireEvent.click(ui.getByText("Dezember"));
+   expect(shown()).toBe("2031-12-16");
+   v.rerender(invoicesAt("2031-12-17",dates));
+   expect(shown()).toBe("2031-12-16,2031-12-17");
+   v.rerender(invoicesAt("2032-01-01",dates));
+   expect(shown()).toBe("");
+   fireEvent.click(ui.getByText("Alle 8 Monate"));
+   expect(shown()).toBe(dates.join(","));
+   fireEvent.click(ui.getByText("Saison 2031/32"));
+   expect(shown()).toBe("2031-08-03,2031-12-16,2031-12-17");
+   v.rerender(invoicesAt("2032-08-01",dates));
+   expect(shown()).toBe("");
+  }finally{cleanup()}
+ });
+ it("keeps same-month future rows available even on the first day of a new season",()=>{
+  const dates=["2031-08-01","2031-08-31"];
+  const v=render(invoicesAt("2031-08-01",dates));
+  try{
+   const ui=within(v.container);
+   expect(ui.getByRole("status").textContent).toBe("2031-08-01");
+   fireEvent.click(ui.getByText("Ganzer Monat"));
+   expect(ui.getByRole("status").textContent).toBe(dates.join(","));
+   expect(ui.getByText(/^Saison/).getAttribute("aria-pressed")).toBe("false");
+  }finally{cleanup()}
+ });
 });

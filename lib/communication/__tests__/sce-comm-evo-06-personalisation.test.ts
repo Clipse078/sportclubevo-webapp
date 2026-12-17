@@ -276,7 +276,7 @@ describe("SCE-COMM-EVO-06 location and pitch acceptance", () => {
       scope,
     });
     expect(body.text).toContain("Sportanlage Heim");
-    expect(body.text).toContain("Stadion");
+    expect(body.text).toContain("Hauptfeld"); // Canonical display label for stored STADION.
   });
 
   it("HOME MATCH resolves home pitch", async () => {
@@ -287,7 +287,7 @@ describe("SCE-COMM-EVO-06 location and pitch acceptance", () => {
       scope: eventScope(matchEvent, ctx),
     });
     expect(body.text).toContain("Sportanlage Heim");
-    expect(body.text).toContain("Stadion");
+    expect(body.text).toContain("Hauptfeld"); // Canonical display label for stored STADION.
   });
 
   it("AWAY MATCH uses away location and omits home pitch", async () => {

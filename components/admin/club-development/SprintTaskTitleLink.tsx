@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { taskWorkspaceHref } from "@/lib/tasks/task-navigation";
 import { cn } from "@/lib/cn";

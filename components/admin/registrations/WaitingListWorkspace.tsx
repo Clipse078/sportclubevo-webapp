@@ -1,4 +1,7 @@
 "use client";
+import { RegistrationFilter } from "./RegistrationFilter";
+import styles from "./registrationLists.module.css";
+import { RegistrationResults } from "./RegistrationResults";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -8,11 +11,10 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * Phase 01E: Compact filter bar (no legacy selects), canonical coordinator filter.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   CheckCircle2,
-  ChevronDown,
   ClipboardList,
   Clock,
   Filter,
@@ -22,6 +24,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SceTeamName } from "@/components/design-system/typography/SceTeamName";
+import { registrationTypeLabels } from "@/lib/registrations/type-labels";
+import { unpackWaitingEntries, type WaitingRows } from "@/lib/registrations/registration-rows";
 import type { WaitingListEntryItem } from "@/lib/registrations/waiting-list-queries";
 import type { AssignableUser } from "@/lib/registrations/workflow-types";
 import {
@@ -44,8 +48,9 @@ import { RegistrationWorkspaceSearchInput } from "./RegistrationWorkspaceSearchI
 import type { WaitingListPriority, WaitingListScopeType, WaitingListStatus } from "@prisma/client";
 
 type Props = {
+  timezone?: string;
   tenantSlug: string;
-  initialEntries: WaitingListEntryItem[];
+  initialEntries: WaitingRows;
   canEdit: boolean;
   canDelete: boolean;
   eligibleCoordinators: AssignableUser[];
@@ -53,6 +58,9 @@ type Props = {
   /** Page chrome owns the h1. */
   suppressPageTitle?: boolean;
 };
+
+type StatusFilter = "active" | "all" | "ended" | WaitingListStatus;
+const ended = (entry: WaitingListEntryItem) => entry.status === "WITHDRAWN" || entry.status === "REJECTED";
 
 function MetricCard({
   icon: Icon,
@@ -66,11 +74,11 @@ function MetricCard({
   label: string;
   value: number;
   tone: "amber" | "blue" | "purple" | "emerald" | "slate" | "rose";
-  onClick?: () => void;
+  onClick: () => void;
   active?: boolean;
 }) {
   const toneClass: Record<typeof tone, string> = {
-    amber: "text-amber-600",
+    amber: "text-amber-800",
     blue: "text-[var(--blue)]",
     purple: "text-purple-600",
     emerald: "text-emerald-600",
@@ -81,16 +89,17 @@ function MetricCard({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         "sce-kpi-card text-left transition-all",
-        onClick && "cursor-pointer hover:shadow-md",
+        "cursor-pointer hover:shadow-md",
         active && "ring-2 ring-[var(--tenant-primary)] ring-offset-1",
       )}
     >
       <p className="sce-data-label flex items-center gap-1.5">
         <Icon className="h-3 w-3" aria-hidden />
-        {label}
+        <span>{label}</span>
       </p>
       <p
         className={cn("mt-1.5 text-2xl font-bold", toneClass[tone])}
@@ -121,92 +130,6 @@ function FilterChip({
   );
 }
 
-// Compact dropdown for status / priority / scope filters
-function CompactFilterSelect<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-  active,
-}: {
-  label: string;
-  value: T | "";
-  onChange: (v: T | "") => void;
-  options: { value: T; label: string }[];
-  active?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const currentLabel = options.find((o) => o.value === value)?.label ?? null;
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
-          active || value
-            ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
-        )}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-      >
-        <span className="max-w-[120px] truncate">{currentLabel ?? label}</span>
-        <ChevronDown className="h-3 w-3 flex-shrink-0 opacity-60" aria-hidden />
-        {value ? (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => { e.stopPropagation(); onChange("" as T | ""); }}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); onChange("" as T | ""); } }}
-            className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full hover:bg-[var(--tenant-primary)]/20"
-            aria-label="Filter entfernen"
-          >
-            <X className="h-2.5 w-2.5" />
-          </span>
-        ) : null}
-      </button>
-
-      {open ? (
-        <ul
-          role="listbox"
-          className="absolute left-0 top-full z-50 mt-1 min-w-[160px] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-lg)]"
-        >
-          <li role="option" aria-selected={!value}>
-            <button
-              type="button"
-              onMouseDown={() => { onChange(""); setOpen(false); }}
-              className={cn(
-                "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                !value && "bg-[var(--surface-2)] font-semibold",
-              )}
-            >
-              Alle
-            </button>
-          </li>
-          {options.map((opt) => (
-            <li key={opt.value} role="option" aria-selected={value === opt.value}>
-              <button
-                type="button"
-                onMouseDown={() => { onChange(opt.value); setOpen(false); }}
-                className={cn(
-                  "flex w-full items-start px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--surface-2)]",
-                  value === opt.value && "bg-[var(--surface-2)] font-semibold",
-                )}
-              >
-                {opt.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
 const SCOPE_TYPE_LABELS: Record<WaitingListScopeType, string> = {
   TARGET_GROUP: "Zielgruppe",
   ORG_UNIT: "Abteilung",
@@ -218,6 +141,7 @@ function scopeTypeLabel(entry: Pick<WaitingListEntryItem, "scopeType">) {
 }
 
 export function WaitingListWorkspace({
+  timezone,
   tenantSlug,
   initialEntries,
   canEdit,
@@ -226,10 +150,25 @@ export function WaitingListWorkspace({
   currentUserId,
   suppressPageTitle = false,
 }: Props) {
-  const [entries, setEntries] = useState<WaitingListEntryItem[]>(initialEntries);
+  const [entries, setEntries] = useState<WaitingListEntryItem[]>(() => unpackWaitingEntries(initialEntries));
   const [selectedEntry, setSelectedEntry] = useState<WaitingListEntryItem | null>(null);
+  const detail = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const selectedId = selectedEntry?.id;
+
+  useEffect(() => {
+    if (selectedId) {
+      detail.current?.focus({ preventScroll: true });
+      detail.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
+    } else if (opener.current) {
+      opener.current.focus({ preventScroll: true });
+      opener.current.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+      opener.current = null;
+    }
+  }, [selectedId]);
+
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"active" | "all" | WaitingListStatus>("active");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [priorityFilter, setPriorityFilter] = useState<WaitingListPriority | "">("");
   const [scopeFilter, setScopeFilter] = useState<WaitingListScopeType | "">("");
   const [responsibleFilter, setResponsibleFilter] = useState<string>("");
@@ -240,7 +179,7 @@ export function WaitingListWorkspace({
       contacted: entries.filter((entry) => entry.status === "CONTACTED").length,
       offered: entries.filter((entry) => entry.status === "OFFERED").length,
       placed: entries.filter((entry) => entry.status === "PLACED").length,
-      ended: entries.filter((entry) => ["WITHDRAWN", "REJECTED"].includes(entry.status)).length,
+      ended: entries.filter(ended).length,
       archived: entries.filter((entry) => entry.status === "ARCHIVED").length,
     };
   }, [entries]);
@@ -250,6 +189,8 @@ export function WaitingListWorkspace({
 
     if (statusFilter === "active") {
       result = result.filter((entry) => ACTIVE_WAITING_LIST_STATUSES.includes(entry.status));
+    } else if (statusFilter === "ended") {
+      result = result.filter(ended);
     } else if (statusFilter !== "all") {
       result = result.filter((entry) => entry.status === statusFilter);
     }
@@ -267,7 +208,7 @@ export function WaitingListWorkspace({
     }
 
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       result = result.filter((entry) => {
         const name = `${entry.registration.firstName} ${entry.registration.lastName}`.toLowerCase();
         const personName = entry.person
@@ -341,7 +282,8 @@ export function WaitingListWorkspace({
           label:
             statusFilter === "all"
               ? "Status: Alle"
-              : `Status: ${WAITING_LIST_STATUS_LABELS[statusFilter as WaitingListStatus]}`,
+              : statusFilter === "ended" ? "Status: Abgesagt / beendet"
+              : `Status: ${WAITING_LIST_STATUS_LABELS[statusFilter]}`,
           onRemove: () => setStatusFilter("active"),
         }
       : null,
@@ -383,8 +325,9 @@ export function WaitingListWorkspace({
   ].filter(Boolean) as { key: string; label: string; onRemove: () => void }[];
 
   const statusFilterOptions = [
-    { value: "active" as const, label: "Aktive Einträge" },
+
     { value: "all" as const, label: "Alle Status" },
+    { value: "ended" as const, label: "Abgesagt / beendet" },
     ...(Object.entries(WAITING_LIST_STATUS_LABELS) as [WaitingListStatus, string][]).map(([key, label]) => ({
       value: key,
       label,
@@ -405,12 +348,12 @@ export function WaitingListWorkspace({
     <div className="flex h-full min-h-0">
       <div
         className={cn(
-          "flex min-w-0 flex-1 flex-col transition-all",
+          styles.workspace, "flex min-w-0 flex-1 flex-col",
           selectedEntry ? "hidden lg:flex" : "flex",
         )}
       >
         {/* ── Header ─────────────────────────────────────────────────────── */}
-        <div className="border-b border-[var(--border)] bg-[var(--card)] px-6 py-4">
+        <div className="mb-3">
           {suppressPageTitle ? null : (
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
@@ -429,7 +372,7 @@ export function WaitingListWorkspace({
           )}
 
           {/* ── KPI metrics — clickable to filter by status ─────────────── */}
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <div className={styles.metrics}>
             <MetricCard
               icon={Clock}
               label="Wartend"
@@ -467,6 +410,8 @@ export function WaitingListWorkspace({
               label="Abgesagt / beendet"
               value={metrics.ended}
               tone="rose"
+              active={statusFilter === "ended"}
+              onClick={() => setStatusFilter(v => v === "ended" ? "active" : "ended")}
             />
             <MetricCard
               icon={Archive}
@@ -480,7 +425,7 @@ export function WaitingListWorkspace({
 
           {/* ── Filter bar ──────────────────────────────────────────────── */}
           <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] p-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={styles.filters}>
               <RegistrationWorkspaceSearchInput
                 value={search}
                 onChange={setSearch}
@@ -489,22 +434,23 @@ export function WaitingListWorkspace({
               />
 
               {/* Compact filter dropdowns */}
-              <CompactFilterSelect<"active" | "all" | WaitingListStatus>
+              <RegistrationFilter<StatusFilter>
                 label="Status"
+                resetLabel="Aktiv"
                 value={statusFilter === "active" ? "" : statusFilter}
                 onChange={(v) => setStatusFilter(v || "active")}
-                options={statusFilterOptions as { value: "active" | "all" | WaitingListStatus; label: string }[]}
+                options={statusFilterOptions as { value: StatusFilter; label: string }[]}
                 active={statusFilter !== "active"}
               />
 
-              <CompactFilterSelect<WaitingListPriority>
+              <RegistrationFilter<WaitingListPriority>
                 label="Priorität"
                 value={priorityFilter}
                 onChange={setPriorityFilter}
                 options={priorityFilterOptions}
               />
 
-              <CompactFilterSelect<WaitingListScopeType>
+              <RegistrationFilter<WaitingListScopeType>
                 label="Ebene"
                 value={scopeFilter}
                 onChange={setScopeFilter}
@@ -545,7 +491,7 @@ export function WaitingListWorkspace({
         </div>
 
         {/* ── Table ──────────────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="sce-integrated-list flex-1 overflow-y-auto">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
               {entries.length === 0 ? (
@@ -569,17 +515,19 @@ export function WaitingListWorkspace({
               )}
             </div>
           ) : (
-            <table className="w-full text-sm">
+            <RegistrationResults rows={filtered} key={JSON.stringify([search, statusFilter, priorityFilter, scopeFilter, responsibleFilter])}>
+              {visible => (
+            <table className={cn(styles.waiting,"w-full text-sm")}>
               <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
                     Bewerber/in
                   </th>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                    Typ / Jg.
+                    Typ
                   </th>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                    Scope / Ziel
+                    Ziel
                   </th>
                   <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
                     <span className="flex items-center gap-1">
@@ -603,12 +551,15 @@ export function WaitingListWorkspace({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {filtered.map((entry) => {
+                {visible.map((entry) => {
                   const isSelected = selectedEntry?.id === entry.id;
                   return (
                     <tr
                       key={entry.id}
-                      onClick={() => setSelectedEntry(entry)}
+                      onClick={event => {
+                        opener.current = event.currentTarget.querySelector<HTMLButtonElement>("[data-open-applicant]");
+                        setSelectedEntry(entry);
+                      }}
                       className={cn(
                         "cursor-pointer transition-colors hover:bg-[var(--surface-2)]",
                         isSelected &&
@@ -617,16 +568,22 @@ export function WaitingListWorkspace({
                     >
                       <td className="px-4 py-3">
                         <RegistrationApplicantIdentity
+                          onOpen={button => {
+                            opener.current = button;
+                            setSelectedEntry(entry);
+                          }}
                           firstName={applicantFirstName(entry)}
                           lastName={applicantLastName(entry)}
                           registration={registrationRawShape(entry)}
                           personId={entry.personId ?? entry.registration.personId}
                           personDateOfBirth={entry.person?.dateOfBirth ?? null}
+                          timezone={timezone}
+                          metadataVariant="inline"
                           showClubManagementState
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-xs text-[var(--foreground)]">{entry.registration.type}</p>
+                        <p className="text-xs text-[var(--foreground)]">{registrationTypeLabels[entry.registration.type] ?? entry.registration.type}</p>
                       </td>
                       <td className="px-4 py-3">
                         {entry.teamSeason ? (
@@ -634,7 +591,10 @@ export function WaitingListWorkspace({
                             <SceTeamName density="COMPACT" lineClamp={1}>
                               {entry.teamSeason.team.name}
                             </SceTeamName>
-                            <span className="text-[var(--text-2)]"> — {entry.teamSeason.displayName}</span>
+                            {entry.teamSeason.displayName?.trim() &&
+                              entry.teamSeason.displayName.trim().toLowerCase() !== entry.teamSeason.team.name.trim().toLowerCase() && (
+                              <span className="block text-[var(--text-2)]">{entry.teamSeason.displayName}</span>
+                            )}
                           </p>
                         ) : (
                           <p className="text-xs font-medium text-[var(--foreground)]">{scopeLabel(entry)}</p>
@@ -642,11 +602,11 @@ export function WaitingListWorkspace({
                         <p className="text-[0.68rem] text-[var(--muted)]">{scopeTypeLabel(entry)}</p>
                       </td>
                       <td className="px-4 py-3 text-xs">
-                        <p className="text-[var(--foreground)]">{formatWaitingListDate(entry.addedAt)}</p>
-                        <p className="text-[var(--muted)]">{waitingListDuration(entry.addedAt)}</p>
+                        <p className="text-[var(--foreground)]">{formatWaitingListDate(entry.addedAt, timezone)}</p>
+                        <p className="text-[var(--muted)]">{waitingListDuration(entry.addedAt, timezone)}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--foreground)]">
                           <span
                             className={cn("h-2 w-2 rounded-full", WAITING_LIST_PRIORITY_DOT[entry.priority])}
                             aria-hidden
@@ -669,7 +629,7 @@ export function WaitingListWorkspace({
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
+                            "inline-flex min-h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
                             WAITING_LIST_STATUS_COLORS[entry.status],
                           )}
                         >
@@ -684,13 +644,17 @@ export function WaitingListWorkspace({
                 })}
               </tbody>
             </table>
+              )}
+            </RegistrationResults>
           )}
         </div>
       </div>
 
       {selectedEntry ? (
-        <div className="w-full flex-shrink-0 overflow-hidden border-l border-[var(--border)] bg-[var(--card)] lg:w-[480px]">
+        <aside ref={detail} aria-label="Wartelistendetails" tabIndex={-1}
+          className="w-full min-w-0 flex-shrink-0 scroll-mt-16 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] lg:ml-3 lg:w-[480px]">
           <WaitingListDetailDrawer
+            timezone={timezone}
             key={selectedEntry.id}
             entry={selectedEntry}
             tenantSlug={tenantSlug}
@@ -702,7 +666,7 @@ export function WaitingListWorkspace({
             onDelete={handleDelete}
             currentUserId={currentUserId}
           />
-        </div>
+        </aside>
       ) : null}
     </div>
   );

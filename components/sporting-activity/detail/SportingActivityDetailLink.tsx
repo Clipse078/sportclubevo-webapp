@@ -22,12 +22,14 @@ export function SportingActivityDetailLink({
 }: SportingActivityDetailLinkProps) {
   const detail = useOptionalSportingActivityDetail();
 
+  const opensSheet = detail && isSportingActivityDetailHref(href);
+
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
     if (event.defaultPrevented) {
       return;
     }
-    if (!detail || !isSportingActivityDetailHref(href)) {
+    if (!detail || !opensSheet) {
       return;
     }
     event.preventDefault();
@@ -35,7 +37,7 @@ export function SportingActivityDetailLink({
   }
 
   return (
-    <Link href={href} onClick={handleClick} {...rest}>
+    <Link href={href} onClick={handleClick} prefetch={opensSheet ? false : undefined} {...rest}>
       {children}
     </Link>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ExternalLink, Loader2, Link2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import ClubDevelopmentInitiativeSearchPicker from "@/components/admin/club-development/ClubDevelopmentInitiativeSearchPicker";
 import CreateInitiativeContextualCollapsibleCard from "@/components/admin/initiatives/CreateInitiativeContextualCollapsibleCard";
 import { CD_TARGET_COPY } from "@/lib/club-development/product-copy";
@@ -22,11 +22,17 @@ type Props = {
   legacyInitiativeRefs?: EntityRef[];
 };
 
-export default function TargetInitiativeLinksSection({
+const emptyRefs: EntityRef[] = [];
+
+export default function TargetInitiativeLinksSection(props: Props) {
+  return <TargetLinks key={props.targetId} {...props}/>;
+}
+
+function TargetLinks({
   targetId,
   targetTitle,
   canManage,
-  legacyInitiativeRefs = [],
+  legacyInitiativeRefs = emptyRefs,
 }: Props) {
   const [links, setLinks] = useState<InitiativeLinkRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +42,23 @@ export default function TargetInitiativeLinksSection({
   const [highlightSlug, setHighlightSlug] = useState<string | null>(null);
   const [linkRetryInitiativeId, setLinkRetryInitiativeId] = useState<string | null>(null);
 
+  const activeRead = useRef<AbortController | null>(null);
   const loadLinks = useCallback(() => {
+    activeRead.current?.abort();
+    const read = new AbortController();
+    activeRead.current = read;
     startTransition(async () => {
       setError(null);
-      const res = await fetch(`/api/club-development/targets/${targetId}/initiative-links`);
+      const res = await fetch(`/api/club-development/targets/${targetId}/initiative-links`, {signal:read.signal}).catch(() => null);
+      if (read.signal.aborted) return;
+      if (!res) {
+        setError("Aufgaben konnten nicht geladen werden.");
+        return;
+      }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Vorhaben konnten nicht geladen werden.");
+      if (read.signal.aborted) return;
+      if (!res.ok || !Array.isArray(data?.links)) {
+        setError(typeof data?.error === "string" ? data.error : "Aufgaben konnten nicht geladen werden.");
         return;
       }
       const canonical = (data.links ?? []) as InitiativeLinkRow[];
@@ -66,6 +82,7 @@ export default function TargetInitiativeLinksSection({
 
   useEffect(() => {
     loadLinks();
+    return () => activeRead.current?.abort();
   }, [loadLinks]);
 
   const linkedInitiativeIds = useMemo(
@@ -80,10 +97,14 @@ export default function TargetInitiativeLinksSection({
       const res = await fetch(
         `/api/club-development/targets/${targetId}/initiative-links?initiativeId=${encodeURIComponent(link.initiativeId)}`,
         { method: "DELETE" },
-      );
+      ).catch(() => null);
+      if (!res) {
+        setError("Verbindung unterbrochen. Die Entfernung ist nicht bestätigt.");
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Entfernen fehlgeschlagen.");
+        setError(typeof data?.error === "string" ? data.error : "Entfernen fehlgeschlagen.");
         return;
       }
       const legacyRemains = legacyInitiativeRefs.some((ref) => ref.slug === link.initiative.slug);
@@ -96,19 +117,25 @@ export default function TargetInitiativeLinksSection({
 
   const linkInitiative = (initiativeId: string) => {
     if (!canManage) return;
-    setLinkRetryInitiativeId(null);
     setLegacyUnlinkNotice(null);
     startTransition(async () => {
       const res = await fetch(`/api/club-development/targets/${targetId}/initiative-links`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ initiativeId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.");
+      }).catch(() => null);
+      if (!res) {
+        setLinkRetryInitiativeId(initiativeId);
+        setError("Verbindung unterbrochen. Die Aufgabe ist gespeichert, die Verknüpfung ist nicht bestätigt.");
         return;
       }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.link?.initiativeId !== initiativeId) {
+        setLinkRetryInitiativeId(initiativeId);
+        setError(typeof data?.error === "string" ? data.error : "Verknüpfung fehlgeschlagen.");
+        return;
+      }
+      setLinkRetryInitiativeId(null);
       const row = data.link as InitiativeLinkRow | undefined;
       if (row?.initiative?.slug) {
         setHighlightSlug(row.initiative.slug);
@@ -136,7 +163,7 @@ export default function TargetInitiativeLinksSection({
     }
     setLinkRetryInitiativeId(payload.initiative.id);
     setError(
-      payload.linkError?.trim() || CD_TARGET_COPY.initiativeCreatedLinkFailed,
+      [CD_TARGET_COPY.initiativeCreatedLinkFailed, payload.linkError?.trim()].filter(Boolean).join(" "),
     );
   };
 
@@ -171,7 +198,7 @@ export default function TargetInitiativeLinksSection({
           role="alert"
         >
           {error}
-          {linkRetryInitiativeId ? (
+          {canManage && linkRetryInitiativeId ? (
             <button
               type="button"
               className="ml-2 text-xs font-semibold text-rose-800 underline"
@@ -180,13 +207,17 @@ export default function TargetInitiativeLinksSection({
             >
               {CD_TARGET_COPY.initiativeLinkRetry}
             </button>
-          ) : null}
+          ) : (
+            <button type="button" className="ml-2 min-h-11 font-semibold underline" disabled={pending} onClick={loadLinks}>
+              Neu laden
+            </button>
+          )}
         </p>
       ) : null}
 
       {highlightSlug ? (
         <p className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          Vorhaben verknüpft.{" "}
+          Aufgabe verknüpft.{" "}
           <Link
             href={`/vereinsleitung/initiativen/${highlightSlug}`}
             className="font-semibold text-emerald-800 underline"

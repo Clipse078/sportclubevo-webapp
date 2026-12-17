@@ -1,5 +1,5 @@
 import { financeWorkspaceSetup } from "./workspace-setup";
-import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import { requireFinanceView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { resolveFinanceOverviewState } from "@/lib/finance/setup/finance-setup-state";
 import { resolveFinanceNavigation } from "@/lib/finance/navigation/finance-navigation";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
@@ -8,7 +8,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { resolveFinanceFormattingLocale } from "@/lib/finance/presentation/resolve-finance-formatting-locale";
 import { requireTenantContext } from "@/lib/tenants/active-tenant";
 
-export async function loadFinanceWorkspaceContext() {
+async function financeIdentity() {
   const session = await requireAnyPermission([PERMISSIONS.FINANCE_VIEW]);
   const tenant = await requireTenantContext();
   const userId = session.user!.id;
@@ -24,6 +24,19 @@ export async function loadFinanceWorkspaceContext() {
     permissionKeys,
   };
 
+  return { session, tenant, ctx, permissionKeys };
+}
+
+// Mutations and lazy editor reads need the same request identity and checks,
+// but have no use for navigation, year counts or presentation settings.
+export async function loadFinanceActionContext() {
+  const { ctx } = await financeIdentity();
+  requireFinanceView(ctx);
+  return ctx;
+}
+
+export async function loadFinanceWorkspaceContext() {
+  const { session, tenant, ctx, permissionKeys } = await financeIdentity();
   const { snapshot, enabledCapabilities } = await financeWorkspaceSetup(ctx);
   const overviewState = resolveFinanceOverviewState(snapshot);
   const setupConfigured = snapshot.configuration?.setupStatus === "CONFIGURED";

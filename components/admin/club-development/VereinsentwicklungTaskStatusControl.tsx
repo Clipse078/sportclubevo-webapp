@@ -18,7 +18,7 @@ export type VereinsentwicklungTaskStatusControlProps = {
   patchUrl?: string;
   onRequest?: (next:TaskStatus)=>void;
   onUpdated?: (status: TaskStatus) => void;
-  onError?: (message: string) => void;
+  onError?: (message: string, httpStatus?: number) => void;
   className?: string;
   /** Visible label for the status field (defaults to «Status»). */
   fieldLabel?: string;
@@ -92,6 +92,7 @@ export default function VereinsentwicklungTaskStatusControl({
               setDisplayStatus(previousStatus);
               onError?.(
                 typeof data.error === "string" ? data.error : "Status konnte nicht geändert werden.",
+                res.status,
               );
               return;
             }

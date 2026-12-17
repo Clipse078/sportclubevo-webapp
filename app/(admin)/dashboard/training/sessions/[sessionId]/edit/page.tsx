@@ -1,4 +1,4 @@
-import { trainingSource, trainingSuggestions } from "@/lib/training/training-availability";
+import { sessionMoveOptions } from "@/lib/training/session-move-options";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
@@ -137,7 +137,7 @@ export default async function TrainingSessionEditPage({ params }: Props) {
       getTrainingSessionParticipantRoster(tenantContext.id, sessionId),
       publication,
       canManage && (!session.user.effectiveUserId || session.user.effectiveUserId===session.user.id)
-        ? trainingSource(tenantContext.id,sessionId).then(source=>trainingSuggestions(tenantContext.id,source,2)).catch(()=>null)
+        ? sessionMoveOptions(tenantContext.id,sessionId,2).catch(()=>null)
         : null,
     ]);
 

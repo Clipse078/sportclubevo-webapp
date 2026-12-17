@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildPlanningHubHref, type PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
 import { planningHubFiltersActive } from "@/lib/planning-hub/list-operational";
@@ -18,6 +19,7 @@ export default function PlanningHubListeToolbar({
   visibleCount,
   weekHasItems,
 }: PlanningHubListeToolbarProps) {
+  const router = useRouter();
   const [draftSearch, setDraftSearch] = useState(urlState.search);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -29,12 +31,12 @@ export default function PlanningHubListeToolbar({
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, []);
+  }, [urlState.week, urlState.perspective, urlState.team, urlState.facility, urlState.activity, urlState.conflictsOnly, urlState.search]);
 
   function commitSearch(next: string) {
     const trimmed = next.trim();
     if (trimmed === urlState.search.trim()) return;
-    window.location.href = buildPlanningHubHref(urlState, { search: trimmed });
+    router.replace(buildPlanningHubHref(urlState, { search: trimmed }), { scroll: false });
   }
 
   function scheduleCommit(next: string) {
@@ -53,7 +55,7 @@ export default function PlanningHubListeToolbar({
 
   return (
     <div
-      className="flex flex-col gap-2 sm:flex-row sm:items-center"
+      className="flex min-w-0 basis-full sm:flex-1 flex-wrap items-center gap-2"
       data-testid="planning-hub-liste-toolbar"
     >
       <div className="relative min-w-0 flex-1 sm:max-w-md">
@@ -76,7 +78,7 @@ export default function PlanningHubListeToolbar({
             }
           }}
           placeholder="Team, Gegner, Anlage, Ressource …"
-          className="fca-input fca-search-input h-9 w-full text-xs"
+          className="fca-input fca-search-input min-h-11 w-full text-xs"
           aria-label="Aktivitäten durchsuchen"
           data-testid="planning-hub-liste-search"
         />
@@ -90,15 +92,20 @@ export default function PlanningHubListeToolbar({
         ) : null}
         {(filtersActive || urlState.search.trim()) && (
           <Link
+            prefetch={false}
+            scroll={false}
+            onClick={() => { if (debounceRef.current) clearTimeout(debounceRef.current); setDraftSearch(""); }}
             href={resetHref}
             className={cn(
-              "rounded-full border border-[var(--border)] px-2.5 py-1 font-semibold transition",
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[var(--border)] px-2.5 py-1 font-semibold transition",
               "text-[var(--text-2)] hover:bg-[var(--surface-2)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
             )}
+            title="Filter zurücksetzen"
             data-testid="planning-hub-liste-reset-filters"
           >
-            Filter zurücksetzen
+            <RotateCcw aria-hidden size={16} className="sm:hidden" />
+            <span className="max-sm:sr-only">Filter zurücksetzen</span>
           </Link>
         )}
       </div>

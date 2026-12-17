@@ -2,9 +2,11 @@
  * @vitest-environment jsdom
  */
 
+import "@testing-library/jest-dom/vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useSearchParams } from "next/navigation";
+import { buildFinanceTabNavigationConfig } from "@/lib/finance/finance-tab-config";
+import { usePathname, useSearchParams } from "next/navigation";
 import SceContextTabs from "../SceContextTabs";
 import { buildActivityTabNavigationConfig } from "@/lib/activity-navigation/configs";
 import { SceContextDirtyGuardProvider } from "@/lib/context-tabs/ContextDirtyNavigationContext";
@@ -44,6 +46,48 @@ function renderMatchNav(tab = "uebersicht", clientOnlyTabs = false) {
 }
 
 describe("SCE-UI-ROLLOUT-01B — SceContextTabs", () => {
+  it("fits permitted Finance routes around the current tab and removes Mehr when all fit", () => {
+    let resize = () => {};
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    vi.mocked(usePathname).mockReturnValue("/dashboard/finance/settings");
+    try {
+      const config = buildFinanceTabNavigationConfig({
+        showInvoices: true, showSettings: true, showBudget: false, showActuals: false,
+        showForecast: false, showCommitments: false, showStructure: false,
+        labels: { overview: "Übersicht", structure: "Struktur", budget: "Budget", actuals: "Ist",
+          forecast: "Prognose", commitments: "Ausgaben", settings: "Einstellungen", invoices: "Rechnungen" },
+      });
+      const { unmount } = render(
+        <SceContextTabProvider config={config}><SceContextTabs config={config} /></SceContextTabProvider>,
+      );
+      const list = screen.getByRole("tablist");
+      const nav = list.parentElement!;
+      Object.defineProperty(nav, "clientWidth", { configurable: true, value: 310 });
+      Object.defineProperty(list, "clientWidth", { value: 210 });
+      const ruler = nav.querySelector('[aria-hidden="true"] > div')!;
+      for (const item of Array.from(ruler.children)) {
+        vi.spyOn(item, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 44));
+      }
+      act(() => resize());
+      expect(screen.getByRole("tab", { name: "Einstellungen" })).toHaveAttribute("aria-selected", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Mehr" }));
+      expect(screen.getByRole("menuitem", { name: "Banking" })).toHaveAttribute("href", "/dashboard/finance/banking");
+      expect(screen.queryByText("Ausgaben")).toBeNull();
+      Object.defineProperty(nav, "clientWidth", { value: 410 });
+      act(() => resize());
+      expect(screen.getAllByRole("tab")).toHaveLength(4);
+      expect(screen.queryByRole("button", { name: "Mehr" })).toBeNull();
+      unmount();
+    } finally {
+      vi.mocked(usePathname).mockReturnValue("/dashboard/matchcenter/m1");
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps the active match tab visible and returns overflow items on resize", () => {
     let resize = () => {};
     vi.stubGlobal("ResizeObserver", class {

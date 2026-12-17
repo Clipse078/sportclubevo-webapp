@@ -2,6 +2,8 @@
  * SCE-MTG-PEND-01 — Pendenzen unify open MeetingMassnahmen and meeting-scoped Tasks.
  */
 
+import { startOfLocalDay } from "@/lib/tasks/management-deadline";
+import { pendenzReference } from "./pendenz-reference";
 import type { MeetingActionStatus, TaskStatus } from "@prisma/client";
 import type { ListTasksForContextOptions } from "@/lib/tasks/context-related-task-types";
 
@@ -43,6 +45,44 @@ function isOverdue(deadline: Date | null, terminal: boolean, now: Date): boolean
   return deadline.getTime() < now.getTime();
 }
 
+type ActionState = { id: string; status: MeetingActionStatus; dueDate: Date | null };
+type Counts = { open: number; overdue: number };
+
+function actionCounts(actions: ActionState[], now: Date): Counts {
+  const seen = new Set<string>();
+  let overdue = 0;
+  for (const action of actions) {
+    if (TERMINAL_ACTION.includes(action.status) || seen.has(action.id)) continue;
+    seen.add(action.id);
+    if (isOverdue(action.dueDate, false, now)) overdue++;
+  }
+  return { open: seen.size, overdue };
+}
+
+/** The server total includes actions. Preserve its task portion until the first authorized refresh. */
+export function workspacePendenzenCounts(
+  initialActions: ActionState[],
+  actions: ActionState[],
+  initial: Partial<Counts>,
+  refreshedTasks: Counts | null,
+  now = new Date(),
+  timeZone = "Europe/Zurich",
+): Counts {
+  const today = startOfLocalDay(now, timeZone);
+  const current = actionCounts(actions, today);
+  if (refreshedTasks) {
+    return { open: current.open + refreshedTasks.open, overdue: current.overdue + refreshedTasks.overdue };
+  }
+  if (actions === initialActions) {
+    return { open: initial.open ?? current.open, overdue: initial.overdue ?? current.overdue };
+  }
+  const original = actionCounts(initialActions, today);
+  return {
+    open: current.open + Math.max(0, (initial.open ?? 0) - original.open),
+    overdue: current.overdue + Math.max(0, (initial.overdue ?? 0) - original.overdue),
+  };
+}
+
 export function dedupePendenzKeys(items: PendenzListItem[]): string[] {
   const seen = new Set<string>();
   const keys: string[] = [];
@@ -62,9 +102,20 @@ export function countOverduePendenzen(items: PendenzListItem[]): number {
   return dedupePendenzKeys(items.filter((i) => !i.isTerminal && i.isOverdue)).length;
 }
 
-export function filterPendenzen(items: PendenzListItem[], filter: PendenzListFilter): PendenzListItem[] {
-  if (filter === "all") return items;
-  return items.filter((i) => !i.isTerminal);
+export function filterPendenzen(items: PendenzListItem[], filter: PendenzListFilter, search = ""): PendenzListItem[] {
+  const visible = filter === "all" ? items : items.filter((i) => !i.isTerminal);
+  const query = search.trim().toLowerCase();
+  if (!query) return visible;
+
+  // Accept references pasted from printed minutes, including non-breaking dashes.
+  const compact = query.replace(/[\s\u2010-\u2015-]/g, "");
+  const reference = /^(?:pa|pm)?\d+$/.test(compact);
+  return visible.filter((item) =>
+    item.title.toLowerCase().includes(query) ||
+    item.ownerLabel?.toLowerCase().includes(query) ||
+    (reference && pendenzReference(item.sourceKind, item.sourceId)
+      .toLowerCase().replaceAll("-", "").includes(compact)),
+  );
 }
 
 export function formatOpenPendenzenCountLabel(count: number): string {
@@ -96,8 +147,11 @@ export function mergeMeetingPendenzen(input: {
     contextReference: string | null;
   }>;
   now?: Date;
+  timeZone?: string;
 }): PendenzListItem[] {
   const now = input.now ?? new Date();
+  // Meeting actions store a calendar day at UTC midnight. Tasks may carry an exact time.
+  const today = startOfLocalDay(now, input.timeZone ?? "Europe/Zurich");
   const rows: PendenzListItem[] = [];
 
   for (const action of input.actions) {
@@ -113,7 +167,7 @@ export function mergeMeetingPendenzen(input: {
       deadline: action.dueDate,
       status: action.status,
       statusLabel: action.statusLabel,
-      isOverdue: isOverdue(action.dueDate, terminal, now),
+      isOverdue: isOverdue(action.dueDate, terminal, today),
       isTerminal: terminal,
       meetingId: input.meeting.id,
       meetingTitle: input.meeting.title,

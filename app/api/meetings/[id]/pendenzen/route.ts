@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
 import { auth } from "@/auth";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
-import { prisma } from "@/lib/db/prisma";
-import { getTaskServiceContext } from "@/lib/tasks/server-context";
+import { requireMeetingAccess } from "@/lib/visibility/visibility-guards";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadMeetingPendenzenSnapshot } from "@/lib/meetings/load-meeting-pendenzen";
 
 type Params = { params: Promise<{ id: string }> };
@@ -20,16 +22,20 @@ export async function GET(_request: Request, { params }: Params) {
     return NextResponse.json({ error: "Tenant fehlt" }, { status: 400 });
   }
 
-  const meeting = await prisma.meeting.findFirst({
-    where: { id: meetingId, tenantId },
-    select: { id: true, title: true, slug: true, meetingDate: true },
+  const guard = await requireMeetingAccess({ actor, id: meetingId, access: "read" });
+  if (!guard.ok) return guard.response;
+  const { id, title, slug, meetingDate } = guard.entity;
+  const [tenant, taskCtx] = await Promise.all([
+    prisma.tenant.findUnique({where: {id:tenantId}, select: {timezone:true}}),
+    actor.permissionKeys.includes(PERMISSIONS.TASKS_VIEW) && session.user.id
+      ? buildTaskServiceContextForActor(session.user.id, tenantId)
+      : null,
+  ]);
+  const snapshot = await loadMeetingPendenzenSnapshot({
+    meeting: { id, title, slug, meetingDate },
+    timeZone: tenant?.timezone ?? "Europe/Zurich",
+    taskCtx,
   });
-  if (!meeting) {
-    return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
-  }
-
-  const taskCtx = await getTaskServiceContext();
-  const snapshot = await loadMeetingPendenzenSnapshot({ meeting, taskCtx });
 
   return NextResponse.json({
     items: snapshot.items.map((row) => ({

@@ -88,3 +88,13 @@ it("keeps unbooked months empty through the rolling club day and omits tomorrow"
  expect(data.series.at(-1)).toMatchObject({key:"2025-12",current:null});
  expect(data.rows[0].actual).toBe(500);
 });
+
+it("distinguishes a zero booking, offsetting amounts and an unbooked account", () => {
+  const data = buildTrends({
+    ...input,
+    entries: [entry("2025-07-01", 0), entry("2025-07-02", 50, "b"), entry("2025-08-01", -50, "b")],
+  });
+  expect(trendWindow(data, "2025-07", "2025-08").rows.map(row => row.actual)).toEqual([0, 0]);
+  expect(trendWindow(data, "2025-08", "2025-08").rows.map(row => row.id)).toEqual(["b"]);
+  expect(trendWindow(data, "2025-09", "2025-09").rows).toEqual([]);
+});

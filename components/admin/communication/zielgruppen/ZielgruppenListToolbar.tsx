@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import ZielgruppeCreateTrigger from "@/components/admin/communication/zielgruppen/ZielgruppeCreateTrigger";
@@ -14,6 +14,7 @@ export default function ZielgruppenListToolbar({
   canManage,
   showCreateAction = true,
 }: Props) {
+  const search = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const q = searchParams.get("q") ?? "";
@@ -25,44 +26,53 @@ export default function ZielgruppenListToolbar({
       if (!value) params.delete(key);
       else params.set(key, value);
     }
-    router.push(`?${params.toString()}`);
+    if (params.toString() !== searchParams.toString()) {
+      router.push(`/dashboard/communication/zielgruppen${params.size ? "?" + params.toString() : ""}`);
+    }
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-        <label className="relative block flex-1">
-          <span className="sr-only">Zielgruppen suchen</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
-            aria-hidden="true"
-          />
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <form
+        role="search"
+        className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center"
+        onSubmit={(event) => {
+          event.preventDefault();
+          updateParams({ q: search.current?.value.trim() ?? "" });
+        }}
+      >
+        <div className="relative min-w-0 flex-1">
           <input
+            key={q}
+            ref={search}
             type="search"
+            enterKeyHint="search"
+            aria-label="Zielgruppen suchen"
             defaultValue={q}
             placeholder="Name oder Beschreibung…"
-            className="fca-input w-full pl-9"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                updateParams({ q: (e.target as HTMLInputElement).value });
-              }
-            }}
-            onBlur={(e) => updateParams({ q: e.target.value })}
+            className="fca-input fca-search-input min-h-11 w-full"
           />
-        </label>
+          <button
+            type="submit"
+            aria-label="Suche ausführen"
+            className="absolute inset-y-0 left-0 flex w-10 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--sce-primary)]"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
         <select
-          className="fca-select sm:w-44"
+          className="fca-select min-h-11 w-full"
           value={status}
           aria-label="Statusfilter"
-          onChange={(e) => updateParams({ status: e.target.value })}
+          onChange={(e) => updateParams({ status: e.target.value, q: search.current?.value.trim() ?? "" })}
         >
           <option value="active">Aktiv (ohne Archiv)</option>
           <option value="archived">Archiviert</option>
           <option value="all">Alle</option>
         </select>
-      </div>
+      </form>
       {canManage && showCreateAction ? (
-        <ZielgruppeCreateTrigger className="fca-button-primary inline-flex shrink-0 items-center justify-center gap-2" />
+        <ZielgruppeCreateTrigger className="fca-button-primary inline-flex min-h-11 shrink-0 items-center justify-center [&_svg]:text-white" />
       ) : null}
     </div>
   );

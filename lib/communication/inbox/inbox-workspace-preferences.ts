@@ -112,7 +112,7 @@ export function computeListSplitPercentBounds(containerPrimaryPx: number): {
     ((INBOX_LIST_PANE_MIN_PX + INBOX_SPLIT_HANDLE_PX / 2) / containerPrimaryPx) * 100,
   );
   const maxPercent = Math.floor(
-    ((containerPrimaryPx - INBOX_READING_PANE_MIN_PX - INBOX_SPLIT_HANDLE_PX / 2) /
+    ((containerPrimaryPx - INBOX_READING_PANE_MIN_PX - INBOX_SPLIT_HANDLE_PX) /
       containerPrimaryPx) *
       100,
   );
@@ -180,17 +180,25 @@ export function readInboxWorkspacePrefCache(): InboxWorkspacePreferenceSnapshot 
 
 export function writeInboxWorkspacePrefCache(snapshot: InboxWorkspacePreferenceSnapshot): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(
-    INBOX_WORKSPACE_PREF_LOCAL_CACHE_KEY,
-    JSON.stringify({
-      layout: snapshot.layout,
-      density: snapshot.density,
-      listSplitPercent: snapshot.listSplitPercent,
-    }),
-  );
+  try {
+    localStorage.setItem(
+      INBOX_WORKSPACE_PREF_LOCAL_CACHE_KEY,
+      JSON.stringify({
+        layout: snapshot.layout,
+        density: snapshot.density,
+        listSplitPercent: snapshot.listSplitPercent,
+      }),
+    );
+  } catch {
+    // Storage may be disabled or full. The server still accepts the choice.
+  }
 }
 
 export function clearInboxWorkspacePrefCache(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(INBOX_WORKSPACE_PREF_LOCAL_CACHE_KEY);
+  try {
+    localStorage.removeItem(INBOX_WORKSPACE_PREF_LOCAL_CACHE_KEY);
+  } catch {
+    // Server reset remains available when storage is disabled.
+  }
 }

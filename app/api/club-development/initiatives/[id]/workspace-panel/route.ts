@@ -17,7 +17,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
 
   const panel = await loadVorhabenWorkspacePanel(access.context.actor, id, { returnTo });
   if (!panel) {
-    return NextResponse.json({ error: "Vorhaben nicht gefunden." }, { status: 404 });
+    return NextResponse.json({ error: "Aufgabe nicht gefunden." }, { status: 404 });
   }
 
   return NextResponse.json({ panel });

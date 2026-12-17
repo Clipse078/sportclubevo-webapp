@@ -42,30 +42,36 @@ export function getPersonalTaskUrgencyBucket(
   return 3;
 }
 
+/** Compute dates once per row, not on every comparison of a large inbox. */
+export function personalTaskSortKey(task: PersonalOrderableTask, now: Date) {
+  return {
+    bucket: getPersonalTaskUrgencyBucket(task, now),
+    due: task.dueAt ? Date.parse(task.dueAt) : null,
+    created: Date.parse(task.createdAt),
+  };
+}
+
+type TaskSortKey = ReturnType<typeof personalTaskSortKey>;
+
+export function comparePersonalTaskKeys(a: TaskSortKey, b: TaskSortKey): number {
+  if (a.bucket !== b.bucket) return a.bucket - b.bucket;
+  if (a.due !== null && b.due !== null && a.due !== b.due) return a.due - b.due;
+  return a.created - b.created;
+}
+
 export function comparePersonalTasks(
   a: PersonalOrderableTask,
   b: PersonalOrderableTask,
   now: Date = new Date(),
 ): number {
-  const bucketDiff =
-    getPersonalTaskUrgencyBucket(a, now) - getPersonalTaskUrgencyBucket(b, now);
-  if (bucketDiff !== 0) return bucketDiff;
-
-  if (a.dueAt && b.dueAt) {
-    const dueDiff = new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime();
-    if (dueDiff !== 0) return dueDiff;
-  } else if (a.dueAt && !b.dueAt) {
-    return -1;
-  } else if (!a.dueAt && b.dueAt) {
-    return 1;
-  }
-
-  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  return comparePersonalTaskKeys(personalTaskSortKey(a, now), personalTaskSortKey(b, now));
 }
 
 export function sortPersonalTasks<T extends PersonalOrderableTask>(
   tasks: T[],
   now: Date = new Date(),
 ): T[] {
-  return [...tasks].sort((a, b) => comparePersonalTasks(a, b, now));
+  return tasks.map(task => ({ task, key: personalTaskSortKey(task, now) }))
+    .sort((a, b) => comparePersonalTaskKeys(a.key, b.key))
+    .map(row => row.task);
 }

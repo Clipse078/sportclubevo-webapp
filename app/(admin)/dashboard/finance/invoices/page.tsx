@@ -18,18 +18,33 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
   const { ctx, tenant } = await invoiceContext();
   const {register,recipient}=await searchParams;
   const mode=register==="customers"||register==="suppliers" ? register : null;
+  const header = {title:"Rechnungsverwaltung"};
+  if (mode) {
+    const [profile, people, rows, initial] = await Promise.all([
+      prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId }, select: {tenantId: true} }),
+      contacts(prisma, ctx),
+      ledger(prisma, ctx),
+      registerData(prisma, ctx),
+    ]);
+    return (
+      <PageShell>
+        <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
+          <PartyRegister key={ctx.tenantId+mode} initial={initial} role={mode}
+            tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile} />
+        </SceWorkspaceChrome>
+      </PageShell>
+    );
+  }
   const [profile, people, rows, appearance, runs] = await Promise.all([
     prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
     contacts(prisma, ctx),
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
-    mode ? [] : listRuns(prisma, ctx),
+    listRuns(prisma, ctx),
   ]);
   return (
     <PageShell>
-      <SceWorkspaceChrome header={{title:"Rechnungsverwaltung"}} contextTabs={<FinanceSectionNav />}>
-      {mode ? <PartyRegister key={ctx.tenantId+mode} initial={await registerData(prisma,ctx)}
-        role={mode} tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile}/> :
+      <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
       <InvoiceWorkspace
         recipient={people.find(p=>p.key===recipient)}
         key={ctx.tenantId+(recipient??"")}
@@ -43,7 +58,7 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
         rows={rows}
         runs={runs}
         day={today()}
-      />}
+      />
     </SceWorkspaceChrome>
     </PageShell>
   );

@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Mostra altro",
+      "search": "Cerca in tutte le cartelle",
+      "empty": "Nessuna cartella trovata.",
+      "reset": "Cancella ricerca"
+    },
     "navigation": {
       "workSection": "Lavoro",
       "workSectionAria": "Navigazione quotidiana del workspace",
@@ -597,12 +603,14 @@
       "createSuccessCopyExcluded": "{count} righe non copiate perché i conti associati sono archiviati.",
       "startDraft": "Avvia bozza budget",
       "incomeSection": "Entrate",
+      "moreAccounts": "Mostra altri conti (+{count})",
       "incomeSectionWithYear": "Entrate · {year}",
       "expenseSection": "Uscite",
       "expenseSectionWithYear": "Uscite · {year}",
       "accountColumn": "Conto",
       "groupColumn": "Gruppo di reporting",
       "plannedColumn": "Importo pianificato",
+      "invalidWholeAmount": "Inserisci un numero intero da 0 a 21’474’836.",
       "plannedAmountLabel": "Importo pianificato per {account}",
       "archivedAccount": "Archiviato",
       "totalIncome": "Totale entrate pianificate",

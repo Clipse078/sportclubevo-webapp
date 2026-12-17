@@ -56,6 +56,8 @@ type Props = {
   vlOnboardingEnabled?: boolean;
 };
 
+const PAGE_SIZE = 50;
+
 type StatusFilter = "all" | "active" | "deactivated" | "pending" | "not_invited" | "privileged";
 
 function formatScopeSummary(user: TenantUserItem): string {
@@ -95,6 +97,7 @@ export default function TenantUsersSearchableList({
   vlOnboardingEnabled = false,
 }: Props) {
   const router = useRouter();
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -220,7 +223,7 @@ export default function TenantUsersSearchableList({
         privilegedCount={privilegedCount}
         showPrivileged={privilegedRoleIds.length > 0}
         statusFilter={statusFilter}
-        onStatusFilter={setStatusFilter}
+        onStatusFilter={(value) => { setLimit(PAGE_SIZE); setStatusFilter(value); }}
       />
 
       {wizardConfig && canInvite ? (
@@ -261,7 +264,7 @@ export default function TenantUsersSearchableList({
           >
             <SceSearchField
               value={query}
-              onChange={setQuery}
+              onChange={(value) => { setLimit(PAGE_SIZE); setQuery(value); }}
               placeholder="Name oder E-Mail suchen…"
               ariaLabel="Personen suchen"
               testId="people-access-search"
@@ -270,7 +273,7 @@ export default function TenantUsersSearchableList({
 
             <SceToolbarSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              onChange={(e) => { setLimit(PAGE_SIZE); setStatusFilter(e.target.value as StatusFilter); }}
               className="lg:w-auto"
               aria-label="Status filtern"
             >
@@ -287,7 +290,7 @@ export default function TenantUsersSearchableList({
             {uniqueRoles.length > 0 ? (
               <SceToolbarSelect
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
+                onChange={(e) => { setLimit(PAGE_SIZE); setRoleFilter(e.target.value); }}
                 className="lg:w-auto"
                 aria-label="Funktion filtern"
               >
@@ -304,7 +307,7 @@ export default function TenantUsersSearchableList({
               type="search"
               placeholder="Alle Bereiche"
               value={scopeQuery}
-              onChange={(e) => setScopeQuery(e.target.value)}
+              onChange={(e) => { setLimit(PAGE_SIZE); setScopeQuery(e.target.value); }}
               className="fca-input h-9 w-full min-w-0 text-sm lg:w-auto"
               aria-label="Bereich filtern"
             />
@@ -354,6 +357,7 @@ export default function TenantUsersSearchableList({
                 <button
                   type="button"
                   onClick={() => {
+                    setLimit(PAGE_SIZE);
                     setQuery("");
                     setStatusFilter("all");
                     setRoleFilter("all");
@@ -382,7 +386,7 @@ export default function TenantUsersSearchableList({
               </SceDenseGridHeaderCell>
             </SceDenseGridHeader>
 
-            {filteredUsers.map((user) => {
+            {filteredUsers.slice(0, limit).map((user) => {
               const isCurrentUser = user.userId === currentUserId;
               const canImpersonateTarget = canShowImpersonateTenantUserAction({
                 actorCanImpersonate: canImpersonateTenant,
@@ -426,7 +430,7 @@ export default function TenantUsersSearchableList({
               );
             })}
 
-            {filteredPersons.map((person) => (
+            {filteredPersons.slice(0, Math.max(0, limit - filteredUsers.length)).map((person) => (
               <div
                 key={person.personId}
                 className={cn(
@@ -460,6 +464,20 @@ export default function TenantUsersSearchableList({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {totalShown > PAGE_SIZE && (
+          <div className="flex flex-wrap items-center justify-center gap-3 border-t border-[var(--border)] p-3 text-sm">
+            <span role="status">{Math.min(limit, totalShown)} von {totalShown} angezeigt</span>
+            {limit < totalShown && (
+              <button
+                type="button"
+                className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-semibold hover:bg-[var(--surface)]"
+                onClick={() => setLimit((count) => count + PAGE_SIZE)}
+              >
+                Weitere anzeigen
+              </button>
+            )}
           </div>
         )}
       </SceDenseSurface>

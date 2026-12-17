@@ -17,7 +17,7 @@
   gap: 12px;
 }
 .overview .invoices,
-.overview [data-finance-overview-panel] a {
+.overview [data-finance-overview-panel] a:not([data-finance-draft] a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

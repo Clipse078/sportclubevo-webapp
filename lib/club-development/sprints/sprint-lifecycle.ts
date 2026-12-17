@@ -62,14 +62,25 @@ export async function patchDevelopmentSprintMetadata(
 ) {
   const sprint = await prisma.developmentSprint.findFirst({
     where: { id: sprintId, tenantId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, startsAt: true, endsAt: true },
   });
   if (!sprint) throw new SprintServiceError(CD_SPRINT_API_COPY.phaseNotFound);
+  if (input.title !== undefined && (typeof input.title !== "string" || !input.title.trim())) {
+    throw new SprintServiceError("Titel ist erforderlich.");
+  }
+  if (input.startsAt !== undefined || input.endsAt !== undefined) {
+    const start = input.startsAt === undefined ? sprint.startsAt : input.startsAt;
+    const end = input.endsAt === undefined ? sprint.endsAt : input.endsAt;
+    if ([start, end].some((date) => date && !Number.isFinite(date.getTime())) || (start && end && end < start)) {
+      throw new SprintServiceError("Bitte den Zeitraum prüfen.");
+    }
+  }
 
   if (input.status !== undefined && input.status !== sprint.status) {
     if (input.status === DevelopmentSprintStatus.ACTIVE && sprint.status === DevelopmentSprintStatus.PLANNED) {
-      await startDevelopmentSprint(tenantId, sprintId);
+      const started = await startDevelopmentSprint(tenantId, sprintId);
       const { status: _status, ...metadata } = input;
+      if (Object.values(metadata).every((value) => value === undefined)) return started;
       return updateDevelopmentSprint(tenantId, sprintId, metadata);
     }
     if (input.status === DevelopmentSprintStatus.COMPLETED) {

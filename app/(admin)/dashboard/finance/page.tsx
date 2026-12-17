@@ -24,6 +24,7 @@ export default async function FinanceOverviewPage() {
     {
       financeYearId: null,
       includeTrends:true,
+      includeDraftTotals: workspace.showBudgetNav,
       trendDay: localDay(new Date(), workspace.tenant.timezone),
       forecastingCapabilityEnabled: workspace.enabledCapabilities.has("FORECASTING"),
       reportingCapabilityEnabled: workspace.enabledCapabilities.has("REPORTING"),

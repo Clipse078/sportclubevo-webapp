@@ -1,3 +1,4 @@
+import { resolveVereinsentwicklungOrgEinheitFilter } from "@/lib/club-development/vereinsentwicklung-workspace-org-filter";
 import { NextRequest, NextResponse } from "next/server";
 import { InitiativeStatus, TaskStatus } from "@prisma/client";
 import { loadVorhabenWorkspace } from "@/lib/club-development/vorhaben-workspace";
@@ -26,7 +27,11 @@ export async function GET(req: NextRequest) {
   if (!access.ok) return access.response;
 
   const params = req.nextUrl.searchParams;
+  const unit = params.get("orgEinheit");
+  const org = await resolveVereinsentwicklungOrgEinheitFilter(access.context.actor, unit);
+  if (unit && !org) return NextResponse.json({ error: "Organisationseinheit nicht verfügbar." }, { status: 403 });
   const filters = {
+    orgUnitId: org?.id,
     search: params.get("search") ?? undefined,
     initiativeId: params.get("initiativeId")?.trim() || undefined,
     targetId: params.get("targetId")?.trim() || undefined,
@@ -40,7 +45,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("Vorhaben workspace load failed:", error);
     return NextResponse.json(
-      { error: "Vorhaben & Aufgaben konnten nicht geladen werden." },
+      { error: "Aufgaben konnten nicht geladen werden." },
       { status: 500 },
     );
   }

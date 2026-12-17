@@ -8,15 +8,15 @@ export const TENANT_DOCUMENTATION_WHITE_SURFACE_ATTR = {
   className: "sce-theme-white tenant-documentation-white-surface",
 } as const;
 
-/** Full-bleed workspace row (edge-to-edge under app chrome; light sidebar + white canvas). */
+/** Single-column reading on phones, with a persistent page tree at wider sizes. */
 export const TENANT_DOCUMENTATION_WORKSPACE_ROOT_CLASS =
-  "relative left-1/2 -mx-[50vw] flex min-h-[calc(100vh-3.5rem)] w-screen max-w-[100vw] border-t border-slate-200 bg-white";
+  "mx-auto grid w-full min-w-0 max-w-[90rem] grid-cols-1 items-start gap-4 md:grid-cols-[18rem_minmax(0,1fr)] lg:gap-6";
 
 export const TENANT_DOCUMENTATION_SIDEBAR_CLASS =
-  "w-72 shrink-0 border-r border-[var(--sce-color-border-standard)] bg-[var(--sidebar-bg)] p-4 text-[var(--sce-color-text-primary)]";
+  "min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 md:py-4 text-[var(--sce-color-text-primary)]";
 
 export const TENANT_DOCUMENTATION_MAIN_CANVAS_CLASS =
-  "mx-auto w-full max-w-4xl flex-1 bg-white px-6 py-5 text-[var(--sce-color-text-primary)] lg:px-10";
+  "min-w-0 w-full rounded-2xl border border-[var(--border)] bg-white px-4 py-5 sm:px-6 text-[var(--sce-color-text-primary)] lg:px-10";
 
 /** Archiv / Papierkorb / manage-only routes — same light gutter as workspace shell. */
 export const TENANT_DOCUMENTATION_MANAGE_ROUTE_ROOT_CLASS =

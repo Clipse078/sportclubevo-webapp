@@ -6,9 +6,9 @@ import type { ActorContext } from "@/lib/visibility/actor-context";
 import { requireMeetingAccess } from "@/lib/visibility/visibility-guards";
 import { getTaskServiceContext } from "@/lib/tasks/server-context";
 import { createTaskWithContextDefaults } from "@/lib/tasks/contextual-task-create";
-import { listTasksForContext } from "@/lib/tasks/list-tasks-for-context";
+import { listMeetingTaskPages } from "./list-meeting-task-pages";
 import { updateTask } from "@/lib/tasks/task-service";
-import { TaskValidationError } from "@/lib/tasks/errors";
+import { TaskForbiddenError, TaskValidationError } from "@/lib/tasks/errors";
 import type { ContextRelatedTaskSummaryDto } from "@/lib/tasks/context-related-task-types";
 import { refreshInitiativeProgressForTaskContext } from "@/lib/club-development/initiative-progress-hooks";
 import { buildMeetingDecisionTaskOccurrenceKey } from "@/lib/meetings/meeting-traktandum-task-link";
@@ -61,14 +61,9 @@ export async function listMeetingDecisionTasks(
   const ctx = await getTaskServiceContext();
   if (!ctx) return [];
   try {
-    const page = await listTasksForContext(
-      ctx,
-      TaskContextType.MEETING_DECISION,
-      decisionId,
-      { limit: 50 },
-    );
-    return page.tasks;
-  } catch {
+    return await listMeetingTaskPages(ctx, TaskContextType.MEETING_DECISION, decisionId);
+  } catch (error) {
+    if (!(error instanceof TaskForbiddenError)) throw error;
     return [];
   }
 }

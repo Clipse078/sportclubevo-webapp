@@ -39,3 +39,23 @@ it("starts independent reads before person resolution and shares only the same t
   await Promise.all([loadOrgUnitIds("u", "b"), loadTargetGroupIds("other", "a")]);
   expect(db.person.findFirst).toHaveBeenCalledTimes(3);
 });
+
+it("preserves explicit identity scope without matching other IDs or unknown rules", async () => {
+  const person = { type: "personIds", value: ["p33", "p33"] };
+  const user = { type: "userIds", value: [null, 33, "u33"] };
+  const groups = [
+    { id: "direct", ruleJson: user },
+    { id: "nested", ruleJson: { type: "union", clauses: [null, person] } },
+    { id: "both", ruleJson: { type: "intersection", clauses: [user, person] } },
+    { id: "ignored", ruleJson: { type: "other", clauses: [user] } },
+    { id: "invalid", ruleJson: { type: "userIds", value: "u33" } },
+    { id: "wrong-kind", ruleJson: { type: "personIds", value: ["u33"] } },
+  ];
+  db.targetGroup.findMany.mockResolvedValueOnce(groups).mockResolvedValueOnce(groups);
+  db.person.findFirst.mockResolvedValueOnce({id: "p33"}).mockResolvedValueOnce(null);
+  expect(await loadTargetGroupIds("u33", "club33")).toEqual(["direct", "nested", "both"]);
+  expect(await loadTargetGroupIds("33", "other33")).toEqual([]);
+  expect(db.targetGroup.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
+    where: { tenantId: "other33", status: { not: "ARCHIVED" } },
+  }));
+});

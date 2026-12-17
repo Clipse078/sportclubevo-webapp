@@ -1,15 +1,15 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import RegistrationDetailCard from "@/components/admin/registrations/RegistrationDetailCard";
 import RegistrationWorkspaceTabs from "@/components/admin/registrations/RegistrationWorkspaceTabs";
-import { PageShell } from "@/components/ui/page";
-import { DetailPagePattern } from "@/components/ui/patterns";
+import { PageShell } from "@/components/ui/page/PageShell";
+import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
 import ContextRelatedTasksPanel from "@/components/admin/aufgaben/contextual/ContextRelatedTasksPanel";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getRegistrationForTenant } from "@/lib/registrations/queries";
 import { listEligibleRegistrationCoordinatorsForTenant } from "@/lib/registrations/coordinator-queries";
-import { getWaitingListScopeOptionsForTenant } from "@/lib/registrations/waiting-list-scope-options";
 import { requireTenantContextForSlug } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
 
@@ -40,15 +40,10 @@ export default async function TenantRegistrationDetailPage({ params }: Props) {
     tenantId,
   );
 
-  const [registration, users, eligibleCoordinators, targetGroups, scopeOptions] = await Promise.all([
+  const canEdit = hasPermission(session, PERMISSIONS.REGISTRATIONS_EDIT);
+  const [registration, eligibleCoordinators, targetGroups, scopeOptions] = await Promise.all([
     getRegistrationForTenant(tenantSlug, registrationId),
-    // Tenant-scoped: only users belonging to this tenant are assignable.
-    prisma.user.findMany({
-      where: { isActive: true, tenantId },
-      orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-      select: { id: true, firstName: true, lastName: true, email: true },
-    }),
-    listEligibleRegistrationCoordinatorsForTenant(tenantSlug),
+    canEdit ? listEligibleRegistrationCoordinatorsForTenant(tenantSlug) : [],
     // Tenant-scoped: target groups for this tenant + global groups (tenantId IS NULL).
     prisma.targetGroup.findMany({
       where: {
@@ -58,10 +53,12 @@ export default async function TenantRegistrationDetailPage({ params }: Props) {
       orderBy: { name: "asc" },
       select: { id: true, name: true, key: true },
     }),
-    getWaitingListScopeOptionsForTenant(tenantSlug),
+    canEdit
+      ? import("@/lib/registrations/waiting-list-scope-options").then(({ getWaitingListScopeOptionsForTenant }) =>
+          getWaitingListScopeOptionsForTenant(tenantSlug))
+      : { orgUnits: [], teamSeasons: [] },
   ]);
 
-  const canEdit = hasPermission(session, PERMISSIONS.REGISTRATIONS_EDIT);
   // ADMIN-DELETE-03B: separate delete authority — never implied by canEdit.
   const canDelete = hasPermission(session, PERMISSIONS.REGISTRATIONS_DELETE);
 
@@ -74,9 +71,8 @@ export default async function TenantRegistrationDetailPage({ params }: Props) {
   return (
     <PageShell fullWidth>
       <DetailPagePattern
-        eyebrow="Registrierungen"
+        className="max-sm:[&>[data-meeting-workspace-detail-header]]:sr-only"
         title={applicantName || "Anmeldung"}
-        description="Anmeldung prüfen und bearbeiten."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Registrierungen", href: `/tenant/${tenantSlug}/cockpit/registrations` },
@@ -91,18 +87,19 @@ export default async function TenantRegistrationDetailPage({ params }: Props) {
       canDelete={canDelete}
       locale={tenantContext.locale ?? undefined}
       timezone={tenantContext.timezone ?? undefined}
-      assignableUsers={users}
       eligibleCoordinators={eligibleCoordinators}
       targetGroups={targetGroups}
       orgUnits={scopeOptions.orgUnits}
       teamSeasons={scopeOptions.teamSeasons}
       relatedTasksPanel={
-        <ContextRelatedTasksPanel
-          contextType="REGISTRATION"
-          contextId={registration.id}
-          locale={tenantContext.locale ?? "de-CH"}
-          timeZone={tenantContext.timezone ?? "Europe/Zurich"}
-        />
+        <Suspense fallback={null}>
+          <ContextRelatedTasksPanel
+            contextType="REGISTRATION"
+            contextId={registration.id}
+            locale={tenantContext.locale ?? "de-CH"}
+            timeZone={tenantContext.timezone ?? "Europe/Zurich"}
+          />
+        </Suspense>
       }
     />
       </DetailPagePattern>

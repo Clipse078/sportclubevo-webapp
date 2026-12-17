@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { PageActions, PageHeader } from "@/components/ui/page";
+import { PageActions } from "@/components/ui/page/PageActions";
+import { PageHeader } from "@/components/ui/page/PageHeader";
 import { cn } from "@/lib/cn";
 import { SCE_WORKSPACE_HEADER_ACTIONS_CLASS } from "@/lib/design-system/sce-responsive-accessibility-micro-ux";
 

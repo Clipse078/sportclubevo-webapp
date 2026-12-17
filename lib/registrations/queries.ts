@@ -1,5 +1,6 @@
+import { readRegistrationTenant } from "./read-tenant";
 import { Prisma, RegistrationStatus } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import { moduleReadClient, prisma } from "@/lib/db/prisma";
 import { requireTenant } from "@/lib/tenants/require-tenant";
 import { attachPersonMatchSummaries } from "@/lib/registrations/person-match";
 
@@ -121,82 +122,70 @@ function extractDuplicateReferenceId(payloadJson: unknown): string | null {
     : null;
 }
 
-async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
+async function enrichRegistrations(
   tenantId: string,
-  registrations: T[],
-): Promise<(T & { duplicateReference: DuplicateReferenceSummary | null })[]> {
-  const referenceIds = Array.from(
-    new Set(
-      registrations
-        .map((r) => extractDuplicateReferenceId(r.payloadJson))
-        .filter((id): id is string => !!id),
-    ),
-  );
+  registrations: ReturnType<typeof serializeRegistration>[],
+) {
+  const ids = registrations.map((row) => extractDuplicateReferenceId(row.payloadJson));
+  const missing = new Set(ids.filter((id): id is string => id !== null));
+  const summaries = new Map<string, DuplicateReferenceSummary>();
 
-  if (referenceIds.length === 0) {
-    return registrations.map((r) => ({ ...r, duplicateReference: null }));
+  // Reuse only this tenant's selected fields. Before/after pairs appear in
+  // chronological order, so the updated row wins for a self-reference.
+  if (missing.size) {
+    for (const row of registrations) {
+      if (row.tenant.id !== tenantId || !missing.has(row.id)) continue;
+      const { id, firstName, lastName, status, submittedAt } = row;
+      summaries.set(id, { id, firstName, lastName, status, submittedAt });
+    }
+    for (const id of summaries.keys()) missing.delete(id);
   }
 
-  const references = await prisma.registration.findMany({
-    where: { id: { in: referenceIds }, tenantId },
-    select: { id: true, firstName: true, lastName: true, status: true, submittedAt: true },
-  });
-
-  const referenceMap = new Map<string, DuplicateReferenceSummary>(
-    references.map((r) => [r.id, { ...r, submittedAt: r.submittedAt.toISOString() }]),
-  );
-
-  return registrations.map((r) => {
-    const refId = extractDuplicateReferenceId(r.payloadJson);
-    return {
-      ...r,
-      duplicateReference: refId ? (referenceMap.get(refId) ?? null) : null,
-    };
-  });
+  // Matching preserves input order, including linked people and update pairs.
+  const [matched, references] = await Promise.all([
+    attachPersonMatchSummaries(tenantId, registrations),
+    missing.size
+      ? moduleReadClient().registration.findMany({
+          where: { id: { in: [...missing] }, tenantId },
+          select: { id: true, firstName: true, lastName: true, status: true, submittedAt: true },
+        })
+      : [],
+  ]);
+  for (const row of references) {
+    summaries.set(row.id, { ...row, submittedAt: row.submittedAt.toISOString() });
+  }
+  return matched.map((row, index) => ({
+    ...row,
+    duplicateReference: summaries.get(ids[index] ?? "") ?? null,
+  }));
 }
 
 // ── Person match enrichment (REGISTRATION-01F, Goal 2) ─────────────────────
 //
-// Wraps attachPersonMatchSummaries so both list + detail reads get the same
-// "NONE / POSSIBLE / CONFIRMED / LINKED" projection used to drive the
-// "Needs person" / "Already linked" filters (Goal 9) and the Person
-// section of the detail view.
+// Resolve person candidates within the same tenant as the registration query.
+export async function listRegistrationsForTenant(tenantSlug: string, statuses?: RegistrationStatus[]) {
+  const tenant = await readRegistrationTenant(tenantSlug);
 
-async function attachPersonMatches<
-  T extends {
-    personId: string | null;
-    email: string;
-    phone: string | null;
-    firstName: string;
-    lastName: string;
-  },
->(registrations: T[]) {
-  return attachPersonMatchSummaries(registrations);
-}
-
-export async function listRegistrationsForTenant(tenantSlug: string) {
-  const tenant = await requireTenant(tenantSlug);
-
-  const registrations = await prisma.registration.findMany({
+  const registrations = await moduleReadClient().registration.findMany({
     where: {
       tenantId: tenant.id,
+      ...(statuses ? { status: { in: statuses } } : {}),
     },
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
     select: registrationSelect,
   });
 
   const serialized = registrations.map(serializeRegistration);
-  const withDuplicates = await attachDuplicateReferences(tenant.id, serialized);
-  return attachPersonMatches(withDuplicates);
+  return enrichRegistrations(tenant.id, serialized);
 }
 
 export async function getRegistrationForTenant(
   tenantSlug: string,
   registrationId: string
 ) {
-  const tenant = await requireTenant(tenantSlug);
+  const tenant = await readRegistrationTenant(tenantSlug);
 
-  const registration = await prisma.registration.findFirst({
+  const registration = await moduleReadClient().registration.findFirst({
     where: {
       id: registrationId,
       tenantId: tenant.id,
@@ -206,11 +195,8 @@ export async function getRegistrationForTenant(
 
   if (!registration) return null;
 
-  const [enriched] = await attachDuplicateReferences(tenant.id, [
-    serializeRegistration(registration),
-  ]);
-  const [withPersonMatch] = await attachPersonMatches([enriched]);
-  return withPersonMatch;
+  const [enriched] = await enrichRegistrations(tenant.id, [serializeRegistration(registration)]);
+  return enriched;
 }
 
 export async function updateRegistrationStatusForTenant(
@@ -301,13 +287,9 @@ export async function updateRegistrationStatusForTenant(
     select: registrationSelect,
   });
 
-  const [serializedBefore, serializedUpdated] = await attachDuplicateReferences(tenant.id, [
+  const [withMatchBefore, withMatchUpdated] = await enrichRegistrations(tenant.id, [
     serializeRegistration(existing),
     serializeRegistration(updated),
-  ]);
-  const [withMatchBefore, withMatchUpdated] = await attachPersonMatches([
-    serializedBefore,
-    serializedUpdated,
   ]);
 
   return {

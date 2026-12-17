@@ -158,6 +158,22 @@ describe("SCE-COMM-INBOX-02 flexible inbox views", () => {
       expect(onLayout).toHaveBeenCalledWith("LIST_LARGE", { resetSplit: false });
     });
 
+    it("moves focus inside the view menu and returns to the trigger on Escape", () => {
+      render(<CommunicationInboxViewControl layout="STANDARD" density="STANDARD"
+        onLayoutChange={vi.fn()} onDensityChange={vi.fn()} onResetDefaults={vi.fn()} />);
+      const trigger = screen.getByRole("button", { name: "Ansicht und Dichte" });
+      fireEvent.click(trigger);
+      const items = screen.getAllByRole("menuitemradio");
+      expect(items.find(node => node.getAttribute("aria-checked") === "true")).toHaveFocus();
+      fireEvent.keyDown(document, { key: "End" });
+      expect(screen.getByRole("menuitem")).toHaveFocus();
+      fireEvent.keyDown(document, { key: "ArrowDown" });
+      expect(items[0]).toHaveFocus();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(trigger).toHaveFocus();
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+
     it("resets split when selecting the same preset again", () => {
       const onLayout = vi.fn();
       render(

@@ -49,6 +49,8 @@ describe("FIN-01D budget workspace query", () => {
       "year-1",
     );
 
+    expect(db.financeConfiguration.findUnique).toHaveBeenCalledTimes(1);
+    expect(db.financeYear.findUnique).not.toHaveBeenCalled();
     expect(result.baseCurrency).toBe("USD");
     expect(result.snapshot?.currency).toBe("USD");
     const configCalls = db.financeConfiguration.findUnique.mock.calls;
@@ -61,4 +63,25 @@ describe("FIN-01D budget workspace query", () => {
       ),
     ).toBe(true);
   });
+});
+
+it("reuses the current club setup and excludes allocation JSON from initial budget reads", async () => {
+  vi.clearAllMocks();
+  const ctx = {tenantId, userId:"qa", permissionKeys:new Set([PERMISSIONS.FINANCE_BUDGET_VIEW])};
+  const result = await loadBudgetWorkspaceSnapshot(db as never, ctx, null, {
+    tenantId, currentFinanceYearId:"year-1", baseCurrency:"CHF"
+  });
+  expect(result.baseCurrency).toBe("CHF");
+  expect(db.financeConfiguration.findUnique).not.toHaveBeenCalled();
+  expect(db.financeYear.findUnique).not.toHaveBeenCalled();
+  expect(db.financeBudget.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+    where:{tenantId_financeYearId:{tenantId, financeYearId:"year-1"}},
+    select:expect.objectContaining({versions:expect.objectContaining({select:expect.not.objectContaining({allocations:true})})}),
+  }));
+  const other = await loadBudgetWorkspaceSnapshot(db as never, ctx, "foreign", {
+    tenantId:"other", currentFinanceYearId:"foreign", baseCurrency:"EUR"
+  });
+  expect(other.baseCurrency).toBe("USD");
+  expect(other.snapshot).toBeNull();
+  expect(db.financeBudget.findUnique).toHaveBeenCalledTimes(1);
 });

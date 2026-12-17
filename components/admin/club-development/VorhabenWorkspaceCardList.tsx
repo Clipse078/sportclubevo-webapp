@@ -31,6 +31,10 @@ export default function VorhabenWorkspaceCardList({
         next.delete(CD_WORKSPACE_VORHABEN_EXPAND_QUERY);
       }
       const q = next.toString();
+      if (pathname === "/vereinsleitung/club-entwicklung") {
+        window.history.replaceState(null, "", q ? pathname + "?" + q : pathname);
+        return;
+      }
       router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
     },
     [pathname, router, searchParams],

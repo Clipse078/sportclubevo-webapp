@@ -85,7 +85,7 @@ export default function InitiativePrimaryTasksSection({ initiativeId, canManage 
   return (
     <div className="space-y-3" data-testid="initiative-primary-tasks-section">
       <p className="text-xs text-[var(--muted)]">
-        Bestehende Aufgaben (z. B. aus Sitzungen oder Spielbetrieb) können optional diesem Vorhaben zugeordnet
+        Bestehende Aufgaben (z. B. aus Sitzungen oder Spielbetrieb) können optional dieser Aufgabe zugeordnet
         werden, ohne deren ursprünglichen Kontext zu ändern.
       </p>
 

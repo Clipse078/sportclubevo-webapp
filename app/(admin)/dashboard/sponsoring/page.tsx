@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { Building2 } from "lucide-react";
 import { SceActionLink } from "@/components/sce/actions/SceActionLink";
-import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState, PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { requireSponsorRouteAccess } from "@/lib/sponsoring/sponsor-route-access";
@@ -17,9 +16,7 @@ export default async function SponsoringPage() {
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        eyebrow="Sponsoring"
         title="Sponsoring"
-        description="Sponsor-Organisationen und Kontakte des aktiven Vereinskontexts."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Sponsoring" },
@@ -54,27 +51,17 @@ export default async function SponsoringPage() {
             }
           />
         ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-1)]">
-            {organisations.map((org) => (
-              <li key={org.id}>
-                <Link
-                  href={`/dashboard/sponsoring/${org.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 transition hover:bg-[var(--surface-2)]"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--foreground)]">{org.name}</p>
-                    <p className="text-xs text-[var(--text-2)]">
-                      {org.category?.name ?? "Ohne Kategorie"} · {org._count.contacts} aktive Kontakte
-                    </p>
-                  </div>
-                  <AdminStatusPill
-                    tone={org.status === "ACTIVE" ? "success" : "muted"}
-                    label={org.status === "ACTIVE" ? "Aktiv" : "Inaktiv"}
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <SponsorDirectory
+            canManage={canManage}
+            sponsors={organisations.map(org => ({
+              id: org.id,
+              name: org.name,
+              logoUrl: org.logoUrl,
+              active: org.status === "ACTIVE",
+              category: org.category?.name ?? null,
+              contacts: org._count.contacts,
+            }))}
+          />
         )}
       </ListPagePattern>
     </PageShell>

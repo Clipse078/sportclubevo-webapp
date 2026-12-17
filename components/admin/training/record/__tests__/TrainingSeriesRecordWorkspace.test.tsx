@@ -133,13 +133,13 @@ describe("TrainingSeriesRecordWorkspace", () => {
 
   it("does not overwrite persisted weekday end times on load", () => {
     renderWorkspace({ ...defaultProps, defaultTrainingDurationMinutes: 120 });
-    expect(screen.getByTestId("training-series-weekday-monday-end")).toHaveValue("18:30");
+    expect(screen.getByTestId("training-series-weekday-monday-end-input")).toHaveValue("18:30");
   });
 
   it("uses canonical duration when enabling a new weekday slot", () => {
     renderWorkspace({ ...defaultProps, defaultTrainingDurationMinutes: 90 });
     fireEvent.click(screen.getByRole("button", { name: "Dienstag aktivieren" }));
-    expect(screen.getByTestId("training-series-weekday-tuesday-start")).toHaveValue("17:00");
-    expect(screen.getByTestId("training-series-weekday-tuesday-end")).toHaveValue("18:30");
+    expect(screen.getByTestId("training-series-weekday-tuesday-start-input")).toHaveValue("17:00");
+    expect(screen.getByTestId("training-series-weekday-tuesday-end-input")).toHaveValue("18:30");
   });
 });

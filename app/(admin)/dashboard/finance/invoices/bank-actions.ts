@@ -10,14 +10,7 @@ import {
   revoke,
 } from "@/lib/finance/invoicing/blink";
 import { syncBank } from "@/lib/finance/invoicing/bank-sync";
-import { z } from "zod";
-const exception = z.object({
-  reason: z.string(),
-  amount: z.number(),
-  number: z.string().nullable(),
-  reference: z.string(),
-  date: z.string(),
-});
+import { readBankOverview } from "./bank-read";
 
 async function session(tenantId: string) {
   const { ctx } = await invoiceContext();
@@ -26,58 +19,9 @@ async function session(tenantId: string) {
 }
 export async function bankOverview(tenantId: string) {
   const ctx = await session(tenantId);
-  const banks = providersForTenant(tenantId).map(({ id, name }) => ({ id, name }));
-  if (!providers().length) return { banks, links: [] };
-  const links = await prisma.clubBankLink.findMany({
-    where: { tenantId },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      actorId: true,
-      bank: true,
-      state: true,
-      syncedAt: true,
-      provider: true,
-      statements: {
-        where: { balance: { not: null } },
-        distinct: ["account"],
-        orderBy: [{ asOf: "desc" }, { createdAt: "desc" }],
-        select: { account: true, suffix: true, asOf: true, balance: true },
-      },
-    },
-  });
-  const recent = await prisma.clubBankStatement.findMany({
-    where: { tenantId, NOT: { exceptions: { equals: [] } } },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    select: { linkId: true, suffix: true, exceptions: true },
-  });
-  return {
-    banks,
-    links: links.map((l) => ({
-      id: l.id,
-      provider: l.provider,
-      bank: l.bank,
-      state: l.state,
-      own: l.actorId === ctx.userId,
-      last: l.syncedAt?.toISOString(),
-      accounts: l.statements.map((a) => ({
-        suffix: a.suffix,
-        date: a.asOf,
-        balance: Number(a.balance),
-      })),
-      issues: recent
-        .filter((r) => r.linkId === l.id)
-        .flatMap((r) =>
-          exception
-            .array()
-            .parse(r.exceptions)
-            .map((e) => ({ ...e, suffix: r.suffix })),
-        )
-        .slice(0, 50),
-    })),
-  };
+  return readBankOverview(ctx);
 }
+
 export async function changeBank(
   tenantId: string,
   action: "connect" | "sync" | "stop",

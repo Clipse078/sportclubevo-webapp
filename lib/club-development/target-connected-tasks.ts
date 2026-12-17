@@ -17,16 +17,25 @@ export type TargetConnectedTaskRow = {
   href: string;
 };
 
-export async function loadTargetConnectedTasks(
+export async function loadTargetConnectedTasks(actor: ActorContext, targetId: string, returnTo: string) {
+  return (await loadTargetTaskOverview(actor, targetId, returnTo)).connectedTasks;
+}
+
+export async function loadTargetTaskOverview(actor: ActorContext, targetId: string, returnTo: string) {
+  const targetDelivery = await computeTargetDeliveryProgress(actor, targetId);
+  const connectedTasks = await loadRows(actor, targetDelivery.contributingTaskIds, returnTo);
+  return { connectedTasks, targetDelivery };
+}
+
+async function loadRows(
   actor: ActorContext,
-  targetId: string,
+  taskIds: string[],
   returnTo: string,
 ): Promise<TargetConnectedTaskRow[]> {
   const tenantId = actor.tenantId;
   if (!tenantId) return [];
 
-  const delivery = await computeTargetDeliveryProgress(actor, targetId);
-  const taskIds = delivery.contributingTaskIds;
+
   if (taskIds.length === 0) return [];
 
   const rows = await prisma.task.findMany({

@@ -26,13 +26,17 @@ describe("SCE-NAVBAR-UPGRADE-01-R10 tenant-first navigation shell", () => {
     expect(drawer).toContain("global-nav-drawer-platform-footer");
   });
 
-  it("removes Row 1 season selector while layout keeps season context props (R4)", () => {
+  it("carries the URL season without an unused active-season read in the shared layout", () => {
     const utilities = readRelative("components/sce/navigation/SceGlobalUtilities.tsx");
     expect(utilities).not.toContain("SceGlobalSeasonSwitcher");
 
     const shell = readRelative("components/admin/layout/AppShellNavigation.tsx");
     expect(shell).not.toContain("SceRow2SeasonContext");
-    expect(shell).toContain("activeSeasonLabel");
+    expect(shell).toContain('searchParams.get("season")');
+    expect(shell).toContain("buildNavigationHref(baseHref, selectedSeason)");
+    const layout = readRelative("app/(admin)/layout.tsx");
+    expect(layout).not.toContain("getActiveSeasonForTenant");
+    expect(layout).not.toMatch(/activeSeason(Label|Key)=/);
   });
 
   it("integrates domain panel beneath the header (R4 Cham layout)", () => {

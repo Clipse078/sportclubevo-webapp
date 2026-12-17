@@ -2,8 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import type { VorhabenWorkspaceSnapshot } from "@/lib/club-development/vorhaben-workspace";
-import InitiativeBacklogWorkspace from "./InitiativeBacklogWorkspace";
-import VorhabenAufgabenWorkspace from "./VorhabenAufgabenWorkspace";
+import dynamic from "next/dynamic";
+
 import UmsetzungsplanungWorkspace from "./UmsetzungsplanungWorkspace";
 import type { UmsetzungsplanungPhaseCardItem } from "./UmsetzungsplanungPhaseCard";
 import VereinsentwicklungConnectedWorkspaceNav from "./VereinsentwicklungConnectedWorkspaceNav";
@@ -11,6 +11,9 @@ import {
   CD_WORKSPACE_PRIORITAETEN_QUERY,
   parseVorhabenUmsetzungView,
 } from "@/lib/club-development/vereinsentwicklung-workspace-routing";
+
+const InitiativeBacklogWorkspace = dynamic(() => import("./InitiativeBacklogWorkspace"));
+const VorhabenAufgabenWorkspace = dynamic(() => import("./VorhabenAufgabenWorkspace"));
 
 type BacklogRow = React.ComponentProps<typeof InitiativeBacklogWorkspace>["initialInitiatives"][number];
 

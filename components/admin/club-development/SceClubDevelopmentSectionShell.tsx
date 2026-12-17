@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { ArrowRight } from "lucide-react";
 import {
   SCE_CD_SECTION_BODY_CLASS,
@@ -9,6 +9,7 @@ import {
 
 type Props = {
   title: string;
+  visuallyHideTitle?: boolean;
   children: ReactNode;
   href?: string;
   linkLabel?: string;
@@ -20,6 +21,7 @@ type Props = {
 
 export default function SceClubDevelopmentSectionShell({
   title,
+  visuallyHideTitle = false,
   children,
   href,
   linkLabel,
@@ -30,7 +32,7 @@ export default function SceClubDevelopmentSectionShell({
 }: Props) {
   return (
     <section className={SCE_CD_SECTION_SHELL_CLASS} data-testid={testId}>
-      <div className={SCE_CD_SECTION_HEADER_CLASS}>
+      <div className={visuallyHideTitle && !href && !headerAside ? "sr-only" : SCE_CD_SECTION_HEADER_CLASS}>
         <h2 className="text-sm font-semibold text-[var(--foreground)]">{title}</h2>
         {headerAside ??
           (href && linkLabel ? (

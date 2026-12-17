@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 
 type CommunicationInboxPaneResizeHandleProps = {
@@ -27,41 +27,68 @@ export function CommunicationInboxPaneResizeHandle({
   invertDelta = false,
   className,
 }: CommunicationInboxPaneResizeHandleProps) {
-  const draggingRef = useRef(false);
-  const lastCoordRef = useRef(0);
+  const cancelRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelRef.current?.(), [orientation]);
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || cancelRef.current) return;
     event.preventDefault();
-    draggingRef.current = true;
-    lastCoordRef.current = orientation === "vertical" ? event.clientX : event.clientY;
+    const { pointerId } = event;
+    const vertical = orientation === "vertical";
+    const start = vertical ? event.clientX : event.clientY;
+    const { userSelect, cursor } = document.body.style;
     document.body.style.userSelect = "none";
-    document.body.style.cursor = orientation === "vertical" ? "col-resize" : "row-resize";
+    document.body.style.cursor = vertical ? "col-resize" : "row-resize";
+    let frame = 0;
+    let delta = 0;
+    let applied = 0;
 
-    function handlePointerMove(moveEvent: PointerEvent) {
-      if (!draggingRef.current) return;
-      const coord = orientation === "vertical" ? moveEvent.clientX : moveEvent.clientY;
-      const delta = coord - lastCoordRef.current;
-      lastCoordRef.current = coord;
+    // The callback captures the original split. Measure from the same origin
+    // throughout the drag, including movements smaller than one percent.
+    function apply() {
+      frame = 0;
+      if (applied === delta) return;
+      applied = delta;
       onResizeDelta(invertDelta ? -delta : delta);
     }
-
-    function handlePointerUp() {
-      if (!draggingRef.current) return;
-      draggingRef.current = false;
-      document.body.style.removeProperty("user-select");
-      document.body.style.removeProperty("cursor");
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-      onResizeEnd?.();
+    function move(e: PointerEvent) {
+      if (e.pointerId !== pointerId) return;
+      delta = (vertical ? e.clientX : e.clientY) - start;
+      if (!frame) frame = requestAnimationFrame(apply);
     }
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
+    function cleanup() {
+      if (frame) cancelAnimationFrame(frame);
+      cancelRef.current = null;
+      document.body.style.userSelect = userSelect;
+      document.body.style.cursor = cursor;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+    }
+    function finish(e: PointerEvent) {
+      if (e.pointerId !== pointerId) return;
+      cleanup();
+      delta = (vertical ? e.clientX : e.clientY) - start;
+      apply();
+      if (delta !== 0) onResizeEnd?.();
+    }
+    function cancel(e: PointerEvent | FocusEvent) {
+      if ("pointerId" in e && e.pointerId !== pointerId) return;
+      cleanup();
+      if (applied !== 0) onResizeDelta(0);
+    }
+    cancelRef.current = cleanup;
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const step = event.shiftKey ? 24 : 8;
+    const size = event.currentTarget.parentElement?.getBoundingClientRect();
+    const primary = orientation === "vertical" ? size?.width : size?.height;
+    const step = Math.max(event.shiftKey ? 24 : 8, (primary ?? 0) * (event.shiftKey ? 0.05 : 0.01));
     const vertical = orientation === "vertical";
     if (vertical && event.key === "ArrowLeft") {
       event.preventDefault();
@@ -108,7 +135,7 @@ export function CommunicationInboxPaneResizeHandle({
     >
       <span
         className={cn(
-          "absolute bg-[var(--border)] transition group-hover:bg-[var(--blue)] group-focus-visible:bg-[var(--blue)] motion-reduce:transition-none",
+          "absolute bg-[var(--border)] transition group-hover:bg-[var(--sce-accent)] group-focus-visible:bg-[var(--sce-accent)] motion-reduce:transition-none",
           orientation === "vertical"
             ? "inset-y-0 left-1/2 w-px -translate-x-1/2"
             : "inset-x-0 top-1/2 h-px -translate-y-1/2",

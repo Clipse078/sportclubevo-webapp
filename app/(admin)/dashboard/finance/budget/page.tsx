@@ -18,9 +18,7 @@ type PageProps = {
 };
 
 export default async function FinanceBudgetPage({ searchParams }: PageProps) {
-  const t = await getTranslations("Finance");
-  const workspace = await loadFinanceWorkspaceContext();
-  const params = await searchParams;
+  const [t, workspace, params] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext(), searchParams]);
 
   const budgetingEnabled = workspace.enabledCapabilities.has("BUDGETING");
   if (!budgetingEnabled) {
@@ -35,7 +33,7 @@ export default async function FinanceBudgetPage({ searchParams }: PageProps) {
   }
 
   const { years, snapshot, hasAccounts, selectedYearId, baseCurrency, annualCreation } =
-    await loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null);
+    await loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null, workspace.snapshot.configuration);
 
   return (
     <PageShell>

@@ -21,7 +21,7 @@ Authenticated browser coverage for this package: **none**.
 | Authenticated redirect aliases | 25 |
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
-| Route handlers | 732 |
+| Route handlers | 733 |
 | Special Next.js framework files | 42 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.

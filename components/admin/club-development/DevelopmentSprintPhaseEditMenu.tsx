@@ -89,6 +89,10 @@ export default function DevelopmentSprintPhaseEditMenu({
       setError("Titel ist erforderlich.");
       return;
     }
+    if (startsAt && endsAt && endsAt < startsAt) {
+      setError("Das Ende darf nicht vor dem Start liegen.");
+      return;
+    }
     setError(null);
     startTransition(async () => {
       const result = await clubDevelopmentFetchJson<{ sprint?: { slug: string } }>(
@@ -108,7 +112,11 @@ export default function DevelopmentSprintPhaseEditMenu({
         setError(result.message);
         return;
       }
-      const slug = result.data.sprint?.slug ?? sprint.slug;
+      const slug = result.data?.sprint?.slug;
+      if (!slug) {
+        setError("Änderung nicht bestätigt. Bitte die Planung neu laden.");
+        return;
+      }
       setFormOpen(false);
       setMenuOpen(false);
       router.refresh();
@@ -119,10 +127,11 @@ export default function DevelopmentSprintPhaseEditMenu({
   };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={formOpen ? "relative col-span-full min-w-0" : "relative col-start-2 row-start-1 ml-2 @3xl:col-start-3"}>
       <button
         type="button"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"
+        aria-label={`Aktionen für ${sprint.title}`}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         aria-controls={menuId}
@@ -136,6 +145,7 @@ export default function DevelopmentSprintPhaseEditMenu({
         <div
           id={menuId}
           role="menu"
+          onKeyDown={(event) => { if (event.key === "Escape") { setMenuOpen(false); rootRef.current?.querySelector("button")?.focus(); } }}
           className="absolute right-0 z-20 mt-1 min-w-[12rem] rounded-md border border-[var(--border)] bg-[var(--surface)] py-1 text-left shadow-lg"
         >
           {sprint.status === "PLANNED" && (onMoveUp || onMoveDown) ? (
@@ -143,7 +153,7 @@ export default function DevelopmentSprintPhaseEditMenu({
               <button
                 type="button"
                 role="menuitem"
-                className="block w-full px-3 py-2 text-left text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:opacity-40"
+                className="block min-h-11 w-full px-3 py-2 text-left text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:opacity-40"
                 disabled={!canMoveUp || reorderPending}
                 onClick={() => {
                   setMenuOpen(false);
@@ -156,7 +166,7 @@ export default function DevelopmentSprintPhaseEditMenu({
               <button
                 type="button"
                 role="menuitem"
-                className="block w-full px-3 py-2 text-left text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:opacity-40"
+                className="block min-h-11 w-full px-3 py-2 text-left text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:opacity-40"
                 disabled={!canMoveDown || reorderPending}
                 onClick={() => {
                   setMenuOpen(false);
@@ -171,7 +181,7 @@ export default function DevelopmentSprintPhaseEditMenu({
           <button
             type="button"
             role="menuitem"
-            className="block w-full px-3 py-2 text-left text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+            className="block min-h-11 w-full px-3 py-2 text-left text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"
             onClick={() => {
               setMenuOpen(false);
               setFormOpen(true);
@@ -195,7 +205,7 @@ export default function DevelopmentSprintPhaseEditMenu({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={pending}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+              className="min-h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
               required
             />
           </label>
@@ -209,10 +219,10 @@ export default function DevelopmentSprintPhaseEditMenu({
               rows={2}
               disabled={pending}
               placeholder={CD_SPRINT_WORKSPACE_COPY.goalPlaceholder}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+              className="min-h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
             />
           </label>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-[var(--muted)]">Start</span>
               <input
@@ -220,7 +230,7 @@ export default function DevelopmentSprintPhaseEditMenu({
                 value={startsAt}
                 onChange={(e) => setStartsAt(e.target.value)}
                 disabled={pending}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                className="min-h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
               />
             </label>
             <label className="block">
@@ -230,7 +240,7 @@ export default function DevelopmentSprintPhaseEditMenu({
                 value={endsAt}
                 onChange={(e) => setEndsAt(e.target.value)}
                 disabled={pending}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                className="min-h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
               />
             </label>
           </div>
@@ -238,7 +248,7 @@ export default function DevelopmentSprintPhaseEditMenu({
             <button
               type="button"
               disabled={pending}
-              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs"
+              className="min-h-11 rounded-md border border-[var(--border)] px-3 py-1.5 text-xs"
               onClick={() => {
                 setFormOpen(false);
                 setTitle(sprint.title);

@@ -3,24 +3,20 @@ import { sharedClubRead } from "@/lib/db/shared-club-read";
 import { capacityPreview } from "@/lib/db/preview-capacity";
 import { requireFinanceView, type FinanceAuthContext } from "../finance-authorization";
 import { getEnabledFinanceCapabilities } from "../services/finance-capability-service";
-import { getFinanceConfiguration, loadFinanceSetupSnapshot } from "../services/finance-configuration-service";
+import { getFinanceConfiguration } from "../services/finance-configuration-service";
 
-const readSetup = sharedClubRead(async tenantId => {
-  const db = moduleReadClient();
+async function querySetup(db: ReturnType<typeof moduleReadClient>, tenantId: string) {
   const [configuration, financeYearCount, enabledCapabilities] = await Promise.all([
     getFinanceConfiguration(db, tenantId),
     db.financeYear.count({ where: { tenantId } }),
     getEnabledFinanceCapabilities(db, tenantId),
   ]);
   return { snapshot: { configuration, financeYearCount, enabledCapabilityCount: enabledCapabilities.size }, enabledCapabilities };
-});
+}
+
+const readSetup = sharedClubRead(tenantId => querySetup(moduleReadClient(), tenantId));
 
 export async function financeWorkspaceSetup(ctx: FinanceAuthContext) {
-  if (capacityPreview()) {
-    requireFinanceView(ctx);
-    return readSetup(ctx.tenantId);
-  }
-  const snapshot = await loadFinanceSetupSnapshot(prisma, ctx);
-  const enabledCapabilities = await getEnabledFinanceCapabilities(prisma, ctx.tenantId);
-  return { snapshot, enabledCapabilities };
+  requireFinanceView(ctx);
+  return capacityPreview() ? readSetup(ctx.tenantId) : querySetup(prisma, ctx.tenantId);
 }

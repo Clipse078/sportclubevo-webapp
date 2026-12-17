@@ -28,6 +28,8 @@ export function resolvePlanningHubListePresentationModel(
       });
     case "MATCH":
       return resolveSceMatchPresentationFromWeekplannerMatch(item, {
+        tenantClubName: context.tenantClubName,
+        tenantLogoUrl: context.tenantLogoUrl,
         timezone: context.timezone,
       });
     case "TOURNAMENT":

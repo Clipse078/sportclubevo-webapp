@@ -20,7 +20,7 @@ import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, Websi
  *   Goal 4  — Assignment workflow (existing users)
  *   Goal 5  — Timeline
  *   Goal 6  — Quick actions
- *   Goal 7  — Duplicate workflow (Open original / Merge later (disabled) / Ignore)
+ *   Goal 7  — Duplicate workflow (Open original / Ignore)
  *   Goal 11 — Person creation safety (never silent, requires confirmation)
  *   Goal 12 — Audit (every mutation here goes through the PATCH/create-person
  *             endpoints, which write AuditLog entries — see route.ts).
@@ -38,17 +38,16 @@ import {
   Link2,
   Loader2,
   Mail,
-  Merge,
   ShieldAlert,
   User,
   UserCheck,
   UserPlus,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
 import { AddToWaitingListDialog } from "./AddToWaitingListDialog";
 import { WaitingListCoordinatorPicker } from "./WaitingListCoordinatorPicker";
+import { isArchiveRegistrationStatus } from "@/lib/registrations/status";
 import { cn } from "@/lib/cn";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
 import type { AssignableUser, OrgUnitOption, TargetGroupOption, TeamSeasonOption } from "@/lib/registrations/workflow-types";
@@ -73,6 +72,7 @@ type Props = {
   onUpdate: (updated: RegistrationListItem) => void;
   /** REG-WAIT-01K: drawer uses dedicated Verlauf tab; detail page keeps inline timeline. */
   showInlineTimeline?: boolean;
+  showContactAction?: boolean;
 };
 
 // ── Small building blocks ───────────────────────────────────────────────────
@@ -118,7 +118,7 @@ function QuickActionButton({
   variant?: "default" | "primary" | "danger";
 }) {
   const classes = cn(
-    "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold transition-colors",
+    "inline-flex min-h-8 items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors",
     disabled && "opacity-50 cursor-not-allowed",
     variant === "primary" && "border-[var(--tenant-primary)] bg-[var(--tenant-primary)] text-white hover:opacity-90",
     variant === "danger" && "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
@@ -150,10 +150,12 @@ function PersonCandidateRow({
   candidate,
   onLink,
   linking,
+  disabled,
 }: {
   candidate: PersonMatchCandidate;
-  onLink: () => void;
+  onLink?: () => void;
   linking: boolean;
+  disabled: boolean;
 }) {
   const name = candidate.displayName || `${candidate.firstName} ${candidate.lastName}`;
   return (
@@ -173,23 +175,23 @@ function PersonCandidateRow({
           ))}
         </p>
       </div>
-      <div className="flex flex-shrink-0 items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <a
           href={`/dashboard/persons/${candidate.id}`}
-          className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[0.7rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+          className="inline-flex items-center gap-1 min-h-9 px-2 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[0.7rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
         >
           Öffnen
           <ExternalLink className="h-3 w-3" aria-hidden />
         </a>
-        <button
+        {onLink && <button
           type="button"
           onClick={onLink}
-          disabled={linking}
-          className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-emerald-300 bg-emerald-50 text-[0.7rem] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+          disabled={disabled}
+          className="inline-flex items-center gap-1 min-h-9 px-2 rounded-md border border-emerald-300 bg-emerald-50 text-[0.7rem] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
         >
           {linking ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : <Link2 className="h-3 w-3" aria-hidden />}
           Mit bestehender Person verknüpfen
-        </button>
+        </button>}
       </div>
     </div>
   );
@@ -209,6 +211,7 @@ export default function RegistrationWorkflowPanel({
   teamSeasons = [],
   onUpdate,
   showInlineTimeline = true,
+  showContactAction = true,
 }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -234,6 +237,7 @@ export default function RegistrationWorkflowPanel({
 
   const patch = useCallback(
     async (body: Record<string, unknown>, busyKey: string) => {
+      if (!canEdit || busy) return null;
       setBusy(busyKey);
       setError(null);
       try {
@@ -256,11 +260,12 @@ export default function RegistrationWorkflowPanel({
         setBusy(null);
       }
     },
-    [registration.id, tenantSlug, onUpdate],
+    [registration.id, tenantSlug, onUpdate, canEdit, busy],
   );
 
   const createPerson = useCallback(
     async (confirm: boolean) => {
+      if (!canEdit || busy || registration.personId) return;
       setBusy("create-person");
       setError(null);
       try {
@@ -288,7 +293,7 @@ export default function RegistrationWorkflowPanel({
         setBusy(null);
       }
     },
-    [registration.id, tenantSlug, onUpdate],
+    [registration.id, registration.personId, tenantSlug, onUpdate, canEdit, busy],
   );
 
   const handleCreatePersonClick = useCallback(() => {
@@ -304,7 +309,7 @@ export default function RegistrationWorkflowPanel({
     setCreatePersonConfirming(false);
   }, [registration.id]);
 
-  const isTerminal = registration.status === "ARCHIVED";
+  const isTerminal = isArchiveRegistrationStatus(registration.status);
   const canAdvance = canEdit && !isTerminal;
 
   // Goal 1: only offer "assign to recommended team" once, and only bump
@@ -317,31 +322,20 @@ export default function RegistrationWorkflowPanel({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="rounded-[var(--radius-md)] border border-rose-200 bg-rose-50 px-3 py-2 text-[0.75rem] text-rose-700">
+        <div role="alert" className="rounded-[var(--radius-md)] border border-rose-200 bg-rose-50 px-3 py-2 text-[0.75rem] text-rose-700">
           {error}
         </div>
       )}
 
       {/* Goal 6: Quick actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        <QuickActionButton icon={Mail} label="Kontaktieren" href={`mailto:${registration.email}`} />
-        {registration.personId ? (
-          <QuickActionButton icon={UserRound} label="In Vereinsverwaltung öffnen" href={`/dashboard/persons/${registration.personId}`} />
-        ) : (
-          <QuickActionButton
-            icon={UserPlus}
-            label="In Vereinsverwaltung aufnehmen"
-            onClick={handleCreatePersonClick}
-            disabled={!canEdit || busy === "create-person"}
-            variant="primary"
-          />
-        )}
-        {registration.status !== "CONTACTED" && !isTerminal && registration.status !== "WAITING" && (
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        {showContactAction && <QuickActionButton icon={Mail} label="Kontaktieren" href={`mailto:${registration.email}`} />}
+        {canAdvance && registration.status !== "CONTACTED" && registration.status !== "WAITING" && (
           <QuickActionButton
             icon={CheckCircle2}
             label="Als kontaktiert markieren"
             onClick={() => patch({ status: "CONTACTED" }, "mark-contacted")}
-            disabled={!canEdit || !!busy}
+            disabled={!!busy}
           />
         )}
         {/* REG-WAIT-01: Auf Warteliste setzen — focused action, not a status shortcut */}
@@ -362,12 +356,12 @@ export default function RegistrationWorkflowPanel({
             Auf Warteliste — öffnen
           </a>
         )}
-        {!isTerminal && (
+        {canAdvance && (
           <QuickActionButton
             icon={Archive}
             label="Archivieren"
             onClick={() => patch({ status: "ARCHIVED" }, "archive")}
-            disabled={!canEdit || !!busy}
+            disabled={!!busy}
           />
         )}
       </div>
@@ -385,40 +379,6 @@ export default function RegistrationWorkflowPanel({
           teamSeasons={teamSeasons}
           onSuccess={onUpdate}
         />
-      )}
-
-      {/* Goal 3/11: Create-person confirmation */}
-      {createPersonConfirming && (
-        <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-amber-200 bg-amber-50 px-3.5 py-3">
-          <ShieldAlert className="h-4 w-4 flex-shrink-0 mt-0.5 text-amber-600" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-amber-800">
-              Es besteht ein möglicher Treffer — trotzdem eine neue Person anlegen?
-            </p>
-            <p className="mt-0.5 text-xs text-amber-700">
-              Um Dubletten zu vermeiden: bitte zuerst prüfen, ob eine der unten gezeigten Personen bereits passt.
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => createPerson(true)}
-                disabled={busy === "create-person"}
-                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-amber-300 bg-amber-100 text-[0.72rem] font-semibold text-amber-800 hover:bg-amber-200 disabled:opacity-50"
-              >
-                {busy === "create-person" ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-                Trotzdem neue Person anlegen
-              </button>
-              <button
-                type="button"
-                onClick={() => setCreatePersonConfirming(false)}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[0.72rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
-              >
-                <X className="h-3 w-3" aria-hidden />
-                Abbrechen
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* Goal 1: Team recommendation actions — compact operational surface */}
@@ -451,7 +411,7 @@ export default function RegistrationWorkflowPanel({
               icon={CheckCircle2}
               label="Team zuweisen"
               variant="primary"
-              disabled={!recommendedGroup || busy === "assign-recommended"}
+              disabled={!recommendedGroup || !!busy}
               onClick={() =>
                 recommendedGroup &&
                 patch(
@@ -468,12 +428,12 @@ export default function RegistrationWorkflowPanel({
               icon={PeopleSceIcon}
               label="Anders zuweisen"
               onClick={() => setShowElsewherePicker((v) => !v)}
-              disabled={targetGroups.length === 0}
+              disabled={!!busy || targetGroups.length === 0}
             />
             <QuickActionButton
               icon={Lightbulb}
               label="Keine Empfehlung"
-              disabled={busy === "no-recommendation"}
+              disabled={!!busy}
               onClick={() =>
                 patch(
                   {
@@ -499,7 +459,7 @@ export default function RegistrationWorkflowPanel({
             <select
               className="fca-select text-xs"
               defaultValue=""
-              disabled={busy === "assign-elsewhere"}
+              disabled={!!busy}
               onChange={(e) => {
                 const id = e.target.value;
                 if (!id) return;
@@ -576,20 +536,58 @@ export default function RegistrationWorkflowPanel({
                 key={candidate.id}
                 candidate={candidate}
                 linking={busy === "link-person"}
-                onLink={() => canEdit && patch({ personId: candidate.id }, "link-person")}
+                disabled={!!busy}
+                onLink={canEdit ? () => patch({ personId: candidate.id }, "link-person") : undefined}
               />
             ))}
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-[var(--muted)]">Keine passende Person gefunden.</p>
+          </div>
+        )}
+        {canEdit && !registration.personId && !createPersonConfirming && (
+          <div className="mt-2">
             <QuickActionButton
               icon={UserPlus}
               label="In Vereinsverwaltung aufnehmen"
-              variant="primary"
-              disabled={!canEdit || busy === "create-person"}
+              variant={personMatch?.candidates.length ? "default" : "primary"}
+              disabled={!!busy}
               onClick={handleCreatePersonClick}
             />
+          </div>
+        )}
+        {/* Goal 3/11: Create-person confirmation */}
+        {canEdit && !registration.personId && createPersonConfirming && (
+          <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-amber-200 bg-amber-50 px-3.5 py-3">
+            <ShieldAlert className="h-4 w-4 flex-shrink-0 mt-0.5 text-amber-600" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-amber-800">
+                Es besteht ein möglicher Treffer — trotzdem eine neue Person anlegen?
+              </p>
+              <p className="mt-0.5 text-xs text-amber-700">
+                Um Dubletten zu vermeiden: bitte zuerst prüfen, ob eine der oben gezeigten Personen bereits passt.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => createPerson(true)}
+                  disabled={!!busy}
+                  className="inline-flex items-center gap-1.5 min-h-9 px-2.5 rounded-md border border-amber-300 bg-amber-100 text-[0.72rem] font-semibold text-amber-800 hover:bg-amber-200 disabled:opacity-50"
+                >
+                  {busy === "create-person" ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+                  Trotzdem neue Person anlegen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreatePersonConfirming(false)}
+                  className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-[0.72rem] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+                >
+                  <X className="h-3 w-3" aria-hidden />
+                  Abbrechen
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </PanelSection>
@@ -601,7 +599,7 @@ export default function RegistrationWorkflowPanel({
             eligibleCoordinators={eligibleCoordinators}
             selectedUserId={registration.assignedToUserId}
             onSelect={(userId) => patch({ assignedToUserId: userId }, "assign-user")}
-            disabled={busy === "assign-user"}
+            disabled={!!busy}
             placeholder="Koordinator zuweisen…"
           />
         ) : registration.assignedToUser ? (
@@ -641,12 +639,11 @@ export default function RegistrationWorkflowPanel({
                 href={`/tenant/${tenantSlug}/cockpit/registrations/${registration.duplicateReference.id}`}
               />
             )}
-            <QuickActionButton icon={Merge} label="Später zusammenführen" disabled />
-            {!registration.duplicateIgnoredAt && (
+            {canEdit && !registration.duplicateIgnoredAt && (
               <QuickActionButton
                 icon={ShieldAlert}
                 label="Duplikat ignorieren"
-                disabled={!canEdit || busy === "ignore-duplicate"}
+                disabled={!!busy}
                 onClick={() => patch({ duplicateIgnored: true }, "ignore-duplicate")}
               />
             )}
