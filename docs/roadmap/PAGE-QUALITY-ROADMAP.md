@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - workspace and activity navigation
+
+Shared section links now follow the existing intent policy. In the dashboard test the three inbox, calendar and task links were initially ineligible for automatic prefetch and only the calendar opted in after focus. For event and training details served by an in-page sheet, skip automatic prefetch of the unused full-page route by default. Keep the real href, explicit overrides and normal navigation outside sheet routes. Four local suites passed 19 tests, then three suites passed 12 including the repeated agenda suite. These are mocked Next link props and click checks. Actual transfer, interaction and three-width timings remain pending. Next refresh the evidence inventory and review the heaviest outstanding dashboard entry points.
+
 ## 17 December evening - Dashboard news delivery
 
 Compact news thumbnails now use native lazy loading and async decoding. The larger standalone card keeps its existing image policy. News links use the shared intent and data saver policy. In local Chromium with two synthetic articles 4,200 px down the page at 390/1440/3440, initial image requests fell from two to zero and both loaded after scrolling into view. Matching card screenshots (.tmp/news47-false-{width}.png). Link stub showed zero prefetch-eligible links initially and one on focus. No real Next route traffic measured. 12 tests passed. Nearby images may still load immediately. Next audit remaining dashboard links and review personal programme navigation.
