@@ -1,3 +1,4 @@
+import { sortExpectedFinancialEventsForList } from "@/lib/finance/forecast/compare-expected-financial-events";
 import type { PrismaClient } from "@prisma/client";
 import { aggregateActualTotalsByAccount } from "@/lib/finance/actual/aggregate-actuals";
 import { isEffectiveDateOnOrBeforeCutoff } from "@/lib/finance/actual/period-semantics";
@@ -210,8 +211,25 @@ export async function loadFinanceForecastTimingOverview(
   ctx: FinanceAuthContext,
   input: LoadFinanceForecastTimingOverviewInput,
 ): Promise<FinanceForecastTimingOverviewReadModel> {
+  return (await readTimingOverview(db, ctx, input)).overview;
+}
+
+export async function loadFinanceForecastTimingBundle(
+  db: Db,
+  ctx: FinanceAuthContext,
+  input: LoadFinanceForecastTimingOverviewInput,
+) {
+  const { overview, events, year } = await readTimingOverview(db, ctx, input);
+  return { overview, events: sortExpectedFinancialEventsForList(events), year };
+}
+
+async function readTimingOverview(
+  db: Db,
+  ctx: FinanceAuthContext,
+  input: LoadFinanceForecastTimingOverviewInput,
+) {
   requireFinanceForecastView(ctx);
-  await getFinanceYearOrThrow(db, ctx, input.financeYearId);
+  const year = await getFinanceYearOrThrow(db, ctx, input.financeYearId);
 
   const snapshot = db.$transaction
     ? await db.$transaction(async (tx) =>
@@ -219,7 +237,7 @@ export async function loadFinanceForecastTimingOverview(
       )
     : await loadTimingSnapshot(db, ctx, input);
 
-  return buildForecastTimingIntelligence({
+  const overview = buildForecastTimingIntelligence({
     financeYearId: input.financeYearId,
     actualsThroughDateIso: snapshot.actualsThroughDateIso,
     currentForecast: snapshot.currentForecast,
@@ -229,6 +247,11 @@ export async function loadFinanceForecastTimingOverview(
     events: snapshot.events,
     upcomingLimit: input.upcomingLimit,
   });
+  return {
+    overview,
+    events: snapshot.events,
+    year: { startDate: year.startDate, endDate: year.endDate },
+  };
 }
 
 export async function loadFinanceExpectedFinancialEventDetail(

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import {
   EXPECTED_FINANCIAL_EVENT_04E_04_ARCHITECTURE_LOCKS,
@@ -15,6 +15,7 @@ import {
 import { seedCurrentForecast } from "@/lib/finance/__tests__/finance-04d-02-scenario-mock-db";
 import {
   loadFinanceExpectedFinancialEventDetail,
+  loadFinanceForecastTimingBundle,
   loadFinanceForecastTimingOverview,
 } from "@/lib/finance/services/finance-forecast-timing-query-service";
 
@@ -88,6 +89,33 @@ describe("FIN-04E-04 architecture locks", () => {
 });
 
 describe("FIN-04E-04 timing profiles", () => {
+  it("shares one tenant-checked event list between the chart and the ordered table", async () => {
+    const store = createExpectedEventStore();
+    for (const day of ["12", "01"]) {
+      seedEvent(store, {
+        id: day,
+        accountId: "acc-income",
+        amountMinor: 500,
+        timingPrecision: "EXACT_DATE",
+        expectedDateIso: "2026-09-" + day,
+      });
+    }
+    store.financeYear.push({ id: "fy-other", tenantId: scenarioTenantB });
+    const db = makeExpectedEventDb(store);
+    const years = vi.spyOn(db.financeYear, "findUnique");
+    const lists = vi.spyOn(db.financeExpectedFinancialEvent, "findMany");
+    const result = await loadFinanceForecastTimingBundle(db as never, expectedEventCtx(), {
+      financeYearId: scenarioYearId,
+    });
+    expect(years).toHaveBeenCalledTimes(1);
+    expect(result.overview.counts.totalExpectedEventCount).toBe(2);
+    expect(result.events.map((event) => event.id)).toEqual(["01", "12"]);
+    await expect(loadFinanceForecastTimingBundle(db as never, expectedEventCtx(), {
+      financeYearId: "fy-other",
+    })).rejects.toThrow(FinanceDomainError);
+    expect(lists).toHaveBeenCalledTimes(1);
+  });
+
   it("empty event profile surfaces unscheduled remainder (not no data)", async () => {
     const store = createExpectedEventStore();
     seedActual(store, "acc-income", 20_000);

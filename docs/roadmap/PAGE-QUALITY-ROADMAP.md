@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Finance forecast first load
+
+The dashboard timing section now reuses one authorised year and one expected-event list (previously three year reads and two lists in this section). Zeitplanung also shares the snapshot, removing a second sequential year and list read. No cross-request cache. Local synthetic checks passed 54/54 across five suites, including ordered rows, chart counts, one read per source and rejection before event access for another tenant. These are query counts, not deployed cold-start timings. Mobile, desktop and ultrawide end-to-end performance remains unverified.
+
 ## 17 December evening - Strategy and goal startup reads
 
 The strategy list now starts unit labels, active portraits and permitted goal links together after loading strategies. Removed an unused relation count and indexed portraits once. With 1,000 synthetic strategies and two owners, the portrait lookup receives two IDs instead of 1,000. A blocked unit lookup previously delayed portraits and now runs alongside them. Denied roles caused zero reads and only distinct visible goal IDs reached the tenant-scoped link query. 25 local tests passed across six suites, then two additional access cases passed with the original startup check. No authenticated timings or database pool measurements for this change.
