@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - repeatable performance safeguards
+
+Added a read-only GitHub Actions workflow for pull requests and STAGE pushes. Local npm run test:performance passed 20/20 tests in seven files (7.21 s) covering deferred goal and header controls, intent navigation, capacity admission, permissions and repeated actor lookups. Parsed workflow triggers and command locally. Hosted CI and required-check enforcement remain unverified. These tests check behaviour, not visual timing or capacity under sustained load. Next quantify initial bundle regressions and mobile startup.
+
 ## 17 December evening - uneven club traffic regression check
 
 Run `node scripts/qa/capacity/memory.cjs --continuous --skew` from the repository root with generated Prisma and compact reader clients, local Prisma engine and installed PGlite/socket packages. Omit --skew for equal clubs. The launcher generates SQL from an empty schema, strips inherited connection settings and uses a disposable loopback database. Continuous checks now fail above 750 ms p95 for any participating club or module.
