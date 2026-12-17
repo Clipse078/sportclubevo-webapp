@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Weekly list interaction
+
+Woche now starts loading the list code on mouse hover, focus or press when network policy allows. Local Chromium with one synthetic match, intercepted requests, mocked navigation and existing fixture CSS at 390 / 1440 / 3440 px showed no weekly chunk on day entry or data-saver focus and exactly one fetch across three round trips per width. First click to visible list took 69 / 83 / 77 ms after 70 ms touch or 150 ms mouse lead time. Repeat week clicks took 16–22 ms. These single samples exclude lead time and cannot establish end-to-end improvement. No horizontal page overflow. Local screenshots in .tmp/warm55-{390,1440,3440}.png. Nine tests and eight size checks passed. Authenticated device performance remains open.
+
 ## 17 December evening - Daily planner delivery
 
 WeekPlannerWorkspace now loads the weekly list, calendar and resource timeline on demand. The picker context no longer pulls the editor into the daily board. Local isolated dependency estimate fell from 204,868 to 124,081 gzip bytes (-39.4%). All eight local size checks passed including a new 135,000-byte ceiling. Seven workspace checks passed after waiting for the deferred list in the filtered-empty test. The other 36 view tests passed on the first run. Actual Next transfer, weekly switch latency and mobile/desktop/ultrawide timings remain unverified. No deployment.
