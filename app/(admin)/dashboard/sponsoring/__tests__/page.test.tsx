@@ -97,3 +97,21 @@ it("combines category, status and search and clears all three filters", async ()
   fireEvent.click(screen.getByText("Filter zurücksetzen"));
   expect(within(screen.getByLabelText("Sponsorenverzeichnis")).getAllByRole("listitem")).toHaveLength(3);
 });
+
+it("defers distant logos and immediately loads a filtered match", async () => {
+  mocks.listSponsorOrganisationsForTenant.mockResolvedValue(
+    Array.from({ length: 40 }, (_, i) => ({
+      id: "s" + i, name: "Partner " + i, logoUrl: "/logo-" + i + ".png",
+      status: "ACTIVE", category: null, _count: { contacts: 1 },
+    })),
+  );
+  const { container } = render(await SponsoringPage());
+  const logos = container.querySelectorAll("li a img");
+  expect(logos).toHaveLength(40);
+  expect(logos[0]).not.toHaveAttribute("loading", "lazy");
+  expect(logos[39]).toHaveAttribute("loading", "lazy");
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "PARTNER 39" } });
+  const result = screen.getByRole("link", { name: /Partner 39/ });
+  expect(result.querySelector("img")).not.toHaveAttribute("loading", "lazy");
+  expect(result.querySelector("img")).toHaveAttribute("src", "/logo-39.png");
+});

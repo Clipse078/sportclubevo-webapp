@@ -1,5 +1,21 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Sponsoring directory and Workspace desktop follow-up
+
+Baseline 5e8555916. Keep every sponsor in the list, index names and categories when data changes and reuse unchanged rows. The first eight results load logos normally. Later results use browser lazy loading, including after filters change. Other ClubLogo consumers retain their previous defaults.
+
+Local Chromium production React fixture with component CSS, a plain anchor substitute and 240 synthetic sponsors. All image requests intercepted locally. Initial requests counted after network idle. Median synchronous update over seven letters of a common prefix that retained all rows.
+
+| Width | Initial logo requests before / after | Search ms before / after |
+| --- | --- | --- |
+| 390 | 240 / 46 | 4.1 / 0.8 |
+| 1440 | 240 / 50 | 4.1 / 0.9 |
+| 3440 | 240 / 50 | 6.2 / 0.7 |
+
+No horizontal page overflow. Filtering to the final sponsor loaded its correct logo and profile link. 28 tests passed, scoped TypeScript and lint clean. Actual logo savings depend on viewport and scroll. No external requests or production changes.
+
+Workspace desktop follow-up against 7414ff06e with 12 alternating mounts per revision, same synthetic row fixture. Mount p75 was 104 / 25 ms and worst 149 / 44 ms. The earlier 230 ms outlier did not recur. Lower median of 48 selection updates was 40 / 9 ms. This does not establish authenticated startup speed. Next inspect task lists and club administration.
+
 ## 17 December - Workspace document list and keyboard navigation
 
 Baseline 7414ff06e. Mount the floating menu and dialogs only on demand. Share date formatters across document rows, audit history and folder metadata. Reconcile URL changes before committing the inspector. Let nested controls handle Enter. Fixed Escape in the shared dialog after reproducing a keyboard trap during rename. Handled keys and composition stay with the input.
