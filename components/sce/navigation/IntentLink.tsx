@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { allowRoutePrefetch } from "@/lib/nav/use-permission-aware-route-prefetch";
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 
 /** Opt into Next's automatic prefetch for the intended link only. */
 export default function IntentLink({ onFocus, onPointerEnter, onPointerLeave, onPointerCancel, ...props }: ComponentProps<typeof Link>) {

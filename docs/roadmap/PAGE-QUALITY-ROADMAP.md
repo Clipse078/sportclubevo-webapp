@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December · Shared navigation client imports
+
+Baseline 26b6511dc. Moved the network preference check out of the permission-aware shell hook and reused it in the drawer. Permission-filtered destinations remain in the shell. The standalone link no longer imports the navigation model. A local esbuild probe suggested 25,869 fewer minified bytes, but Next.js already eliminates most unused code. Separate production-mode Next.js fixtures with identical synthetic links transferred 136,297 vs 135,918 encoded JavaScript bytes at all three widths, a modest 379-byte reduction. Decoded totals were 455,970 vs 455,501. Do not multiply this by link count.
+
+Chromium on localhost, six fresh contexts per width per version in a paired build, alternating order, no throttling. All click/tap and back checks passed. Click event to destination insertion, median / p75 / worst in ms.
+
+| Width | Before | After |
+|---|---|---|
+| 390 touch | 20.5 / 22.8 / 37.5 | 21.5 / 24.0 / 28.1 |
+| 1440 mouse | 14.5 / 17.8 / 18.6 | 16.2 / 16.6 / 19.8 |
+| 3440 mouse | 16.9 / 18.6 / 18.7 | 16.6 / 17.2 / 18.6 |
+
+36 tests across 11 suites passed, including data saver and 2G. Scoped lint clean. No evidence of a material speed improvement in authenticated pages yet. Next profile Dashboard section data and widget rendering with synthetic data.
+
 ## 17 December · Browser verification of shared links
 
 [Coverage inventory](PERFORMANCE-COVERAGE.md) covers all 306 tracked page files, including aliases and test routes. Next measure Dashboard startup and the largest shared client imports.

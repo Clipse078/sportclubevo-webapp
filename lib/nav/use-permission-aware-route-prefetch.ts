@@ -3,13 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { buildNavigationHref, type AppNavigationModel } from "@/lib/nav/app-navigation-model";
-
-export function allowRoutePrefetch() {
-  const connection = (navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string };
-  }).connection;
-  return !connection?.saveData && !connection?.effectiveType?.includes("2g");
-}
+import { allowRoutePrefetch } from "./route-prefetch-policy";
 
 /** Reuse the shell's permission-filtered buildAppNavigationModelForUser result.
  * Only warm the chosen module while its panel stays open.

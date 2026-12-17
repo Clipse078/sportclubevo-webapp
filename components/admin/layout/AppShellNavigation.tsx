@@ -44,6 +44,7 @@ import {
 } from "@/lib/shell/sce-app-shell-nav";
 import type { WorkspaceContext } from "@/lib/workspace/workspace-context";
 import { cn } from "@/lib/cn";
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-route-prefetch";
 import {
   SceDomainNavigationPanel,
@@ -104,8 +105,7 @@ function AppShellNavigationInner({
   const selectedSeason = searchParams.get("season");
   useEffect(() => {
     if (!window.matchMedia?.("(max-width: 1023px)")?.matches) return;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
+    if (!allowRoutePrefetch()) return;
     const timer = window.setTimeout(warmDrawer, 1200);
     return () => window.clearTimeout(timer);
   }, []);
