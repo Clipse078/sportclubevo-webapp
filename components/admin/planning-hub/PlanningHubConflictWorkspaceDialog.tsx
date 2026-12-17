@@ -56,6 +56,7 @@ export type PlanningHubConflictWorkspaceDialogProps = {
   open: boolean;
   onClose: () => void;
   week: WeekplannerWeek;
+  incidents?: PlanningConflictIncident[];
   focusIncidentId?: string | null;
   locale: string;
   timezone: string;
@@ -94,6 +95,7 @@ export default function PlanningHubConflictWorkspaceDialog({
   onClose,
   week,
   focusIncidentId,
+  incidents: suppliedIncidents,
   locale,
   timezone,
   permissionContext,
@@ -107,7 +109,7 @@ export default function PlanningHubConflictWorkspaceDialog({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = "planning-conflict-workspace-title";
 
-  const incidents = useMemo(() => buildPlanningConflictIncidents(week), [week]);
+  const incidents = useMemo(() => suppliedIncidents ?? buildPlanningConflictIncidents(week), [suppliedIncidents, week]);
   const itemsById = useMemo(
     () =>
       new Map(

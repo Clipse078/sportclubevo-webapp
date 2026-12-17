@@ -389,6 +389,12 @@ it("isolates conflicts without marking unrelated pitches and restores the other 
   expect(screen.queryByRole("button",{name:/Spielfeld.*Konflikt/})).toBeNull();
   await user.click(screen.getByRole("button",{name:"Konflikt prüfen"}));
   expect(review).toHaveBeenCalledWith(clash);
+  const targets = screen.getAllByRole("button", {name:/Konflikt prüfen · Heim 1/});
+  expect(targets).toHaveLength(2);
+  for (const target of targets) {
+    await user.click(target);
+    expect(review).toHaveBeenLastCalledWith(clash, "g1");
+  }
   await user.click(screen.getByRole("button",{name:"Alle anzeigen"}));
   expect(screen.getAllByRole("article")).toHaveLength(2);
 });

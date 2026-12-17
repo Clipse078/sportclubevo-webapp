@@ -25,7 +25,7 @@ type Props = {
   canMove?: (item: WeekplannerItem) => boolean;
   canEdit: (item: WeekplannerItem) => boolean;
   onEdit: (item: WeekplannerItem, kind: AllocationField) => void;
-  onConflict: (item: WeekplannerItem) => void;
+  onConflict: (item: WeekplannerItem, resourceId?: string) => void;
   children: ReactNode;
 };
 
@@ -172,7 +172,7 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
           </div>
         </>}
       </section>
-      {day.items.length>0 && <AllocationTimeline items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
+      {day.items.length>0 && <AllocationTimeline review={onConflict} items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
         const row=document.getElementById("allocation-"+item.id);
         row?.focus({preventScroll:true});
         row?.scrollIntoView({block:"center"});

@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Spielbetrieb resource review
+
+A conflicting booking in Belegung opens review for the selected resource. Ordinary bookings still focus the activity. The weekly incident list is reused by the dialog and resolution tracking, and filtering is memoised. Four focused suites passed 16 tests. Synthetic Chromium at 320/390/1440/3440 px checked room review and normal pitch selection callbacks (.tmp/timelineqa/). ESLint findings in the workspace fell from ten to one, four existing dialog findings remain. No live writes. Next verify multi-resource and split pitch targeting end to end and review planner dialog state, then Kommunikation.
+
 ## 17 December 2026 · Phase menu controls
 
 Phase destinations now have 44 px touch targets and scroll within available screen height. Arrow keys, Home, End and Escape support keyboard navigation. Failed moves display feedback in the menu. Repeat submission is locked during saves. Seven suites passed 28 tests and focused ESLint passed. Local Chromium at 320/390/1440/3440 px checked opening from a grip, cancellation, last-item visibility and one mocked move in a 12-phase fixture. Screens in .tmp/menuqa/. Full persisted moves remain unverified. Next Spielbetrieb resource conflicts, then Kommunikation.

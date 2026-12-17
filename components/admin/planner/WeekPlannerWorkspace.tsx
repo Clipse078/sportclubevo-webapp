@@ -46,6 +46,7 @@ import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
 import { buildPlanningHubTeamOptions } from "@/lib/planning-hub/team-filter";
 import {
   buildPlanningConflictIncidents,
+  incidentForBooking,
   type PlanningConflictIncident,
 } from "@/lib/planning-hub/conflict-attention";
 import type { SchedulerDraftChange } from "@/lib/planning-hub/scheduler-draft";
@@ -123,7 +124,7 @@ function WeekPlannerWorkspaceBody({
   onCloseConflictWorkspace,
 }: WeekPlannerWorkspaceProps) {
   const router = useRouter();
-  const urlState: PlanningHubUrlState = urlStateProp ?? {
+  const urlState = useMemo<PlanningHubUrlState>(() => urlStateProp ?? {
     week: week.param,
     perspective: "liste",
     activity: "alle",
@@ -133,9 +134,9 @@ function WeekPlannerWorkspaceBody({
     conflictsOnly: false,
     resourceCategory: "pitch",
     resourceFilterIds: null,
-  };
+  }, [urlStateProp, week.param]);
 
-  const filteredWeek = urlState.perspective === "liste" ? applyListOperationalFilters(week, urlState) : applyPlanningHubFilters(week, urlState);
+  const filteredWeek = useMemo(() => urlState.perspective === "liste" ? applyListOperationalFilters(week, urlState) : applyPlanningHubFilters(week, urlState), [week, urlState]);
   const weekTotalItems = week.days.reduce((sum, day) => sum + day.items.length, 0);
   const todayDayKey = dayKeyInTimeZone(new Date(), timezone);
 
@@ -186,13 +187,13 @@ function WeekPlannerWorkspaceBody({
     [onOpenConflictWorkspace],
   );
 
+  const weekIncidents = useMemo(() => buildPlanningConflictIncidents(week), [week]);
   const handleReviewConflictForItem = useCallback(
-    (item: WeekplannerItem) => {
-      const incidents = buildPlanningConflictIncidents(week);
-      const incident = incidents.find((entry) => entry.itemIds.includes(item.id));
-      handleReviewConflicts(incidents, incident?.id ?? null);
+    (item: WeekplannerItem, resourceId?: string) => {
+      const incident = incidentForBooking(weekIncidents, item, resourceId);
+      handleReviewConflicts(weekIncidents, incident?.id ?? null);
     },
-    [week, handleReviewConflicts],
+    [weekIncidents, handleReviewConflicts],
   );
 
   const conflictResolutionPendingRef = useRef<{
@@ -209,9 +210,9 @@ function WeekPlannerWorkspaceBody({
   const [listeInlineSession, setListeInlineSession] = useState<PlanningHubListeInlineSession>(null);
   const canEdit = !!canonicalEditing;
 
-  const itemsById = new Map(
+  const itemsById = useMemo(() => new Map(
     week.days.flatMap((day) => day.items.map((item) => [item.id, item] as const)),
-  );
+  ), [week.days]);
 
   function plannerEditAccess(): PlannerCanonicalEditAccess | null {
     if (!canonicalEditing) return null;
@@ -295,7 +296,7 @@ function WeekPlannerWorkspaceBody({
     router.refresh();
   }
 
-  const resolvedUrlState = { ...urlState, week: week.param };
+  const resolvedUrlState = useMemo(() => ({ ...urlState, week: week.param }), [urlState, week.param]);
 
   const [lazyFacilityGroups, setLazyFacilityGroups] = useState<PlanningHubFacilityGroups | null>(
     null,
@@ -386,7 +387,7 @@ function WeekPlannerWorkspaceBody({
         (draft.timeTarget === "resourceOccupancy" ? draft.segmentId?.split(":")[1] : undefined) ??
         item.conflicts[0]?.facilityResourceId;
       if (!conflictResourceId) return;
-      const incidentsBefore = buildPlanningConflictIncidents(week);
+      const incidentsBefore = weekIncidents;
       conflictResolutionPendingRef.current = {
         itemId: item.id,
         incidentId: conflictResourceId
@@ -405,7 +406,7 @@ function WeekPlannerWorkspaceBody({
             : "Planung aktualisiert",
       };
     },
-    [itemsById, week],
+    [itemsById, weekIncidents],
   );
 
   const wrapManipulation = (node: ReactNode) => {
@@ -552,6 +553,7 @@ function WeekPlannerWorkspaceBody({
             open={conflictWorkspaceVisible}
             onClose={closeConflictWorkspace}
             week={week}
+            incidents={weekIncidents}
             focusIncidentId={conflictFocusIncidentId}
             locale={locale}
             timezone={timezone}
