@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - uneven club traffic regression check
+
+Run `node scripts/qa/capacity/memory.cjs --continuous --skew` from the repository root with generated Prisma and compact reader clients, local Prisma engine and installed PGlite/socket packages. Omit --skew for equal clubs. The launcher generates SQL from an empty schema, strips inherited connection settings and uses a disposable loopback database. Continuous checks now fail above 750 ms p95 for any participating club or module.
+
+On 5600180af plus the test changes, 57,336/57,336 local handler reads completed in 60.07 s at 100 concurrent sessions. Club p95 was 176 ms for 70 users and 170/172/170 ms for three groups of ten. Dashboard news 148 ms, Mitglieder first page 203 ms, Spielbetrieb duration 141 ms, Finance setup 150 ms p95. Peak sampled queue 21, final queue zero. Permission parity, cross-club checks, revocation and recovery passed. Database closed. This measures warm synthetic reads with a single in-memory backend, excluding network, login, rendering and writes. No production capacity or 9/10 rating inferred. Next check release regression coverage and mobile first loads.
+
 ## 17 December evening run - sustained isolated module reads
 
 Tested 2d2967d1a on a fresh in-memory PGlite PostgreSQL instance with 324 tables generated from the local Prisma schema. Only a loopback socket, no external URLs, clean child process environment and 100 synthetic session identities split evenly among four test clubs. Reused mixed.mjs application handlers directly with the QA compact reader, capacity gates and pool of eight. First smoke burst completed 100/100. The subsequent continuous run rotated users through the four paths below.

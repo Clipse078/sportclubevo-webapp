@@ -143,6 +143,7 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
     if (process.argv.includes("--continuous")) {
       const before = performance.now();
       const durations = names.map(()=>[]);
+      const byClub = new Map(clubs.map(id => [id, []]));
       let fail = false;
       let started = 0;
       let completed = 0;
@@ -163,6 +164,7 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
             const ms = await visit(a);
             completed++;
             durations[index].push(ms);
+            byClub.get(a.tenantId).push(ms);
             queue = Math.max(queue,pool.waitingCount);
             n++;
             if (ms>3000) fail=true;
@@ -180,9 +182,18 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
         samples.sort((a,b)=>a-b);
         return [names[i],samples.length,samples[Math.ceil(samples.length*.95)-1],samples.at(-1)];
       });
+      const tenants = clubs.map(id => {
+        const times = byClub.get(id).sort((a,b) => a-b);
+        return {
+          users: actors.filter(a => a.tenantId === id).length,
+          reads: times.length,
+          p95: times[Math.ceil(times.length * .95)-1],
+          max: times.at(-1)
+        };
+      });
       const checkouts = observe.reduce((sum,x)=>sum+x.checkouts,0);
       const elapsed = performance.now()-before;
-      console.log("CONTINUOUS",JSON.stringify({elapsed,started,completed,highest,lowest,queue,checkouts,summary,waiting:pool.waitingCount}));
+      console.log("CONTINUOUS",JSON.stringify({elapsed,started,completed,highest,lowest,queue,checkouts,summary,tenants,waiting:pool.waitingCount}));
       const bad = work.find(r=>r.status==="rejected");
       if (bad) throw bad.reason;
       assert.equal(counts.size,100);
@@ -190,7 +201,7 @@ export function mixedScenario({db, clubs, prefix, actors, role, observe}) {
       assert.equal(completed,started);
       assert.equal(observe.length,completed);
       assert.equal(pool.waitingCount,0);
-      if (fail || elapsed<60000 || summary.some(row=>row[2]>750)) process.exitCode=2;
+      if (fail || elapsed<60000 || summary.some(row=>row[2]>750) || tenants.some(t=>t.users && (!t.reads || t.p95>750))) process.exitCode=2;
     }
     if (cold) await warmup();
     const revoked = actors.slice(0,4);
