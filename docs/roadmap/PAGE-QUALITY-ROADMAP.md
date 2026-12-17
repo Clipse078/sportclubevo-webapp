@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Bounded forecast reads
+
+Management overview, profit and loss, variance and detail now select only the pointed forecast with two fields per line. A synthetic fixture with 100 historical revisions verifies a single current relation instead of 101 versions and rejects wrong-parent totals and cutoff. No historical data changed. Local Finance reporting suite 188/189 passed, with one independent navigation test expecting literal route strings in source. No deployed latency claim.
+
 ## 17 December evening - Finance forecast first load
 
 The dashboard timing section now reuses one authorised year and one expected-event list (previously three year reads and two lists in this section). Zeitplanung also shares the snapshot, removing a second sequential year and list read. No cross-request cache. Local synthetic checks passed 54/54 across five suites, including ordered rows, chart counts, one read per source and rejection before event access for another tenant. These are query counts, not deployed cold-start timings. Mobile, desktop and ultrawide end-to-end performance remains unverified.

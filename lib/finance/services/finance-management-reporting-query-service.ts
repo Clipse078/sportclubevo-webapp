@@ -164,7 +164,19 @@ async function loadCanonicalMeasures(
           where: {
             tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId },
           },
-          include: { versions: { include: { lines: true } } },
+          select: {
+            id: true,
+            currentVersionId: true,
+            currentVersion: {
+              select: {
+                id: true,
+                forecastId: true,
+                status: true,
+                actualsThroughDate: true,
+                lines: { select: { financialAccountId: true, amountMinor: true } },
+              },
+            },
+          },
         })
       : Promise.resolve(null),
     sourceVisibility.actual
@@ -186,28 +198,22 @@ async function loadCanonicalMeasures(
       })
     : null;
 
+  // A version pointer alone does not establish ownership. Guard both amounts and cutoff.
+  const currentForecastVersion =
+    forecast?.currentVersion &&
+    forecast.currentVersion.id === forecast.currentVersionId &&
+    forecast.currentVersion.forecastId === forecast.id
+      ? forecast.currentVersion
+      : null;
   const forecastMeasure =
-    forecast && sourceVisibility.currentForecast
+    forecast && currentForecastVersion
       ? resolveCurrentForecastMeasure({
           forecastId: forecast.id,
           currentVersionId: forecast.currentVersionId,
-          versions: forecast.versions.map((v) => ({
-            id: v.id,
-            status: v.status,
-            forecastId: forecast.id,
-            lines: v.lines,
-          })),
+          versions: [currentForecastVersion],
         })
       : null;
-
-  const currentForecastVersion =
-    forecast?.currentVersionId != null
-      ? forecast.versions.find((v) => v.id === forecast.currentVersionId)
-      : null;
-  const forecastActualsThroughDate =
-    currentForecastVersion && "actualsThroughDate" in currentForecastVersion
-      ? (currentForecastVersion.actualsThroughDate as Date | null)
-      : null;
+  const forecastActualsThroughDate = currentForecastVersion?.actualsThroughDate ?? null;
 
   let actualGrain = input.actualGrain ?? (forecastActualsThroughDate ? "YTD" : "ANNUAL_FULL_YEAR");
   let actualYtdCutoff = input.actualYtdCutoffDate ?? forecastActualsThroughDate;
