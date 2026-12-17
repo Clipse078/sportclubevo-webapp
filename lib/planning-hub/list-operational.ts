@@ -104,18 +104,8 @@ export function listOperationalSearchHaystack(item: WeekplannerItem): string {
 
 export function listOperationalItemMatchesSearch(item: WeekplannerItem, rawQuery: string): boolean {
   const query = rawQuery.trim().toLocaleLowerCase("de-CH");
-  if (!query) return true;
-  const haystack = listOperationalSearchHaystack(item);
-  if (haystack.includes(query)) return true;
-
-  // Parent facility semantics: "Hauptfeld" matches Hauptfeld / Hauptfeld A / Hauptfeld B via facilityName.
-  for (const ref of collectPlanningResourceRefs(item)) {
-    const facility = ref.facilityName?.trim().toLocaleLowerCase("de-CH") ?? "";
-    const label = schedulerResourceLabel(ref).toLocaleLowerCase("de-CH");
-    if (facility && query.length >= 3 && facility.includes(query)) return true;
-    if (label.includes(query)) return true;
-  }
-  return false;
+  // The search text already includes parent facilities and resource labels.
+  return !query || listOperationalSearchHaystack(item).includes(query);
 }
 
 export function formatListOperationalDayHeading(
@@ -145,14 +135,14 @@ export function applyListOperationalFilters(
   state: ListOperationalFilterState,
 ): WeekplannerWeek {
   const hubFiltered = applyPlanningHubFilters(week, state);
-  const search = state.search.trim();
+  const search = state.search.trim().toLocaleLowerCase("de-CH");
   if (!search) return hubFiltered;
 
   return {
     ...hubFiltered,
     days: hubFiltered.days.map((day) => ({
       ...day,
-      items: day.items.filter((item) => listOperationalItemMatchesSearch(item, search)),
+      items: day.items.filter((item) => listOperationalSearchHaystack(item).includes(search)),
     })),
   };
 }
