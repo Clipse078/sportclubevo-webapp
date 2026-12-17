@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: { prefetch: boolean | null }) =>
     <a {...props} data-warm={String(prefetch !== false)} />,
 }));
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); router.prefetch.mockReset(); });
 
 it("keeps visible links idle until focus and resets on destination changes", () => {
   const view = render(<IntentLink href="/dashboard">Home</IntentLink>);
@@ -37,7 +37,7 @@ it("only warms the selected permitted domain and cancels a short visit", () => {
   expect(router.prefetch).not.toHaveBeenCalled();
   view.rerender(domain.id);
   vi.advanceTimersByTime(200);
-  expect(router.prefetch).toHaveBeenCalledExactlyOnceWith("/dashboard/website");
+  expect(router.prefetch).toHaveBeenCalledExactlyOnceWith("/dashboard/website", { onInvalidate: expect.any(Function) });
 });
 
 it("ignores passing mouse movements and warms only the settled destination", () => {
@@ -60,4 +60,46 @@ it("ignores passing mouse movements and warms only the settled destination", () 
   enter(links[3]);
   unmount();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("coalesces repeated menu opens but respects expiry, invalidation and permission changes", () => {
+  vi.useFakeTimers();
+  const model = buildAppNavigationModelForUser([PERMISSIONS.WEBSITE_MANAGE], "club");
+  const domain = model.domains.find(d => d.defaultDestination.href === "/dashboard/website")!;
+  const view = renderHook(({id, season, nav}) =>
+    usePermissionAwareRoutePrefetch(nav, id, season, "/dashboard"),
+    {initialProps: {id: "", season: "a", nav: model}});
+  function open(season = "a", nav = model) {
+    view.rerender({id:"", season, nav});
+    view.rerender({id:domain.id, season, nav});
+    vi.advanceTimersByTime(160);
+  }
+  for (let i = 0; i < 10; i++) open();
+  expect(router.prefetch).toHaveBeenCalledTimes(1);
+  const invalidate = router.prefetch.mock.calls[0][1].onInvalidate;
+  open("b");
+  expect(router.prefetch.mock.calls[1][0]).toBe("/dashboard/website?season=b");
+  invalidate();
+  open("b");
+  expect(router.prefetch).toHaveBeenCalledTimes(2);
+  router.prefetch.mock.calls[1][1].onInvalidate();
+  open("b");
+  expect(router.prefetch).toHaveBeenCalledTimes(3);
+  vi.advanceTimersByTime(5001);
+  open("b");
+  expect(router.prefetch).toHaveBeenCalledTimes(4);
+  open("b", {...model, domains: []});
+  expect(router.prefetch).toHaveBeenCalledTimes(4);
+  open("b", {...model});
+  expect(router.prefetch).toHaveBeenCalledTimes(5);
+});
+
+it("rechecks data saver before the scheduled warmup", () => {
+  vi.useFakeTimers();
+  const model = buildAppNavigationModelForUser([PERMISSIONS.WEBSITE_MANAGE], "club");
+  const domain = model.domains.find(d => d.defaultDestination.href === "/dashboard/website")!;
+  renderHook(() => usePermissionAwareRoutePrefetch(model, domain.id, null, "/dashboard"));
+  vi.stubGlobal("navigator", {connection:{saveData:true}});
+  vi.advanceTimersByTime(160);
+  expect(router.prefetch).not.toHaveBeenCalled();
 });

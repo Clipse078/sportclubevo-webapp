@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening run - repeat navigation
+
+Baseline 66423fdf5. The shell remembers only the most recent prefetch hint for up to five seconds and rechecks data saver after the hover delay. Invalidation or a new permission model permits an immediate fresh hint. No page responses cached by SCE. Ten rapid opens of one permitted menu produced one mocked router prefetch call. Covered season changes, out-of-order invalidation, expiry, permissions and reduced data mode. 18 tests and scoped lint passed. Network savings unverified because Next.js may already merge some requests.
+
+Capacity follow-up must use a fresh in-memory database. The existing scripts/qa/capacity/local.mjs validates a remote database despite its name. Do not run that entry point for the local-only pass. Reuse the mixed scenario only with isolated synthetic infrastructure.
+
 ## 17 December evening run - menu and editor intent
 
 Baseline 2dd244cd8. Start the goal editor transfer on a permitted primary press or keyboard activation. Do not speculate on hover. Respect data saver or slow 2G for this and menu warming. A normal click always works. Local Chromium fixture with the real menu components, Next dynamic editor and form, mocked server actions, navigation, images and notifications, synthetic content and intercepted local GETs only. No styling or full-page score. Four opens per control per width. Escape closed each. Both chunks absent on initial load, each fetched once. Data saver blocked the simulated goal press prefetch. With an 80 ms simulated press lead, click to first nonzero element width in an animation frame, ms, first / three repeats:
