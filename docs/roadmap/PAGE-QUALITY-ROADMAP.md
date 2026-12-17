@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - People directory on large clubs
+
+Personen renders 40 rows initially and shows 40 more per request with focus on the first new row. Search and filters still use all loaded records. Profile links in Personen and Mitglieder now wait for intent. Fixed collapsed mobile search and raised filter tap targets. With 1,000 synthetic people, React mount to first DOM rows at 320/390/1440/3440 measured 2726/551/152/138 ms before and 301/119/40/52 ms after (single runs, 4x CPU slowdown on phones, no network). Automatic prefetch eligibility 1,000 to zero with a stub Link, one on focus. No overflow. Last record search, expansion, reset and 17 local tests passed. Evidence in .tmp/person67-{width}.png. The server still sends the full list. No authenticated timing or writes.
+
 ## 17 December evening - Contextual task creation
 
 Blank tasks in meetings, goals and contextual dialogs now open the rich editor on “Beschreibung hinzufügen”. Retain an empty submission field before opening, restore focus only if the user stayed there and reset on a new task. Existing edit forms are unchanged. The goal task card estimate fell from 172,872 to 26,623 initial gzip bytes. The shared form measured 19,753 bytes against a new 22,000 budget. All 50 local checks passed, including corrected coverage for the agenda and ordinary meeting forms. A synthetic browser fixture at 390/1440/3440 measured click to first frame containing the editor at 113/132/101 ms, repeat 32/27/29 ms. Confirmed no initial editor request, one chunk request across two opens, focus, serialized input and reset. Single samples without network or server saves.
