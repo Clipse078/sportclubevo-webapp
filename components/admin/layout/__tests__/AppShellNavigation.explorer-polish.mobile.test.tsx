@@ -65,6 +65,7 @@ describe("SCE-VISUAL-06R1 mobile explorer", () => {
       />,
     );
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-drawer");
 
     expect(screen.getAllByTestId("global-nav-explorer-search")).toHaveLength(1);
     const searchShell = screen.getByTestId("global-nav-explorer-search-shell");

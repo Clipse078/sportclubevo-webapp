@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December · Shared navigation prefetch
+
+Local baseline 1d96d07ee. A synthetic pointer moving across 20 destinations at 20 ms per item armed all 20 links for automatic prefetch. After an 80 ms mouse dwell the same sweep armed zero. The settled link armed by 100 ms and keyboard focus stayed immediate. This measures opt-ins, not network requests. The shared link is imported by 17 components across navigation, personal dashboard and Vereinsleitung. Drawer tests now wait for its asynchronous import while retaining visibility, close and permission assertions. Nine local suites passed, 27 tests, plus scoped lint. Next measure real browser navigation and payload cost on synthetic fixtures at each width. Full performance score remains open.
+
 ## 17 December · Shared goal ordering and SCE performance run
 
 [Isolated Frankfurt build](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/13Nd8HourXVA4RMsw15yAsUUis2Q) 9f68f74976347e5b5b93aa82ae9378760a7957d2 from 3bfb80af1. Two synthetic managers with 1,000 shared tasks linked to two Ziele. For each viewport, moved two items by drag in one Ziel, checked the other remained unchanged, moved a different pair to the end in the other and checked both orders after both users reloaded. Passed at 390, 1440 and 3440 px. Six phase navigation round trips retained selection. Filter visible in 2187–2677 / 582–623 / 359–565 ms respectively. Board opening 901–1265 ms. Temporary data including all 2,000 ranks, settings and branch removed. One approved Preview used. No further deployments.

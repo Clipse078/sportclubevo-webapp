@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, renderHook } from "@testing-library/react";
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-route-prefetch";
 import { buildAppNavigationModelForUser } from "@/lib/nav/app-navigation-model";
@@ -38,4 +38,26 @@ it("only warms the selected permitted domain and cancels a short visit", () => {
   view.rerender(domain.id);
   vi.advanceTimersByTime(200);
   expect(router.prefetch).toHaveBeenCalledExactlyOnceWith("/dashboard/website");
+});
+
+it("ignores passing mouse movements and warms only the settled destination", () => {
+  vi.useFakeTimers();
+  const { container, unmount } = render(<>{Array.from({ length: 20 }, (_, i) =>
+    <IntentLink key={i} href={"/dashboard/" + i}>Link {i}</IntentLink>)}</>);
+  const links = container.querySelectorAll("a");
+  function enter(link: Element) {
+    fireEvent(link, Object.assign(new MouseEvent("pointerover", { bubbles: true }), { pointerType: "mouse" }));
+  }
+  links.forEach(link => {
+    enter(link);
+    vi.advanceTimersByTime(20);
+    fireEvent.pointerOut(link);
+  });
+  expect(container.querySelectorAll('[data-warm="true"]')).toHaveLength(0);
+  enter(links[19]);
+  act(() => vi.advanceTimersByTime(100));
+  expect(links[19].dataset.warm).toBe("true");
+  enter(links[3]);
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
 });
