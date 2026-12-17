@@ -89,6 +89,30 @@ export type TemporalGroupingResult<T> = {
 
 // ── toLocalDateKey ─────────────────────────────────────────────────────────────
 
+// Reuse only the formatter, never an event, instant or computed date.
+// Bound the number of timezone rules retained by a long-running process.
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dayFormatter(timezone: string): Intl.DateTimeFormat {
+  const cached = dayFormatters.get(timezone);
+  if (cached) return cached;
+  // The Intl.DateTimeFormat constructor validates the timezone and throws
+  // RangeError for invalid identifiers such as "Europe/Invalid".
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+  if (dayFormatters.size >= 32) {
+    const oldest = dayFormatters.keys().next().value;
+    if (oldest !== undefined) dayFormatters.delete(oldest);
+  }
+  dayFormatters.set(timezone, formatter);
+  return formatter;
+}
+
 /**
  * Returns the calendar date of `value` in the given IANA timezone as a
  * `YYYY-MM-DD` string, constructed via `Intl.DateTimeFormat.formatToParts()`
@@ -101,15 +125,7 @@ export type TemporalGroupingResult<T> = {
  * // → "2026-07-24"  (UTC+2 in summer, so 22:15 UTC = 00:15 next day locally)
  */
 export function toLocalDateKey(value: Date, timezone: string): string {
-  // The Intl.DateTimeFormat constructor validates the timezone and throws
-  // RangeError for invalid identifiers such as "Europe/Invalid".
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-
+  const formatter = dayFormatter(timezone);
   const parts = formatter.formatToParts(value);
 
   let year: string | undefined;

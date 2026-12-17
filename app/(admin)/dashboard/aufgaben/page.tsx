@@ -33,7 +33,7 @@ import {
 } from "@/lib/requirements/management-service";
 import { resolveRequirementManagementQuery } from "@/lib/requirements/management-navigation";
 import { requirePersonalActionsModuleAccess } from "@/lib/personal-actions/require-module-access";
-import { countPersonalActions, loadPersonalActions } from "@/lib/personal-actions";
+import { loadPersonalActions } from "@/lib/personal-actions";
 import {
   filterPersonalActionsForInbox,
   mapPersonalActionToListItem,
@@ -102,13 +102,6 @@ export default async function AufgabenPage({ searchParams }: Props) {
           ? "verwaltung"
           : "meine";
 
-  const reqCtx = await buildRequirementServiceContextForActor(session.user.id, tenantId);
-  const canCreateReq = reqCtx ? canCreateRequirement(reqCtx) : false;
-
-  const taskCtx = await buildTaskServiceContextForActor(session.user.id, tenantId);
-  const canCreateTask =
-    taskCtx != null && hasTaskPermission(taskCtx, PERMISSIONS.TASKS_CREATE);
-
   if (effectiveBereich === "meine") {
     const linkedPerson = await getPersonNameByUserId(session.user.id);
     const linkedPersonIdentity = await resolvePersonUserIdentityByUserId(tenantId, session.user.id);
@@ -119,25 +112,20 @@ export default async function AufgabenPage({ searchParams }: Props) {
       tenantName: tenant?.name,
     });
 
-    const quickCreateCaps = resolveQuickCreateCapabilities({
+    // The route already resolved this user's platform and tenant permissions.
+    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
+    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
+    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
+    const canCreateReq = canCreateRequirement(actor);
+
+    // This inbox already resolves every authorized action before limiting the display.
+    // Count the same deduplicated snapshot, avoiding a second pass over all sources.
+    const allActions = await loadPersonalActions({
       tenantId,
       userId: session.user.id,
       permissionKeys: capabilities.permissionKeys,
     });
-
-    const [rawActions, actionCounts] = await Promise.all([
-      loadPersonalActions({
-        tenantId,
-        userId: session.user.id,
-        permissionKeys: capabilities.permissionKeys,
-        limit: PERSONAL_ACTION_INBOX_DEFAULT_LIMIT,
-      }),
-      countPersonalActions({
-        tenantId,
-        userId: session.user.id,
-        permissionKeys: capabilities.permissionKeys,
-      }),
-    ]);
+    const rawActions = allActions.slice(0, PERSONAL_ACTION_INBOX_DEFAULT_LIMIT);
     const filtered = filterPersonalActionsForInbox(rawActions, inboxFilter);
     const items = filtered.map((action) =>
       mapPersonalActionToListItem(action, fmtCfg, locale, timeZone),
@@ -156,14 +144,7 @@ export default async function AufgabenPage({ searchParams }: Props) {
             ? {
                 canCreateSelf: quickCreateCaps.canCreateSelf,
                 canAssignOthers: quickCreateCaps.canAssignOthers,
-                canOpenFullCreate: hasTaskPermission(
-                  {
-                    tenantId,
-                    userId: session.user.id,
-                    permissionKeys: capabilities.permissionKeys,
-                  },
-                  PERMISSIONS.TASKS_CREATE,
-                ),
+                canOpenFullCreate: canCreateTask,
                 currentUser: {
                   userId: session.user.id,
                   personId: linkedPersonIdentity?.personId,
@@ -189,11 +170,18 @@ export default async function AufgabenPage({ searchParams }: Props) {
           timeZone={timeZone}
           filter={inboxFilter}
           showSourceFilters={hasMixedSources}
-          totalActionableCount={actionCounts.totalActionable}
+          totalActionableCount={allActions.length}
         />
       </AufgabenWorkspaceShell>
     );
   }
+
+  const reqCtx = await buildRequirementServiceContextForActor(session.user.id, tenantId);
+  const canCreateReq = reqCtx ? canCreateRequirement(reqCtx) : false;
+
+  const taskCtx = await buildTaskServiceContextForActor(session.user.id, tenantId);
+  const canCreateTask =
+    taskCtx != null && hasTaskPermission(taskCtx, PERMISSIONS.TASKS_CREATE);
 
   const tenantWideVisibility = taskCtx ? canViewAllTasks(taskCtx) : false;
   const taskQueryForFilter =

@@ -23,6 +23,7 @@ afterEach(() => {
 it("shows errors and updates the bell only after the read state persists", async () => {
   let unreadCount = 1;
   const request = vi.fn(async (url: string) => {
+    if (url.endsWith("/summary?view=badge")) return Response.json({ unreadCount, latest: [] });
     if (url.endsWith("/summary")) return Response.json({ unreadCount, latest: [item] });
     if (url.endsWith("/read")) return new Response(null, { status: 503 });
     unreadCount = 0;
@@ -45,6 +46,7 @@ it("shows errors and updates the bell only after the read state persists", async
 
 it("keeps the destination reachable when marking an alert read fails", async () => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.endsWith("/summary?view=badge")) return Response.json({ unreadCount: 1, latest: [] });
     if (url.endsWith("/summary")) return Response.json({ unreadCount: 1, latest: [item] });
     throw new Error("offline");
   }));

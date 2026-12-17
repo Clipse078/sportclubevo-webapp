@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck } from "lucide-react";
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
-import { PopoverContent } from "@/components/ui/Popover";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
+import { HeaderPopover, warmPopover } from "@/components/admin/layout/HeaderPopover";
 import { cn } from "@/lib/cn";
 import type { NotificationListItem } from "@/lib/notifications/read-service";
 import { notificationListIcon } from "@/lib/notifications/notification-presentation";
@@ -47,7 +47,7 @@ function NotificationIcon({ item }: { item: NotificationListItem }) {
       {UtilityIcon ? (
         <UtilityIcon className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <SceIcon artwork="tulip" name={sceIcon} size={16} />
+        <CopperGlyph name={sceIcon} size={16} />
       )}
       <span className="sr-only">{item.type}</span>
     </span>
@@ -65,11 +65,11 @@ export default function NotificationBell() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (badgeOnly = false) => {
     const request = ++latest.current;
     setLoading(true);
     try {
-      const res = await fetch("/api/notifications/summary", { cache: "no-store" });
+      const res = await fetch(badgeOnly ? "/api/notifications/summary?view=badge" : "/api/notifications/summary", { cache: "no-store" });
       if (!res.ok) throw new Error("Summary unavailable");
       const data = (await res.json()) as SummaryResponse;
       if (latest.current !== request) return;
@@ -83,13 +83,14 @@ export default function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-    window.addEventListener(NOTIFICATIONS_CHANGED, refresh);
-    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, refresh);
+    void refresh(true);
   }, [refresh]);
 
   useEffect(() => {
     if (open) void refresh();
+    const onChange = () => void refresh(!open);
+    window.addEventListener(NOTIFICATIONS_CHANGED, onChange);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChange);
   }, [open, refresh]);
 
   async function markAllRead() {
@@ -128,6 +129,8 @@ export default function NotificationBell() {
     <>
       <button
         ref={triggerRef}
+        onPointerEnter={warmPopover}
+        onFocus={warmPopover}
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
@@ -143,11 +146,11 @@ export default function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <SceIcon artwork="tulip" name="notifications" size={20} className="h-[1.05rem] w-[1.05rem]" />
+        <CopperGlyph name="notifications" size={20} className="h-[1.05rem] w-[1.05rem]" />
         {badge}
       </button>
 
-      <PopoverContent
+      {open && <HeaderPopover
         open={open}
         onOpenChange={setOpen}
         anchorRef={triggerRef}
@@ -228,7 +231,7 @@ export default function NotificationBell() {
             Alle Benachrichtigungen
           </Link>
         </div>
-      </PopoverContent>
+      </HeaderPopover>}
     </>
   );
 }

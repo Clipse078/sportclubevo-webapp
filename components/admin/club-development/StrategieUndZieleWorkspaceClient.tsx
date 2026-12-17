@@ -6,7 +6,8 @@ import type {
   ClubStrategyListItemDto,
 } from "@/lib/club-development/club-strategy-service";
 import StrategienWorkspaceListPanel from "./StrategienWorkspaceListPanel";
-import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
+import { useMemo } from "react";
+import { readGoalList, type GoalListPayload } from "@/lib/club-development/goal-list-payload";
 import type { EntityRef } from "@/lib/linking/types";
 import dynamic from "next/dynamic";
 
@@ -25,7 +26,7 @@ type Props = {
   authoring: ClubStrategyAuthoringDto | null;
   canManageTargets: boolean;
   canCreateTargetTasks: boolean;
-  targets: StrategyTargetOverview[];
+  targets: GoalListPayload;
   focusTargetIds: string[];
   availableMeetings: EntityRef[];
   availableDecisions: EntityRef[];
@@ -46,13 +47,14 @@ export default function StrategieUndZieleWorkspaceClient({
   authoring,
   canManageTargets,
   canCreateTargetTasks,
-  targets,
+  targets: payload,
   focusTargetIds,
   availableMeetings,
   availableDecisions,
   orgUnitOptions,
   timeZone,
 }: Props) {
+  const targets = useMemo(() => readGoalList(payload), [payload]);
   const searchParams = useSearchParams();
   const activeView = embedded ?? parseStrategieZieleView(searchParams.get("ansicht"));
   const focusSet = new Set(focusTargetIds);

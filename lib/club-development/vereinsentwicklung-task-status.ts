@@ -3,7 +3,7 @@
  * Server permission checks remain in `updateTask`; this module is presentation + allowed moves.
  */
 
-import { TaskStatus } from "@prisma/client";
+import type { TaskStatus } from "@prisma/client";
 
 /** User-facing labels on Vereinsentwicklung surfaces (PO: Offen, In Arbeit, Wartet, Erledigt). */
 export const CD_VEREINSENTWICKLUNG_TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -49,10 +49,10 @@ export function vereinsentwicklungTaskStatusLabel(status: TaskStatus): string {
 export function mapTaskStatusToVereinsentwicklungBoardColumn(
   status: TaskStatus,
 ): VereinsentwicklungTaskBoardColumn {
-  if (status === TaskStatus.DONE) return "DONE";
-  if (status === TaskStatus.IN_PROGRESS) return "IN_PROGRESS";
-  if (status === TaskStatus.WAITING) return "WAITING";
-  if (status === TaskStatus.CANCELLED) return "CANCELLED";
+  if (status === "DONE") return "DONE";
+  if (status === "IN_PROGRESS") return "IN_PROGRESS";
+  if (status === "WAITING") return "WAITING";
+  if (status === "CANCELLED") return "CANCELLED";
   return "OPEN";
 }
 
@@ -63,17 +63,17 @@ export function isVereinsentwicklungWorkflowBoardColumn(
 }
 
 const WORKFLOW_STATUSES: TaskStatus[] = [
-  TaskStatus.OPEN,
-  TaskStatus.IN_PROGRESS,
-  TaskStatus.WAITING,
-  TaskStatus.DONE,
+  "OPEN",
+  "IN_PROGRESS",
+  "WAITING",
+  "DONE",
 ];
 
 /** Transitions exposed in connected-workspace status controls (excludes CANCELLED from menus). */
 export function allowedVereinsentwicklungStatusTransitions(current: TaskStatus): TaskStatus[] {
-  if (current === TaskStatus.CANCELLED) return [TaskStatus.CANCELLED];
-  if (current === TaskStatus.DONE) {
-    return [TaskStatus.DONE, TaskStatus.OPEN, TaskStatus.IN_PROGRESS, TaskStatus.WAITING];
+  if (current === "CANCELLED") return ["CANCELLED"];
+  if (current === "DONE") {
+    return ["DONE", "OPEN", "IN_PROGRESS", "WAITING"];
   }
   return [...WORKFLOW_STATUSES];
 }

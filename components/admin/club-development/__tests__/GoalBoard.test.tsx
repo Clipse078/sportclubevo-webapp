@@ -85,3 +85,42 @@ it("keeps the same phone card through a conflict and filters by the saved state"
  expect(ui.getByText("Planung")).toBeTruthy();
  expect(request).toHaveBeenCalledTimes(3);
 });
+
+it("supports touch drop and cancels an abandoned gesture without saving",async()=>{
+ const request=vi.fn().mockResolvedValueOnce(Response.json({tasks:[task]}))
+   .mockResolvedValueOnce(Response.json({task:{...task,status:"DONE"}}));
+ const ui=open(request);
+ const button=await ui.findByRole("button",{name:"Status ändern für Planung"});
+ const pointer=(type:string,y:number)=>fireEvent(button,Object.assign(new MouseEvent(type,{bubbles:true,clientX:40,clientY:y,button:0}),{pointerId:3,pointerType:"touch",isPrimary:true}));
+ Object.defineProperty(button,"setPointerCapture",{value:vi.fn()});
+ const begin=()=>{pointer("pointerdown",50);pointer("pointermove",90)};
+ begin();
+ expect(document.querySelector('[data-task-destination="OPEN"]')).toBeNull();
+ expect(document.querySelector('[data-task-destination="DONE"]')).toBeTruthy();
+ fireEvent.keyDown(window,{key:"Escape"});
+ pointer("pointerup",500);
+ expect(document.querySelector('[data-task-destination]')).toBeNull();
+ expect(request).toHaveBeenCalledTimes(1);
+ begin();
+ const old=Object.getOwnPropertyDescriptor(document,"elementFromPoint");
+ try{
+   Object.defineProperty(document,"elementFromPoint",{configurable:true,value:()=>document.querySelector('[data-task-destination="DONE"]')});
+   pointer("pointermove",500);
+   pointer("pointerup",500);
+   await ui.findByText("1 von 1 erledigt");
+   expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({status:"DONE",currentStatus:"OPEN"});
+ }finally{
+   if(old)Object.defineProperty(document,"elementFromPoint",old);
+   else Reflect.deleteProperty(document,"elementFromPoint");
+ }
+});
+
+it("bounds the first render without limiting goal task prioritisation",async()=>{
+ const tasks=Array.from({length:1000},(_,i)=>({...task,id:"t"+i,title:"Aufgabe "+i}));
+ const ui=open(vi.fn().mockResolvedValueOnce(Response.json({tasks})));
+ await ui.findByText("Aufgabe 0");
+ expect(ui.container.querySelectorAll("article")).toHaveLength(20);
+ expect(ui.getByRole("button",{name:"Aufgaben priorisieren"})).toBeTruthy();
+ fireEvent.click(ui.getByText("Weitere Aufgaben anzeigen · 20 von 1000"));
+ expect(ui.container.querySelectorAll("article")).toHaveLength(70);
+});

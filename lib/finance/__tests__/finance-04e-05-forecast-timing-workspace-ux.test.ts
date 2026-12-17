@@ -27,7 +27,8 @@ const de = readFileSync(join(process.cwd(), "messages/de.json"), "utf8");
 describe("FIN-04E-05 forecast timing workspace UX", () => {
   it("A. navigation — timing route within forecast sub-tabs", () => {
     expect(subTabConfig).toContain("/dashboard/finance/forecast/timing");
-    expect(timingPage).toContain("loadFinanceForecastTimingOverview");
+    expect(timingPage).toContain("await loadFinanceForecastTimingBundle(");
+    expect(timingPage).not.toContain("listFinanceExpectedFinancialEvents");
     expect(timingPage).toContain("FinanceForecastTimingWorkspacePanel");
     expect(de).toContain('"timing": "Zeitplanung"');
   });

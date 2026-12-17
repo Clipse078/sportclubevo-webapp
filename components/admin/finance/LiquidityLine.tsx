@@ -1,5 +1,5 @@
 "use client";
-import {useId,useState} from "react";
+import {useId,useMemo,useState} from "react";
 import type {FinanceForecastTimingVisualModel as Model} from "@/lib/finance/forecast/finance-forecast-timing-visual-types";
 import s from "./liquidity.module.css";
 
@@ -44,14 +44,27 @@ export function LiquidityLine({visual,currency,locale}:{visual:Model;currency:st
  const [raw,set]=useState("");
  const [focus,select]=useState("");
  const w=copy[locale.slice(0,2)]??copy.en;
- const series=liquiditySeries(visual);
+ const series=useMemo(()=>liquiditySeries(visual),[visual]);
+ const labels=useMemo(()=>{
+   const month=new Intl.DateTimeFormat(locale,{timeZone:"UTC",month:"short",year:"numeric"});
+   const date=new Intl.DateTimeFormat(locale,{timeZone:"UTC",month:"short",year:"numeric",day:"numeric"});
+   return new Map(series.map(({key})=>{
+     const monthly=key.length===7;
+     const instant=new Date(key+(monthly?"-01":"")+"T00:00:00Z");
+     return [key,(monthly?month:date).format(instant)];
+   }));
+ },[series,locale]);
+ const money=useMemo(()=>{
+   const whole=new Intl.NumberFormat(locale,{maximumFractionDigits:2});
+   const fractional=new Intl.NumberFormat(locale,{maximumFractionDigits:2,minimumFractionDigits:2});
+   return (n:number)=>(n%100?fractional:whole).format(n/100);
+ },[locale]);
  if(!series.length)return <p>{w[9]}</p>;
  const input=raw.trim().replace(/(?<=\d)[’'](?=\d{3}(?:[’']|[.,]|$))/g,"").replace(",",".");
  const invalid=raw.trim()!==""&&!/^-?\d{1,12}(\.\d{1,2})?$/.test(input);
  const opening=invalid?0:Math.round(Number(input)*100);
  const points=series.map(p=>({...p,value:p.net+opening}));
- const label=(key:string)=>new Date(key+(key.length===7?"-01":"")+"T00:00:00Z").toLocaleDateString(locale,{timeZone:"UTC",month:"short",year:"numeric",day:key.length===7?undefined:"numeric"});
- const money=(n:number)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2,minimumFractionDigits:n%100?2:0}).format(n/100);
+ const label=(key:string)=>labels.get(key) ?? key;
  const values=points.map(p=>p.value);
  const low=points.slice(1).reduce((a,b)=>a.value<=b.value?a:b);
  const last=points[points.length-1];

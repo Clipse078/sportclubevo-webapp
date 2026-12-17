@@ -47,26 +47,33 @@ export function resolveInboxParticipantEmail(input: {
   return email || null;
 }
 
+let conversationTime: Intl.DateTimeFormat | undefined;
+let messageTime: Intl.DateTimeFormat | undefined;
+
 export function formatConversationTimestamp(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("de-CH", {
+  conversationTime ??= new Intl.DateTimeFormat("de-CH", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+    hourCycle: "h23",
+  });
+  return conversationTime.format(date);
 }
 
 export function formatMessageTimestamp(iso: string | null): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("de-CH", {
+  messageTime ??= new Intl.DateTimeFormat("de-CH", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+    hourCycle: "h23",
+  });
+  return messageTime.format(date);
 }
 
 export const INBOX_CONVERSATION_STATUS_LABEL: Record<string, string> = {

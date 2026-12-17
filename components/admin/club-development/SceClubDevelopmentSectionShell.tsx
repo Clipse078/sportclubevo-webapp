@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { ArrowRight } from "lucide-react";
 import {
   SCE_CD_SECTION_BODY_CLASS,

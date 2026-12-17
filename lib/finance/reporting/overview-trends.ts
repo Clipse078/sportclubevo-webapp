@@ -145,10 +145,17 @@ export type Trends = ReturnType<typeof buildTrends>;
 export function trendWindow(data: Trends, start: string, end: string): Trends {
   const series = data.series.filter(x => x.key >= start && x.key <= end);
   if (series.length === data.series.length) return data;
-  const rows = data.rows.flatMap(row => {
-    const values = series.flatMap(x => row.monthly[x.key] ?? []);
-    if (!values.length) return [];
-    return [{ ...row, actual: values.reduce((sum,n) => sum+n,0), budget: null }];
-  });
-  return {series, rows};
+  const rows: Trends["rows"] = [];
+  for (const row of data.rows) {
+    let actual = 0;
+    let booked = false;
+    for (const { key } of series) {
+      const amount = row.monthly[key];
+      if (amount == null) continue;
+      booked = true;
+      actual += amount;
+    }
+    if (booked) rows.push({ ...row, actual, budget: null });
+  }
+  return { series, rows };
 }

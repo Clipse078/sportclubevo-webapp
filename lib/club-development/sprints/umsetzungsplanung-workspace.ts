@@ -19,7 +19,7 @@ export function partitionSprintsForUmsetzungsplanung<
   const active = sprints.filter((s) => s.status === "ACTIVE");
   const planned = sprints
     .filter((s) => s.status === "PLANNED")
-    .sort((a, b) => comparePlannedSprintsByRank(a, b, new Map(plannedRankMap)));
+    .sort((a, b) => comparePlannedSprintsByRank(a, b, plannedRankMap));
   const completed = sprints
     .filter((s) => s.status === "COMPLETED")
     .sort((a, b) => compareNullableIso(b.endsAt ?? null, a.endsAt ?? null));

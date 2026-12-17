@@ -13,6 +13,16 @@ const phaseOptions = [
 ];
 
 describe("UmsetzungsplanungTaskScheduleMenu", () => {
+  it("does not read phase entries until the task menu opens", () => {
+    const read = vi.fn(() => "PLANNED" as const);
+    const options = [{id:"later",slug:"later",title:"Herbst",get status(){return read()}}];
+    render(<UmsetzungsplanungTaskScheduleMenu taskId="task" taskTitle="Aufgabe"
+      phaseOptions={options} canSchedule onMoveToPhase={vi.fn()} testId="deferred" />);
+    expect(read).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("deferred-trigger"));
+    expect(screen.getByRole("menuitem",{name:"Herbst"})).toBeTruthy();
+  });
+
   it("lists named phase destinations at the first menu level under Laufend and Geplant", () => {
     const onMoveToPhase = vi.fn();
     render(
@@ -134,4 +144,36 @@ describe("UmsetzungsplanungTaskScheduleMenu", () => {
 
     expect(screen.queryByTestId("schedule-menu-trigger")).toBeNull();
   });
+});
+it("opens from the keyboard, wraps across groups and restores focus on Escape", () => {
+  const move = vi.fn();
+  render(<UmsetzungsplanungTaskScheduleMenu taskId="a" taskTitle="Saison" phaseOptions={phaseOptions}
+    canSchedule onMoveToPhase={move} />);
+  const trigger = screen.getByRole("button", { name:"Aktionen für Saison" });
+  fireEvent.keyDown(trigger, { key:"ArrowUp" });
+  const items = screen.getAllByRole("menuitem");
+  expect(document.activeElement).toBe(items[2]);
+  fireEvent.keyDown(items[2], { key:"ArrowDown" });
+  expect(document.activeElement).toBe(items[0]);
+  fireEvent.keyDown(items[0], { key:"End" });
+  expect(document.activeElement).toBe(items[2]);
+  fireEvent.keyDown(items[2], { key:"Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(move).not.toHaveBeenCalled();
+});
+
+it("blocks repeat moves until the first save settles", async () => {
+  let finish!: () => void;
+  const move = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
+  render(<UmsetzungsplanungTaskScheduleMenu taskId="a" taskTitle="Saison" phaseOptions={phaseOptions}
+    canSchedule onMoveToPhase={move} />);
+  const trigger = screen.getByRole("button", { name:"Aktionen für Saison" });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getAllByRole("menuitem")[0]);
+  fireEvent.click(trigger);
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(move).toHaveBeenCalledTimes(1);
+  finish();
+  await vi.waitFor(() => expect(trigger.hasAttribute("disabled")).toBe(false));
 });

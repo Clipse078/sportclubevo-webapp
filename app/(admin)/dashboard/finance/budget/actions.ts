@@ -1,5 +1,15 @@
 "use server";
 
+import {
+  loadAllocations,
+  storeAllocations,
+  lockDraft,
+  expenseLimit,
+} from "@/lib/finance/budget/allocations-server";
+import {
+  distribution,
+  allocationProblem,
+} from "@/lib/finance/budget/allocations";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { FinanceDomainError } from "@/lib/finance/errors";
@@ -13,20 +23,21 @@ import {
   createAnnualBudgetForYear,
   type CreateAnnualBudgetResult,
 } from "@/lib/finance/services/finance-annual-budget-service";
-import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
+import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 
-export type FinanceBudgetActionResult = { ok: true } | { ok: false; error: string };
+export type FinanceBudgetActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
 
 export type CreateAnnualBudgetActionResult =
   | { ok: true; summary: CreateAnnualBudgetResult["summary"] }
   | { ok: false; error: string };
 
-async function budgetCtx() {
-  const workspace = await loadFinanceWorkspaceContext();
-  return workspace.ctx;
-}
 
-function mapResult(fn: () => Promise<unknown>): Promise<FinanceBudgetActionResult> {
+
+function mapResult(
+  fn: () => Promise<unknown>,
+): Promise<FinanceBudgetActionResult> {
   return fn()
     .then(() => {
       revalidatePath("/dashboard/finance/budget");
@@ -34,7 +45,10 @@ function mapResult(fn: () => Promise<unknown>): Promise<FinanceBudgetActionResul
     })
     .catch((error: unknown) => ({
       ok: false as const,
-      error: error instanceof FinanceDomainError ? error.message : financeErrorMessage(error),
+      error:
+        error instanceof FinanceDomainError
+          ? error.message
+          : financeErrorMessage(error),
     }));
 }
 
@@ -43,7 +57,7 @@ export async function createAnnualBudgetAction(input: {
   mode: "EMPTY" | "COPY_FROM_PRIOR";
   sourceFinanceYearId?: string;
 }): Promise<CreateAnnualBudgetActionResult> {
-  const ctx = await budgetCtx();
+  const ctx = await loadFinanceActionContext();
   try {
     const result = await createAnnualBudgetForYear(prisma, ctx, {
       targetFinanceYearId: input.targetFinanceYearId,
@@ -55,7 +69,10 @@ export async function createAnnualBudgetAction(input: {
   } catch (error: unknown) {
     return {
       ok: false,
-      error: error instanceof FinanceDomainError ? error.message : financeErrorMessage(error),
+      error:
+        error instanceof FinanceDomainError
+          ? error.message
+          : financeErrorMessage(error),
     };
   }
 }
@@ -65,20 +82,74 @@ export async function saveBudgetLineAction(input: {
   financialAccountId: string;
   amountMinor: number;
 }): Promise<FinanceBudgetActionResult> {
-  const ctx = await budgetCtx();
-  return mapResult(() => upsertBudgetLine(prisma, ctx, input));
+  const ctx = await loadFinanceActionContext();
+  return mapResult(() =>
+    prisma.$transaction(async (tx) => {
+      const id = input.budgetVersionId;
+      await lockDraft(tx, ctx, id);
+      await upsertBudgetLine(tx, ctx, input);
+      const { allocations } = await tx.financeBudgetVersion.findUniqueOrThrow({
+        where: { id },
+        select: { allocations: true },
+      });
+      if (
+        allocations &&
+        allocationProblem(
+          distribution.parse(allocations),
+          await expenseLimit(tx, id),
+        )
+      ) {
+        throw new FinanceDomainError(
+          "FINANCE_BUDGET_NOT_READY",
+          "Zuerst die Aufteilung der Abteilungen reduzieren.",
+          409,
+        );
+      }
+    }),
+  );
 }
 
 export async function approveBudgetAction(
   budgetVersionId: string,
 ): Promise<FinanceBudgetActionResult> {
-  const ctx = await budgetCtx();
+  const ctx = await loadFinanceActionContext();
   return mapResult(() => approveBudgetVersion(prisma, ctx, budgetVersionId));
 }
 
 export async function startWorkingRevisionAction(
   financeYearId: string,
 ): Promise<FinanceBudgetActionResult> {
-  const ctx = await budgetCtx();
-  return mapResult(() => createWorkingBudgetRevision(prisma, ctx, financeYearId));
+  const ctx = await loadFinanceActionContext();
+  return mapResult(() =>
+    createWorkingBudgetRevision(prisma, ctx, financeYearId),
+  );
+}
+
+export async function readPlan(id: string) {
+  return loadAllocations(prisma, await loadFinanceActionContext(), id);
+}
+
+export async function savePlan(
+  id: string,
+  revision: number,
+  expenses: number,
+  rows: unknown,
+) {
+  try {
+    return await storeAllocations(
+      prisma,
+      await loadFinanceActionContext(),
+      id,
+      revision,
+      expenses,
+      rows,
+    );
+  } catch (error) {
+    return {
+      error:
+        error instanceof FinanceDomainError
+          ? error.message
+          : "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+    };
+  }
 }

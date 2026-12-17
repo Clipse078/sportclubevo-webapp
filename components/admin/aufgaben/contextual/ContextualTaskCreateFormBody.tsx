@@ -7,7 +7,7 @@ import { taskContextTypeLabel, TASK_CONTEXT_UNAVAILABLE_LABEL } from "@/lib/task
 import type { TaskContextType } from "@prisma/client";
 import TaskOrgVisibilityFields from "../TaskOrgVisibilityFields";
 import { TaskDeadlineFields } from "../TaskReminderFields";
-import TaskDescriptionFormField from "../TaskDescriptionFormField";
+import OptionalTaskDescription from "./OptionalTaskDescription";
 import TaskPeopleMultiPicker from "../TaskPeopleMultiPicker";
 import TaskPriorityField from "../TaskPriorityField";
 import { cn } from "@/lib/cn";
@@ -107,9 +107,9 @@ export default function ContextualTaskCreateFormBody({
           />
         </label>
 
-        <TaskDescriptionFormField
+        <OptionalTaskDescription
           key={fieldsKey}
-          optional
+          pending={pending}
           inputId={`${testIdPrefix}-description`}
         />
 

@@ -70,7 +70,7 @@ describe("AppShellNavigation global menu", () => {
 
     await user.click(mobileMenu);
     expect(mobileMenu).toHaveAttribute("aria-expanded", "true");
-    const drawer = screen.getByTestId("global-nav-drawer");
+    const drawer = await screen.findByTestId("global-nav-drawer");
     expect(drawer).toBeVisible();
     expect(screen.getByTestId("global-nav-explorer-domain-rail")).toBeInTheDocument();
     await user.click(screen.getByTestId("global-nav-explorer-domain-planning"));
@@ -96,6 +96,7 @@ describe("AppShellNavigation global menu", () => {
     );
 
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-drawer");
     expect(screen.getByTestId("global-nav-drawer")).toBeInTheDocument();
     await user.click(screen.getByTestId("global-nav-drawer-backdrop"));
     expect(screen.queryByTestId("global-nav-drawer")).not.toBeInTheDocument();

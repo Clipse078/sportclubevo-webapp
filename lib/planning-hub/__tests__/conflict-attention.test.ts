@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlanningConflictIncidents, countConflictsByKind } from "../conflict-attention";
+import { incidentForBooking, buildPlanningConflictIncidents, countConflictsByKind } from "../conflict-attention";
 import type { WeekplannerTrainingItem, WeekplannerWeek } from "@/lib/weekplanner/types";
 
 const PITCH = {
@@ -79,5 +79,16 @@ describe("buildPlanningConflictIncidents", () => {
     expect(incidents[0]?.resourceKind).toBe("PITCH_HALL");
     const counts = countConflictsByKind(incidents);
     expect(counts.pitch).toBeGreaterThan(0);
+    const task = week.days[0].items[0];
+    expect(incidentForBooking(incidents, task, ROOM.facilityResourceId)?.resourceKind).toBe("DRESSING_ROOM");
+    expect(incidentForBooking(incidents, task, "missing")).toBeUndefined();
+    const pitch = incidents[0];
+    const split = { ...task, conflicts: [{
+      occupiedResourceId:"half", facilityResourceId:"half", facilityResourceName:"Hälfte",
+      partnerItemId:"training:b", resourceKind:"PITCH_HALL" as const,
+      overlapStartAt:pitch.startAt, overlapEndAt:pitch.endAt,
+    }] };
+    expect(incidentForBooking(incidents, split, "half")?.id).toBe(pitch.id);
+    expect(incidentForBooking(incidents, {...split, id:"unrelated"}, "half")).toBeUndefined();
   });
 });

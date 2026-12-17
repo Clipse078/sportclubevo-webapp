@@ -48,6 +48,8 @@ describe("DashboardNewsSection footer CTA", () => {
     expect(headline.closest("a")).toHaveAttribute("href", newsItems[0].href);
     expect(headline.closest("section")).toBeNull();
     expect(screen.getByAltText("Saisonstart")).toHaveAttribute("src", newsItems[0].heroImageUrl);
+    expect(screen.getByAltText("Saisonstart")).toHaveAttribute("loading", "lazy");
+    expect(screen.getByAltText("Saisonstart")).toHaveAttribute("decoding", "async");
     fireEvent.error(screen.getByAltText("Saisonstart"));
     expect(screen.queryByAltText("Saisonstart")).toBeNull();
     expect(headline.closest("a")).toHaveAttribute("href", newsItems[0].href);

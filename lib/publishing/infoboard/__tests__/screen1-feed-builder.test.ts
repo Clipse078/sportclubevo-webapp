@@ -215,16 +215,12 @@ describe("buildInfoboardScreen1Feed — publication policy integration", () => {
     expect(all.some((e) => e.id === tournament.id)).toBe(true);
   });
 
-  it("includes scheduled OTHER (Veranstaltung) events", async () => {
-    const other = makeEvent({
-      type: "OTHER" as Screen1SourceEvent["type"],
-      infoboardVisible: false,
-      homeAway: null,
-    });
-    const loader = makeLoader([other as Screen1SourceEvent]);
-    const feed = await buildInfoboardScreen1Feed(loader, makeInput());
-    const all = [...feed.current, ...feed.next, ...feed.later];
-    expect(all.some((e) => e.id === other.id)).toBe(true);
+  it.each([false, true])("keeps OTHER off Screen 1 even with infoboardVisible=%s", async (infoboardVisible) => {
+    // The shared Infoboard policy only accepts training, matches and tournaments.
+    const other = makeEvent({ id: "club-event", type: "OTHER" as Screen1SourceEvent["type"], infoboardVisible });
+    const training = makeEvent({ id: "training", type: "TRAINING", infoboardVisible: true });
+    const feed = await buildInfoboardScreen1Feed(makeLoader([other, training]), makeInput());
+    expect([...feed.current, ...feed.next, ...feed.later].map(event => event.id)).toEqual([training.id]);
   });
 
   it("excludes DRAFT status events", async () => {

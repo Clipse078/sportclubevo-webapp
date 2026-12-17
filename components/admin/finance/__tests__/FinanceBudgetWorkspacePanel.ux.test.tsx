@@ -101,3 +101,9 @@ describe("FIN-01D budget workspace UX", () => {
     expect(de).toContain('"expenseSectionWithYear": "Ausgaben · {year}"');
   });
 });
+
+it("bounds the initial account table while computing the chart from every draft row", () => {
+  expect(panel).toContain("props.rows.slice(0, limit)");
+  expect(panel).toContain("setLimit(n => n + 25)");
+  expect(panel).toContain("rows={props.snapshot.rows.filter");
+});

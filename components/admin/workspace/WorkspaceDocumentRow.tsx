@@ -107,6 +107,7 @@ export function WorkspaceDocumentRow({
   }
 
   function handleRowKeyDown(event: React.KeyboardEvent) {
+    if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       onSelect?.(document.id);
@@ -212,7 +213,7 @@ export function WorkspaceDocumentRow({
         </td>
       </tr>
 
-      {document.canEditDocument ? (
+      {document.canEditDocument && renameOpen ? (
         <WorkspaceDocumentRenameDialog
           open={renameOpen}
           onClose={() => setRenameOpen(false)}

@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Afficher plus",
+      "search": "Rechercher dans les dossiers",
+      "empty": "Aucun dossier correspondant.",
+      "reset": "Effacer la recherche"
+    },
     "navigation": {
       "workSection": "Travail",
       "workSectionAria": "Navigation quotidienne de l'espace de travail",
@@ -597,6 +603,7 @@
       "createSuccessCopyExcluded": "{count} lignes n'ont pas été reprises car les comptes associés sont archivés.",
       "startDraft": "Démarrer un brouillon",
       "incomeSection": "Recettes",
+      "moreAccounts": "Afficher plus de comptes (+{count})",
       "incomeSectionWithYear": "Recettes · {year}",
       "expenseSection": "Charges",
       "expenseSectionWithYear": "Charges · {year}",

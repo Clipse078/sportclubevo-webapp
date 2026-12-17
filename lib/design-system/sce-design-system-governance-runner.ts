@@ -59,6 +59,8 @@ const IGNORE_DIR_NAMES = new Set([
 
 function walkRepoFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    // Archived Preview copies are outside all audited source roots.
+    if (dir === ROOT && entry.name === ".tmp") continue;
     if (IGNORE_DIR_NAMES.has(entry.name) || entry.name === "__governance-fixtures__") continue;
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {

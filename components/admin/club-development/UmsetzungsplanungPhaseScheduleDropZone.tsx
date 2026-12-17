@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import {
   parseUmsetzungsplanungDragPayload,
@@ -27,7 +27,6 @@ export default function UmsetzungsplanungPhaseScheduleDropZone({
   children,
 }: Props) {
   const dragCtx = useUmsetzungsplanungDragOptional();
-  const [dropActive, setDropActive] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
   const dwellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -41,12 +40,13 @@ export default function UmsetzungsplanungPhaseScheduleDropZone({
     }
   }, []);
 
+  useEffect(() => clearDwell, [clearDwell, dragVisible]);
+
   const handleDragOver = (event: React.DragEvent) => {
     if (!dragVisible) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = "move";
-    setDropActive(true);
     dragCtx?.setActiveDropPhaseId(phaseId);
     if (onExpandPhase && !dwellTimerRef.current) {
       dwellTimerRef.current = setTimeout(() => {
@@ -58,7 +58,6 @@ export default function UmsetzungsplanungPhaseScheduleDropZone({
 
   const handleDragLeave = (event: React.DragEvent) => {
     if (event.currentTarget.contains(event.relatedTarget as Node)) return;
-    setDropActive(false);
     clearDwell();
     if (dragCtx?.activeDropPhaseId === phaseId) {
       dragCtx.setActiveDropPhaseId(null);
@@ -68,16 +67,13 @@ export default function UmsetzungsplanungPhaseScheduleDropZone({
   const handleDrop = async (event: React.DragEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    setDropActive(false);
     clearDwell();
     dragCtx?.setActiveDropPhaseId(null);
     setAssignError(null);
-    if (!acceptDrop) return;
-    const raw =
-      event.dataTransfer.getData(UMSETZUNGSPLANUNG_DND_MIME) ||
-      event.dataTransfer.getData("text/plain");
+    if (!dragVisible) return;
+    const raw = event.dataTransfer.getData(UMSETZUNGSPLANUNG_DND_MIME);
     const payload = parseUmsetzungsplanungDragPayload(raw);
-    if (!payload || payload.source !== "unplanned") return;
+    if (!payload || payload.source !== "unplanned" || payload.taskId !== dragCtx.dragging?.taskId) return;
     dragCtx?.notifyOptimisticUnplannedRemove(payload.taskId);
     dragCtx?.endDrag();
     try {
@@ -88,7 +84,7 @@ export default function UmsetzungsplanungPhaseScheduleDropZone({
     }
   };
 
-  const showAnchor = dropActive && dragVisible;
+  const showAnchor = dragVisible && dragCtx.activeDropPhaseId === phaseId;
 
   return (
     <div
@@ -116,7 +112,7 @@ export default function UmsetzungsplanungPhaseScheduleDropZone({
           className="mt-2 rounded-md border border-dashed border-[var(--sce-primary)]/50 bg-[var(--surface-2)]/60 px-3 py-2 text-xs text-[var(--text-2)]"
           data-testid={`umsetzungsplanung-phase-drop-hint-${phaseId}`}
         >
-          {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.phaseDropHintPrefix} „{phaseTitle}" einzuplanen.
+          {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.phaseDropHintPrefix} „{phaseTitle}“ einzuplanen.
         </p>
       ) : null}
       {assignError ? (

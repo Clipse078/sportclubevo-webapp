@@ -145,3 +145,44 @@ describe("VereinsentwicklungConnectedTaskTable reorder drag handle", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 });
+function rankList(save: (ids:string[]) => Promise<{ok:boolean}>, pending=false) {
+  return render(<VereinsentwicklungConnectedTaskTable rows={rows} showReorderHandle
+    reorder={{dragEnabled:false, canReorder:true, pending,
+      allOrderedTaskIds:["task-a","hidden","task-b"],onPersistOrder:save}}/>);
+}
+
+it("allows keyboard rank changes and preserves non-visible positions", async () => {
+  const save = vi.fn(async () => ({ok:true}));
+  rankList(save);
+  const grip = screen.getByRole("button",{name:"Beta task verschieben"});
+  fireEvent.keyDown(grip,{key:"Enter"});
+  const select = screen.getByLabelText("Position");
+  expect(document.activeElement).toBe(select);
+  fireEvent.change(select,{target:{value:"1"}});
+  fireEvent.click(screen.getByRole("button",{name:"Verschieben"}));
+  await screen.findByText("Reihenfolge gespeichert.");
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledWith(["task-b","hidden","task-a"]);
+  expect(screen.getAllByRole("listitem")[0].textContent).toContain("Beta task");
+});
+
+it("cancels with Escape and rolls back a rejected save", async () => {
+  const save = vi.fn(async () => { throw new Error("offline"); });
+  rankList(save);
+  const grip = screen.getByRole("button",{name:"Alpha task verschieben"});
+  fireEvent.click(grip);
+  fireEvent.keyDown(screen.getByLabelText("Position"),{key:"Escape"});
+  expect(document.activeElement).toBe(grip);
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(grip);
+  fireEvent.change(screen.getByLabelText("Position"),{target:{value:"2"}});
+  fireEvent.click(screen.getByRole("button",{name:"Verschieben"}));
+  await screen.findByText("Reihenfolge konnte nicht gespeichert werden.");
+  expect(screen.getAllByRole("listitem")[0].textContent).toContain("Alpha task");
+});
+
+it("does not start another reorder while pending", () => {
+  rankList(vi.fn(),true);
+  fireEvent.click(screen.getByRole("button",{name:"Alpha task verschieben"}));
+  expect(screen.queryByLabelText("Position")).toBeNull();
+});

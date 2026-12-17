@@ -69,6 +69,7 @@ export function inAppVisibleNotificationWhere(): Prisma.NotificationWhereInput {
 export async function getNotificationHeaderSummary(
   tenantId: string,
   userId: string,
+  view: "badge" | "full" = "full",
 ): Promise<{ unreadCount: number; latest: NotificationListItem[] }> {
   const baseWhere: Prisma.NotificationWhereInput = {
     tenantId,
@@ -79,6 +80,8 @@ export async function getNotificationHeaderSummary(
   const unreadCount = await prisma.notification.count({
     where: { ...baseWhere, readAt: null },
   });
+
+  if (view === "badge") return { unreadCount, latest: [] };
 
   const rows = await prisma.notification.findMany({
     where: baseWhere,

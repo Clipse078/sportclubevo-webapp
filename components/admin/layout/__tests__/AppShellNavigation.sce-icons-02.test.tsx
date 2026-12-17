@@ -93,6 +93,7 @@ describe("AppShellNavigation SCE-ICONS-02", () => {
     );
 
     await user.click(screen.getByTestId("global-nav-mobile-menu"));
+    await screen.findByTestId("global-nav-drawer");
     expect(
       screen
         .getByTestId("global-nav-drawer-tree")

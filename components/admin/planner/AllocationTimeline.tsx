@@ -49,12 +49,13 @@ function CurrentTime({ start, end }: { start: number; end: number }) {
   return <span aria-hidden className="pointer-events-none absolute inset-y-0 z-10 w-px bg-[var(--sce-primary)] before:absolute before:-left-1 before:-top-1 before:size-2 before:rounded-full before:bg-[var(--sce-primary)]" style={{ left: (now-start)/(end-start)*100 + "%" }} />;
 }
 
-export default function AllocationTimeline({ items, clock, dayKey, timezone, locale, select }: {
+export default function AllocationTimeline({ items, clock, dayKey, timezone, locale, select, review }: {
   items: WeekplannerItem[];
   clock: Intl.DateTimeFormat;
   dayKey: string;
   timezone: string;
   locale: string;
+  review: (item: WeekplannerItem, resourceId: string) => void;
   select: (item: WeekplannerItem) => void;
 }) {
   const scheduled = items.filter(i => i.type !== "MATCH" || i.kickoffKnown !== false);
@@ -63,14 +64,23 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
       .filter(s => +s.endAt > +s.startAt)).map(row => ({ ...row, category, bookings: stackBookings(row.segments).map(segment => {
         const windows = conflictWindows(segment);
         const blocked = segment.item.conflicts.some(c => (c.occupiedResourceId ?? c.facilityResourceId) === segment.resource.facilityResourceId);
-        return { ...segment, windows,
+        return { ...segment, windows, blocked,
           label: (blocked ? "Konflikt · " : "") + segment.item.title,
           shade: blocked ? "bg-red-50 text-red-950 ring-1 ring-inset ring-red-300" : shades[segment.item.type],
         };
       }) })));
   const intervals = rows.flatMap(r => r.bookings);
   const dated = new Intl.DateTimeFormat(locale, {timeZone: timezone, weekday: "short", day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
-  const time = (date: Date) => dayKeyInTimeZone(date, timezone) === dayKey ? clock.format(date) : dated.format(date);
+  // Desktop, mobile and accessible labels share the same times within this render.
+  const labels = new Map<number, string>();
+  const time = (date: Date) => {
+    const instant = date.getTime();
+    const cached = labels.get(instant);
+    if (cached !== undefined) return cached;
+    const label = dayKeyInTimeZone(date, timezone) === dayKey ? clock.format(date) : dated.format(date);
+    labels.set(instant, label);
+    return label;
+  };
   const range = (s: ResourceOccupancySegment) => time(s.startAt) + "–" + time(s.endAt);
   const details = (b: typeof intervals[number]) => b.windows.map(w => time(new Date(w.from))+"–"+time(new Date(w.to))).join(", ");
   const start = Math.floor(Math.min(...intervals.map(s => +s.startAt))/HOUR)*HOUR;
@@ -101,8 +111,8 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
                 className={"absolute h-8 truncate rounded-lg px-1 text-xs font-semibold hover:ring-1 focus-visible:z-20 focus-visible:ring-2 " + b.shade}
                 style={{top: 3+b.lane*38, left:percent(+b.startAt-start), width:percent(+b.endAt-+b.startAt)}}
                 title={row.facilityName+" · "+row.name+" · "+range(b)+" · "+b.label+(b.windows.length ? " · Überschneidung " + details(b) : "")}
-                aria-label={row.name+" · "+range(b)+" · "+b.label+(b.windows.length ? " · Überschneidung " + details(b) : "")}
-                onClick={()=>select(b.item)}>
+                aria-label={(b.blocked ? "Konflikt prüfen · " : "")+row.name+" · "+range(b)+" · "+b.label+(b.windows.length ? " · Überschneidung " + details(b) : "")}
+                onClick={()=>b.blocked ? review(b.item, row.resourceId) : select(b.item)}>
                   {b.windows.map(({from,to},i) => <span key={i} aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 border-b-4 border-red-700 bg-red-200"
                     style={{left:((from - +b.startAt) / (+b.endAt - +b.startAt) * 100) + "%", width:((to-from) / (+b.endAt - +b.startAt) * 100) + "%"}}/>)}
@@ -115,8 +125,9 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
       <div className="mt-2 divide-y divide-[var(--border)] md:hidden">
         {rows.map(row => <div key={row.resourceId} className="py-2 text-sm">
           <strong>{row.name}</strong> · {row.facilityName}
-          {row.bookings.map(b => <button key={b.segmentId} type="button" onClick={()=>select(b.item)}
+          {row.bookings.map(b => <button key={b.segmentId} type="button" onClick={()=>b.blocked ? review(b.item, row.resourceId) : select(b.item)}
             className={"mt-1 block min-h-11 w-full rounded-lg p-2 text-left [overflow-wrap:anywhere] "+b.shade}>
+            {b.blocked && <span className="sr-only">Konflikt prüfen · {row.name} · </span>}
             <span className="font-semibold tabular-nums">{range(b)}</span> · {b.label}
             {b.windows.length > 0 && <span className="block text-xs font-semibold">Überschneidung {details(b)}</span>}
           </button>)}

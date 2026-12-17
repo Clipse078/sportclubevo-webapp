@@ -61,3 +61,73 @@ it("revalidates active sessions immediately and ignores late responses from an o
   await flush();
   expect(screen.getByText("Exit control")).toBeTruthy();
 });
+
+it("shares slow ordinary route checks and follows up once on the final page", async () => {
+  let finish!: (response: Response) => void;
+  get.mockReturnValueOnce(new Promise<Response>((resolve) => { finish = resolve; }));
+  const view = render(<ImpersonationSafetyChrome initialState={normal} />);
+  for (const next of ["/b", "/c", "/d", "/e"]) {
+    path = next;
+    view.rerender(<ImpersonationSafetyChrome initialState={normal} />);
+  }
+  expect(get).toHaveBeenCalledTimes(1);
+  finish(Response.json(normal));
+  await flush(2999);
+  expect(get).toHaveBeenCalledTimes(1);
+  get.mockResolvedValueOnce(Response.json(active));
+  await flush(1);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("Exit control")).toBeTruthy();
+});
+
+it("respects a shared throttle through route changes, focus and new snapshots", async () => {
+  let finish!: (response: Response) => void;
+  get.mockReturnValueOnce(new Promise<Response>((resolve) => { finish = resolve; }));
+  const view = render(<ImpersonationSafetyChrome initialState={normal} />);
+  for (const next of ["/b", "/c"]) {
+    path = next;
+    view.rerender(<ImpersonationSafetyChrome initialState={normal} />);
+  }
+  finish(Response.json({}, { status: 429, headers: { "Retry-After": "7" } }));
+  await flush();
+  view.rerender(<ImpersonationSafetyChrome initialState={{ ...normal }} />);
+  window.dispatchEvent(new Event("focus"));
+  await flush(6999);
+  expect(get).toHaveBeenCalledTimes(1);
+  await flush(1);
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+it("does not reuse a pending ordinary request for a different server snapshot", async () => {
+  let finish!: (response: Response) => void;
+  get.mockReturnValueOnce(new Promise<Response>((resolve) => { finish = resolve; }));
+  const view = render(<ImpersonationSafetyChrome initialState={normal} />);
+  path = "/b";
+  view.rerender(<ImpersonationSafetyChrome initialState={normal} />);
+  path = "/c";
+  view.rerender(<ImpersonationSafetyChrome initialState={{...normal, effectiveDisplayName: "Other"}} />);
+  await flush();
+  expect(get).toHaveBeenCalledTimes(2);
+  finish(Response.json(active));
+  await flush();
+  expect(screen.queryByText("Exit control")).toBeNull();
+});
+
+it("shows a newly active session immediately when routes share the response", async () => {
+  let finish!: (response: Response) => void;
+  get.mockReturnValueOnce(new Promise<Response>((resolve) => { finish = resolve; }));
+  const view = render(<ImpersonationSafetyChrome initialState={normal} />);
+  for (const next of ["/b", "/c"]) {
+    path = next;
+    view.rerender(<ImpersonationSafetyChrome initialState={normal} />);
+  }
+  finish(Response.json(active));
+  await flush();
+  expect(screen.getByText("Exit control")).toBeTruthy();
+  expect(get).toHaveBeenCalledTimes(1);
+  path = "/d";
+  view.rerender(<ImpersonationSafetyChrome initialState={normal} />);
+  await flush();
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText("Exit control")).toBeNull();
+});

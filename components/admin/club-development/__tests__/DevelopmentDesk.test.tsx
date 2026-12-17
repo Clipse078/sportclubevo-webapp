@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import DevelopmentDesk, { type Section } from "../DevelopmentDesk";
 
+const push = vi.fn();
+vi.mock("next/navigation",()=>({useRouter:()=>({push})}));
+
 const sections: Section[] = [
   {id:"strategie",detail:"1 Strategie",content:<input aria-label="Entwurf" />},
   {id:"ziele",detail:"2 Ziele",content:<p>Ziel bearbeiten</p>},
@@ -19,6 +22,22 @@ describe("Vereinsentwicklung in three views",()=>{
     window.history.replaceState(null,"","/vereinsleitung/club-entwicklung?orgEinheit=abc");
   });
   afterEach(()=>{ cleanup(); vi.restoreAllMocks(); });
+  it("requests a deferred area with current filters and the already loaded panel",()=>{
+    render(<DevelopmentDesk sections={[sections[1],{id:"umsetzungsphasen",deferred:true,detail:"",content:null}]}/>);
+    click("Phasen");
+    expect(push).toHaveBeenCalledWith("/vereinsleitung/club-entwicklung?orgEinheit=abc&ansicht=umsetzungsphasen&bereiche=ziele",{scroll:false});
+    expect(screen.getByText("Ziel bearbeiten")).toBeVisible();
+  });
+  it("keeps an unsaved goal draft when phase data arrives",()=>{
+    const goal = {...sections[1], content:<input aria-label="Zielentwurf" />};
+    const {rerender}=render(<DevelopmentDesk initial="ziele" sections={[goal,{...sections[4],deferred:true,content:null}]}/>);
+    fireEvent.change(screen.getByLabelText("Zielentwurf"),{target:{value:"Nachwuchs"}});
+    click("Phasen");
+    rerender(<DevelopmentDesk initial="umsetzungsphasen" sections={[sections[4],goal]}/>);
+    expect(screen.getByLabelText("Phase suchen")).toBeVisible();
+    click("Ziele");
+    expect(screen.getByLabelText("Zielentwurf")).toHaveValue("Nachwuchs");
+  });
   it("starts with goals and preserves the strategy draft when switching views",()=>{
     render(<DevelopmentDesk sections={sections}/>);
     expect(screen.getByText("Ziel bearbeiten")).toBeVisible();

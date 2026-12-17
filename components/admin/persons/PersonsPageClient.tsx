@@ -4,7 +4,7 @@ import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import PersonDirectory from "./PersonDirectory";
 import PersonCreateSheet from "./PersonCreateSheet";
-import type { PersonDirectoryItem } from "@/lib/people/queries";
+import type { PersonDirectoryRow } from "@/lib/people/queries";
 
 type OrgUnitOption = { id: string; name: string };
 type TeamOption = {
@@ -16,7 +16,7 @@ type TeamOption = {
 type SeasonOption = { id: string; name: string };
 
 type PersonsPageClientProps = {
-  persons: PersonDirectoryItem[];
+  persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   activeSeason: SeasonOption | null;

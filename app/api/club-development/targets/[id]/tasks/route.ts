@@ -1,3 +1,5 @@
+import { saveGoalTaskOrder, orderedVisibleTasks, taskRanks } from "@/lib/club-development/goal-task-order";
+import { prisma } from "@/lib/db/prisma";
 import { loadTargetConnectedTasks } from "@/lib/club-development/target-connected-tasks";
 import { NextRequest, NextResponse } from "next/server";
 import { TaskContextType } from "@prisma/client";
@@ -70,5 +72,21 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Keine Berechtigung." }, { status: 403 });
   }
   const tasks = await loadTargetConnectedTasks(actor, id, "/vereinsleitung/strategie-und-ziele?ansicht=ziele");
+  if (tasks.length > 1) {
+    const ids = orderedVisibleTasks(tasks.map(t=>t.id),await taskRanks(prisma,access.context.tenantId,id));
+    const positions = new Map(ids.map((key,i)=>[key,i]));
+    tasks.sort((a,b)=>positions.get(a.id)!-positions.get(b.id)!);
+  }
   return NextResponse.json({ tasks }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
+export async function PUT(req:NextRequest,{params}:RouteContext) {
+  const access = await requireStrategicApiContext([PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TASKS_MANAGE]);
+  if (!access.ok) return access.response;
+  const {id} = await params;
+  const {actor,tenantId} = access.context;
+  if (actor.tenantId !== tenantId || !(await requireTargetAccess({actor,id,access:"read"})).ok)
+    return NextResponse.json({error:"Keine Berechtigung."},{status:403});
+  const body = await req.json().catch(()=>null);
+  return saveGoalTaskOrder(actor,id,body?.before,body?.orderedIds);
 }

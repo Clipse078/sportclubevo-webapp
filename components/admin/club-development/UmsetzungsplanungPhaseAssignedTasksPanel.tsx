@@ -267,6 +267,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                   ? {
                       enabled: true,
                       phaseId: sprintId,
+                      pending,
                       onDragStart: (taskId) => {
                         dragCtx?.beginDrag({ taskId, source: "phase", sourcePhaseId: sprintId });
                       },

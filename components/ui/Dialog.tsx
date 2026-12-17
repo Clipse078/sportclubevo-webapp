@@ -119,8 +119,12 @@ export function Dialog({
   });
 
   function handlePanelKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    // Prevent Escape from bubbling — already handled globally above
-    if (e.key === "Escape") e.stopPropagation();
+    // The portal stops Escape before the document listener. Close only this dialog.
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    onClose();
   }
 
   return (

@@ -111,6 +111,13 @@ describe("WorkspaceClientShell document URL sync", () => {
     );
   });
 
+  it("uses the latest URL selection after browser navigation", () => {
+    const { rerender } = render(<WorkspaceClientShell {...baseProps} initialSelectedDocumentId="doc-a" />);
+    rerender(<WorkspaceClientShell {...baseProps} initialSelectedDocumentId="doc-b" />);
+    fireEvent.click(screen.getByTestId("select-doc-b"));
+    expect(routerPush).toHaveBeenLastCalledWith("/dashboard/workspace?folder=folder-1", { scroll: false });
+  });
+
   it("deselect clears document from URL while keeping folder", () => {
     routerPush.mockClear();
     render(<WorkspaceClientShell {...baseProps} initialSelectedDocumentId="doc-a" />);

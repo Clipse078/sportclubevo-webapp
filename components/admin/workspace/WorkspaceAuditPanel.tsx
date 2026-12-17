@@ -1,5 +1,7 @@
 "use client";
 
+import { formatWorkspaceDateTime } from "./workspace-document-formatters";
+
 import { useCallback, useState } from "react";
 
 import type { WorkspaceAuditListDto } from "@/lib/workspace/audit/workspace-audit-dto";
@@ -65,10 +67,7 @@ export function WorkspaceAuditPanel({ initialData }: Props) {
             {data.items.map((item) => (
               <tr key={item.id} className="border-t">
                 <td className="px-3 py-2 whitespace-nowrap">
-                  {new Intl.DateTimeFormat("de-CH", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(item.createdAt))}
+                  {formatWorkspaceDateTime(item.createdAt)}
                 </td>
                 <td className="px-3 py-2">{item.actionLabel}</td>
                 <td className="px-3 py-2">{item.outcome}</td>

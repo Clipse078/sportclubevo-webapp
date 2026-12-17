@@ -14,8 +14,7 @@ import { resolveCurrentGovernanceBaselineVersion } from "@/lib/finance/budget/cu
 import { resolveBudgetSelectedYearId } from "@/lib/finance/budget/resolve-budget-selected-year";
 import {
   listFinanceYearsForBudget,
-  loadBudgetForYear,
-  resolveTenantBudgetCurrency,
+  type loadBudgetForYear,
 } from "@/lib/finance/services/finance-budget-service";
 import {
   loadAnnualBudgetCreationContext,
@@ -29,6 +28,7 @@ export async function loadBudgetWorkspaceSnapshot(
   db: Db,
   ctx: FinanceAuthContext,
   financeYearId: string | null,
+  setup?: { tenantId: string; currentFinanceYearId: string | null; baseCurrency: string | null } | null,
 ): Promise<{
   years: Awaited<ReturnType<typeof listFinanceYearsForBudget>>;
   snapshot: BudgetWorkspaceSnapshot | null;
@@ -37,20 +37,20 @@ export async function loadBudgetWorkspaceSnapshot(
   baseCurrency: string | null;
   annualCreation: AnnualBudgetCreationContext | null;
 }> {
-  const [years, baseCurrency, financeConfig, accounts] = await Promise.all([
+  const [years, financeConfig, accounts] = await Promise.all([
     listFinanceYearsForBudget(db, ctx),
-    resolveTenantBudgetCurrency(db, ctx),
-    db.financeConfiguration.findUnique({
+    setup?.tenantId === ctx.tenantId ? setup : db.financeConfiguration.findUnique({
       where: { tenantId: ctx.tenantId },
-      select: { currentFinanceYearId: true },
+      select: { currentFinanceYearId: true, baseCurrency: true },
     }),
     db.financialAccount.findMany({
       where: { tenantId: ctx.tenantId },
-      include: { reportingGroup: true },
+      select: { id: true, name: true, lifecycle: true, canonicalSemantic: true, reportingGroup: { select: { name: true } } },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     }),
   ]);
 
+  const baseCurrency = financeConfig?.baseCurrency ?? null;
   const hasAccounts = accounts.some(
     (a) => a.canonicalSemantic === "INCOME" || a.canonicalSemantic === "EXPENSE",
   );
@@ -83,7 +83,29 @@ export async function loadBudgetWorkspaceSnapshot(
     };
   }
 
-  const budget = await loadBudgetForYear(db, ctx, selectedYearId);
+  // The selected year has already been resolved from this tenant's authorised
+  // year list. Keep the lookup tenant-scoped and leave allocation JSON lazy.
+  const budget = await db.financeBudget.findUnique({
+    where: { tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId: year.id } },
+    select: {
+      id: true, currentBaselineVersionId: true,
+      versions: {
+        orderBy: { versionNumber: "desc" },
+        select: {
+          id: true, status: true, versionNumber: true, baseCurrency: true,
+          approvedAt: true, createdAt: true,
+          approvedBy: { select: { firstName: true, lastName: true } },
+          lines: { select: { id: true, financialAccountId: true, amountMinor: true } },
+        },
+      },
+    },
+  });
+  const accountById = new Map(accounts.map(a => [a.id, a]));
+  function lineAccount(id: string) {
+    const account = accountById.get(id);
+    if (!account) throw new Error("FINANCE_BUDGET_ACCOUNT_NOT_FOUND");
+    return account;
+  }
   const draftVersion = budget?.versions.find((v) => v.status === "DRAFT") ?? null;
   const currentBaselineVersion =
     budget && budget.versions.length > 0
@@ -131,10 +153,7 @@ export async function loadBudgetWorkspaceSnapshot(
           lines: draftVersion.lines.map((line) => ({
             amountMinor: line.amountMinor,
             financialAccountId: line.financialAccountId,
-            financialAccount: {
-              lifecycle: line.financialAccount.lifecycle,
-              canonicalSemantic: line.financialAccount.canonicalSemantic,
-            },
+            financialAccount: lineAccount(line.financialAccountId),
           })),
           currentBaselineExists: Boolean(approvedVersion),
         })

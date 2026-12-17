@@ -1,5 +1,6 @@
 "use client";
 
+import WorkspaceRanking from "./WorkspaceRanking";
 import { useWorkspaceReady } from "./useWorkspaceReady";
 
 import { Search } from "lucide-react";
@@ -30,7 +31,7 @@ import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import UmsetzungsplanungUnplannedPanel from "./UmsetzungsplanungUnplannedPanel";
 import { UmsetzungsplanungDragProvider } from "./UmsetzungsplanungDragContext";
 import { resolveScheduleDropSectionEligibility } from "@/lib/club-development/umsetzungsplanung-schedule-drop";
-import { partitionSprintsForUmsetzungsplanung as partitionForDrop } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
+
 import VereinsentwicklungWorkspaceToolbar from "./VereinsentwicklungWorkspaceToolbar";
 import { SCE_CD_WORKSPACE_PANEL_CLASS } from "./sce-club-development-surface-styles";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
@@ -61,6 +62,7 @@ export default function UmsetzungsplanungWorkspace({
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [plannedLimit,setPlannedLimit] = useState(6);
   const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
   const [reorderError, setReorderError] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export default function UmsetzungsplanungWorkspace({
             const res = await fetch("/api/club-development/umsetzungsplanung/planned-order", {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ orderedSprintIds: orderedIds }),
+              body: JSON.stringify({ before: plannedOrderIds, orderedIds }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || data?.ok !== true) {
@@ -126,15 +128,16 @@ export default function UmsetzungsplanungWorkspace({
         });
       });
     },
-    [allPlannedIds, phaseSearchActive, router],
+    [allPlannedIds, plannedOrderIds, phaseSearchActive, router],
   );
   const counts = countUmsetzungsplanungBuckets(buckets);
-  const phaseOptions = openPhaseAssignmentOptions(allBuckets);
+  const phaseOptions = useMemo(() => openPhaseAssignmentOptions(allBuckets), [allBuckets]);
   const sectionFocus = parseUmsetzungsplanungSectionFocus(searchParams.get(CD_UMSETZUNGSPLANUNG_SECTION_QUERY));
   const [sectionOpen, setSectionOpen] = useState(() =>
     applyUmsetzungsplanungSectionDeepLink(
       resolveUmsetzungsplanungSectionOpenDefaults(counts, canManageSprints),
-      sectionFocus ?? (backlogFirst ? "unplanned" : null),
+      // Display order must not trigger a full task catalog fetch.
+      sectionFocus,
     ),
   );
   const touchSection = (key: UmsetzungsplanungSectionKey, open: boolean) => {
@@ -142,10 +145,7 @@ export default function UmsetzungsplanungWorkspace({
   };
 
   const unplannedPrimary = canManageSprints && (backlogFirst || phaseOptions.length === 0);
-  const dropBuckets = useMemo(
-    () => partitionForDrop(sprints, plannedRankMap),
-    [plannedRankMap, sprints],
-  );
+  const dropBuckets = allBuckets;
   const ongoingDrop = useMemo(
     () => resolveScheduleDropSectionEligibility("ongoing", dropBuckets),
     [dropBuckets],
@@ -217,7 +217,7 @@ export default function UmsetzungsplanungWorkspace({
             ["planned", "Geplant", counts.planned],
             ["completed", "Beendet", counts.completed],
           ] as const).map(([key, label, count]) => (
-            <button key={key} type="button" aria-pressed={phaseFilter === key}
+            <button key={key} type="button" disabled={!ready} aria-pressed={phaseFilter === key}
               className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-1 text-sm font-medium aria-pressed:bg-white aria-pressed:text-[var(--sce-primary)] aria-pressed:shadow-sm"
               onClick={() => {
                 setPhaseFilter(key);
@@ -317,8 +317,9 @@ export default function UmsetzungsplanungWorkspace({
             </div>
           ) : null}
           {counts.planned > 0 ? (
+            <WorkspaceRanking kind="planned" items={plannedItems} enabled={canManageSprints && !phaseSearchActive && !pendingReorder}>
             <UmsetzungsplanungPhaseList
-              items={plannedItems}
+              items={plannedItems.slice(0, plannedLimit)}
               canManageSprints={canManageSprints}
               phaseOptions={phaseOptions}
               plannedReorder={
@@ -332,6 +333,8 @@ export default function UmsetzungsplanungWorkspace({
                   : undefined
               }
             />
+            {plannedItems.length > plannedLimit && <button type="button" className="min-h-11 rounded-xl border px-4 text-sm" onClick={()=>setPlannedLimit(n=>n+50)}>Weitere Phasen anzeigen · {plannedLimit} von {plannedItems.length}</button>}
+            </WorkspaceRanking>
           ) : (
             <UmsetzungsplanungInlineEmpty
               message={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.noFuturePhases}

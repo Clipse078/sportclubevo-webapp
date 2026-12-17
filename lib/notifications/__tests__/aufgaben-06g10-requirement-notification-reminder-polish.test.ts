@@ -350,9 +350,14 @@ describe("AUFGABEN-06G10 notification center presentation", () => {
     const reminder = notificationListIcon({ category: "REQUIREMENT", type: "REQUIREMENT_REMINDER" });
     const overdue = notificationListIcon({ category: "REQUIREMENT", type: "REQUIREMENT_OVERDUE" });
     const task = notificationListIcon({ category: "TASK", type: "TASK_ASSIGNED" });
-    expect(reminder.Icon).not.toBe(task.Icon);
-    expect(overdue.Icon).not.toBe(reminder.Icon);
-    expect(overdue.Icon).not.toBe(task.Icon);
+    // Both the header and the inbox render the utility icon before the SCE glyph.
+    const { AlertTriangle } = await import("lucide-react");
+    const visible = (entry: ReturnType<typeof notificationListIcon>) =>
+      entry.utilityIcon ?? entry.sceIcon;
+    expect(visible(reminder)).toBe("notifications");
+    expect(visible(overdue)).toBe(AlertTriangle);
+    expect(visible(task)).toBe("requirements");
+    expect(new Set([reminder, overdue, task].map(visible)).size).toBe(3);
   });
 });
 

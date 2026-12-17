@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import TargetNewPageClient from "@/components/admin/targets/TargetNewPageClient";
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
+import dynamic from "next/dynamic";
 import { ClubDevelopmentComposerCancelBridge } from "@/components/sce/club-development/ClubDevelopmentComposerCancelBridge";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import {
@@ -10,6 +11,15 @@ import {
   useOptionalSceClubDevelopmentInlineDirtyClose,
   useSceInlineDiscardPrompt,
 } from "@/components/sce/club-development/SceClubDevelopmentInlineDirtyCloseProvider";
+
+// A press may begin the transfer before click. The editor mounts only in the open dialog.
+export function warmGoalEditor() {
+  if (allowRoutePrefetch()) void import("./TargetNewPageClient").catch(() => undefined);
+}
+
+const TargetNewPageClient = dynamic(() => import("./TargetNewPageClient"), {
+  loading: () => <p role="status" className="p-4 text-sm">Zielformular wird geladen …</p>,
+});
 
 const PANEL_ID = "ziele-workspace-create-target-panel";
 const CARD_TEST_ID = "ziele-workspace-create-target-card";

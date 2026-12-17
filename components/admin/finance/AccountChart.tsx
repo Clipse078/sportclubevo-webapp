@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChartBar, ArrowUpRight, ChevronDown } from "lucide-react";
 import type {
@@ -17,6 +17,8 @@ type RecordLine = {
   value: number | null;
   reference?: number | null;
 };
+const RANK_PAGE_SIZE = 25;
+
 type ChartProps = {
   rows: RecordLine[];
   locale: string;
@@ -39,30 +41,42 @@ export function AccountChart({
   const [side, setSide] = useState<boolean | null>(null);
   const [selected, select] = useState("");
   const [all, expand] = useState(false);
+  const [page, setPage] = useState(0);
   const [difference, compare] = useState(false);
   const hasComparison =
     !!reference && rows.some((r) => r.reference != null && r.value != null);
   const useDelta = difference && hasComparison;
-  const numeric = rows.flatMap((r) => {
-    if (r.value === null) return [];
-    if (useDelta && r.reference == null) return [];
-    return [
-      {
-        ...r,
-        value: r.value,
-        metric: useDelta ? r.value - r.reference! : r.value,
-      },
-    ];
-  });
-  const available = [true, false].filter((v) =>
-    numeric.some((r) => r.income === v),
-  );
-  const income =
-    side !== null && available.includes(side) ? side : available[0];
-  const sorted = numeric
-    .filter((r) => r.income === income)
-    .sort((a, b) => Math.abs(b.metric) - Math.abs(a.metric));
-  const visible = all ? sorted : sorted.slice(0, 4);
+  const { available, income, sorted, total, sideCount } = useMemo(() => {
+    const numeric = rows.flatMap((r) => {
+      if (r.value === null) return [];
+      if (useDelta && r.reference == null) return [];
+      return [
+        {
+          ...r,
+          value: r.value,
+          metric: useDelta ? r.value - r.reference! : r.value,
+        },
+      ];
+    });
+    const available = [true, false].filter((v) =>
+      numeric.some((r) => r.income === v),
+    );
+    const income =
+      side !== null && available.includes(side) ? side : available[0];
+    const sorted = numeric
+      .filter((r) => r.income === income)
+      .sort((a, b) => Math.abs(b.metric) - Math.abs(a.metric));
+    return {
+      available, income, sorted,
+      total: sorted.reduce((sum, row) => sum + row.metric, 0),
+      sideCount: useDelta ? rows.filter(row => row.income === income).length : sorted.length,
+    };
+  }, [rows, side, useDelta]);
+
+  const pages = Math.ceil(sorted.length / RANK_PAGE_SIZE);
+  const current = all ? Math.max(0, Math.min(page, pages - 1)) : 0;
+  const start = current * RANK_PAGE_SIZE;
+  const visible = sorted.slice(start, start + (all ? RANK_PAGE_SIZE : 4));
   const item = visible.find((r) => r.id === selected) ?? visible[0];
   if (!item || (!currency && kind !== "structure")) return null;
   const fmt = (n: number) =>
@@ -70,8 +84,6 @@ export function AccountChart({
       ? formatFinanceManagementMoneyMinor(n, currency, locale)
       : String(n);
   const max = Math.max(1, Math.abs(sorted[0].metric));
-  // Include collapsed rows in the selected measure.
-  const total = sorted.reduce((v, r) => v + r.metric, 0);
   return (
     <section className={s.explorer} aria-label={t(kind)}>
       <header>
@@ -84,7 +96,7 @@ export function AccountChart({
             <button
               type="button"
               aria-pressed={useDelta}
-              onClick={() => compare(!useDelta)}
+              onClick={() => { setPage(0); compare(!useDelta); }}
             >
               {t("delta")}
             </button>
@@ -96,6 +108,7 @@ export function AccountChart({
                 key={String(v)}
                 aria-pressed={income === v}
                 onClick={() => {
+                  setPage(0);
                   setSide(v);
                   expand(false);
                 }}
@@ -115,7 +128,7 @@ export function AccountChart({
               : t(income ? "income" : "expense")}
           </small>
           <strong>{fmt(total)}</strong>
-          <small>{t("count", { n: sorted.length })}{useDelta && sorted.length < rows.filter(r=>r.income===income).length ? " / "+rows.filter(r=>r.income===income).length : ""}</small>
+          <small>{t("count", { n: sorted.length })}{useDelta && sorted.length < sideCount ? " / "+sideCount : ""}</small>
           <div className={s.chosen}>
             <b>{item.name}</b>
             {item.context && <small>{item.context}</small>}
@@ -135,29 +148,45 @@ export function AccountChart({
             )}
           </div>
         </div>
-        <div className={s.ranking}>
-          {visible.map((r) => (
-            <button
-              type="button"
-              key={r.id}
-              aria-pressed={r.id === item.id}
-              onClick={() => select(r.id)}
+        <div className="min-w-0">
+          {all && pages > 1 && (
+            <select
+              aria-label={t("range")}
+              className="mb-2 min-h-11 max-w-full rounded-xl border bg-white px-3 text-sm"
+              value={current}
+              onChange={event => setPage(Number(event.target.value))}
             >
-              <span>{r.name}</span>
-              <b>{useDelta && r.metric>0 ? "+" : ""}{fmt(r.metric)}</b>
-              <i data-delta={useDelta} aria-hidden>
-                <i
-                  style={{
-                    width: (Math.abs(r.metric) / max) * (useDelta ? 50 : 100) + "%",
-                    marginLeft: useDelta ? (50 + Math.min(0,r.metric / max) * 50) + "%" : undefined,
-                    background: (useDelta ? r.metric >= 0 === income : income)
-                      ? "linear-gradient(90deg,#146958,#3c9e87)"
-                      : "linear-gradient(90deg,#ad4b1d,#e39558)",
-                  }}
-                />
-              </i>
-            </button>
-          ))}
+              {Array.from({ length: pages }, (_, index) => (
+                <option key={index} value={index}>
+                  {index * RANK_PAGE_SIZE + 1}–{Math.min((index + 1) * RANK_PAGE_SIZE, sorted.length)} / {sorted.length}
+                </option>
+              ))}
+            </select>
+          )}
+          <div key={current} className={s.ranking}>
+            {visible.map((r) => (
+              <button
+                type="button"
+                key={r.id}
+                aria-pressed={r.id === item.id}
+                onClick={() => select(r.id)}
+              >
+                <span>{r.name}</span>
+                <b>{useDelta && r.metric>0 ? "+" : ""}{fmt(r.metric)}</b>
+                <i data-delta={useDelta} aria-hidden>
+                  <i
+                    style={{
+                      width: (Math.abs(r.metric) / max) * (useDelta ? 50 : 100) + "%",
+                      marginLeft: useDelta ? (50 + Math.min(0,r.metric / max) * 50) + "%" : undefined,
+                      background: (useDelta ? r.metric >= 0 === income : income)
+                        ? "linear-gradient(90deg,#146958,#3c9e87)"
+                        : "linear-gradient(90deg,#ad4b1d,#e39558)",
+                    }}
+                  />
+                </i>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       {sorted.length > 4 && (
@@ -165,9 +194,9 @@ export function AccountChart({
           type="button"
           className={s.more}
           aria-expanded={all}
-          onClick={() => expand(!all)}
+          onClick={() => { setPage(0); expand(!all); }}
         >
-          {all ? t("less") : t("all", { n: sorted.length })}
+          {all ? t("less") : t(pages > 1 ? "browse" : "all", { n: sorted.length })}
           <ChevronDown size={15} aria-hidden />
         </button>
       )}

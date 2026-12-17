@@ -23,18 +23,6 @@ vi.mock("@/lib/finance/services/finance-management-reporting-query-service", asy
   };
 });
 
-vi.mock("@/lib/finance/services/finance-forecast-timing-query-service", () => ({
-  loadFinanceForecastTimingOverview: vi.fn(),
-}));
-
-vi.mock("@/lib/finance/services/finance-expected-financial-event-service", () => ({
-  listFinanceExpectedFinancialEvents: vi.fn(),
-}));
-
-vi.mock("@/lib/finance/forecast/build-forecast-timing-visual-model", () => ({
-  buildFinanceForecastTimingVisualModel: vi.fn(),
-}));
-
 function baseManagement(
   partial: Partial<FinanceManagementOverviewReadModel> = {},
 ): FinanceManagementOverviewReadModel {

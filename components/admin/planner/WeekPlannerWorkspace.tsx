@@ -20,6 +20,22 @@ import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/page/EmptyState";
 import type { WeekplannerItem, WeekplannerWeek } from "@/lib/weekplanner/types";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
+// The daily board only mounts these views when switching to the weekly workspace.
+function WeekViewLoading() {
+  return <div role="status" aria-busy="true" className="min-h-64 rounded-2xl bg-white p-5">Wochenplan wird geladen…</div>;
+}
+const PlanningHubCalendarView = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubCalendarView"),
+  { loading: WeekViewLoading },
+);
+const PlanningHubResourceDayView = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubResourceDayView"),
+  { loading: WeekViewLoading },
+);
+const PlanningHubListeView = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubListeView"),
+  { loading: WeekViewLoading },
+);
 const WeekplannerPlanningSheet = dynamic(
   () => import("./WeekplannerPlanningSheet").then((m) => m.WeekplannerPlanningSheet),
   { ssr: false },
@@ -34,18 +50,16 @@ import {
   usePlanningHubPlannerWeek,
 } from "@/components/admin/planning-hub/PlanningHubPlannerWeekContext";
 import PlanningHubConflictWorkspaceDialog from "@/components/admin/planning-hub/PlanningHubConflictWorkspaceDialog";
-import PlanningHubCalendarView from "@/components/admin/planning-hub/PlanningHubCalendarView";
-import PlanningHubResourceDayView from "@/components/admin/planning-hub/PlanningHubResourceDayView";
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
-import { InitialResourcePicker } from "./WeekplannerPlanningResourceSection";
+import { InitialResourcePicker } from "./InitialResourcePicker";
 import DailyAllocationBoard, { type AllocationField } from "./DailyAllocationBoard";
-import PlanningHubListeView from "@/components/admin/planning-hub/PlanningHubListeView";
 import { applyListOperationalFilters, listOperationalMissingAllocationLabels } from "@/lib/planning-hub/list-operational";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
 import { buildPlanningHubTeamOptions } from "@/lib/planning-hub/team-filter";
 import {
   buildPlanningConflictIncidents,
+  incidentForBooking,
   type PlanningConflictIncident,
 } from "@/lib/planning-hub/conflict-attention";
 import type { SchedulerDraftChange } from "@/lib/planning-hub/scheduler-draft";
@@ -123,7 +137,7 @@ function WeekPlannerWorkspaceBody({
   onCloseConflictWorkspace,
 }: WeekPlannerWorkspaceProps) {
   const router = useRouter();
-  const urlState: PlanningHubUrlState = urlStateProp ?? {
+  const urlState = useMemo<PlanningHubUrlState>(() => urlStateProp ?? {
     week: week.param,
     perspective: "liste",
     activity: "alle",
@@ -133,9 +147,9 @@ function WeekPlannerWorkspaceBody({
     conflictsOnly: false,
     resourceCategory: "pitch",
     resourceFilterIds: null,
-  };
+  }, [urlStateProp, week.param]);
 
-  const filteredWeek = urlState.perspective === "liste" ? applyListOperationalFilters(week, urlState) : applyPlanningHubFilters(week, urlState);
+  const filteredWeek = useMemo(() => urlState.perspective === "liste" ? applyListOperationalFilters(week, urlState) : applyPlanningHubFilters(week, urlState), [week, urlState]);
   const weekTotalItems = week.days.reduce((sum, day) => sum + day.items.length, 0);
   const todayDayKey = dayKeyInTimeZone(new Date(), timezone);
 
@@ -167,6 +181,7 @@ function WeekPlannerWorkspaceBody({
 
   const teamOptions = useMemo(() => buildPlanningHubTeamOptions(week), [week]);
 
+  const [conflictFocusActivityId, setConflictFocusActivityId] = useState<string | null>(null);
   const [conflictFocusIncidentId, setConflictFocusIncidentId] = useState<string | null>(null);
   const [internalConflictWorkspaceOpen, setInternalConflictWorkspaceOpen] = useState(false);
   const conflictWorkspaceVisible = onCloseConflictWorkspace
@@ -175,7 +190,8 @@ function WeekPlannerWorkspaceBody({
   const closeConflictWorkspace = onCloseConflictWorkspace ?? (() => setInternalConflictWorkspaceOpen(false));
 
   const handleReviewConflicts = useCallback(
-    (_incidents: PlanningConflictIncident[], focusIncidentId?: string | null) => {
+    (_incidents: PlanningConflictIncident[], focusIncidentId?: string | null, activityId?: string) => {
+      setConflictFocusActivityId(activityId ?? null);
       setConflictFocusIncidentId(focusIncidentId ?? null);
       if (onOpenConflictWorkspace) {
         onOpenConflictWorkspace();
@@ -186,13 +202,13 @@ function WeekPlannerWorkspaceBody({
     [onOpenConflictWorkspace],
   );
 
+  const weekIncidents = useMemo(() => buildPlanningConflictIncidents(week), [week]);
   const handleReviewConflictForItem = useCallback(
-    (item: WeekplannerItem) => {
-      const incidents = buildPlanningConflictIncidents(week);
-      const incident = incidents.find((entry) => entry.itemIds.includes(item.id));
-      handleReviewConflicts(incidents, incident?.id ?? null);
+    (item: WeekplannerItem, resourceId?: string) => {
+      const incident = incidentForBooking(weekIncidents, item, resourceId);
+      handleReviewConflicts(weekIncidents, incident?.id ?? null, item.id);
     },
-    [week, handleReviewConflicts],
+    [weekIncidents, handleReviewConflicts],
   );
 
   const conflictResolutionPendingRef = useRef<{
@@ -209,9 +225,9 @@ function WeekPlannerWorkspaceBody({
   const [listeInlineSession, setListeInlineSession] = useState<PlanningHubListeInlineSession>(null);
   const canEdit = !!canonicalEditing;
 
-  const itemsById = new Map(
+  const itemsById = useMemo(() => new Map(
     week.days.flatMap((day) => day.items.map((item) => [item.id, item] as const)),
-  );
+  ), [week.days]);
 
   function plannerEditAccess(): PlannerCanonicalEditAccess | null {
     if (!canonicalEditing) return null;
@@ -295,7 +311,7 @@ function WeekPlannerWorkspaceBody({
     router.refresh();
   }
 
-  const resolvedUrlState = { ...urlState, week: week.param };
+  const resolvedUrlState = useMemo(() => ({ ...urlState, week: week.param }), [urlState, week.param]);
 
   const [lazyFacilityGroups, setLazyFacilityGroups] = useState<PlanningHubFacilityGroups | null>(
     null,
@@ -386,7 +402,7 @@ function WeekPlannerWorkspaceBody({
         (draft.timeTarget === "resourceOccupancy" ? draft.segmentId?.split(":")[1] : undefined) ??
         item.conflicts[0]?.facilityResourceId;
       if (!conflictResourceId) return;
-      const incidentsBefore = buildPlanningConflictIncidents(week);
+      const incidentsBefore = weekIncidents;
       conflictResolutionPendingRef.current = {
         itemId: item.id,
         incidentId: conflictResourceId
@@ -405,7 +421,7 @@ function WeekPlannerWorkspaceBody({
             : "Planung aktualisiert",
       };
     },
-    [itemsById, week],
+    [itemsById, weekIncidents],
   );
 
   const wrapManipulation = (node: ReactNode) => {
@@ -552,7 +568,9 @@ function WeekPlannerWorkspaceBody({
             open={conflictWorkspaceVisible}
             onClose={closeConflictWorkspace}
             week={week}
+            incidents={weekIncidents}
             focusIncidentId={conflictFocusIncidentId}
+            focusActivityId={conflictFocusActivityId}
             locale={locale}
             timezone={timezone}
             permissionContext={manipulationPermissionContext}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import IntentLink from "@/components/sce/navigation/IntentLink";
 import { Search, ChevronRight, UsersRound, UploadCloud } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
@@ -62,7 +63,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
             const name = [person.firstName, person.lastName].join(" ").trim();
             return (
               <li key={id}>
-                <Link href={"/dashboard/persons/" + person.id} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-4 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:px-5">
+                <IntentLink href={"/dashboard/persons/" + person.id} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-4 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:px-5">
                   <AdminAvatar size="sm" name={name} imageSrc={person.imageUrl} />
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold">{name}</p>
@@ -70,7 +71,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
                   </div>
                   <span className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
                   <ChevronRight size={16} aria-hidden />
-                </Link>
+                </IntentLink>
               </li>
             );
           })}

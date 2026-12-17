@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Show more",
+      "search": "Search all folders",
+      "empty": "No matching folders.",
+      "reset": "Clear search"
+    },
     "navigation": {
       "workSection": "Work",
       "workSectionAria": "Daily workspace navigation",
@@ -477,6 +483,8 @@
       "largest": "Largest variance"
     },
     "explore": {
+      "range": "Account range",
+      "browse": "Browse {n} entries",
       "structure": "Accounts by group",
       "reports": "Profit and loss by account",
       "budget": "Budget allocation",
@@ -1185,6 +1193,7 @@
       "createSuccessCopyExcluded": "{count} lines were not copied because the related accounts are archived.",
       "startDraft": "Start budget draft",
       "incomeSection": "Income",
+      "moreAccounts": "Show more accounts (+{count})",
       "incomeSectionWithYear": "Income · {year}",
       "expenseSection": "Expenses",
       "expenseSectionWithYear": "Expenses · {year}",

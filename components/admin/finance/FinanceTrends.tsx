@@ -2,7 +2,7 @@
 import {useSeason} from "./SeasonProvider";
 import {seasonSlice} from "@/lib/finance/finance-season";
 import { FinancePeriod } from "./FinancePeriod";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChartColumnIncreasing, ChartPie, ChevronDown } from "lucide-react";
 import { trendWindow, type Trends } from "@/lib/finance/reporting/overview-trends";
@@ -19,12 +19,7 @@ type Props = {
 };
 const palette = ["#187765", "#c0602c", "#52698a", "#c38a39", "#786095"];
 const dot = (i: number) => palette[i % palette.length];
-const months = (locale: string, key: string, short = false) =>
-  new Intl.DateTimeFormat(locale, {
-    month: short ? "short" : "long",
-    year: short ? undefined : "numeric",
-    timeZone: "UTC",
-  }).format(new Date(key + "-01T00:00:00Z"));
+
 
 export function changeTone(delta:number,expense:boolean) {
   return !delta ? undefined : (delta>0)!==expense ? "gain" : "loss";
@@ -43,10 +38,16 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   const start = range ? (keys.includes(range[0]) ? range[0] : first) : season?.start??first;
   const end = range ? (keys.includes(range[1]) && range[1]>=start ? range[1] : last) : season?.end??last;
   const update = (a:string,b:string) => { setRange(a===season?.start && b===season?.end ? null : [a,b]); pick(""); };
-  const { series, rows } = trendWindow(data,start,end);
+  const { series, rows } = useMemo(() => trendWindow(data, start, end), [data, start, end]);
+  const months = useMemo(() => {
+    const short = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+    const full = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+    return (key: string, compact = false) =>
+      (compact ? short : full).format(new Date(key + "-01T00:00:00Z"));
+  }, [locale]);
   const values = series.flatMap(x=>x.current ?? []);
   const result = values.reduce((sum,x)=>sum+x.resultMinor,0);
-  const label = (key:string)=>months(locale,key,true)+" "+key.slice(0,4);
+  const label = (key:string)=>months(key,true)+" "+key.slice(0,4);
   const words = ({
     de:["Von","Bis","Alle","Zeitraum"], fr:["De","À","Tout","Période"],
     it:["Da","A","Tutto","Periodo"], en:["From","To","All","Period"],
@@ -74,11 +75,11 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   })).sort((a, b) => b.actual - a.actual);
   const total = categories.reduce((n, x) => n + x.actual, 0);
   const share = total > 0 && categories.every((x) => x.actual >= 0);
-  const percent = (v: number) =>
+  const percent = useMemo(() =>
     new Intl.NumberFormat(locale, {
       style: "percent",
       maximumFractionDigits: 1,
-    }).format(v);
+    }).format, [locale]);
   const hasPlan = !income && categories.some((x) => x.budget !== null);
   const detail = (n: number, b: number | null) =>
     hasPlan && b !== null
@@ -140,11 +141,11 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
                     key={key}
                     type="button"
                     aria-pressed={key === selected.key}
-                    aria-label={months(locale, key)}
+                    aria-label={months(key)}
                     title={
                       current
                         ? [
-                            months(locale, key),
+                            months(key),
                             t("income") + " " + money(current.incomeMinor),
                             t("expenses") + " " + money(current.expenseMinor),
                           ].join(" · ")
@@ -177,14 +178,14 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
                         <em>–</em>
                       )}
                     </span>
-                    {months(locale, key, true).replace(".", "")}
+                    {months(key, true).replace(".", "")}
                   </button>
                 ))}
               </div>
             </div>
           </div>
           <div className={s.readout} aria-live="polite">
-            <strong key={selected.key}>{months(locale, selected.key)}</strong>
+            <strong key={selected.key}>{months(selected.key)}</strong>
             {!selected.current && <small>{t("missing")}</small>}
             {(["incomeMinor", "expenseMinor", "resultMinor"] as const).map(
               (key, i) => (

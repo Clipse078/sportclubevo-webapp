@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, MoreVertical } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useId, useRef, useState } from "react";
 import { PopoverContent } from "@/components/ui/Popover";
 import { CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import {
@@ -16,7 +16,6 @@ import {
 } from "@/lib/club-development/umsetzungsplanung-task-schedule-menu-styles";
 import {
   groupScheduleDestinationPhases,
-  hasScheduleDestinationPhases,
   type UmsetzungsplanungPhaseOption,
 } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
 import { SCE_DS2_WHITE_EDITION } from "@/lib/design-system/sce-foundation-contract";
@@ -52,36 +51,67 @@ export default function UmsetzungsplanungTaskScheduleMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const grouped = groupScheduleDestinationPhases(phaseOptions, sourcePhaseId);
-  const hasDestinations = hasScheduleDestinationPhases(phaseOptions, sourcePhaseId);
-  const portalledTheme =
-    resolveSceModalOverlayThemeAttribute() ?? SCE_DS2_WHITE_EDITION.themeValue;
+  const [saving, setSaving] = useState(false);
+  const locked = useRef(false);
+  const busy = pending || saving;
+  const open = menuOpen && !busy && canSchedule;
+  // Keep closed row menus independent of the number of phases.
+  const grouped = open ? groupScheduleDestinationPhases(phaseOptions, sourcePhaseId) : null;
+  const portalledTheme = open ? resolveSceModalOverlayThemeAttribute() ?? SCE_DS2_WHITE_EDITION.themeValue : undefined;
+  const focusLast = useRef(false);
 
-  const closeMenu = () => setMenuOpen(false);
+  const focusMenu = useCallback((menu: HTMLDivElement | null) => {
+    if (!menu) return;
+    const items = menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    (items[focusLast.current ? items.length - 1 : 0] ?? menu).focus({ preventScroll: true });
+    if (focusLast.current) {
+      requestAnimationFrame(() => {
+        if (menu.isConnected && document.activeElement === items[items.length - 1]) {
+          const panel = menu.parentElement;
+          if (panel) panel.scrollTop = panel.scrollHeight;
+        }
+      });
+    }
+    focusLast.current = false;
+  }, []);
 
-  const pickPhase = (phaseId: string) => {
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    const { key, currentTarget } = event;
+    if (key === "Escape" || key === "Tab") {
+      if (key === "Escape") event.preventDefault();
+      setMenuOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
+    event.preventDefault();
+    const items = Array.from(currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    if (!items.length) return;
+    const index = items.findIndex(item => item === document.activeElement);
+    const next = key === "Home" ? 0 : key === "End" ? items.length - 1 :
+      (index + (key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
+  }
+
+  async function run(action: () => void | Promise<void>) {
+    if (locked.current || busy || !canSchedule) return;
+    locked.current = true;
     setActionError(null);
-    closeMenu();
-    void (async () => {
-      try {
-        await onMoveToPhase(taskId, phaseId);
-      } catch (err) {
-        setActionError(err instanceof Error ? err.message : "Verschieben fehlgeschlagen.");
-      }
-    })();
-  };
+    setMenuOpen(false);
+    setSaving(true);
+    try {
+      await action();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Verschieben fehlgeschlagen.");
+      setMenuOpen(true);
+    } finally {
+      locked.current = false;
+      setSaving(false);
+    }
+  }
 
-  const returnUnplanned = () => {
-    setActionError(null);
-    closeMenu();
-    void (async () => {
-      try {
-        await onReturnToUnplanned?.(taskId);
-      } catch (err) {
-        setActionError(err instanceof Error ? err.message : "Verschieben fehlgeschlagen.");
-      }
-    })();
-  };
+  const pickPhase = (phaseId: string) => void run(() => onMoveToPhase(taskId, phaseId));
+  const returnUnplanned = () => void run(() => onReturnToUnplanned?.(taskId));
 
   if (!canSchedule) {
     return (
@@ -94,13 +124,20 @@ export default function UmsetzungsplanungTaskScheduleMenu({
   return (
     <div className="relative flex flex-col items-end justify-center" data-testid={testId}>
       <button
+        data-sce-schedule-trigger=""
         ref={triggerRef}
         type="button"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50"
         aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        aria-controls={menuOpen ? menuId : undefined}
-        disabled={pending}
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        disabled={busy}
+        onKeyDown={event => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          focusLast.current = event.key === "ArrowUp";
+          setMenuOpen(true);
+        }}
         data-testid={testId ? `${testId}-trigger` : undefined}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
@@ -108,22 +145,17 @@ export default function UmsetzungsplanungTaskScheduleMenu({
           setMenuOpen((open) => !open);
         }}
       >
-        {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <MoreVertical className="h-4 w-4" aria-hidden />}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <MoreVertical className="h-4 w-4" aria-hidden />}
         <span className="sr-only">Aktionen für {taskTitle}</span>
       </button>
-      {actionError ? (
-        <p className="sr-only" role="alert" data-testid={testId ? `${testId}-error` : undefined}>
-          {actionError}
-        </p>
-      ) : null}
       <PopoverContent
         id={menuId}
-        open={menuOpen}
+        open={open}
         onOpenChange={setMenuOpen}
         anchorRef={triggerRef}
         placement="bottom-end"
         matchAnchorWidth={false}
-        constrainHeight={false}
+        maxHeight={384}
         clipOverflow
         role="dialog"
         surfaceVariant="sce-light"
@@ -133,9 +165,15 @@ export default function UmsetzungsplanungTaskScheduleMenu({
           data-sce-theme={portalledTheme}
           className={UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_THEME_SCOPE_CLASS}
           role="menu"
+          ref={focusMenu}
+          tabIndex={-1}
+          onKeyDown={navigate}
           aria-label={`Aktionen für ${taskTitle}`}
           data-testid={testId ? `${testId}-menu` : undefined}
         >
+          {actionError && <p role="alert" className="px-3 py-2 text-sm text-red-800 [overflow-wrap:anywhere]" data-testid={testId ? testId + "-error" : undefined}>
+            {actionError}
+          </p>}
           <p
             className={UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_SECTION_HEADING_CLASS}
             role="presentation"
@@ -144,7 +182,7 @@ export default function UmsetzungsplanungTaskScheduleMenu({
             {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.taskMoveToPhaseMenuHeading}
           </p>
 
-          {hasDestinations ? (
+          {grouped && grouped.ongoing.length + grouped.planned.length > 0 ? (
             <>
               {grouped.ongoing.length > 0 ? (
                 <ScheduleDestinationGroup
@@ -180,7 +218,7 @@ export default function UmsetzungsplanungTaskScheduleMenu({
               <div className={UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_DIVIDER_CLASS} role="separator" />
               <button
                 type="button"
-                role="menuitem"
+                role="menuitem" tabIndex={-1}
                 className={UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_ACTION_ITEM_CLASS}
                 onClick={returnUnplanned}
                 data-testid={testId ? `${testId}-return-unplanned` : undefined}
@@ -217,7 +255,7 @@ function ScheduleDestinationGroup({
         <button
           key={phase.id}
           type="button"
-          role="menuitem"
+          role="menuitem" tabIndex={-1}
           className={UMSETZUNGSPLANUNG_TASK_SCHEDULE_MENU_PHASE_ITEM_CLASS}
           onClick={() => onPick(phase.id)}
           data-testid={testIdPrefix ? `${testIdPrefix}-${taskId}-${phase.id}` : undefined}

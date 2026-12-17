@@ -1,8 +1,6 @@
 "use client";
-import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useMemo, type ReactNode } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   limitProgrammeFeedGroupsToPreview,

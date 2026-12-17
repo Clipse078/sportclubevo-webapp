@@ -1,5 +1,6 @@
 "use client";
 
+import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { useRouter } from "next/navigation";
 import { listOperationalRowStatus, formatListOperationalDayHeading } from "@/lib/planning-hub/list-operational";
 import { SlidersHorizontal, ChevronLeft, ChevronRight } from "lucide-react";
@@ -69,6 +70,12 @@ export type WeekPlannerChromeProps = {
   resourceTimelineCatalog?: { PITCH_HALL: FacilityGroup[]; DRESSING_ROOM: FacilityGroup[] };
   hidePlanningPageHeader?: boolean;
 };
+
+function warmWeekList() {
+  if (allowRoutePrefetch()) {
+    void import("@/components/admin/planning-hub/PlanningHubListeView").catch(() => undefined);
+  }
+}
 
 function weekHref(param: string, urlState: PlanningHubUrlState): string {
   return buildPlanningHubHref({ ...urlState, week: param });
@@ -177,7 +184,12 @@ export default function WeekPlannerChrome({
           {openCount>0 && <span className="flex items-center gap-1.5 text-xs font-medium"><span className="size-2 rounded-full bg-amber-500"/>{openCount} offen</span>}
           <div className="ml-auto flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-0.5" role="group" aria-label="Planung" data-testid="planning-hub-perspective">
             <button type="button" className={viewStyle} aria-pressed={!!activeDay} onClick={()=>daily.choose(activeDay?.dayKey??daily.defaultDay)}>Tagesplan</button>
-            <button type="button" className={viewStyle} aria-pressed={!activeDay} data-testid="planning-hub-perspective-liste" aria-current="true" onClick={()=>daily.choose(null)}>Woche</button>
+            <button type="button" className={viewStyle} aria-pressed={!activeDay} data-testid="planning-hub-perspective-liste" aria-current="true"
+              onPointerEnter={event => { if (event.pointerType === "mouse") warmWeekList(); }}
+              onPointerDown={warmWeekList}
+              onFocus={warmWeekList}
+              onClick={() => daily.choose(null)}
+            >Woche</button>
           </div>
           <details className="group min-w-0 open:basis-full" data-testid="planning-hub-filter-panel">
             <summary aria-label="Suche und weitere Ansichten" title="Suche und weitere Ansichten" className={navStyle+" cursor-pointer border border-[var(--border)] bg-[var(--surface)]"}><SlidersHorizontal size={17}/></summary>

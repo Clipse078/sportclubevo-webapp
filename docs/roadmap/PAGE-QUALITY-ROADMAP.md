@@ -1,5 +1,573 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Smaller People directory payload
+
+A page-specific query keeps both tenant checks and active assignment filtering. Phone numbers, assignment notes, season records and redundant fields no longer travel to this directory. The header action receives no person rows. Full API and profile reads are unchanged. With 1,000 synthetic people and one assignment each, equivalent display/filter data matched across both query projections. JSON decreased from 473,341 to 258,061 bytes (gzip 19,177 to 12,673). This is an estimate, not a Next response capture. All 35 targeted checks passed, including combined function, team, organisation, status and email filters. The directory still receives all compact rows for global search.
+
+## 17 December evening - People directory on large clubs
+
+Personen renders 40 rows initially and shows 40 more per request with focus on the first new row. Search and filters still use all loaded records. Profile links in Personen and Mitglieder now wait for intent. Fixed collapsed mobile search and raised filter tap targets. With 1,000 synthetic people, React mount to first DOM rows at 320/390/1440/3440 measured 2726/551/152/138 ms before and 301/119/40/52 ms after (single runs, 4x CPU slowdown on phones, no network). Automatic prefetch eligibility 1,000 to zero with a stub Link, one on focus. No overflow. Last record search, expansion, reset and 17 local tests passed. Evidence in .tmp/person67-{width}.png. The server still sends the full list. No authenticated timing or writes.
+
+## 17 December evening - Contextual task creation
+
+Blank tasks in meetings, goals and contextual dialogs now open the rich editor on “Beschreibung hinzufügen”. Retain an empty submission field before opening, restore focus only if the user stayed there and reset on a new task. Existing edit forms are unchanged. The goal task card estimate fell from 172,872 to 26,623 initial gzip bytes. The shared form measured 19,753 bytes against a new 22,000 budget. All 50 local checks passed, including corrected coverage for the agenda and ordinary meeting forms. A synthetic browser fixture at 390/1440/3440 measured click to first frame containing the editor at 113/132/101 ms, repeat 32/27/29 ms. Confirmed no initial editor request, one chunk request across two opens, focus, serialized input and reset. Single samples without network or server saves.
+
+## 17 December evening - First-load JavaScript for development and meetings
+
+Kept generated Prisma enums as types only in shared review, task and visibility helpers and the sprint and creation UI. Isolated initial gzip estimates before and after in bytes: development overview 74,746 to 28,017, planning 110,205 to 63,664, phase detail 69,408 to 22,698, board 69,766 to 23,091, meeting workspace 120,367 to 73,768 and task creation 219,181 to 172,872. Shared bytes overlap. Do not add the savings. All 95 synthetic old/new workflow outputs matched including approval transitions. All 33 focused checks, 13 bundle limits and 21 performance checks passed locally. No deployment or authenticated mobile timing. The task composer still imports the rich editor eagerly.
+
+## 17 December evening - Shared authenticated first load
+
+Removed the unused active season query and its People import from the club header. A before/after run of the navigation function with 100 synthetic users in two clubs counted 100 to zero season lookups, with all four identity and access helpers still called 100 times each. The People pages retain their own season reads. All 53 local navigation checks passed across 10 suites, including the exact selected-season planner link and asynchronous mobile drawer. This measures helper calls only. Authenticated device timings still need a future approved environment.
+
+## 17 December evening - Finance navigation regression coverage
+
+Finance route checks now evaluate exact generated overview and report destinations, including the alias redirect, active tab and restricted visibility fallback. All 189 checks across 19 local reporting and overview suites passed after this test-only correction. No production or Preview changes.
+
+## 17 December evening - Bounded forecast reads
+
+Management overview, profit and loss, variance and detail now select only the pointed forecast with two fields per line. A synthetic fixture with 100 historical revisions verifies a single current relation instead of 101 versions and rejects wrong-parent totals and cutoff. No historical data changed. Local Finance reporting suite 188/189 passed, with one independent navigation test expecting literal route strings in source. No deployed latency claim.
+
+## 17 December evening - Finance forecast first load
+
+The dashboard timing section now reuses one authorised year and one expected-event list (previously three year reads and two lists in this section). Zeitplanung also shares the snapshot, removing a second sequential year and list read. No cross-request cache. Local synthetic checks passed 54/54 across five suites, including ordered rows, chart counts, one read per source and rejection before event access for another tenant. These are query counts, not deployed cold-start timings. Mobile, desktop and ultrawide end-to-end performance remains unverified.
+
+## 17 December evening - Strategy and goal startup reads
+
+The strategy list now starts unit labels, active portraits and permitted goal links together after loading strategies. Removed an unused relation count and indexed portraits once. With 1,000 synthetic strategies and two owners, the portrait lookup receives two IDs instead of 1,000. A blocked unit lookup previously delayed portraits and now runs alongside them. Denied roles caused zero reads and only distinct visible goal IDs reached the tenant-scoped link query. 25 local tests passed across six suites, then two additional access cases passed with the original startup check. No authenticated timings or database pool measurements for this change.
+
+## 17 December evening - Goal and phase link startup
+
+Goal and strategy titles, connected task links and phase navigation now defer speculative route loading until intent. Duplicate detail shortcuts stay clickable without scheduling a second prefetch. In a mocked Next Link test with 1,000 synthetic goals the initial 20 rows had 40 auto-prefetch eligible anchors before, zero after, one after title focus. This measures eligibility, not network requests. 44 local tests passed, including task reordering. Added the startup case to test:performance. Offline Chromium mounted the first title at 1340 / 1211 / 358 / 270 ms at 320 / 390 / 1440 / 3440 px (4x CPU slowdown on mobile). Each width retained 40 links, one eligible after focus, no horizontal page overflow. Screenshots .tmp/goal60-{width}.png. Isolated component with mocked routing and fixture CSS, not authenticated LCP or server timing.
+
+## 17 December evening - Single session for notification startup
+
+The header badge path previously called authentication twice outside the React request cache. The active tenant helper now resolves both recipient and tenant IDs from the same session, still loading the ACTIVE tenant and rejecting missing or mismatched IDs. No cross-request state. Local synthetic test confirmed 2 to 1 authentication calls, including isolated simultaneous identities. All 112 checks passed in 18 suites after correcting a stale icon assertion to verify the exact three glyphs used in the inbox and bell. The malformed lookup and finite mock failures before the change were synthetic, not evidence of a live incident. No deployment or live measurements.
+
+## 17 December evening - Shared mobile entry
+
+Authenticated header requests the scoped unread count on mount and full message details on open. Badge tests verified one notification count and zero latest-row queries, preserving the full endpoint, tenant, recipient and delivery restrictions. Mobile menu code warms on intent or after load plus 2.5 seconds and browser idle time on eligible visible screens. Search indexing waits for text, hidden mobile module links mount on demand and route prefetch requires intent. Local Chromium, synthetic navigation with intercepted requests, 4x CPU slowdown at 320/390 and normal 1440/3440. Badge only, no drawer chunk during first 500 ms after mount. Early 320 press and idle-warmed 390 press mounted in 118/119 ms from scripted click after 70 ms pointer lead. Search, domain selection and close passed. Shell mounted in 1383/1111/250/329 ms. Single samples vary, idle chunk not guaranteed by 3.2 seconds. 39 tests and eight size checks passed. This excludes server, network and real authenticated LCP. 9/10 remains pending.
+
+## 17 December evening - Finance account charts
+
+Large rankings now render 25 accounts at a time with a range selector. Totals and scales still use every eligible account. Local offline Chromium, 1,000 synthetic income lines, three expansions per width, click through two animation frames. Median expansion at 390 / 1440 / 3440 px went from 101 / 183 / 104 ms to 83 / 36 / 33 ms. Mobile worst 103 ms. No page overflow. Screenshots .tmp/after56{390,1440,3440}.png. Five suites passed 53 tests including account 1,000 details, full totals and comparison reset. Authenticated route and real-device interactions unverified.
+
+## 17 December evening - Weekly list interaction
+
+Woche now starts loading the list code on mouse hover, focus or press when network policy allows. Local Chromium with one synthetic match, intercepted requests, mocked navigation and existing fixture CSS at 390 / 1440 / 3440 px showed no weekly chunk on day entry or data-saver focus and exactly one fetch across three round trips per width. First click to visible list took 69 / 83 / 77 ms after 70 ms touch or 150 ms mouse lead time. Repeat week clicks took 16–22 ms. These single samples exclude lead time and cannot establish end-to-end improvement. No horizontal page overflow. Local screenshots in .tmp/warm55-{390,1440,3440}.png. Nine tests and eight size checks passed. Authenticated device performance remains open.
+
+## 17 December evening - Daily planner delivery
+
+WeekPlannerWorkspace now loads the weekly list, calendar and resource timeline on demand. The picker context no longer pulls the editor into the daily board. Local isolated dependency estimate fell from 204,868 to 124,081 gzip bytes (-39.4%). All eight local size checks passed including a new 135,000-byte ceiling. Seven workspace checks passed after waiting for the deferred list in the filtered-empty test. The other 36 view tests passed on the first run. Actual Next transfer, weekly switch latency and mobile/desktop/ultrawide timings remain unverified. No deployment.
+
+## 17 December evening - lighter goal creation
+
+In an empty goal composer, Beschreibung hinzufügen now opens the optional rich editor on demand. Existing text, templates with descriptions, edits and standalone forms still show it automatically. The title has an associated unique label. Isolated gzip estimate for TargetNewPageClient fell from 171,071 to 30,797 bytes, excluding the deferred editor. Added a 35,000 byte limit. All seven budgets, eight focused tests and scoped lint passed. Local Chromium at 390/1440/3440 confirmed no description chunk until activation and a working editable field afterward. Final synthetic first click to title input 105/128/72 ms, repeats 9–16 ms. Times varied and the title interaction still needs measurement on deployed routes. No authenticated saves tested. The previous complete inventory job 59979 was stopped after exceeding its time budget, so full icon coverage remains unverified. Next inspect Finance and planner entry components.
+
+## 17 December evening - reduce repeated audit work
+
+Stopped the broad icon suite after over 15 minutes of repeated repository scans. The three previously flagged tests passed separately. The entire suite is unverified. In webapp-icon-coverage-audit cache direct dependency lists only for one synchronous audit, preserve per-route traversal order and limits, reuse the same root's inventory and precompute mobile paths. A 60-file cyclic fixture with 32 different traversals had identical ordered results. Reads fell from 1,408 to 60 and elapsed time from 1,426 to 93 ms. This measures tooling only. Single full source scan still pending in session 59979 (.tmp/scan52.log), check first and avoid another duplicate run. Next focus on customer-facing performance and leave the audit incomplete if blocked.
+
+## 17 December evening - navigation prefetch type correction
+
+The installed Next.js PrefetchOptions requires a kind when passing onInvalidate. Specify AUTO and assert both options in the menu test. This uses the installed Next.js internal enum path, so recheck on framework upgrades. Scoped TypeScript now passes, along with all 20 performance tests and six size limits. Final static estimates 51,605 bytes for AppShellNavigation and 34,316 for PersonalQuickAccess. No release or remote traffic. Next check .tmp/check50.log for the long-running inventory (30897) before any further icon audits and refresh PERFORMANCE-COVERAGE.
+
+## 17 December evening - shared navigation artwork
+
+The mobile navigation, destination icons and bell all use the selected copper set. Verified the alternate registry no longer appears in the isolated static graphs. Before the separate router type correction, estimates fell from 65,266 to 51,561 gzip bytes for AppShellNavigation and 48,130 to 34,316 for PersonalQuickAccess. These graphs overlap. Added limits of 57,000 and 38,000. Seven focused suites passed 21 tests. Offline Chromium at 390/1440/3440 opened and dismissed account, notification and goal controls four times each. Initial notification menu 27/21/25 ms, repeats 6–18 ms. Initial goal dialog 213/141/114 ms to input, still worth checking. Full repository inventory from the previous step remains separate and pending.
+
+## 17 December evening - copper icon delivery
+
+ProductDomainSceIcon uses the complete copper set directly and keeps its missing-name placeholder. Master artwork remains available to other consumers. Isolated static gzip estimates at ec5576b37 vs this change: workspace 75,866 → 62,300 bytes, tasks preview 32,732 → 18,794, secondary 46,142 → 32,297. These overlapping graphs must not be added. Quick access still imports master artwork through navigation. Set workspace budget to 69,000. All four size checks passed. All 105 rendered icons pixel-matched at 390/1440/3440 (.tmp/copper50-{width}.png) and the copper suite passed 3/3 including SVG and accessibility parity. Three slow inventory and Git history checks passed separately with unchanged assertions and 90 s timeout. Full inventory suite still running in session 30897, see .tmp/check50.log before running further checks. No deployed speed claim.
+
+## 17 December evening - personal Dashboard dependency reduction
+
+Ten local client graphs at 01bcf2b24 flagged PersonalDashboardWorkspace as largest. Programme grouping pulled the generated Prisma browser module through management-deadline just to compare two statuses. Replaced the runtime import with a type-only import and direct typed comparisons. Same esbuild settings reduced the workspace static gzip estimate from 122,341 to 75,866 bytes (38%). Added an 84,000-byte budget, all four targets passed. Five suites passed 36 tests including all five status values and programme previews. This is a component estimate. Next.js transfer, cold start and cross-device LCP remain open. Next update the evidence inventory and inspect large shared dependencies.
+
+## 17 December evening - workspace and activity navigation
+
+Shared section links now follow the existing intent policy. In the dashboard test the three inbox, calendar and task links were initially ineligible for automatic prefetch and only the calendar opted in after focus. For event and training details served by an in-page sheet, skip automatic prefetch of the unused full-page route by default. Keep the real href, explicit overrides and normal navigation outside sheet routes. Four local suites passed 19 tests, then three suites passed 12 including the repeated agenda suite. These are mocked Next link props and click checks. Actual transfer, interaction and three-width timings remain pending. Next refresh the evidence inventory and review the heaviest outstanding dashboard entry points.
+
+## 17 December evening - Dashboard news delivery
+
+Compact news thumbnails now use native lazy loading and async decoding. The larger standalone card keeps its existing image policy. News links use the shared intent and data saver policy. In local Chromium with two synthetic articles 4,200 px down the page at 390/1440/3440, initial image requests fell from two to zero and both loaded after scrolling into view. Matching card screenshots (.tmp/news47-false-{width}.png). Link stub showed zero prefetch-eligible links initially and one on focus. No real Next route traffic measured. 12 tests passed. Nearby images may still load immediately. Next audit remaining dashboard links and review personal programme navigation.
+
+## 17 December evening - stable mobile selection
+
+A first tap in a 1,000-goal list pushed the selected row down 104 px despite zero CLS (recent input). Moved phone bulk actions under a selection-count button and kept undo independently accessible. In four alternating fresh Chromium sessions per build at 390 px and 4x CPU slowdown, row displacement went from 104 to 0 px in every pair. Longest reported interaction event per new visit 56/56/48/32 ms, component LCP 388-456 ms. No field INP inference. Local evidence .tmp/tap45.png and .tmp/tap46.png. Eight goal/phase scenarios at 320/390/1440/3440 passed with simulated conflicts before final label and select padding refinements. 18 tests and scoped lint passed. Next check wider module coverage and prioritise slow or unmeasured paths.
+
+## 17 December evening - reduce repeated position control work
+
+Reused unchanged position controls, avoided scanning the list for non-range selection and cached the dirty comparison. A new test confirms arrow moves use the current multi-selection. 17 tests and component lint passed. Eight synthetic browser scenarios with 1,000 goals or phases at 320/390/1440/3440 px passed including simulated conflicting saves. Screenshots were identical to 9f19c4bbb at 390/1440/3440. Median task time for 100 scripted toggles in four alternating trials fell from 117 to 86 ms. This isolates CPU only. The first mobile goal toggle still took 231 ms in the 4x slowdown sample (component LCP 1472 ms), with later toggles 17-103 ms. Phase toggles 11-25 ms. Desktop and ultrawide maxima 19 and 20 ms. No overflow or observed CLS. Next check early interaction during initial rendering with repeated fresh mobile visits. No deployed performance conclusion.
+
+## 17 December evening - goal and phase ranking interaction
+
+Kept static grip and arrow icons stable across updates to each 50-row page. In alternating local Chromium trials with 1,000 synthetic goals at 390 px, median browser task time per 100 scripted selection changes fell from 358.5 to 165.5 ms across four trials per version, excluding interleaved paints. Nine ordering tests passed. Goal screenshots matched byte for byte at 390, 1440 and 3440 px (.tmp/render44/{width}.png). Goal and phase fixtures had zero overflow and zero observed CLS. Single-run component LCP 960/928 ms at 390 px with 4x CPU slowdown, 296/128 at 1440 and 300/124 at 3440 unthrottled. Worst simulated click to next frame on mobile was 125 ms, above 100 ms. These are local component measurements, not authenticated navigation or INP. Next isolate remaining mobile updates while preserving focus, keyboard and drag behaviour.
+
+## 17 December evening - initial JavaScript budgets
+
+npm run test:performance now checks initial static import sizes before behaviour tests. Local esbuild 0.27.7 with Next and React external, server action stubs and deferred imports excluded. Estimated gzip bytes for AccountMenu 12,115 / 14,500 allowed, AppTopNav 34,558 / 38,500 and goal creation control 17,097 / 20,000. The graphs overlap. Do not sum them or compare to actual network transfers. Replacing the menu and goal controls in memory with eager versions from 6c05f8896 produced 26,470, 48,956 and 188,697 respectively, all over budget. Current code passed all three budgets and 20 behaviour tests. Remote CI and real mobile startup remain unverified. Next investigate local synthetic mobile rendering.
+
+## 17 December evening - repeatable performance safeguards
+
+Added a read-only GitHub Actions workflow for pull requests and STAGE pushes. Local npm run test:performance passed 20/20 tests in seven files (7.21 s) covering deferred goal and header controls, intent navigation, capacity admission, permissions and repeated actor lookups. Parsed workflow triggers and command locally. Hosted CI and required-check enforcement remain unverified. These tests check behaviour, not visual timing or capacity under sustained load. Next quantify initial bundle regressions and mobile startup.
+
+## 17 December evening - uneven club traffic regression check
+
+Run `node scripts/qa/capacity/memory.cjs --continuous --skew` from the repository root with generated Prisma and compact reader clients, local Prisma engine and installed PGlite/socket packages. Omit --skew for equal clubs. The launcher generates SQL from an empty schema, strips inherited connection settings and uses a disposable loopback database. Continuous checks now fail above 750 ms p95 for any participating club or module.
+
+On 5600180af plus the test changes, 57,336/57,336 local handler reads completed in 60.07 s at 100 concurrent sessions. Club p95 was 176 ms for 70 users and 170/172/170 ms for three groups of ten. Dashboard news 148 ms, Mitglieder first page 203 ms, Spielbetrieb duration 141 ms, Finance setup 150 ms p95. Peak sampled queue 21, final queue zero. Permission parity, cross-club checks, revocation and recovery passed. Database closed. This measures warm synthetic reads with a single in-memory backend, excluding network, login, rendering and writes. No production capacity or 9/10 rating inferred. Next check release regression coverage and mobile first loads.
+
+## 17 December evening run - sustained isolated module reads
+
+Tested 2d2967d1a on a fresh in-memory PGlite PostgreSQL instance with 324 tables generated from the local Prisma schema. Only a loopback socket, no external URLs, clean child process environment and 100 synthetic session identities split evenly among four test clubs. Reused mixed.mjs application handlers directly with the QA compact reader, capacity gates and pool of eight. First smoke burst completed 100/100. The subsequent continuous run rotated users through the four paths below.
+
+| Handler | Completed | p95 ms | Worst ms |
+|---|---:|---:|---:|
+| Dashboard news | 12,693 | 188 | 524 |
+| Mitglieder first page | 12,682 | 266 | 708 |
+| Spielbetrieb duration policy | 12,682 | 183 | 513 |
+| Finance workspace setup | 12,674 | 190 | 571 |
+
+60.08 seconds, 50,731 started and completed, peak 100 concurrent handlers, minimum 501 completions per user. 29,448 pool checkouts, observed peak 22 waiting, zero at end. Permission resolver parity, tenant separation, revocation and recovery passed. Database disposed. This measures local read handlers with a multiplexed embedded database and synthetic sessions. It excludes full pages, real login, network, writes and Vercel. No production throughput or score inferred.
+
+Next turn the local harness into a reproducible isolated check and exercise uneven tenant traffic. Local temporary files .tmp/schema38.cjs, .tmp/memory39.mjs, .tmp/start39.cjs, .tmp/continuous39.log. Do not run the remote local.mjs entry.
+
+## 17 December evening run - repeat navigation
+
+Baseline 66423fdf5. The shell remembers only the most recent prefetch hint for up to five seconds and rechecks data saver after the hover delay. Invalidation or a new permission model permits an immediate fresh hint. No page responses cached by SCE. Ten rapid opens of one permitted menu produced one mocked router prefetch call. Covered season changes, out-of-order invalidation, expiry, permissions and reduced data mode. 18 tests and scoped lint passed. Network savings unverified because Next.js may already merge some requests.
+
+Capacity follow-up must use a fresh in-memory database. The existing scripts/qa/capacity/local.mjs validates a remote database despite its name. Do not run that entry point for the local-only pass. Reuse the mixed scenario only with isolated synthetic infrastructure.
+
+## 17 December evening run - menu and editor intent
+
+Baseline 2dd244cd8. Start the goal editor transfer on a permitted primary press or keyboard activation. Do not speculate on hover. Respect data saver or slow 2G for this and menu warming. A normal click always works. Local Chromium fixture with the real menu components, Next dynamic editor and form, mocked server actions, navigation, images and notifications, synthetic content and intercepted local GETs only. No styling or full-page score. Four opens per control per width. Escape closed each. Both chunks absent on initial load, each fetched once. Data saver blocked the simulated goal press prefetch. With an 80 ms simulated press lead, click to first nonzero element width in an animation frame, ms, first / three repeats:
+
+| Width | Account | Notifications after account | Goal input |
+|---|---|---|---|
+| 390 | 46 / 6,7,10 | 18 / 9,6,6 | 132 / 28,21,20 |
+| 1440 | 34 / 7,8,12 | 12 / 8,10,12 | 58 / 12,13,11 |
+| 3440 | 30 / 8,10,12 | 12 / 6,7,13 | 56 / 16,11,14 |
+
+Corrected the previous goal dependency estimate. The initial analyzer followed the mentions server action into server code. Repeated with both server actions external and both original source files at 6c05f8896. Minified 686,235 to 106,586 bytes, summed gzip 210,591 to 38,655. Isolated esbuild only. 26 tests passed and four rechecked after adding a data-saver assertion. Changed-file lint passed. Next inspect repeat navigation and the isolated local capacity harness in scripts/qa/capacity.
+
+## 17 December evening run - shared header JavaScript
+
+Baseline 5062ef86a. Both account and notification triggers used the same positioning library. Deferring just one increased estimated gzip by 123 bytes. Deferring both moved it out of the initial navigation graph. Intent via pointer or focus warms the code, simultaneous opens share the same module promise and subsequent opens reuse only the component code. Pending loads can be dismissed by Escape or outside pointer. Failed imports allow retry.
+
+Local esbuild minified static navigation graph with framework and server actions external, 243,433 to 204,227 bytes and 67,730 to 52,742 bytes summed gzip. Other routes may already require the same library. Six suites with 14 tests including delayed loading, cancellation, fresh props, mocked sign-out and notification read errors passed. Scoped TypeScript and component lint passed. Next measure first and repeat opens in isolated browsers and verify the deferred goal form. Real Next.js transfers, timings and end-to-end scores remain open.
+
+## 17 December evening run - defer the goal editor
+
+Baseline 6c05f8896. The closed Ziele workspace no longer imports TargetNewPageClient and its rich form on first display. The creation dialog and close control are available while the editor chunk loads. A permitted user still gets the selected strategy and cancel handler.
+
+Paired local esbuild production dependency analysis of StrategieUndZieleWorkspaceClient plus the ZieleWorkspacePanel entry and transitive static imports, excluding framework and server-only dependencies. Summed minified JS 686,235 to 106,291 bytes, per-file gzip total 210,591 to 38,534 bytes after correcting the server-action boundary at 2dd244cd8. The editor moved out of this path. These are estimates for an isolated bundle, not Next.js network measurements. First editor use can incur a chunk request. Six suites with 30 tests passed including deferred module loading, permission gating, contextual cancellation and workspace layout. Scoped TypeScript and lint passed. Next measure the local editor opening path and shared navigation bundle, then navigation, synthetic load and regression gates.
+
+## 17 December evening run - repeated actor hydration
+
+Baseline cc8b645b2. The pool and QA engine already guard initialization per process. Leave connection limits unchanged. After the active membership gate, reuse tenant role, organisational unit and target group reads only within the same React server render for an identical actor and tenant. Copy arrays into each actor. Unscoped callers retain independent reads.
+
+Local mocked render with ten concurrent calls for one actor produced one role query and one call to each scope loader, compared with ten each in the previous code. No reduction implied across independent requests. Verified a blocked actor, distinct tenant and user, isolated arrays and role removal on the next render. 31 tests across seven suites including startup and capacity, scoped TypeScript and lint passed. No external database or deployment. Next profile initial JavaScript for shared shell providers and goals, then repeat navigation.
+
+## 17 December evening run - actor startup
+
+Baseline 579825803. Check a single identity directly in active target group rules instead of allocating two sets and arrays per group. Preserved the existing explicit mention semantics of both nested clause types. Full audience evaluation, tenant query and permissions unchanged.
+
+Local synthetic CPU check, 100 groups of 1,000 IDs and 22 alternating iterations. Middle sample 4.15 to 1.17 ms. 11,000 comparisons matched the baseline. Nine focused tests and lint passed. No deployed measurement. Next inspect server initialization and database connection paths, then initial JavaScript, navigation, local synthetic sustained load, release regressions and remaining roadmap. No additional Preview.
+
+## 17 December - Avoid a second task aggregation on Ziele
+
+Baseline e1fd1532c. The consolidated page now uses the same skipDelivery option as the standalone Ziele view. Each goal keeps its own task progress. Filtering by strategy needs only visible memberships, IDs and labels. Opening or retaining the strategy panel restores its full progress calculation.
+
+19 focused tests passed across four suites including scoped loader flags, retained panels, overlapping goal assignments, and zero task reads for an empty aggregation. Scoped loader TypeScript, changed-file lint and diff checks passed. This removes redundant work when strategies have linked goals. No claim of a new authenticated LCP measurement.
+
+## 17 December - Vereinsentwicklung first-load reads
+
+Baseline 9dcd3f427. Ziele alone no longer requests the tenant timezone used only by strategy dates. The strategy list skips the goal overview unless editing a strategy, retaining Ziele or resolving a goal-filtered backlog. The strategy panel only receives target rows when authoring is available. Existing permission checks stay in place.
+
+Local synthetic route tests verified zero timezone calls for Ziele, zero goal overview calls for the unselected strategy list and one for the editor, retained goals or a filtered backlog. 23 tests passed across five suites. Scoped TypeScript, lint and diff checks passed. No new deployment. The previous concurrent phone LCP of 7.06 and 7.12 seconds still needs an authenticated recheck. [Coverage and gaps](PERFORMANCE-COVERAGE.md).
+
+## 17 December - Registration inbox, detail and assignment refresh
+
+Baseline 2db8f98df. The authenticated registration inbox now reuses duplicate summaries already returned for the same tenant. Only missing references trigger a scoped lookup, concurrent with independent person matching. Detail and before/after update projections reuse the same function. Public submission and duplicate detection are unchanged.
+
+A local mock with 500 references among 1,000 linked rows required one registration read instead of the previous list plus lookup. The mixed case confirmed that only unresolved IDs were requested, with the tenant constraint, and person matching started before that lookup finished. 40 focused tests, scoped TypeScript and lint passed. No live database timings or browser performance score inferred. See [coverage](PERFORMANCE-COVERAGE.md) for remaining gaps.
+
+## 17 December - Administration / Personen und Zugänge
+
+Baseline 9848ca3bf. Search and filters still use the complete authorized list. Initially display 50 matches across accounts and people without accounts, then reveal 50 more per click. Changing filters restores the first batch. The full dataset still reaches the browser, so server query and payload costs remain open.
+
+Offline production React fixture with stubbed navigation, 630 synthetic accounts and 370 people. DOM elements 29,541 to 1,954. Single synchronous mounts at 390 / 1440 / 3440 px took 185 / 99 / 125 ms before and 27 / 23 / 24 ms after. These samples exclude layout, network and authentication. All three widths passed expansion, search for the last person and reset. 64 targeted tests passed, then all three inline tests including the new mixed-list regression passed. Scoped TypeScript reported no diagnostics and lint passed. Next check public registration intake and cross-module gaps.
+
+## 17 December - Aufgaben personal inbox and task ordering
+
+Baseline 2ae49535c. The personal inbox uses the existing route permission snapshot for creation controls. Management still resolves its own full contexts. Count all authorized, deduplicated items before applying the existing 50-item display limit. This removes a second count pass across tasks, participation and requirements. Source reads remain uncapped as before.
+
+Local server-side comparison of 1,000 synthetic records, median of 11 alternating sorts. Mixed actions 44.92 to 2.41 ms, tasks 15.94 to 1.52 ms. Order matched the baseline, including Zurich DST fixtures and undated ties. Dates and urgency are computed once per record per sort. 35 tests passed including the 50 of 73 range, personal-only permissions and management routes. Scoped TypeScript and lint passed. Database round-trip savings and complete browser timings pending. Next inspect club administration and outstanding coverage.
+
+## 17 December - Sponsoring directory and Workspace desktop follow-up
+
+Baseline 5e8555916. Keep every sponsor in the list, index names and categories when data changes and reuse unchanged rows. The first eight results load logos normally. Later results use browser lazy loading, including after filters change. Other ClubLogo consumers retain their previous defaults.
+
+Local Chromium production React fixture with component CSS, a plain anchor substitute and 240 synthetic sponsors. All image requests intercepted locally. Initial requests counted after network idle. Median synchronous update over seven letters of a common prefix that retained all rows.
+
+| Width | Initial logo requests before / after | Search ms before / after |
+| --- | --- | --- |
+| 390 | 240 / 46 | 4.1 / 0.8 |
+| 1440 | 240 / 50 | 4.1 / 0.9 |
+| 3440 | 240 / 50 | 6.2 / 0.7 |
+
+No horizontal page overflow. Filtering to the final sponsor loaded its correct logo and profile link. 28 tests passed, scoped TypeScript and lint clean. Actual logo savings depend on viewport and scroll. No external requests or production changes.
+
+Workspace desktop follow-up against 7414ff06e with 12 alternating mounts per revision, same synthetic row fixture. Mount p75 was 104 / 25 ms and worst 149 / 44 ms. The earlier 230 ms outlier did not recur. Lower median of 48 selection updates was 40 / 9 ms. This does not establish authenticated startup speed. Next inspect task lists and club administration.
+
+## 17 December - Workspace document list and keyboard navigation
+
+Baseline 7414ff06e. Mount the floating menu and dialogs only on demand. Share date formatters across document rows, audit history and folder metadata. Reconcile URL changes before committing the inspector. Let nested controls handle Enter. Fixed Escape in the shared dialog after reproducing a keyboard trap during rename. Handled keys and composition stay with the input.
+
+Local Chromium production React fixture with 100 editable synthetic PDF rows. Translations, routing, upload and collaboration providers stubbed. Median mount (three alternating samples) and lower median of 12 selection renders, in ms. Synchronous render only, excluding styles, layout and server time.
+
+| Width | Mount before / after | Selection before / after |
+| --- | --- | --- |
+| 390 | 97 / 33 | 50 / 12 |
+| 1440 | 89 / 45 | 47 / 11 |
+| 3440 | 93 / 32 | 52 / 12 |
+
+One desktop candidate mount took 230 ms. Recheck with a larger sample before scoring. Matched row text and verified keyboard menu, rename, Escape and selection at all widths. 36 Workspace and 18 dialog tests passed. After URL reconciliation, all five URL tests passed including browser navigation. Remaining lint warnings concern unused bindings and the download URL. No actual uploads or file edits. Next inspect Sponsoring and remaining module coverage.
+
+## 17 December - Dokumentation tree loading
+
+Baseline 7a7a9aad7. Batch active page metadata and grants in one repeatable-read transaction scoped to tenant and space. Resolve published audiences along parent links, with one request-local organisation lookup if needed. Use the existing draft access evaluator. Retain direct discovery for missing ancestors. Do not expose grant or version metadata in tree nodes.
+
+Local synthetic comparison with 1,000 published pages inheriting a restricted root. The previous implementation made 5,999 mocked read calls per actor, the candidate made three, excluding transaction control. Deep equality passed for a descendant organisation member (all pages visible) and an unrelated member (none visible). Also checked mixed draft and published permissions, hidden parents, missing ancestors, cycles and scoped queries. Seven tests passed, four database integration tests skipped without a test database. Scoped TypeScript passed. Lint has two pre-existing unused declarations in publish-audience.ts.
+
+No live or shared database access. Real database timing, integration checks and full browser navigation remain pending. Next profile Workspace document list rendering and document selection.
+
+## 17 December - Kommunikation inbox reading pane
+
+Baseline 71f4224ef. Show the selected message on detail delivery while read status synchronizes. Cancel superseded detail GETs and guard against stale refreshes. Keep the unread indicator on failed read receipts. Reuse 24-hour timestamp formatters for rows and messages.
+
+Offline Chromium, production React component, 80 synthetic threads. Injected 300 ms delay only on the mocked read receipt. Times in ms from initial render to last row in DOM (single sample) and median of three programmatic selections A/B/A to message in DOM. These exclude CSS, paint, network and authenticated startup.
+
+| Width | List before / after | Message before / after |
+| --- | --- | --- |
+| 390 | 135 / 48 | 312 / 10 |
+| 1440 | 112 / 57 | 346 / 21 |
+| 3440 | 109 / 50 | 333 / 22 |
+
+43 focused tests passed. Widened the test helper type to include the assigned thread fixture, then reran its 11 tests and scoped TypeScript successfully. Component lint clean. No real messages or external requests. Next profile Workspace and Dokumentation.
+
+## 17 December - Weekly planner search and Kommunikation
+
+Against ab26f6106, normalize the search once per week and avoid rescanning already indexed facility labels. Campaign and template recipient summaries resolve selected names in selection order and checkboxes reuse membership sets. No changes to outbound data or permissions.
+
+Local Chromium median CPU time in ms from 15 alternating batches of four. Search over 350 synthetic activities with no match. Audience calculation with 500 of 1,000 options selected, including building the set. Checked equality for eight searches and all selected names and checkbox states.
+
+| Width | Search before / after | Audience before / after |
+| --- | --- | --- |
+| 390 | 6.2 / 2.2 | 2.375 / 0.125 |
+| 1440 | 6.225 / 2.025 | 2.55 / 0.15 |
+| 3440 | 6.25 / 1.975 | 2.675 / 0.125 |
+
+35 focused tests and scoped TypeScript passed. Lint reported one existing unused _targetGroups binding. No messages sent. Rendering and complete route timings remain unverified. Next inspect Inbox navigation and list rendering, then Workspace and Dokumentation.
+
+## 17 December - Spielbetrieb resource timeline
+
+Baseline 81e50d94a. Reuse a bounded set of 32 time-zone formatting rules in the scheduler and share time labels only within each timeline render. No tenant data retained. Local production React in Chromium with 48 synthetic matches, 144 pitch and changing-room reservations including buffers and 16 pitch conflicts. Median synchronous render time in ms across three alternating mounts and 15 timezone changes per version per width.
+
+| Width | Mount before / after | Update before / after |
+| --- | --- | --- |
+| 390 | 348.3 / 24.1 | 272.7 / 9.9 |
+| 1440 | 339.2 / 15.7 | 244.6 / 8.5 |
+| 3440 | 220.4 / 31.8 | 216.0 / 8.3 |
+
+Compared text, titles, accessible names and click callbacks for all 288 desktop and mobile controls after switching between Zurich and New York. All matched, including 32 conflict review actions. 20 tests across eight files and focused lint passed. Local component benchmark excludes CSS, layout, paint and network. Full-page timing and physical touch remain unverified. Next investigate weekly planner filtering and communication list performance.
+
+## 17 December - Finance reporting ranges and member search
+
+Against 76efdcaff, local Chromium returned identical results for 78 contiguous ranges across 12 months and 1,000 synthetic accounts. Six-month calculation time in ms (median / p75 over 32 alternating batches of ten) at 390 px went from 0.43 / 0.47 to 0.14 / 0.16, at 1440 from 0.58 / 0.68 to 0.19 / 0.22 and at 3440 from 0.45 / 0.50 to 0.14 / 0.16. CPU only. Preserve zero bookings and credits and omit unbooked accounts for partial periods.
+
+Member directory first pages containing 0-29 results skip the redundant count. Mocked reads fell from two to one. Full pages still use two sequential reads, with no increase in concurrent connections. Checked exact totals, filters, tenant scope, access denial and page bounds through 1,000 members. Corrected the 65-match fixture to supply 30 rows on page one. 17 focused tests passed, scoped TypeScript and lint passed. No database latency or full-page rating inferred. Next inspect Spielbetrieb planner rendering and resource conflicts with local synthetic data.
+
+## 17 December - Finance chart interactions
+
+Baseline 6e241da7f. Reuse the selected reporting window, liquidity series and localized formatters within each component. Local production React in Chromium, 1,000 synthetic markers over 12 months. Median synchronous LiquidityLine render in ms across seven alternating mounts per version and 91 point selections per width. Excludes layout, paint, authentication, network and server startup.
+
+| Width | Mount before / after | Selection before / after | Selection p75 before / after |
+| --- | --- | --- | --- |
+| 390 touch | 11.9 / 3.6 | 7.5 / 0.6 | 9.4 / 0.9 |
+| 1440 | 10.5 / 4.3 | 7.6 / 0.5 | 9.4 / 0.8 |
+| 3440 | 14.6 / 4.2 | 8.8 / 0.6 | 12 / 0.9 |
+
+All 13 point labels and details matched. Checked opening balance input, tap/click and disclosure of 13 table rows. Zero page overflow, chart and table scroll internally on phones. Separate local screenshots with Tailwind preflight in .tmp/liquid20-proof-{390,1440,3440}.png. 25 focused tests passed, scoped TypeScript and component lint passed. Next measure reporting ranges and high-volume member lists. Full authenticated Finance first load and module score remain unverified.
+
+## 17 December · Dashboard agenda, public events and Infoboard date grouping
+
+Baseline f48de3e5c. Reuse up to 32 Intl.DateTimeFormat rules by timezone. No event data or computed dates cached. Synthetic local CPU comparison for 1,000 timestamps across Zurich and New York, identical day keys checked on every alternating run. First / median of seven repeats / p75 / worst repeat in ms.
+
+| Environment | Before | After |
+|---|---|---|
+| Node | 78.48 / 64.06 / 73.87 / 77.58 | 3.04 / 2.96 / 6.38 / 8.08 |
+| Chromium 390 touch | 117.8 / 94.4 / 97.9 / 113.9 | 6.1 / 8.3 / 19.6 / 22.9 |
+| Chromium 1440 | 131.9 / 74.8 / 76.7 / 87.1 | 5.4 / 10 / 21.7 / 25.2 |
+| Chromium 3440 | 94.6 / 67.6 / 69.8 / 81 | 3.5 / 7.4 / 19.6 / 20.4 |
+
+304 tests passed across seven suites including alternating timezones around both Swiss clock changes. Confirmed the Screen 1 test expected an unsupported OTHER event even on the baseline. Matched the existing publication policy test with both visibility flags and a visible training control. Publication behaviour unchanged. These unthrottled CPU timings do not measure authenticated page latency. Next check shared long-date and currency formatting for Finance and meetings.
+
+## 17 December · Shared navigation client imports
+
+Baseline 26b6511dc. Moved the network preference check out of the permission-aware shell hook and reused it in the drawer. Permission-filtered destinations remain in the shell. The standalone link no longer imports the navigation model. A local esbuild probe suggested 25,869 fewer minified bytes, but Next.js already eliminates most unused code. Separate production-mode Next.js fixtures with identical synthetic links transferred 136,297 vs 135,918 encoded JavaScript bytes at all three widths, a modest 379-byte reduction. Decoded totals were 455,970 vs 455,501. Do not multiply this by link count.
+
+Chromium on localhost, six fresh contexts per width per version in a paired build, alternating order, no throttling. All click/tap and back checks passed. Click event to destination insertion, median / p75 / worst in ms.
+
+| Width | Before | After |
+|---|---|---|
+| 390 touch | 20.5 / 22.8 / 37.5 | 21.5 / 24.0 / 28.1 |
+| 1440 mouse | 14.5 / 17.8 / 18.6 | 16.2 / 16.6 / 19.8 |
+| 3440 mouse | 16.9 / 18.6 / 18.7 | 16.6 / 17.2 / 18.6 |
+
+36 tests across 11 suites passed, including data saver and 2G. Scoped lint clean. No evidence of a material speed improvement in authenticated pages yet. Next profile Dashboard section data and widget rendering with synthetic data.
+
+## 17 December · Browser verification of shared links
+
+[Coverage inventory](PERFORMANCE-COVERAGE.md) covers all 306 tracked page files, including aliases and test routes. Next measure Dashboard startup and the largest shared client imports.
+
+Compared 1d96d07ee and 840c5be39 in one isolated local Next.js 16.3.4 production-mode fixture with 20 static destinations, the actual IntentLink and its network policy. Chromium, localhost, fresh contexts, default cache, no throttling. Ten alternating visits per version and width per timing method. In the first series, crossing 20 links with the mouse before settling on one generated 20 distinct route prefetches and 27,586 transfer bytes per sweep before the change and zero after it. Hovering the intended link still warmed its route. Touch produced no speculative requests in either version. Destination and back navigation passed.
+
+The first series included automation input scheduling. Ultrawide p75 rose from 58 to 76 ms. A second series measured click event to destination DOM insertion directly using a MutationObserver. Results in ms, median / p75 / worst.
+
+| Width | Before | After |
+|---|---|---|
+| 390 touch | 20.8 / 22.1 / 34.5 | 20.7 / 21.4 / 23.7 |
+| 1440 mouse | 17.9 / 19.3 / 20.5 | 16.8 / 17.9 / 21.7 |
+| 3440 mouse | 18.4 / 19.4 / 20.6 | 16.1 / 18.0 / 20.1 |
+
+No earlier-than-80-ms mouse click was timed. Results isolate static navigation only. Authenticated dynamic pages, server latency and physical devices remain unverified.
+
+## 17 December · Shared navigation prefetch
+
+Local baseline 1d96d07ee. A synthetic pointer moving across 20 destinations at 20 ms per item armed all 20 links for automatic prefetch. After an 80 ms mouse dwell the same sweep armed zero. The settled link armed by 100 ms and keyboard focus stayed immediate. This measures opt-ins, not network requests. The shared link is imported by 17 components across navigation, personal dashboard and Vereinsleitung. Drawer tests now wait for its asynchronous import while retaining visibility, close and permission assertions. Nine local suites passed, 27 tests, plus scoped lint. Next measure real browser navigation and payload cost on synthetic fixtures at each width. Full performance score remains open.
+
+## 17 December · Shared goal ordering and SCE performance run
+
+[Isolated Frankfurt build](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/13Nd8HourXVA4RMsw15yAsUUis2Q) 9f68f74976347e5b5b93aa82ae9378760a7957d2 from 3bfb80af1. Two synthetic managers with 1,000 shared tasks linked to two Ziele. For each viewport, moved two items by drag in one Ziel, checked the other remained unchanged, moved a different pair to the end in the other and checked both orders after both users reloaded. Passed at 390, 1440 and 3440 px. Six phase navigation round trips retained selection. Filter visible in 2187–2677 / 582–623 / 359–565 ms respectively. Board opening 901–1265 ms. Temporary data including all 2,000 ranks, settings and branch removed. One approved Preview used. No further deployments.
+
+Initial concurrent phone visits LCP 7064/7116 ms and TTFB 2775/2778 ms. Cold function status unconfirmed. Separate Chromium benchmark, no hardware throttling, cleared browser cache then five repeats per case. Mobile goal run started near the end of the paired tests. Timings in ms.
+
+| View | Fresh LCP | Repeat LCP median/p75/worst | Max CLS | Repeat TTFB p75 | Ready p75 | Editor p75 |
+|---|---:|---:|---:|---:|---:|---:|
+| goal390 | 2108 | 1624/2824/3492 | 0 | 53.5 | 4035 | 737 |
+| planned390 | 544 | 600/648/1904 | 0 | 15.6 | 978 | 408 |
+| goal1440 | 984 | 936/988/1032 | 0 | 21.8 | 1478 | 508 |
+| planned1440 | 1196 | 812/1104/1112 | 0 | 21.3 | 1799 | 492 |
+| goal3440 | 700 | 840/904/984 | 0 | 33.9 | 1205 | 492 |
+| planned3440 | 924 | 836/1032/1124 | 0 | 36.2 | 1756 | 464 |
+
+Local follow-up only. Compress repeated defaults on large goal lists. The 1,000-goal synthetic JSON round trip preserved all values at under half the uncompressed size. Actual network and rendering improvement pending. Fixed Undo crowding the position field. Local Chromium fixture passed eight runs at 320/390/1440/3440 including 1,000 items and concurrent saves. 65 focused tests, scoped lint and types passed.
+
+### Remaining performance coverage
+
+Use the [performance manifest](PERFORMANCE-MANIFEST.md) per workflow. All areas below pending measured 9/10. Prioritise common startup, session, navigation, first paint and client payload before individual pages. Use local synthetic fixtures only after this Preview.
+
+1. Login, dashboard, account, notifications, personal programme, shared navigation.
+2. Vereinsleitung, meetings, goals, phases, task lists and calendar.
+3. Spielbetrieb, weekly planner, training, events, Matchcenter, tournaments, venues and approvals.
+4. Finance, members, people, teams, registrations and organisation.
+5. Communication, target groups, website, publishing and Infoboard.
+6. Sponsoring, workspace, documentation, club administration, season settings, users, roles and tenant tools. Check remaining routes against the route inventory before handoff.
+
+## 17 December 2026 · Priorities inside a Ziel
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-qk14tk576-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=ziele) e9da81e932cc32e5cb5872d89012f41331981c3d, application dbeb84f642c4309933783d98981eaf071578ebe7. Aufgaben priorisieren uses the shared multi-select editor. Ranks belong to each Ziel independently. Moving a card between status lanes remains separate.
+
+Two synthetic managers, 1,000 entries each for Aufgaben within one Ziel, Ziele and planned phases. Chromium at 390, 1440 and 3440 px. All nine paired edits produced one accepted save and one 409. Both users matched the entire order after save and retry at 501–502. All six navigation round trips preserved selection. Temporary records, branch settings and QA branch removed. GoalTaskRank remains in sce_staff_preview only.
+
+Performance gate open. Concurrent initial mobile goal LCP 6.18/6.39 s. Fresh browser LCP in ms at the three widths for goals 3036/1024/960 and phases 3232/964/3256. Five repeat visits per case, p75 goals 2360/1744/1328 and phases 680/1196/1188. Phase CLS peaked at 0.606. Filtering could race an automatic backlog render of 32,237 elements.
+
+Local follow-up only. Defer the catalog when phases exist unless explicitly opened, show 20 tasks per lane with 50 more on request and keep recently changed cards visible. Compact mobile controls. 63 focused tests, scoped lint and type checks passed. Local ranking fixture passed at 320/390/1440/3440 px.
+
+## 17 December 2026 · Ziele and Umsetzungsphasen performance verification
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-46u5phiny-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=ziele) 9af036062771b35b8b134bcaece60d2323d417fb, application 49c548373, region and cron config only. Two synthetic managers, 1,000 goals and 1,000 planned phases. All six paired edits returned one success and one stale-write rejection. After reload both sessions matched all IDs and matched again after moving the selected pair to 501–502. Selection survived six tab switches. Opening Phasen from Ziele took 628–1,034 ms to the filter, 1,260–2,865 ms including selecting Geplant, 164–552 ms to return. Temporary users, permissions, data, branch overrides and QA branch removed. No production changes.
+
+Chromium lab, no throttling, mobile touch emulated. Browser cache cleared once before each row on a warm deployment. LCP ms, one first visit then five repeats. Separate concurrent uncached first Ziele loads reached 6,308 and 6,424 ms, including 2,771 and 2,775 ms to first byte. Server startup was not independently isolated.
+
+| View / width | First | Repeat median | p75 | Worst |
+|---|---:|---:|---:|---:|
+| Ziele 390 | 768 | 572 | 664 | 664 |
+| Ziele 1440 | 792 | 840 | 1052 | 1420 |
+| Ziele 3440 | 720 | 660 | 736 | 816 |
+| Phasen 390 | 624 | 708 | 720 | 820 |
+| Phasen 1440 | 808 | 800 | 848 | 1068 |
+| Phasen 3440 | 872 | 836 | 908 | 936 |
+
+Feedback 27–95 ms, frame interval p95 17 ms, CLS max 0.025. First visit and repeat sample sizes and server warmth differ from previous Preview. No controlled speedup claim. Performance target remains open.
+
+Local follow-up only · Removed the unused global phase picker (1,000 options here). The task action menu and drop target determine the actual destination. Only group destinations when a menu opens. 58 tests in 10 suites, focused lint and TypeScript passed. Repeat in isolated QA before sign-off.
+
+## 17 December 2026 · Vereinsentwicklung first load
+
+Direct visits load the selected panel and its dependencies. Hidden tabs load on demand. Previously opened sections travel in the bereiche query to preserve drafts, always intersected with authorised views. Retained panels may add work on subsequent refreshes. Ranking retains the full list. The phase filter waits for hydration. A thin progress indicator sits in the sticky navigation.
+
+Local verification · 49 focused tests passed, including direct page loader checks, a restricted URL and draft retention. Scoped TypeScript and lint passed. Two browser contexts with simulated saves, 1,000 rows per editor, passed eight runs at 320/390/1440/3440 px before a footer shadow adjustment. No new authenticated deployment timings. Next compare two-user persistence, first and repeat loads and cross-panel navigation with the earlier 614669639 Preview in isolated QA. Production unchanged.
+
+## 17 December 2026 · Ziele and planned phase ranking
+
+Managers open Ziele priorisieren with all goals visible or Geplante Phasen priorisieren inside Geplant. Both use the backlog selection, placement and undo controls. Ordering does not change strategy links, task assignments, dates or phase state. The server checks the original visible order in a serializable transaction with a per-club lock. Reload after a conflicting save. The ranking editor pages through 50 records at a time. Goal details and the ranking editor load on demand. Short displays put secondary actions behind the ellipsis.
+
+Migration 20261217103000_sce_goal_workspace_rank adds a nullable Target.workspaceRank and is required before release. Applied only to sce_staff_preview. Existing planned ranks are reused. Phase arrow saves now send the baseline as well as the new order.
+
+Local evidence · 38 focused tests, TypeScript and lint passed. Chromium component fixtures at 320, 390, 1440 and 3440 px for each editor. Moved two of 1,000 entries by touch emulation or mouse and checked the whole outbound order with mocked HTTP. Separate isolated SQL transaction verified 1,000 synthetic goals and 1,000 phases in reverse and forward order. No fixture rows remain. Local five-run median for sorting 1,000 phase keys fell from 852 ms to 0.87 ms after removing map copies. This is a microbenchmark.
+
+Isolated Frankfurt Preview 614669639ced43ab85b33d46dfc6c5615b27065b (app b6b04050f, deployment dpl_2Y9TNd9Kw7bVu7Y2XcTGZRhqVVSp). Two synthetic managers at 390 touch emulation, 1440 and 3440 px passed all six concurrent ranking cases after waiting for readiness. One save succeeded and the stale save returned 409. Both users reloaded and matched every ID before and after retrying at positions 501–502 in 1,000 goals and 1,000 phases. QA rows, users, branch settings and branch removed. Production unchanged.
+
+Local follow-up only · Initial overview lists now render 20 then add 50. Reuse sorted phases, disable early editor clicks after an initial timeout, hide stale controls and clear the mobile footer. Local mocked drag and four-digit rank checks passed at 320/390/1440/3440. Recheck these fixes in a future isolated build before visual sign-off. See SCE-BACKLOG for timing gaps.
+
+## 17 December 2026 · Group ranking in Vereinsentwicklung
+
+Open Prioritäten → Reihenfolge bearbeiten as a manager with filters cleared. Use checkboxes, Shift for a range or Ctrl/⌘ for separate tasks. Drag the grip to the insertion line, enter the first target position or move to either end via toolbar, right-click or S then T / B on a focused row. A group keeps its backlog order. Only Speichern commits changes. Rückgängig reverses the last unsaved move. A stale save requires reloading the latest order. Relative rank is independent of task urgency and phase assignment. See [Jira ranking](https://support.atlassian.com/jira-software-cloud/docs/rank-an-issue/).
+
+Both views render up to 50 rows. The editor retains selection across pages and sends the complete revision-checked order. Use direct positions for moves beyond the visible page. Recheck with two isolated managers reading identical 1,000-item orders, selecting different pairs, dragging one pair and sending the other to the end. Submit together. Require a single success, a conflict with reload and an exact match for every ID on both fresh reads.
+
+Verified app 932445665bcc650ad274081fd972e13c0f0d90eb in [isolated Frankfurt Preview](https://sportclubevo-webapp-stage-d5fwean28-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=vorhaben), wrapper 2ce2e86b14b483be006e36dcf5e45b0230f727e5. Automated Chromium 390×844 touch emulation, 1440×1100 right-click and 3440×1100 S B. All three drag races yielded 200/409. Each losing user reloaded and saved positions 501–502. Both users matched all 1,000 IDs after each race and retry. Mobile save visible. Editor opening including browser automation took 176–675 ms across 18 samples, previously 1,134–2,548 ms. Navigation to ranking button took 1.69–3.18 s in the completed run, up to 4.60 s on initial mobile visit. No field performance claim. Synthetic rows, test accounts, branch overrides and temporary branch removed. Production untouched.
+
+19 focused tests passed. Broader run had 439 passes, 38 skipped and four failed assertions. Updated the stale unplanned reordering assertion to require both guards and all nine tests in that file passed. Three migration checksum failures came from CRLF checkout conversion. All three HEAD blobs match expected SHA-256. Disposable database suite blocked without a local test database. Next verify physical phones and reduce initial load.
+
+## 17 December 2026 · Drag to prioritise the backlog
+
+Vereinsentwicklung → Backlog → Reihenfolge bearbeiten. Managers can reorder an unfiltered backlog using a mouse or touch grip with an insertion line and edge scrolling, keyboard arrows / Home / End or direct position entry. Escape or dropping outside cancels the drag. Speichern persists ranked priorities via the existing revision-checked endpoint. Rank remains separate from the task urgency field. Compact mobile controls keep the rank visible.
+
+Local Vitest 14/14 across three suites and focused ESLint passed. Chromium component checks at 320/390/1440/3440 px verified cancellation, outside drop, position 1 to 3, a single mocked save with the expected order and keyboard focus. Captures in .tmp/backlogdragqa/. No deployment or live writes. Verify signed-in reload and concurrent manager edits in isolated Preview before rating 9.5. Direct ordering of strategies and goals is still separate work.
+
+## 17 December 2026 · Overnight handoff
+
+Verified local code at c5b4c9297f3bce2ad4d0c92bf46470d3792b50d9. The final combined run at 07:46 Paris passed 108 tests across all 15 test files changed since 1f8ef3b8d in 42.07 s. The same diff passed git diff --check. Local screenshots are collected in SCE-preview-qa/overnight-17-dec.html (14 component views, 56 verified images). Additional link editor captures are in .tmp/signatureqa/{width}-link.png. No STAGE or production code changes. The authorised FCA sponsor import is complete and must not be repeated.
+
+Open before release
+- Recheck Finance in isolated Preview with the latest background check changes. Previous mobile first loads were 2.97–2.98 s against 2.5 s. Four rate-limit responses were observed. Two users do not demonstrate capacity.
+- Investigate the three separate shell and user menu source assertions listed below. The final changed-file run did not include those tests.
+- Verify signed-in persistence, permission failures, editing and reload across the changed modules using disposable synthetic data. Browser fixtures did not send email or prove production behaviour. Visual and performance targets remain open.
+
+## 17 December 2026 · Background session checks
+
+Rapid ordinary navigation can now share a pending background request for up to three seconds inside the same mounted shell and server snapshot. A single follow-up checks the final page. Active impersonation still refreshes immediately on each route. A received Retry-After survives route changes. No shared session cache, permission changes or deployment.
+
+Nine direct local tests passed, including four overlapping paths sharing a single pending request and one trailing check, throttling, new snapshots and active exit controls. Both edited files lint clean. An additional source-contract run surfaced three failures in untouched layout, navigation CSS and user menu assertions (main tag, sticky styles and PopoverContent). Kept those checks intact. Finance mobile LCP and real Preview rate limiting remain unverified after this change. Next consolidate overnight evidence and risks.
+
+## 17 December 2026 · Inline signature links
+
+Replaced the browser prompt with an inline address field. Supports applying to selected text, inserting an address at the cursor, removal, cancellation and validation. Pending edits block conflicting actions. Four local suites passed 27 checks, focused lint clean. Synthetic Chromium at 320/390/1440/3440 px verified the resulting link markup, cancellation, removal and logo insertion using mocked upload responses (.tmp/signatureqa/). No live writes. The separate local overnight gallery includes 56 earlier captures across 14 views. Finance mobile LCP and background rate limits remain open.
+
+## 17 December 2026 · Kommunikation signature logos
+
+Drop a single logo or choose it on touch, edit its accessible description and explicitly confirm insertion. Escape cancels before transfer. The editor blocks save and removal while the logo is pending. It shares the server size and count limits, keeps validation and permissions server-side and offers retry on failure. Toolbar controls now support keyboard activation and announce active marks. Removed the duplicate link extension and tenant-specific placeholder.
+
+Four local suites passed 27 tests and all six edited files passed ESLint. Synthetic Chromium exercised the real editor with a mocked upload response at 320×568, 390×844, 1440×844 and 3440×844. Confirmed keyboard formatting, cancellation without upload, one insertion and no page overflow (.tmp/signatureqa/). No files sent, messages sent or live changes. Authenticated persistence and email delivery unverified. Next check additional suitable communication workflows and consolidate handoff evidence. Finance mobile LCP and background rate limits remain open.
+
+## 17 December 2026 · Simultaneous activity comparison
+
+Phone rows fit without horizontal scrolling. A keyboard button selects each activity. Double-click now respects the same opening rights as Öffnen. Search and selection survive item refresh, reset on reopen and remain scoped to the day. Fixed the new-tab link. Local Vitest 64/64 across nine suites and both edited files clean in ESLint. Synthetic Chromium verified touch or keyboard selection and search restoration at 320×568, 390×844, 1440×844 and 3440×844 with screenshots in .tmp/aggregateqa/. No authenticated writes. Next Kommunikation and handoff. Finance mobile LCP and background rate limits remain open.
+
+## 17 December 2026 · Whole and half pitch conflicts
+
+Each booking now identifies its own pitch separately from its counterpart in either ordering. Conflict review matches the resource pair, participants and overlap, labels both reservation windows separately and sends the selected booking’s own pitch to the editor. Nine focused local suites passed 60 tests including both orderings with different end times. Two existing aggregate inspection selection effect lint errors remain. No persistence or live changes. Next check aggregate selection and dialog reopen behaviour, verify responsive review in Chromium and move to Kommunikation. Finance mobile LCP and background rate limits remain open.
+
+## 17 December 2026 · Conflict review selection
+
+Review now opens on the clicked booking, even when it is the second team. The detail and edit actions follow visible incidents, disappear on empty search and restore the selection when cleared. An unrelated decrease in weekly conflicts alone no longer triggers success. Removed four dialog state effects. Local Vitest passed 40 tests across six suites, including disjoint pairs sharing a pitch and dressing room. Dialog and handoff test lint clean. One existing facility catalogue effect finding remains in WeekPlannerWorkspace. No live changes. Next check split-pitch reverse targeting, reopen feedback and responsive review in synthetic Chromium, then Kommunikation. Finance mobile LCP and background rate limits remain open.
+
+## 17 December 2026 · Spielbetrieb resource review
+
+A conflicting booking in Belegung opens review for the selected resource. Ordinary bookings still focus the activity. The weekly incident list is reused by the dialog and resolution tracking, and filtering is memoised. Four focused suites passed 16 tests. Synthetic Chromium at 320/390/1440/3440 px checked room review and normal pitch selection callbacks (.tmp/timelineqa/). ESLint findings in the workspace fell from ten to one, four existing dialog findings remain. No live writes. Next verify multi-resource and split pitch targeting end to end and review planner dialog state, then Kommunikation.
+
+## 17 December 2026 · Phase menu controls
+
+Phase destinations now have 44 px touch targets and scroll within available screen height. Arrow keys, Home, End and Escape support keyboard navigation. Failed moves display feedback in the menu. Repeat submission is locked during saves. Seven suites passed 28 tests and focused ESLint passed. Local Chromium at 320/390/1440/3440 px checked opening from a grip, cancellation, last-item visibility and one mocked move in a 12-phase fixture. Screens in .tmp/menuqa/. Full persisted moves remain unverified. Next Spielbetrieb resource conflicts, then Kommunikation.
+
+## 17 December 2026 · Phase scheduling drag
+
+Reproduced Chromium cancelling a slow mouse drag at 4.5 px before the custom 5 px threshold. Trusted native mouse drags now start correctly. Only an active matching planning drag may assign or return a task. Disabled, pending and non-selectable states block scheduling. Return refreshes the original phase, and cancellation clears delayed expansion. Five focused suites passed 19 tests, ESLint passed. Local Chromium at 1440 and 3440 px verified Escape then a successful slow drag with one mocked assignment. Next check phase menus with touch and keyboard, then Spielbetrieb resource conflicts and Kommunikation. No live writes.
+
+## 17 December 2026 · Unplanned task ordering
+
+The planning grip now supports tap, Enter and Space, with explicit position selection and Escape cancellation. Hidden positions are preserved, overlapping reorders blocked and rejected saves rolled back. Phase-only handles invoke the scheduling menu. Compact planning rows use available panel width. Local checks passed 14 tests plus ESLint and Chromium at 320/390/1440/3440 px for position selection, cancellation and a mocked reorder. Screens in .tmp/rankqa/. Next exercise phase scheduling, including pending and non-selectable tasks, and native desktop drag. Database persistence remains open.
+
+## 17 December 2026 · Workspace directory
+
+Replaced the locked-looking placeholder with a searchable grid of authorised folders, nested paths, mobile recent/favourites shortcuts and 24-at-a-time rendering. Browse skips three unused archive/trash list queries and only loads tenant formatting context for direct document selection. Existing archive section retained. Local Vitest 36 passed, focused ESLint clean. Chromium component fixture with 906 synthetic folders checked search, expansion, reset and width at 320/390/1440/3440 px. Final single-run search to six matches took 48/46/58/51 ms respectively including automation overhead. Screens in .tmp/wpanels/. These are local results only. Signed-in full page, lifecycle views and server timing remain open. Next assess existing drag and drop in backlog and phase planning before extending it.
+
+## 17 December 2026 · Dokumentation reading and navigation
+
+The current space now drives tree loading and page creation directly, removing a serial lookup that could select the wrong space. Mobile navigation collapses above the white reading canvas. Inline page creation preserves input on failure. Search cancels stale responses and separates errors from zero results. Failed publishing now shows an error instead of reloading. Ten local tests and focused ESLint passed. Synthetic Chromium checks at 320/390/1440/3440 px covered navigation, creation cancellation, empty search and width. Screenshots in .tmp/docnav/. Full signed-in publishing, collaboration and performance remain unverified. Next Workspace.
+
+## 17 December 2026 · Sponsor follow-up
+
+Category and status filters combine with search. Active sponsors without a logo now have a direct upload link for managers in the missing-logo filter. Mobile action links no longer overlap the organisation link. Local synthetic Chromium checks passed at 320, 390, 1440 and 3440 px including filter combinations, link destinations and overlap checks. Screenshots in .tmp/sponsor-filters/{width}.png. All 16 focused tests and ESLint passed. No new data access or uploads. Full signed-in verification and performance rating remain open. Next Dokumentation, then Workspace.
+
+## 17 December 2026 · Goal assignment checks
+
+Local Chromium with synthetic component data passed 320/390 px touch selection and 1440/3440 px desktop drag. Escape restored focus, cancellation sent nothing, submission sent one expected mocked POST at each width. Fixed mobile action wrapping and stale selection across views. 35 tests passed in six suites, including service mocks for reader denial, tenant isolation and preserving existing links. Focused ESLint passed. Evidence in .tmp/goallink/{width}.png. No disposable TEST_DATABASE_URL was configured, so real database persistence remains unverified. Next continue Sponsoring, then Dokumentation and Workspace.
+
+## 17 December 2026 · Linking goals to strategies
+
+Managers can drag Verknüpfen onto a visible strategy or use the inline selector by touch or keyboard. This adds a focus link through the existing permission-checked endpoint and preserves other links. Escape cancels the selector. A cancelled drag, foreign payload or already linked destination makes no request. 19 local tests passed in five suites with mocked writes, including a denied save. Focused ESLint passed. No live changes. Next verify browser interaction at phone, desktop and ultrawide sizes and synthetic persistence for goals and tasks. Then continue Sponsoring, Dokumentation and Workspace.
+
+## 17 December 2026 · Goal board gesture
+
+Task status drag now supports a touch or pen handle with valid targets at the opposite screen edge. Tap or keyboard activation focuses the existing status selector. Escape or dropping outside cancels. Existing status PATCH and reconciliation remain authoritative. 13 local tests passed across three suites, including a mocked transition and cancellation. A Chromium component fixture exercised touch drop and keyboard focus at 320, 390, 1440 and 3440 px. No live tasks moved. Next verify real persisted moves with synthetic data, then target and strategy assignment including unassigned items. See the overnight sequence in SCE-BACKLOG.md.
+
+## 17 December 2026 · Sponsoring
+
+Live FC Allschwil sponsor-only import complete. Preserved the existing organisation and logo. Added 23 missing organisations and verified 24 active records. Cross-site image protection on the source site required hosting the original images in SCE asset storage. Verified all new files byte-for-byte. Do not repeat the import. No contacts, contracts or financial changes.
+
+Local app change only. Directory has search, filters, logos and permission-aware contact links. 20 focused tests passed. Local Chromium component checks rendered 24/24 logo images and exercised search and filtering without horizontal overflow at 320, 390, 1440 and 3440 px. Full authenticated Preview and contact navigation still pending.
+
+## 17 December 2026 · Finance at 500 lines and two signed-in users
+
+[Baseline](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/Cnn7u2qAyWhcg7zjVd6nCUdnbBZv) 6831baa5b and [candidate](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/C9xu77F1xr8FxCCHtzGTMDDUrVRh) 443d0bd77 used Frankfurt QA wrappers. Product f5f2f60e9 renders the first 25 accounts per section and expands in place. All lines still participate in totals and approvals. Budget actions reuse the identity and authorization checks without loading navigation. 281 tests passed.
+
+Paired Chromium users, two fresh budget loads and five subsequent tab round trips each per width per build. Repeat times measure click to displayed amount with protected request interception. Each pair observed correct expense totals, 50 initial rows and expansion to 75. No horizontal page overflow. Maximum CLS 0.012. QA settings, users, budget records and branch removed.
+
+| Width | First LCP pair ms | Budget reopen median / p75 / max ms | Overview median / p75 / max ms |
+| --- | --- | --- | --- |
+| 390 | 2972, 2980 | 257 / 294 / 371 | 245 / 251 / 367 |
+| 1440 | 924, 1056 | 257 / 295 / 383 | 245 / 252 / 265 |
+| 3440 | 1104, 1184 | 306 / 351 / 878 | 263 / 528 / 760 |
+| 320 4x CPU slowdown | 2196, 2232 | 644 / 718 / 912 | 416 / 539 / 657 |
+
+Keep 9/10 open. First 390 LCP improved from 5708/5904 but still missed 2500. Only that pair hit each deployment first. 320 first LCP worsened from 1032/1528, while reopen p75 improved from 1988. Ultrawide overview p75 rose from 299. Background impersonation-context checks returned 429 four times vs two before. Trace server cold starts separately, preserve safety refresh and measure interaction latency before sign-off. Two users do not establish capacity.
+
+## 16 December 2026 · Finance startup
+
+Reduced duplicate setup and budget reads and omitted unused allocation snapshots (df8b3f3e5). Smaller allocation validator (e1a28ff06) saved ~2 KiB vs the first Frankfurt build. 267 tests passed in 28 suites. [Final isolated Preview](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/7Fw91Uzf4DYHfQGVMNkaaBf1bx11) d74ebfdbe used Frankfurt functions for QA only. Baseline bb947dab4 used US East. Combined changes cannot establish code-only gains. No production changes.
+
+Signed-in Chromium with one synthetic two-line draft. Each of three sequential builds had 48 loads. Fresh context per page and width followed by five full reloads with protected request interception. First LCP baseline to final and final repeat median / p75 / worst, milliseconds.
+
+| Width | Overview first | Overview repeats | Budget first | Budget repeats |
+| --- | --- | --- | --- | --- |
+| 390 | 2468 → 1392 | 600 / 1620 / 2324 | 8684 → 4504 | 728 / 752 / 1992 |
+| 1440 | 2128 → 1620 | 1016 / 1056 / 1352 | 3700 → 1736 | 1584 / 1628 / 2248 |
+| 3440 | 2372 → 1220 | 1252 / 1296 / 1336 | 3852 → 1540 | 1612 / 2012 / 2156 |
+| 320, 4x CPU slowdown | 4652 → 980 | 920 / 1016 / 1348 | 5336 → 4280 | 1204 / 1232 / 1660 |
+
+Final build had zero horizontal overflow, CLS below 0.01 and correct unsaved department arithmetic. Allocation open p75 was 400 / 432 / 445 / 1596 ms respectively. First 320 budget amount observation took 14.92 s under CPU slowdown, a diagnostic affected by main-thread work. First 390 budget response ended at 2367 ms. No guaranteed cold function, representative load, field INP or 9/10 sign-off. Removed temporary branch, branch settings, users and fixtures.
+
+## 16 December 2026 · Authenticated Finance allocations
+
+Tested application 1197e1801 in [isolated Vercel Preview](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/3FMTCXtaFdT1TEyHpqdFGxPT7enU) via QA wrapper bb947dab4. Only the synthetic QA database received the allocation migration. No production changes. 17 focused tests passed.
+
+Two independent signed-in Finance editors at 320, 390, 1440 and 3440 px in Chromium. Verified amount replacement and unsaved indicator, rejection of team and department overspend, stale save refusal, reload, second editor save, first editor reload, graph expansion and document width. The expense graph uses club expenses as denominator, then department amounts for team detail. Team splits remain inside the parent. Verified on the server that an expense cut below allocated funds failed, a valid update persisted and the restored expense and income lines matched the starting amounts. The observer must wait for autosave completion before refreshing.
+
+First contentful paint on the first paired mobile navigation was 3.82 and 4.04 seconds. Follow-up paired desktop loads were 1.04 and 1.40 seconds, ultrawide 1.77 and 3.89 seconds, narrow mobile 1.24 and 1.86 seconds. This is a short protected Preview sample, with no production speed inference. Next investigate initial response and client delivery separately before sign-off. No approval or banking changes. Both test users, roles and synthetic budget fixtures removed after the check.
+
+## 16 December 2026 · Finance allocation review
+
+Budget versions own an optional expense distribution and revision counter. Use department labels (club suggestions or custom names) and unique active club team IDs. Team amounts consume their department's envelope. Only account lines contribute to club totals. Draft edits use a version lock, recheck expenses and reject stale saves. Working revisions copy the approved split. Existing allocation files remain importable. Approved versions are read-only.
+
+[Protected component Preview](https://sportclubevo-webapp-stage-6br2wbm5b-mds-projects-462da62c.vercel.app) uses synthetic browser storage. Checked the downloaded assets against the build and replayed them in Chromium at 320, 390, 1440 and 3440 px, separately with browser storage and a local disposable PGlite database via the Prisma service. Save, reload, remove, duplicate prevention, overspend and width checks passed. Local replay first contentful paint 80–268 ms, excluding network. Separate database checks passed for migration, tenant/role, approval, revisions and unchanged ledger. 16 focused tests and scoped type check passed.
+
+Pending before release — apply 20261216220000_budget_allocations only in an isolated full app environment and verify authenticated line autosave, allocation and approval as two users. No shared migration, bank or production changes.
+
 ## 16 December 2026 · Production review after PR #1046
 
 Read-only FC Allschwil review on 9d2eb7f43 at 390, 1440 and 3440 px. Board views opened, planner conflict filtering restored all activities, Finance showed the draft and the pending Raiffeisen request, and communication status filtering worked. No record edits, sends or bank actions. Audience text overlapped the magnifier by 14 px. Reset could replay the previous query on blur. Expanded task filters overlapped on mobile.

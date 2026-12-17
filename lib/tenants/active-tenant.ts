@@ -78,6 +78,20 @@ export async function requireActiveTenantId(): Promise<string> {
   return tenantId;
 }
 
+/**
+ * Resolve both identifiers from one trusted session, even in route handlers
+ * without a React request cache. The database still verifies ACTIVE status.
+ * This identifies a recipient only and grants no additional permissions.
+ */
+export async function getActiveTenantUserIds(): Promise<{ tenantId: string; userId: string } | null> {
+  const session = await getRequestAuthSession();
+  const userId = session?.user?.id;
+  const tenantId = session?.user?.activeTenantId;
+  if (!userId || !tenantId) return null;
+  const tenant = await getCurrentTenantContextByIdCached(tenantId);
+  return tenant?.id === tenantId ? { tenantId, userId } : null;
+}
+
 /** Returns the full TenantContext for the session's active tenant, or null. */
 export async function getActiveTenant(): Promise<TenantContext | null> {
   recordSceHotfixLogin01DuplicateProbe("getActiveTenant()");

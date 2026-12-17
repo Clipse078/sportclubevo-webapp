@@ -42,7 +42,7 @@ function snapshotFromUnits(units: { id: string; status: TaskStatus }[]): Vereins
 }
 
 /** One security context and a shared task read across visible goals. */
-export async function readGoalWork(actor: ActorContext, ids: string[], links: Map<string, Set<string>>) {
+export async function readGoalWork(actor: ActorContext, ids: string[], links: Map<string, Set<string>>, db: Prisma.TransactionClient = prisma) {
   const tenantId = actor.tenantId;
   const groups = new Map(ids.map(id => [id, new Set<string>()]));
   const owners = new Map<string, Set<string>>();
@@ -52,7 +52,7 @@ export async function readGoalWork(actor: ActorContext, ids: string[], links: Ma
   }
   const ctx = tenantId && ids.length ? await buildTaskServiceContextForActor(actor.userId, tenantId) : null;
   const initiatives = [...owners.keys()];
-  const rows = tenantId && ctx ? await prisma.task.findMany({
+  const rows = tenantId && ctx ? await db.task.findMany({
     where: { tenantId, AND: [buildTaskReadWhere(ctx)], OR: [
       { contextType: "TARGET", contextId: { in: ids } },
       { contextType: "INITIATIVE", contextId: { in: initiatives } },
@@ -73,14 +73,14 @@ export async function readGoalWork(actor: ActorContext, ids: string[], links: Ma
 }
 
 /** Resolve links once for the entire set of goals already visible to this actor. */
-export async function readTargetDelivery(actor: ActorContext, targetIds: readonly string[]) {
+export async function readTargetDelivery(actor: ActorContext, targetIds: readonly string[], db: Prisma.TransactionClient = prisma) {
   const tenantId = actor.tenantId;
   const ids = [...new Set(targetIds)];
   if (!tenantId || !ids.length) return () => snapshotFromUnits([]);
   const where = { tenantId, id: { in: ids } };
   const [targets, links] = await Promise.all([
-    prisma.target.findMany({ where, select: { id: true } }),
-    prisma.initiativeTargetLink.findMany({
+    db.target.findMany({ where, select: { id: true } }),
+    db.initiativeTargetLink.findMany({
       where: { tenantId, targetId: { in: ids } },
       select: { targetId: true, initiativeId: true },
     }),
@@ -88,7 +88,7 @@ export async function readTargetDelivery(actor: ActorContext, targetIds: readonl
   if (targets.length !== ids.length) throw new InitiativeMilestoneTenantError("Target not found.");
   const groups = new Map(ids.map(id => [id, new Set<string>()]));
   for (const link of links) groups.get(link.targetId)?.add(link.initiativeId);
-  return readGoalWork(actor, ids, groups);
+  return readGoalWork(actor, ids, groups, db);
 }
 
 export async function computeTargetDeliveryProgress(actor: ActorContext, targetId: string) {

@@ -4,12 +4,13 @@ import { getNotificationRecipientContext } from "@/lib/notifications/server-cont
 
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   const ctx = await getNotificationRecipientContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const summary = await getNotificationHeaderSummary(ctx.tenantId, ctx.userId);
-  return NextResponse.json(summary);
+  const view = new URL(request.url).searchParams.get("view") === "badge" ? "badge" : "full";
+  const summary = await getNotificationHeaderSummary(ctx.tenantId, ctx.userId, view);
+  return NextResponse.json(summary, { headers: { "Cache-Control": "private, no-store" } });
 }

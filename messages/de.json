@@ -1,5 +1,11 @@
 {
   "Workspace": {
+    "directory": {
+      "more": "Mehr anzeigen",
+      "search": "Alle Ordner durchsuchen",
+      "empty": "Keine Ordner gefunden.",
+      "reset": "Suche zurücksetzen"
+    },
     "page": {
       "eyebrow": "Club Workspace",
       "title": "Workspace",
@@ -940,6 +946,8 @@
       "largest": "Grösste Abweichung"
     },
     "explore": {
+      "range": "Kontenbereich",
+      "browse": "{n} Positionen durchsehen",
       "structure": "Konten nach Gruppe",
       "reports": "Erfolgsrechnung nach Konto",
       "budget": "Budgetverteilung",
@@ -1648,6 +1656,7 @@
       "createSuccessCopyExcluded": "{count} Positionen wurden nicht übernommen, weil die zugehörigen Konten archiviert sind.",
       "startDraft": "Budgetentwurf starten",
       "incomeSection": "Einnahmen",
+      "moreAccounts": "Weitere Konten anzeigen (+{count})",
       "incomeSectionWithYear": "Einnahmen · {year}",
       "expenseSection": "Ausgaben",
       "expenseSectionWithYear": "Ausgaben · {year}",

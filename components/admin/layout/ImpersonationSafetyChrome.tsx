@@ -60,6 +60,12 @@ export default function ImpersonationSafetyChrome({ initialState }: Props) {
   const previousPath = useRef(pathname);
   const nextCheck = useRef(0);
   const retryAt = useRef(0);
+  // Only share ordinary requests inside this mounted shell and server snapshot.
+  const pending = useRef<{
+    snapshot: ImpersonationChromeState;
+    request: Promise<ImpersonationChromeState>;
+    expires: number;
+  } | null>(null);
 
   useEffect(() => {
     current.current = initialState;
@@ -85,26 +91,37 @@ export default function ImpersonationSafetyChrome({ initialState }: Props) {
     async function refresh() {
       if (disposed || inFlight) return;
       inFlight = true;
+      const ordinary = !current.current.isImpersonating;
+      const shared = ordinary && pending.current?.snapshot === initialState && pending.current.expires > Date.now()
+        ? pending.current.request
+        : null;
+      const request = shared ?? fetchImpersonationChromeState();
+      if (ordinary && !shared) {
+        pending.current = { snapshot: initialState, request, expires: Date.now() + 3000 };
+      }
       try {
-        const next = await fetchImpersonationChromeState();
+        const next = await request;
         if (disposed) return;
         current.current = next;
         setState(next);
         nextCheck.current = Date.now() + 3000;
         retryAt.current = 0;
+        // A route changed after this request began. Recheck the final page once.
+        if (shared && !next.isImpersonating) scheduled = window.setTimeout(refresh, 3000);
       } catch (error) {
         if (disposed) return;
         // A throttle or transient error is never evidence that impersonation ended.
         retryAt.current = Date.now() + (error instanceof RetryLater ? error.delay : 10000);
         scheduled = window.setTimeout(refresh, Math.min(retryAt.current - Date.now(), 2147483647));
       } finally {
+        if (pending.current?.request === request) pending.current = null;
         inFlight = false;
       }
     }
 
     // The server supplied a fresh snapshot on initial render. Subsequent route
     // changes share a trailing refresh during bursts of ordinary navigation.
-    if (previousPath.current !== pathname || current.current.isImpersonating) {
+    if (previousPath.current !== pathname || current.current.isImpersonating || retryAt.current > 0) {
       schedule();
     }
     previousPath.current = pathname;

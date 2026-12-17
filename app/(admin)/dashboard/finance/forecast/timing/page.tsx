@@ -5,8 +5,7 @@ import { FinanceForecastTimingWorkspacePanel } from "@/components/admin/finance/
 import { FinanceWorkspaceTabs } from "@/components/admin/finance/FinanceWorkspaceTabs";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
 import { loadForecastWorkspaceSnapshot } from "@/lib/finance/services/finance-forecast-query-service";
-import { loadFinanceForecastTimingOverview } from "@/lib/finance/services/finance-forecast-timing-query-service";
-import { listFinanceExpectedFinancialEvents } from "@/lib/finance/services/finance-expected-financial-event-service";
+import { loadFinanceForecastTimingBundle } from "@/lib/finance/services/finance-forecast-timing-query-service";
 import { formatFinanceCalendarDateIso } from "@/lib/finance/dates/finance-calendar-date";
 import { buildFinanceForecastTimingVisualModel } from "@/lib/finance/forecast/build-forecast-timing-visual-model";
 import type { FinanceForecastTimingVisualModel } from "@/lib/finance/forecast/finance-forecast-timing-visual-types";
@@ -50,17 +49,14 @@ export default async function FinanceForecastTimingPage({ searchParams }: PagePr
 
   let overview = null;
   let timingVisual: FinanceForecastTimingVisualModel | null = null;
-  let events: Awaited<ReturnType<typeof listFinanceExpectedFinancialEvents>> = [];
+  let events: Awaited<ReturnType<typeof loadFinanceForecastTimingBundle>>["events"] = [];
   let loadError: string | null = null;
 
   if (selectedYearId && hasAccounts && snapshot?.forecastId) {
     try {
-      overview = await loadFinanceForecastTimingOverview(prisma, workspace.ctx, {
+      ({ overview, events } = await loadFinanceForecastTimingBundle(prisma, workspace.ctx, {
         financeYearId: selectedYearId,
-      });
-      events = await listFinanceExpectedFinancialEvents(prisma, workspace.ctx, {
-        financeYearId: selectedYearId,
-      });
+      }));
       const accountNameById = new Map(
         overview.accounts.map((account) => [account.financialAccountId, account.name]),
       );

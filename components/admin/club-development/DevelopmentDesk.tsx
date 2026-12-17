@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useTransition, useRef, useState, type ReactNode } from "react";
 import { Compass, Goal, ListChecks, Layers3, CalendarRange, LayoutDashboard } from "lucide-react";
+import { useRouter } from "next/navigation";
 import styles from "./DevelopmentDesk.module.css";
 
 const areas = {
@@ -14,12 +15,17 @@ const areas = {
 } as const;
 
 export type Area = keyof typeof areas;
-export type Section = { id: Area; detail: string; content: ReactNode };
+export type Section = { id: Area; deferred?: boolean; detail: string; content: ReactNode };
 const groups: { label: string; ids: Area[] }[] = [
   { label: "Strategie & Ziele", ids: ["ziele", "strategie", "uebersicht"] },
   { label: "Backlog", ids: ["vorhaben", "aufgaben"] },
   { label: "Phasen", ids: ["umsetzungsphasen"] },
 ];
+
+// Fetch code on navigation intent only. Data still goes through the authorised page.
+function warmPlanning() {
+  void import("./UmsetzungsplanungWorkspace").catch(() => undefined);
+}
 
 function Panel({ section, active }: { section: Section; active: boolean }) {
   const [visited, setVisited] = useState(active);
@@ -41,6 +47,8 @@ function Panel({ section, active }: { section: Section; active: boolean }) {
 }
 
 export default function DevelopmentDesk({ sections, initial, focusKey }: { focusKey?: string; sections: Section[]; initial?: string }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
   const visible = groups.flatMap(group => {
     const ids = group.ids.filter(id => sections.some(s => s.id === id));
     if (!ids.length) return [];
@@ -50,12 +58,17 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
   const fallback = visible[0]?.ids[0];
   const first = sections.find(s => s.id === initial)?.id ?? fallback;
   const [selected, setSelected] = useState<Area | undefined>(first);
-  const active = sections.some(s => s.id === selected) ? selected : first;
+  const routeKey = JSON.stringify([first, initial, focusKey]);
+  const [previousRoute, setPreviousRoute] = useState(routeKey);
+  if (previousRoute !== routeKey) {
+    setPreviousRoute(routeKey);
+    setSelected(first);
+  }
+  const active = sections.some(s => s.id === selected && !s.deferred) ? selected : first;
   const current = visible.find(g => active && g.ids.includes(active));
   const root = useRef<HTMLDivElement>(null);
   const available = sections.map(s=>s.id).join(",");
   useEffect(() => {
-    setSelected(first);
     if (!initial || !first) return;
     const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("#title-" + first)?.focus({preventScroll:true}));
     return () => cancelAnimationFrame(frame);
@@ -70,24 +83,35 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
   }, [available, fallback]);
 
   function show(id: Area) {
-    if (id === active) return;
-    const next = new URL(window.location.href);
-    next.searchParams.set("ansicht", id);
-    window.history.pushState(null, "", next);
-    setSelected(id);
+    if (pending || id === active) return;
     requestAnimationFrame(() => {
       const nav = root.current;
       if (nav && nav.getBoundingClientRect().top < 64) nav.scrollIntoView({block:"start"});
     });
+    const next = new URL(window.location.href);
+    next.searchParams.set("ansicht", id);
+    if (sections.find(section => section.id === id)?.deferred) {
+      next.searchParams.set("bereiche", sections.filter(section => !section.deferred).map(section => section.id).join(","));
+      startTransition(() => router.push(next.pathname + next.search + next.hash, {scroll:false}));
+      return;
+    }
+    window.history.pushState(null, "", next);
+    setSelected(id);
   }
   if (!current) return <p>Keine Bereiche freigegeben.</p>;
   return (
-    <div ref={root} className={styles.desk}>
+    <div aria-busy={pending} ref={root} className={styles.desk}>
       <nav className={styles.links} aria-label="Vereinsentwicklung">
         {visible.map(group => (
           <button key={group.label} type="button" aria-current={group === current ? "page" : undefined}
+            onPointerEnter={group.ids[0] === "umsetzungsphasen" ? warmPlanning : undefined}
+            onFocus={group.ids[0] === "umsetzungsphasen" ? warmPlanning : undefined}
+            onTouchStart={group.ids[0] === "umsetzungsphasen" ? warmPlanning : undefined}
             onClick={() => show(group.ids[0])}>{group.label}</button>
         ))}
+        {pending && <span role="status" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[var(--sce-primary)] motion-safe:animate-pulse">
+          <span className="sr-only">Bereich wird geladen …</span>
+        </span>}
       </nav>
       {current.ids.length > 1 && <div role="group" aria-label={current.label} className={styles.tools}>
         {current.ids.map(id => (

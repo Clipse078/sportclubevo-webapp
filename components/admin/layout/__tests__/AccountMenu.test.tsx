@@ -42,6 +42,7 @@ describe("AccountMenu", () => {
     );
 
     await user.click(screen.getByLabelText("Konto-Menü"));
+    await screen.findByRole("dialog");
 
     expect(screen.getAllByText("MD")).toHaveLength(2);
     expect(screen.getByText("Michael Duijster")).toBeInTheDocument();
@@ -67,6 +68,7 @@ describe("AccountMenu", () => {
     );
 
     await user.click(screen.getByLabelText("Konto-Menü"));
+    await screen.findByRole("dialog");
     await user.click(screen.getByRole("button", { name: "Abmelden" }));
 
     expect(signOutAction).toHaveBeenCalledTimes(1);

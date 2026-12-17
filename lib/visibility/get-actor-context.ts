@@ -32,6 +32,7 @@ import { getActiveRenderMembership } from "@/lib/permissions/active-render-membe
  * TODO: pass tenantId from all callers once the session carries it.
  */
 
+import { cache } from "react";
 import { buildActorContext } from "./actor-context";
 import { loadOrgUnitIds, loadTargetGroupIds } from "@/lib/org/queries";
 import { prisma } from "@/lib/db/prisma";
@@ -43,6 +44,23 @@ import {
   recordSceHotfixLogin01DuplicateProbe,
   sceHotfixLogin01TraceEnabled,
 } from "@/lib/incident/sce-hotfix-login-01-trace";
+
+// Share only within one server render after active membership is checked.
+// Keep unscoped calls and all returned actor arrays independent.
+const readRenderRoles = cache(async (userId: string, tenantId: string) =>
+  prisma.userRole.findMany({
+    where: {
+      userId,
+      tenantId,
+      role: { scope: "TENANT", tenantId, isArchived: false },
+    },
+    select: { role: { select: { key: true } } },
+  }),
+);
+
+const readRenderScope = cache((userId: string, tenantId: string) =>
+  Promise.all([loadOrgUnitIds(userId, tenantId), loadTargetGroupIds(userId, tenantId)]),
+);
 
 type SessionUser = {
   id: string;
@@ -74,10 +92,16 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
   async function loadScope() {
     if (trace) logSceHotfixLogin01Step("actor-org-scope");
     try {
-      [orgUnitIds, targetGroupIds] = await Promise.all([
-        loadOrgUnitIds(user.id, tenantId),
-        loadTargetGroupIds(user.id, tenantId),
-      ]);
+      if (tenantId) {
+        const [units, groups] = await readRenderScope(user.id, tenantId);
+        orgUnitIds = [...units];
+        targetGroupIds = [...groups];
+      } else {
+        [orgUnitIds, targetGroupIds] = await Promise.all([
+          loadOrgUnitIds(user.id, tenantId),
+          loadTargetGroupIds(user.id, tenantId),
+        ]);
+      }
       if (trace) logSceHotfixLogin01StepDone("actor-org-scope");
     } catch {
       // Missing scope tables grant no additional visibility.
@@ -124,14 +148,7 @@ export async function getActorContext(user: SessionUser, tenantId?: string) {
       let rolesMs = 0;
       const [effective, assignments] = await Promise.all([
         getRequestEffectivePermissions(user.id, tenantId).then((p) => { permissionsMs = elapsed(); return p; }),
-        prisma.userRole.findMany({
-          where: {
-            userId: user.id,
-            tenantId,
-            role: { scope: "TENANT", tenantId, isArchived: false },
-          },
-          select: { role: { select: { key: true } } },
-        }).then((rows) => { rolesMs = elapsed(); return rows; }),
+        readRenderRoles(user.id, tenantId).then((rows) => { rolesMs = elapsed(); return rows; }),
         // Independent reads only after the active membership check succeeds.
         loadScope().then(() => { orgMs = elapsed(); }),
       ]);

@@ -98,7 +98,11 @@ export function conflictMatchesIncident(
   incident: PlanningConflictIncident,
 ): boolean {
   return (
-    conflict.facilityResourceId === incident.facilityResourceId &&
+    (conflict.occupiedResourceId === incident.facilityResourceId ||
+      conflict.facilityResourceId === incident.facilityResourceId) &&
+    (!conflict.partnerItemId || incident.itemIds.includes(conflict.partnerItemId)) &&
+    (!conflict.overlapStartAt || +new Date(conflict.overlapStartAt) < +incident.endAt) &&
+    (!conflict.overlapEndAt || +new Date(conflict.overlapEndAt) > +incident.startAt) &&
     (conflict.resourceKind ?? inferConflictKind(conflict)) === incident.resourceKind
   );
 }

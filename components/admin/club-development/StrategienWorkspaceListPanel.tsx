@@ -156,6 +156,7 @@ export default function StrategienWorkspaceListPanel({
                     testId={`strategien-row-${strategy.id}`}
                     trailing={
                       <Link
+                        prefetch={false}
                         href={href}
                         className="inline-flex rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--sce-primary)]"
                         aria-label={`${strategy.title} öffnen`}

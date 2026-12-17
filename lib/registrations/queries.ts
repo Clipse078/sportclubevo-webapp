@@ -122,38 +122,42 @@ function extractDuplicateReferenceId(payloadJson: unknown): string | null {
     : null;
 }
 
-async function attachDuplicateReferences<T extends { payloadJson: unknown }>(
+async function enrichRegistrations(
   tenantId: string,
-  registrations: T[],
-): Promise<(T & { duplicateReference: DuplicateReferenceSummary | null })[]> {
-  const referenceIds = Array.from(
-    new Set(
-      registrations
-        .map((r) => extractDuplicateReferenceId(r.payloadJson))
-        .filter((id): id is string => !!id),
-    ),
-  );
+  registrations: ReturnType<typeof serializeRegistration>[],
+) {
+  const ids = registrations.map((row) => extractDuplicateReferenceId(row.payloadJson));
+  const missing = new Set(ids.filter((id): id is string => id !== null));
+  const summaries = new Map<string, DuplicateReferenceSummary>();
 
-  if (referenceIds.length === 0) {
-    return registrations.map((r) => ({ ...r, duplicateReference: null }));
+  // Reuse only this tenant's selected fields. Before/after pairs appear in
+  // chronological order, so the updated row wins for a self-reference.
+  if (missing.size) {
+    for (const row of registrations) {
+      if (row.tenant.id !== tenantId || !missing.has(row.id)) continue;
+      const { id, firstName, lastName, status, submittedAt } = row;
+      summaries.set(id, { id, firstName, lastName, status, submittedAt });
+    }
+    for (const id of summaries.keys()) missing.delete(id);
   }
 
-  const references = await moduleReadClient().registration.findMany({
-    where: { id: { in: referenceIds }, tenantId },
-    select: { id: true, firstName: true, lastName: true, status: true, submittedAt: true },
-  });
-
-  const referenceMap = new Map<string, DuplicateReferenceSummary>(
-    references.map((r) => [r.id, { ...r, submittedAt: r.submittedAt.toISOString() }]),
-  );
-
-  return registrations.map((r) => {
-    const refId = extractDuplicateReferenceId(r.payloadJson);
-    return {
-      ...r,
-      duplicateReference: refId ? (referenceMap.get(refId) ?? null) : null,
-    };
-  });
+  // Matching preserves input order, including linked people and update pairs.
+  const [matched, references] = await Promise.all([
+    attachPersonMatchSummaries(tenantId, registrations),
+    missing.size
+      ? moduleReadClient().registration.findMany({
+          where: { id: { in: [...missing] }, tenantId },
+          select: { id: true, firstName: true, lastName: true, status: true, submittedAt: true },
+        })
+      : [],
+  ]);
+  for (const row of references) {
+    summaries.set(row.id, { ...row, submittedAt: row.submittedAt.toISOString() });
+  }
+  return matched.map((row, index) => ({
+    ...row,
+    duplicateReference: summaries.get(ids[index] ?? "") ?? null,
+  }));
 }
 
 // ── Person match enrichment (REGISTRATION-01F, Goal 2) ─────────────────────
@@ -172,8 +176,7 @@ export async function listRegistrationsForTenant(tenantSlug: string, statuses?: 
   });
 
   const serialized = registrations.map(serializeRegistration);
-  const withDuplicates = await attachDuplicateReferences(tenant.id, serialized);
-  return attachPersonMatchSummaries(tenant.id, withDuplicates);
+  return enrichRegistrations(tenant.id, serialized);
 }
 
 export async function getRegistrationForTenant(
@@ -192,11 +195,8 @@ export async function getRegistrationForTenant(
 
   if (!registration) return null;
 
-  const [enriched] = await attachDuplicateReferences(tenant.id, [
-    serializeRegistration(registration),
-  ]);
-  const [withPersonMatch] = await attachPersonMatchSummaries(tenant.id, [enriched]);
-  return withPersonMatch;
+  const [enriched] = await enrichRegistrations(tenant.id, [serializeRegistration(registration)]);
+  return enriched;
 }
 
 export async function updateRegistrationStatusForTenant(
@@ -287,13 +287,9 @@ export async function updateRegistrationStatusForTenant(
     select: registrationSelect,
   });
 
-  const [serializedBefore, serializedUpdated] = await attachDuplicateReferences(tenant.id, [
+  const [withMatchBefore, withMatchUpdated] = await enrichRegistrations(tenant.id, [
     serializeRegistration(existing),
     serializeRegistration(updated),
-  ]);
-  const [withMatchBefore, withMatchUpdated] = await attachPersonMatchSummaries(tenant.id, [
-    serializedBefore,
-    serializedUpdated,
   ]);
 
   return {
