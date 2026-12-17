@@ -91,7 +91,10 @@ export async function PATCH(req: NextRequest) {
     const changed = await saveBacklogOrder(actor, body.order);
     return NextResponse.json({ changed });
   } catch (error) {
-    if (error instanceof RankConflict || (error && typeof error === "object" && "code" in error && error.code === "P2034")) {
+    // Raw bulk writes can report a PostgreSQL serialization failure through P2010.
+    const db = error as {code?: string; meta?: {code?: string}} | null;
+    if (error instanceof RankConflict || db?.code === "P2034" ||
+        (db?.code === "P2010" && ["40001", "40P01"].includes(db.meta?.code ?? ""))) {
       return NextResponse.json({ error: "Der Backlog hat sich geändert. Bitte neu laden und die Reihenfolge prüfen." }, { status: 409 });
     }
     return NextResponse.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });

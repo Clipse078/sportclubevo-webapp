@@ -4,11 +4,11 @@ import { PATCH } from "@/app/api/club-development/initiatives/backlog/route";
 import { isRankOrder, planRanks, RankConflict } from "../backlog-order";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
-const mocks = vi.hoisted(() => ({ read: vi.fn(), update: vi.fn(), access: vi.fn() }));
+const mocks = vi.hoisted(() => ({ lock: vi.fn(), read: vi.fn(), update: vi.fn(), access: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: { $transaction: (run: (tx:unknown) => unknown) => run({
-    initiative:{findMany:mocks.read}, $executeRaw:mocks.update,
+    $queryRaw:mocks.lock, initiative:{findMany:mocks.read}, $executeRaw:mocks.update,
   }) },
 }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({requireStrategicApiContext:mocks.access}));
@@ -26,6 +26,7 @@ beforeEach(()=>{
   mocks.access.mockResolvedValue({ok:true,context:{tenantId:"club", actor:{
     tenantId:"club",userId:"user",permissionKeys:[PERMISSIONS.INITIATIVES_MANAGE],
   }}});
+  mocks.lock.mockResolvedValue([{acquired:true}]);
   mocks.read.mockResolvedValue(rows);
   mocks.update.mockResolvedValue(2);
 });
@@ -73,4 +74,18 @@ it("rejects partial updates and serialization conflicts",async()=>{
   mocks.update.mockResolvedValueOnce(1).mockRejectedValueOnce({code:"P2034"});
   expect((await send(order)).status).toBe(409);
   expect((await send(order)).status).toBe(409);
+});
+
+it("reports a busy club before reading or writing", async () => {
+  mocks.lock.mockResolvedValueOnce([{acquired:false}]);
+  expect((await send(order)).status).toBe(409);
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.update).not.toHaveBeenCalled();
+});
+
+it("distinguishes serialization conflicts from unrelated database errors", async () => {
+  for (const code of ["40001", "40P01", "22003"]) {
+    mocks.update.mockRejectedValueOnce({code:"P2010",meta:{code}});
+    expect((await send(order)).status).toBe(code === "22003" ? 500 : 409);
+  }
 });

@@ -42,6 +42,11 @@ export async function saveBacklogOrder(actor: ActorContext, order: Revision[]) {
   const tenantId = actor.tenantId;
   if (!tenantId || !actor.permissionKeys.includes(PERMISSIONS.INITIATIVES_MANAGE)) throw new RankConflict();
   return prisma.$transaction(async tx => {
+    // Fail fast on overlapping saves for this club. The transaction releases the lock.
+    const [lock] = await tx.$queryRaw<{ acquired: boolean }[]>`
+      SELECT pg_try_advisory_xact_lock(hashtextextended(${"sce:backlog:" + tenantId}::text, 0)) AS acquired
+    `;
+    if (!lock?.acquired) throw new RankConflict();
     const candidates = await tx.initiative.findMany({
       where: { tenantId, ...buildVisibilityWhere(actor) },
       select: {
