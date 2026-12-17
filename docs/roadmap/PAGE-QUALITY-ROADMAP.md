@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - reduce repeated audit work
+
+Stopped the broad icon suite after over 15 minutes of repeated repository scans. The three previously flagged tests passed separately. The entire suite is unverified. In webapp-icon-coverage-audit cache direct dependency lists only for one synchronous audit, preserve per-route traversal order and limits, reuse the same root's inventory and precompute mobile paths. A 60-file cyclic fixture with 32 different traversals had identical ordered results. Reads fell from 1,408 to 60 and elapsed time from 1,426 to 93 ms. This measures tooling only. Single full source scan still pending in session 59979 (.tmp/scan52.log), check first and avoid another duplicate run. Next focus on customer-facing performance and leave the audit incomplete if blocked.
+
 ## 17 December evening - navigation prefetch type correction
 
 The installed Next.js PrefetchOptions requires a kind when passing onInvalidate. Specify AUTO and assert both options in the menu test. This uses the installed Next.js internal enum path, so recheck on framework upgrades. Scoped TypeScript now passes, along with all 20 performance tests and six size limits. Final static estimates 51,605 bytes for AppShellNavigation and 34,316 for PersonalQuickAccess. No release or remote traffic. Next check .tmp/check50.log for the long-running inventory (30897) before any further icon audits and refresh PERFORMANCE-COVERAGE.

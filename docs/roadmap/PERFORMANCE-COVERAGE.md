@@ -43,3 +43,17 @@ Recount at 4763fece2 confirmed 306 page files. The [roadmap](PAGE-QUALITY-ROADMA
 | Other | Shared formatter used in public events and Infoboard | Authentication, print, public and share routes lack end-to-end measurements |
 
 Use synthetic fixtures for the next verification. Start with concurrent fresh visits to Ziele on two phones, separate server timing from client rendering and compare repeat visits. Check each role at 390, 1440 and 3440 px. Keep unresolved scores pending until the performance manifest criteria are met.
+
+## 17 December evening checkpoint
+
+Recount at 20072f5dc confirmed 306 page files. No additional Preview was used. The following results measure different parts of the experience and cannot be combined into a module rating.
+
+| Area | Local evidence | Still unverified |
+|---|---|---|
+| Shared navigation | Estimated 51,605 gzip bytes for the shell. Notification menu 21–27 ms on first open across 390/1440/3440, 6–18 ms on repeats | Real network transfers, session initialization, field input latency |
+| Personal Dashboard | Estimated 62,299 gzip bytes for workspace. Distant compact thumbnails deferred at all three widths | Authenticated first content and repeated visits |
+| Goals and phases | 1,000-item ranking, mobile selection movement 104 to 0 px. Two simulated writers, conflict and reload at 320/390/1440/3440 | Repeat the original two-phone cold visit after a future approved deployment. Local first goal dialog input took 213 ms at 390 px |
+| Dashboard, members, sports, Finance | 100 users split 70/10/10/10 across clubs, 57,336 successful local handler reads in 60.07 s. Per-module p95 148/203/141/150 ms respectively | Real database pool, network, writes, session costs and full page under load |
+| Release protection | Six bundle budgets and 20 local regression checks passed | Hosted CI and enforcement remain unverified |
+
+See [page quality roadmap](PAGE-QUALITY-ROADMAP.md) for exact fixtures and scope. All other gaps from the afternoon checkpoint remain open. Prioritise slow mobile goal creation and full Finance and planner entry paths. No score qualifies for 9/10 yet.
