@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December - Aufgaben personal inbox and task ordering
+
+Baseline 2ae49535c. The personal inbox uses the existing route permission snapshot for creation controls. Management still resolves its own full contexts. Count all authorized, deduplicated items before applying the existing 50-item display limit. This removes a second count pass across tasks, participation and requirements. Source reads remain uncapped as before.
+
+Local server-side comparison of 1,000 synthetic records, median of 11 alternating sorts. Mixed actions 44.92 to 2.41 ms, tasks 15.94 to 1.52 ms. Order matched the baseline, including Zurich DST fixtures and undated ties. Dates and urgency are computed once per record per sort. 35 tests passed including the 50 of 73 range, personal-only permissions and management routes. Scoped TypeScript and lint passed. Database round-trip savings and complete browser timings pending. Next inspect club administration and outstanding coverage.
+
 ## 17 December - Sponsoring directory and Workspace desktop follow-up
 
 Baseline 5e8555916. Keep every sponsor in the list, index names and categories when data changes and reuse unchanged rows. The first eight results load logos normally. Later results use browser lazy loading, including after filters change. Other ClubLogo consumers retain their previous defaults.
