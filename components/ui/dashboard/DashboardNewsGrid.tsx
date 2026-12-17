@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
@@ -27,6 +27,8 @@ function CompactNewsCard({ item }: { item: CommandCenterNewsItem }) {
         {item.heroImageUrl && failedUrl !== item.heroImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- canonical tenant news hero media URL from server.
           <img
+            loading="lazy"
+            decoding="async"
             src={item.heroImageUrl}
             onError={() => setFailedUrl(item.heroImageUrl ?? undefined)}
             alt={item.heroImageAlt ?? item.title}

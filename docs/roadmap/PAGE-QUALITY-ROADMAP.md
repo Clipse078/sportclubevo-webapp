@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Dashboard news delivery
+
+Compact news thumbnails now use native lazy loading and async decoding. The larger standalone card keeps its existing image policy. News links use the shared intent and data saver policy. In local Chromium with two synthetic articles 4,200 px down the page at 390/1440/3440, initial image requests fell from two to zero and both loaded after scrolling into view. Matching card screenshots (.tmp/news47-false-{width}.png). Link stub showed zero prefetch-eligible links initially and one on focus. No real Next route traffic measured. 12 tests passed. Nearby images may still load immediately. Next audit remaining dashboard links and review personal programme navigation.
+
 ## 17 December evening - stable mobile selection
 
 A first tap in a 1,000-goal list pushed the selected row down 104 px despite zero CLS (recent input). Moved phone bulk actions under a selection-count button and kept undo independently accessible. In four alternating fresh Chromium sessions per build at 390 px and 4x CPU slowdown, row displacement went from 104 to 0 px in every pair. Longest reported interaction event per new visit 56/56/48/32 ms, component LCP 388-456 ms. No field INP inference. Local evidence .tmp/tap45.png and .tmp/tap46.png. Eight goal/phase scenarios at 320/390/1440/3440 passed with simulated conflicts before final label and select padding refinements. 18 tests and scoped lint passed. Next check wider module coverage and prioritise slow or unmeasured paths.
