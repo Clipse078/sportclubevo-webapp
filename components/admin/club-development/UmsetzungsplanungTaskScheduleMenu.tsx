@@ -94,6 +94,7 @@ export default function UmsetzungsplanungTaskScheduleMenu({
   return (
     <div className="relative flex flex-col items-end justify-center" data-testid={testId}>
       <button
+        data-sce-schedule-trigger=""
         ref={triggerRef}
         type="button"
         className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50"

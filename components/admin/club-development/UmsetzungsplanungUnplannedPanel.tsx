@@ -390,8 +390,8 @@ export default function UmsetzungsplanungUnplannedPanel({
             rows={tableRows}
             showReorderHandle
             reorder={{
-              dragEnabled: phaseOptions.length > 0,
-              canReorder: !reorderBlocked,
+              dragEnabled: schedulingCapable && !assignDisabled && !disabled && phaseOptions.length > 0,
+              canReorder: !disabled && !reorderBlocked,
               pending: pending,
               allOrderedTaskIds,
               onPersistOrder: persistOrder,

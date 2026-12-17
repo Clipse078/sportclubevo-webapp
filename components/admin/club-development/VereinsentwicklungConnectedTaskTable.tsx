@@ -1,4 +1,5 @@
 "use client";
+import rowStyles from "./PlanningTaskRows.module.css";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -78,7 +79,7 @@ function LinkCell({
 }) {
   if (!label?.trim()) {
     return (
-      <span className="min-w-0 text-xs text-[var(--muted)]" data-sce-overview-col={overviewCol}>
+      <span data-empty="" className="min-w-0 text-xs text-[var(--muted)]" data-sce-overview-col={overviewCol}>
         —
       </span>
     );
@@ -144,6 +145,7 @@ function TaskTableRow({
   showRowProgress,
   showReorderHandle,
   dragHandleEnabled,
+  openRank,
   reorderPending,
   onDragStartRow,
   onDragEndRow,
@@ -160,6 +162,7 @@ function TaskTableRow({
   showRowProgress: boolean;
   showReorderHandle: boolean;
   dragHandleEnabled: boolean;
+  openRank?: (trigger: HTMLElement) => void;
   reorderPending?: boolean;
   onDragStartRow?: (taskId: string) => void;
   onDragEndRow?: () => void;
@@ -170,7 +173,12 @@ function TaskTableRow({
   renderRowActions?: (row: VereinsentwicklungConnectedTaskTableRowModel) => ReactNode;
   schedulingDragEnabled?: boolean;
 }) {
-  const phaseHandle = Boolean(phaseDrag?.enabled);
+  const phaseHandle = Boolean(phaseDrag?.enabled) && row.status !== "DONE" && row.status !== "CANCELLED";
+  function activateGrip(handle: HTMLElement) {
+    if (reorderPending) return;
+    if (openRank) openRank(handle);
+    else handle.closest("li")?.querySelector<HTMLButtonElement>("[data-sce-schedule-trigger]")?.click();
+  }
   const unifiedTaskLayout = layoutVariant === "overview" || layoutVariant === "backlog";
   const pointerDrag = useUmsetzungsplanungTaskRowPointerDrag();
 
@@ -206,7 +214,7 @@ function TaskTableRow({
         data-sce-backlog-row="task"
         data-sce-overview-unified-grid={unifiedTaskLayout ? "true" : undefined}
       >
-        {showReorderHandle || phaseHandle ? (
+        {showReorderHandle || phaseDrag?.enabled ? (
           dragHandleEnabled || phaseHandle ? (
             <div
               role="button"
@@ -218,7 +226,11 @@ function TaskTableRow({
                 if (reorderPending) return;
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
+                  activateGrip(event.currentTarget);
                 }
+              }}
+              onClick={event => {
+                if (!pointerDrag.consumeSuppressClick()) activateGrip(event.currentTarget);
               }}
               onPointerDown={pointerDrag.onPointerDown}
               onPointerMove={pointerDrag.onPointerMove}
@@ -237,7 +249,7 @@ function TaskTableRow({
                 if (phaseHandle) phaseDrag?.onDragEnd?.();
                 else onDragEndRow?.();
               }}
-              className="flex items-center text-[var(--muted)] cursor-grab rounded p-0.5 hover:bg-[var(--surface-2)] active:cursor-grabbing aria-disabled:opacity-50"
+              className="flex min-h-11 w-fit min-w-8 items-center justify-center text-[var(--muted)] cursor-grab rounded p-0.5 hover:bg-[var(--surface-2)] active:cursor-grabbing aria-disabled:opacity-50"
               data-testid={
                 phaseHandle
                   ? `umsetzungsplanung-phase-drag-${row.taskId}`
@@ -394,7 +406,16 @@ export default function VereinsentwicklungConnectedTaskTable({
   const [displayRows, setDisplayRows] = useState(rows);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
-  const snapshotRef = useRef<VereinsentwicklungConnectedTaskTableRowModel[] | null>(null);
+  const [positionFor, setPositionFor] = useState<string | null>(null);
+  const gripRef = useRef<HTMLElement | null>(null);
+  const [saving, setSaving] = useState(false);
+  const lock = useRef(false);
+  const [feedback, setFeedback] = useState("");
+
+  function dismissRank() {
+    setPositionFor(null);
+    gripRef.current?.focus();
+  }
 
   useEffect(() => {
     setDisplayRows(rows);
@@ -402,15 +423,29 @@ export default function VereinsentwicklungConnectedTaskTable({
 
   const applyReorder = useCallback(
     async (nextDisplay: VereinsentwicklungConnectedTaskTableRowModel[]) => {
-      if (!reorder?.canReorder) return;
-      snapshotRef.current = displayRows;
+      if (!reorder?.canReorder || reorder.pending || lock.current) return;
+      const ids = nextDisplay.map(row => row.taskId);
+      const visible = new Set(ids);
+      let index = 0;
+      const nextOrder = reorder.allOrderedTaskIds.map(id => visible.has(id) ? ids[index++]! : id);
+      if (index !== ids.length) {
+        setFeedback("Die Liste hat sich geändert. Bitte erneut laden.");
+        return;
+      }
+      lock.current = true;
+      setSaving(true);
+      setFeedback("Reihenfolge wird gespeichert …");
       setDisplayRows(nextDisplay);
-      const visibleIds = new Set(nextDisplay.map((r) => r.taskId));
-      const untouched = reorder.allOrderedTaskIds.filter((id) => !visibleIds.has(id));
-      const nextOrder = [...nextDisplay.map((r) => r.taskId), ...untouched];
-      const result = await reorder.onPersistOrder(nextOrder);
-      if (!result.ok) {
-        if (snapshotRef.current) setDisplayRows(snapshotRef.current);
+      try {
+        const result = await reorder.onPersistOrder(nextOrder);
+        if (!result.ok) throw new Error();
+        setFeedback("Reihenfolge gespeichert.");
+      } catch {
+        setDisplayRows(displayRows);
+        setFeedback("Reihenfolge konnte nicht gespeichert werden.");
+      } finally {
+        lock.current = false;
+        setSaving(false);
       }
     },
     [displayRows, reorder],
@@ -441,6 +476,7 @@ export default function VereinsentwicklungConnectedTaskTable({
   };
 
   const onDragStartRow = (taskId: string) => {
+    setPositionFor(null);
     setDraggedId(taskId);
     reorder?.onDragStart?.(taskId);
   };
@@ -452,7 +488,7 @@ export default function VereinsentwicklungConnectedTaskTable({
   };
 
   return (
-    <div className="space-y-0" data-testid={testId}>
+    <div className={cn("space-y-0", showHandleColumn && unifiedTaskLayout && rowStyles.planning)} data-testid={testId}>
       <div
         className={cn(
           "hidden gap-3 border-b border-[var(--border)]/60 px-0 pb-2 text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)] sm:grid",
@@ -488,6 +524,7 @@ export default function VereinsentwicklungConnectedTaskTable({
         <span className="w-8" aria-hidden />
       </div>
 
+      <p role="status" className="sr-only">{feedback}</p>
       <div
         role="list"
         className="list-none divide-y divide-[var(--border)]/50"
@@ -528,8 +565,12 @@ export default function VereinsentwicklungConnectedTaskTable({
               showRowProgress={showProgressColumn}
               showReorderHandle={showReorderHandle}
               dragHandleEnabled={dragHandleEnabled}
-              schedulingDragEnabled={dragHandleEnabled || Boolean(phaseDrag?.enabled)}
-              reorderPending={reorder?.pending}
+              schedulingDragEnabled={dragHandleEnabled || (Boolean(phaseDrag?.enabled) && row.status !== "DONE" && row.status !== "CANCELLED")}
+              reorderPending={saving || reorder?.pending}
+              openRank={reorderListActive && displayRows.length > 1 ? trigger => {
+                gripRef.current = trigger;
+                setPositionFor(row.taskId);
+              } : undefined}
               onDragStartRow={onDragStartRow}
               onDragEndRow={onDragEndRow}
               phaseDrag={phaseDrag}
@@ -538,6 +579,28 @@ export default function VereinsentwicklungConnectedTaskTable({
               onTaskStatusError={onTaskStatusError}
               renderRowActions={renderRowActions}
             />
+            {reorderListActive && positionFor === row.taskId && (
+              <form className="my-2 flex flex-wrap items-center justify-end gap-3 rounded-xl bg-[var(--surface-2)] p-3 text-sm"
+                onKeyDown={event => {
+                  if (event.key === "Escape") { event.preventDefault(); dismissRank(); }
+                }}
+                onSubmit={event => {
+                  event.preventDefault();
+                  const destination = Number(new FormData(event.currentTarget).get("position")) - 1;
+                  dismissRank();
+                  if (destination < 0 || destination >= displayRows.length || !Number.isInteger(destination)) return;
+                  const next = computeUnplannedListReorder(displayRows, row.taskId, destination > idx ? destination + 1 : destination);
+                  if (next) void applyReorder(next);
+                }}>
+                <label className="mr-auto flex w-full items-center justify-between gap-2 sm:w-auto">Position
+                  <select name="position" autoFocus defaultValue={idx + 1} className="min-h-11 rounded-lg border border-[var(--border)] bg-white px-3 text-base">
+                    {displayRows.map((item, i) => <option key={item.taskId} value={i + 1}>{i + 1}</option>)}
+                  </select>
+                </label>
+                <button type="button" onClick={dismissRank} className="min-h-11">Abbrechen</button>
+                <button type="submit" disabled={saving || reorder?.pending} className="min-h-11 rounded-xl bg-[var(--sce-primary)] px-3 font-semibold text-white">Verschieben</button>
+              </form>
+            )}
             {reorderListActive ? (
               <div
                 onDragOver={(e) => {
