@@ -34,6 +34,7 @@ import { getActiveRenderMembership } from "@/lib/permissions/active-render-membe
 
 import { cache } from "react";
 import { buildActorContext } from "./actor-context";
+import { getRenderUnitIds } from "@/lib/org/render-unit-ids";
 import { loadOrgUnitIds, loadTargetGroupIds } from "@/lib/org/queries";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
@@ -59,7 +60,7 @@ const readRenderRoles = cache(async (userId: string, tenantId: string) =>
 );
 
 const readRenderScope = cache((userId: string, tenantId: string) =>
-  Promise.all([loadOrgUnitIds(userId, tenantId), loadTargetGroupIds(userId, tenantId)]),
+  Promise.all([getRenderUnitIds(userId, tenantId), loadTargetGroupIds(userId, tenantId)]),
 );
 
 type SessionUser = {
