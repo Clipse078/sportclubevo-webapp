@@ -29,7 +29,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
   const [useByDefault, setUseByDefault] = useState(initialPreference.useByDefault);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [imagePending, setImagePending] = useState(false);
+  const [editorPending, setEditorPending] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const bodyText = useMemo(() => signatureContentToPlainText(contentJson), [contentJson]);
@@ -103,7 +103,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
           inputId="personal-signature-body"
           value={contentJson}
           onChange={(value) => { setContentJson(value); setStatus(null); }}
-          onImagePending={setImagePending}
+          onPending={setEditorPending}
           disabled={busy}
         />
         <p
@@ -118,7 +118,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
         id="personal-signature-use-by-default"
         label="Signatur standardmässig verwenden"
         checked={useByDefault}
-        onChange={setUseByDefault}
+        onChange={(enabled) => { setUseByDefault(enabled); setStatus(null); }}
         disabled={busy}
       />
 
@@ -166,7 +166,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <button
           type="button"
-          disabled={busy || imagePending || lengthInvalid}
+          disabled={busy || editorPending || lengthInvalid}
           onClick={() => void save()}
           className="rounded-lg bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
@@ -174,7 +174,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
         </button>
         <button
           type="button"
-          disabled={busy || imagePending}
+          disabled={busy || editorPending}
           onClick={() => void remove()}
           className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm font-medium"
         >

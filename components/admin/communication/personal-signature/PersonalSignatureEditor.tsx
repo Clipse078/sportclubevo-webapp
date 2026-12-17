@@ -5,7 +5,7 @@ import { useEditor, useEditorState, EditorContent, type Editor } from "@tiptap/r
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SignatureLogoUpload } from "./SignatureLogoUpload";
 import type { PersonalSignatureContent } from "@/lib/communication/personal-signature/signature-content-types";
 import { SignatureImageExtension } from "@/lib/communication/personal-signature/signature-image-tiptap-extension";
@@ -14,7 +14,7 @@ import { isAllowedSignatureLinkHref } from "@/lib/communication/personal-signatu
 type Props = {
   value: PersonalSignatureContent | null;
   onChange: (value: PersonalSignatureContent) => void;
-  onImagePending: (pending: boolean) => void;
+  onPending: (pending: boolean) => void;
   disabled?: boolean;
   inputId?: string;
 };
@@ -53,10 +53,18 @@ function ToolbarButton({
 function EditorToolbar({
   editor,
   busy,
+  linkDraft,
+  setLinkDraft,
+  onLinkPending,
 }: {
   editor: Editor;
   busy: boolean;
+  linkDraft: string | null;
+  setLinkDraft: (value: string | null) => void;
+  onLinkPending: (value: boolean) => void;
 }) {
+  const selection = useRef<{ from: number; to: number } | null>(null);
+  const [invalid, setInvalid] = useState(false);
   const marks = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -65,20 +73,77 @@ function EditorToolbar({
       link: current.isActive("link"),
     }),
   });
-  const addLink = () => {
-    const previous = editor.getAttributes("link").href as string | undefined;
-    const href = window.prompt("Link-URL (https://, mailto:, tel:)", previous ?? "https://");
-    if (href === null) return;
-    if (!href.trim()) {
-      editor.chain().focus().unsetLink().run();
+  function editLink() {
+    const { from, to } = editor.state.selection;
+    selection.current = { from, to };
+    const href = editor.getAttributes("link").href;
+    setLinkDraft(typeof href === "string" ? href : "");
+    setInvalid(false);
+    onLinkPending(true);
+  }
+
+  function closeLink() {
+    setLinkDraft(null);
+    setInvalid(false);
+    onLinkPending(false);
+    requestAnimationFrame(() => {
+      if (!editor.isDestroyed && editor.isEditable) editor.commands.focus();
+    });
+  }
+
+  function applyLink(remove = false) {
+    if (busy) return;
+    const href = linkDraft?.trim() ?? "";
+    if (!remove && !isAllowedSignatureLinkHref(href)) {
+      setInvalid(true);
       return;
     }
-    if (!isAllowedSignatureLinkHref(href)) {
-      window.alert("Dieser Link ist aus Sicherheitsgründen nicht erlaubt.");
-      return;
-    }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: href.trim(), target: "_blank" }).run();
-  };
+    if (!selection.current) return;
+    const chain = editor.chain().setTextSelection(selection.current).extendMarkRange("link");
+    const attrs = { href, target: "_blank" };
+    const insertAddress = selection.current.from === selection.current.to && !editor.isActive("link");
+    const applied = remove
+      ? chain.unsetLink().run()
+      : insertAddress
+        ? chain.insertContent({ type: "text", text: href, marks: [{ type: "link", attrs }] }).run()
+        : chain.setLink(attrs).run();
+    if (applied) closeLink();
+    else setInvalid(true);
+  }
+
+  if (linkDraft !== null) {
+    return (
+      <div className="space-y-2 border-b border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            closeLink();
+          }
+        }}>
+        <label className="block font-medium">
+          Link-Adresse
+          <input autoFocus inputMode="url" maxLength={2048} value={linkDraft} disabled={busy}
+            aria-invalid={invalid} className="fca-input mt-1 w-full" placeholder="https://"
+            onChange={(event) => { setLinkDraft(event.target.value); setInvalid(false); }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                applyLink();
+              }
+            }} />
+        </label>
+        {invalid && <p role="alert" className="text-red-700">Bitte eine gültige Webadresse, mailto: oder tel: eingeben.</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={busy || !linkDraft.trim()} onClick={() => applyLink()}
+            className="min-h-11 rounded-lg bg-[var(--sce-primary)] px-3 font-semibold text-white disabled:opacity-60">Übernehmen</button>
+          <button type="button" className="min-h-11 px-2" onClick={closeLink}>Abbrechen</button>
+          {marks.link && <button type="button" className="min-h-11 px-2 text-red-700" disabled={busy}
+            onClick={() => applyLink(true)}>Link entfernen</button>}
+        </div>
+      </div>
+    );
+  }
+
 
   return (
     <div
@@ -102,7 +167,7 @@ function EditorToolbar({
       >
         <Italic size={17} aria-hidden />
       </ToolbarButton>
-      <ToolbarButton label="Link einfügen" active={marks.link} disabled={busy} onClick={addLink}>
+      <ToolbarButton label="Link einfügen" active={marks.link} disabled={busy} onClick={editLink}>
         <Link2 size={17} aria-hidden />
       </ToolbarButton>
       <ToolbarButton
@@ -123,10 +188,12 @@ function EditorToolbar({
   );
 }
 
-export function PersonalSignatureEditor({ value, onChange, disabled, inputId, onImagePending }: Props) {
+export function PersonalSignatureEditor({ value, onChange, disabled, inputId, onPending }: Props) {
+  const [linkDraft, setLinkDraft] = useState<string | null>(null);
+  const [imagePending, setImagePending] = useState(false);
   const editor = useEditor({
     immediatelyRender: false,
-    editable: !disabled,
+    editable: !disabled && linkDraft === null && !imagePending,
     extensions: [
       StarterKit.configure({
         link: false,
@@ -176,12 +243,13 @@ export function PersonalSignatureEditor({ value, onChange, disabled, inputId, on
 
   return (
     <div className="overflow-hidden rounded-lg border border-[var(--border)]">
-      <EditorToolbar editor={editor} busy={Boolean(disabled)} />
+      <EditorToolbar editor={editor} busy={Boolean(disabled) || imagePending}
+        linkDraft={linkDraft} setLinkDraft={setLinkDraft} onLinkPending={onPending} />
       <EditorContent editor={editor} />
       <SignatureLogoUpload
-        disabled={Boolean(disabled)}
+        disabled={Boolean(disabled) || linkDraft !== null}
         imageCount={value?.content.filter((node) => node.type === "signatureImage").length ?? 0}
-        onPending={onImagePending}
+        onPending={(pending) => { setImagePending(pending); onPending(pending); }}
         onInsert={(attrs) => !editor.isDestroyed && editor.chain().focus().insertSignatureImage(attrs).run()}
       />
     </div>

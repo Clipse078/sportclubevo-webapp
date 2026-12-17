@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Inline signature links
+
+Replaced the browser prompt with an inline address field. Supports applying to selected text, inserting an address at the cursor, removal, cancellation and validation. Pending edits block conflicting actions. Four local suites passed 27 checks, focused lint clean. Synthetic Chromium at 320/390/1440/3440 px verified the resulting link markup, cancellation, removal and logo insertion using mocked upload responses (.tmp/signatureqa/). No live writes. The separate local overnight gallery includes 56 earlier captures across 14 views. Finance mobile LCP and background rate limits remain open.
+
 ## 17 December 2026 · Kommunikation signature logos
 
 Drop a single logo or choose it on touch, edit its accessible description and explicitly confirm insertion. Escape cancels before transfer. The editor blocks save and removal while the logo is pending. It shares the server size and count limits, keeps validation and permissions server-side and offers retry on failure. Toolbar controls now support keyboard activation and announce active marks. Removed the duplicate link extension and tenant-specific placeholder.
