@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { IconPaint } from "../IconPaint";
 import { copperPaths } from "../CopperGlyph";
 import { SceIcon } from "../SceIcon";
@@ -37,4 +38,23 @@ it("keeps optical adjustments inside the drawing and preserves the control size"
   expect(small?.querySelector("g")).toHaveAttribute("transform", expect.stringContaining("scale("));
   expect(large?.querySelector("g")).toHaveAttribute("transform", small?.querySelector("g")?.getAttribute("transform"));
   expect(small?.querySelector("path")?.getAttribute("stroke-width")).not.toBe(large?.querySelector("path")?.getAttribute("stroke-width"));
+});
+
+it("preserves the canonical SVG for every product icon with and without an accessible name", () => {
+  for (const title of [undefined, "Aufgaben"]) {
+    const { container, unmount } = render(<>
+      {SCE_ICON_REGISTRY_NAMES.map(name => (
+        <div key={name}>
+          <ProductDomainSceIcon name={name} title={title} />
+          <SceIcon artwork="tulip" name={name} size={20} title={title} />
+        </div>
+      ))}
+    </>);
+    for (const pair of Array.from(container.children)) {
+      const [actual, expected] = pair.querySelectorAll("svg");
+      expect(actual.outerHTML).toEqual(expected.outerHTML);
+      expect(actual.parentElement?.getAttribute("aria-hidden")).toBe(title ? null : "true");
+    }
+    unmount();
+  }
 });

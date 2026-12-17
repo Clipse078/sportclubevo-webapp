@@ -1,6 +1,6 @@
 "use client";
 
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { CopperGlyph, copperPaths } from "@/components/design-system/icons/CopperGlyph";
 import type { SceIconSize } from "@/components/design-system/icons/SceIcon.types";
 import type { SceIconRegistryName } from "@/components/design-system/icons/registry";
 import { cn } from "@/lib/cn";
@@ -25,7 +25,12 @@ export function ProductDomainSceIcon({
       aria-hidden={title ? undefined : true}
       data-sce-product-domain-icon={name}
     >
-      <SceIcon artwork="tulip" name={name} size={size} title={title} />
+      {/* This surface always uses the copper set. Keep the other artwork out of its imports. */}
+      {Object.hasOwn(copperPaths, name) ? (
+        <CopperGlyph name={name} size={size} title={title} />
+      ) : (
+        <span data-sce-icon-missing={name} aria-hidden="true" />
+      )}
     </span>
   );
 }

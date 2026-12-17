@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - copper icon delivery
+
+ProductDomainSceIcon uses the complete copper set directly and keeps its missing-name placeholder. Master artwork remains available to other consumers. Isolated static gzip estimates at ec5576b37 vs this change: workspace 75,866 → 62,300 bytes, tasks preview 32,732 → 18,794, secondary 46,142 → 32,297. These overlapping graphs must not be added. Quick access still imports master artwork through navigation. Set workspace budget to 69,000. All four size checks passed. All 105 rendered icons pixel-matched at 390/1440/3440 (.tmp/copper50-{width}.png) and the copper suite passed 3/3 including SVG and accessibility parity. Three slow inventory and Git history checks passed separately with unchanged assertions and 90 s timeout. Full inventory suite still running in session 30897, see .tmp/check50.log before running further checks. No deployed speed claim.
+
 ## 17 December evening - personal Dashboard dependency reduction
 
 Ten local client graphs at 01bcf2b24 flagged PersonalDashboardWorkspace as largest. Programme grouping pulled the generated Prisma browser module through management-deadline just to compare two statuses. Replaced the runtime import with a type-only import and direct typed comparisons. Same esbuild settings reduced the workspace static gzip estimate from 122,341 to 75,866 bytes (38%). Added an 84,000-byte budget, all four targets passed. Five suites passed 36 tests including all five status values and programme previews. This is a component estimate. Next.js transfer, cold start and cross-device LCP remain open. Next update the evidence inventory and inspect large shared dependencies.
