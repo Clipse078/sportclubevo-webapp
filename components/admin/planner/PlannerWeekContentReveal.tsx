@@ -9,7 +9,7 @@ type PlannerWeekContentRevealProps = {
 
 export default function PlannerWeekContentReveal({ children }: PlannerWeekContentRevealProps) {
   return (
-    <div className={styles.plannerContentReveal} data-testid="planning-hub-planner-ready">
+    <div className={`${styles.plannerContentReveal} space-y-2`} data-testid="planning-hub-planner-ready">
       {children}
     </div>
   );

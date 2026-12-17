@@ -4,13 +4,12 @@ import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { usePublishPlannerWeekChrome } from "./PlannerWeekChromeBridge";
+import { PlannerWeekChromeSlot } from "./PlannerWeekChromeBridge";
 import {
   fetchPlanningHubFacilityGroupsClient,
   resetPlanningHubFacilityGroupsClientFetch,
@@ -356,26 +355,6 @@ function WeekPlannerWorkspaceBody({
 
   const manipulationFacilityGroups = serverFacilityCatalog ?? lazyFacilityGroups;
 
-  const publishChrome = usePublishPlannerWeekChrome();
-  useLayoutEffect(() => {
-    publishChrome({
-      daily,
-      week,
-      teamOptions,
-      incompleteCount,
-      onReviewConflicts: handleReviewConflicts,
-      resourceTimelineCatalog: manipulationFacilityGroups ?? undefined,
-    });
-  }, [
-    publishChrome,
-    daily,
-    week,
-    teamOptions,
-    incompleteCount,
-    handleReviewConflicts,
-    manipulationFacilityGroups,
-  ]);
-
   const resourceRowsForManipulation = useMemo(() => {
     if (!isPlanningHubResourceTimelinePerspective(urlState.perspective) || !manipulationFacilityGroups) {
       return [];
@@ -547,6 +526,15 @@ function WeekPlannerWorkspaceBody({
   </>;
 
   return (
+    <>
+    <PlannerWeekChromeSlot
+      daily={daily}
+      week={week}
+      teamOptions={teamOptions}
+      incompleteCount={incompleteCount}
+      onReviewConflicts={handleReviewConflicts}
+      resourceTimelineCatalog={manipulationFacilityGroups ?? undefined}
+    />
     <div
       className="space-y-2 opacity-0 animate-[plannerContentReveal_180ms_ease-out_forwards]"
       data-testid="planning-hub-planner-content"
@@ -618,6 +606,7 @@ function WeekPlannerWorkspaceBody({
       )}
 
     </div>
+    </>
   );
 }
 

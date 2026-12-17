@@ -185,6 +185,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(await screen.findByTestId("planning-hub-liste-operational-panel-train-1")).toBeInTheDocument();
@@ -218,6 +219,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(screen.queryByTestId("weekplanner-canonical-editor")).toBeNull();
@@ -242,6 +244,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     const typeActivator: Record<string, string> = {
       "train-1": "weekplanner-item-training",
@@ -278,6 +281,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("planning-hub-liste-row-menu-match-1"));
     await user.click(screen.getByTestId("planning-hub-liste-action-pitch-match-1"));
@@ -296,6 +300,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         urlState={LISTE_URL}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(await screen.findByTestId("planning-hub-liste-operational-panel-train-1")).toBeInTheDocument();
@@ -324,6 +329,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(await screen.findByTestId("planning-hub-liste-operational-panel-train-1")).toBeInTheDocument();

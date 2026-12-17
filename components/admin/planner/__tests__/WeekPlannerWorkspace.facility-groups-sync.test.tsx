@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 
 const publishChrome = vi.fn();
 vi.mock("../PlannerWeekChromeBridge", () => ({
-  usePublishPlannerWeekChrome: () => publishChrome,
+  PlannerWeekChromeSlot: (props: unknown) => { publishChrome(props); return null; },
 }));
 
 vi.mock("@/components/admin/planning-hub/PlanningHubCalendarView", () => ({

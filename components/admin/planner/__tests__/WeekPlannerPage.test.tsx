@@ -237,9 +237,10 @@ beforeEach(() => {
 });
 
 describe("WeekPlannerPage — default Liste workspace", () => {
-  it("renders the canonical Liste as the default view without legacy Standardplan banner", () => {
+  it("renders the canonical Liste as the default view without legacy Standardplan banner", async () => {
     const week = makeWeek([{ dayKey: "2026-08-10", items: [TRAINING_ITEM] }]);
     renderWeekPlannerPage(<WeekPlannerPage week={week} todayParam="2026-08-10" plans={[PLAN]} activePlanId={null} canManagePlans />);
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     expect(screen.getByTestId("planning-hub-liste")).toBeInTheDocument();
     expect(screen.queryByTestId("weekplanner-standardplan-safety-note")).not.toBeInTheDocument();
@@ -269,9 +270,9 @@ describe("WeekPlannerPage — alternative plan operational sheet", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: /Training, FC Allschwil E2/i,
-      }),
+      }, { timeout: 4000 }),
     );
     expect(await screen.findByTestId("weekplanner-operational-editor")).toBeInTheDocument();
   });
@@ -303,9 +304,9 @@ describe("WeekPlannerPage — override editing per activity type", () => {
     );
 
     await user.click(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: /Training, FC Allschwil E2/i,
-      }),
+      }, { timeout: 4000 }),
     );
     expect(await screen.findByTestId("weekplanner-operational-editor")).toBeInTheDocument();
   });
@@ -342,9 +343,9 @@ describe("WeekPlannerPage — WEEKPLANNER-01D effective time drives availability
     );
 
     await user.click(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: /Training, FC Allschwil E2/i,
-      }),
+      }, { timeout: 4000 }),
     );
 
     await waitFor(() =>
@@ -359,7 +360,7 @@ describe("WeekPlannerPage — WEEKPLANNER-01D effective time drives availability
 });
 
 describe("WeekPlannerPage — WEEKPLANNER-01D time override indicator", () => {
-  it("shows a restrained 'Schlechtwetterplan angepasst' indicator + 'Standard: …' summary when an activity's time or resources are overridden — even for read-only viewers", () => {
+  it("shows a restrained 'Schlechtwetterplan angepasst' indicator + 'Standard: …' summary when an activity's time or resources are overridden — even for read-only viewers", async () => {
     const overriddenTraining = {
       ...TRAINING_ITEM,
       startAt: new Date("2026-08-10T17:00:00.000Z"),
@@ -378,13 +379,14 @@ describe("WeekPlannerPage — WEEKPLANNER-01D time override indicator", () => {
         urlState={LISTE_URL}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     const trainingCard = screen.getByTestId("weekplanner-item-training");
     const indicator = within(trainingCard).getByTestId("weekplanner-override-indicator");
     expect(indicator).toHaveTextContent("Schlechtwetterplan angepasst");
   });
 
-  it("shows no override indicator for an untouched (non-overridden) activity", () => {
+  it("shows no override indicator for an untouched (non-overridden) activity", async () => {
     const week = makeWeek([{ dayKey: "2026-08-10", items: [TRAINING_ITEM] }]);
     renderWeekPlannerPage(
       <WeekPlannerPage
@@ -396,6 +398,7 @@ describe("WeekPlannerPage — WEEKPLANNER-01D time override indicator", () => {
         urlState={LISTE_URL}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     const trainingCard = screen.getByTestId("weekplanner-item-training");
     expect(within(trainingCard).queryByTestId("weekplanner-override-indicator")).not.toBeInTheDocument();
@@ -403,16 +406,18 @@ describe("WeekPlannerPage — WEEKPLANNER-01D time override indicator", () => {
 });
 
 describe("WeekPlannerPage — shared occupancy visibility", () => {
-  it("renders a shared-occupancy badge on the affected item and a week-level conflict attention count", () => {
+  it("renders a shared-occupancy badge on the affected item and a week-level conflict attention count", async () => {
     const week = makeWeek([{ dayKey: "2026-08-10", items: [TRAINING_ITEM, TRAINING_ITEM_CONFLICT] }]);
     renderWeekPlannerPage(<WeekPlannerPage week={week} todayParam="2026-08-10" plans={[]} activePlanId={null} canManagePlans={false} />);
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     expect(screen.getByTestId("planning-hub-conflict-attention")).toHaveTextContent(/Konflikt/);
   });
 
-  it("shows compact no-conflict state when the week has zero conflicts", () => {
+  it("shows compact no-conflict state when the week has zero conflicts", async () => {
     const week = makeWeek([{ dayKey: "2026-08-10", items: [TRAINING_ITEM] }]);
     renderWeekPlannerPage(<WeekPlannerPage week={week} todayParam="2026-08-10" plans={[]} activePlanId={null} canManagePlans={false} />);
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     expect(screen.getByTestId("planning-hub-conflict-none")).toBeInTheDocument();
   });
