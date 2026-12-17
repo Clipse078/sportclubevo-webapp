@@ -216,7 +216,7 @@ export default function UmsetzungsplanungWorkspace({
             ["planned", "Geplant", counts.planned],
             ["completed", "Beendet", counts.completed],
           ] as const).map(([key, label, count]) => (
-            <button key={key} type="button" aria-pressed={phaseFilter === key}
+            <button key={key} type="button" disabled={!ready} aria-pressed={phaseFilter === key}
               className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-1 text-sm font-medium aria-pressed:bg-white aria-pressed:text-[var(--sce-primary)] aria-pressed:shadow-sm"
               onClick={() => {
                 setPhaseFilter(key);

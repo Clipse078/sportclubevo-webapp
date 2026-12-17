@@ -2,7 +2,7 @@
 
 ## 17 December 2026 · Goals and planned phases
 
-- Open · Profile initial workspace data and defer inactive sections while keeping complete ranking baselines. Isolated Preview 614669639 with cache enabled, one pair per width (390/1440/3440). Goals LCP first/repeat ms 2996/2460, 1236/2008, 788/1484. Phases 1224/648, 1204/576, 988/1072. Shared browser cache after first mobile load. First uncached concurrent goals attempt reached 6976 ms. Editor open 404–627 ms, feedback 27–100 ms, p95 frame interval 17 ms, max CLS 0.002. Repeat loads miss 1 s. Measure local changes on a future isolated build before claiming 9/10.
+- Local deferral implemented with complete ranking baselines. Open · Recheck first load and tab changes under concurrent use. Prior baseline follows. Isolated Preview 614669639 with cache enabled, one pair per width (390/1440/3440). Goals LCP first/repeat ms 2996/2460, 1236/2008, 788/1484. Phases 1224/648, 1204/576, 988/1072. Shared browser cache after first mobile load. First uncached concurrent goals attempt reached 6976 ms. Editor open 404–627 ms, feedback 27–100 ms, p95 frame interval 17 ms, max CLS 0.002. Repeat loads miss 1 s. Measure local changes on a future isolated build before claiming 9/10.
 
 ## 17 December 2026 · Overnight sequence to 08:00 Paris
 

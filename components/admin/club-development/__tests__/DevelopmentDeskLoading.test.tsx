@@ -1,0 +1,56 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import ClubEntwicklungPage from "@/app/(admin)/vereinsleitung/club-entwicklung/page";
+
+const reads = vi.hoisted(() => ({
+  goals: vi.fn(async () => ({targets:[]})),
+  phases: vi.fn(async () => []),
+  dashboard: vi.fn(),
+  backlog: vi.fn(),
+  strategies: vi.fn(async () => []),
+  views: vi.fn(() => ["ziele", "strategien", "aufgaben", "uebersicht", "umsetzungsplanung"]),
+}));
+vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:async()=>({user:{activeTenantId:"qa",id:"a"}})}));
+vi.mock("@/lib/visibility/get-actor-context",()=>({getActorContext:async()=>({permissionKeys:["targets.view","initiatives.view"]})}));
+vi.mock("@/lib/club-development/vereinsentwicklung-connected-workspace",()=>({filterVisibleConnectedViews:reads.views,buildUebersichtHref:()=>"/"}));
+vi.mock("@/lib/club-development/vereinsentwicklung-workspace-org-filter",()=>({parseOrgEinheitQuery:vi.fn(),resolveVereinsentwicklungOrgEinheitFilter:vi.fn()}));
+vi.mock("@/lib/club-development/sprints/queries",()=>({hasSprintManagePermission:()=>true,listPlanningPhases:reads.phases}));
+vi.mock("@/lib/club-development/sprints/planned-sprint-rank",()=>({}));
+vi.mock("@/lib/club-development/strategy-overview",()=>({loadStrategyOverview:reads.goals}));
+vi.mock("@/lib/club-development/club-strategy-service",()=>({listClubStrategies:reads.strategies}));
+vi.mock("@/lib/club-development/vorhaben-workspace",()=>({loadVorhabenWorkspace:reads.backlog}));
+vi.mock("@/lib/club-development/vereinsentwicklung-leadership-dashboard",()=>({loadVereinsentwicklungLeadershipDashboard:reads.dashboard}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findUnique:async()=>null}}}));
+vi.mock("@/lib/meetings/queries",()=>({}));
+vi.mock("@/lib/targets/queries",()=>({}));
+vi.mock("@/lib/tasks/server-context",()=>({}));
+vi.mock("@/lib/tasks/task-org-options",()=>({}));
+vi.mock("@/lib/linking/queries",()=>({}));
+vi.mock("@/components/ui/page",()=>({PageShell:"div"}));
+vi.mock("@/components/ui/patterns",()=>({ListPagePattern:"div"}));
+vi.mock("@/components/admin/club-development/ClubDevelopmentOverview",()=>({default:"div"}));
+vi.mock("@/components/admin/club-development/StrategieUndZieleWorkspaceClient",()=>({default:"div"}));
+vi.mock("@/components/admin/club-development/VereinsentwicklungWorkspaceToolbar",()=>({default:"div"}));
+vi.mock("@/components/admin/club-development/DevelopmentPanels",()=>({Planning:"div",Tasks:"div",Priorities:"div"}));
+
+beforeEach(()=>{vi.clearAllMocks()});
+it.each([
+  ["ziele","",1,0],
+  ["umsetzungsphasen","",0,1],
+  ["umsetzungsphasen","ziele",1,1],
+  ["","",1,0],
+] as const)("scopes first load to %s plus %s", async(ansicht,bereiche,goals,phases)=>{
+  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht,bereiche})});
+  expect(reads.goals).toHaveBeenCalledTimes(goals);
+  expect(reads.strategies).toHaveBeenCalledTimes(goals);
+  expect(reads.phases).toHaveBeenCalledTimes(phases);
+  expect(reads.dashboard).not.toHaveBeenCalled();
+  expect(reads.backlog).not.toHaveBeenCalled();
+});
+it("cannot open or retain inaccessible sections through query parameters",async()=>{
+  reads.views.mockReturnValueOnce(["ziele"]);
+  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"umsetzungsphasen",bereiche:"aufgaben,uebersicht,umsetzungsphasen"})});
+  expect(reads.goals).toHaveBeenCalledOnce();
+  expect(reads.phases).not.toHaveBeenCalled();
+  expect(reads.dashboard).not.toHaveBeenCalled();
+  expect(reads.backlog).not.toHaveBeenCalled();
+});

@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Vereinsentwicklung first load
+
+Direct visits load the selected panel and its dependencies. Hidden tabs load on demand. Previously opened sections travel in the bereiche query to preserve drafts, always intersected with authorised views. Retained panels may add work on subsequent refreshes. Ranking retains the full list. The phase filter waits for hydration. A thin progress indicator sits in the sticky navigation.
+
+Local verification · 49 focused tests passed, including direct page loader checks, a restricted URL and draft retention. Scoped TypeScript and lint passed. Two browser contexts with simulated saves, 1,000 rows per editor, passed eight runs at 320/390/1440/3440 px before a footer shadow adjustment. No new authenticated deployment timings. Next compare two-user persistence, first and repeat loads and cross-panel navigation with the earlier 614669639 Preview in isolated QA. Production unchanged.
+
 ## 17 December 2026 · Ziele and planned phase ranking
 
 Managers open Ziele priorisieren with all goals visible or Geplante Phasen priorisieren inside Geplant. Both use the backlog selection, placement and undo controls. Ordering does not change strategy links, task assignments, dates or phase state. The server checks the original visible order in a serializable transaction with a per-club lock. Reload after a conflicting save. The ranking editor pages through 50 records at a time. Goal details and the ranking editor load on demand. Short displays put secondary actions behind the ellipsis.

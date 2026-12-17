@@ -288,7 +288,7 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
           )}
         </div>
       )}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 shadow-[0_-5px_14px_-10px_rgba(60,35,12,0.35)] flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
         {error && <p role="alert" className="flex-1 text-sm text-red-800">{error}</p>}
         <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload ? "reload" : "cancel")}>{reload ? "Neu laden" : "Abbrechen"}</button>
         {preview && <span className="order-first mr-auto self-center text-xs font-semibold text-[var(--sce-primary)]">
