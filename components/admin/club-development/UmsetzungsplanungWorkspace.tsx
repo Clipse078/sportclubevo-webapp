@@ -31,7 +31,7 @@ import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import UmsetzungsplanungUnplannedPanel from "./UmsetzungsplanungUnplannedPanel";
 import { UmsetzungsplanungDragProvider } from "./UmsetzungsplanungDragContext";
 import { resolveScheduleDropSectionEligibility } from "@/lib/club-development/umsetzungsplanung-schedule-drop";
-import { partitionSprintsForUmsetzungsplanung as partitionForDrop } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
+
 import VereinsentwicklungWorkspaceToolbar from "./VereinsentwicklungWorkspaceToolbar";
 import { SCE_CD_WORKSPACE_PANEL_CLASS } from "./sce-club-development-surface-styles";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
@@ -62,7 +62,7 @@ export default function UmsetzungsplanungWorkspace({
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [plannedLimit,setPlannedLimit] = useState(50);
+  const [plannedLimit,setPlannedLimit] = useState(20);
   const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
   const [reorderError, setReorderError] = useState<string | null>(null);
@@ -131,7 +131,7 @@ export default function UmsetzungsplanungWorkspace({
     [allPlannedIds, plannedOrderIds, phaseSearchActive, router],
   );
   const counts = countUmsetzungsplanungBuckets(buckets);
-  const phaseOptions = openPhaseAssignmentOptions(allBuckets);
+  const phaseOptions = useMemo(() => openPhaseAssignmentOptions(allBuckets), [allBuckets]);
   const sectionFocus = parseUmsetzungsplanungSectionFocus(searchParams.get(CD_UMSETZUNGSPLANUNG_SECTION_QUERY));
   const [sectionOpen, setSectionOpen] = useState(() =>
     applyUmsetzungsplanungSectionDeepLink(
@@ -144,10 +144,7 @@ export default function UmsetzungsplanungWorkspace({
   };
 
   const unplannedPrimary = canManageSprints && (backlogFirst || phaseOptions.length === 0);
-  const dropBuckets = useMemo(
-    () => partitionForDrop(sprints, plannedRankMap),
-    [plannedRankMap, sprints],
-  );
+  const dropBuckets = allBuckets;
   const ongoingDrop = useMemo(
     () => resolveScheduleDropSectionEligibility("ongoing", dropBuckets),
     [dropBuckets],

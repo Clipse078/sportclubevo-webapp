@@ -2,11 +2,15 @@
 
 ## 17 December 2026 · Ziele and planned phase ranking
 
-Managers open Ziele priorisieren with all goals visible or Geplante Phasen priorisieren inside Geplant. Both use the backlog selection, placement and undo controls. Ordering does not change strategy links, task assignments, dates or phase state. The server checks the original visible order in a serializable transaction with a per-club lock. Reload after a conflicting save. Both lists start with 50 records and offer more. Goal details and the ranking editor load on demand. Short displays put secondary actions behind the ellipsis.
+Managers open Ziele priorisieren with all goals visible or Geplante Phasen priorisieren inside Geplant. Both use the backlog selection, placement and undo controls. Ordering does not change strategy links, task assignments, dates or phase state. The server checks the original visible order in a serializable transaction with a per-club lock. Reload after a conflicting save. The ranking editor pages through 50 records at a time. Goal details and the ranking editor load on demand. Short displays put secondary actions behind the ellipsis.
 
 Migration 20261217103000_sce_goal_workspace_rank adds a nullable Target.workspaceRank and is required before release. Applied only to sce_staff_preview. Existing planned ranks are reused. Phase arrow saves now send the baseline as well as the new order.
 
-Local evidence · 38 focused tests, TypeScript and lint passed. Chromium component fixtures at 320, 390, 1440 and 3440 px for each editor. Moved two of 1,000 entries by touch emulation or mouse and checked the whole outbound order with mocked HTTP. Separate isolated SQL transaction verified 1,000 synthetic goals and 1,000 phases in reverse and forward order. No fixture rows remain. Local five-run median for sorting 1,000 phase keys fell from 852 ms to 0.87 ms after removing map copies. This is a microbenchmark. Authenticated Vercel checks, two concurrent clients, whole-page timings and visual sign-off are pending. Production unchanged.
+Local evidence · 38 focused tests, TypeScript and lint passed. Chromium component fixtures at 320, 390, 1440 and 3440 px for each editor. Moved two of 1,000 entries by touch emulation or mouse and checked the whole outbound order with mocked HTTP. Separate isolated SQL transaction verified 1,000 synthetic goals and 1,000 phases in reverse and forward order. No fixture rows remain. Local five-run median for sorting 1,000 phase keys fell from 852 ms to 0.87 ms after removing map copies. This is a microbenchmark.
+
+Isolated Frankfurt Preview 614669639ced43ab85b33d46dfc6c5615b27065b (app b6b04050f, deployment dpl_2Y9TNd9Kw7bVu7Y2XcTGZRhqVVSp). Two synthetic managers at 390 touch emulation, 1440 and 3440 px passed all six concurrent ranking cases after waiting for readiness. One save succeeded and the stale save returned 409. Both users reloaded and matched every ID before and after retrying at positions 501–502 in 1,000 goals and 1,000 phases. QA rows, users, branch settings and branch removed. Production unchanged.
+
+Local follow-up only · Initial overview lists now render 20 then add 50. Reuse sorted phases, disable early editor clicks after an initial timeout, hide stale controls and clear the mobile footer. Local mocked drag and four-digit rank checks passed at 320/390/1440/3440. Recheck these fixes in a future isolated build before visual sign-off. See SCE-BACKLOG for timing gaps.
 
 ## 17 December 2026 · Group ranking in Vereinsentwicklung
 

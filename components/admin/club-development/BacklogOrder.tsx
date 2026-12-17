@@ -139,7 +139,7 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
   }
 
   return (
-    <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
+    <section className="space-y-3 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0" aria-label="Reihenfolge bearbeiten">
       <h3 ref={heading} tabIndex={-1} className="scroll-mt-32 text-lg font-semibold outline-none">{noun} priorisieren</h3>
       <p className="text-sm text-[var(--text-2)]">Am Griff ziehen oder Position eingeben. <span className="hidden sm:inline">Umschalt für Bereiche, Strg oder ⌘ für einzelne {noun}. </span>Mit Speichern bestätigen.</p>
       <div className="sr-only" role="status">{message}</div>
@@ -157,7 +157,7 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
             <option key={n} value={n}>{n * 50 + 1}–{Math.min(order.length, n * 50 + 50)}</option>)}
         </select>}
         {selected.size > 0 && <button type="button" aria-label="Auswahloptionen" aria-expanded={toolsOpen} className="hidden [@media(max-height:680px)]:grid size-11 place-items-center rounded-xl border" onClick={()=>setToolsOpen(!toolsOpen)}><Ellipsis size={18} /></button>}
-        <div className={toolsOpen ? "contents" : "contents [@media(max-height:680px)]:hidden"}>
+        <div hidden={reload} className={reload ? "hidden" : toolsOpen ? "contents" : "contents [@media(max-height:680px)]:hidden"}>
         {selected.size > 0 && <>
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, 0, selectedStart)}>Ganz nach oben</button>
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, maxStart - 1, selectedStart)}>Ganz nach unten</button>
@@ -234,7 +234,7 @@ export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
                 <input type="number" inputMode="numeric" min={1} max={order.length} step={1}
                   aria-label={"Position · " + row.title} disabled={pending || reload}
                   value={position?.id === row.id ? position.value : String(i + 1)}
-                  className="min-h-11 w-12 sm:w-16 rounded-xl border border-[var(--border)] bg-white px-2 text-sm tabular-nums"
+                  className="min-h-11 w-16 rounded-xl border border-[var(--border)] bg-white px-1 text-center text-sm tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   onFocus={e => e.target.select()}
                   onChange={e => setPosition({id:row.id, value:e.target.value})}
                   onKeyDown={e => {

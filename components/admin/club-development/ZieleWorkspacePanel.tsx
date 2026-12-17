@@ -81,7 +81,7 @@ export default function ZieleWorkspacePanel({
   const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
   const createdBoardButton = useRef<HTMLButtonElement>(null);
-  const [limit, setLimit] = useState(50);
+  const [limit, setLimit] = useState(20);
   const [createdId, setCreatedId] = useState<string | null>(null);
 
   useEffect(() => {

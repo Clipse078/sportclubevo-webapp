@@ -1,5 +1,6 @@
 "use client";
 
+import { useWorkspaceReady } from "./useWorkspaceReady";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
@@ -17,6 +18,7 @@ export default function WorkspaceRanking({kind,items,children,enabled}:{
   children:ReactNode;
   enabled:boolean;
 }) {
+  const ready = useWorkspaceReady();
   const trigger = useRef<HTMLButtonElement>(null);
   const [editing,setEditing] = useState(false);
   const [saved,setSaved] = useState(false);
@@ -37,7 +39,7 @@ export default function WorkspaceRanking({kind,items,children,enabled}:{
   return <>
     <div className="flex flex-wrap items-center justify-end gap-2 py-2">
       <span role="status" className="text-sm">{refreshing ? "Aktualisieren …" : saved ? "Reihenfolge gespeichert" : ""}</span>
-      <button ref={trigger} type="button" onFocus={warmEditor} onPointerEnter={warmEditor} onTouchStart={warmEditor} aria-disabled={refreshing} onClick={()=>{if(!refreshing)setEditing(true)}}
+      <button ref={trigger} type="button" onFocus={warmEditor} onPointerEnter={warmEditor} onTouchStart={warmEditor} disabled={!ready} aria-disabled={!ready || refreshing} onClick={()=>{if(!refreshing)setEditing(true)}}
         className="inline-flex scroll-mt-32 scroll-mb-24 max-sm:w-full justify-center min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-3 text-sm font-semibold hover:bg-orange-50">
         <ArrowDownUp size={16} aria-hidden className="text-[var(--sce-primary)]"/>{label}
       </button>
