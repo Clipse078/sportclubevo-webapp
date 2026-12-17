@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - shared navigation artwork
+
+The mobile navigation, destination icons and bell all use the selected copper set. Verified the alternate registry no longer appears in the isolated static graphs. Before the separate router type correction, estimates fell from 65,266 to 51,561 gzip bytes for AppShellNavigation and 48,130 to 34,316 for PersonalQuickAccess. These graphs overlap. Added limits of 57,000 and 38,000. Seven focused suites passed 21 tests. Offline Chromium at 390/1440/3440 opened and dismissed account, notification and goal controls four times each. Initial notification menu 27/21/25 ms, repeats 6–18 ms. Initial goal dialog 213/141/114 ms to input, still worth checking. Full repository inventory from the previous step remains separate and pending.
+
 ## 17 December evening - copper icon delivery
 
 ProductDomainSceIcon uses the complete copper set directly and keeps its missing-name placeholder. Master artwork remains available to other consumers. Isolated static gzip estimates at ec5576b37 vs this change: workspace 75,866 → 62,300 bytes, tasks preview 32,732 → 18,794, secondary 46,142 → 32,297. These overlapping graphs must not be added. Quick access still imports master artwork through navigation. Set workspace budget to 69,000. All four size checks passed. All 105 rendered icons pixel-matched at 390/1440/3440 (.tmp/copper50-{width}.png) and the copper suite passed 3/3 including SVG and accessibility parity. Three slow inventory and Git history checks passed separately with unchanged assertions and 90 s timeout. Full inventory suite still running in session 30897, see .tmp/check50.log before running further checks. No deployed speed claim.

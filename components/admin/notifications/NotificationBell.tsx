@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck } from "lucide-react";
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { HeaderPopover, warmPopover } from "@/components/admin/layout/HeaderPopover";
 import { cn } from "@/lib/cn";
 import type { NotificationListItem } from "@/lib/notifications/read-service";
@@ -47,7 +47,7 @@ function NotificationIcon({ item }: { item: NotificationListItem }) {
       {UtilityIcon ? (
         <UtilityIcon className="h-4 w-4" aria-hidden="true" />
       ) : (
-        <SceIcon artwork="tulip" name={sceIcon} size={16} />
+        <CopperGlyph name={sceIcon} size={16} />
       )}
       <span className="sr-only">{item.type}</span>
     </span>
@@ -145,7 +145,7 @@ export default function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <SceIcon artwork="tulip" name="notifications" size={20} className="h-[1.05rem] w-[1.05rem]" />
+        <CopperGlyph name="notifications" size={20} className="h-[1.05rem] w-[1.05rem]" />
         {badge}
       </button>
 

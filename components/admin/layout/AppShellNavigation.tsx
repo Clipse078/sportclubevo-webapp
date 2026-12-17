@@ -2,8 +2,7 @@
 
 /** SCE-DS2-05B-R9 — primary header plus portalled mega menu. No persistent L2/L3 rows. */
 
-import { SCE_ICON_REGISTRY_NAMES } from "@/components/design-system/icons/registry";
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { CopperGlyph, isCopperIconName } from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -456,7 +455,7 @@ function AppShellNavigationInner({
                 isActive && "sce-mobile-bottom-nav-item--active",
               )}
             >
-              <SceIcon name={SCE_ICON_REGISTRY_NAMES.find(name => name === domain.l1SceIconKey) ?? "more"} size={20} artwork="tulip" />
+              <CopperGlyph name={isCopperIconName(domain.l1SceIconKey) ? domain.l1SceIconKey : "more"} size={20} />
               <span>{domainLabel(domain)}</span>
             </Link>
           );
@@ -472,7 +471,7 @@ function AppShellNavigationInner({
           onPointerEnter={warmDrawer}
           onClick={openGlobalNavDrawer}
         >
-          <SceIcon name="more" size={20} artwork="tulip" />
+          <CopperGlyph name="more" size={20} />
           <span>{t("more")}</span>
         </button>
       </nav>

@@ -1,7 +1,7 @@
 "use client";
 
 import { LayoutGrid } from "lucide-react";
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import type { SceIconSize } from "@/components/design-system/icons/SceIcon.types";
 import { getNavDestinationSceIconName } from "@/lib/nav/nav-destination-sce-icons";
 import { cn } from "@/lib/cn";
@@ -30,7 +30,7 @@ export function NavDestinationSceIcon({
         aria-hidden
         data-sce-nav-destination-icon={sceName}
       >
-        <SceIcon artwork="tulip" name={sceName} size={size} />
+        <CopperGlyph name={sceName} size={size} />
       </span>
     );
   }
