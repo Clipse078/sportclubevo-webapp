@@ -37,7 +37,7 @@ it("only warms the selected permitted domain and cancels a short visit", () => {
   expect(router.prefetch).not.toHaveBeenCalled();
   view.rerender(domain.id);
   vi.advanceTimersByTime(200);
-  expect(router.prefetch).toHaveBeenCalledExactlyOnceWith("/dashboard/website", { onInvalidate: expect.any(Function) });
+  expect(router.prefetch).toHaveBeenCalledExactlyOnceWith("/dashboard/website", { kind: "auto", onInvalidate: expect.any(Function) });
 });
 
 it("ignores passing mouse movements and warms only the settled destination", () => {

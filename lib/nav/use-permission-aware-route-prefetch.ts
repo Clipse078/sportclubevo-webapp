@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { useRouter } from "next/navigation";
 import { buildNavigationHref, type AppNavigationModel } from "@/lib/nav/app-navigation-model";
 import { allowRoutePrefetch } from "./route-prefetch-policy";
@@ -29,6 +30,7 @@ export function usePermissionAwareRoutePrefetch(
       const hint = { href, model, until: now + 5000 };
       recent.current = hint;
       router.prefetch(href, {
+        kind: PrefetchKind.AUTO,
         onInvalidate: () => {
           if (recent.current === hint) recent.current = null;
         },

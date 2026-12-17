@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - navigation prefetch type correction
+
+The installed Next.js PrefetchOptions requires a kind when passing onInvalidate. Specify AUTO and assert both options in the menu test. This uses the installed Next.js internal enum path, so recheck on framework upgrades. Scoped TypeScript now passes, along with all 20 performance tests and six size limits. Final static estimates 51,605 bytes for AppShellNavigation and 34,316 for PersonalQuickAccess. No release or remote traffic. Next check .tmp/check50.log for the long-running inventory (30897) before any further icon audits and refresh PERFORMANCE-COVERAGE.
+
 ## 17 December evening - shared navigation artwork
 
 The mobile navigation, destination icons and bell all use the selected copper set. Verified the alternate registry no longer appears in the isolated static graphs. Before the separate router type correction, estimates fell from 65,266 to 51,561 gzip bytes for AppShellNavigation and 48,130 to 34,316 for PersonalQuickAccess. These graphs overlap. Added limits of 57,000 and 38,000. Seven focused suites passed 21 tests. Offline Chromium at 390/1440/3440 opened and dismissed account, notification and goal controls four times each. Initial notification menu 27/21/25 ms, repeats 6–18 ms. Initial goal dialog 213/141/114 ms to input, still worth checking. Full repository inventory from the previous step remains separate and pending.
