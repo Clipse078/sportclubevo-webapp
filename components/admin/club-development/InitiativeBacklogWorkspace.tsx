@@ -167,11 +167,16 @@ export default function InitiativeBacklogWorkspace({
     skipInitialFetchRef.current = false;
     if (!canView) return;
     const handle = first && !loadOnOpen ? null : window.setTimeout(fetchBacklog, first ? 0 : 300);
+    let cancelled = false;
     if (handle !== null) {
-      setPending(true);
-      setError(null);
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setPending(true);
+        setError(null);
+      });
     }
     return () => {
+      cancelled = true;
       if (handle !== null) window.clearTimeout(handle);
       activeRead.current?.abort();
     };
@@ -193,16 +198,19 @@ export default function InitiativeBacklogWorkspace({
 
   const listEmpty = filteredRows.length === 0;
 
+  const [windowState, setWindowState] = useState({ source: filteredRows, page: 0 });
+  const page = windowState.source === filteredRows ? windowState.page : 0;
+  const start = page * 50;
   const cardSummaries = useMemo(
     () =>
-      filteredRows.map((row) =>
+      filteredRows.slice(start, start + 50).map((row) =>
         mapBacklogRowToVorhabenCardSummary({
           ...row,
           deliveryProgressPercent: row.deliveryProgressPercent,
           nextMilestone: row.nextMilestone,
         }),
       ),
-    [filteredRows],
+    [filteredRows, start],
   );
 
   const rankButton = useRef<HTMLButtonElement>(null);
@@ -335,11 +343,24 @@ export default function InitiativeBacklogWorkspace({
             }
           />
         ) : (
+          <>
+          {filteredRows.length > 50 && (
+            <label className="mb-3 flex items-center gap-3 text-sm">
+              Aufgaben
+              <select className="min-h-11 rounded-xl border border-[var(--border)] bg-white px-3"
+                value={page} onChange={e => setWindowState({ source: filteredRows, page: Number(e.target.value) })}>
+                {Array.from({ length: Math.ceil(filteredRows.length / 50) }, (_, n) =>
+                  <option key={n} value={n}>{n * 50 + 1}–{Math.min(filteredRows.length, n * 50 + 50)} von {filteredRows.length}</option>
+                )}
+              </select>
+            </label>
+          )}
           <VorhabenWorkspaceCardList
             items={cardSummaries}
             showBacklogMeta
             testId="initiative-backlog-cards"
           />
+          </>
         )}
       </div>
     </div>

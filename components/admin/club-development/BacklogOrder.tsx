@@ -110,9 +110,9 @@ export default function BacklogOrder({ rows, onClose }: {
   return (
     <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
       <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">Aufgaben priorisieren</h3>
-      <p className="text-sm text-[var(--text-2)]">Aufgaben auswählen und zusammen ziehen. Mit Umschalt einen Bereich markieren, mit Strg oder ⌘ einzelne Aufgaben ergänzen. Erst beim Speichern ändern sich die Prioritäten.</p>
+      <p className="text-sm text-[var(--text-2)]">Auswahl am Griff ziehen oder Position eingeben. <span className="hidden sm:inline">Umschalt für Bereiche, Strg oder ⌘ für einzelne Aufgaben. </span>Mit Speichern bestätigen.</p>
       <div className="sr-only" role="status">{message}</div>
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
+      <div className="sticky top-28 z-10 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
         <label className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold">
           <input type="checkbox" aria-label="Alle auswählen" className="size-4 accent-[var(--sce-primary)]"
             ref={input => { if (input) input.indeterminate = selected.size > 0 && selected.size < order.length; }}
@@ -137,17 +137,17 @@ export default function BacklogOrder({ rows, onClose }: {
               disabled={locked || !Number.isInteger(+destination) || +destination < 1 || +destination > maxStart}
               onClick={() => apply(selected, Number(destination)-1, selectedStart)}>Verschieben</button>
           </div>
-          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }}>Auswahl aufheben</button>
+          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }} aria-label="Auswahl aufheben"><span className="hidden sm:inline">Auswahl aufheben</span><X size={17} className="sm:hidden" aria-hidden /></button>
         </>}
         {undo && <button type="button" className={actionClass} disabled={locked}
           onClick={() => { setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
       </div>
-      <ol ref={list} className="scroll-mt-56 divide-y divide-[var(--border)]">
+      <ol ref={list} className="scroll-mt-80 divide-y divide-[var(--border)]">
         {order.slice(offset, offset + 50).map((row, local) => {
           const i = offset + local;
           return (
           <li key={row.id} data-rank-index={i} data-selected={selected.has(row.id)}
-            className={`flex scroll-mt-56 data-[selected=true]:bg-orange-50 scroll-mb-20 flex-wrap items-center gap-2 py-2 text-sm
+            className={`flex scroll-mt-80 data-[selected=true]:bg-orange-50 scroll-mb-36 flex-wrap items-center gap-2 py-2 text-sm
               ${preview?.from === i ? "bg-[var(--surface-2)]" : ""}
               ${preview?.to === i && landing !== -1 && i !== preview.from ? (i < preview.from ? "shadow-[inset_0_3px_var(--sce-primary)]" : "shadow-[inset_0_-3px_var(--sce-primary)]") : ""}`}>
             <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -217,7 +217,7 @@ export default function BacklogOrder({ rows, onClose }: {
         );})}
       </ol>
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-      <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
         <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload ? "reload" : "cancel")}>{reload ? "Neu laden" : "Abbrechen"}</button>
         {preview && <span className="order-first mr-auto self-center text-xs font-semibold text-[var(--sce-primary)]">
           <span className="max-sm:sr-only">{landing === -1 ? "Ausserhalb der Liste" : "Position " + ((landing ?? 0) + 1) + " von " + order.length}</span>
