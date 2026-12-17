@@ -16,7 +16,6 @@ import {
 } from "@/lib/club-development/umsetzungsplanung-task-schedule-menu-styles";
 import {
   groupScheduleDestinationPhases,
-  hasScheduleDestinationPhases,
   type UmsetzungsplanungPhaseOption,
 } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
 import { SCE_DS2_WHITE_EDITION } from "@/lib/design-system/sce-foundation-contract";
@@ -52,15 +51,13 @@ export default function UmsetzungsplanungTaskScheduleMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const grouped = groupScheduleDestinationPhases(phaseOptions, sourcePhaseId);
-  const hasDestinations = hasScheduleDestinationPhases(phaseOptions, sourcePhaseId);
-  const portalledTheme =
-    resolveSceModalOverlayThemeAttribute() ?? SCE_DS2_WHITE_EDITION.themeValue;
-
   const [saving, setSaving] = useState(false);
   const locked = useRef(false);
   const busy = pending || saving;
   const open = menuOpen && !busy && canSchedule;
+  // Keep closed row menus independent of the number of phases.
+  const grouped = open ? groupScheduleDestinationPhases(phaseOptions, sourcePhaseId) : null;
+  const portalledTheme = open ? resolveSceModalOverlayThemeAttribute() ?? SCE_DS2_WHITE_EDITION.themeValue : undefined;
   const focusLast = useRef(false);
 
   const focusMenu = useCallback((menu: HTMLDivElement | null) => {
@@ -185,7 +182,7 @@ export default function UmsetzungsplanungTaskScheduleMenu({
             {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.taskMoveToPhaseMenuHeading}
           </p>
 
-          {hasDestinations ? (
+          {grouped && grouped.ongoing.length + grouped.planned.length > 0 ? (
             <>
               {grouped.ongoing.length > 0 ? (
                 <ScheduleDestinationGroup

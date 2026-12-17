@@ -13,6 +13,16 @@ const phaseOptions = [
 ];
 
 describe("UmsetzungsplanungTaskScheduleMenu", () => {
+  it("does not read phase entries until the task menu opens", () => {
+    const read = vi.fn(() => "PLANNED" as const);
+    const options = [{id:"later",slug:"later",title:"Herbst",get status(){return read()}}];
+    render(<UmsetzungsplanungTaskScheduleMenu taskId="task" taskTitle="Aufgabe"
+      phaseOptions={options} canSchedule onMoveToPhase={vi.fn()} testId="deferred" />);
+    expect(read).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("deferred-trigger"));
+    expect(screen.getByRole("menuitem",{name:"Herbst"})).toBeTruthy();
+  });
+
   it("lists named phase destinations at the first menu level under Laufend and Geplant", () => {
     const onMoveToPhase = vi.fn();
     render(

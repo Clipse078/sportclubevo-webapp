@@ -1,5 +1,24 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Ziele and Umsetzungsphasen performance verification
+
+[Frankfurt Preview](https://sportclubevo-webapp-stage-46u5phiny-mds-projects-462da62c.vercel.app/vereinsleitung/club-entwicklung?ansicht=ziele) 9af036062771b35b8b134bcaece60d2323d417fb, application 49c548373, region and cron config only. Two synthetic managers, 1,000 goals and 1,000 planned phases. All six paired edits returned one success and one stale-write rejection. After reload both sessions matched all IDs and matched again after moving the selected pair to 501–502. Selection survived six tab switches. Opening Phasen from Ziele took 628–1,034 ms to the filter, 1,260–2,865 ms including selecting Geplant, 164–552 ms to return. Temporary users, permissions, data, branch overrides and QA branch removed. No production changes.
+
+Chromium lab, no throttling, mobile touch emulated. Browser cache cleared once before each row on a warm deployment. LCP ms, one first visit then five repeats. Separate concurrent uncached first Ziele loads reached 6,308 and 6,424 ms, including 2,771 and 2,775 ms to first byte. Server startup was not independently isolated.
+
+| View / width | First | Repeat median | p75 | Worst |
+|---|---:|---:|---:|---:|
+| Ziele 390 | 768 | 572 | 664 | 664 |
+| Ziele 1440 | 792 | 840 | 1052 | 1420 |
+| Ziele 3440 | 720 | 660 | 736 | 816 |
+| Phasen 390 | 624 | 708 | 720 | 820 |
+| Phasen 1440 | 808 | 800 | 848 | 1068 |
+| Phasen 3440 | 872 | 836 | 908 | 936 |
+
+Feedback 27–95 ms, frame interval p95 17 ms, CLS max 0.025. First visit and repeat sample sizes and server warmth differ from previous Preview. No controlled speedup claim. Performance target remains open.
+
+Local follow-up only · Removed the unused global phase picker (1,000 options here). The task action menu and drop target determine the actual destination. Only group destinations when a menu opens. 58 tests in 10 suites, focused lint and TypeScript passed. Repeat in isolated QA before sign-off.
+
 ## 17 December 2026 · Vereinsentwicklung first load
 
 Direct visits load the selected panel and its dependencies. Hidden tabs load on demand. Previously opened sections travel in the bereiche query to preserve drafts, always intersected with authorised views. Retained panels may add work on subsequent refreshes. Ranking retains the full list. The phase filter waits for hydration. A thin progress indicator sits in the sticky navigation.
