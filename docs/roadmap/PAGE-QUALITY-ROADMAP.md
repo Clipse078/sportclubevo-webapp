@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December evening - Goal and phase link startup
+
+Goal and strategy titles, connected task links and phase navigation now defer speculative route loading until intent. Duplicate detail shortcuts stay clickable without scheduling a second prefetch. In a mocked Next Link test with 1,000 synthetic goals the initial 20 rows had 40 auto-prefetch eligible anchors before, zero after, one after title focus. This measures eligibility, not network requests. 44 local tests passed, including task reordering. Added the startup case to test:performance. Offline Chromium mounted the first title at 1340 / 1211 / 358 / 270 ms at 320 / 390 / 1440 / 3440 px (4x CPU slowdown on mobile). Each width retained 40 links, one eligible after focus, no horizontal page overflow. Screenshots .tmp/goal60-{width}.png. Isolated component with mocked routing and fixture CSS, not authenticated LCP or server timing.
+
 ## 17 December evening - Single session for notification startup
 
 The header badge path previously called authentication twice outside the React request cache. The active tenant helper now resolves both recipient and tenant IDs from the same session, still loading the ACTIVE tenant and rejecting missing or mismatched IDs. No cross-request state. Local synthetic test confirmed 2 to 1 authentication calls, including isolated simultaneous identities. All 112 checks passed in 18 suites after correcting a stale icon assertion to verify the exact three glyphs used in the inbox and bell. The malformed lookup and finite mock failures before the change were synthetic, not evidence of a live incident. No deployment or live measurements.

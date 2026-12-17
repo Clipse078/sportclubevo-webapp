@@ -3,7 +3,7 @@ import rowStyles from "./PlanningTaskRows.module.css";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GripVertical, MoreVertical } from "lucide-react";

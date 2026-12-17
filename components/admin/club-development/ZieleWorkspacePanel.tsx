@@ -249,6 +249,7 @@ export default function ZieleWorkspacePanel({
                   testId={`ziele-row-${target.id}`}
                   trailing={
                     <Link
+                      prefetch={false}
                       href={detailHref}
                       className="inline-flex rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--sce-primary)]"
                       aria-label={`${target.title} öffnen`}

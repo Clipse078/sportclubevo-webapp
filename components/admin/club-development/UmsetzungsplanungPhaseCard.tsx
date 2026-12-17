@@ -1,7 +1,7 @@
 "use client";
 
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 import { Calendar, ChevronRight, ClipboardCheck, ExternalLink, GripVertical } from "lucide-react";

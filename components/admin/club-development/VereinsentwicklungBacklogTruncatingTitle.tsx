@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
 import { useId, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
