@@ -81,7 +81,7 @@ export default function VereinsentwicklungBacklogTruncatingTitle({
     ? {
         draggable: true,
         onDragStart: (event: React.DragEvent) => {
-          if (!pointerDrag.shouldAllowDragStart()) {
+          if (!pointerDrag.shouldAllowDragStart(event)) {
             event.preventDefault();
             return;
           }

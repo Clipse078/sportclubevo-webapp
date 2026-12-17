@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Phase scheduling drag
+
+Reproduced Chromium cancelling a slow mouse drag at 4.5 px before the custom 5 px threshold. Trusted native mouse drags now start correctly. Only an active matching planning drag may assign or return a task. Disabled, pending and non-selectable states block scheduling. Return refreshes the original phase, and cancellation clears delayed expansion. Five focused suites passed 19 tests, ESLint passed. Local Chromium at 1440 and 3440 px verified Escape then a successful slow drag with one mocked assignment. Next check phase menus with touch and keyboard, then Spielbetrieb resource conflicts and Kommunikation. No live writes.
+
 ## 17 December 2026 · Unplanned task ordering
 
 The planning grip now supports tap, Enter and Space, with explicit position selection and Escape cancellation. Hidden positions are preserved, overlapping reorders blocked and rejected saves rolled back. Phase-only handles invoke the scheduling menu. Compact planning rows use available panel width. Local checks passed 14 tests plus ESLint and Chromium at 320/390/1440/3440 px for position selection, cancellation and a mocked reorder. Screens in .tmp/rankqa/. Next exercise phase scheduling, including pending and non-selectable tasks, and native desktop drag. Database persistence remains open.

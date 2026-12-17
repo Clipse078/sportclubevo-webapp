@@ -119,6 +119,7 @@ export type VereinsentwicklungTaskTableReorderConfig = {
 export type VereinsentwicklungPhaseDragConfig = {
   enabled: boolean;
   phaseId: string;
+  pending?: boolean;
   onDragStart?: (taskId: string) => void;
   onDragEnd?: () => void;
 };
@@ -183,6 +184,7 @@ function TaskTableRow({
   const pointerDrag = useUmsetzungsplanungTaskRowPointerDrag();
 
   const startSchedulingPayload = (event: React.DragEvent) => {
+    if (reorderPending) { event.preventDefault(); return; }
     const payload = serializeUmsetzungsplanungDragPayload(
       phaseHandle
         ? {
@@ -196,7 +198,6 @@ function TaskTableRow({
           },
     );
     event.dataTransfer.setData(UMSETZUNGSPLANUNG_DND_MIME, payload);
-    event.dataTransfer.setData("text/plain", payload);
     event.dataTransfer.effectAllowed = "move";
     if (phaseHandle) phaseDrag?.onDragStart?.(row.taskId);
     else onDragStartRow?.(row.taskId);
@@ -237,7 +238,7 @@ function TaskTableRow({
               onPointerUp={pointerDrag.onPointerUp}
               onPointerCancel={pointerDrag.onPointerCancel}
               onDragStart={(event) => {
-                if (!pointerDrag.shouldAllowDragStart()) {
+                if (!pointerDrag.shouldAllowDragStart(event)) {
                   event.preventDefault();
                   return;
                 }
@@ -566,7 +567,7 @@ export default function VereinsentwicklungConnectedTaskTable({
               showReorderHandle={showReorderHandle}
               dragHandleEnabled={dragHandleEnabled}
               schedulingDragEnabled={dragHandleEnabled || (Boolean(phaseDrag?.enabled) && row.status !== "DONE" && row.status !== "CANCELLED")}
-              reorderPending={saving || reorder?.pending}
+              reorderPending={saving || reorder?.pending || phaseDrag?.pending}
               openRank={reorderListActive && displayRows.length > 1 ? trigger => {
                 gripRef.current = trigger;
                 setPositionFor(row.taskId);
