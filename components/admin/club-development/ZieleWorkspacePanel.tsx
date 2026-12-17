@@ -1,12 +1,14 @@
 "use client";
 
+import WorkspaceRanking from "./WorkspaceRanking";
 import { useWorkspaceReady } from "./useWorkspaceReady";
 import boardStyles from "./GoalBoard.module.css";
 
 import { Fragment, useEffect, useRef } from "react";
 import StrategyBranches from "./StrategyBranches";
 import { goalBranches } from "@/lib/club-development/goal-branches";
-import GoalBoard from "./GoalBoard";
+import dynamic from "next/dynamic";
+const GoalBoard = dynamic(() => import("./GoalBoard"));
 import Link from "next/link";
 import { useGoalLinks } from "./useGoalLinks";
 import { Link2, MoreVertical } from "lucide-react";
@@ -79,6 +81,7 @@ export default function ZieleWorkspacePanel({
   const ready = useWorkspaceReady();
   const [createOpen, setCreateOpen] = useState(false);
   const createdBoardButton = useRef<HTMLButtonElement>(null);
+  const [limit, setLimit] = useState(50);
   const [createdId, setCreatedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -133,6 +136,7 @@ export default function ZieleWorkspacePanel({
       />
   );
 
+  const shown = Math.max(limit, createdId ? targets.findIndex(t => t.id === createdId) + 1 : 0);
   const records = (
       <div className={SCE_CD_WORKSPACE_PANEL_CLASS + " " + boardStyles.records + (createOpen ? " max-[48rem]:invisible" : "")}>
         {targets.length === 0 ? (
@@ -164,7 +168,7 @@ export default function ZieleWorkspacePanel({
               </>
             }
           >
-            {targets.map((target) => {
+            {targets.slice(0, shown).map((target) => {
               const isFocus = strategyLinks.has(target.id) && focusTargetIds.has(target.id);
               const detailHref = buildZielDetailHref(target.id, orgQuery);
               const links = strategyLinks.get(target.id) ?? [];
@@ -297,12 +301,15 @@ export default function ZieleWorkspacePanel({
         {showOwnerFilter && <button type="button" disabled={createOpen} aria-pressed={onlyFree} className="min-h-11 rounded-xl px-3 aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white" onClick={()=>{ assignment.dismiss(); setOnlyFree(!onlyFree); }}>Nicht zugewiesen</button>}
         <span className="ml-auto text-xs tabular-nums" data-filtered={onlyFree} aria-live="polite">{visibleGoals.length} von {allTargets.length} {allTargets.length === 1 ? "Ziel" : "Zielen"}</span>
       </div>}
+      <WorkspaceRanking kind="goal" items={allTargets} enabled={canManageTargets && !orgQuery && !orgEinheitFilterLabel && !onlyFree && !selected && !createOpen && !assignment.pending}>
       {grouped ? (
         <StrategyBranches destination={assignment.destination} branches={branches} active={selected?.id ?? ""} disabled={createOpen} onSelect={selectBranch}>
           {strategy && toolbar}
           {records}
         </StrategyBranches>
       ) : records}
+      {targets.length > shown && <button type="button" className="min-h-11 rounded-xl border px-4 text-sm" onClick={() => setLimit(shown + 50)}>Weitere Ziele anzeigen · {shown} von {targets.length}</button>}
+      </WorkspaceRanking>
     </div>
   );
 }

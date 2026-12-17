@@ -101,3 +101,23 @@ it("offers contextual group ranking and scoped Jira key sequences", () => {
   expect(screen.getByLabelText("Position · Jugend")).toHaveValue(3);
   expect(screen.getByLabelText("Position · Personal")).toHaveValue(2);
 });
+
+for (const kind of ["goal","planned"] as const) {
+  it(kind+" saves a group against the original order even after a refresh",async()=>{
+    const request=vi.fn().mockResolvedValue(Response.json({error:"Veraltet"},{status:409}));
+    vi.stubGlobal("fetch",request);
+    const close=vi.fn();
+    const {rerender}=render(<BacklogOrder rows={rows} kind={kind} onClose={close}/>);
+    fireEvent.click(screen.getByText("Personal"));
+    fireEvent.click(screen.getByText("Finanzen"),{shiftKey:true});
+    fireEvent.click(screen.getByText("Ganz nach unten"));
+    rerender(<BacklogOrder rows={[...rows].reverse()} kind={kind} onClose={close}/>);
+    fireEvent.click(screen.getByText("Speichern"));
+    await screen.findByText("Neu laden");
+    expect(request.mock.calls[0][0]).toContain("/"+kind+"-order");
+    expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({
+      before:["Personal","Finanzen","Jugend"],orderedIds:["Jugend","Personal","Finanzen"]
+    });
+    expect(close).not.toHaveBeenCalled();
+  });
+}

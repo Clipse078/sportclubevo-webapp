@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, GripVertical, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, GripVertical, X, Ellipsis } from "lucide-react";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import { moveRankedRows, dropPosition } from "./backlog-ranking";
 import { useBacklogDrag } from "./useBacklogDrag";
-import type { InitiativeBacklogRow } from "./InitiativeBacklogWorkspace";
 
-type Proposal = Pick<InitiativeBacklogRow, "id" | "title" | "updatedAt">;
 
-export default function BacklogOrder({ rows, onClose }: {
+type Proposal = {id:string; title:string; updatedAt?:string};
+
+export default function BacklogOrder({ rows, onClose, kind = "backlog" }: {
+  kind?: "backlog" | "goal" | "planned";
   rows: Proposal[];
   onClose: (result: "saved" | "reload" | "cancel") => void;
 }) {
+  const noun = kind === "goal" ? "Ziele" : kind === "planned" ? "Phasen" : "Aufgaben";
+  const [baseline] = useState(rows);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const [order, setOrder] = useState(rows);
@@ -22,12 +25,13 @@ export default function BacklogOrder({ rows, onClose }: {
   const [reload, setReload] = useState(false);
   const [position, setPosition] = useState<{ id:string; value:string } | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  const dirty = order.some((row, i) => row.id !== rows[i]?.id);
+  const dirty = order.some((row, i) => row.id !== baseline[i]?.id);
 
   const [page, setPage] = useState(0);
   const offset = page * 50;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [destination, setDestination] = useState("");
   const [undo, setUndo] = useState<Proposal[] | null>(null);
   const shortcutAt = useRef(0);
@@ -75,12 +79,13 @@ export default function BacklogOrder({ rows, onClose }: {
     if (next === order) return;
     const row = order[index];
     const gripFocused = list.current?.children[index - offset]?.querySelector("button") === document.activeElement;
+    setToolsOpen(false);
     setUndo(order);
     setPosition(null);
     setDestination("");
     setOrder(next);
     const first = next.findIndex(item => ids.has(item.id));
-    setMessage((ids.size > 1 ? ids.size + " Aufgaben" : row.title) + " · Position " + (first + 1) + " von " + order.length);
+    setMessage((ids.size > 1 ? ids.size + " " + noun : row.title) + " · Position " + (first + 1) + " von " + order.length);
     const focusIndex = gripFocused ? next.indexOf(row) : first;
     setPage(Math.floor(focusIndex / 50));
     requestAnimationFrame(() => {
@@ -115,7 +120,12 @@ export default function BacklogOrder({ rows, onClose }: {
     if (!dirty || pending || reload) return;
     setPending(true);
     setError("");
-    const result = await clubDevelopmentFetchJson<{ changed: number }>("/api/club-development/initiatives/backlog", {
+    const result = await clubDevelopmentFetchJson<{ changed: number }>(kind !== "backlog"
+      ? "/api/club-development/umsetzungsplanung/" + kind + "-order"
+      : "/api/club-development/initiatives/backlog", kind !== "backlog" ? {
+      method:"PUT", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({before:baseline.map(row=>row.id), orderedIds:order.map(row=>row.id)}),
+    } : {
       method:"PATCH", headers: {"Content-Type":"application/json"},
       body:JSON.stringify({order:order.map(({id, updatedAt}) => ({id, updatedAt}))}),
     });
@@ -125,27 +135,29 @@ export default function BacklogOrder({ rows, onClose }: {
       return;
     }
     setReload(true);
-    setError(result.ok || result.status === null ? "Speichern nicht bestätigt. Bitte den Backlog neu laden." : result.message);
+    setError(result.ok || result.status === null ? "Speichern nicht bestätigt. Bitte die Liste neu laden." : result.message);
   }
 
   return (
     <section className="space-y-3" aria-label="Reihenfolge bearbeiten">
-      <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">Aufgaben priorisieren</h3>
-      <p className="text-sm text-[var(--text-2)]">Auswahl am Griff ziehen oder Position eingeben. <span className="hidden sm:inline">Umschalt für Bereiche, Strg oder ⌘ für einzelne Aufgaben. </span>Mit Speichern bestätigen.</p>
+      <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">{noun} priorisieren</h3>
+      <p className="text-sm text-[var(--text-2)]">Auswahl am Griff ziehen oder Position eingeben. <span className="hidden sm:inline">Umschalt für Bereiche, Strg oder ⌘ für einzelne {noun}. </span>Mit Speichern bestätigen.</p>
       <div className="sr-only" role="status">{message}</div>
-      <div className="sticky top-28 z-10 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
-        <label className="flex min-h-11 items-center gap-2 px-2 text-sm font-semibold">
+      <div className="sticky top-28 z-10 [@media(max-height:680px)]:gap-1 [@media(max-height:680px)]:py-1 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
+        <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold [@media(max-height:680px)]:text-xs">
           <input type="checkbox" aria-label="Alle auswählen" className="size-4 accent-[var(--sce-primary)]"
             ref={input => { if (input) input.indeterminate = selected.size > 0 && selected.size < order.length; }}
             checked={selected.size === order.length} disabled={locked}
             onChange={event => { anchor.current = null; setSelected(new Set(event.target.checked ? order.map(row => row.id) : [])); }} />
-          <span aria-live="polite">{selected.size ? selected.size + " ausgewählt" : order.length + " Aufgaben"}</span>
+          <span aria-live="polite">{selected.size ? selected.size + " ausgewählt" : order.length + " " + noun}</span>
         </label>
         {order.length > 50 && <select aria-label="Positionen anzeigen" className={actionClass} disabled={locked || !!preview}
           value={page} onChange={event => { setPage(+event.target.value); list.current?.scrollIntoView?.({block:"start"}); }}>
           {Array.from({length:Math.ceil(order.length / 50)}, (_, n) =>
             <option key={n} value={n}>{n * 50 + 1}–{Math.min(order.length, n * 50 + 50)}</option>)}
         </select>}
+        {selected.size > 0 && <button type="button" aria-label="Auswahloptionen" aria-expanded={toolsOpen} className="hidden [@media(max-height:680px)]:grid size-11 place-items-center rounded-xl border" onClick={()=>setToolsOpen(!toolsOpen)}><Ellipsis size={18} /></button>}
+        <div className={toolsOpen ? "contents" : "contents [@media(max-height:680px)]:hidden"}>
         {selected.size > 0 && <>
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, 0, selectedStart)}>Ganz nach oben</button>
           <button type="button" disabled={locked} className={actionClass} onClick={() => apply(selected, maxStart - 1, selectedStart)}>Ganz nach unten</button>
@@ -158,10 +170,11 @@ export default function BacklogOrder({ rows, onClose }: {
               disabled={locked || !Number.isInteger(+destination) || +destination < 1 || +destination > maxStart}
               onClick={() => apply(selected, Number(destination)-1, selectedStart)}>Verschieben</button>
           </div>
-          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }} aria-label="Auswahl aufheben"><span className="hidden sm:inline">Auswahl aufheben</span><X size={17} className="sm:hidden" aria-hidden /></button>
+          <button type="button" className={actionClass} disabled={locked} onClick={() => { setSelected(new Set()); anchor.current = null; }} aria-label="Auswahl aufheben" title="Auswahl aufheben"><X size={17} aria-hidden /></button>
         </>}
         {undo && <button type="button" className={actionClass} disabled={locked}
           onClick={() => { setOrder(undo); setUndo(null); setMessage("Verschieben rückgängig gemacht."); }}>Rückgängig</button>}
+        </div>
       </div>
       <ol ref={list} className="scroll-mt-80 divide-y divide-[var(--border)]">
         {order.slice(offset, offset + 50).map((row, local) => {
@@ -275,8 +288,8 @@ export default function BacklogOrder({ rows, onClose }: {
           )}
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 lg:bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-white py-2">
+        {error && <p role="alert" className="flex-1 text-sm text-red-800">{error}</p>}
         <button type="button" disabled={pending} className="min-h-11 px-3 text-sm" onClick={() => onClose(reload ? "reload" : "cancel")}>{reload ? "Neu laden" : "Abbrechen"}</button>
         {preview && <span className="order-first mr-auto self-center text-xs font-semibold text-[var(--sce-primary)]">
           <span className="max-sm:sr-only">{landing === -1 ? "Ausserhalb der Liste" : "Position " + ((landing ?? 0) + 1) + " von " + order.length}</span>

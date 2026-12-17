@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 17 December 2026 · Ziele and planned phase ranking
+
+Managers open Ziele priorisieren with all goals visible or Geplante Phasen priorisieren inside Geplant. Both use the backlog selection, placement and undo controls. Ordering does not change strategy links, task assignments, dates or phase state. The server checks the original visible order in a serializable transaction with a per-club lock. Reload after a conflicting save. Both lists start with 50 records and offer more. Goal details and the ranking editor load on demand. Short displays put secondary actions behind the ellipsis.
+
+Migration 20261217103000_sce_goal_workspace_rank adds a nullable Target.workspaceRank and is required before release. Applied only to sce_staff_preview. Existing planned ranks are reused. Phase arrow saves now send the baseline as well as the new order.
+
+Local evidence · 38 focused tests, TypeScript and lint passed. Chromium component fixtures at 320, 390, 1440 and 3440 px for each editor. Moved two of 1,000 entries by touch emulation or mouse and checked the whole outbound order with mocked HTTP. Separate isolated SQL transaction verified 1,000 synthetic goals and 1,000 phases in reverse and forward order. No fixture rows remain. Local five-run median for sorting 1,000 phase keys fell from 852 ms to 0.87 ms after removing map copies. This is a microbenchmark. Authenticated Vercel checks, two concurrent clients, whole-page timings and visual sign-off are pending. Production unchanged.
+
 ## 17 December 2026 · Group ranking in Vereinsentwicklung
 
 Open Prioritäten → Reihenfolge bearbeiten as a manager with filters cleared. Use checkboxes, Shift for a range or Ctrl/⌘ for separate tasks. Drag the grip to the insertion line, enter the first target position or move to either end via toolbar, right-click or S then T / B on a focused row. A group keeps its backlog order. Only Speichern commits changes. Rückgängig reverses the last unsaved move. A stale save requires reloading the latest order. Relative rank is independent of task urgency and phase assignment. See [Jira ranking](https://support.atlassian.com/jira-software-cloud/docs/rank-an-issue/).

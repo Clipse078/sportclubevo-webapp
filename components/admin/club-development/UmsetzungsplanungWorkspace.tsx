@@ -1,5 +1,6 @@
 "use client";
 
+import WorkspaceRanking from "./WorkspaceRanking";
 import { useWorkspaceReady } from "./useWorkspaceReady";
 
 import { Search } from "lucide-react";
@@ -61,6 +62,7 @@ export default function UmsetzungsplanungWorkspace({
   const searchParams = useSearchParams();
   const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [plannedLimit,setPlannedLimit] = useState(50);
   const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
   const [reorderError, setReorderError] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export default function UmsetzungsplanungWorkspace({
             const res = await fetch("/api/club-development/umsetzungsplanung/planned-order", {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ orderedSprintIds: orderedIds }),
+              body: JSON.stringify({ before: plannedOrderIds, orderedIds }),
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || data?.ok !== true) {
@@ -126,7 +128,7 @@ export default function UmsetzungsplanungWorkspace({
         });
       });
     },
-    [allPlannedIds, phaseSearchActive, router],
+    [allPlannedIds, plannedOrderIds, phaseSearchActive, router],
   );
   const counts = countUmsetzungsplanungBuckets(buckets);
   const phaseOptions = openPhaseAssignmentOptions(allBuckets);
@@ -317,8 +319,9 @@ export default function UmsetzungsplanungWorkspace({
             </div>
           ) : null}
           {counts.planned > 0 ? (
+            <WorkspaceRanking kind="planned" items={plannedItems} enabled={canManageSprints && !phaseSearchActive && !pendingReorder}>
             <UmsetzungsplanungPhaseList
-              items={plannedItems}
+              items={plannedItems.slice(0, plannedLimit)}
               canManageSprints={canManageSprints}
               phaseOptions={phaseOptions}
               plannedReorder={
@@ -332,6 +335,8 @@ export default function UmsetzungsplanungWorkspace({
                   : undefined
               }
             />
+            {plannedItems.length > plannedLimit && <button type="button" className="min-h-11 rounded-xl border px-4 text-sm" onClick={()=>setPlannedLimit(n=>n+50)}>Weitere Phasen anzeigen · {plannedLimit} von {plannedItems.length}</button>}
+            </WorkspaceRanking>
           ) : (
             <UmsetzungsplanungInlineEmpty
               message={CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.noFuturePhases}
