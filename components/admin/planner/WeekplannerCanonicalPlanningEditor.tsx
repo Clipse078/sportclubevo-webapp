@@ -310,6 +310,10 @@ function MatchEditor({
   const initHomeDressingCode = item.canonicalDressingRoomAllocations[0]?.code ?? "";
   const initAwayDressingCode = item.awayDressingRoomAllocations[0]?.code ?? "";
 
+  // Keep the values the editor opened with, even if a background refresh arrives.
+  const [allocationBase] = useState(() => encodeURIComponent(JSON.stringify([
+    initPitchCode || null, initHomeDressingCode || null, initAwayDressingCode || null,
+  ])));
   const [pitchCode, setPitchCode] = useState(initPitchCode);
   const [homeDressingCode, setHomeDressingCode] = useState(initHomeDressingCode);
   const [awayDressingCode, setAwayDressingCode] = useState(initAwayDressingCode);
@@ -373,7 +377,7 @@ function MatchEditor({
       };
       const res = await fetch(`/api/matchcenter/${item.eventId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Planner-Allocation": allocationBase },
         body: JSON.stringify(body),
       });
       if (!res.ok) {

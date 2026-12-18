@@ -24,6 +24,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { mergeMatchDressingRoomSideAvailability } from "@/lib/planning/resource-occupancy-presentation";
 import { WeekplannerPlanningResourceSection } from "@/components/admin/planner/WeekplannerPlanningResourceSection";
 import {
   WeekplannerActivityEditorFrame,
@@ -365,6 +366,10 @@ function MatchEditorContent({
   const [date, setDate] = useState(initDate);
   const [startTime, setStartTime] = useState(initStart);
   const [endTime, setEndTime] = useState(initEnd);
+  // Keep the values the editor opened with, even if a background refresh arrives.
+  const [allocationBase] = useState(() => encodeURIComponent(JSON.stringify([
+    initPitchCode || null, initHomeDressingCode || null, initAwayDressingCode || null,
+  ])));
   const [pitchCode, setPitchCode] = useState(initPitchCode);
   const [homeDressingCode, setHomeDressingCode] = useState(initHomeDressingCode);
   const [awayDressingCode, setAwayDressingCode] = useState(initAwayDressingCode);
@@ -388,6 +393,18 @@ function MatchEditorContent({
     excludeEventId: item.eventId,
     keyBy: "code",
   });
+
+  // The availability query excludes this match. Include the other side's unsaved room.
+  const sideRooms = useMemo(() => {
+    const sides = {
+      homeCode: homeDressingCode, awayCode: awayDressingCode,
+      homeLabel: item.homeSide.displayName || "Heim", awayLabel: item.awaySide.displayName || "Gast",
+    };
+    return {
+      home: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "home" }),
+      away: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "away" }),
+    };
+  }, [roomAvByCode, homeDressingCode, awayDressingCode, item.homeSide.displayName, item.awaySide.displayName]);
 
   const pitchGroupsByCode = useMemo(
     () =>
@@ -428,6 +445,10 @@ function MatchEditorContent({
     setError(null);
 
     try {
+      if (timeChanged && (pitchCode !== initPitchCode || homeDressingCode !== initHomeDressingCode ||
+          awayDressingCode !== initAwayDressingCode)) {
+        throw new Error("Bitte zuerst den Termin verschieben und nach der Freigabe die Belegung anpassen.");
+      }
       if (scheduleExternallyOwned && scheduleChanged) {
         const endIso = localToUtcIso(date, endTime, timezone);
         if (!endIso) throw new Error("Bitte eine gültige Endzeit angeben.");
@@ -451,7 +472,7 @@ function MatchEditorContent({
         };
         const res = await fetch(`/api/matchcenter/${item.eventId}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-Planner-Allocation": allocationBase },
           body: JSON.stringify(body),
         });
         if (!res.ok) {
@@ -559,7 +580,7 @@ function MatchEditorContent({
             selectedResourceIds={homeDressingCode ? new Set([homeDressingCode]) : new Set()}
             onSelect={(code) => setHomeDressingCode(code)}
             onDeselect={() => setHomeDressingCode("")}
-            availabilityByResourceId={roomAvByCode}
+            availabilityByResourceId={sideRooms.home}
             disabled={saving}
             singleSelect
             testId="wochenplaner-canonical-match-home-room"
@@ -576,7 +597,7 @@ function MatchEditorContent({
             selectedResourceIds={awayDressingCode ? new Set([awayDressingCode]) : new Set()}
             onSelect={(code) => setAwayDressingCode(code)}
             onDeselect={() => setAwayDressingCode("")}
-            availabilityByResourceId={roomAvByCode}
+            availabilityByResourceId={sideRooms.away}
             disabled={saving}
             singleSelect
             testId="wochenplaner-canonical-match-away-room"

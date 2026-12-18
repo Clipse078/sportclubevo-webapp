@@ -147,6 +147,25 @@ describe("PATCH /api/matchcenter/[matchId]", () => {
 
   // ── Authentication ────────────────────────────────────────────────────────
 
+  it("compares the planner snapshot in the write and returns a conflict for a stale edit", async () => {
+    const req = makeRequest({ pitchCode: "P2" });
+    req.headers.set("X-Planner-Allocation", encodeURIComponent(JSON.stringify(["P1", null, "G2"])));
+    mocks.eventUpdate.mockRejectedValueOnce({ code: "P2025" });
+    const response = await PATCH(req, makeContext());
+    expect(response.status).toBe(409);
+    expect(mocks.eventUpdate.mock.calls[0][0].where).toMatchObject({
+      type: "MATCH", pitchCode: "P1", homeDressingRoomCode: null, awayDressingRoomCode: "G2",
+    });
+    expect(mocks.buildMatchMutationCollaborationImpact).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed planner snapshots without updating the match", async () => {
+    const req = makeRequest({ pitchCode: "P2" });
+    req.headers.set("X-Planner-Allocation", "[{},null,null]");
+    expect((await PATCH(req, makeContext())).status).toBe(400);
+    expect(mocks.eventUpdate).not.toHaveBeenCalled();
+  });
+
   it("returns 401 when not authenticated", async () => {
     mocks.auth.mockResolvedValue(null);
 
