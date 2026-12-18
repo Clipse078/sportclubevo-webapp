@@ -31,6 +31,7 @@ export function consentPublicFlowTransport(endpoint:string,token:string):Consent
   try{
    const response=await fetch(target.href,{method:"POST",signal:controller.signal,credentials:"same-origin",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,token,...fields})});
    const data=await response.json() as Record<string,unknown>;
+   if(action==="submit"&&response.status===403&&data?.ok===false&&data.reason==="unavailable")return data;
    if(!response.ok||!data||data.ok!==true)return null;return data;
   }finally{clearTimeout(timeout);}
  }
@@ -40,7 +41,9 @@ export function consentPublicFlowTransport(endpoint:string,token:string):Consent
   verifyCode:async code=>Boolean(await call("verify-code",{code})),
   declare:async input=>{const data=await call("declare",input);return data as Awaited<ReturnType<ConsentPublicFlowTransport["declare"]>>??{ok:false};},
   submit:async answers=>{
-   const receipt=(await call("submit",answers))?.receipt;
+   const result=await call("submit",answers);
+   if(result?.ok===false)return {ok:false,reason:"unavailable"};
+   const receipt=result?.receipt;
    if(!matchesReceipt(receipt,tenantId,answers))return {ok:false,reason:"retry"};
    const bytes=new TextEncoder().encode(canonicalReceiptJson(receipt.payload));
    const digest=await crypto.subtle.digest("SHA-256",bytes);

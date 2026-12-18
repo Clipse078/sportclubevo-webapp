@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Terminal refusal and withdrawal responses
+
+On 0794b987, a revoked invitation produced a retryable 503 and the browser also treated an explicit 403 unavailable response as retryable. The submission handler now returns a generic unavailable result for invalid verification, revoked access or a stale refusal in withdrawal-only mode. The form uses its existing private-data-free fallback. Storage failures and throttling remain retryable.
+
+Node 24 in-memory HTTP and transport checks alternated synthetic refusals and withdrawals. No network, database transactions or delivery. Across 100 samples per scenario after 10 warmups, p95 in ms before / after was 0.61 / 0.56 for missing sessions, 0.84 / 0.65 for revoked invitations, 0.41 / 0.40 for throttling and 0.28 / 0.36 for temporary errors (lab budget 300 ms). All 24 focused native tests passed. Added rendered regressions for both terminal paths. Protected Preview and real device timing remain unverified. No release score.
+
 ## 18 December 2026 — Responsive consent preview coverage
 
 Baseline 34691cf2 had simulated DOM checks without browser layout measurements. The offline Chromium test builds the real synthetic preview and styles in memory. It covers 320, 390, 480, 481, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px. Require no horizontal clipping, centred form ≤ 800 px, phone targets ≥ 44 px, keyboard focus on review and preserved edits. Capture review click to heading focus plus two animation frames against a 200 ms lab target. Skip when no local browser is installed. The test cannot establish field INP, loading or protected deployment readiness. Release scores remain unverified.

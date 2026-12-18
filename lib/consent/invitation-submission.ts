@@ -1,6 +1,8 @@
 import type {PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash,resolveVerifiedConsentInvitation,type ConsentLinkAccessDependencies} from "./invitation-links";
 import {recordConsentSubmission,type ConsentSubmissionCommand,type ConsentWriteDependencies} from "./write-service";
+/** The current verification can no longer authorize this submission. */
+export class ConsentSubmissionAccessError extends Error {}
 export type ConsentInvitationSubmissionDependencies=Omit<ConsentLinkAccessDependencies,"db"> & {
  storeReceipt?:ConsentWriteDependencies["storeReceipt"];
  validateAuthority?:ConsentWriteDependencies["validateSubmissionAccess"];
@@ -12,7 +14,7 @@ export type ConsentInvitationAnswers={requestKey:string;selections:ConsentSubmis
 export async function submitVerifiedConsentInvitation(expectedTenantId:string,token:unknown,answers:ConsentInvitationAnswers,deps:ConsentInvitationSubmissionDependencies){
  const verified=await resolveVerifiedConsentInvitation(expectedTenantId,token,deps);
  const tokenHash=consentLinkTokenHash(token);
- if(!verified||!tokenHash)throw Error("Consent invitation access unavailable");
+ if(!verified||!tokenHash)throw new ConsentSubmissionAccessError("Consent invitation access unavailable");
  return recordConsentSubmission({
   tenantId:verified.tenantId,personId:verified.subjectPersonId,templateVersionId:verified.templateVersionId,
   wordingHash:verified.wordingHash,authorityEvidenceId:verified.authorityEvidenceId,
@@ -26,19 +28,21 @@ export async function submitVerifiedConsentInvitation(expectedTenantId:string,to
    // Holding this row lock serializes a concurrent revocation against the whole submission.
    await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${verified.tenantId} AND "id"=${verified.invitationId} AND "tokenHash"=${tokenHash} FOR UPDATE`;
    const now=deps.now();
-   if(!(now instanceof Date)||!Number.isFinite(now.getTime())||verified.validUntil<=now)throw Error("Consent invitation verification expired");
+   if(!(now instanceof Date)||!Number.isFinite(now.getTime()))throw Error("Invalid consent clock");
+   if(verified.validUntil<=now)throw new ConsentSubmissionAccessError("Consent invitation verification expired");
    const current=await tx.personConsentInvitationLink.findFirst({
     where:{id:verified.invitationId,tenantId:verified.tenantId,subjectPersonId:verified.subjectPersonId,responderPersonId:verified.responderPersonId,
      templateVersionId:verified.templateVersionId,wordingHash:verified.wordingHash,tokenHash,revokedAt:null,expiresAt:{gt:now}},
     select:{id:true},
    });
-   if(!current)throw Error("Consent invitation access unavailable");
+   if(!current)throw new ConsentSubmissionAccessError("Consent invitation access unavailable");
    const checkedAt=deps.now();
-   if(!(checkedAt instanceof Date)||!Number.isFinite(checkedAt.getTime())||verified.validUntil<=checkedAt)throw Error("Consent invitation verification expired");
+   if(!(checkedAt instanceof Date)||!Number.isFinite(checkedAt.getTime()))throw Error("Invalid consent clock");
+   if(verified.validUntil<=checkedAt)throw new ConsentSubmissionAccessError("Consent invitation verification expired");
    const proof=await tx.personConsentAuthorityEvidence.findFirst({where:{id:verified.authorityEvidenceId,tenantId:verified.tenantId,subjectPersonId:verified.subjectPersonId,actorPersonId:verified.responderPersonId,templateVersionId:verified.templateVersionId,wordingHash:verified.wordingHash,validUntil:{gt:checkedAt}},select:{id:true}});
-   if(!proof)throw Error("Consent authority verification expired");
+   if(!proof)throw new ConsentSubmissionAccessError("Consent authority verification expired");
    await deps.validateAuthority?.(tx,command,actor);
-   if(verified.withdrawalOnly&&command.selections.some(selection=>selection.decision!=="WITHDRAWN"))throw Error("Consent invitation allows withdrawal only");
+   if(verified.withdrawalOnly&&command.selections.some(selection=>selection.decision!=="WITHDRAWN"))throw new ConsentSubmissionAccessError("Consent invitation allows withdrawal only");
   },
  });
 }

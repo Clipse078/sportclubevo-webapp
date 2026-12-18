@@ -1,7 +1,7 @@
 import {isConsentCategory} from "./categories";
 import {consentLinkTokenHash} from "./invitation-links";
 import type {VerifiedConsentFormView} from "./form-view";
-import type {ConsentInvitationAnswers} from "./invitation-submission";
+import {ConsentSubmissionAccessError,type ConsentInvitationAnswers} from "./invitation-submission";
 export type ConsentPublicHandlerDependencies={
  allowedOrigin:string;
  throttle:(request:Request,tokenHash:string)=>Promise<{allowed:boolean;retryAfterSeconds?:number}>;
@@ -61,5 +61,8 @@ export async function handleConsentPublicRequest(request:Request,tenantId:string
   const saved=await deps.submit(tenantId,payload.token,answers!);
   if(!saved||saved.ok!==true)return response(saved?.reason==="unavailable"?403:503,{ok:false,reason:saved?.reason==="unavailable"?"unavailable":"retry"});
   return response(200,{ok:true,...(saved.receipt?{receipt:saved.receipt}:{})});
- }catch{return response(503,{ok:false,reason:"retry"});}
+ }catch(error){
+  if(error instanceof ConsentSubmissionAccessError)return response(403,{ok:false,reason:"unavailable"});
+  return response(503,{ok:false,reason:"retry"});
+ }
 }

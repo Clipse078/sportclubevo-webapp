@@ -2,8 +2,9 @@
 import {afterEach,it,expect,vi} from "vitest";
 import {render,screen,within,fireEvent,cleanup,act} from "@testing-library/react";
 import {ConsentForm,type VerifiedConsentFormView} from "@/components/consent/ConsentForm";
+import {consentPublicFlowTransport} from "@/lib/consent/public-flow-transport";
 import {CONSENT_CATEGORIES} from "@/lib/consent/categories";
-afterEach(()=>{cleanup();vi.useRealTimers();});
+afterEach(()=>{cleanup();vi.useRealTimers();vi.unstubAllGlobals();});
 it.each([false,true])("bundled media choice preserves explicit denial or withdrawal (withdrawal=%s)",async(withdrawalOnly)=>{
  const submit=vi.fn().mockResolvedValue({ok:true});
  const context=view({withdrawalOnly});context.wording={...context.wording,choiceMode:"CLUB_MEDIA"};
@@ -152,4 +153,22 @@ it("malformed or incomplete wording cannot display a partial consent form",()=>{
  const context=view();context.wording.purposes=context.wording.purposes.slice(0,8);
  render(<ConsentForm state="VERIFIED" view={context} submit={vi.fn()}/>);
  expect(screen.queryByRole("radio")).toBeNull();expect(screen.queryByText("Synthetic Child")).toBeNull();
+});
+it.each([false,true])("removes the private review after a terminal refusal or withdrawal response (withdrawal=%s)",async withdrawalOnly=>{
+ const fetch=vi.fn().mockResolvedValue({ok:false,status:403,json:async()=>({ok:false,reason:"unavailable"})});
+ vi.stubGlobal("fetch",fetch);
+ const transport=consentPublicFlowTransport("/api/public/consent/tenant","a".repeat(43));
+ const context=view({withdrawalOnly});
+ context.wording={...context.wording,choiceMode:"CLUB_MEDIA"};
+ render(<ConsentForm state="VERIFIED" view={context} submit={transport.submit}/>);
+ fireEvent.click(screen.getByRole("radio",{name:withdrawalOnly?"Widerrufen":"Nein, ich stimme nicht zu.",exact:true}));
+ review();
+ expect(screen.getByText("Synthetic Child")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:withdrawalOnly?"Ausgewählte Freigaben widerrufen":"Entscheidungen speichern"}));
+ await screen.findByText("Freigabelink nicht verfügbar");
+ expect(fetch).toHaveBeenCalledTimes(1);
+ expect(screen.queryByText("Synthetic Child")).toBeNull();
+ expect(screen.queryByText(/Synthetic Guardian/)).toBeNull();
+ expect(screen.queryByRole("button")).toBeNull();
+ expect(screen.queryByRole("alert")).toBeNull();
 });

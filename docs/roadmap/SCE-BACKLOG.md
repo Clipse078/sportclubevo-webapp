@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Refusal and withdrawal after access ends — 18 December 2026
+
+Remove the private decision review when an invitation or its verification is no longer valid. Keep the current choices retryable for temporary failures. The [quality register](PAGE-QUALITY-ROADMAP.md) records synthetic coverage and remaining protected Preview checks.
+
 ## Responsive consent preview tests — 18 December 2026
 
 Exercise the synthetic consent form with phone taps and desktop keyboard input, option retention after editing, and a long guardian name. Capture widths and review timing in CI with network requests blocked. Protected deployment checks remain separate.
