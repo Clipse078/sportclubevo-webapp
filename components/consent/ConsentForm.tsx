@@ -12,7 +12,7 @@ export type {VerifiedConsentFormView} from "@/lib/consent/form-view";
 export type ConsentFormSubmitResult={ok:true}|{ok:false;reason:"expired"|"unavailable"|"retry"};
 export type ConsentFormProps=
  | {state:"VERIFICATION_REQUIRED"|"UNAVAILABLE"}
- | {state:"VERIFIED";view:VerifiedConsentFormView;submit:(answers:ConsentInvitationAnswers)=>Promise<ConsentFormSubmitResult>};
+ | {state:"VERIFIED";view:VerifiedConsentFormView;submit:(answers:ConsentInvitationAnswers)=>Promise<ConsentFormSubmitResult>;preview?:true};
 function AccessMessage({verification=false}:{verification?:boolean}){
  return <Card className={s.sheet}><h1 className={s.title}>{verification?"Berechtigung bestätigen":"Freigabelink nicht verfügbar"}</h1>
   <p>{verification?"Bitte bestätigen Sie zuerst Ihre Identität und Ihre Berechtigung für die betreffende Person. Danach können Sie die Freigaben einzeln prüfen.":"Dieser Link ist abgelaufen oder nicht mehr verfügbar. Bitte wenden Sie sich an den Verein, um den Zugang erneut prüfen zu lassen."}</p></Card>;
@@ -20,9 +20,9 @@ function AccessMessage({verification=false}:{verification?:boolean}){
 const answerLabel:Record<ConsentFormAnswer,string>={GRANTED:"Zustimmen",DENIED:"Nicht zustimmen",WITHDRAWN:"Widerrufen",UNCHANGED:"Unverändert lassen"};
 export function ConsentForm(props:ConsentFormProps){
  if(props.state!=="VERIFIED")return <div className={s.root}><AccessMessage verification={props.state==="VERIFICATION_REQUIRED"}/></div>;
- return <ConsentFormSession key={props.view.sessionKey+":"+props.view.wordingHash+":"+props.view.expiresAt} view={props.view} submit={props.submit}/>;
+ return <ConsentFormSession key={props.view.sessionKey+":"+props.view.wordingHash+":"+props.view.expiresAt} view={props.view} submit={props.submit} preview={props.preview}/>;
 }
-function ConsentFormSession({view,submit}:{view:VerifiedConsentFormView;submit:(answers:ConsentInvitationAnswers)=>Promise<ConsentFormSubmitResult>}){
+function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,{state:"VERIFIED"}>,"view"|"submit"|"preview">){
  const instance=useId();
  const [draft,setDraft]=useState<ConsentFormDraft>({}),[step,setStep]=useState<"choose"|"review"|"saved">("choose");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[unavailable,setUnavailable]=useState(false);
@@ -41,7 +41,14 @@ function ConsentFormSession({view,submit}:{view:VerifiedConsentFormView;submit:(
  const purposes=single?[{category:"WEBSITE_GROUP_PHOTOS" as const,label:"Bilder und Videos für die Vereinskommunikation",description:"Website, offizielle Social-Media-Konten und gedruckte Vereinspublikationen. Keine Sponsorwerbung oder separate Namensfreigabe."}]:view.wording.purposes;
  const answered=CONSENT_CATEGORIES.filter(category=>draft[category]).length;
  const validWording=view.wording.purposes.length===CONSENT_CATEGORIES.length&&new Set(view.wording.purposes.map(p=>p.category)).size===CONSENT_CATEGORIES.length&&CONSENT_CATEGORIES.every(category=>view.wording.purposes.some(p=>p.category===category));
- if(step==="saved")return <div className={s.root}><Card className={s.sheet}><h1 ref={heading} tabIndex={-1} className={s.title}>Entscheidungen gespeichert</h1><p role="status">Ihre Antworten wurden gespeichert.</p><p className={s.copy}>{view.wording.withdrawalInstructions}</p></Card></div>;
+ if(step==="saved"){
+  const title=preview?(view.withdrawalOnly?"Widerruf simuliert":"Abgabe simuliert"):"Entscheidungen gespeichert";
+  return <div className={s.root}><Card className={s.sheet}>
+   <h1 ref={heading} tabIndex={-1} className={s.title}>{title}</h1>
+   <p role="status">{preview?"In dieser Vorschau wurden keine Daten gespeichert.":"Ihre Antworten wurden gespeichert."}</p>
+   {!preview&&<p className={s.copy}>{view.wording.withdrawalInstructions}</p>}
+  </Card></div>;
+ }
  if(expired||unavailable||!validWording)return <div className={s.root}><AccessMessage/></div>;
  const options:ConsentFormAnswer[]=view.withdrawalOnly?["WITHDRAWN","UNCHANGED"]:["GRANTED","DENIED"];
  const save=async(event:FormEvent)=>{
