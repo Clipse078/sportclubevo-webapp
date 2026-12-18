@@ -38,11 +38,10 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(
-  `[preflight] PASS${warnings.length > 0 ? ` (${warnings.length} warning(s))` : ""}.`,
-);
-process.exit(0);
-
 if (workspaceReaderTrial(process.env)) {
   execFileSync(process.execPath, ["scripts/qa/generate-meeting-reader.mjs"], { stdio: "inherit" });
 }
+
+console.log(
+  `[preflight] PASS${warnings.length > 0 ? ` (${warnings.length} warning(s))` : ""}.`,
+);
