@@ -114,6 +114,32 @@ it("switching verification sessions clears answers and ignores an old pending re
  expect(screen.getByText("Other Synthetic Child")).toBeTruthy();expect(screen.queryByText("Ihre Antworten wurden gespeichert.")).toBeNull();
  expect(screen.queryAllByRole("radio",{checked:true})).toHaveLength(0);
 });
+it("retirement resets a pending refusal in the same session and requires a fresh withdrawal",async()=>{
+ const current=view();
+ current.wording={...current.wording,choiceMode:"CLUB_MEDIA"};
+ let finish!:(result:{ok:true})=>void;
+ const submit=vi.fn().mockImplementationOnce(()=>new Promise<{ok:true}>(resolve=>{finish=resolve;})).mockResolvedValueOnce({ok:true});
+ const rendered=render(<ConsentForm state="VERIFIED" view={current} submit={submit}/>);
+ fireEvent.click(screen.getByRole("radio",{name:"Nein, ich stimme nicht zu.",exact:true}));
+ review();
+ fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern"}));
+ expect(submit).toHaveBeenCalledTimes(1);
+ rendered.rerender(<ConsentForm state="VERIFIED" view={{...current,withdrawalOnly:true}} submit={submit}/>);
+ await act(async()=>finish({ok:true}));
+ expect(screen.queryByText("Ihre Antworten wurden gespeichert.")).toBeNull();
+ expect(screen.queryAllByRole("radio",{checked:true})).toHaveLength(0);
+ expect(screen.getByRole("button",{name:"Auswahl prüfen"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("radio",{name:"Widerrufen",exact:true}));
+ review();
+ fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Freigaben widerrufen"}));
+ await screen.findByText("Ihre Antworten wurden gespeichert.");
+ expect(submit).toHaveBeenCalledTimes(2);
+ const [refusal,withdrawal]=submit.mock.calls.map(([answers])=>answers);
+ expect(withdrawal.requestKey).not.toBe(refusal.requestKey);
+ expect(withdrawal.selections).toEqual(CONSENT_CATEGORIES.filter(category=>
+  !["NAME_PUBLICATION","INTERNAL_PUBLICATIONS","SPONSOR_ADVERTISING"].includes(category)
+ ).map(category=>({category,decision:"WITHDRAWN"})));
+});
 it("withdrawal-only forms never create grants and omit explicitly unchanged purposes",async()=>{
  const submit=vi.fn().mockResolvedValue({ok:true});render(<ConsentForm state="VERIFIED" view={view({withdrawalOnly:true})} submit={submit}/>);
  expect(screen.queryByRole("radio",{name:"Zustimmen",exact:true})).toBeNull();answerAll("Unverändert lassen");

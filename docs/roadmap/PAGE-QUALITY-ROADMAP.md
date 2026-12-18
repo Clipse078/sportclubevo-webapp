@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Refusal followed by withdrawal-only access
+
+On e9f9abf1 the verified view retained the same session, text hash and expiry after retirement. The form could retain a refusal review or show its delayed success in the new mode. The form now resets when withdrawal-only access changes. An interaction regression checks the delayed response, explicit new choice, new request key and six media withdrawals.
+
+Local Node 24 with synthetic records and an in-memory transaction fixture covered 512 grant/refusal drafts and 512 withdrawal drafts. Only the all-unchanged withdrawal was empty. A bundled refusal denied all nine purposes. Retirement blocked a fresh denial and a partial media withdrawal. An exact six-purpose withdrawal replay appended no decisions and revocation blocked further retries. Browser and performance ratings remain unverified on the protected Preview.
+
 ## 18 December 2026 — Import review performance with 500 new guardians
 
 Compared df5c1348 with the guardian index change in this revision. The preview now indexes valid drafts and selected references once per request, instead of rebuilding the full list for each member. The index stays local to the authorized upload.

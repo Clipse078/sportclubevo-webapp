@@ -20,7 +20,8 @@ function AccessMessage({verification=false}:{verification?:boolean}){
 const answerLabel:Record<ConsentFormAnswer,string>={GRANTED:"Zustimmen",DENIED:"Nicht zustimmen",WITHDRAWN:"Widerrufen",UNCHANGED:"Unverändert lassen"};
 export function ConsentForm(props:ConsentFormProps){
  if(props.state!=="VERIFIED")return <div className={s.root}><AccessMessage verification={props.state==="VERIFICATION_REQUIRED"}/></div>;
- return <ConsentFormSession key={props.view.sessionKey+":"+props.view.wordingHash+":"+props.view.expiresAt} view={props.view} submit={props.submit} preview={props.preview}/>;
+ // Retirement can change the allowed answers without changing the verification session.
+ return <ConsentFormSession key={props.view.sessionKey+":"+props.view.wordingHash+":"+props.view.expiresAt+":"+props.view.withdrawalOnly} view={props.view} submit={props.submit} preview={props.preview}/>;
 }
 function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,{state:"VERIFIED"}>,"view"|"submit"|"preview">){
  const instance=useId();

@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Rejection and withdrawal — 18 December 2026
+
+Reset a stale refusal when the same verified session switches to withdrawal only. Synthetic transaction and draft checks are recorded in the [quality register](PAGE-QUALITY-ROADMAP.md). Protected Preview interaction checks remain open.
+
 ## Import review performance — 18 December 2026
 
 Index guardian drafts once per preview. On 2,000 synthetic members and 500 drafts, local p95 for four simultaneous page plans fell from 483 to 224 ms against df5c1348 with identical results. See the [quality register](PAGE-QUALITY-ROADMAP.md) for conditions. Deployed responsive checks, browser timings and database measurements remain open.
