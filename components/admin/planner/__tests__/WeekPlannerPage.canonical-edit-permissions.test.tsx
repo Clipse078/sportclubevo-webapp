@@ -26,7 +26,9 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: { danger: vi.fn() } }),
 }));
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Compile the real list before timing user interactions in this permission suite.
+  await import("@/components/admin/planning-hub/PlanningHubListeView");
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({

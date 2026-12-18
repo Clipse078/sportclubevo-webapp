@@ -35,6 +35,16 @@ const PlanningHubListeView = dynamic(
   () => import("@/components/admin/planning-hub/PlanningHubListeView"),
   { loading: WeekViewLoading },
 );
+const PlanningHubConflictWorkspaceDialog = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubConflictWorkspaceDialog"),
+  {
+    loading: () => (
+      <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto w-fit rounded-xl bg-white px-4 py-3 shadow">
+        Konflikte werden geladen …
+      </div>
+    ),
+  },
+);
 const WeekplannerPlanningSheet = dynamic(
   () => import("./WeekplannerPlanningSheet").then((m) => m.WeekplannerPlanningSheet),
   { ssr: false },
@@ -48,7 +58,7 @@ import {
   PlanningHubPlannerWeekProvider,
   usePlanningHubPlannerWeek,
 } from "@/components/admin/planning-hub/PlanningHubPlannerWeekContext";
-import PlanningHubConflictWorkspaceDialog from "@/components/admin/planning-hub/PlanningHubConflictWorkspaceDialog";
+
 import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
 import { InitialResourcePicker } from "./InitialResourcePicker";
@@ -552,21 +562,23 @@ function WeekPlannerWorkspaceBody({
               {weeklyContent}
             </DailyAllocationBoard>
           ) : weeklyContent}
-          <PlanningHubConflictWorkspaceDialog
-            open={conflictWorkspaceVisible}
-            onClose={closeConflictWorkspace}
-            week={week}
-            incidents={weekIncidents}
-            focusIncidentId={conflictFocusIncidentId}
-            focusActivityId={conflictFocusActivityId}
-            locale={locale}
-            timezone={timezone}
-            permissionContext={manipulationPermissionContext}
-            onOpenItem={handleItemOpen}
-            onEditItem={canEdit ? handleEdit : undefined}
-            canEditItem={canEditPlannerItem}
-            pendingResolutionRef={conflictResolutionPendingRef}
-          />
+          {conflictWorkspaceVisible && (
+            <PlanningHubConflictWorkspaceDialog
+              open={conflictWorkspaceVisible}
+              onClose={closeConflictWorkspace}
+              week={week}
+              incidents={weekIncidents}
+              focusIncidentId={conflictFocusIncidentId}
+              focusActivityId={conflictFocusActivityId}
+              locale={locale}
+              timezone={timezone}
+              permissionContext={manipulationPermissionContext}
+              onOpenItem={handleItemOpen}
+              onEditItem={canEdit ? handleEdit : undefined}
+              canEditItem={canEditPlannerItem}
+              pendingResolutionRef={conflictResolutionPendingRef}
+            />
+          )}
         </>,
       )}
 
