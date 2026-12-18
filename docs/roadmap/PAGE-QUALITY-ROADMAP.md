@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Receipt interaction timing
+
+On 237765df offline Chromium reported 308 ms at 390 px and 366 ms at 1440 px for the complete download action, above the 300 ms lab target. Both 6,436-byte synthetic files verified. The timing includes any wait for the button to settle or scroll into view.
+
+Retain that measurement. Separately log time before pointer input, pointer to click, click to anchor activation and activation to completed file read on the same machine. Check 320, 390, 480, 481, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px, then repeat the original phone and desktop widths. Require no horizontal clipping, ≥ 44 px phone targets, identical verified files, one submission and no external requests. The CI job records the individual samples. These are lab results with intercepted synthetic responses. Protected Preview and field metrics remain unverified.
+
 ## 18 December 2026 — Receipt file integrity and repeat download
 
 On cdaff244 the offline verifier accepted conflicting decision fields, an escaped duplicate subject name and duplicate public key fields. The candidate rejects all three before seal verification, still accepts equivalent Unicode escapes and uses strict UTF-8. Seven native receipt tests passed. Node 24 local CLI startup plus verification of the archived synthetic receipt with its independent public registry took median 158 ms before and 152 ms after (slowest 175 / 212 ms, ten alternating pairs after two warmups, 300 ms lab budget).

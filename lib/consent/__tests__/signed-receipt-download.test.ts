@@ -46,7 +46,7 @@ async function bundleReceipt(){
  return {script:js.code,style:typeof css.source==="string"?css.source:new TextDecoder().decode(css.source)};
 }
 
-it.skipIf(!executablePath)("downloads the signed synthetic JSON twice without submitting a second time",async()=>{
+it.skipIf(!executablePath)("checks signed downloads across viewport changes without resubmitting",async()=>{
  vi.stubEnv("NODE_ENV","production");
  const {script,style}=await bundleReceipt().finally(()=>vi.unstubAllEnvs());
  const browser=await chromium.launch({executablePath});
@@ -81,13 +81,42 @@ it.skipIf(!executablePath)("downloads the signed synthetic JSON twice without su
   await page.getByRole("button",{name:"Entscheidungen speichern",exact:true}).click();
   const button=page.getByRole("button",{name:"Bestätigung herunterladen",exact:true});
   await button.waitFor();
-  for(const width of [390,1440]){
-   await page.setViewportSize({width,height:844});
-   const start=performance.now();
-   const [file]=await Promise.all([page.waitForEvent("download"),width===390?button.tap():button.click()]);
+  // Both the browser and test runner use the same machine clock. Include
+  // Playwright actionability waits in the total, outside the actual pointer latency.
+  await button.evaluate(el=>{
+   el.addEventListener("pointerdown",()=>performance.mark("receipt-pointer"),true);
+   el.addEventListener("click",()=>performance.mark("receipt-click"),true);
+   document.addEventListener("click",event=>{
+    if(event.target instanceof HTMLAnchorElement&&event.target.download)performance.mark("receipt-link");
+   },true);
+  });
+  const sizes=[[390,844],[1440,844],[320,568],[480,640],[481,640],[768,1024],[1180,720],
+   [1600,900],[2560,1080],[3440,1440],[5120,1440],[390,844],[1440,844]] as const;
+  for(const [width,height] of sizes){
+   await page.setViewportSize({width,height});
+   const start=Date.now();
+   const [file]=await Promise.all([page.waitForEvent("download"),width<=480?button.tap():button.click()]);
    expect(file.suggestedFilename()).toBe("consent-receipt.json");
    const bytes=await readFile(await file.path());
-   console.info("Synthetic receipt download",width,bytes.length,"bytes",Math.round(performance.now()-start),"ms");
+   const end=Date.now();
+   const {marks,clipped,targetHeight}=await button.evaluate(el=>{
+    const marks=["receipt-pointer","receipt-click","receipt-link"].map(name=>{
+     const entries=performance.getEntriesByName(name,"mark");
+     performance.clearMarks(name);
+     if(entries.length!==1)throw Error("Missing or repeated "+name);
+     return Math.round(performance.timeOrigin+entries[0].startTime);
+    });
+    const target=el.getBoundingClientRect();
+    const area=document.querySelector("main")!.getBoundingClientRect();
+    const clipped=target.left<area.left-1||target.right>area.right+1||
+     el.scrollWidth>el.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1;
+    return {marks,clipped,targetHeight:target.height};
+   });
+   const [pointer,click,link]=marks;
+   console.info("Receipt timing ms",JSON.stringify({width,bytes:bytes.length,total:end-start,
+    beforeInput:pointer-start,pointerToClick:click-pointer,clickToLink:link-click,linkToFile:end-link}));
+   expect.soft(clipped,"clipped download at "+width).toBe(false);
+   if(width<=480)expect.soft(targetHeight,"download height at "+width).toBeGreaterThanOrEqual(44);
    const saved=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
    expect(saved).toEqual(receipt);
    expect(verifyConsentReceiptWithRegistry(saved,registry,payload.tenantId)).toBe(true);

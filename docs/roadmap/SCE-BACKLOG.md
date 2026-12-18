@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Responsive download performance — 18 December 2026
+
+Measure receipt download time from both the automation request and the first pointer event. Retain the complete elapsed time and check touch size, clipping, repeated downloads and file integrity across screen changes. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Signed receipt download and offline verification — 18 December 2026
 
 Reject duplicate JSON fields in downloaded receipts and independently supplied key registries. Preserve valid whitespace and escaped Unicode. Check that mobile and desktop downloads preserve the archived synthetic seal without submitting twice. See the [quality register](PAGE-QUALITY-ROADMAP.md) for limits and remaining deployed evidence.
