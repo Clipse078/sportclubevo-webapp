@@ -338,6 +338,7 @@ export default function SceActivityCreateMenu({
         {trainingUsesOverlay ? (
           <Link
             href="/dashboard/training/new"
+            prefetch={false}
             className="sr-only"
             data-testid="sce-activity-create-training-page-fallback"
           >
@@ -347,6 +348,7 @@ export default function SceActivityCreateMenu({
         {matchUsesOverlay ? (
           <Link
             href="/dashboard/matchcenter/new"
+            prefetch={false}
             className="sr-only"
             data-testid="sce-activity-create-match-page-fallback"
           >
@@ -356,6 +358,7 @@ export default function SceActivityCreateMenu({
         {tournamentUsesOverlay ? (
           <Link
             href="/dashboard/tournamentcenter/new"
+            prefetch={false}
             className="sr-only"
             data-testid="sce-activity-create-tournament-page-fallback"
           >
@@ -365,6 +368,7 @@ export default function SceActivityCreateMenu({
         {clubEventUsesOverlay ? (
           <Link
             href="/dashboard/veranstaltungen/new"
+            prefetch={false}
             className="sr-only"
             data-testid="sce-activity-create-club-event-page-fallback"
           >

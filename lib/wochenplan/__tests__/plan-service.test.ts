@@ -125,12 +125,14 @@ describe("WochenplanPlan service", () => {
   });
 
   it("activates a plan atomically and deactivates others", async () => {
+    const sync = vi.fn().mockResolvedValue({ count: 1 });
     const alt = planRow({ id: PLAN_ALT, name: "Winterplan", isDefault: false, isActive: false });
     vi.mocked(prisma.wochenplanPlan.findFirst)
       .mockResolvedValueOnce(alt as never)
       .mockResolvedValueOnce(alt as never);
     vi.mocked(prisma.$transaction).mockImplementation(async (fn) =>
       fn({
+        weekplannerPlan: { updateMany: sync },
         wochenplanPlan: {
           updateMany: vi.fn().mockResolvedValue({ count: 1 }),
           findFirst: vi.fn().mockResolvedValue({ ...alt, isActive: true }),
@@ -140,6 +142,15 @@ describe("WochenplanPlan service", () => {
 
     const plan = await activateWochenplanPlan(TENANT_A, PLAN_ALT);
     expect(plan.isActive).toBe(true);
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect(sync).toHaveBeenNthCalledWith(1, {
+      where: { tenantId: TENANT_A, isActive: true, archivedAt: null },
+      data: { isActive: false },
+    });
+    expect(sync).toHaveBeenNthCalledWith(2, {
+      where: { tenantId: TENANT_A, wochenplanPlanId: PLAN_ALT, archivedAt: null },
+      data: { isActive: true },
+    });
   });
 
   it("tenant isolation — cross-tenant plan id is not found", async () => {
