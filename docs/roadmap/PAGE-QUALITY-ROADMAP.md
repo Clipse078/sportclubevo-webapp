@@ -1,5 +1,22 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Import review performance with 500 new guardians
+
+Compared df5c1348 with the guardian index change in this revision. The preview now indexes valid drafts and selected references once per request, instead of rebuilding the full list for each member. The index stays local to the authorized upload.
+
+Local Node 24.24.0, single process, synthetic CSV with one missing contact every 23 rows, 500 drafts, 87,635 bytes of detail choices, 50 rows per page. A simple fixture reader and in-memory snapshot isolate planning from production CSV parsing, SQL, browser and network costs. Times in ms. Lab budget for four concurrent planning calls is 300 ms p95 per batch.
+
+| Members | Calls per batch | Median before → after | p95 before → after |
+| --- | --- | --- | --- |
+| 1,000 | 1 | 80.9 → 26.6 | 89.6 → 32.1 |
+| 2,000 | 1 | 108.9 → 57.4 | 123.9 → 66.4 |
+| 1,000 | 4 | 272.5 → 103 | 365 → 132 |
+| 2,000 | 4 | 434 → 186.5 | 483 → 224 |
+
+20 timed samples per case after two single or one batch warm-up. Four-call batches alternated revision order and cycled through all pages. Serialized output hashes matched, with one snapshot read per call. The added regression checks a selected draft beyond the first 100 options on page 10 and held/included counts across 40 pages. No live imports.
+
+Performance and responsiveness remain unverified overall. Still needed on the isolated Preview are rendered 320, 390, 1440 and 3440 px checks, interaction and loading metrics, API latency and database query counts. No release score inferred from this lab test.
+
 ## 17 December evening - Smaller People directory payload
 
 A page-specific query keeps both tenant checks and active assignment filtering. Phone numbers, assignment notes, season records and redundant fields no longer travel to this directory. The header action receives no person rows. Full API and profile reads are unchanged. With 1,000 synthetic people and one assignment each, equivalent display/filter data matched across both query projections. JSON decreased from 473,341 to 258,061 bytes (gzip 19,177 to 12,673). This is an estimate, not a Next response capture. All 35 targeted checks passed, including combined function, team, organisation, status and email filters. The directory still receives all compact rows for global search.

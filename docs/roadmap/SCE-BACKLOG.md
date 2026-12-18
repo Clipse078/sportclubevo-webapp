@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Import review performance — 18 December 2026
+
+Index guardian drafts once per preview. On 2,000 synthetic members and 500 drafts, local p95 for four simultaneous page plans fell from 483 to 224 ms against df5c1348 with identical results. See the [quality register](PAGE-QUALITY-ROADMAP.md) for conditions. Deployed responsive checks, browser timings and database measurements remain open.
+
 ## Import exceptions for shared guardian drafts — 18 December 2026
 
 At a6207a1, a held source could leave another member referencing a draft whose required source slot was absent from the confirmed graph. Explicit holds now follow shared guardian dependencies before pagination. An unrelated member remains eligible. Correcting the source recalculates the dependent holds.

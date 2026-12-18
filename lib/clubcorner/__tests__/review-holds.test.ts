@@ -80,3 +80,20 @@ it("terminates cyclic guardian holds and keeps all-held imports blocked",async()
  expect(held.preview.holdReview).toMatchObject({heldPeople:2,includedPeople:0});
  expect(held.preview.requiresReview).toBe(true);
 });
+it("keeps large guardian reviews paginated with one snapshot per request",async()=>{
+ const ids=Array.from({length:2000},(_,i)=>String(i)),owners=ids.slice(0,500);
+ const detailChoices={membershipStarts:[],membershipTypes:[],newGuardians:owners.map(draft),
+  guardians:owners.map(id=>link(id,id))};
+ const input={...files(true),detailChoices,members:csv(memberHeaders,ids.map((id,i)=>
+  i<500?familyMember(id,i%23?"valid@example.invalid":""):member(id)))};
+ expect(new TextEncoder().encode(JSON.stringify(detailChoices)).length).toBeLessThan(100000);
+ const loadSnapshot=vi.fn(deps.loadSnapshot);
+ const {preview}=await inspectClubcornerUpload("tenant",async()=>input,10,{...deps,loadSnapshot});
+ expect(loadSnapshot).toHaveBeenCalledTimes(1);
+ expect(preview.pages).toBe(40);
+ expect(preview.rows).toHaveLength(50);
+ expect(preview.holdReview).toMatchObject({heldPeople:22,includedPeople:1978});
+ expect(preview.rows[49]).toMatchObject({personId:"499",reasons:[],
+  details:{guardians:[{guardianPersonId:guardianDraftId(draft("499"))}]}});
+ expect(preview.detailReview.guardianOptions.some(g=>g.id===guardianDraftId(draft("499")))).toBe(true);
+});

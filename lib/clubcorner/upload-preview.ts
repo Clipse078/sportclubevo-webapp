@@ -53,6 +53,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  if(files.guardianQuery!==undefined&&(typeof files.guardianQuery!=="string"||files.guardianQuery.length>100))throw Error("Invalid Clubcorner detail choices");
  const guardianQuery=typeof files.guardianQuery==="string"?files.guardianQuery.trim():"";
  const newGuardianPlan=planNewClubcornerGuardians(members,detailChoices.newGuardians??[],snapshot.people);
+ // Index valid drafts once. Each member can select at most two guardian slots.
+ const draftOwners=new Map(newGuardianPlan.creations.map(g=>[g.draftId,g.personId] as const));
  const roleChoices=validateClubcornerRoleChoices(members,files.roleChoices,snapshot.orgUnits?.map(u=>u.id)??[]);
  const roleSources=clubcornerRoleSources(members);
  const typeChoices=detailChoices.membershipTypes;
@@ -82,7 +84,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const selectedGuardians=guardianChoices.get(m.personId)??[];
   const detailPlan=planClubcornerMemberDetails({...m,membership:{...m.membership,since:startChoices.get(m.personId)??m.membership.since}},{
    today,subjectPersonId,membershipTypes:typeChoices,existingMemberships:subjectPersonId?membershipsByPerson.get(subjectPersonId)??[]:[],
-   guardianResolutions:selectedGuardians,tenantGuardianPersonIds:[...selectedGuardians.map(g=>g.guardianPersonId).filter(id=>people.has(id)),...newGuardianPlan.creations.map(g=>g.draftId)],
+   guardianResolutions:selectedGuardians,tenantGuardianPersonIds:selectedGuardians.map(g=>g.guardianPersonId).filter(id=>people.has(id)||draftOwners.has(id)),
    existingGuardianLinks:subjectPersonId?linksByPerson.get(subjectPersonId)??[]:[],
   });
   for(const issue of newGuardianPlan.issues.filter(g=>g.personId===m.personId))detailPlan.issues.push({area:"guardian",source:String(issue.slot),reason:issue.reason});
@@ -102,11 +104,10 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  // A new guardian must still have its source slot in the included graph.
  // Propagate holds across shared drafts before counting or paginating rows.
  if(files.holdUnresolved===true&&newGuardianPlan.creations.length){
-  const owners=new Map(newGuardianPlan.creations.map(g=>[g.draftId,g.personId] as const));
   const dependents=new Map<string,Set<typeof rows[number]>>();
   for(const row of rows){
    for(const guardian of row.details.guardians){
-    const owner=owners.get(guardian.guardianPersonId);
+    const owner=draftOwners.get(guardian.guardianPersonId);
     if(!owner||owner===row.personId)continue;
     const group=dependents.get(owner)??new Set<typeof rows[number]>();
     group.add(row);
@@ -120,7 +121,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
     if(!row.reasons.length)queue.push(row);
     if(!row.reasons.includes("guardian-review"))row.reasons.push("guardian-review");
     for(const guardian of row.details.guardians){
-     if(owners.get(guardian.guardianPersonId)!==owner)continue;
+     if(draftOwners.get(guardian.guardianPersonId)!==owner)continue;
      guardian.status="review";
      row.details.issues.push({area:"guardian",source:String(guardian.slot),reason:"guardian-draft-source-held"});
     }

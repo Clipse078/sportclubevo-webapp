@@ -49,6 +49,9 @@ export function validateClubcornerDetailChoices(members:readonly Member[],raw:un
   if(!member?.guardians.some(g=>g.sourceSlot===item.slot)||!people.has(item.guardianPersonId))return invalid();
   unique("guardian:"+JSON.stringify([item.personId,item.slot]));result.guardians.push({personId:item.personId,slot:item.slot,guardianPersonId:item.guardianPersonId});
  }
- if(newGuardians.some(g=>!result.guardians.some(r=>r.guardianPersonId===guardianDraftId(g))))return invalid();
+ if(newGuardians.length){
+  const referenced=new Set(result.guardians.map(r=>r.guardianPersonId));
+  if(newGuardians.some(g=>!referenced.has(guardianDraftId(g))))return invalid();
+ }
  return result;
 }
