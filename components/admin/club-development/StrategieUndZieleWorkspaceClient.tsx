@@ -6,7 +6,6 @@ import type {
   GoalStrategy,
   ClubStrategyListItemDto,
 } from "@/lib/club-development/club-strategy-service";
-import StrategienWorkspaceListPanel from "./StrategienWorkspaceListPanel";
 import { useMemo } from "react";
 import { readGoalList, type GoalListPayload } from "@/lib/club-development/goal-list-payload";
 import type { EntityRef } from "@/lib/linking/types";
@@ -36,6 +35,7 @@ type Props = {
   timeZone: string;
 };
 
+const StrategienWorkspaceListPanel = dynamic(() => import("./StrategienWorkspaceListPanel"));
 const StrategyAuthoringPanel = dynamic(() => import("./StrategyAuthoringPanel"));
 const ZieleWorkspacePanel = dynamic(() => import("./ZieleWorkspacePanel"));
 
