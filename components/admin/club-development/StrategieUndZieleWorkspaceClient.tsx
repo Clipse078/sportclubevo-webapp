@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import type {
   ClubStrategyAuthoringDto,
+  GoalStrategy,
   ClubStrategyListItemDto,
 } from "@/lib/club-development/club-strategy-service";
 import StrategienWorkspaceListPanel from "./StrategienWorkspaceListPanel";
@@ -17,6 +18,7 @@ import { parseStrategieZieleView } from "@/lib/club-development/vereinsentwicklu
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
 
 type Props = {
+  goalGroups?: GoalStrategy[];
   embedded?: "strategie" | "ziele";
   permissionKeys: string[];
   hasPlanningAccess: boolean;
@@ -39,6 +41,7 @@ const ZieleWorkspacePanel = dynamic(() => import("./ZieleWorkspacePanel"));
 
 export default function StrategieUndZieleWorkspaceClient({
   embedded,
+  goalGroups,
   permissionKeys,
   hasPlanningAccess,
   orgEinheitFilterLabel = null,
@@ -102,7 +105,7 @@ export default function StrategieUndZieleWorkspaceClient({
         <ZieleWorkspacePanel
           key={searchParams.get("fokus") ?? "all"}
           targets={targets}
-          strategies={strategies}
+          strategies={goalGroups ?? strategies}
           focusTargetIds={focusSet}
           canManageTargets={canManageTargets}
           canPickOwner={permissionKeys.includes("people.view") || permissionKeys.includes("teams.manage")}
