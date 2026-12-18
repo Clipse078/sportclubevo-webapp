@@ -86,30 +86,3 @@ it.each(["synthetic", "different"])("uses the extended reader only for matching 
   expect(Reflect.get(globalThis, "prisma")).toBeDefined();
   expect(spies.pool).toHaveBeenCalledOnce();
 });
-
-it.each([
-  ["preview", "fra1", "synthetic", "runtime", 1],
-  ["production", "fra1", "synthetic", "runtime", 0],
-  ["preview", "fra1", "other", "runtime", 0],
-  ["preview", "iad1", "synthetic", "runtime", 0],
-  ["preview", "fra1", "synthetic", "phase-production-build", 0],
-] as const)("only overlaps the first live pool request in the isolated shell trial (%s %s %s %s)", async (env, region, fingerprint, phase, expected) => {
-  vi.stubEnv("VERCEL_ENV", env);
-  vi.stubEnv("VERCEL_REGION", region);
-  vi.stubEnv("NEXT_PHASE", phase);
-  vi.stubEnv("SCE_STREAM_SHELL_TRIAL", "1");
-  vi.stubEnv("SCE_CAPACITY_TRIAL", "0");
-  vi.stubEnv("SCE_DATA_ENVIRONMENT", "PREVIEW");
-  vi.stubEnv("SCE_ISOLATED_PREVIEW_FINGERPRINT", "synthetic");
-  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", fingerprint);
-  vi.stubEnv("TEST_DATABASE_URL", "postgresql://localhost/sce_test");
-  vi.stubGlobal("prismaPool", undefined);
-  const { getPool, startPreviewPool } = await import("@/lib/db/runtime-pool");
-  startPreviewPool();
-  expect(spies.pool).not.toHaveBeenCalled();
-  expect(getPool()).toBe(getPool());
-  expect(spies.pool).toHaveBeenCalledOnce();
-  expect(spies.checkout).toHaveBeenCalledTimes(expected);
-  await Promise.resolve();
-  expect(spies.release).toHaveBeenCalledTimes(expected);
-});

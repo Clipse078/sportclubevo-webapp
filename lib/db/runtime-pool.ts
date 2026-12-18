@@ -40,12 +40,7 @@ export function getPool(): Pool {
     performance.mark("sce-pool-start");
     pool.once("connect", () => { performance.mark("sce-pool-connected"); });
   }
-  // Frankfurt shell trial: overlap the first handshake with client construction.
-  // Only when the application actually asks for a pool, never at registration.
-  const overlap = process.env.SCE_STREAM_SHELL_TRIAL === "1" &&
-    process.env.VERCEL_REGION === "fra1" && process.env.NEXT_PHASE !== "phase-production-build" &&
-    startupTimingPreview();
-  if (limited || overlap) {
+  if (limited) {
     // Warm only one connection for the initial session lookup.
     // Release immediately. Never hold a connection across auth or user work.
     const started = performance.now();
