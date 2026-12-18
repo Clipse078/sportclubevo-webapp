@@ -3,7 +3,7 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import type { ResourceSwap } from "./InitialResourcePicker";
 import type { PlanningHubFacilityGroups } from "@/lib/planning-hub/fetch-facility-groups-client";
-const AllocationTimeline = lazy(() => import("./AllocationTimeline"));
+import AllocationTimeline from "./AllocationTimeline";
 import { isMatchScheduleExternallyOwned } from "@/lib/weekplanner/weekplanner-match-schedule";
 import { isoToLocalDate, isoToLocalTime } from "@/lib/weekplanner/weekplanner-editor-time";
 import { MoveHandle } from "./PlannerDrag";
@@ -175,13 +175,13 @@ export default function DailyAllocationBoard({ catalog, week, selectedDay, local
           </div>
         </>}
       </section>
-      {day.items.length>0 && <Suspense fallback={<section aria-label="Belegung" aria-busy="true" className="mt-4 min-h-48 rounded-2xl bg-white p-4">Belegung wird geladen …</section>}>
+      {day.items.length>0 && (
         <AllocationTimeline catalog={catalog} editable={canEdit} movable={movable} edit={onEdit}
           shift={(item,offset) => setMoving({key: day.dayKey + ":" + item.id, date:day.dayKey, offset})} review={onConflict} items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
         const row=document.getElementById("allocation-"+item.id);
         row?.focus({preventScroll:true});
         row?.scrollIntoView({block:"center"});
-      }}/></Suspense>}
+      }}/>)}
     </>}
   </>;
 }

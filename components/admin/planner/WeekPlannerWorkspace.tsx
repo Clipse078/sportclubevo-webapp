@@ -59,7 +59,10 @@ import {
   usePlanningHubPlannerWeek,
 } from "@/components/admin/planning-hub/PlanningHubPlannerWeekContext";
 
-import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
+const PlanningHubManipulationProvider = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubManipulationContext").then(m => m.PlanningHubManipulationProvider),
+  { loading: WeekViewLoading },
+);
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
 import { TimelineSwap, type ResourceSwap, InitialResourcePicker } from "./InitialResourcePicker";
 import DailyAllocationBoard, { type AllocationField } from "./DailyAllocationBoard";
@@ -537,6 +540,36 @@ function WeekPlannerWorkspaceBody({
           {plannerPerspective}
   </>;
 
+  // Day reservations use their own drag handlers. Only the week views and
+  // conflict editor need the full calendar manipulation engine.
+  const dayVisible = daily?.selectedDay != null && weekTotalItems > 0;
+  const board = isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
+            <DailyAllocationBoard catalog={manipulationFacilityGroups} key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
+              selectedDay={daily?.selectedDay} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
+              canMove={item => {
+                const access = plannerEditAccess();
+                return !!access && canDomainManagePlannerItem(item, access);
+              }}
+              canEdit={canEditPlannerItem} onEdit={handleEdit} onConflict={handleReviewConflictForItem}>
+              {weeklyContent}
+            </DailyAllocationBoard>
+          ) : weeklyContent;
+  const conflictDialog = conflictWorkspaceVisible ? <PlanningHubConflictWorkspaceDialog
+              open={conflictWorkspaceVisible}
+              onClose={closeConflictWorkspace}
+              week={week}
+              incidents={weekIncidents}
+              focusIncidentId={conflictFocusIncidentId}
+              focusActivityId={conflictFocusActivityId}
+              locale={locale}
+              timezone={timezone}
+              permissionContext={manipulationPermissionContext}
+              onOpenItem={handleItemOpen}
+              onEditItem={canEdit ? handleEdit : undefined}
+              canEditItem={canEditPlannerItem}
+              pendingResolutionRef={conflictResolutionPendingRef}
+            /> : null;
+
   return (
     <>
     <PlannerWeekChromeSlot
@@ -552,38 +585,10 @@ function WeekPlannerWorkspaceBody({
       className="space-y-2"
       data-testid="planning-hub-planner-content"
     >
-      {wrapManipulation(
-        <>
-          {isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
-            <DailyAllocationBoard catalog={manipulationFacilityGroups} key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
-              selectedDay={daily?.selectedDay} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
-              canMove={item => {
-                const access = plannerEditAccess();
-                return !!access && canDomainManagePlannerItem(item, access);
-              }}
-              canEdit={canEditPlannerItem} onEdit={handleEdit} onConflict={handleReviewConflictForItem}>
-              {weeklyContent}
-            </DailyAllocationBoard>
-          ) : weeklyContent}
-          {conflictWorkspaceVisible && (
-            <PlanningHubConflictWorkspaceDialog
-              open={conflictWorkspaceVisible}
-              onClose={closeConflictWorkspace}
-              week={week}
-              incidents={weekIncidents}
-              focusIncidentId={conflictFocusIncidentId}
-              focusActivityId={conflictFocusActivityId}
-              locale={locale}
-              timezone={timezone}
-              permissionContext={manipulationPermissionContext}
-              onOpenItem={handleItemOpen}
-              onEditItem={canEdit ? handleEdit : undefined}
-              canEditItem={canEditPlannerItem}
-              pendingResolutionRef={conflictResolutionPendingRef}
-            />
-          )}
-        </>,
-      )}
+      {dayVisible ? <>
+        {board}
+        {conflictDialog && wrapManipulation(conflictDialog)}
+      </> : wrapManipulation(<>{board}{conflictDialog}</>)}
 
       {canonicalEditing && editingItem && (
         <TimelineSwap.Provider value={swap}><InitialResourcePicker.Provider value={picker}>

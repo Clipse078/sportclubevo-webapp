@@ -77,7 +77,9 @@ it("cancels an in-progress drag on Escape and accepts the next drag",()=>{
 
 it("keeps vertical phone swipes for scrolling and clears grip feedback on cancellation",()=>{
   vi.stubGlobal("PointerEvent",class extends MouseEvent {readonly isPrimary=true; readonly pointerId=4;});
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const {shift,edit}=setup();
+  expect(document.querySelectorAll("[data-timeline-booking]")).toHaveLength(1);
   const grip=document.querySelector<HTMLElement>("[data-grip]")!;
   const button=grip.closest("button")!;
   Object.defineProperty(button,"setPointerCapture",{value:vi.fn()});

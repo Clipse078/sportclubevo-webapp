@@ -16,7 +16,7 @@ export type Actions = {
 };
 type Booking = ResourceOccupancySegment & {blocked:boolean};
 type Selection = {booking:Booking; pitch:boolean; target?:string};
-type Drag = {id:number; x:number; y:number; width:number; grip:boolean; moved:boolean; button:HTMLButtonElement; scroll?:HTMLElement};
+type Drag = {id:number; x:number; y:number; width:number; mobile:boolean; grip:boolean; moved:boolean; button:HTMLButtonElement; scroll?:HTMLElement};
 
 export function snappedMinutes(distance:number,width:number,span:number) {
   if (width <= 0) return 0;
@@ -60,7 +60,7 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
     window.addEventListener("blur",cancel);
     return ()=>{cancel();window.removeEventListener("keydown",escape);window.removeEventListener("blur",cancel)};
   },[]);
-  function bind(booking:Booking,pitch:boolean,mobile:boolean,inspect:()=>void) {
+  function bind(booking:Booking,pitch:boolean,inspect:()=>void) {
     const {item,resource} = booking;
     if(!actions.editable?.(item))return {onClick:inspect};
     const canShift=actions.movable?.(item);
@@ -74,7 +74,7 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
         return {row,target:row.dataset.lane,label:row.dataset.name+" · prüfen"};
       }
       if(!canShift)return;
-      const offset=snappedMinutes(e.clientX-d.x,d.width,mobile?14400000:span);
+      const offset=snappedMinutes(e.clientX-d.x,d.width,d.mobile?14400000:span);
       if(!offset)return;
       return {row,offset,label:clock.format(+item.startAt+offset*60000)+"–"+clock.format(+item.endAt+offset*60000)};
     }
@@ -94,13 +94,14 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
         let scroll=button.parentElement;
         while(scroll && !/^(auto|scroll)$/.test(getComputedStyle(scroll).overflowY))scroll=scroll.parentElement;
         active.current={id:e.pointerId,x:e.clientX,y:e.clientY,width:button.parentElement!.clientWidth,
+          mobile:window.matchMedia?.("(width < 48rem)").matches ?? window.innerWidth < 768,
           button,grip,moved:false,scroll:scroll??undefined};
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove(e:PointerEvent<HTMLButtonElement>){
         const d=active.current;
         if(!d||d.id!==e.pointerId||(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6))return;
-        if(mobile && !d.grip && !d.moved && Math.abs(e.clientY-d.y)>Math.abs(e.clientX-d.x))return;
+        if(d.mobile && !d.grip && !d.moved && Math.abs(e.clientY-d.y)>Math.abs(e.clientX-d.x))return;
         if(!d.moved)d.button.setAttribute("data-dragging","true");
         suppress.current=d.moved=true;
         const {clientX,clientY}=e;
@@ -121,7 +122,7 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
           if(!d.grip)return;
           const bounds=d.scroll?.getBoundingClientRect();
           const top=Math.max(bounds?.top??0,56);
-          const bottom=Math.min(bounds?.bottom??innerHeight,innerHeight-(mobile?60:0));
+          const bottom=Math.min(bounds?.bottom??innerHeight,innerHeight-(d.mobile?60:0));
           const step=clientY<top+36?-7:clientY>bottom-36?7:0;
           if(step) {
             const scroller=d.scroll??document.scrollingElement;
