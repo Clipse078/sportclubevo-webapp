@@ -1,5 +1,19 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December · Vereinsentwicklung navigation in Frankfurt Preview
+
+Compared 0651fd1ad with 8fd7fa441 (parallel authorized overview reads and deferred phase creation) using two synthetic users, 1,000 tasks, three goals and three phases. No production changes. Alternating build order, six rounds per layout plus six reversed desktop rounds. Each user visited Phasen twice, Übersicht once and Ziele three times per round. Browser viewport tests, no device hardware. Times in ms, baseline → candidate p75.
+
+| Width | Übersicht | First Phasen | All Phasen | Ziele | Candidate feedback | Worst transition |
+| --- | --- | --- | --- | --- | --- | --- |
+| 390 | 465 → 385 | 503 → 432 | 346 → 335 | 192 → 124 | 31 | 1425 |
+| 1440 | 303 → 395 | 416 → 508 | 325 → 295 | 112 → 137 | 39 | 1692 |
+| 3440 | 269 → 283 | 454 → 381 | 289 → 299 | 140 → 105 | 37 | 957 |
+
+288/288 completed, 286 within one second. Zero measured CLS and horizontal overflow. Phase creation opened and discarded drafts at 320, 390, 1440 and 3440. First desktop Phasen p75 varied by order (425 → 517 then 383 → 306). Investigate pooled desktop regressions before promotion.
+
+390 px, 4x CPU slowdown, 80 ms latency, 10 Mbps, warm server. Initial Phasen LCP 3132, five reloads p75 1864 and worst 3740. Übersicht 1852 then 628 p75. Separate alternating fresh-cache check (four opens each) Phasen 2724/2376/1320/1844, Übersicht 2160/1316/1428/1188. Keep 9/10 open pending stable mobile reloads, cold function evidence and desktop retest. Local logs under .tmp/noon18-{pair,desk,slow,repeatcheck,form}.log. Temporary test data removed.
+
 ## 18 December morning - Authenticated startup and mobile rendering
 
 Frankfurt Preview only. The smaller read client retains full-client fallback for writes and unsupported relations. On two simultaneous fresh mobile sessions opening Ziele, client initialisation was 69/71 ms at 1de6f04ef versus 307/327 ms at 0ff9f65e7. Authentication took 419/419 ms versus 745/768 ms. The separate early connection experiment failed to improve authentication and was reverted.
