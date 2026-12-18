@@ -148,7 +148,7 @@ describe("runDeploymentPreflight", () => {
       const validLiveConsentEnv = {
         ...VALID_STAGE_ENV,
         SCE_CONSENT_LIVE_ENABLED: "true",
-        SCE_CONSENT_LIVE_DELIVERY_ENABLED: "false",
+        SCE_CONSENT_LIVE_DELIVERY_ENABLED: "true",
         SCE_CONSENT_INVITATION_SEND_ENABLED: "false",
         SCE_CONSENT_REMINDER_SEND_ENABLED: "false",
         SCE_CONSENT_LIVE_TENANTS: JSON.stringify({ [tenantId]: liveTarget }),
@@ -182,6 +182,8 @@ describe("runDeploymentPreflight", () => {
       ).toBe(true);
       for (const patch of [
         { SCE_CONSENT_LIVE_ENABLED: "TRUE" },
+        { SCE_CONSENT_LIVE_ENABLED: "false" },
+        { SCE_CONSENT_LIVE_DELIVERY_ENABLED: "false" },
         { SCE_CONSENT_LIVE_TENANTS: "{}" },
         { SCE_CONSENT_LIVE_CODE_SECRET: "" },
         { SCE_CONSENT_INVITATION_KEYS: "{}" },
