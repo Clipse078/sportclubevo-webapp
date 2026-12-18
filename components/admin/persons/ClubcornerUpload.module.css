@@ -21,4 +21,4 @@
 .detailFields input:focus-visible{outline:3px solid #924616;outline-offset:3px}
 .detailFields ul{grid-column:1/-1;list-style:disc;padding-left:18px;margin:0}
 .detailFields li{border:0;padding:2px 0;font-size:13px;color:#70431e}
-.selection{min-height:44px}
+label select.selection{min-height:44px}
