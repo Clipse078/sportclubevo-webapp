@@ -6,7 +6,11 @@ import type {SealedConsentReceipt} from "./receipt-core";
 function matchesReceipt(input:unknown,tenantId:string,answers:Parameters<ConsentPublicFlowTransport["submit"]>[0]):input is SealedConsentReceipt{
  if(!input||typeof input!=="object"||Array.isArray(input))return false;
  const receipt=input as Partial<SealedConsentReceipt>,payload=receipt.payload;
- if(receipt.format!=="SCE-CONSENT-RECEIPT-1"||typeof receipt.keyId!=="string"||!receipt.keyId.trim()||
+ // The payload hash does not cover extra envelope fields. Match the offline verifier
+ // and the intersection of the signer and trusted registry key ID constraints.
+ const fields=["format","keyId","payloadHash","signature","payload"];
+ if(Object.keys(receipt).length!==fields.length||fields.some(key=>!Object.hasOwn(receipt,key)))return false;
+ if(receipt.format!=="SCE-CONSENT-RECEIPT-1"||typeof receipt.keyId!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(receipt.keyId)||
   typeof receipt.payloadHash!=="string"||!/^[a-f0-9]{64}$/.test(receipt.payloadHash)||
   typeof receipt.signature!=="string"||!/^[A-Za-z0-9_-]{85}[AQgw]$/.test(receipt.signature))return false;
  if(!payload||payload.version!==1||payload.tenantId!==tenantId||payload.requestKey!==answers.requestKey||

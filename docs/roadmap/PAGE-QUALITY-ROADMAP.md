@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Signed receipt envelope validation
+
+On 4cd013e4 the browser accepted extra publicKey and downloadUrl fields and two unusable key identifiers. The download now requires exactly the five envelope fields and a key ID supported by both signer and trusted registry. All six native transport checks passed, including a valid reordered retry with unchanged request data. Signature verification remains server-side and independently available offline.
+
+Node 24, archived synthetic receipt, intercepted requests, 200 valid responses after 20 warmups. Transport p95 was 0.264 ms before and 0.303 ms after against a 100 ms lab budget. Protected Preview interaction and device timing remain unverified. No release score.
+
 ## 18 December 2026 — Refusal and withdrawal during a save
 
 At 36fdf741 four synthetic regressions exposed retry prompts for decisions that could not succeed unchanged. The HTTP handler now returns the same private unavailable response for retirement during a refusal, incomplete media selections, conflicting request replays and attempts to override another representative's refusal or withdrawal. Temporary storage errors still permit a retry. A withdrawal across retirement recorded exactly six media decisions, including after a simulated transaction rollback. Replaying in reverse order added none.

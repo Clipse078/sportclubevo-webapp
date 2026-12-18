@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Signed receipt envelope — 18 December 2026
+
+Keep the submission retryable when the download contains unsigned extra fields or an unusable verification key ID. Preserve valid reordered fields and the same request key. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Refusal and withdrawal conflicts — 18 December 2026
 
 Close stale reviews when the wording retires during a save, the media decision is incomplete, a request key is reused for changed answers or another representative has objected. Preserve the private fallback and allow retries on temporary storage failures. See the [quality register](PAGE-QUALITY-ROADMAP.md) for synthetic evidence and remaining checks.
