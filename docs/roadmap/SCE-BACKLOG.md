@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Responsive consent preview tests — 18 December 2026
+
+Exercise the synthetic consent form with phone taps and desktop keyboard input, option retention after editing, and a long guardian name. Capture widths and review timing in CI with network requests blocked. Protected deployment checks remain separate.
+
 ## Import exceptions — 18 December 2026
 
 Flag a person who exceeds the existing per-person limit of 36 assignments or 36 distinct player contact records before confirmation. Only an explicit hold can exclude that person. Keep valid registrations intact and show the specific reason in review and history. Synthetic checks and outstanding signed-in verification are in the [quality register](PAGE-QUALITY-ROADMAP.md).

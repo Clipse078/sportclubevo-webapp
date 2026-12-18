@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Responsive consent preview coverage
+
+Baseline 34691cf2 had simulated DOM checks without browser layout measurements. The offline Chromium test builds the real synthetic preview and styles in memory. It covers 320, 390, 480, 481, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px. Require no horizontal clipping, centred form ≤ 800 px, phone targets ≥ 44 px, keyboard focus on review and preserved edits. Capture review click to heading focus plus two animation frames against a 200 ms lab target. Skip when no local browser is installed. The test cannot establish field INP, loading or protected deployment readiness. Release scores remain unverified.
+
 ## 18 December 2026 — Import exceptions at the per-person limits
 
 On d86c293f, 37 distinct team assignments or player contacts could pass review and fail the whole batch at the worker size check. Synthetic Node 24 checks cover default blocking, explicit exclusion, correction to 36, mixed team and function assignments, and 37 identical registrations counting once. The worker retains both limits. No live imports.
