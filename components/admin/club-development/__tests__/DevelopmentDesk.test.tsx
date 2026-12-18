@@ -63,6 +63,13 @@ describe("Vereinsentwicklung in three views",()=>{
     await waitFor(()=>expect(document.activeElement?.id).toBe("title-aufgaben"));
     expect(screen.queryByLabelText("Entwurf")).toBeNull();
   });
+  it("preserves focus when the user starts typing before the first frame", async () => {
+    render(<DevelopmentDesk sections={sections} initial="umsetzungsphasen"/>);
+    const search = screen.getByLabelText("Phase suchen");
+    search.focus();
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    expect(search).toHaveFocus();
+  });
   it("retains organisation scope and restores prior views from history",async()=>{
     render(<DevelopmentDesk sections={sections}/>);
     click("Phasen");
