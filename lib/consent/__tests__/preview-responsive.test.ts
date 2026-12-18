@@ -45,11 +45,16 @@ async function checkLayout(page:Page,state:string){
  const issues=await page.evaluate(()=>{
   const failures:string[]=[];
   if(document.documentElement.scrollWidth>innerWidth+1)failures.push("page overflow");
-  const card=document.querySelector("main > div:last-child")!.getBoundingClientRect();
-  if(card.width>801||Math.abs(card.left+card.right-innerWidth)>2)failures.push("form width or centering");
+  // Global scrollbar-gutter: stable reserves space inside the viewport even on short pages.
+  const main=document.querySelector("main")!;
+  const area=main.getBoundingClientRect();
+  const card=main.lastElementChild!.getBoundingClientRect();
+  if(card.width>801)failures.push("form width "+card.width);
+  const offset=(card.left+card.right-area.left-area.right)/2;
+  if(Math.abs(offset)>1)failures.push("form offset "+offset);
   for(const element of document.querySelectorAll<HTMLElement>('button:not([role=switch]),label:has(input[type=radio]),label:has([role=switch]),summary,input[autocomplete=name]')){
    const rect=element.getBoundingClientRect();
-   if(!rect.width||rect.left< -1||rect.right>innerWidth+1||(element.scrollWidth>element.clientWidth+1&&element.tagName!=="INPUT")){
+   if(!rect.width||rect.left<area.left-1||rect.right>area.right+1||(element.scrollWidth>element.clientWidth+1&&element.tagName!=="INPUT")){
     failures.push("clipped "+element.tagName+" "+element.textContent?.slice(0,32));
    }
    if(innerWidth<=480&&rect.height<44)failures.push("short target "+element.tagName+" "+rect.height);
