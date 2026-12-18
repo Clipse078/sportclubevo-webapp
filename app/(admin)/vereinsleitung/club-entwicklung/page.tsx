@@ -71,16 +71,18 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   }
   async function readDashboard(): Promise<Section | null> {
     if (!opened.has("uebersicht")) return null;
-    const [{ loadVereinsentwicklungLeadershipDashboard }, { default: ClubDevelopmentOverview }] = await Promise.all([
-      import("@/lib/club-development/vereinsentwicklung-leadership-dashboard"),
+    // Start authorised reads as soon as the loader is available, even on a cold renderer import.
+    const [dashboard, { default: ClubDevelopmentOverview }] = await Promise.all([
+      import("@/lib/club-development/vereinsentwicklung-leadership-dashboard").then(
+        ({ loadVereinsentwicklungLeadershipDashboard }) => loadVereinsentwicklungLeadershipDashboard({
+          actor, orgEinheit: org, now,
+          nextPlannedMeeting: canSeeMeetings
+            ? import("@/lib/meetings/queries").then(m => m.getNextPlannedMeeting(actor, now))
+            : null,
+        }),
+      ),
       import("@/components/admin/club-development/ClubDevelopmentOverview"),
     ]);
-    const dashboard = await loadVereinsentwicklungLeadershipDashboard({
-      actor, orgEinheit: org, now,
-      nextPlannedMeeting: canSeeMeetings
-        ? import("@/lib/meetings/queries").then(m => m.getNextPlannedMeeting(actor, now))
-        : null,
-    });
     return {
       id: "uebersicht",
       detail: dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
