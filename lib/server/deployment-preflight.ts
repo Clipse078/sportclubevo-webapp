@@ -12,6 +12,7 @@
  * - Never prints secret values.
  */
 
+import { clubcornerLiveExecutionPolicy } from "@/lib/clubcorner/execution-policy";
 import { getRuntimeEnvironment } from "@/lib/env";
 import { consentCampaignRuntimePolicy } from "@/lib/consent/campaign-runtime-policy";
 import { classifyDatabaseTarget } from "@/lib/server/operational-database-guard";
@@ -141,7 +142,41 @@ export function runDeploymentPreflight(
     }
   }
 
-  // ── (4) Canonical deployment/data identity ───────────────────────────────
+  // ── (4) Explicit live Clubcorner activation ───────────────────────────────
+  const clubcornerLiveFlag = safeReadOptional(
+    processEnv.SCE_CLUBCORNER_LIVE_ENABLED,
+  );
+  if (
+    isDeployedContext &&
+    clubcornerLiveFlag &&
+    clubcornerLiveFlag !== "true" &&
+    clubcornerLiveFlag !== "false"
+  ) {
+    addViolation(
+      error(
+        "CLUBCORNER_LIVE_FLAG_INVALID",
+        "SCE_CLUBCORNER_LIVE_ENABLED must be exactly true or false.",
+      ),
+    );
+  } else if (isDeployedContext && clubcornerLiveFlag === "true") {
+    let tenantId = "";
+    try {
+      const target = JSON.parse(processEnv.SCE_CLUBCORNER_LIVE_TARGET ?? "");
+      tenantId = typeof target?.tenantId === "string" ? target.tenantId : "";
+    } catch {
+      // The policy below reports disabled for malformed or missing targets.
+    }
+    if (!clubcornerLiveExecutionPolicy(processEnv, tenantId).enabled) {
+      addViolation(
+        error(
+          "CLUBCORNER_LIVE_CONFIGURATION_INVALID",
+          "Live Clubcorner import is enabled but its tenant, database, source or approval binding is invalid.",
+        ),
+      );
+    }
+  }
+
+  // ── (5) Canonical deployment/data identity ───────────────────────────────
   const isolatedPin = safeReadOptional(processEnv.SCE_ISOLATED_PREVIEW_FINGERPRINT);
   const identity = resolveRuntimeIdentity(processEnv);
   const syntheticTenant = (() => {
