@@ -91,10 +91,10 @@ describe("SCE-HOTFIX-LOGIN-01 — dashboard personal-actions performance structu
   });
 
   it("dashboard task path delegates to bounded personal-actions list when limit set", () => {
-    const taskService = readTaskService("/workspace/lib/tasks/task-service.ts", "utf8");
+    const taskService = readTaskService("./lib/tasks/task-service.ts", "utf8");
     expect(taskService).toContain("listMyOpenTasksForPersonalActions");
     const personalList = readTaskService(
-      "/workspace/lib/tasks/my-open-tasks-personal-actions.ts",
+      "./lib/tasks/my-open-tasks-personal-actions.ts",
       "utf8",
     );
     expect(personalList).not.toMatch(/include:\s*TASK_AUTH_INCLUDE/);
@@ -103,7 +103,7 @@ describe("SCE-HOTFIX-LOGIN-01 — dashboard personal-actions performance structu
 
   it("countPersonalActions uses attendance countActionable (not full loadActionable)", () => {
     const source = readFileSync(
-      "/workspace/lib/personal-actions/count-personal-actions.ts",
+      "./lib/personal-actions/count-personal-actions.ts",
       "utf8",
     );
     expect(source).toContain("attendancePersonalActionSource.countActionable");
