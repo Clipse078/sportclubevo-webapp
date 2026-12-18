@@ -10,12 +10,13 @@ const sizes=[[320,640],[390,844],[480,720],[481,720],[768,1024],[1180,720],[1440
 
 async function bundlePreview(){
  const {build}=await import("vite");
+ const {default:react}=await import("@vitejs/plugin-react");
  const entry=resolve("synthetic-consent.ts");
  const result=await build({
   configFile:false,publicDir:false,logLevel:"error",
   resolve:{alias:{"@":resolve(".")}},
   define:{"process.env.NODE_ENV":JSON.stringify("production")},
-  plugins:[{
+  plugins:[react(),{
    name:"synthetic-consent",
    resolveId(id){if(id===entry)return entry;
     if(id==="next/image")return "\0"+id;},
@@ -30,7 +31,7 @@ async function bundlePreview(){
     `;
    },
   }],
-  build:{write:false,lib:{entry,name:"SyntheticConsent",formats:["iife"]}},
+  build:{write:false,cssCodeSplit:false,rollupOptions:{input:entry}},
  });
  const output=Array.isArray(result)?result[0]:result;
  if(!("output" in output))throw Error("Missing fixture build");
@@ -66,17 +67,23 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   page.setDefaultTimeout(5000);
   const unexpected:string[]=[];
   page.on("pageerror",error=>unexpected.push(error.message));
+  page.on("console",message=>{if(message.type()==="error")unexpected.push(message.text().slice(0,200));});
   await page.route("**/*",route=>{
    const request=route.request();
    if(request.url()==="https://preview.invalid/"&&request.isNavigationRequest()&&request.method()==="GET")
-    return route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main></main></body></html>'});
+    return route.fulfill({contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main></main></body></html>'});
    unexpected.push(request.resourceType());
    return route.abort();
   });
   await page.goto("https://preview.invalid/");
   await page.addStyleTag({content:style});
-  await page.addScriptTag({content:script});
-  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await page.addScriptTag({type:"module",content:script});
+  try{
+   await page.getByRole("group",{name:"Vorschauzustände"}).waitFor();
+  }catch(error){
+   throw new Error("Synthetic preview failed to mount. "+JSON.stringify(unexpected),{cause:error});
+  }
+  const button=(name:string)=>page.getByRole("button",{name:new RegExp("^"+name+"$","i")});
   const choose=page.locator('label:has(input[value="DENIED"])');
   const timings:number[]=[];
   for(const [width,height] of sizes){
