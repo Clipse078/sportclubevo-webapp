@@ -12,6 +12,12 @@ export function capacityPreview() {
   return process.env.SCE_CAPACITY_TRIAL === "1" && isolatedPreview();
 }
 
+// Observe the normal connection path without enabling the capacity experiment.
+export function startupTimingPreview() {
+  return (process.env.SCE_STREAM_SHELL_TRIAL === "1" || process.env.SCE_CAPACITY_TRIAL === "1") &&
+    isolatedPreview();
+}
+
 export const poolLimits = { max: 8, connectionTimeoutMillis: 1200, idleTimeoutMillis: 10000 };
 const maxWaiters = 48;
 type Sample = { checkouts: number; maxWaitMs: number; busy: boolean; peakQueue: number };

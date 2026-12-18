@@ -12,12 +12,13 @@ import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-
 
 export const getRequestAuthSession = cache(async () => {
   recordSceHotfixLogin01DuplicateProbe("getRequestAuthSession");
-  if (!capacityPreview()) return auth();
   const finish = startDashboardAuthTimer();
-  startPreviewPool();
+  if (!finish) return auth();
+  const warm = capacityPreview();
+  if (warm) startPreviewPool();
   const session = auth();
-  preparePreviewEngine();
+  if (warm) preparePreviewEngine();
   const result = await session;
-  finish?.();
+  finish();
   return result;
 });

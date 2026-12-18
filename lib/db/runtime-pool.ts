@@ -1,5 +1,5 @@
 import { Pool } from "@/lib/db/driver";
-import { capacityPreview, monitorPool, poolLimits } from "./preview-capacity";
+import { capacityPreview, startupTimingPreview, monitorPool, poolLimits } from "./preview-capacity";
 import { requireSafeTestDatabaseUrlForPrisma } from "@/lib/test/safe-test-database";
 import { getEffectivePrismaRuntimeConnectionSource } from "./runtime-connection";
 import {
@@ -36,12 +36,13 @@ export function getPool(): Pool {
     });
   }
   globalForPrisma.prismaPool = pool;
+  if (startupTimingPreview()) {
+    performance.mark("sce-pool-start");
+    pool.once("connect", () => { performance.mark("sce-pool-connected"); });
+  }
   if (limited) {
     // Warm only one connection for the initial session lookup.
     // Release immediately. Never hold a connection across auth or user work.
-    // Attach before the warm checkout. Later idle reconnects are not startup.
-    performance.mark("sce-pool-start");
-    pool.once("connect", () => { performance.mark("sce-pool-connected"); });
     const started = performance.now();
     void pool.connect().then(client => {
       client.release();

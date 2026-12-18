@@ -1,3 +1,4 @@
+import { dashboardStartup } from "@/lib/dashboard/preview-startup";
 import { cookies } from "next/headers";
 import { isolatedPreview } from "@/lib/db/preview-capacity";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
@@ -137,6 +138,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
     <div
       className={`sce-warm-layout flex min-h-screen flex-col ${SCE_AUTHENTICATED_APP_SHELL_CLASS} ${SCE_APP_SHELL_GLOBAL_NAV_CLASS}`}
       style={tenantCssVars as React.CSSProperties}
+      data-sce-shell-startup={process.env.SCE_STREAM_SHELL_TRIAL === "1" ? dashboardStartup() : undefined}
       data-sce-modal-background
       {...whiteEditionTheme}
     >

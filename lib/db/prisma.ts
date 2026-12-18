@@ -1,4 +1,4 @@
-import { capacityPreview } from "./preview-capacity";
+import { capacityPreview, startupTimingPreview } from "./preview-capacity";
 import { PrismaClient as Reader } from "@/lib/db/reader-factory";
 ﻿import { PrismaPg } from "@/lib/db/driver";
 import { PrismaClient } from "@prisma/client";
@@ -59,7 +59,7 @@ function getPrismaClient(read = false): PrismaClient {
 
   const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = getPool();
-  if (read === previewReader && capacityPreview()) performance.mark("sce-client-start");
+  if (read === previewReader && startupTimingPreview()) performance.mark("sce-client-start");
   const Client = read ? Reader : PrismaClient;
   let client: PrismaClient = new Client({
     adapter: new PrismaPg(pool),
@@ -75,7 +75,7 @@ function getPrismaClient(read = false): PrismaClient {
     const elapsed = () => Math.round(performance.now() - started);
     const clientMs = elapsed();
     if (previewReader) console.info("[SCE-READER]", { read, compact: Client !== PrismaClient, clientMs });
-    if (read === previewReader && capacityPreview()) performance.mark("sce-client-ready");
+    if (read === previewReader && startupTimingPreview()) performance.mark("sce-client-ready");
   }
   if (read) {
     globalForPrisma.meetingReader = client;

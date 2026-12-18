@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ isolated: false, scope: 0 }));
-vi.mock("@/lib/db/preview-capacity", () => ({ capacityPreview: () => state.isolated }));
+vi.mock("@/lib/db/preview-capacity", () => ({ startupTimingPreview: () => state.isolated }));
 // Simulate separate React server-render scopes, without reusing their timings.
 vi.mock("react", () => ({
   cache: (create: () => unknown) => {
@@ -44,6 +44,8 @@ describe("Dashboard startup attribution", () => {
     done?.();
     time = 222;
     expect(JSON.parse(dashboardStartup()!)).toEqual({
+      adapterImport: null, poolFromRegister: 72, connectionReadyFromAuth: 64,
+      instanceAgeAtAuth: 100, poolStartFromAuth: 2, firstClientFromAuth: 10,
       register: 30, registerToAuth: 70, firstPool: true, poolConnect: 62,
       clientInit: 30, engine: 30, auth: 100, greeting: 122,
     });

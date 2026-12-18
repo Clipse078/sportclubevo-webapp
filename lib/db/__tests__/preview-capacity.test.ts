@@ -1,11 +1,26 @@
 import type { Pool } from "pg";
 import { afterEach, expect, it, vi } from "vitest";
-import { isolatedPreview, capacityPreview, createReadGate, monitorPool } from "../preview-capacity";
+import { startupTimingPreview, isolatedPreview, capacityPreview, createReadGate, monitorPool } from "../preview-capacity";
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.useRealTimers();
+});
+
+it("isolates passive shell timings without enabling pool warmup or batching", () => {
+  vi.stubEnv("SCE_STREAM_SHELL_TRIAL", "1");
+  vi.stubEnv("SCE_CAPACITY_TRIAL", "0");
+  vi.stubEnv("SCE_DATA_ENVIRONMENT", "PREVIEW");
+  vi.stubEnv("SCE_ISOLATED_PREVIEW_FINGERPRINT", "fixture");
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "fixture");
+  vi.stubEnv("VERCEL_ENV", "production");
+  expect(startupTimingPreview()).toBe(false);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  expect(startupTimingPreview()).toBe(true);
+  expect(capacityPreview()).toBe(false);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "other");
+  expect(startupTimingPreview()).toBe(false);
 });
 
 function quiet() {
