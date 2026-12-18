@@ -20,7 +20,7 @@ import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 
-import { flattenBoardCards, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
+import { flattenBoardCards, retainPhaseSelection, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
 
 type Props = {
   sprintId: string;
@@ -89,7 +89,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
       return;
     }
     setCards(rows);
-    setSelectedIds(prev=>new Set([...prev].filter(id=>rows.some(row=>row.taskId===id && row.status!=="CANCELLED" && row.status!=="DONE"))));
+    setSelectedIds((previous) => retainPhaseSelection(previous, rows));
   }, [sprintId]);
 
   useEffect(() => {
