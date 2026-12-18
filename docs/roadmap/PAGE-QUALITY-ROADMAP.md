@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Import exceptions and campaign acceptance
+
+Baseline 541be777. Four GitHub checks passed, including 180 Vitest cases. On its isolated Preview, the active operator reviewed three fictional people. Two missing responders were held and one guardian qualified. Only one encrypted invitation was prepared. History recovered the same preparation after reload. Cancellation created an audit entry, revoked the link and cleared the encrypted data to an empty object. Both synthetic campaign rows were cancelled with zero attempts. The answered recipient could not be selected for a reminder. Staff review had no horizontal overflow at 320, 390, 844, 1440 or 3440 CSS px. Deactivating the operator redirected the open session to login on reload. The directory-only fixture saw four entries and ordinary directory emails, with no campaign or import controls. Both users and memberships were disabled again.
+
+A synthetic CSV with both E-Mail Elternteil and Guardian Email silently selected the first column. Two red tests now pass for selecting the second column or explicitly skipping both. All 24 focused tests passed. In Windows headless Chrome, one 2,000-row synthetic CSV per width, local Vite bundle, no network, no database write, file selection to review control visible in ms was 110 → 141 (320), 82 → 80 (390), 107 → 80 (844), 84 → 86 (1440), 91 → 94 (3440). The candidate blocked review until resolution and fit every tested width. Single observations are not p95. Hosted import confirmation was not exercised. The Preview does not have the separate Clubcorner acceptance binding or the import operator permissions.
+
+Receipt performance remains open. In CI on 541be777 all 15 files verified. At 390 and 1440 px, 305 and 374 ms exceeded 300 ms, with 255 and 367 ms before input and 39 and 5 ms from link activation to file read. A Windows experiment with the synthetic fixture compared 30 downloads per scrolling mode. Total p95 was 1060 ms with smooth scrolling and 1059 ms without. Click to link p95 was 3 and 2 ms. Keep the end-to-end budget. No scrolling change or verified performance score.
+
 ## 18 December 2026 — Hosted guardian journey and initial link state
 
 Verified 046d6a09175f1d3ef76df76f6f986efe9183bbbb on the isolated feature branch alias at deployment dpl_CEy9MuRDeiuHYVaNmUSTVSAMQruz. All four GitHub workflows passed, including 178 Vitest tests. Only the synthetic Preview inbox key was renewed. The public verification key stayed unchanged. The Windows in-app browser used one fictional guardian and child, a private encrypted test inbox and a dedicated template copy.

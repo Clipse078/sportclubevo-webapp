@@ -1,5 +1,17 @@
 # SCE product backlog
 
+## CSV column conflicts and staff acceptance — 18 December 2026
+
+Require an explicit choice when more than one CSV column matches a field, including aliases for the guardian email. Staff can skip optional fields. The signed-in Preview operator recovered and cancelled a mixed campaign without delivery. The restricted fixture had no import or campaign controls. The normal directory still lists basic person emails for people.view. Confirm that scope separately from access to guardian relationships and campaign evidence.
+
+Keep the following release decisions open.
+
+- Obtain approval to reconcile the original two exports privately, resolve exceptions and agree the final source totals.
+- Validate the dedicated Clubcorner acceptance database and import staff permissions without weakening the consent Preview binding.
+- Confirm the controller, channels, asset-specific restrictions, exact policy versions and approval references. Confirm retention periods for declarations, decisions, receipts, delivery evidence and backups, plus deletion responsibility.
+- Verify provider sender and domain, suppression and delivery read access, production key custody and archival verification. Confirm reminder limits before any activation.
+- Review device performance, the migration plan, rollback and the exact release SHA with the owner before merge or promotion. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Public consent link and hosted acceptance — 18 December 2026
 
 Show a loading status while the browser reads the invitation. A valid invitation must never begin with an expired-link warning. Missing and malformed links must still show a private error without a request. Hosted refusal, grant and withdrawal with three independently verified downloads passed on 046d6a09. Keep staff and campaign acceptance, device performance, source reconciliation, operational settings and owner sign-off open. See the [quality register](PAGE-QUALITY-ROADMAP.md).
