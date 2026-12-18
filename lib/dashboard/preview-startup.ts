@@ -1,21 +1,21 @@
 import { cache } from "react";
-import { capacityPreview } from "@/lib/db/preview-capacity";
+import { startupTimingPreview } from "@/lib/db/preview-capacity";
 
 // Request times stay in React's render scope. Instance marks contain no request data.
 const request = cache(() => ({ start: performance.now(), auth: 0 }));
 export function startDashboardAuthTimer() {
-  if (!capacityPreview()) return;
+  if (!startupTimingPreview()) return;
   const sample = request();
   return () => { sample.auth = Math.round(performance.now() - sample.start); };
 }
 
 export function dashboardPhase() {
-  if (!capacityPreview()) return undefined;
+  if (!startupTimingPreview()) return undefined;
   return Math.round(performance.now() - request().start);
 }
 
 export function dashboardStartup() {
-  if (!capacityPreview()) return undefined;
+  if (!startupTimingPreview()) return undefined;
   const sample = request();
   const at = (name: string) => performance.getEntriesByName(name, "mark")[0]?.startTime;
   const elapsed = (start: number | undefined, end: number | undefined) =>

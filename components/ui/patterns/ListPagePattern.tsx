@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PageActions, EmptyState } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import type { BreadcrumbItem } from "@/components/ui/page";
-import { LoadingSkeleton } from "@/components/ui";
+import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { cn } from "@/lib/cn";
 
 export type ListPagePatternProps = {

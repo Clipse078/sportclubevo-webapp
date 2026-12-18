@@ -12,6 +12,8 @@
  */
 
 import "dotenv/config";
+import { execFileSync } from "node:child_process";
+import { workspaceReaderTrial } from "../lib/db/workspace-reader-trial";
 
 import { runDeploymentPreflight } from "@/lib/server/deployment-preflight";
 
@@ -36,7 +38,10 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
+if (workspaceReaderTrial(process.env)) {
+  execFileSync(process.execPath, ["scripts/qa/generate-meeting-reader.mjs"], { stdio: "inherit" });
+}
+
 console.log(
   `[preflight] PASS${warnings.length > 0 ? ` (${warnings.length} warning(s))` : ""}.`,
 );
-process.exit(0);

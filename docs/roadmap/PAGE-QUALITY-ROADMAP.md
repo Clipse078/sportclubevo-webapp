@@ -1,5 +1,27 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December · Vereinsentwicklung navigation in Frankfurt Preview
+
+Compared 0651fd1ad with 8fd7fa441 (parallel authorized overview reads and deferred phase creation) using two synthetic users, 1,000 tasks, three goals and three phases. No production changes. Alternating build order, six rounds per layout plus six reversed desktop rounds. Each user visited Phasen twice, Übersicht once and Ziele three times per round. Browser viewport tests, no device hardware. Times in ms, baseline → candidate p75.
+
+| Width | Übersicht | First Phasen | All Phasen | Ziele | Candidate feedback | Worst transition |
+| --- | --- | --- | --- | --- | --- | --- |
+| 390 | 465 → 385 | 503 → 432 | 346 → 335 | 192 → 124 | 31 | 1425 |
+| 1440 | 303 → 395 | 416 → 508 | 325 → 295 | 112 → 137 | 39 | 1692 |
+| 3440 | 269 → 283 | 454 → 381 | 289 → 299 | 140 → 105 | 37 | 957 |
+
+288/288 completed, 286 within one second. Zero measured CLS and horizontal overflow. Phase creation opened and discarded drafts at 320, 390, 1440 and 3440. First desktop Phasen p75 varied by order (425 → 517 then 383 → 306). Investigate pooled desktop regressions before promotion.
+
+390 px, 4x CPU slowdown, 80 ms latency, 10 Mbps, warm server. Initial Phasen LCP 3132, five reloads p75 1864 and worst 3740. Übersicht 1852 then 628 p75. Separate alternating fresh-cache check (four opens each) Phasen 2724/2376/1320/1844, Übersicht 2160/1316/1428/1188. Keep 9/10 open pending stable mobile reloads, cold function evidence and desktop retest. Local logs under .tmp/noon18-{pair,desk,slow,repeatcheck,form}.log. Temporary test data removed.
+
+## 18 December morning - Authenticated startup and mobile rendering
+
+Frankfurt Preview only. The smaller read client retains full-client fallback for writes and unsupported relations. On two simultaneous fresh mobile sessions opening Ziele, client initialisation was 69/71 ms at 1de6f04ef versus 307/327 ms at 0ff9f65e7. Authentication took 419/419 ms versus 745/768 ms. The separate early connection experiment failed to improve authentication and was reverted.
+
+The 54 authenticated route samples at 1de6f04ef completed in two runs with no horizontal overflow. Mixed-route first/repeat LCP p75 in milliseconds was 1,244/780 at 390 px, 616/668 at 1,440 px and 660/556 at 3,440 px. Two initial mobile visits still took 5,156 and 5,108 ms including about 2,700 ms before DNS. Keep these outliers in the results. In reverse viewport order with fresh browsers, desktop opened on a cold pool in 2,100 ms. Ultrawide and mobile opened on warm pools in 1,124 and 824 ms. This does not establish a device-specific proxy issue.
+
+With a cold pool, 4x CPU slowdown, 80 ms latency and 10 Mbps, mobile Ziele took 4,316 ms despite just 18 ms in proxy lookup. The document finished at 1,718 ms and the heading appeared at 4,144 ms. Five reloads had p75 of 684 ms. The cold path misses the 2,500 ms budget. Inspect blocking styles and script execution before claiming 9/10. Local evidence includes .tmp/night18-merged-browser.log, .tmp/night18-proxy.log and .tmp/night18-2t803qxuz-limited/. All measurements used synthetic data.
+
 ## 18 December 2026 — Pressed receipt target and download latency
 
 Baseline 86b7a712. The isolated Preview alias matched the ready build. The import changes do not touch receipts. On Windows headless Chrome using the archived synthetic signed receipt and local Vite build with all requests intercepted, the shared transform shrank the held 390 px download target to 43.90 px. Raising the minimum to 46 px restored height but left a repeated tap delay. A diagnostic with all motion disabled reduced mobile median total from 383–416 ms to 110–114 ms across four alternating blocks of 12 trials.

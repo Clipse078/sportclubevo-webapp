@@ -8,7 +8,7 @@ const { preview, getAll } = vi.hoisted(() => ({ preview: vi.fn(() => false), get
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll }) }));
 vi.mock("@/lib/db/preview-capacity", async importOriginal => ({
   ...await importOriginal<typeof import("@/lib/db/preview-capacity")>(),
-  capacityPreview: preview,
+  isolatedPreview: preview,
 }));
 
 // Exercise real session resolution without starting a database in the layout tests.

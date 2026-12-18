@@ -7,13 +7,14 @@ import { loadTaskAuthScope } from "./task-authorization";
 export async function buildTaskServiceContextForActor(
   userId: string,
   tenantId: string,
+  options?: { includeReferenceCode?: boolean },
 ): Promise<TaskServiceContext | null> {
   if (!userId || !tenantId) return null;
 
   const [{ platform, tenant }, taskAuth, tenantRow] = await Promise.all([
     getRequestEffectivePermissions(userId, tenantId),
     loadTaskAuthScope(userId, tenantId),
-    prisma.tenant.findUnique({
+    options?.includeReferenceCode === false ? null : prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { publicReferenceShortCode: true },
     }),

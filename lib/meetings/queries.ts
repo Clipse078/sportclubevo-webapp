@@ -82,6 +82,24 @@ export async function getMeetingCards(actor: ActorContext) {
   return sortMeetingsForList(applyVisibilityFilter(rows, actor));
 }
 
+/** Only planned, upcoming meetings can appear on the leadership overview. */
+export async function getNextPlannedMeeting(actor: ActorContext, now: Date) {
+  const query = meetingListQuery(actor);
+  if (!query) return null;
+
+  // A restricted row may sort ahead of the first meeting the actor can see.
+  // Keep every visibility reference and choose the first row after filtering.
+  const candidates = await prisma.meeting.findMany({
+    where: { ...query.where, status: "PLANNED", meetingDate: { gte: now } },
+    orderBy: { meetingDate: "asc" },
+    select: MEETING_CARD_SELECT,
+  });
+  const next = applyVisibilityFilter(candidates, actor)[0];
+  if (!next) return null;
+  const { slug, title, meetingDate, location } = next;
+  return { slug, title, meetingDate, location };
+}
+
 const MEETING_DETAIL_SELECT = {
   ...MEETING_LIST_SELECT,
   reviewedByUserId: true,

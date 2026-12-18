@@ -3,6 +3,7 @@ import {
   filterTargetsForOrgEinheit,
   targetMatchesOrgEinheitFilter,
   loadLeadershipMembershipKpis,
+  loadLeadershipActionRows,
 } from "../vereinsentwicklung-leadership-dashboard";
 import { SCE_VEREINSENTWICKLUNG_LEADERSHIP_KPIS } from "../vereinsentwicklung-leadership-kpi-catalog";
 import type { ActorContext } from "@/lib/visibility/actor-context";
@@ -10,6 +11,8 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const prismaMocks = vi.hoisted(() => ({
   personMembershipFindMany: vi.fn(),
+  registrations: vi.fn(),
+  overdue: vi.fn(),
   personMembershipCount: vi.fn(),
   personMembershipFindFirst: vi.fn(),
   personAssignmentFindMany: vi.fn(),
@@ -17,6 +20,7 @@ const prismaMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    registration: { findMany: prismaMocks.registrations },
     personMembership: {
       findMany: (...args: unknown[]) => prismaMocks.personMembershipFindMany(...args),
       count: (...args: unknown[]) => prismaMocks.personMembershipCount(...args),
@@ -114,5 +118,33 @@ describe("membership headcount", () => {
     const result = await loadLeadershipMembershipKpis(actor({ permissionKeys: [] }), null);
     expect(result.accessible).toBe(false);
     expect(result.headcount).toBeNull();
+  });
+});
+vi.mock("@/lib/dashboard/governance-overview", () => ({
+  getOverdueActions: prismaMocks.overdue,
+}));
+
+describe("overview action sources", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("does not query sources without permission", async () => {
+    expect(await loadLeadershipActionRows(actor())).toEqual([]);
+    expect(prismaMocks.registrations).not.toHaveBeenCalled();
+    expect(prismaMocks.overdue).not.toHaveBeenCalled();
+  });
+
+  it("starts independent reads together but preserves their display order", async () => {
+    let finish!: (rows: unknown[]) => void;
+    prismaMocks.registrations.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    prismaMocks.overdue.mockResolvedValueOnce([{ id: "action", title: "A", meetingSlug: "s", meetingTitle: "S" }]);
+    const pending = loadLeadershipActionRows(actor({
+      permissionKeys: [PERMISSIONS.REGISTRATIONS_VIEW, PERMISSIONS.MEETINGS_VIEW],
+    }));
+    expect(prismaMocks.overdue).toHaveBeenCalledTimes(1);
+    expect(prismaMocks.registrations).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ tenantId: "tenant-1" }),
+    }));
+    finish([{ id: "new", firstName: "Test", lastName: "Person" }]);
+    expect((await pending).map(row => row.kind)).toEqual(["registration", "meeting_action"]);
   });
 });

@@ -62,7 +62,7 @@ vi.mock("@/lib/incident/sce-hotfix-login-01-trace", () => ({
 }));
 
 import { getActorContext } from "@/lib/visibility/get-actor-context";
-import { getMeetingCards, getMeetings, getMeetingBySlug } from "@/lib/meetings/queries";
+import { getNextPlannedMeeting, getMeetingCards, getMeetings, getMeetingBySlug } from "@/lib/meetings/queries";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { canIncludeMeetingInPersonalProgrammeForActor } from "@/lib/personal-agenda/meeting-projection-access";
 
@@ -115,6 +115,28 @@ describe("FCA VL meeting visibility parity", () => {
       platform: [],
       tenant: [PERMISSIONS.MEETINGS_VIEW, PERMISSIONS.MEETINGS_MANAGE],
     });
+  });
+
+  it("finds the next visible planned meeting without fetching history or protocol data", async () => {
+    const actor = await getActorContext({ id: USER_ID, roleKeys: [], permissionKeys: [] }, TENANT_ID);
+    const now = new Date("2026-12-18T09:00:00Z");
+    expect(await getNextPlannedMeeting({ ...actor, permissionKeys: [] }, now)).toBeNull();
+    expect(await getNextPlannedMeeting({ ...actor, tenantId: undefined }, now)).toBeNull();
+    expect(prismaMocks.meetingFindMany).not.toHaveBeenCalled();
+    const hidden = { ...vlMeeting, slug: "hidden", visibleOrgUnitRefs: ["another-unit"] };
+    prismaMocks.meetingFindMany.mockResolvedValueOnce([hidden, vlMeeting]);
+    const result = await getNextPlannedMeeting(actor, now);
+    expect(result?.slug).toBe(vlMeeting.slug);
+    expect(Object.keys(result ?? {}).sort()).toEqual(["location", "meetingDate", "slug", "title"]);
+    const query = prismaMocks.meetingFindMany.mock.calls.at(-1)?.[0];
+    expect(query.where).toMatchObject({ tenantId: TENANT_ID, status: "PLANNED", meetingDate: { gte: now } });
+    expect(query.orderBy).toEqual({ meetingDate: "asc" });
+    expect(query.take).toBeUndefined();
+    expect(query.select.visibleOrgUnitRefs).toBe(true);
+    expect(query.select.description).toBeUndefined();
+    expect(query.select.protocolApproverPersonIds).toBeUndefined();
+    prismaMocks.meetingFindMany.mockResolvedValueOnce([hidden]);
+    expect(await getNextPlannedMeeting(actor, now)).toBeNull();
   });
 
   it("keeps card visibility while skipping protocol data and denying readers without scope", async () => {

@@ -92,9 +92,14 @@ export async function loadStrategyOverview(
 
   const tenantId = actor.tenantId;
 
+  // Constrain department reads early. Visibility and the preview limit still apply in that order.
+  const ids = preview?.ids ? [...preview.ids] : null;
+  if (ids?.length === 0) return { targets: [] };
+  const targetScope = ids ? { targetId: { in: ids } } : {};
+
   const [targetRows, linkRows, initiatives] = await Promise.all([
     prisma.target.findMany({
-      where: { tenantId, ...buildVisibilityWhere(actor) },
+      where: { tenantId, ...buildVisibilityWhere(actor), ...(ids ? { id: { in: ids } } : {}) },
       select: {
         id: true,
         createdAt: true,
@@ -129,7 +134,7 @@ export async function loadStrategyOverview(
       orderBy: [{ workspaceRank: "asc" }, { status: "asc" }, { createdAt: "desc" }, { id: "asc" }],
     }),
     prisma.initiativeTargetLink.findMany({
-      where: { tenantId },
+      where: { tenantId, ...targetScope },
       select: { targetId: true, initiativeId: true },
     }),
     prisma.initiative.findMany({
@@ -152,7 +157,7 @@ export async function loadStrategyOverview(
   // The combined board already has visibility-filtered strategy links.
   const [focusLinks, orgUnits] = includeStrategyMetadata ? await Promise.all([
     prisma.clubStrategyFocusTarget.findMany({
-      where: { tenantId },
+      where: { tenantId, ...targetScope },
       select: {
         targetId: true,
         clubStrategy: {

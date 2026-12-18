@@ -18,7 +18,7 @@ import UmsetzungsplanungCollapsibleSection from "./UmsetzungsplanungCollapsibleS
 import { UMSETZUNGSPLANUNG_SECTION_ACCENTS } from "@/lib/club-development/umsetzungsplanung-section-accent";
 import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
-import VereinsentwicklungConnectedTaskTable from "./VereinsentwicklungConnectedTaskTable";
+import VereinsentwicklungConnectedTaskTable, { preparePhaseTasks } from "./PhaseTaskTable";
 import SceCompletionProgressInline from "./SceCompletionProgressInline";
 import { CD_STRATEGY_PROGRESS_COPY } from "@/lib/club-development/strategy-progress-copy";
 import { useUmsetzungsplanungDragOptional } from "./UmsetzungsplanungDragContext";
@@ -69,6 +69,7 @@ export default function UmsetzungsplanungUnplannedPanel({
     setLoading(true);
     setError(null);
     const params = q.trim().length >= 2 ? `?q=${encodeURIComponent(q.trim())}` : "";
+    preparePhaseTasks();
     const result = await clubDevelopmentFetchJson<{ catalog: SprintPlanningCatalogDto }>(
       `/api/club-development/umsetzungsplanung/unplanned-candidates${params}`,
     );

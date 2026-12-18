@@ -6,10 +6,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { hasTaskPermission } from "@/lib/tasks/visibility";
-import type { TaskServiceContext } from "@/lib/tasks/types";
 import { canAccessRequirementManagementFromKeys } from "@/lib/requirements/access";
-import { countOpenRequirementObligationsForUser } from "./sources/requirement-obligations";
 
 export type PersonalActionsModuleCapabilities = {
   /** User may open Task Center management views (tasks.view). */
@@ -21,14 +18,6 @@ export type PersonalActionsModuleCapabilities = {
   /** Aufgaben nav + route entry (task management and/or participation domain). */
   moduleAccess: boolean;
 };
-
-function taskContextFromKeys(
-  tenantId: string,
-  userId: string,
-  permissionKeys: readonly string[],
-): TaskServiceContext {
-  return { tenantId, userId, permissionKeys: [...permissionKeys] };
-}
 
 /**
  * Lightweight participation-domain capability: linked person who is a guardian
@@ -69,16 +58,26 @@ export async function resolvePersonalParticipationNavCapabilityUncached(args: {
   return Boolean(rows[0]?.capable);
 }
 
-/** Request-scoped deduplication — shell layout may resolve this once per navigation. */
-export const resolvePersonalParticipationNavCapability = cache(
-  resolvePersonalParticipationNavCapabilityUncached,
+// The shell and inbox create separate option objects. Match by primitive
+// identity inside this render only, keeping both tenant and user in the key.
+const participationForRender = cache((tenantId: string, userId: string) =>
+  resolvePersonalParticipationNavCapabilityUncached({ tenantId, userId }),
 );
+
+export function resolvePersonalParticipationNavCapability(args: {
+  tenantId: string;
+  userId: string;
+}): Promise<boolean> {
+  return participationForRender(args.tenantId, args.userId);
+}
 
 /** User has at least one open Requirement obligation they may respond to (bounded count). */
 export async function resolvePersonalRequirementNavCapability(args: {
   tenantId: string;
   userId: string;
 }): Promise<boolean> {
+  // Shell-only requests do not need the requirement eligibility graph.
+  const { countOpenRequirementObligationsForUser } = await import("./sources/requirement-obligations");
   const count = await countOpenRequirementObligationsForUser(args.tenantId, args.userId);
   return count > 0;
 }
@@ -90,8 +89,8 @@ export function resolvePersonalActionsModuleCapabilities(input: {
   participationNavCapable: boolean;
   requirementRecipientCapable: boolean;
 }): PersonalActionsModuleCapabilities {
-  const taskCtx = taskContextFromKeys(input.tenantId, input.userId, input.permissionKeys);
-  const taskManagement = hasTaskPermission(taskCtx, PERMISSIONS.TASKS_VIEW);
+  // Navigation needs the exact module key only. Row authorization stays in the task service.
+  const taskManagement = input.permissionKeys.includes(PERMISSIONS.TASKS_VIEW);
   const requirementManagement = canAccessRequirementManagementFromKeys(input.permissionKeys);
   const personalInbox =
     taskManagement || input.participationNavCapable || input.requirementRecipientCapable;

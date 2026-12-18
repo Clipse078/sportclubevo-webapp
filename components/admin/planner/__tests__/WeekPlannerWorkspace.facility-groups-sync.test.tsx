@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 
 const publishChrome = vi.fn();
 vi.mock("../PlannerWeekChromeBridge", () => ({
-  usePublishPlannerWeekChrome: () => publishChrome,
+  PlannerWeekChromeSlot: (props: unknown) => { publishChrome(props); return null; },
 }));
 
 vi.mock("@/components/admin/planning-hub/PlanningHubCalendarView", () => ({
@@ -35,11 +35,13 @@ function catalog(label: string): PlanningHubFacilityGroups {
   return {
     PITCH_HALL: [
       {
-        id: "f1",
-        name: label,
+        facilityId: "f1",
+        facilityName: label,
         resources: [
           {
             id: "res-1",
+            facilityId: "f1",
+            facilityName: label,
             name: "Lane A",
             code: "A",
             type: "FULL_PITCH",
@@ -76,7 +78,7 @@ describe("WeekPlannerWorkspace facility groups sync", () => {
     });
 
     const lastOld = publishChrome.mock.calls.at(-1)?.[0];
-    expect(lastOld?.resourceTimelineCatalog?.PITCH_HALL[0]?.name).toBe("Old name");
+    expect(lastOld?.resourceTimelineCatalog?.PITCH_HALL[0]?.facilityName).toBe("Old name");
 
     rerender(
       <WeekPlannerWorkspace
@@ -98,7 +100,7 @@ describe("WeekPlannerWorkspace facility groups sync", () => {
 
     await waitFor(() => {
       const lastNew = publishChrome.mock.calls.at(-1)?.[0];
-      expect(lastNew?.resourceTimelineCatalog?.PITCH_HALL[0]?.name).toBe("New name");
+      expect(lastNew?.resourceTimelineCatalog?.PITCH_HALL[0]?.facilityName).toBe("New name");
     });
 
     const ids = publishChrome.mock.calls.map(

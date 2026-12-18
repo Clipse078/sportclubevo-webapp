@@ -8,7 +8,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { TaskAccessGrantSubjectType, TaskVisibilityScope } from "@prisma/client";
-import { loadOrgUnitIds } from "@/lib/org/queries";
+import { getRenderUnitIds } from "@/lib/org/render-unit-ids";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { TaskAuthScope, TaskServiceContext } from "./types";
@@ -128,7 +128,7 @@ export async function loadTaskAuthScope(
   tenantId: string,
 ): Promise<TaskAuthScope> {
   const [memberOrgUnitIds, orgUnits, userRoles] = await Promise.all([
-    loadOrgUnitIds(userId, tenantId),
+    getRenderUnitIds(userId, tenantId),
     prisma.orgUnit.findMany({
       where: { tenantId, status: { not: "ARCHIVED" } },
       select: { id: true, parentId: true },

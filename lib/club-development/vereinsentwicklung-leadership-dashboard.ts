@@ -67,8 +67,10 @@ export type LeadershipActionRow = {
   kind: "task_overdue" | "task_mine" | "registration" | "meeting_action";
 };
 
+type MeetingSummary = Pick<MeetingListItem, "slug" | "title" | "meetingDate" | "location">;
+
 export type LeadershipNextMeeting = {
-  meeting: MeetingListItem;
+  meeting: MeetingSummary;
   href: string;
 } | null;
 
@@ -329,83 +331,96 @@ export async function loadLeadershipActionRows(
   actor: ActorContext,
   now = new Date(),
 ): Promise<LeadershipActionRow[]> {
-  const rows: LeadershipActionRow[] = [];
   const tenantId = actor.tenantId;
-  if (!tenantId) return rows;
+  if (!tenantId) return [];
 
-  if (hasPermission(actor, PERMISSIONS.TASKS_VIEW) || hasPermission(actor, PERMISSIONS.TASKS_MANAGE)) {
-    const taskCtx = await buildTaskServiceContextForActor(actor.userId, tenantId);
-    if (taskCtx) {
-      const myOverdue = await loadOverduePersonalTasks(taskCtx, now);
-      for (const task of myOverdue.slice(0, 5)) {
-        const owner = task.assignees?.find(person => person.userId === actor.userId);
+  const personalTasks = async () => {
+    const rows: LeadershipActionRow[] = [];
+    if (hasPermission(actor, PERMISSIONS.TASKS_VIEW) || hasPermission(actor, PERMISSIONS.TASKS_MANAGE)) {
+      const taskCtx = await buildTaskServiceContextForActor(actor.userId, tenantId);
+      if (taskCtx) {
+        const myOverdue = await loadOverduePersonalTasks(taskCtx, now);
+        for (const task of myOverdue.slice(0, 5)) {
+          const owner = task.assignees?.find(person => person.userId === actor.userId);
+          rows.push({
+            owner: owner ? { name: owner.displayName, imageUrl: owner.imageUrl } : undefined,
+            id: `task-me-${task.id}`,
+            title: task.title,
+            href: `/dashboard/aufgaben/${encodeURIComponent(task.id)}`,
+            meta: task.dueAt ? `Fällig ${new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(task.dueAt))}` : "Überfällig",
+            scope: "me",
+            kind: "task_overdue",
+          });
+        }
+      }
+    }
+    return rows;
+  };
+
+  const registrations = async () => {
+    const rows: LeadershipActionRow[] = [];
+    if (hasPermission(actor, PERMISSIONS.REGISTRATIONS_VIEW)) {
+      const pending = await prisma.registration.findMany({
+        where: {
+          tenantId,
+          status: { in: ACTIVE_INBOX_STATUSES as RegistrationStatus[] },
+        },
+        orderBy: { submittedAt: "asc" },
+        take: 5,
+        select: { id: true, firstName: true, lastName: true, status: true },
+      });
+      for (const reg of pending) {
         rows.push({
-          owner: owner ? { name: owner.displayName, imageUrl: owner.imageUrl } : undefined,
-          id: `task-me-${task.id}`,
-          title: task.title,
-          href: `/dashboard/aufgaben/${encodeURIComponent(task.id)}`,
-          meta: task.dueAt ? `Fällig ${new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(task.dueAt))}` : "Überfällig",
-          scope: "me",
-          kind: "task_overdue",
+          id: `reg-${reg.id}`,
+          title: `${reg.firstName} ${reg.lastName}`.trim() || "Anmeldung",
+          href: "/dashboard/registrations",
+          meta: "Mitgliedschaft · offen",
+          scope: "club",
+          kind: "registration",
         });
       }
     }
-  }
+    return rows;
+  };
 
-  if (hasPermission(actor, PERMISSIONS.REGISTRATIONS_VIEW)) {
-    const pending = await prisma.registration.findMany({
-      where: {
-        tenantId,
-        status: { in: ACTIVE_INBOX_STATUSES as RegistrationStatus[] },
-      },
-      orderBy: { submittedAt: "asc" },
-      take: 5,
-      select: { id: true, firstName: true, lastName: true, status: true },
-    });
-    for (const reg of pending) {
-      rows.push({
-        id: `reg-${reg.id}`,
-        title: `${reg.firstName} ${reg.lastName}`.trim() || "Anmeldung",
-        href: "/dashboard/registrations",
-        meta: "Mitgliedschaft · offen",
-        scope: "club",
-        kind: "registration",
-      });
+  const meetingActions = async () => {
+    const rows: LeadershipActionRow[] = [];
+    if (hasPermission(actor, PERMISSIONS.MEETINGS_VIEW) || hasPermission(actor, PERMISSIONS.MEETINGS_MANAGE)) {
+      const overdueActions: OverdueActionItem[] = await getOverdueActions(actor);
+      for (const action of overdueActions.slice(0, 5)) {
+        rows.push({
+          id: `ma-${action.id}`,
+          title: action.title,
+          href: `/vereinsleitung/meetings/${encodeURIComponent(action.meetingSlug)}`,
+          meta: `${action.meetingTitle} · Sitzungsmassnahme`,
+          scope: "club",
+          kind: "meeting_action",
+        });
+      }
     }
-  }
+    return rows;
+  };
 
-  if (hasPermission(actor, PERMISSIONS.MEETINGS_VIEW) || hasPermission(actor, PERMISSIONS.MEETINGS_MANAGE)) {
-    const overdueActions: OverdueActionItem[] = await getOverdueActions(actor);
-    for (const action of overdueActions.slice(0, 5)) {
-      rows.push({
-        id: `ma-${action.id}`,
-        title: action.title,
-        href: `/vereinsleitung/meetings/${encodeURIComponent(action.meetingSlug)}`,
-        meta: `${action.meetingTitle} · Sitzungsmassnahme`,
-        scope: "club",
-        kind: "meeting_action",
-      });
-    }
-  }
-
-  return rows;
+  // Keep the display order stable regardless of which permitted query finishes first.
+  const groups = await Promise.all([personalTasks(), registrations(), meetingActions()]);
+  return groups.flat();
 }
 
 export async function loadVereinsentwicklungLeadershipDashboard(input: {
   actor: ActorContext;
-  upcomingMeetings: MeetingListItem[];
+  nextPlannedMeeting: Promise<MeetingSummary | null> | null;
   orgEinheit: VereinsentwicklungOrgEinheitFilter | null;
   now?: Date;
 }): Promise<VereinsentwicklungLeadershipDashboard> {
   const now = input.now ?? new Date();
-  const { actor, upcomingMeetings, orgEinheit } = input;
+  const { actor, orgEinheit } = input;
 
-  const [membership, actionRows] = await Promise.all([
+  const [membership, actionRows, next] = await Promise.all([
     loadLeadershipMembershipKpis(actor, orgEinheit, now),
     loadLeadershipActionRows(actor, now),
+    input.nextPlannedMeeting,
   ]);
 
-  const next = upcomingMeetings[0] ?? null;
   const nextMeeting: LeadershipNextMeeting = next
     ? { meeting: next, href: `/vereinsleitung/meetings/${encodeURIComponent(next.slug)}` }
     : null;

@@ -190,14 +190,10 @@ export function resolveStrategyTitle(
   return "Strategie";
 }
 
-export async function listClubStrategies(
-  actor: ActorContext,
-  options: ListClubStrategiesOptions = {},
-): Promise<ClubStrategyListItemDto[]> {
-  if (!canViewClubStrategy(actor) || !actor.tenantId) return [];
+function strategyListWhere(tenantId: string, options: ListClubStrategiesOptions) {
   const orgUnitFilter = options.orgUnitId?.trim() || null;
 
-  const where: Prisma.ClubStrategyWhereInput = { tenantId: actor.tenantId };
+  const where: Prisma.ClubStrategyWhereInput = { tenantId };
   if (orgUnitFilter) {
     where.OR = [
       { scopeType: ClubStrategyScopeType.CLUB },
@@ -205,6 +201,53 @@ export async function listClubStrategies(
       { scopeOrgUnitId: orgUnitFilter },
     ];
   }
+
+  return where;
+}
+
+export type GoalStrategy = Pick<ClubStrategyListItemDto, "id" | "title" | "focusTargetIds">;
+
+// Goal grouping needs visible memberships and titles only. Retain the legacy
+// title fallback for untitled strategies without loading every owner or report.
+export async function listGoalStrategies(
+  actor: ActorContext,
+  options: Pick<ListClubStrategiesOptions, "orgUnitId"> = {},
+): Promise<GoalStrategy[]> {
+  if (!canViewClubStrategy(actor) || !actor.tenantId) return [];
+  const rows = await prisma.clubStrategy.findMany({
+    where: strategyListWhere(actor.tenantId, options),
+    orderBy: [{ scopeType: "asc" }, { title: "asc" }],
+    select: {
+      id: true, title: true, scopeType: true, scopeOrgUnitId: true,
+      orgUnitAssignments: { select: { orgUnitId: true } },
+      focusTargets: { select: { target: { select: TARGET_VISIBILITY_SELECT } } },
+    },
+  });
+  const fallbackIds = rows.map(row => {
+    if (row.title?.trim()) return [];
+    const ids = new Set(row.orgUnitAssignments.map(a => a.orgUnitId));
+    if (row.scopeOrgUnitId) ids.add(row.scopeOrgUnitId);
+    return [...ids];
+  });
+  const ids = [...new Set(fallbackIds.flat())];
+  const units = ids.length ? await prisma.orgUnit.findMany({
+    where: { tenantId: actor.tenantId, id: { in: ids } },
+    select: { id: true, name: true },
+  }) : [];
+  const names = new Map(units.map(unit => [unit.id, unit.name]));
+  return rows.map((row, index) => ({
+    id: row.id,
+    title: resolveStrategyTitle(row.title, row.scopeType, fallbackIds[index]!.map(id => names.get(id) ?? "Org-Einheit")),
+    focusTargetIds: applyVisibilityFilter(row.focusTargets.map(f => f.target), actor).map(t => t.id),
+  }));
+}
+
+export async function listClubStrategies(
+  actor: ActorContext,
+  options: ListClubStrategiesOptions = {},
+): Promise<ClubStrategyListItemDto[]> {
+  if (!canViewClubStrategy(actor) || !actor.tenantId) return [];
+  const where = strategyListWhere(actor.tenantId, options);
 
   const [tenantShortCode, rows] = await Promise.all([
     loadTenantPublicReferenceShortCode(prisma, actor.tenantId),

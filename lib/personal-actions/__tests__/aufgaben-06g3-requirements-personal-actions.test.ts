@@ -396,7 +396,11 @@ describe("AUFGABEN-06G3 — authorization & privacy", () => {
 });
 
 describe("AUFGABEN-06G3 — presentation & UI safety", () => {
-  it("R24/R25 — overdue and due date meta lines", async () => {
+  it("R24/R25 — overdue and due date meta lines", async ({ onTestFinished }) => {
+    // Match the presentation clock to the source fixture.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => { vi.useRealTimers(); });
+    vi.setSystemTime(new Date("2026-09-22T00:00:00.000Z"));
     const overdueAction = await requirementPersonalActionSource.loadActionable(ctx);
     const overdueItem = mapPersonalActionToListItem(
       overdueAction[0],

@@ -50,19 +50,33 @@ export async function readGoalWork(actor: ActorContext, ids: string[], links: Ma
     if (!owners.has(initiative)) owners.set(initiative, new Set());
     owners.get(initiative)!.add(id);
   }
-  const ctx = tenantId && ids.length ? await buildTaskServiceContextForActor(actor.userId, tenantId) : null;
+  const ctx = tenantId && ids.length ? await buildTaskServiceContextForActor(actor.userId, tenantId, { includeReferenceCode: false }) : null;
   const initiatives = [...owners.keys()];
-  const rows = tenantId && ctx ? await db.task.findMany({
-    where: { tenantId, AND: [buildTaskReadWhere(ctx)], OR: [
-      { contextType: "TARGET", contextId: { in: ids } },
-      { contextType: "INITIATIVE", contextId: { in: initiatives } },
-      { primaryInitiativeId: { in: initiatives } },
-    ] },
-    select: { ...TASK_PROGRESS_SELECT, contextType: true, contextId: true, primaryInitiativeId: true },
-  }) : [];
+  // Without links only direct target tasks can contribute. Keep the same read scope.
+  type ProgressRow = Prisma.TaskGetPayload<{ select: typeof TASK_PROGRESS_SELECT }> & {
+    contextId: string | null;
+    contextType?: string | null;
+    primaryInitiativeId?: string | null;
+  };
+  const rows: ProgressRow[] = !tenantId || !ctx ? [] : initiatives.length === 0
+    ? await db.task.findMany({
+        where: {
+          tenantId, AND: [buildTaskReadWhere(ctx)],
+          contextType: "TARGET", contextId: { in: ids },
+        },
+        select: { ...TASK_PROGRESS_SELECT, contextId: true },
+      })
+    : await db.task.findMany({
+        where: { tenantId, AND: [buildTaskReadWhere(ctx)], OR: [
+          { contextType: "TARGET", contextId: { in: ids } },
+          { contextType: "INITIATIVE", contextId: { in: initiatives } },
+          { primaryInitiativeId: { in: initiatives } },
+        ] },
+        select: { ...TASK_PROGRESS_SELECT, contextType: true, contextId: true, primaryInitiativeId: true },
+      });
   const byId = new Map(rows.map(r => [r.id, r]));
   for (const row of rows) {
-    if (row.contextType === "TARGET" && row.contextId) groups.get(row.contextId)?.add(row.id);
+    if ((!initiatives.length || row.contextType === "TARGET") && row.contextId) groups.get(row.contextId)?.add(row.id);
     for (const key of [row.primaryInitiativeId, row.contextType === "INITIATIVE" && row.contextId]) {
       if (key) for (const id of owners.get(key) ?? []) groups.get(id)?.add(row.id);
     }
