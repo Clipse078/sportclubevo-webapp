@@ -548,7 +548,7 @@ function WeekPlannerWorkspaceBody({
       resourceTimelineCatalog={manipulationFacilityGroups ?? undefined}
     />
     <div
-      className="space-y-2 opacity-0 animate-[plannerContentReveal_180ms_ease-out_forwards]"
+      className="space-y-2"
       data-testid="planning-hub-planner-content"
     >
       {wrapManipulation(

@@ -56,19 +56,6 @@
   animation: scePlannerProgressRail 1.75s ease-in-out infinite;
 }
 
-@keyframes scePlannerContentReveal {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.plannerContentReveal {
-  animation: scePlannerContentReveal 165ms ease-out both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .loadingRingArc {
     animation: none;
@@ -80,10 +67,5 @@
     transform: translateX(34%);
     opacity: 0.85;
     background: var(--sce-primary);
-  }
-
-  .plannerContentReveal {
-    animation: none;
-    opacity: 1;
   }
 }
