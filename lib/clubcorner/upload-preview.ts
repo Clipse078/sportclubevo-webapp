@@ -99,6 +99,34 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
    teams:entry.assignments.filter(a=>a.kind!=="functionary").map(a=>({kind:a.kind,name:snapshot.teams.find(t=>t.id===a.targetId)?.displayName??""})),
    reasons:[...new Set(reasons)]};
  });
+ // A new guardian must still have its source slot in the included graph.
+ // Propagate holds across shared drafts before counting or paginating rows.
+ if(files.holdUnresolved===true&&newGuardianPlan.creations.length){
+  const owners=new Map(newGuardianPlan.creations.map(g=>[g.draftId,g.personId] as const));
+  const dependents=new Map<string,Set<typeof rows[number]>>();
+  for(const row of rows){
+   for(const guardian of row.details.guardians){
+    const owner=owners.get(guardian.guardianPersonId);
+    if(!owner||owner===row.personId)continue;
+    const group=dependents.get(owner)??new Set<typeof rows[number]>();
+    group.add(row);
+    dependents.set(owner,group);
+   }
+  }
+  const queue=rows.filter(row=>row.reasons.length>0);
+  for(let i=0;i<queue.length;i++){
+   const owner=queue[i].personId;
+   for(const row of dependents.get(owner)??[]){
+    if(!row.reasons.length)queue.push(row);
+    if(!row.reasons.includes("guardian-review"))row.reasons.push("guardian-review");
+    for(const guardian of row.details.guardians){
+     if(owners.get(guardian.guardianPersonId)!==owner)continue;
+     guardian.status="review";
+     row.details.issues.push({area:"guardian",source:String(guardian.slot),reason:"guardian-draft-source-held"});
+    }
+   }
+  }
+ }
  const sourceReview=files.holdUnresolved===true?buildClubcornerSourceReview(files,rows,prepared.unresolvedPlayers):undefined;
  const includedRows=sourceReview?rows.filter(r=>!r.reasons.length):rows;
  const holdReview={enabled:Boolean(sourceReview),heldPeople:sourceReview?.heldPeople.length??0,heldPlayers:sourceReview?.heldPlayers.length??0,includedPeople:includedRows.length,includedNew:includedRows.filter(r=>r.identity==="new").length,includedExisting:includedRows.filter(r=>r.identity==="existing").length};

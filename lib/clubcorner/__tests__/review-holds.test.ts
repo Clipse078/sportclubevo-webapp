@@ -1,3 +1,4 @@
+import {guardianDraftId,validateNewGuardianChoices} from "../plan-new-guardians";
 import {it,expect,vi} from "vitest";
 import {inspectClubcornerUpload} from "../upload-preview";
 import {reviewClubcornerExecution} from "../review-execution";
@@ -48,4 +49,34 @@ it("rejects duplicate or invalid multipart hold flags before reading CSV bytes",
   const form=new FormData();form.set("members",new File(["synthetic"],"members.csv"));form.set("players",new File(["synthetic"],"players.csv"));for(const value of values)form.append("holdUnresolved",value);
   await expect(readClubcornerUploadForm(form)).rejects.toThrow(/Invalid Clubcorner hold/);
  }
+});
+
+// Slot 1 contains a guardian name. Only the member's own email supplies contact.
+const familyMember=(id:string,email?:string)=>({...member(id,email),21:"Guardian Example"});
+const draft=(personId:string)=>({personId,slot:1,firstName:"Guardian",lastName:"Parent"+personId,email:"guardian@example.invalid"});
+const link=(personId:string,owner:string)=>({personId,slot:1,guardianPersonId:guardianDraftId(draft(owner))});
+const sharedDetails={membershipTypes:[],membershipStarts:[],newGuardians:[draft("A"),draft("B")],
+ guardians:[link("C","B"),link("B","A"),link("A","A")]};
+it("holds dependents across pages when the source of a shared guardian is held, then recovers after correction",async()=>{
+ const upload=(email:string)=>({...files(true),detailChoices:sharedDetails,members:csv(memberHeaders,[
+  familyMember("C"),...Array.from({length:50},(_,i)=>member(String(i))),familyMember("B"),familyMember("A",email),
+ ])});
+ const held=await inspectClubcornerUpload("tenant",async()=>upload(""),1,deps);
+ expect(held.preview.holdReview).toMatchObject({heldPeople:3,includedPeople:50});
+ expect(held.preview.rows[0]).toMatchObject({personId:"C",reasons:["guardian-review"],
+  details:{guardians:[{status:"review"}],issues:[{area:"guardian",source:"1",reason:"guardian-draft-source-held"}]}});
+ const graph=buildReviewedClubcornerGraph(held.source);
+ expect(graph.entries.map(e=>e.member.personId)).toEqual(Array.from({length:50},(_,i)=>String(i)));
+ expect(graph.newGuardians).toEqual([]);
+ const corrected=await inspectClubcornerUpload("tenant",async()=>upload("corrected@example.invalid"),1,deps);
+ expect(corrected.preview.holdReview).toMatchObject({heldPeople:0,includedPeople:53});
+ const ready=buildReviewedClubcornerGraph(corrected.source);
+ expect(validateNewGuardianChoices(ready.entries.map(e=>e.member),ready.newGuardians)).toEqual(sharedDetails.newGuardians);
+});
+it("terminates cyclic guardian holds and keeps all-held imports blocked",async()=>{
+ const input={...files(true),members:csv(memberHeaders,[familyMember("B"),familyMember("A","")]),
+  detailChoices:{...sharedDetails,guardians:[link("B","A"),link("A","B")]}};
+ const held=await inspectClubcornerUpload("tenant",async()=>input,1,deps);
+ expect(held.preview.holdReview).toMatchObject({heldPeople:2,includedPeople:0});
+ expect(held.preview.requiresReview).toBe(true);
 });

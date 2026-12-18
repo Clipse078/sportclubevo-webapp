@@ -1,5 +1,11 @@
 # SCE product backlog
 
+## Import exceptions for shared guardian drafts — 18 December 2026
+
+At a6207a1, a held source could leave another member referencing a draft whose required source slot was absent from the confirmed graph. Explicit holds now follow shared guardian dependencies before pagination. An unrelated member remains eligible. Correcting the source recalculates the dependent holds.
+
+Local Node 24.24.0 with synthetic directory data, a snapshot stub and a simple fixture CSV reader. A reversed 1,000-person dependency chain plus one independent member took a median 218 ms before and 192 ms after across seven preview runs (local target under 300 ms). The candidate held all 1,000 affected records and kept the independent member. Cross-page, cyclic, corrected-source and hold-disabled checks passed. Hosted preview timing and signed-in import acceptance remain open. No real records or live writes.
+
 ## Reminder handoff and retry ownership — 18 December 2026
 
 Synthetic tests on 017b3f1 reproduced stale reminder handoff after a contact change, loss of worker ownership and lease expiry. Recheck the renewed invitation and recipient in the final eligibility transaction and confirm ownership after reauthorization. Expired claims restore the prior retry state without consuming an attempt. A changed address or revoked renewed invitation holds the reminder.
