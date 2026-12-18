@@ -107,18 +107,20 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason)||
    (proof.status==="ALLOWED"&&proof.reason!=="PROVIDER_CONFIRMED"))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
   const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
-  if(proof.status!=="ALLOWED"){
-   const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{...providerMetadata,state:proof.status==="BLOCKED"?"HELD":claim.previousState,attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});
-   return {state:saved.count===1?(proof.status==="BLOCKED"?"HELD":"WAITING"):"BUSY"};
-  }
   const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
   const releaseReminder=async(held:boolean)=>{
-   const saved=await deps.db.consentInvitationDelivery.updateMany({
+   const restore=()=>deps.db.consentInvitationDelivery.updateMany({
     where:ownership,data:{...providerMetadata,state:held?"HELD":claim.previousState,
      attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
    });
+   // Retry only the lease cleanup once on a confirmed rollback. Sending still requires staff action.
+   const saved=await restore().catch(error=>{
+    if(!isConsentSerializationFailure(error))throw error;
+    return restore();
+   });
    return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
   };
+  if(proof.status!=="ALLOWED")return releaseReminder(proof.status==="BLOCKED");
   try{
    const fresh=await deps.authorize("ISSUE_LINK");
    if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)throw Error("Reminder authorization changed");
@@ -139,8 +141,13 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    return releaseReminder(!isConsentSerializationFailure(error));
   }
   // Check ownership after all asynchronous eligibility checks, immediately before handoff.
-  const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
-  if(recorded.count!==1)return {state:"BUSY"};
+  try{
+   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
+   if(recorded.count!==1)return {state:"BUSY"};
+  }catch(error){
+   if(!isConsentSerializationFailure(error))throw error;
+   return releaseReminder(false);
+  }
   const handoff=clock(deps);
   if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
    handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseReminder(true);

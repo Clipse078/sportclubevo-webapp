@@ -23,7 +23,9 @@ export async function assessConsentReminder(tenantId:string,originalInvitationId
  if(original.subjectPersonId!==original.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:original.subjectPersonId,guardianPersonId:original.responderPersonId},select:{id:true}}))return held("RELATIONSHIP_REVIEW");
  const sent=await db.consentInvitationDelivery.findFirst({where:{tenantId,invitationId:originalInvitationId,reminderOfInvitationId:null,state:"SENT"},select:{sentAt:true,updatedAt:true}});
  if(!sent)return held("ORIGINAL_NOT_CONFIRMED_SENT");
- const history=await db.consentInvitationDelivery.findMany({where:{tenantId,reminderOfInvitationId:originalInvitationId},orderBy:{createdAt:"desc"},take:101,select:{id:true,state:true,attempts:true,sentAt:true,updatedAt:true}});
+ // Exclude the retry before pagination so the 101st other row still detects overflow.
+ const history=await db.consentInvitationDelivery.findMany({where:{tenantId,reminderOfInvitationId:originalInvitationId,
+  ...(currentDeliveryId?{id:{not:currentDeliveryId}}:{})},orderBy:{createdAt:"desc"},take:101,select:{id:true,state:true,attempts:true,sentAt:true,updatedAt:true}});
  if(history.length>100)return held("REMINDER_HISTORY_REVIEW");
  const others=history.filter(row=>row.id!==currentDeliveryId);
  const completed=others.filter(row=>row.state==="SENT"),reminderCount=completed.length;

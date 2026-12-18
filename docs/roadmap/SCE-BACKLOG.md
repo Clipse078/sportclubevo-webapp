@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Reminder history and retry accounting — 18 December 2026
+
+Keep the current reminder out of the bounded history query. A confirmed database rollback before handoff must preserve the staff retry and prior attempt budget. Protect a successor's lease and keep failures after handoff uncertain. Synthetic evidence and remaining deployment checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Responsive download performance — 18 December 2026
 
 Measure receipt download time from both the automation request and the first pointer event. Retain the complete elapsed time and check touch size, clipping, repeated downloads and file integrity across screen changes. See the [quality register](PAGE-QUALITY-ROADMAP.md).

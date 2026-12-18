@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Reminder history and lease recovery
+
+On e3145083 a retry with 100 prior cancelled rounds counted its own row as overflow. A database abort recording the provider check could leave an unused attempt claimed. The retry now excludes its own ID before the 101-row lookup. A genuine overflow still holds. Before handoff, a recognized rollback releases only the same worker's claim. Lease cleanup retries at most once on a confirmed rollback. A staff action is still required for delivery. After a simulated handoff, failed persistence keeps the attempt uncertain.
+
+Three new regressions failed on the baseline. All 41 focused native tests passed with the fix. A separate 90-case matrix covered three prior states, three provider outcomes, five transaction abort forms and retained or lost ownership. No external calls. Node 24 in-memory synthetic fixtures, 500 alternating pairs after 50 warmups, unknown provider result p95 0.286 ms before and 0.307 ms after (local budget 2 ms). Signed-in Preview, external provider and actual database latency remain unverified. No release score.
+
 ## 18 December 2026 — Receipt interaction timing
 
 On 237765df offline Chromium reported 308 ms at 390 px and 366 ms at 1440 px for the complete download action, above the 300 ms lab target. Both 6,436-byte synthetic files verified. The timing includes any wait for the button to settle or scroll into view.
