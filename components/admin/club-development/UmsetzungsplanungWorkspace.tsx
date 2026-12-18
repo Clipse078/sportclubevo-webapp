@@ -67,6 +67,7 @@ export default function UmsetzungsplanungWorkspace({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
+  const openForm = () => setCreateOpen(true);
   const [plannedLimit,setPlannedLimit] = useState(6);
   const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
@@ -178,7 +179,7 @@ export default function UmsetzungsplanungWorkspace({
       onPointerEnter={prepareCreateCard}
       onFocus={prepareCreateCard}
       onTouchStart={prepareCreateCard}
-      onClick={() => setCreateOpen(true)}
+      onClick={openForm}
       disabled={!ready}
       data-testid="umsetzungsplanung-toolbar-create"
     >
@@ -345,7 +346,10 @@ export default function UmsetzungsplanungWorkspace({
               testId="umsetzungsplanung-future-empty"
               action={ready && canManageSprints && counts.ongoing > 0 ? (
                 <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]"
-                  onClick={() => setCreateOpen(true)}>
+                  onPointerEnter={prepareCreateCard}
+                  onFocus={prepareCreateCard}
+                  onTouchStart={prepareCreateCard}
+                  onClick={openForm}>
                   {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.createPhaseAction}
                 </button>
               ) : undefined}

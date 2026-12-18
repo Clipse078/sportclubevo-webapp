@@ -27,7 +27,6 @@ type Props = {
   sprintSlug: string;
   sprintStatus: DevelopmentSprintStatus;
   canManageAssignments: boolean;
-  moveTargetPhases: UmsetzungsplanungPhaseOption[];
   schedulePhaseOptions: UmsetzungsplanungPhaseOption[];
   defaultExpanded?: boolean;
   /** Increment to expand assigned tasks (e.g. schedule drag hover). */
@@ -39,7 +38,6 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
   sprintSlug,
   sprintStatus,
   canManageAssignments,
-  moveTargetPhases,
   schedulePhaseOptions,
   defaultExpanded = false,
   expandSignal = 0,
@@ -50,17 +48,19 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [moveTargetId, setMoveTargetId] = useState(() => moveTargetPhases[0]?.id ?? "");
+  const [chosenTarget, setMoveTargetId] = useState("");
+  const choosingTarget = expanded && canManageAssignments && selectedIds.size > 0;
+  const moveTargetPhases = useMemo(
+    () => choosingTarget ? schedulePhaseOptions.filter((phase) => phase.id !== sprintId) : [],
+    [choosingTarget, schedulePhaseOptions, sprintId],
+  );
+  const moveTargetId = chosenTarget
+    ? moveTargetPhases.find((phase) => phase.id === chosenTarget)?.id ?? ""
+    : moveTargetPhases[0]?.id ?? "";
   const [info, setInfo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const submittingRef = useRef(false);
   const dragCtx = useUmsetzungsplanungDragOptional();
-
-  useEffect(() => {
-    if (!moveTargetId && moveTargetPhases[0]?.id) {
-      setMoveTargetId(moveTargetPhases[0].id);
-    }
-  }, [moveTargetId, moveTargetPhases]);
 
   useEffect(() => {
     if (expandSignal > 0) setExpanded(true);
@@ -228,6 +228,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                     onChange={(e) => setMoveTargetId(e.target.value)}
                     disabled={pending}
                   >
+                    {!moveTargetId && <option value="" disabled>Phase wählen</option>}
                     {moveTargetPhases.map((phase) => (
                       <option key={phase.id} value={phase.id}>
                         {phase.title}
