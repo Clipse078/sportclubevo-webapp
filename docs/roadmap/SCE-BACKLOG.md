@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Responsive consent recovery — 18 December 2026
+
+Cover expired links, pending verification, submission failure, retry and withdrawal confirmation across viewport changes. Keep synthetic results separate from protected Preview checks. Timing budget and follow-up are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Reminder history and retry accounting — 18 December 2026
 
 Keep the current reminder out of the bounded history query. A confirmed database rollback before handoff must preserve the staff retry and prior attempt budget. Protect a successor's lease and keep failures after handoff uncertain. Synthetic evidence and remaining deployment checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).

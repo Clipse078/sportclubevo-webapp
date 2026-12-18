@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Consent recovery across rotation
+
+On 3c77f6ff, offline Chromium CI recorded 29–48 ms for review click to focus plus two frames across 11 widths. The first 1440 px download took 379 ms against 300 ms, including 374 ms before pointer input. The repeat took 47 ms. Retain the slow sample and check again on devices. The baseline did not measure submission feedback through rotation.
+
+Extend the intercepted synthetic flow to expired and verification states, the retry alert, retained choice, successful retry and withdrawal confirmation. At 320×640 and 390×844 rotate before retry and return to portrait on withdrawal review. Use keyboard submission at 1440×900 and 3440×1440. Require unclipped controls and feedback, ≥ 44 px phone control height in both orientations, focused completion and no external requests. Record each click to rendered feedback plus one frame against a 100 ms lab budget in CI. Protected Preview, physical devices and field performance remain unverified. No release score.
+
 ## 18 December 2026 — Reminder history and lease recovery
 
 On e3145083 a retry with 100 prior cancelled rounds counted its own row as overflow. A database abort recording the provider check could leave an unused attempt claimed. The retry now excludes its own ID before the 101-row lookup. A genuine overflow still holds. Before handoff, a recognized rollback releases only the same worker's claim. Lease cleanup retries at most once on a confirmed rollback. A staff action is still required for delivery. After a simulated handoff, failed persistence keeps the attempt uncertain.

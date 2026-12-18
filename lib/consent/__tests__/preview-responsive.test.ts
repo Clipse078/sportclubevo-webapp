@@ -57,11 +57,77 @@ async function checkLayout(page:Page,state:string){
    if(!rect.width||rect.left<area.left-1||rect.right>area.right+1||(element.scrollWidth>element.clientWidth+1&&element.tagName!=="INPUT")){
     failures.push("clipped "+element.tagName+" "+element.textContent?.slice(0,32));
    }
-   if(innerWidth<=480&&rect.height<44)failures.push("short target "+element.tagName+" "+rect.height);
+   if(Math.min(innerWidth,innerHeight)<=480&&rect.height<44)failures.push("short target "+element.tagName+" "+rect.height);
+  }
+  for(const el of document.querySelectorAll<HTMLElement>('h1,form dd,[role="alert"],[role="status"]')){
+   if(el.scrollWidth>el.clientWidth+1)failures.push("clipped "+el.tagName+" "+el.textContent?.slice(0,32));
   }
   return failures;
  });
  expect.soft(issues,state).toEqual([]);
+}
+
+// Measure inside Chromium so scrolling and Playwright polling do not inflate feedback time.
+async function submitPreview(page:Page,feedback:"alert"|"status",touch:boolean){
+ const submit=page.locator('form button[type="submit"]');
+ await submit.evaluate((el,role)=>{
+  performance.clearMeasures("preview-feedback");
+  el.addEventListener("click",()=>{
+   const start=performance.now();
+   const frame=()=>{
+    const target=document.querySelector<HTMLElement>('[role="'+role+'"]');
+    if(target?.getClientRects().length){
+     requestAnimationFrame(()=>performance.measure("preview-feedback",{start,end:performance.now()}));
+    }else if(performance.now()-start<5000)requestAnimationFrame(frame);
+   };
+   requestAnimationFrame(frame);
+  },{once:true});
+ },feedback);
+ if(touch)await submit.tap();
+ else await submit.press("Enter");
+ await page.getByRole(feedback).waitFor();
+ await page.waitForFunction(()=>performance.getEntriesByName("preview-feedback","measure").length>0);
+ return page.evaluate(()=>Math.round(performance.getEntriesByName("preview-feedback","measure")[0].duration));
+}
+
+async function checkRecoveryLayouts(page:Page){
+ const mode=(name:string)=>page.getByRole("group",{name:"Vorschauzustände"}).getByRole("button",{name:new RegExp("^"+name+"$","i")});
+ const review=page.getByRole("button",{name:/^Auswahl prüfen$/i});
+ for(const [width,height] of [[320,640],[390,844],[1440,900],[3440,1440]]){
+  const touch=width<=480;
+  await page.setViewportSize({width,height});
+  for(const [name,title] of [["Abgelaufen","Freigabelink nicht verfügbar"],["Berechtigung offen","Berechtigung bestätigen"]]){
+   await mode(name).click();
+   await page.locator("h1").filter({hasText:title}).waitFor();
+   expect(await page.locator('form,input[type="radio"]').count()).toBe(0);
+   await checkLayout(page,width+" "+name);
+  }
+  await mode("Verbindungsfehler").click();
+  await page.locator('label:has(input[value="DENIED"])').click();
+  await review.click();
+  const failure=await submitPreview(page,"alert",touch);
+  await checkLayout(page,width+" retry alert");
+  if(touch){
+   await page.setViewportSize({width:height,height:width});
+   await checkLayout(page,height+" landscape retry");
+  }
+  expect(await page.getByRole("alert").isVisible()).toBe(true);
+  expect(await page.locator("form dd").textContent()).toBe("Nicht zustimmen");
+  const recovery=await submitPreview(page,"status",touch);
+  await page.locator("h1:focus").filter({hasText:"Abgabe simuliert"}).waitFor();
+  expect(await page.getByRole("alert").count()).toBe(0);
+  await checkLayout(page,(touch?height:width)+" recovered");
+  await mode("Widerruf").click();
+  await page.locator('label:has(input[value="WITHDRAWN"])').click();
+  await review.click();
+  await page.locator("form dd").waitFor();
+  if(touch)await page.setViewportSize({width,height});
+  await checkLayout(page,width+" withdrawal review");
+  const withdrawal=await submitPreview(page,"status",touch);
+  await page.locator("h1:focus").filter({hasText:"Widerruf simuliert"}).waitFor();
+  await checkLayout(page,width+" withdrawal complete");
+  console.info("Synthetic click to feedback + frame (ms)",JSON.stringify({width,retryWidth:touch?height:width,failure,recovery,withdrawal}));
+ }
 }
 
 it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow phones through ultrawide",async()=>{
@@ -120,6 +186,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    await page.getByLabel("Als gesetzliche Vertretung").check();
    await checkLayout(page,width+" declaration");
   }
+  await checkRecoveryLayouts(page);
   expect(unexpected).toEqual([]);
   // Lab signal only. Browser scheduling in shared CI cannot establish field INP.
   console.info("Consent review click to focus + two frames (ms)",JSON.stringify(sizes.map(([w],i)=>[w,timings[i]])));
