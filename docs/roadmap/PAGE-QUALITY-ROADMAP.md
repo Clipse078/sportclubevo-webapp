@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Receipt file integrity and repeat download
+
+On cdaff244 the offline verifier accepted conflicting decision fields, an escaped duplicate subject name and duplicate public key fields. The candidate rejects all three before seal verification, still accepts equivalent Unicode escapes and uses strict UTF-8. Seven native receipt tests passed. Node 24 local CLI startup plus verification of the archived synthetic receipt with its independent public registry took median 158 ms before and 152 ms after (slowest 175 / 212 ms, ten alternating pairs after two warmups, 300 ms lab budget).
+
+The offline Chromium test uses the real public flow with intercepted synthetic responses. Check two downloaded files at 390 and 1440 px, suggested filename, exact content, independent seal verification, no extra submission and no leftover link. Record action-to-file timing against a 300 ms lab target. No application connection, live signing or delivery. Protected Preview download and device performance remain unverified.
+
 ## 18 December 2026 — Import identity and history limits
 
 On 34691cf2, a synthetic 181-character name, matched pass number or person ID passed preview but failed worker validation. The shared check now preserves the 180-character boundary, flags embedded NULs and supports explicit holds. The import files were unchanged at 70ef5061. A second-page history check preserved 51 distinct 200-character IDs plus an unmatched 200-character pass reference. A 201-character reference or embedded tab failed before the snapshot read. References are never truncated.

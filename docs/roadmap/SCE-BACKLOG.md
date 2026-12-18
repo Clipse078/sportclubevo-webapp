@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Signed receipt download and offline verification — 18 December 2026
+
+Reject duplicate JSON fields in downloaded receipts and independently supplied key registries. Preserve valid whitespace and escaped Unicode. Check that mobile and desktop downloads preserve the archived synthetic seal without submitting twice. See the [quality register](PAGE-QUALITY-ROADMAP.md) for limits and remaining deployed evidence.
+
 ## Import exceptions in identity fields — 18 December 2026
 
 Preview now checks the same identity fields as the import worker. An explicit hold preserves valid people if a name, person ID or matched pass number exceeds the worker limit. Files with references that cannot be preserved in history require correction. Synthetic results and open Preview checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).
