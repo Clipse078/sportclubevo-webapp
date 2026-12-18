@@ -71,14 +71,15 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   }
   async function readDashboard(): Promise<Section | null> {
     if (!opened.has("uebersicht")) return null;
-    const [{loadVereinsentwicklungLeadershipDashboard},{filterUpcomingMeetings}, { default: ClubDevelopmentOverview }, meetings] = await Promise.all([
+    const [{ loadVereinsentwicklungLeadershipDashboard }, { default: ClubDevelopmentOverview }] = await Promise.all([
       import("@/lib/club-development/vereinsentwicklung-leadership-dashboard"),
-      import("@/lib/club-development/overview-helpers"),
       import("@/components/admin/club-development/ClubDevelopmentOverview"),
-      canSeeMeetings ? import("@/lib/meetings/queries").then(m=>m.getMeetings(actor)) : [],
     ]);
     const dashboard = await loadVereinsentwicklungLeadershipDashboard({
-      actor, upcomingMeetings: filterUpcomingMeetings(meetings, now), orgEinheit: org, now,
+      actor, orgEinheit: org, now,
+      nextPlannedMeeting: canSeeMeetings
+        ? import("@/lib/meetings/queries").then(m => m.getNextPlannedMeeting(actor, now))
+        : null,
     });
     return {
       id: "uebersicht",

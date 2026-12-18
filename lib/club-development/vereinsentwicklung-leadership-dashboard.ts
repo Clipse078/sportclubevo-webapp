@@ -67,8 +67,10 @@ export type LeadershipActionRow = {
   kind: "task_overdue" | "task_mine" | "registration" | "meeting_action";
 };
 
+type MeetingSummary = Pick<MeetingListItem, "slug" | "title" | "meetingDate" | "location">;
+
 export type LeadershipNextMeeting = {
-  meeting: MeetingListItem;
+  meeting: MeetingSummary;
   href: string;
 } | null;
 
@@ -393,19 +395,19 @@ export async function loadLeadershipActionRows(
 
 export async function loadVereinsentwicklungLeadershipDashboard(input: {
   actor: ActorContext;
-  upcomingMeetings: MeetingListItem[];
+  nextPlannedMeeting: Promise<MeetingSummary | null> | null;
   orgEinheit: VereinsentwicklungOrgEinheitFilter | null;
   now?: Date;
 }): Promise<VereinsentwicklungLeadershipDashboard> {
   const now = input.now ?? new Date();
-  const { actor, upcomingMeetings, orgEinheit } = input;
+  const { actor, orgEinheit } = input;
 
-  const [membership, actionRows] = await Promise.all([
+  const [membership, actionRows, next] = await Promise.all([
     loadLeadershipMembershipKpis(actor, orgEinheit, now),
     loadLeadershipActionRows(actor, now),
+    input.nextPlannedMeeting,
   ]);
 
-  const next = upcomingMeetings[0] ?? null;
   const nextMeeting: LeadershipNextMeeting = next
     ? { meeting: next, href: `/vereinsleitung/meetings/${encodeURIComponent(next.slug)}` }
     : null;
