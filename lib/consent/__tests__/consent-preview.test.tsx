@@ -14,5 +14,5 @@ it("simulated saving never calls a business API or sends mail",async()=>{
  for(const radio of screen.getAllByRole("radio",{name:"Nein, ich stimme nicht zu.",exact:true}))fireEvent.click(radio);
  fireEvent.click(screen.getByRole("button",{name:"Auswahl prüfen",exact:true}));
  fireEvent.click(screen.getByRole("button",{name:"Entscheidungen speichern",exact:true}));
- await screen.findByText("Ihre Antworten wurden gespeichert.");expect(fetch).not.toHaveBeenCalled();
+ await screen.findByText("In dieser Vorschau wurden keine Daten gespeichert.");expect(screen.getByText("Abgabe simuliert")).toBeTruthy();expect(fetch).not.toHaveBeenCalled();
 });
