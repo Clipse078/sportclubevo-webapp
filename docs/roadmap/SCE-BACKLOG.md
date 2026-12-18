@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Reminder eligibility and retries — 18 December 2026
+
+Require a confirmed provider result and unexpired approval at reminder handoff. A recognized serialization or deadlock abort before handoff keeps a manual retry available without spending a delivery attempt. Synthetic evidence is in the [quality register](PAGE-QUALITY-ROADMAP.md). Protected Preview staff checks remain open.
+
 ## Signed receipt downloads — 18 December 2026
 
 Reject a mismatched or damaged receipt before displaying the download. Keep the same request retryable and preserve the signed order of purposes during verification. See the [quality register](PAGE-QUALITY-ROADMAP.md) for synthetic evidence. A fresh protected Preview download still needs verification.

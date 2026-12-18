@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Reminder approval expiry and retry checks
+
+On 4a33386c, malformed delivery events, contradictory provider results and a handoff exactly at approval expiry could reach the simulated provider. A serialization abort during the final eligibility read could permanently hold a retry. The fix requires confirmed delivery, treats the approval deadline as exclusive and restores the previous retry state on recognized transaction aborts. Staff must explicitly retry. All checks run again.
+
+Node 24.24.0 with synthetic .invalid contacts, in-memory transactions and provider stubs. All four new regressions failed before the change. All 38 outbox and provider checks passed afterwards. A separate 60-case matrix covered three prior states, five database abort formats and four recovery outcomes including a concurrent successor. Four unrelated errors remained held. After 50 warm-ups, 500 single-worker handoffs measured 0.42 ms baseline and 0.46 ms candidate p95 against a 2 ms lab budget. No provider or database network calls. Deployed staff interaction, database latency and provider access remain unverified.
+
 ## 18 December 2026 — Signed receipt download integrity
 
 Against 37d4cb5e, the browser transport accepted stale or malformed receipt responses and the verifier normalized reordered purposes before checking the signature. The transport now checks the tenant, request, choice set, displayed fields, seal format and payload digest before offering a download. The server and offline verifier check the Ed25519 signature over the supplied payload, preserving array order. The browser digest check alone cannot authenticate a signer.

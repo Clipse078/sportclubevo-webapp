@@ -1,3 +1,4 @@
+import {isConsentSerializationFailure} from "./transaction-retry";
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import type {ConsentDeliveryCheck} from "./provider-delivery-check";
 import {currentConsentSelfRoute} from "./self-recipient-routing";
@@ -103,7 +104,8 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
  if(claim.reminderOfInvitationId){
   let proof:ConsentDeliveryCheck;
   try{proof=deps.checkReminderDelivery?await deps.checkReminderDelivery({tenantId,originalInvitationId:claim.reminderOfInvitationId,recipient:claim.message.to}):{status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}catch{proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}
-  if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
+  if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason)||
+   (proof.status==="ALLOWED"&&proof.reason!=="PROVIDER_CONFIRMED"))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
   const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
   if(proof.status!=="ALLOWED"){
    const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{...providerMetadata,state:proof.status==="BLOCKED"?"HELD":claim.previousState,attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});
@@ -132,13 +134,16 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
     });
     if(!renewed||normalizedConsentEmail(renewed.responder.email)!==claim.message.to)throw Error("Reminder recipient changed");
    },{isolationLevel:"Serializable"});
-  }catch{return releaseReminder(true);}
+  }catch(error){
+   // A rolled-back eligibility read can be retried by staff. No provider handoff occurred.
+   return releaseReminder(!isConsentSerializationFailure(error));
+  }
   // Check ownership after all asynchronous eligibility checks, immediately before handoff.
   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
   if(recorded.count!==1)return {state:"BUSY"};
   const handoff=clock(deps);
   if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
-   handoff.getTime()-claim.reviewedAt.getTime()>1800000)return releaseReminder(true);
+   handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseReminder(true);
   if(handoff>=claim.leaseUntil)return releaseReminder(false);
  }
  try{
