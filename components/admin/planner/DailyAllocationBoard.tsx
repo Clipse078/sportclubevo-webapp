@@ -1,7 +1,9 @@
 "use client";
 
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
-import AllocationTimeline from "./AllocationTimeline";
+import type { ResourceSwap } from "./InitialResourcePicker";
+import type { PlanningHubFacilityGroups } from "@/lib/planning-hub/fetch-facility-groups-client";
+const AllocationTimeline = lazy(() => import("./AllocationTimeline"));
 import { isMatchScheduleExternallyOwned } from "@/lib/weekplanner/weekplanner-match-schedule";
 import { isoToLocalDate, isoToLocalTime } from "@/lib/weekplanner/weekplanner-editor-time";
 import { MoveHandle } from "./PlannerDrag";
@@ -25,7 +27,8 @@ type Props = {
   tenantLogoUrl: string | null;
   canMove?: (item: WeekplannerItem) => boolean;
   canEdit: (item: WeekplannerItem) => boolean;
-  onEdit: (item: WeekplannerItem, kind: AllocationField) => void;
+  onEdit: (item: WeekplannerItem, kind: AllocationField, draft?: ResourceSwap) => void;
+  catalog?: PlanningHubFacilityGroups | null;
   onConflict: (item: WeekplannerItem, resourceId?: string) => void;
   children: ReactNode;
 };
@@ -59,13 +62,15 @@ function Activity({ item, tenantClubName, tenantLogoUrl }: Pick<Props, "tenantCl
   </div>;
 }
 
-export default function DailyAllocationBoard({ week, selectedDay, locale, timezone, tenantClubName, tenantLogoUrl, canMove, canEdit, onEdit, onConflict, children }: Props) {
-  const [moving, setMoving] = useState<{ key: string; date?: string } | null>(null);
+export default function DailyAllocationBoard({ catalog, week, selectedDay, locale, timezone, tenantClubName, tenantLogoUrl, canMove, canEdit, onEdit, onConflict, children }: Props) {
+  const [moving, setMoving] = useState<{ key: string; offset?: number; date?: string } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const day = week.days.find(d => d.dayKey === (selectedDay === undefined ? selected : selectedDay));
   const clock = useMemo(() => new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), [locale, timezone]);
   const grid = "grid grid-cols-2 items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-5 lg:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_7rem]";
   const heading = useMemo(() => new Intl.DateTimeFormat(locale, {weekday:"long", day:"numeric", month:"long",year:"numeric",timeZone:"UTC"}), [locale]);
+  const movable = (item: WeekplannerItem) => !!(canEdit(item) && canMove?.(item) && (item.type !== "MATCH" ||
+    (item.matchStatus === "SCHEDULED" && item.kickoffKnown !== false && !isMatchScheduleExternallyOwned(item.eventSource))));
   const conflicts = day?.items.filter(item => item.conflicts.length) ?? [];
   const [focusDay, setFocusDay] = useState<string | null>(null);
   const focused = !!day && focusDay === day.dayKey && conflicts.length > 0;
@@ -94,8 +99,7 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
             const status = listOperationalRowStatus(item);
             const editable = canEdit(item);
             const moveKey = day.dayKey + ":" + item.id;
-            const allowMove = editable && canMove?.(item) && (item.type !== "MATCH" ||
-              (item.matchStatus === "SCHEDULED" && item.kickoffKnown !== false && !isMatchScheduleExternallyOwned(item.eventSource)));
+            const allowMove = movable(item);
             const expanded = allowMove && moving?.key === moveKey;
             const field = (kind: AllocationField, value: ReactNode, missing: boolean) => {
               const side = kind === "home-room" ? "Heim" : kind === "away-room" ? "Gast" : null;
@@ -154,10 +158,10 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
               </div>}
               {expanded && <div className="col-span-full min-w-0">
                 <Suspense fallback={<p role="status">Terminplanung wird geladen …</p>}>
-                  <Move key={moving?.date ?? "manual"} available id={item.type === "TRAINING" ? item.trainingSessionId : item.eventId}
+                  <Move key={(moving?.date ?? "manual") + moving?.offset} available id={item.type === "TRAINING" ? item.trainingSessionId : item.eventId}
                     eventKind={item.type === "TOURNAMENT" ? "tournament" : item.type === "VERANSTALTUNG" ? "club" : undefined}
                     planner={{
-                      preferredDate: moving?.date,
+                      preferredDate: moving?.date, preferredOffset: moving?.offset,
                       close: () => {setMoving(null); document.getElementById("move-"+item.id)?.focus();},
                       training: item.type === "TRAINING" ? {
                         date: isoToLocalDate(item.startAt, timezone), startsAt: isoToLocalTime(item.startAt, timezone),
@@ -171,11 +175,13 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
           </div>
         </>}
       </section>
-      {day.items.length>0 && <AllocationTimeline review={onConflict} items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
+      {day.items.length>0 && <Suspense fallback={<section aria-label="Belegung" aria-busy="true" className="mt-4 min-h-48 rounded-2xl bg-white p-4">Belegung wird geladen …</section>}>
+        <AllocationTimeline catalog={catalog} editable={canEdit} movable={movable} edit={onEdit}
+          shift={(item,offset) => setMoving({key: day.dayKey + ":" + item.id, date:day.dayKey, offset})} review={onConflict} items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
         const row=document.getElementById("allocation-"+item.id);
         row?.focus({preventScroll:true});
         row?.scrollIntoView({block:"center"});
-      }}/>}
+      }}/></Suspense>}
     </>}
   </>;
 }

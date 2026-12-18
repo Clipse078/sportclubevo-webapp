@@ -23,7 +23,7 @@ export function moveLabel(t:Time){
 const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
 
-export function TrainingMoveSuggestions({preferredDate,sessionId,value,choose,initial,match=false,onLoad,eventKind,training=false}:{preferredDate?:string;training?:boolean;eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
+export function TrainingMoveSuggestions({preferredOffset,preferredDate,sessionId,value,choose,initial,match=false,onLoad,eventKind,training=false}:{preferredOffset?:number;preferredDate?:string;training?:boolean;eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
   const [fallback]=useState(value);
   const [range,setRange]=useState(preferredDate ? 7 : 2);
   const [focusDate,setFocusDate]=useState(preferredDate);
@@ -45,8 +45,11 @@ export function TrainingMoveSuggestions({preferredDate,sessionId,value,choose,in
   },[sessionId,range,retry,initial,match,onLoad,eventKind,training]);
   const candidates = useMemo(() => {
     const slots = result?.slots ?? [];
-    return focusDate ? slots.filter(s => s.date === focusDate) : slots;
-  }, [result, focusDate]);
+    if (!focusDate) return slots;
+    const sameDay = slots.filter(s => s.date === focusDate);
+    return preferredOffset == null ? sameDay : sameDay.sort((a,b) =>
+      Math.abs(a.offset-preferredOffset) - Math.abs(b.offset-preferredOffset));
+  }, [result, focusDate, preferredOffset]);
   const options = useMemo(() => {
     if (!match || !result) return null;
     return candidates.filter(s => Math.abs(s.offset) <= radius)
@@ -67,6 +70,9 @@ export function TrainingMoveSuggestions({preferredDate,sessionId,value,choose,in
         <option value={2}>± 2 Tage</option><option value={7}>± 7 Tage</option>
       </select>}</div>
     {focusDate && <strong>Gewählt · {moveDate(focusDate)}</strong>}
+    {focusDate && preferredOffset != null && result && <p role="status">
+      {preferredOffset > 0 ? "+" : ""}{preferredOffset} Min. · {candidates.some(s=>s.offset===preferredOffset) ? "Termin verfügbar" : "Nicht verfügbar · Alternativen prüfen"}
+    </p>}
     <p>Bisher · {moveLabel(original)}</p>
     {!original.allDay&&(!eventKind||!!result)&&<div className={styles.tabs} aria-label="Abweichung vom Beginn" role="group">
       {[0,30,60,120].map((m,i)=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>{if(match&&result)onLoad?.(result);setRadius(m)}}>{["Gleich","± 30 Min.","± 1 Std.","± 2 Std."][i]}</button>)}
