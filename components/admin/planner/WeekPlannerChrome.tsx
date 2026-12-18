@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useState } from "react";
 import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { useRouter } from "next/navigation";
 import { listOperationalRowStatus, formatListOperationalDayHeading } from "@/lib/planning-hub/list-operational";
@@ -19,25 +21,28 @@ import type { MatchComposerCreateSurfaceProps } from "@/lib/matchcenter/composer
 import type { TournamentComposerCreateSurfaceProps } from "@/lib/tournaments/composer/load-tournament-composer-create-surface-props.server";
 import type { ClubEventComposerCreateSurfaceProps } from "@/lib/club-events/composer/load-club-event-composer-create-surface-props.server";
 import PlanningHubConflictAttention from "@/components/admin/planning-hub/PlanningHubConflictAttention";
-import PlanningHubWeekFilters from "@/components/admin/planning-hub/PlanningHubWeekFilters";
-import PlanningHubListeToolbar from "@/components/admin/planning-hub/PlanningHubListeToolbar";
 import {
   applyListOperationalFilters,
   listOperationalVisibleItemCount,
   listOperationalWeekHasAnyItems,
 } from "@/lib/planning-hub/list-operational";
-import PlanningHubPlannerViewOptions from "@/components/admin/planning-hub/PlanningHubPlannerViewOptions";
 import {
   buildPlanningHubHref,
   isPlanningHubResourceTimelinePerspective,
   preserveCalendarZeitForHeute,
   type PlanningHubUrlState,
 } from "@/lib/planning-hub/planner-url";
-import PlanningHubResourceScopeControl from "@/components/admin/planning-hub/PlanningHubResourceScopeControl";
 import { pickFacilityGroupsForCategory } from "@/lib/planning-hub/resource-timeline/adaptive-lanes";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import type { PlanningConflictIncident } from "@/lib/planning-hub/conflict-attention";
 import { WeekplannerPlanBar } from "./WeekplannerPlanBar";
+
+const PlanningHubWeekFilters = dynamic(() => import("@/components/admin/planning-hub/PlanningHubWeekFilters"), { loading: () => <span role="status">Wird geladen…</span> });
+const PlanningHubResourceScopeControl = dynamic(() => import("@/components/admin/planning-hub/PlanningHubResourceScopeControl"), { loading: () => <span role="status">Wird geladen…</span> });
+import PlanningHubPlannerViewOptions from "@/components/admin/planning-hub/PlanningHubPlannerViewOptions";
+const PlanningHubListeToolbar = dynamic(() => import("@/components/admin/planning-hub/PlanningHubListeToolbar"), { loading: () => <span role="status">Wird geladen…</span> });
+
+const shortDay = new Intl.DateTimeFormat("de-CH", { weekday: "short", timeZone: "UTC" });
 
 export type WeekPlannerWeekNav = {
   param: string;
@@ -47,7 +52,8 @@ export type WeekPlannerWeekNav = {
 };
 
 export type WeekPlannerChromeProps = {
-  daily?: { selectedDay:string|null; defaultDay:string; today:string; choose:(day:string|null)=>void };
+  incidents?: PlanningConflictIncident[];
+  daily?: { filteredWeek?: WeekplannerWeek; selectedDay:string|null; defaultDay:string; today:string; choose:(day:string|null)=>void };
   weekNav: WeekPlannerWeekNav;
   urlState: PlanningHubUrlState;
   todayParam: string;
@@ -83,6 +89,7 @@ function weekHref(param: string, urlState: PlanningHubUrlState): string {
 
 export default function WeekPlannerChrome({
   daily,
+  incidents,
   weekNav,
   urlState,
   todayParam,
@@ -106,6 +113,8 @@ export default function WeekPlannerChrome({
   hidePlanningPageHeader = false,
 }: WeekPlannerChromeProps) {
   const router = useRouter();
+  // Mount on first expansion, then retain the draft search and preferences.
+  const [filtersMounted, setFiltersMounted] = useState(false);
   const resolvedUrlState = { ...urlState, week: weekNav.param };
 
   const activityNames = { alle: "", spiele: "Spiele", trainings: "Trainings", turniere: "Turniere", veranstaltungen: "Veranstaltungen" };
@@ -117,7 +126,7 @@ export default function WeekPlannerChrome({
   ].filter(Boolean);
   const listeFilteredWeek =
     week && urlState.perspective === "liste"
-      ? applyListOperationalFilters(week, {
+      ? daily?.filteredWeek ?? applyListOperationalFilters(week, {
           activity: resolvedUrlState.activity,
           team: resolvedUrlState.team,
           facility: resolvedUrlState.facility,
@@ -162,7 +171,7 @@ export default function WeekPlannerChrome({
                 aria-current={d.dayKey===daily.today?"date":undefined} aria-pressed={activeDay===d}
                 aria-label={formatListOperationalDayHeading(d.dayKey,"de-CH","UTC")+" · "+d.items.length+" Aktivitäten"}
                 className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] py-1 text-xs hover:border-[var(--sce-primary)] aria-pressed:border-transparent aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white sm:text-sm">
-                <strong>{date.toLocaleDateString("de-CH",{weekday:"short",timeZone:"UTC"}).replace(".","")} <span className="block min-[440px]:inline">{date.getUTCDate()}</span></strong>
+                <strong>{shortDay.format(date).replace(".","")} <span className="block min-[440px]:inline">{date.getUTCDate()}</span></strong>
                 <span className="block text-[11px]">{d.items.length || "–"}<span className="hidden sm:inline">{d.items.length===1?" Aktivität":d.items.length?" Aktivitäten":""}</span></span>
               </button>;
             })}
@@ -191,13 +200,13 @@ export default function WeekPlannerChrome({
               onClick={() => daily.choose(null)}
             >Woche</button>
           </div>
-          <details className="group min-w-0 open:basis-full" data-testid="planning-hub-filter-panel">
+          <details onToggle={event => { if (event.currentTarget.open) setFiltersMounted(true); }} className="group min-w-0 open:basis-full" data-testid="planning-hub-filter-panel">
             <summary aria-label="Suche und weitere Ansichten" title="Suche und weitere Ansichten" className={navStyle+" cursor-pointer border border-[var(--border)] bg-[var(--surface)]"}><SlidersHorizontal size={17}/></summary>
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface)] p-2">
-              <PlanningHubListeToolbar urlState={resolvedUrlState} visibleCount={listOperationalVisibleItemCount(listeFilteredWeek)} weekHasItems={listOperationalWeekHasAnyItems(week)}/>
+              {filtersMounted && <PlanningHubListeToolbar urlState={resolvedUrlState} visibleCount={listOperationalVisibleItemCount(listeFilteredWeek)} weekHasItems={listOperationalWeekHasAnyItems(week)}/>}
               <Link href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:!urlState.conflictsOnly})} className={selectStyle+" inline-flex items-center"}>{urlState.conflictsOnly?"Alle anzeigen":"Nur Konflikte"}</Link>
               {(["spielfeld","garderobe","kalender"] as const).map(view=><Link key={view} prefetch={false} scroll={false} data-testid={"planning-hub-perspective-"+view} className={selectStyle+" inline-flex items-center capitalize"} href={buildPlanningHubHref(resolvedUrlState,{perspective:view,day:activeDay?.dayKey})}>{view}</Link>)}
-              <PlanningHubPlannerViewOptions/>
+              {filtersMounted && <PlanningHubPlannerViewOptions/>}
             </div>
           </details>
         </div>
@@ -205,7 +214,7 @@ export default function WeekPlannerChrome({
           {urlState.search && <Link className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{search:""})}>Suche · {urlState.search} ×</Link>}
           {urlState.conflictsOnly && <Link className={selectStyle+" inline-flex items-center"} href={buildPlanningHubHref(resolvedUrlState,{conflictsOnly:false})}>Nur Konflikte ×</Link>}
           <WeekplannerPlanBar weekParam={weekNav.param} wochenplanPlans={wochenplanPlans} weekplannerPlans={plans} selectedPlanParam={selectedPlanParam??viewedWochenplanPlanId} materializedWeekplannerPlanId={materializedWeekplannerPlanId} canManage={canManagePlans} compact/>
-          {onReviewConflicts && <PlanningHubConflictAttention week={week} incompleteCount={incompleteCount} onReviewConflicts={onReviewConflicts}/>}
+          {onReviewConflicts && <PlanningHubConflictAttention incidents={incidents} week={week} incompleteCount={incompleteCount} onReviewConflicts={onReviewConflicts}/>}
         </div>
       </div>
     </div>;
@@ -261,7 +270,7 @@ export default function WeekPlannerChrome({
             />
             {week && onReviewConflicts ? (
               <div className="min-w-0" data-testid="weekplanner-conflict-context">
-                <PlanningHubConflictAttention
+                <PlanningHubConflictAttention incidents={incidents}
                   week={week}
                   incompleteCount={incompleteCount}
                   onReviewConflicts={onReviewConflicts}

@@ -38,12 +38,12 @@ export const getTeamsListDataCached = cache(async (tenantId: string, selectedSea
 });
 
 export const listWochenplanPlansCached = cache(async (tenantId: string) => {
-  const { listWochenplanPlans } = await import("@/lib/wochenplan/plan-service");
+  const { listWochenplanPlans } = await import("@/lib/wochenplan/plan-list");
   return listWochenplanPlans(tenantId);
 });
 
 export const listWeekplannerPlansCached = cache(async (tenantId: string, weekId: string) => {
-  const { listWeekplannerPlans } = await import("@/lib/weekplanner/plan-service");
+  const { listWeekplannerPlans } = await import("@/lib/weekplanner/plan-list");
   return listWeekplannerPlans(tenantId, weekId);
 });
 

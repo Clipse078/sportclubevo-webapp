@@ -77,19 +77,7 @@ const WEEK_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // ── Row types ─────────────────────────────────────────────────────────────
 
-type PlanRow = {
-  id: string;
-  tenantId: string;
-  weekId: string;
-  name: string;
-  createdByUserId: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  archivedAt: Date | null;
-  isActive: boolean;
-  wochenplanPlanId: string | null;
-  _count?: { allocations: number };
-};
+import { planToDto, type PlanRow } from "./plan-list";
 
 type AllocationRow = {
   id: string;
@@ -128,21 +116,6 @@ const allocationInclude = {
 } as const;
 
 // ── DTO mappers ───────────────────────────────────────────────────────────
-
-function planToDto(row: PlanRow): WeekplannerPlanDto {
-  return {
-    id: row.id,
-    tenantId: row.tenantId,
-    weekId: row.weekId,
-    name: row.name,
-    createdByUserId: row.createdByUserId,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
-    isActive: row.isActive,
-    wochenplanPlanId: row.wochenplanPlanId,
-  };
-}
 
 function allocationToDto(row: AllocationRow): WeekplannerPlanAllocationDto {
   return {
@@ -377,16 +350,7 @@ async function requireAllocation(tenantId: string, allocationId: string): Promis
 // ── Public API — WeekplannerPlan lifecycle ─────────────────────────────────
 
 /** Lists non-archived plans for a tenant+week, ordered by creation (oldest first). Never includes a "Standardplan" row — see module doc comment. */
-export async function listWeekplannerPlans(
-  tenantId: string,
-  weekId: string,
-): Promise<WeekplannerPlanDto[]> {
-  const plans = await prisma.weekplannerPlan.findMany({
-    where: { tenantId, weekId, archivedAt: null },
-    orderBy: [{ createdAt: "asc" }],
-  });
-  return plans.map((p) => planToDto(p));
-}
+export { listWeekplannerPlans } from "./plan-list";
 
 /** Retrieves a single plan by id, tenant-scoped. Throws WeekplannerPlanNotFoundError if missing or cross-tenant. */
 export async function getWeekplannerPlan(tenantId: string, planId: string): Promise<WeekplannerPlanDto> {

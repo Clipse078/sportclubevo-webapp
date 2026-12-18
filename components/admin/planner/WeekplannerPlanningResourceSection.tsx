@@ -111,6 +111,7 @@ export function WeekplannerPlanningResourceSection({
 
   const picker = pickerOpen ? (
     <PlanningResourcePicker
+      allowDrag
       kind={kind}
       title={pickerTitle}
       facilityGroups={facilityGroups}

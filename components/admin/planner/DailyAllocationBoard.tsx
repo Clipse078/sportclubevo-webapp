@@ -1,10 +1,13 @@
 "use client";
 
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import type { ResourceSwap } from "./InitialResourcePicker";
+import type { PlanningHubFacilityGroups } from "@/lib/planning-hub/fetch-facility-groups-client";
 import AllocationTimeline from "./AllocationTimeline";
 import { isMatchScheduleExternallyOwned } from "@/lib/weekplanner/weekplanner-match-schedule";
 import { isoToLocalDate, isoToLocalTime } from "@/lib/weekplanner/weekplanner-editor-time";
-import { CalendarClock, ChevronDown, TriangleAlert, CircleCheck, CircleAlert } from "lucide-react";
+import { MoveHandle } from "./PlannerDrag";
+import { ChevronDown, TriangleAlert, CircleCheck, CircleAlert } from "lucide-react";
 import { listOperationalRowStatus } from "@/lib/planning-hub/list-operational";
 import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
@@ -24,7 +27,8 @@ type Props = {
   tenantLogoUrl: string | null;
   canMove?: (item: WeekplannerItem) => boolean;
   canEdit: (item: WeekplannerItem) => boolean;
-  onEdit: (item: WeekplannerItem, kind: AllocationField) => void;
+  onEdit: (item: WeekplannerItem, kind: AllocationField, draft?: ResourceSwap) => void;
+  catalog?: PlanningHubFacilityGroups | null;
   onConflict: (item: WeekplannerItem, resourceId?: string) => void;
   children: ReactNode;
 };
@@ -58,13 +62,15 @@ function Activity({ item, tenantClubName, tenantLogoUrl }: Pick<Props, "tenantCl
   </div>;
 }
 
-export default function DailyAllocationBoard({ week, selectedDay, locale, timezone, tenantClubName, tenantLogoUrl, canMove, canEdit, onEdit, onConflict, children }: Props) {
-  const [moving, setMoving] = useState<string | null>(null);
+export default function DailyAllocationBoard({ catalog, week, selectedDay, locale, timezone, tenantClubName, tenantLogoUrl, canMove, canEdit, onEdit, onConflict, children }: Props) {
+  const [moving, setMoving] = useState<{ key: string; offset?: number; date?: string } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const day = week.days.find(d => d.dayKey === (selectedDay === undefined ? selected : selectedDay));
   const clock = useMemo(() => new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), [locale, timezone]);
   const grid = "grid grid-cols-2 items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-5 lg:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_7rem]";
-  const heading = new Intl.DateTimeFormat(locale, {weekday:"long", day:"numeric", month:"long",year:"numeric",timeZone:"UTC"});
+  const heading = useMemo(() => new Intl.DateTimeFormat(locale, {weekday:"long", day:"numeric", month:"long",year:"numeric",timeZone:"UTC"}), [locale]);
+  const movable = (item: WeekplannerItem) => !!(canEdit(item) && canMove?.(item) && (item.type !== "MATCH" ||
+    (item.matchStatus === "SCHEDULED" && item.kickoffKnown !== false && !isMatchScheduleExternallyOwned(item.eventSource))));
   const conflicts = day?.items.filter(item => item.conflicts.length) ?? [];
   const [focusDay, setFocusDay] = useState<string | null>(null);
   const focused = !!day && focusDay === day.dayKey && conflicts.length > 0;
@@ -93,9 +99,8 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
             const status = listOperationalRowStatus(item);
             const editable = canEdit(item);
             const moveKey = day.dayKey + ":" + item.id;
-            const allowMove = editable && canMove?.(item) && (item.type !== "MATCH" ||
-              (item.matchStatus === "SCHEDULED" && item.kickoffKnown !== false && !isMatchScheduleExternallyOwned(item.eventSource)));
-            const expanded = allowMove && moving === moveKey;
+            const allowMove = movable(item);
+            const expanded = allowMove && moving?.key === moveKey;
             const field = (kind: AllocationField, value: ReactNode, missing: boolean) => {
               const side = kind === "home-room" ? "Heim" : kind === "away-room" ? "Gast" : null;
               const label = side ? side + "kabine" : kind === "pitch" ? "Spielfeld / Halle" : "Garderobe";
@@ -107,7 +112,7 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
               const display = <>
                 {blocked && <TriangleAlert aria-label="Konflikt" size={15} className="shrink-0 text-red-800"/>}
                 {side && <span className="hidden shrink-0 text-xs font-semibold lg:inline">{side}</span>}
-                <span className="min-w-0 max-[360px]:text-xs">{missing && value==="–" && editable ? "+ Zuteilen" : value}</span>
+                <span className="min-w-0 max-[360px]:text-xs">{value==="–" && editable ? "+ Zuteilen" : value}</span>
               </>;
               return <div className={item.type === "MATCH" && kind === "pitch" ? "min-w-0 col-span-2 lg:col-span-1" : "min-w-0"}>
                 <div className="mb-1 text-xs text-[var(--text-2)] lg:hidden">{label}</div>
@@ -120,11 +125,8 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
             };
             return <article key={item.id} id={"allocation-"+item.id} tabIndex={-1} className={grid+" scroll-mt-28 rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"}>
               <div><strong className="tabular-nums">{item.type === "VERANSTALTUNG" && item.allDay ? "Ganztägig" : item.type === "MATCH" && item.kickoffKnown === false ? "Zeit offen" : clock.format(new Date(item.startAt)) + "–" + clock.format(new Date(item.endAt))}</strong>
-                {allowMove && <button id={"move-" + item.id} type="button" aria-expanded={!!expanded}
-                  aria-label={"Verschieben · " + item.title} onClick={() => setMoving(expanded ? null : moveKey)}
-                  className="flex min-h-11 items-center gap-1 text-xs font-semibold text-[var(--sce-primary)] hover:underline">
-                  <CalendarClock size={15} aria-hidden/>Verschieben
-                </button>}
+                {allowMove && <MoveHandle id={item.id} title={item.title} days={week.days}
+                  expanded={!!expanded} choose={date => setMoving(!date && expanded ? null : { key: moveKey, date })} />}
               </div>
               <div className="col-span-2 lg:col-span-1"><Activity item={item} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl} /></div>
               {field("pitch", resources(item.pitchAllocations), !item.pitchAllocations.length)}
@@ -156,9 +158,10 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
               </div>}
               {expanded && <div className="col-span-full min-w-0">
                 <Suspense fallback={<p role="status">Terminplanung wird geladen …</p>}>
-                  <Move available id={item.type === "TRAINING" ? item.trainingSessionId : item.eventId}
+                  <Move key={(moving?.date ?? "manual") + moving?.offset} available id={item.type === "TRAINING" ? item.trainingSessionId : item.eventId}
                     eventKind={item.type === "TOURNAMENT" ? "tournament" : item.type === "VERANSTALTUNG" ? "club" : undefined}
                     planner={{
+                      preferredDate: moving?.date, preferredOffset: moving?.offset,
                       close: () => {setMoving(null); document.getElementById("move-"+item.id)?.focus();},
                       training: item.type === "TRAINING" ? {
                         date: isoToLocalDate(item.startAt, timezone), startsAt: isoToLocalTime(item.startAt, timezone),
@@ -172,11 +175,13 @@ export default function DailyAllocationBoard({ week, selectedDay, locale, timezo
           </div>
         </>}
       </section>
-      {day.items.length>0 && <AllocationTimeline review={onConflict} items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
+      {day.items.length>0 && (
+        <AllocationTimeline catalog={catalog} editable={canEdit} movable={movable} edit={onEdit}
+          shift={(item,offset) => setMoving({key: day.dayKey + ":" + item.id, date:day.dayKey, offset})} review={onConflict} items={focused ? conflicts : day.items} clock={clock} dayKey={day.dayKey} timezone={timezone} locale={locale} select={item=>{
         const row=document.getElementById("allocation-"+item.id);
         row?.focus({preventScroll:true});
         row?.scrollIntoView({block:"center"});
-      }}/>}
+      }}/>)}
     </>}
   </>;
 }

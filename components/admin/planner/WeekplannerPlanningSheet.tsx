@@ -20,10 +20,12 @@
  */
 
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, useId, useMemo, useState } from "react";
+import { TimelineSwap, type ResourceSwap } from "./InitialResourcePicker";
+import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { mergeMatchDressingRoomSideAvailability } from "@/lib/planning/resource-occupancy-presentation";
 import { WeekplannerPlanningResourceSection } from "@/components/admin/planner/WeekplannerPlanningResourceSection";
 import {
   WeekplannerActivityEditorFrame,
@@ -96,6 +98,21 @@ const FULL_DOMAIN_EDIT: WeekplannerPlanningDomainEditAccess = {
 
 // ── TrainingEditor ────────────────────────────────────────────────────────────
 
+// The alternative may have been taken while the editor was open.
+async function checkTimelineSwap(swap: ResourceSwap, item: WeekplannerItem) {
+  const query = new URLSearchParams({
+    startAt: swap.startAt, endAt: swap.endAt,
+    group: swap.field === "pitch" ? "PITCH_HALL" : "DRESSING_ROOM",
+  });
+  if (item.type === "TRAINING") query.set("excludeTrainingSessionId", item.trainingSessionId);
+  else query.set("excludeEventId", item.eventId);
+  const response = await fetch("/api/facilities/availability?" + query, {cache:"no-store"});
+  const rows = response.ok ? (await response.json()).availability : [];
+  if (!rows?.some((r: {resourceId:string;status:string}) => r.resourceId === swap.resourceId && r.status === "FREE")) {
+    throw new Error("Zuteilung nicht mehr verfügbar. Bitte die Belegung erneut prüfen.");
+  }
+}
+
 function TrainingEditorContent({
   item,
   facilityGroupsByAllocationGroup,
@@ -123,14 +140,15 @@ function TrainingEditorContent({
   const initDate = isoToLocalDate(item.canonicalStartAt, timezone);
   const initStart = isoToLocalTime(item.canonicalStartAt);
   const initEnd = isoToLocalTime(item.canonicalEndAt);
+  const swap = useContext(TimelineSwap);
   const initPitchIds = new Set(item.canonicalPitchAllocations.map((r) => r.facilityResourceId));
   const initRoomIds = new Set(item.canonicalDressingRoomAllocations.map((r) => r.facilityResourceId));
 
   const [date, setDate] = useState(initDate);
   const [startTime, setStartTime] = useState(initStart);
   const [endTime, setEndTime] = useState(initEnd);
-  const [selectedPitchIds, setSelectedPitchIds] = useState<Set<string>>(initPitchIds);
-  const [selectedRoomIds, setSelectedRoomIds] = useState<Set<string>>(initRoomIds);
+  const [selectedPitchIds, setSelectedPitchIds] = useState<Set<string>>(() => swap?.field === "pitch" && initPitchIds.has(swap.from) ? new Set(Array.from(initPitchIds, id => id === swap.from ? swap.to : id)) : initPitchIds);
+  const [selectedRoomIds, setSelectedRoomIds] = useState<Set<string>>(() => swap?.field === "dressing" && initRoomIds.has(swap.from) ? new Set(Array.from(initRoomIds, id => id === swap.from ? swap.to : id)) : initRoomIds);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -169,6 +187,7 @@ function TrainingEditorContent({
 
     try {
       const sessionId = item.trainingSessionId;
+      if (swap) await checkTimelineSwap(swap,item);
 
       if (timeChanged && canEditSchedule) {
         if (pitchChanged || roomChanged) throw new Error("Bitte die Verschiebung separat anfragen.");
@@ -187,9 +206,10 @@ function TrainingEditorContent({
       if (pitchChanged || roomChanged) {
         const currentAllocationsRes = await fetch(`/api/training-sessions/${sessionId}/allocations`);
         const currentData = (await currentAllocationsRes.json().catch(() => null)) as
-          | { allocations?: Array<{ id: string; facilityResourceType: string }> }
+          | { allocations?: Array<{ id: string; facilityResourceId: string; facilityResourceType: string }> }
           | null;
-        const currentAllocations = currentData?.allocations ?? [];
+        if (!currentAllocationsRes.ok || !currentData?.allocations) throw new Error("Belegung konnte nicht geprüft werden.");
+        const currentAllocations = currentData.allocations;
 
         const pitchAllocations = currentAllocations.filter(
           (a) => classifyFacilityResourceType(a.facilityResourceType as FacilityResourceType) === "PITCH_HALL",
@@ -198,21 +218,19 @@ function TrainingEditorContent({
           (a) => classifyFacilityResourceType(a.facilityResourceType as FacilityResourceType) === "DRESSING_ROOM",
         );
 
+        const selected = new Set([...selectedPitchIds, ...selectedRoomIds]);
+        const existing = new Set(currentAllocations.map(a => a.facilityResourceId));
         const toDelete = [
           ...(pitchChanged ? pitchAllocations : []),
           ...(roomChanged ? roomAllocations : []),
-        ];
-
-        await Promise.all(
-          toDelete.map((a) =>
-            fetch(`/api/training-sessions/${sessionId}/allocations/${a.id}`, { method: "DELETE" }),
-          ),
-        );
-
+        ].filter(a => !selected.has(a.facilityResourceId));
+        if (toDelete.some(a => !initPitchIds.has(a.facilityResourceId) && !initRoomIds.has(a.facilityResourceId))) {
+          throw new Error("Belegung inzwischen geändert. Bitte neu laden.");
+        }
         const toAdd = [
           ...(pitchChanged ? Array.from(selectedPitchIds) : []),
           ...(roomChanged ? Array.from(selectedRoomIds) : []),
-        ];
+        ].filter(id => !existing.has(id));
 
         for (const resourceId of toAdd) {
           const res = await fetch(`/api/training-sessions/${sessionId}/allocations`, {
@@ -222,8 +240,12 @@ function TrainingEditorContent({
           });
           if (!res.ok) {
             const data = (await res.json().catch(() => null)) as { error?: string } | null;
-            console.warn("Allocation add failed:", data?.error);
+            throw new Error(data?.error ?? "Zuteilung konnte nicht gespeichert werden.");
           }
+        }
+        for (const a of toDelete) {
+          const removed = await fetch(`/api/training-sessions/${sessionId}/allocations/${a.id}`, {method:"DELETE"});
+          if (!removed.ok) throw new Error("Bisherige Zuteilung nicht entfernt. Bitte neu laden.");
         }
       }
 
@@ -365,9 +387,14 @@ function MatchEditorContent({
   const [date, setDate] = useState(initDate);
   const [startTime, setStartTime] = useState(initStart);
   const [endTime, setEndTime] = useState(initEnd);
-  const [pitchCode, setPitchCode] = useState(initPitchCode);
-  const [homeDressingCode, setHomeDressingCode] = useState(initHomeDressingCode);
-  const [awayDressingCode, setAwayDressingCode] = useState(initAwayDressingCode);
+  // Keep the values the editor opened with, even if a background refresh arrives.
+  const [allocationBase] = useState(() => encodeURIComponent(JSON.stringify([
+    initPitchCode || null, initHomeDressingCode || null, initAwayDressingCode || null,
+  ])));
+  const swap = useContext(TimelineSwap);
+  const [pitchCode, setPitchCode] = useState(swap?.field === "pitch" && swap.from === initPitchCode ? swap.to : initPitchCode);
+  const [homeDressingCode, setHomeDressingCode] = useState(swap?.field === "home-room" && swap.from === initHomeDressingCode ? swap.to : initHomeDressingCode);
+  const [awayDressingCode, setAwayDressingCode] = useState(swap?.field === "away-room" && swap.from === initAwayDressingCode ? swap.to : initAwayDressingCode);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -388,6 +415,18 @@ function MatchEditorContent({
     excludeEventId: item.eventId,
     keyBy: "code",
   });
+
+  // The availability query excludes this match. Include the other side's unsaved room.
+  const sideRooms = useMemo(() => {
+    const sides = {
+      homeCode: homeDressingCode, awayCode: awayDressingCode,
+      homeLabel: item.homeSide.displayName || "Heim", awayLabel: item.awaySide.displayName || "Gast",
+    };
+    return {
+      home: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "home" }),
+      away: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "away" }),
+    };
+  }, [roomAvByCode, homeDressingCode, awayDressingCode, item.homeSide.displayName, item.awaySide.displayName]);
 
   const pitchGroupsByCode = useMemo(
     () =>
@@ -428,6 +467,11 @@ function MatchEditorContent({
     setError(null);
 
     try {
+      if (swap) await checkTimelineSwap(swap,item);
+      if (timeChanged && (pitchCode !== initPitchCode || homeDressingCode !== initHomeDressingCode ||
+          awayDressingCode !== initAwayDressingCode)) {
+        throw new Error("Bitte zuerst den Termin verschieben und nach der Freigabe die Belegung anpassen.");
+      }
       if (scheduleExternallyOwned && scheduleChanged) {
         const endIso = localToUtcIso(date, endTime, timezone);
         if (!endIso) throw new Error("Bitte eine gültige Endzeit angeben.");
@@ -451,7 +495,7 @@ function MatchEditorContent({
         };
         const res = await fetch(`/api/matchcenter/${item.eventId}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "X-Planner-Allocation": allocationBase },
           body: JSON.stringify(body),
         });
         if (!res.ok) {
@@ -559,7 +603,7 @@ function MatchEditorContent({
             selectedResourceIds={homeDressingCode ? new Set([homeDressingCode]) : new Set()}
             onSelect={(code) => setHomeDressingCode(code)}
             onDeselect={() => setHomeDressingCode("")}
-            availabilityByResourceId={roomAvByCode}
+            availabilityByResourceId={sideRooms.home}
             disabled={saving}
             singleSelect
             testId="wochenplaner-canonical-match-home-room"
@@ -576,7 +620,7 @@ function MatchEditorContent({
             selectedResourceIds={awayDressingCode ? new Set([awayDressingCode]) : new Set()}
             onSelect={(code) => setAwayDressingCode(code)}
             onDeselect={() => setAwayDressingCode("")}
-            availabilityByResourceId={roomAvByCode}
+            availabilityByResourceId={sideRooms.away}
             disabled={saving}
             singleSelect
             testId="wochenplaner-canonical-match-away-room"
@@ -627,11 +671,12 @@ function TournamentEditorContent({
   const initDate = initialEditorDate(item, timezone);
   const initStart = isoToLocalTime(item.canonicalStartAt, timezone);
   const initEnd = isoToLocalTime(item.canonicalEndAt, timezone);
+  const swap = useContext(TimelineSwap);
   const initPitchIds = new Set(item.canonicalPitchAllocations.map((r) => r.facilityResourceId));
   const [date, setDate] = useState(initDate);
   const [startTime, setStartTime] = useState(initStart);
   const [endTime, setEndTime] = useState(initEnd);
-  const [selectedPitchIds, setSelectedPitchIds] = useState<Set<string>>(initPitchIds);
+  const [selectedPitchIds, setSelectedPitchIds] = useState<Set<string>>(() => swap?.field === "pitch" && initPitchIds.has(swap.from) ? new Set(Array.from(initPitchIds, id => id === swap.from ? swap.to : id)) : initPitchIds);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -664,9 +709,11 @@ function TournamentEditorContent({
 
     try {
       if (timeChanged && canEditSchedule) {
+        if (pitchChanged) throw new Error("Bitte die Verschiebung separat anfragen.");
         await saveTournamentSchedule(item.eventId, startAt, endAt);
       }
 
+      if (swap) await checkTimelineSwap(swap,item);
       const toRemove = Array.from(initPitchIds).filter((id) => !selectedPitchIds.has(id));
       const toAdd = Array.from(selectedPitchIds).filter((id) => !initPitchIds.has(id));
 
@@ -674,26 +721,19 @@ function TournamentEditorContent({
       const allocsData = (await allocsRes.json().catch(() => null)) as
         | { allocations?: Array<{ id: string; facilityResourceId: string }> }
         | null;
-      const existingAllocs = allocsData?.allocations ?? [];
-
-      await Promise.all(
-        toRemove
-          .map((resourceId) => existingAllocs.find((a) => a.facilityResourceId === resourceId))
-          .filter(Boolean)
-          .map((a) =>
-            fetch(`/api/tournaments/${item.eventId}/resource-allocations/${a!.id}`, { method: "DELETE" }),
-          ),
-      );
-
-      await Promise.all(
-        toAdd.map((resourceId) =>
-          fetch(`/api/tournaments/${item.eventId}/resource-allocations`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ facilityResourceId: resourceId }),
-          }),
-        ),
-      );
+      if (!allocsRes.ok || !allocsData?.allocations) throw new Error("Belegung konnte nicht geprüft werden.");
+      const base = "/api/tournaments/" + item.eventId + "/resource-allocations";
+      for (const resourceId of toAdd) {
+        const added = await fetch(base, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ facilityResourceId: resourceId }),
+        });
+        if (!added.ok) throw new Error("Zuteilung konnte nicht gespeichert werden.");
+      }
+      for (const a of allocsData.allocations.filter(a => toRemove.includes(a.facilityResourceId))) {
+        const removed = await fetch(base + "/" + a.id, {method:"DELETE"});
+        if (!removed.ok) throw new Error("Bisherige Zuteilung nicht entfernt. Bitte neu laden.");
+      }
 
       router.refresh();
       onSaved();

@@ -59,9 +59,12 @@ import {
   usePlanningHubPlannerWeek,
 } from "@/components/admin/planning-hub/PlanningHubPlannerWeekContext";
 
-import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub/PlanningHubManipulationContext";
+const PlanningHubManipulationProvider = dynamic(
+  () => import("@/components/admin/planning-hub/PlanningHubManipulationContext").then(m => m.PlanningHubManipulationProvider),
+  { loading: WeekViewLoading },
+);
 import { buildResourceSegmentsForDay } from "@/lib/planning-hub/scheduler/resource-segments";
-import { InitialResourcePicker } from "./InitialResourcePicker";
+import { TimelineSwap, type ResourceSwap, InitialResourcePicker } from "./InitialResourcePicker";
 import DailyAllocationBoard, { type AllocationField } from "./DailyAllocationBoard";
 import { applyListOperationalFilters, listOperationalMissingAllocationLabels } from "@/lib/planning-hub/list-operational";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
@@ -164,6 +167,7 @@ function WeekPlannerWorkspaceBody({
 
   const isStandardplan = activePlanId === null;
   const [selection, setSelection] = useState<{ week: string; day: string | null }>();
+  const [swap,setSwap] = useState<ResourceSwap | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const choose = useCallback((day: string | null) => setSelection({week: week.param, day}), [week.param]);
   const defaultDay = filteredWeek.days.find(d => d.dayKey === urlState.day)?.dayKey
@@ -172,16 +176,16 @@ function WeekPlannerWorkspaceBody({
     ?? filteredWeek.days.find(d => d.dayKey === todayDayKey)?.dayKey ?? filteredWeek.days[0]?.dayKey;
   const selectedDay = selection?.week === week.param ? selection.day : defaultDay;
   const daily = useMemo(() => dayFirst && isStandardplan && urlState.perspective === "liste" && defaultDay
-    ? { selectedDay: selectedDay ?? null, defaultDay, choose, today: todayDayKey } : undefined,
-    [dayFirst, isStandardplan, urlState.perspective, defaultDay, selectedDay, choose, todayDayKey]);
+    ? { filteredWeek, selectedDay: selectedDay ?? null, defaultDay, choose, today: todayDayKey } : undefined,
+    [filteredWeek, dayFirst, isStandardplan, urlState.perspective, defaultDay, selectedDay, choose, todayDayKey]);
   const activeAlternativePlanName =
     activePlanId != null ? plans.find((plan) => plan.id === activePlanId)?.name ?? null : null;
-  const gaps = isStandardplan ? filteredWeek.days.flatMap(day =>
+  const gaps = useMemo(() => isStandardplan ? filteredWeek.days.flatMap(day =>
     day.items.flatMap(item => {
       const missing = listOperationalMissingAllocationLabels(item);
       return missing.length ? [{ item, missing }] : [];
     }),
-  ) : [];
+  ) : [], [filteredWeek, isStandardplan]);
   const incompleteCount = gaps.length;
   const scheduleTime = useMemo(() => new Intl.DateTimeFormat(locale, {
     timeZone: timezone, weekday: "short", day: "2-digit", month: "2-digit",
@@ -247,13 +251,14 @@ function WeekPlannerWorkspaceBody({
     };
   }
 
-  function handleEdit(item: WeekplannerItem, kind?: AllocationField) {
+  function handleEdit(item: WeekplannerItem, kind?: AllocationField, draft?: ResourceSwap) {
     const access = plannerEditAccess();
     if (!access || !canOpenPlannerCanonicalEditor(item, access)) return;
     const target = item.type === "TRAINING" ? kind === "pitch" ? "pitch" : "room"
       : item.type === "MATCH" ? kind === "pitch" ? "match-pitch" : kind === "away-room" ? "match-away-room" : "match-home-room"
       : item.type === "TOURNAMENT" && kind === "pitch" ? "tournament-pitch" : null;
-    setPicker(kind && target ? "wochenplaner-canonical-" + target : null);
+    setSwap(draft ?? null);
+    setPicker(!draft && kind && target ? "wochenplaner-canonical-" + target : null);
     setEditingItem(item);
   }
 
@@ -535,24 +540,11 @@ function WeekPlannerWorkspaceBody({
           {plannerPerspective}
   </>;
 
-  return (
-    <>
-    <PlannerWeekChromeSlot
-      daily={daily}
-      week={week}
-      teamOptions={teamOptions}
-      incompleteCount={incompleteCount}
-      onReviewConflicts={handleReviewConflicts}
-      resourceTimelineCatalog={manipulationFacilityGroups ?? undefined}
-    />
-    <div
-      className="space-y-2 opacity-0 animate-[plannerContentReveal_180ms_ease-out_forwards]"
-      data-testid="planning-hub-planner-content"
-    >
-      {wrapManipulation(
-        <>
-          {isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
-            <DailyAllocationBoard key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
+  // Day reservations use their own drag handlers. Only the week views and
+  // conflict editor need the full calendar manipulation engine.
+  const dayVisible = daily?.selectedDay != null && weekTotalItems > 0;
+  const board = isStandardplan && urlState.perspective === "liste" && weekTotalItems > 0 ? (
+            <DailyAllocationBoard catalog={manipulationFacilityGroups} key={week.param} week={filteredWeek} locale={locale} timezone={timezone}
               selectedDay={daily?.selectedDay} tenantClubName={tenantClubName} tenantLogoUrl={tenantLogoUrl}
               canMove={item => {
                 const access = plannerEditAccess();
@@ -561,9 +553,8 @@ function WeekPlannerWorkspaceBody({
               canEdit={canEditPlannerItem} onEdit={handleEdit} onConflict={handleReviewConflictForItem}>
               {weeklyContent}
             </DailyAllocationBoard>
-          ) : weeklyContent}
-          {conflictWorkspaceVisible && (
-            <PlanningHubConflictWorkspaceDialog
+          ) : weeklyContent;
+  const conflictDialog = conflictWorkspaceVisible ? <PlanningHubConflictWorkspaceDialog
               open={conflictWorkspaceVisible}
               onClose={closeConflictWorkspace}
               week={week}
@@ -577,13 +568,30 @@ function WeekPlannerWorkspaceBody({
               onEditItem={canEdit ? handleEdit : undefined}
               canEditItem={canEditPlannerItem}
               pendingResolutionRef={conflictResolutionPendingRef}
-            />
-          )}
-        </>,
-      )}
+            /> : null;
+
+  return (
+    <>
+    <PlannerWeekChromeSlot
+      daily={daily}
+      incidents={weekIncidents}
+      week={week}
+      teamOptions={teamOptions}
+      incompleteCount={incompleteCount}
+      onReviewConflicts={handleReviewConflicts}
+      resourceTimelineCatalog={manipulationFacilityGroups ?? undefined}
+    />
+    <div
+      className="space-y-2"
+      data-testid="planning-hub-planner-content"
+    >
+      {dayVisible ? <>
+        {board}
+        {conflictDialog && wrapManipulation(conflictDialog)}
+      </> : wrapManipulation(<>{board}{conflictDialog}</>)}
 
       {canonicalEditing && editingItem && (
-        <InitialResourcePicker.Provider value={picker}>
+        <TimelineSwap.Provider value={swap}><InitialResourcePicker.Provider value={picker}>
         <WeekplannerPlanningSheet
           item={editingItem}
           facilityGroupsByAllocationGroup={
@@ -601,7 +609,7 @@ function WeekPlannerWorkspaceBody({
             router.refresh();
           }}
         />
-        </InitialResourcePicker.Provider>
+        </InitialResourcePicker.Provider></TimelineSwap.Provider>
       )}
 
       {overrideEditing && (

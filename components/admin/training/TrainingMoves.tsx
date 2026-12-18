@@ -23,9 +23,10 @@ export function moveLabel(t:Time){
 const dayFormat = new Intl.DateTimeFormat("de-CH", {weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
 const day = (date:string) => dayFormat.format(new Date(date+"T12:00Z"));
 
-export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=false,onLoad,eventKind,training=false}:{training?:boolean;eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
+export function TrainingMoveSuggestions({preferredOffset,preferredDate,sessionId,value,choose,initial,match=false,onLoad,eventKind,training=false}:{preferredOffset?:number;preferredDate?:string;training?:boolean;eventKind?:"club"|"tournament";match?:boolean;onLoad?:(result:SuggestionResult|null)=>void;initial?:SuggestionResult|null;sessionId:string;value:Time;choose:(slot:Slot)=>void}){
   const [fallback]=useState(value);
-  const [range,setRange]=useState(2);
+  const [range,setRange]=useState(preferredDate ? 7 : 2);
+  const [focusDate,setFocusDate]=useState(preferredDate);
   const [radius,setRadius]=useState(120);
   const [retry,setRetry]=useState(0);
   const [result,setResult]=useState<SuggestionResult|null>(initial??null);
@@ -42,24 +43,36 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
     }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Termine konnten nicht geladen werden.")});
     return ()=>controller.abort();
   },[sessionId,range,retry,initial,match,onLoad,eventKind,training]);
+  const candidates = useMemo(() => {
+    const slots = result?.slots ?? [];
+    if (!focusDate) return slots;
+    const sameDay = slots.filter(s => s.date === focusDate);
+    return preferredOffset == null ? sameDay : sameDay.sort((a,b) =>
+      Math.abs(a.offset-preferredOffset) - Math.abs(b.offset-preferredOffset));
+  }, [result, focusDate, preferredOffset]);
   const options = useMemo(() => {
     if (!match || !result) return null;
-    return result.slots.filter(s => Math.abs(s.offset) <= radius)
+    return candidates.filter(s => Math.abs(s.offset) <= radius)
       .sort((a,b) => a.date.localeCompare(b.date) || a.startsAt.localeCompare(b.startsAt))
       .map(s => {
         const id = s.date+" "+s.startsAt;
         return <option key={id} value={id}>{s.endDate?moveLabel(s).replace(/\.\d{4}/g,".").replace(" · Ganztägig",""):moveLabel(s)}</option>;
       });
-  }, [match, result, radius]);
+  }, [match, result, radius, candidates]);
   const original=result?.original??fallback;
   if(result?.pending)return <div className={styles.note} role="status">Anfrage offen · {moveLabel(result.pending)}. Bis zur Bewilligung bleibt der bisherige Termin gültig.</div>;
-  const slots=bestDays(result?.slots??[],radius);
-  const wider=result?.slots.find(s=>Math.abs(s.offset)>radius);
+  const slots=bestDays(candidates,radius);
+  const wider=candidates.find(s=>Math.abs(s.offset)>radius);
   return <section className={styles.box} aria-label="Termin finden">
     <div className={styles.row}><strong><CalendarClock size={18} aria-hidden/> Passende Termine</strong>
+      {focusDate ? <button type="button" onClick={() => {setFocusDate(undefined);onLoad?.(result)}}>Alle Tage anzeigen</button> :
       <select aria-label="Tage rund um den Termin" value={range} onChange={e=>{setResult(+e.target.value===2?initial??null:null);setError("");setRange(+e.target.value)}}>
         <option value={2}>± 2 Tage</option><option value={7}>± 7 Tage</option>
-      </select></div>
+      </select>}</div>
+    {focusDate && <strong>Gewählt · {moveDate(focusDate)}</strong>}
+    {focusDate && preferredOffset != null && result && <p role="status">
+      {preferredOffset > 0 ? "+" : ""}{preferredOffset} Min. · {candidates.some(s=>s.offset===preferredOffset) ? "Termin verfügbar" : "Nicht verfügbar · Alternativen prüfen"}
+    </p>}
     <p>Bisher · {moveLabel(original)}</p>
     {!original.allDay&&(!eventKind||!!result)&&<div className={styles.tabs} aria-label="Abweichung vom Beginn" role="group">
       {[0,30,60,120].map((m,i)=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>{if(match&&result)onLoad?.(result);setRadius(m)}}>{["Gleich","± 30 Min.","± 1 Std.","± 2 Std."][i]}</button>)}
@@ -76,14 +89,14 @@ export function TrainingMoveSuggestions({sessionId,value,choose,initial,match=fa
         </button>
       })}
       </div>
-      {match&&slots.length>0&&(!original.allDay||result.slots.length>slots.length)&&<label className={styles.row}>{original.allDay?"Weitere Termine":"Weitere freie Zeiten"}
+      {match&&slots.length>0&&(!original.allDay||candidates.length>slots.length)&&<label className={styles.row}>{original.allDay?"Weitere Termine":"Weitere freie Zeiten"}
         <select className="max-w-full" value={value.date+" "+value.startsAt} onChange={e=>{
-          const choice=result.slots.find(s=>s.date+" "+s.startsAt===e.target.value);
+          const choice=candidates.find(s=>s.date+" "+s.startsAt===e.target.value);
           if(choice)choose(choice);
         }}><option value=" ">Termin auswählen</option>
           {options}
         </select></label>}
-      {!slots.length&&<p>Kein passender Termin. {wider?<button type="button" onClick={()=>setRadius(120)}>Mit ± 2 Std. ist {day(wider.date)} um {wider.startsAt} möglich.</button>:range===2?<button type="button" onClick={()=>{setResult(null);setRange(7)}}>7 Tage prüfen</button>:"Bitte manuell prüfen."}</p>}
+      {!slots.length&&<p>Kein passender Termin. {focusDate && !wider ? "Alle Tage anzeigen, um Alternativen zu prüfen." : wider?<button type="button" onClick={()=>setRadius(120)}>Mit ± 2 Std. ist {day(wider.date)} um {wider.startsAt} möglich.</button>:range===2?<button type="button" onClick={()=>{setResult(null);setRange(7)}}>7 Tage prüfen</button>:"Bitte manuell prüfen."}</p>}
 
       </>}
     </div>

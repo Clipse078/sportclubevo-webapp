@@ -10,16 +10,17 @@ import type { WeekplannerWeek } from "@/lib/weekplanner/types";
 
 type PlanningHubConflictAttentionProps = {
   week: WeekplannerWeek;
+  incidents?: PlanningConflictIncident[];
   incompleteCount?: number;
   onReviewConflicts?: (incidents: PlanningConflictIncident[]) => void;
 };
 
 export default function PlanningHubConflictAttention({
   week,
+  incidents = buildPlanningConflictIncidents(week),
   incompleteCount = 0,
   onReviewConflicts,
 }: PlanningHubConflictAttentionProps) {
-  const incidents = buildPlanningConflictIncidents(week);
   const total = incidents.length;
 
   if (total === 0 && incompleteCount > 0) return null;

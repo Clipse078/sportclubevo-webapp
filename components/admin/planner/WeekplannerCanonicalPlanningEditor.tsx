@@ -50,6 +50,7 @@ import { Check, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { WeekplannerPlanningResourceSection } from "@/components/admin/planner/WeekplannerPlanningResourceSection";
+import { mergeMatchDressingRoomSideAvailability } from "@/lib/planning/resource-occupancy-presentation";
 import { useFacilityAvailability } from "@/hooks/use-facility-availability";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import type { WeekplannerItem } from "@/lib/weekplanner/types";
@@ -309,6 +310,10 @@ function MatchEditor({
   const initHomeDressingCode = item.canonicalDressingRoomAllocations[0]?.code ?? "";
   const initAwayDressingCode = item.awayDressingRoomAllocations[0]?.code ?? "";
 
+  // Keep the values the editor opened with, even if a background refresh arrives.
+  const [allocationBase] = useState(() => encodeURIComponent(JSON.stringify([
+    initPitchCode || null, initHomeDressingCode || null, initAwayDressingCode || null,
+  ])));
   const [pitchCode, setPitchCode] = useState(initPitchCode);
   const [homeDressingCode, setHomeDressingCode] = useState(initHomeDressingCode);
   const [awayDressingCode, setAwayDressingCode] = useState(initAwayDressingCode);
@@ -325,6 +330,18 @@ function MatchEditor({
     excludeEventId: item.eventId,
     keyBy: "code",
   });
+
+  // The availability query excludes this match. Include the other side's unsaved room.
+  const sideRooms = useMemo(() => {
+    const sides = {
+      homeCode: homeDressingCode, awayCode: awayDressingCode,
+      homeLabel: item.homeSide.displayName || "Heim", awayLabel: item.awaySide.displayName || "Gast",
+    };
+    return {
+      home: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "home" }),
+      away: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "away" }),
+    };
+  }, [roomAvByCode, homeDressingCode, awayDressingCode, item.homeSide.displayName, item.awaySide.displayName]);
 
   // Build code-as-ID groups for visual pickers
   const pitchGroupsByCode = useMemo(
@@ -360,7 +377,7 @@ function MatchEditor({
       };
       const res = await fetch(`/api/matchcenter/${item.eventId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Planner-Allocation": allocationBase },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
@@ -402,7 +419,7 @@ function MatchEditor({
           selectedResourceIds={homeDressingCode ? new Set([homeDressingCode]) : new Set()}
           onSelect={(code) => setHomeDressingCode(code)}
           onDeselect={() => setHomeDressingCode("")}
-          availabilityByResourceId={roomAvByCode}
+          availabilityByResourceId={sideRooms.home}
           disabled={saving}
           singleSelect
           testId="wochenplaner-canonical-match-home-room"
@@ -419,7 +436,7 @@ function MatchEditor({
           selectedResourceIds={awayDressingCode ? new Set([awayDressingCode]) : new Set()}
           onSelect={(code) => setAwayDressingCode(code)}
           onDeselect={() => setAwayDressingCode("")}
-          availabilityByResourceId={roomAvByCode}
+          availabilityByResourceId={sideRooms.away}
           disabled={saving}
           singleSelect
           testId="wochenplaner-canonical-match-away-room"

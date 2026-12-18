@@ -299,8 +299,21 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
     }
   }
 
+  // Compare and write in one statement. A prior read alone races another coordinator.
+  const baseline = req.headers?.get?.("x-planner-allocation");
+  let expected: { pitchCode: string | null; homeDressingRoomCode: string | null; awayDressingRoomCode: string | null } | undefined;
+  if (baseline != null) {
+    try {
+      const codes = JSON.parse(decodeURIComponent(baseline));
+      if (!Array.isArray(codes) || codes.length !== 3 ||
+          codes.some(v => v !== null && typeof v !== "string")) throw new Error();
+      expected = { pitchCode: codes[0], homeDressingRoomCode: codes[1], awayDressingRoomCode: codes[2] };
+    } catch {
+      return NextResponse.json({ error: "Ungültiger Belegungsstand." }, { status: 400 });
+    }
+  }
   const updated = await prisma.event.update({
-    where: { id: matchId },
+    where: expected ? { id: matchId, tenantId, type: "MATCH", ...expected } : { id: matchId },
     data,
     select: {
       id: true,
@@ -311,7 +324,15 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       websiteVisible: true,
       infoboardVisible: true,
     },
+  }).catch((err: unknown) => {
+    if (expected && (err as { code?: string } | null)?.code === "P2025") return null;
+    throw err;
   });
+  if (!updated) {
+    return NextResponse.json({
+      error: "Die Belegung wurde inzwischen geändert. Bitte neu laden und die Zuteilung prüfen.",
+    }, { status: 409 });
+  }
 
   // Invalidate the admin Matchcenter pages so the next visit reflects the saved state.
   revalidatePath("/dashboard/matchcenter");

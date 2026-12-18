@@ -135,7 +135,7 @@ describe("WeekPlannerWorkspace empty states", () => {
     render(<WeekPlannerWorkspace dayFirst week={value} />);
     expect(screen.getByTestId("daily-allocation-board")).toBeVisible();
     const bars = screen.getAllByRole("button", { name: /^Hauptfeld A ·/ });
-    expect(bars.map(b=>b.style.top)).toEqual(["3px","41px","3px"]);
+    expect(bars.map(b=>b.style.top)).toEqual(["3px","47px","3px"]);
     expect(bars[0].getAttribute("aria-label")).toContain("20:15–22:30");
     const target = document.getElementById("allocation-match:2")!;
     target.scrollIntoView = vi.fn();
