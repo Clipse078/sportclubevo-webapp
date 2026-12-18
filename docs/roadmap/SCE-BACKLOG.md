@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Public consent link and hosted acceptance — 18 December 2026
+
+Show a loading status while the browser reads the invitation. A valid invitation must never begin with an expired-link warning. Missing and malformed links must still show a private error without a request. Hosted refusal, grant and withdrawal with three independently verified downloads passed on 046d6a09. Keep staff and campaign acceptance, device performance, source reconciliation, operational settings and owner sign-off open. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Consent acceptance and import recovery — 18 December 2026
 
 Track refusal, grant, withdrawal after template retirement, replay and fresh browser receipt downloads together. Reject inconsistent stored counts or damaged hold records before returning counts from a committed import. Preserve legacy summaries without a hold manifest. See the [quality register](PAGE-QUALITY-ROADMAP.md) for local evidence. Hosted inbox access, signed-in staff checks and release approval remain open.
