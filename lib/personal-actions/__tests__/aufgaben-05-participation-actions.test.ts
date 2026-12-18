@@ -518,9 +518,9 @@ describe("AUFGABEN-05-PARTICIPATION — static guards", () => {
   it("P30 — no participation notification producer in personal-actions module", async () => {
     const fs = await import("node:fs/promises");
     const paths = [
-      "/workspace/lib/personal-actions/submit-participation-response.ts",
-      "/workspace/lib/personal-actions/sources/attendance-source.ts",
-      "/workspace/app/(admin)/dashboard/aufgaben/personal-participation-actions.ts",
+      "./lib/personal-actions/submit-participation-response.ts",
+      "./lib/personal-actions/sources/attendance-source.ts",
+      "./app/(admin)/dashboard/aufgaben/personal-participation-actions.ts",
     ];
     for (const path of paths) {
       const text = await fs.readFile(path, "utf8");

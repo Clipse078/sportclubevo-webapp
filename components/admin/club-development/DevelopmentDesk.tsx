@@ -70,7 +70,15 @@ export default function DevelopmentDesk({ sections, initial, focusKey }: { focus
   const available = sections.map(s=>s.id).join(",");
   useEffect(() => {
     if (!initial || !first) return;
-    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("#title-" + first)?.focus({preventScroll:true}));
+    const focusAtCommit = document.activeElement;
+    const frame = requestAnimationFrame(() => {
+      // A user may have started typing or moved focus while the route hydrated.
+      const panel = root.current?.querySelector<HTMLElement>("#body-" + first);
+      if (!panel || panel.hidden || panel.contains(document.activeElement)) return;
+      if (document.activeElement !== document.body &&
+          (document.activeElement !== focusAtCommit || !root.current?.contains(document.activeElement))) return;
+      panel.querySelector<HTMLElement>("#title-" + first)?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [first, initial, focusKey]);
   useEffect(() => {

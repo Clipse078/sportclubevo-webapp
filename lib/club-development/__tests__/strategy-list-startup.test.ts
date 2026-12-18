@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { listClubStrategies } from "../club-strategy-service";
+import { listClubStrategies, listGoalStrategies } from "../club-strategy-service";
 
 const db = vi.hoisted(() => ({
   tenant: { findUnique: vi.fn(async () => null) },
@@ -84,4 +84,40 @@ it("reads task links only for distinct visible targets on the strategy tab", asy
   });
   expect(db.orgUnit.findMany).not.toHaveBeenCalled();
   expect(db.person.findMany).not.toHaveBeenCalled();
+});
+
+it("loads 1,000 named goal groups in one scoped read without portraits, reference or progress queries", async () => {
+  vi.clearAllMocks();
+  db.clubStrategy.findMany.mockResolvedValueOnce(Array.from({ length: 1000 }, (_, i) => ({
+    id: String(i), title: "  Group " + i, scopeType: "CLUB", scopeOrgUnitId: null,
+    orgUnitAssignments: [{ orgUnitId: "u" }],
+    focusTargets: [{ target: { id: "visible" } }, { target: { id: "hidden" } }],
+  })));
+  const groups = await listGoalStrategies(actor, { orgUnitId: " u " });
+  expect(groups).toHaveLength(1000);
+  expect(groups[999]).toEqual({ id: "999", title: "Group 999", focusTargetIds: ["visible"] });
+  expect(db.clubStrategy.findMany).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    where: { tenantId: "club", OR: [
+      { scopeType: "CLUB" }, { orgUnitAssignments: { some: { orgUnitId: "u" } } }, { scopeOrgUnitId: "u" },
+    ] },
+  }));
+  expect(db.tenant.findUnique).not.toHaveBeenCalled();
+  expect(db.person.findMany).not.toHaveBeenCalled();
+  expect(db.orgUnit.findMany).not.toHaveBeenCalled();
+  expect(db.initiativeTargetLink.findMany).not.toHaveBeenCalled();
+});
+
+it("keeps untitled group names and rejects a caller without strategy access", async () => {
+  vi.clearAllMocks();
+  expect(await listGoalStrategies({ ...actor, permissionKeys: [] })).toEqual([]);
+  expect(db.clubStrategy.findMany).not.toHaveBeenCalled();
+  db.clubStrategy.findMany.mockResolvedValueOnce([{
+    id: "a", title: null, scopeType: "CLUB", scopeOrgUnitId: "u",
+    orgUnitAssignments: [{ orgUnitId: "u" }], focusTargets: [],
+  }]);
+  db.orgUnit.findMany.mockResolvedValueOnce([{ id: "u", name: "Junioren" }]);
+  expect(await listGoalStrategies(actor)).toEqual([{ id: "a", title: "Strategie Junioren", focusTargetIds: [] }]);
+  expect(db.orgUnit.findMany).toHaveBeenCalledExactlyOnceWith({
+    where: { tenantId: "club", id: { in: ["u"] } }, select: { id: true, name: true },
+  });
 });

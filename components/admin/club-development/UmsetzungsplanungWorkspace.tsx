@@ -5,11 +5,9 @@ import { useWorkspaceReady } from "./useWorkspaceReady";
 
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
-import DevelopmentSprintCreateCard, {
-  type DevelopmentSprintCreateCardHandle,
-} from "./DevelopmentSprintCreateCard";
+import dynamic from "next/dynamic";
 import {
   CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY,
 } from "@/lib/club-development/product-copy";
@@ -36,6 +34,14 @@ import VereinsentwicklungWorkspaceToolbar from "./VereinsentwicklungWorkspaceToo
 import { SCE_CD_WORKSPACE_PANEL_CLASS } from "./sce-club-development-surface-styles";
 import { VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS } from "./vereinsentwicklung-workspace-primary-button";
 
+const loadCreateCard = () => import("./DevelopmentSprintCreateCard");
+const DevelopmentSprintCreateCard = dynamic(loadCreateCard, {
+  loading: () => <span role="status">Formular wird geladen …</span>,
+});
+function prepareCreateCard() {
+  void loadCreateCard().catch(() => undefined);
+}
+
 type Props = {
   backlogFirst?: boolean;
   sprints: UmsetzungsplanungPhaseCardItem[];
@@ -60,8 +66,8 @@ export default function UmsetzungsplanungWorkspace({
   const ready = useWorkspaceReady();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const createRef = useRef<DevelopmentSprintCreateCardHandle>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const openForm = () => setCreateOpen(true);
   const [plannedLimit,setPlannedLimit] = useState(6);
   const [phaseFilter, setPhaseFilter] = useState<"all" | "ongoing" | "planned" | "completed">("all");
   const [search, setSearch] = useState("");
@@ -170,10 +176,10 @@ export default function UmsetzungsplanungWorkspace({
     <button
       type="button"
       className={VEREINSENTWICKLUNG_WORKSPACE_PRIMARY_BUTTON_CLASS + " min-h-11"}
-      onClick={() => {
-        setCreateOpen(true);
-        createRef.current?.openForm();
-      }}
+      onPointerEnter={prepareCreateCard}
+      onFocus={prepareCreateCard}
+      onTouchStart={prepareCreateCard}
+      onClick={openForm}
       disabled={!ready}
       data-testid="umsetzungsplanung-toolbar-create"
     >
@@ -233,9 +239,8 @@ export default function UmsetzungsplanungWorkspace({
             <button type="button" onClick={() => setSearch("")} className="min-h-11 text-[var(--sce-primary)]">Suche löschen</button>
           </div>
         )}
-        {canManageSprints ? (
+        {canManageSprints && createOpen ? (
           <DevelopmentSprintCreateCard
-            ref={createRef}
             canCreate
             expanded={createOpen}
             onExpandedChange={setCreateOpen}
@@ -341,7 +346,10 @@ export default function UmsetzungsplanungWorkspace({
               testId="umsetzungsplanung-future-empty"
               action={ready && canManageSprints && counts.ongoing > 0 ? (
                 <button type="button" className="min-h-11 text-sm font-medium text-[var(--sce-primary)]"
-                  onClick={() => setCreateOpen(true)}>
+                  onPointerEnter={prepareCreateCard}
+                  onFocus={prepareCreateCard}
+                  onTouchStart={prepareCreateCard}
+                  onClick={openForm}>
                   {CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.createPhaseAction}
                 </button>
               ) : undefined}

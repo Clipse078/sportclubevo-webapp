@@ -10,7 +10,7 @@ import PhaseTaskControls from "./PhaseTaskControls";
 import SprintClosePanel from "./SprintClosePanel";
 import type { SprintBoardCard } from "@/lib/club-development/sprints/sprint-board";
 import { mapSprintBoardCardToTableModel } from "@/lib/club-development/vereinsentwicklung-connected-task-table-mappers";
-import VereinsentwicklungConnectedTaskTable from "./VereinsentwicklungConnectedTaskTable";
+import VereinsentwicklungConnectedTaskTable, { preparePhaseTasks } from "./PhaseTaskTable";
 import SceCompletionProgressInline from "./SceCompletionProgressInline";
 import { CD_STRATEGY_PROGRESS_COPY } from "@/lib/club-development/strategy-progress-copy";
 import { useUmsetzungsplanungDragOptional } from "./UmsetzungsplanungDragContext";
@@ -20,14 +20,13 @@ import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 
-import { flattenBoardCards, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
+import { flattenBoardCards, retainPhaseSelection, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
 
 type Props = {
   sprintId: string;
   sprintSlug: string;
   sprintStatus: DevelopmentSprintStatus;
   canManageAssignments: boolean;
-  moveTargetPhases: UmsetzungsplanungPhaseOption[];
   schedulePhaseOptions: UmsetzungsplanungPhaseOption[];
   defaultExpanded?: boolean;
   /** Increment to expand assigned tasks (e.g. schedule drag hover). */
@@ -39,7 +38,6 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
   sprintSlug,
   sprintStatus,
   canManageAssignments,
-  moveTargetPhases,
   schedulePhaseOptions,
   defaultExpanded = false,
   expandSignal = 0,
@@ -50,17 +48,19 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [moveTargetId, setMoveTargetId] = useState(() => moveTargetPhases[0]?.id ?? "");
+  const [chosenTarget, setMoveTargetId] = useState("");
+  const choosingTarget = expanded && canManageAssignments && selectedIds.size > 0;
+  const moveTargetPhases = useMemo(
+    () => choosingTarget ? schedulePhaseOptions.filter((phase) => phase.id !== sprintId) : [],
+    [choosingTarget, schedulePhaseOptions, sprintId],
+  );
+  const moveTargetId = chosenTarget
+    ? moveTargetPhases.find((phase) => phase.id === chosenTarget)?.id ?? ""
+    : moveTargetPhases[0]?.id ?? "";
   const [info, setInfo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const submittingRef = useRef(false);
   const dragCtx = useUmsetzungsplanungDragOptional();
-
-  useEffect(() => {
-    if (!moveTargetId && moveTargetPhases[0]?.id) {
-      setMoveTargetId(moveTargetPhases[0].id);
-    }
-  }, [moveTargetId, moveTargetPhases]);
 
   useEffect(() => {
     if (expandSignal > 0) setExpanded(true);
@@ -71,6 +71,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     const seq = ++request.current;
     setLoading(true);
     setError(null);
+    preparePhaseTasks();
     const result = await clubDevelopmentFetchJson<BoardResponse>(
       `/api/club-development/sprints/${sprintId}/board`,
     );
@@ -88,7 +89,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
       return;
     }
     setCards(rows);
-    setSelectedIds(prev=>new Set([...prev].filter(id=>rows.some(row=>row.taskId===id && row.status!=="CANCELLED" && row.status!=="DONE"))));
+    setSelectedIds((previous) => retainPhaseSelection(previous, rows));
   }, [sprintId]);
 
   useEffect(() => {
@@ -227,6 +228,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                     onChange={(e) => setMoveTargetId(e.target.value)}
                     disabled={pending}
                   >
+                    {!moveTargetId && <option value="" disabled>Phase wählen</option>}
                     {moveTargetPhases.map((phase) => (
                       <option key={phase.id} value={phase.id}>
                         {phase.title}

@@ -1,4 +1,6 @@
-import { capacityPreview } from "./preview-capacity";
+import { capacityPreview, startupTimingPreview } from "./preview-capacity";
+import { omittedRelations } from "@/lib/db/reader-exclusions";
+import { needsFullReader, workspaceReaderTrial } from "./workspace-reader-trial";
 import { PrismaClient as Reader } from "@/lib/db/reader-factory";
 ﻿import { PrismaPg } from "@/lib/db/driver";
 import { PrismaClient } from "@prisma/client";
@@ -19,13 +21,21 @@ const globalForPrisma = globalThis as unknown as {
 };
 let modulePrisma: PrismaClient | undefined;
 
-const previewReader = process.env.VERCEL_ENV === "preview" &&
+const workspaceReader = omittedRelations && process.env.VERCEL_REGION === "fra1" && workspaceReaderTrial(process.env)
+  ? omittedRelations : null;
+const previewReader = !!workspaceReader || process.env.VERCEL_ENV === "preview" &&
   process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
 const delegates = new Set([
   "tenant", "user", "tenantMembership", "role", "permission", "userRole",
   "rolePermission", "userPermissionOverride", "person", "personAssignment",
   "orgUnit", "orgUnitMembership", "targetGroup", "meeting", "season",
 ]);
+if (workspaceReader) {
+  for (const name of [
+    "target", "targetMetric", "initiativeTargetLink", "initiative", "task", "clubStrategy",
+    "clubStrategyFocusTarget", "developmentSprint", "developmentPlannedSprintRank",
+  ]) delegates.add(name);
+}
 // Extended delegates are only available with the matching isolated QA schema.
 if (previewReader && capacityPreview()) {
   for (const name of [
@@ -43,6 +53,13 @@ function previewDelegate(model: string) {
     get(_, method) {
       const reader = (typeof method === "string" && reads.has(method)) ||
         (model === "userRole" && method === "count");
+      if (workspaceReader && reader) {
+        return (...args: unknown[]) => {
+          const client = getPrismaClient(!needsFullReader(args, workspaceReader));
+          const delegate = Reflect.get(client, model);
+          return Reflect.apply(Reflect.get(delegate, method), delegate, args);
+        };
+      }
       const client = getPrismaClient(reader);
       const delegate = Reflect.get(client, model);
       const value = Reflect.get(delegate, method);
@@ -59,7 +76,7 @@ function getPrismaClient(read = false): PrismaClient {
 
   const started = process.env.VERCEL_ENV === "preview" ? performance.now() : null;
   const pool = getPool();
-  if (read === previewReader && capacityPreview()) performance.mark("sce-client-start");
+  if (read === previewReader && startupTimingPreview()) performance.mark("sce-client-start");
   const Client = read ? Reader : PrismaClient;
   let client: PrismaClient = new Client({
     adapter: new PrismaPg(pool),
@@ -75,7 +92,7 @@ function getPrismaClient(read = false): PrismaClient {
     const elapsed = () => Math.round(performance.now() - started);
     const clientMs = elapsed();
     if (previewReader) console.info("[SCE-READER]", { read, compact: Client !== PrismaClient, clientMs });
-    if (read === previewReader && capacityPreview()) performance.mark("sce-client-ready");
+    if (read === previewReader && startupTimingPreview()) performance.mark("sce-client-ready");
   }
   if (read) {
     globalForPrisma.meetingReader = client;

@@ -65,3 +65,19 @@ it("skips task reads when a strategy is used only for goal filtering", async () 
   expect(progress(["g1"]).totalCount).toBe(0);
   expect(query).not.toHaveBeenCalled();
 });
+
+it("keeps direct goal reads scoped and counts only visible leaves without initiative fields", async () => {
+  query.mockClear();
+  query.mockResolvedValueOnce([
+    {id:"p", contextId:"a", status:"OPEN", parentTaskId:null},
+    {id:"c", contextId:"a", status:"DONE", parentTaskId:"p"},
+    {id:"b1", contextId:"b", status:"OPEN", parentTaskId:null},
+  ]);
+  const progress = await readGoalWork({tenantId:"club",userId:"reader"} as ActorContext, ["a","b"], new Map());
+  expect(query.mock.calls[0][0]).toEqual({
+    where:{tenantId:"club",AND:[{createdByUserId:"reader"}],contextType:"TARGET",contextId:{in:["a","b"]}},
+    select:{id:true,status:true,parentTaskId:true,contextId:true},
+  });
+  expect(progress(["a"]).contributingTaskIds).toEqual(["c"]);
+  expect(progress(["a","b"])).toMatchObject({completedCount:1,totalCount:2,percent:50});
+});

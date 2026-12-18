@@ -38,8 +38,12 @@ vi.mock("@/lib/db/prisma", () => ({
       findFirst: orgMocks.taskFindFirst,
       findMany: orgMocks.taskFindMany,
     },
+    tenant: { findUnique: vi.fn(async () => ({ name: "Test club" })) },
+    tenantMembership: { findMany: vi.fn(async () => []) },
+    person: { findMany: vi.fn(async () => []) },
+    developmentSprintTaskMembership: { findMany: vi.fn(async () => []) },
     taskSeries: { findFirst: orgMocks.taskSeriesFindFirst },
-    user: { findFirst: orgMocks.userFindFirst },
+    user: { findFirst: orgMocks.userFindFirst, findMany: vi.fn(async () => []) },
   },
 }));
 

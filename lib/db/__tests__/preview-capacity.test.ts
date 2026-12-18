@@ -1,11 +1,26 @@
 import type { Pool } from "pg";
 import { afterEach, expect, it, vi } from "vitest";
-import { capacityPreview, createReadGate, monitorPool } from "../preview-capacity";
+import { startupTimingPreview, isolatedPreview, capacityPreview, createReadGate, monitorPool } from "../preview-capacity";
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.useRealTimers();
+});
+
+it("isolates passive shell timings without enabling pool warmup or batching", () => {
+  vi.stubEnv("SCE_STREAM_SHELL_TRIAL", "1");
+  vi.stubEnv("SCE_CAPACITY_TRIAL", "0");
+  vi.stubEnv("SCE_DATA_ENVIRONMENT", "PREVIEW");
+  vi.stubEnv("SCE_ISOLATED_PREVIEW_FINGERPRINT", "fixture");
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "fixture");
+  vi.stubEnv("VERCEL_ENV", "production");
+  expect(startupTimingPreview()).toBe(false);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  expect(startupTimingPreview()).toBe(true);
+  expect(capacityPreview()).toBe(false);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "other");
+  expect(startupTimingPreview()).toBe(false);
 });
 
 function quiet() {
@@ -24,6 +39,21 @@ it("requires a pinned isolated preview even if the flag is set", () => {
   expect(capacityPreview()).toBe(true);
   vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "other");
   expect(capacityPreview()).toBe(false);
+});
+
+it("can isolate shell delivery from database experiments without relaxing the data boundary", () => {
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("SCE_DATA_ENVIRONMENT", "PREVIEW");
+  vi.stubEnv("SCE_ISOLATED_PREVIEW_FINGERPRINT", "fixture");
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "fixture");
+  vi.stubEnv("SCE_CAPACITY_TRIAL", "0");
+  expect(isolatedPreview()).toBe(true);
+  expect(capacityPreview()).toBe(false);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "other");
+  expect(isolatedPreview()).toBe(false);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "fixture");
+  vi.stubEnv("VERCEL_ENV", "production");
+  expect(isolatedPreview()).toBe(false);
 });
 
 it("bounds a synchronized 100-call burst and recovers without running rejected work", async () => {

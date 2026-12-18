@@ -26,7 +26,9 @@ vi.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: { danger: vi.fn() } }),
 }));
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Compile the real list before timing user interactions in this permission suite.
+  await import("@/components/admin/planning-hub/PlanningHubListeView");
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -53,6 +55,7 @@ const LISTE_URL = {
     search: "",
   conflictsOnly: false,
   resourceCategory: "pitch" as const,
+  resourceFilterIds: null,
 };
 
 function makeWeek(items: WeekplannerWeek["days"][0]["items"]): WeekplannerWeek {
@@ -118,6 +121,8 @@ const MATCH_ITEM = {
   timeOverridden: false,
   conflicts: [],
   eventId: "event-1",
+  teamSeasonId: "ts-1",
+  homeAway: "HOME" as const,
   opponentName: "FC Test",
   eventSource: "MANUAL",
   homeSide: { displayName: "FC Allschwil 1", logoUrl: null, isOwnTeam: true },
@@ -181,10 +186,14 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: true,
           canManageEvents: false,
+          canViewTrainings: true,
+          canViewEvents: false,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(await screen.findByTestId("planning-hub-liste-operational-panel-train-1")).toBeInTheDocument();
@@ -214,10 +223,14 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: false,
           canManageEvents: true,
+          canViewTrainings: false,
+          canViewEvents: true,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(screen.queryByTestId("weekplanner-canonical-editor")).toBeNull();
@@ -238,10 +251,14 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: true,
           canManageEvents: true,
+          canViewTrainings: true,
+          canViewEvents: true,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     const typeActivator: Record<string, string> = {
       "train-1": "weekplanner-item-training",
@@ -278,6 +295,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("planning-hub-liste-row-menu-match-1"));
     await user.click(screen.getByTestId("planning-hub-liste-action-pitch-match-1"));
@@ -296,6 +314,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         urlState={LISTE_URL}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(await screen.findByTestId("planning-hub-liste-operational-panel-train-1")).toBeInTheDocument();
@@ -314,6 +333,9 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: true,
           canManageEvents: true,
+          canViewTrainings: true,
+          canViewEvents: true,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
         overrideEditing={{
@@ -324,6 +346,7 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         }}
       />,
     );
+    await screen.findByTestId("planning-hub-liste", {}, { timeout: 4000 });
 
     await user.click(screen.getByTestId("weekplanner-item-training"));
     expect(await screen.findByTestId("planning-hub-liste-operational-panel-train-1")).toBeInTheDocument();

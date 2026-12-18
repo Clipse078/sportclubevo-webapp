@@ -1,12 +1,21 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Pool, PoolClient } from "pg";
 
-export function capacityPreview() {
+export function isolatedPreview() {
   return process.env.VERCEL_ENV === "preview" &&
-    process.env.SCE_CAPACITY_TRIAL === "1" &&
     process.env.SCE_DATA_ENVIRONMENT === "PREVIEW" &&
     !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT &&
     process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT === process.env.SCE_DATA_DATABASE_FINGERPRINT;
+}
+
+export function capacityPreview() {
+  return process.env.SCE_CAPACITY_TRIAL === "1" && isolatedPreview();
+}
+
+// Observe the normal connection path without enabling the capacity experiment.
+export function startupTimingPreview() {
+  return (process.env.SCE_STREAM_SHELL_TRIAL === "1" || process.env.SCE_CAPACITY_TRIAL === "1") &&
+    isolatedPreview();
 }
 
 export const poolLimits = { max: 8, connectionTimeoutMillis: 1200, idleTimeoutMillis: 10000 };

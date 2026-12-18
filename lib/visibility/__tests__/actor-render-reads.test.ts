@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { getRenderUnitIds } from "@/lib/org/render-unit-ids";
 import { getActorContext } from "../get-actor-context";
 
 const reads = vi.hoisted(() => ({
@@ -50,4 +51,19 @@ it("shares concurrent reads only for the same active actor, tenant and render", 
   reads.roles.mockResolvedValueOnce([]);
   expect((await load("u","a")).roleKeys).toEqual([]);
   counts(4);
+});
+
+it("shares only matching actor and task membership reads within a render", async () => {
+  reads.render++;
+  reads.units.mockClear();
+  const load = (id: string, tenant: string) => getActorContext({id, roleKeys:[], permissionKeys:[]}, tenant);
+  const [, task] = await Promise.all([load("u", "a"), getRenderUnitIds("u", "a")]);
+  task.push("other");
+  expect(await getRenderUnitIds("u", "a")).toEqual(["a-u"]);
+  expect(reads.units).toHaveBeenCalledTimes(1);
+  expect(await getRenderUnitIds("v", "a")).toEqual(["a-v"]);
+  expect(await getRenderUnitIds("u", "b")).toEqual(["b-u"]);
+  reads.render++;
+  await getRenderUnitIds("u", "a");
+  expect(reads.units).toHaveBeenCalledTimes(4);
 });

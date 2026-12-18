@@ -31,11 +31,14 @@ export type UmsetzungsplanungPhaseCardItem = {
   endsAt: string | null;
 };
 
+let phaseDate: Intl.DateTimeFormat | undefined;
+
 function formatDate(value: string | null) {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("de-CH", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Zurich" }).format(
-    new Date(value),
-  );
+  phaseDate ??= new Intl.DateTimeFormat("de-CH", {
+    weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Zurich",
+  });
+  return phaseDate.format(new Date(value));
 }
 
 export type UmsetzungsplanungPhaseReorderConfig = {
@@ -74,7 +77,6 @@ export default function UmsetzungsplanungPhaseCard({
       ? CD_SPRINT_WORKSPACE_COPY.tabPlanning
       : CD_UMSETZUNGSPLANUNG_WORKSPACE_COPY.planningDetailLink;
   const allowTaskMoves = canManageSprints && !readOnlyTasks && sprint.status !== "COMPLETED";
-  const moveTargets = phaseOptions.filter((p) => p.id !== sprint.id);
 
   const assignDraggedTask = useCallback(
     async (taskId: string) => {
@@ -219,7 +221,6 @@ export default function UmsetzungsplanungPhaseCard({
         sprintSlug={sprint.slug}
         sprintStatus={sprint.status}
         canManageAssignments={allowTaskMoves}
-        moveTargetPhases={moveTargets}
         schedulePhaseOptions={phaseOptions}
         expandSignal={assignedTasksExpandSignal}
       />

@@ -2,7 +2,7 @@ import { goalListPayload } from "@/lib/club-development/goal-list-payload";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { prisma } from "@/lib/db/prisma";
@@ -10,12 +10,11 @@ import { filterVisibleConnectedViews, buildUebersichtHref } from "@/lib/club-dev
 import { parseOrgEinheitQuery, resolveVereinsentwicklungOrgEinheitFilter } from "@/lib/club-development/vereinsentwicklung-workspace-org-filter";
 import { hasSprintManagePermission, listPlanningPhases } from "@/lib/club-development/sprints/queries";
 import { loadPlannedSprintRankMap } from "@/lib/club-development/sprints/planned-sprint-rank";
-import { listClubStrategies, loadClubStrategyAuthoring } from "@/lib/club-development/club-strategy-service";
+import { listClubStrategies, listGoalStrategies, loadClubStrategyAuthoring } from "@/lib/club-development/club-strategy-service";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
 import { TaskStatus, InitiativeStatus } from "@prisma/client";
 import DevelopmentDesk, { type Section, type Area } from "@/components/admin/club-development/DevelopmentDesk";
-import ClubDevelopmentOverview from "@/components/admin/club-development/ClubDevelopmentOverview";
 import StrategieUndZieleWorkspaceClient from "@/components/admin/club-development/StrategieUndZieleWorkspaceClient";
 import VereinsentwicklungWorkspaceToolbar from "@/components/admin/club-development/VereinsentwicklungWorkspaceToolbar";
 import { Tasks, Planning, Priorities } from "@/components/admin/club-development/DevelopmentPanels";
@@ -70,14 +69,25 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     const ids = new Set(filterTargetsForOrgEinheit(await getTargets(actor), org).map(t => t.id));
     return loadStrategyOverview(actor, {ids, limit: ids.size}, { includeStrategyMetadata: false });
   }
-  async function readDashboard() {
+  async function readDashboard(): Promise<Section | null> {
     if (!opened.has("uebersicht")) return null;
-    const [{loadVereinsentwicklungLeadershipDashboard},{filterUpcomingMeetings},meetings] = await Promise.all([
-      import("@/lib/club-development/vereinsentwicklung-leadership-dashboard"),
-      import("@/lib/club-development/overview-helpers"),
-      canSeeMeetings ? import("@/lib/meetings/queries").then(m=>m.getMeetings(actor)) : [],
+    // Start authorised reads as soon as the loader is available, even on a cold renderer import.
+    const [dashboard, { default: ClubDevelopmentOverview }] = await Promise.all([
+      import("@/lib/club-development/vereinsentwicklung-leadership-dashboard").then(
+        ({ loadVereinsentwicklungLeadershipDashboard }) => loadVereinsentwicklungLeadershipDashboard({
+          actor, orgEinheit: org, now,
+          nextPlannedMeeting: canSeeMeetings
+            ? import("@/lib/meetings/queries").then(m => m.getNextPlannedMeeting(actor, now))
+            : null,
+        }),
+      ),
+      import("@/components/admin/club-development/ClubDevelopmentOverview"),
     ]);
-    return loadVereinsentwicklungLeadershipDashboard({actor, upcomingMeetings:filterUpcomingMeetings(meetings,now), orgEinheit:org, now});
+    return {
+      id: "uebersicht",
+      detail: dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
+      content: <ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
+    };
   }
   async function readPhases() {
     if (!opened.has("umsetzungsphasen")) return null;
@@ -97,20 +107,18 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       })),
     };
   }
-  const [dashboard, strategies, {targets}, authoring, availableMeetings, availableDecisions,
+  const [dashboard, strategies, goalGroups, {targets}, authoring, availableMeetings, availableDecisions,
     orgUnitOptions, tenant, snapshot, phases] = await Promise.all([
     readDashboard(),
     // Ziele displays per-goal progress from readGoals. Only a visible or
     // retained strategy panel needs the separate cross-goal task rollup.
-    loadStrategyList ? listClubStrategies(actor, {
-      orgUnitId: org?.id,
-      skipDelivery: !opened.has("strategie"),
-    }) : [],
+    opened.has("strategie") ? listClubStrategies(actor, { orgUnitId: org?.id, skipDelivery: false }) : [],
+    opened.has("ziele") && !opened.has("strategie") ? listGoalStrategies(actor, { orgUnitId: org?.id }) : null,
     readGoals(),
     opened.has("strategie") && strategyId ? loadClubStrategyAuthoring(actor,userId,strategyId) : null,
     opened.has("strategie") && strategyId ? import("@/lib/linking/queries").then(m=>m.getMeetingLinkOptions(actor)) : [],
     opened.has("strategie") && strategyId ? import("@/lib/linking/queries").then(m=>m.getMeetingDecisionLinkOptions(actor)) : [],
-    opened.has("strategie") && userId && permissions.includes(P.TARGETS_MANAGE) ? buildTaskServiceContextForActor(userId,tenantId).then(ctx =>
+    opened.has("strategie") && userId && permissions.includes(P.TARGETS_MANAGE) ? buildTaskServiceContextForActor(userId, tenantId, { includeReferenceCode: false }).then(ctx =>
       ctx ? import("@/lib/tasks/task-org-options").then(m=>m.loadTaskOrgUnitMutationOptions(ctx)) : []) : [],
     opened.has("strategie") ? prisma.tenant.findUnique({where:{id:tenantId},select:{timezone:true}}) : null,
     loadBacklog ? import("@/lib/club-development/vorhaben-workspace").then(m=>m.loadVorhabenWorkspace(actor, filters, {
@@ -120,12 +128,9 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   ]);
 
   const sections: Section[] = [];
-  if (dashboard) sections.push({
-    id:"uebersicht", detail:dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
-    content:<ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
-  });
+  if (dashboard) sections.push(dashboard);
   if (loadStrategyList) {
-    const focusTargetIds = [...new Set(strategies.flatMap(strategy => strategy.focusTargetIds))];
+    const focusTargetIds = [...new Set((goalGroups ?? strategies).flatMap(strategy => strategy.focusTargetIds))];
     const common = {
       permissionKeys: permissions, hasPlanningAccess: planning, strategies, targets: goalListPayload(targets), focusTargetIds,
       canManageTargets:permissions.includes(P.TARGETS_MANAGE),
@@ -140,7 +145,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     });
     if (opened.has("ziele")) sections.push({
       id:"ziele", detail:targets.length+" gesamt · "+targets.filter(t=>!t.responsibleLabel).length+" nicht zugewiesen",
-      content:<StrategieUndZieleWorkspaceClient {...common} embedded="ziele" selectedStrategyId={null}
+      content:<StrategieUndZieleWorkspaceClient {...common} embedded="ziele" goalGroups={goalGroups ?? undefined} selectedStrategyId={null}
         authoring={null} availableMeetings={[]} availableDecisions={[]} orgUnitOptions={[]} />,
     });
   }

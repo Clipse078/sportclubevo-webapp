@@ -14,7 +14,7 @@ import { useGoalLinks } from "./useGoalLinks";
 import { Link2, MoreVertical } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import type { ClubStrategyListItemDto } from "@/lib/club-development/club-strategy-service";
+import type { GoalStrategy } from "@/lib/club-development/club-strategy-service";
 import type { StrategyTargetOverview } from "@/lib/club-development/strategy-overview";
 import type { TargetStatus } from "@prisma/client";
 import { formatTargetStatusLabel } from "@/lib/targets/target-presentation";
@@ -37,7 +37,7 @@ import CreateTargetWorkspaceCollapsibleCard, { warmGoalEditor } from "@/componen
 
 type Props = {
   targets: StrategyTargetOverview[];
-  strategies: ClubStrategyListItemDto[];
+  strategies: GoalStrategy[];
   focusTargetIds: ReadonlySet<string>;
   canManageTargets: boolean;
   canCreateTargetTasks?: boolean;

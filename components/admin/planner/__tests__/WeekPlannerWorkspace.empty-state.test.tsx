@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("../PlannerWeekChromeBridge", () => ({
-  usePublishPlannerWeekChrome: () => vi.fn(),
+  PlannerWeekChromeSlot: () => null,
 }));
 
 const PITCH = {

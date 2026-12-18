@@ -5,18 +5,14 @@ import { NEWS_READ_PERMISSIONS } from "@/lib/permissions/content-view-permission
 import { sessionCanWriteNews } from "@/lib/permissions/content-view-access";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
-import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { requireTenantContext } from "@/lib/tenants/active-tenant";
 import NewsArticleList from "@/components/admin/news/NewsArticleList";
 import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 
 export default async function NewsAdminPage() {
   const session = await requireAnyPermission([...NEWS_READ_PERMISSIONS]);
-  const tenantId = await requireActiveTenantId();
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { approvedDataOnly: true },
-  });
+  const tenant = await requireTenantContext();
   const readOnly = !sessionCanWriteNews(session);
 
   const resolver = createEffectivePermissionResolver(prisma);
@@ -25,7 +21,7 @@ export default async function NewsAdminPage() {
     : await resolver.hasTenantDeletionAuthority({
     userId: session.user.id,
     permission: PERMISSIONS.NEWS_DELETE,
-    tenantId,
+    tenantId: tenant.id,
   });
 
   return (
@@ -45,7 +41,7 @@ export default async function NewsAdminPage() {
         ]}
         headerActions={
           readOnly ? undefined : (
-            <NewsArticleCreateTrigger requiresReview={tenant?.approvedDataOnly ?? false} />
+            <NewsArticleCreateTrigger requiresReview={tenant.approvedDataOnly} />
           )
         }
       >

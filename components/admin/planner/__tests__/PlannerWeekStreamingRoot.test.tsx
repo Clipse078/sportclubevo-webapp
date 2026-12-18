@@ -6,12 +6,12 @@
  * time-range context must be provided here or hooks throw at runtime.
  */
 
-import { useLayoutEffect } from "react";
+import { renderToString } from "react-dom/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PlannerWeekStreamingRoot, {
-  usePublishPlannerWeekChrome,
+  PlannerWeekChromeSlot,
 } from "@/components/admin/planner/PlannerWeekChromeBridge";
 import { useWeekplannerVisibleTimeRange } from "@/components/admin/planning-hub/WeekplannerVisibleTimeRangeContext";
 import type { WeekplannerWeek } from "@/lib/weekplanner/types";
@@ -44,12 +44,11 @@ const MINIMAL_WEEK: WeekplannerWeek = {
 };
 
 function StreamingRouteHarness() {
-  const publish = usePublishPlannerWeekChrome();
   useWeekplannerVisibleTimeRange();
-  useLayoutEffect(() => {
-    publish({ week: MINIMAL_WEEK, teamOptions: [], facilityOptions: [], incompleteCount: 0 });
-  }, [publish]);
-  return <div data-testid="streaming-workspace-harness" />;
+  return <>
+    <PlannerWeekChromeSlot week={MINIMAL_WEEK} teamOptions={[]} facilityOptions={[]} incompleteCount={0} />
+    <div data-testid="streaming-workspace-harness" />
+  </>;
 }
 
 const STREAMING_CHROME_PROPS = {
@@ -68,6 +67,7 @@ const STREAMING_CHROME_PROPS = {
     search: "",
     conflictsOnly: false,
     resourceCategory: "pitch" as const,
+    resourceFilterIds: null,
   },
   todayParam: "2026-08-12",
   wochenplanPlans: [],
@@ -80,6 +80,15 @@ const STREAMING_CHROME_PROPS = {
 };
 
 describe("PlannerWeekStreamingRoot — visible time range provider", () => {
+  beforeEach(() => {
+    // Use an isolated browser store even when Node disables localStorage.
+    vi.stubGlobal("localStorage", window.sessionStorage);
+  });
+  afterEach(() => {
+    window.sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
   it("renders chrome and workspace hooks without an external provider", async () => {
     localStorage.clear();
 
@@ -131,4 +140,14 @@ describe("PlannerWeekStreamingRoot — visible time range provider", () => {
       String(defaults.endMinutes),
     );
   });
+});
+
+it("includes the toolbar before the board in the initial server HTML", () => {
+  const html = renderToString(
+    <PlannerWeekStreamingRoot {...STREAMING_CHROME_PROPS}>
+      <StreamingRouteHarness />
+    </PlannerWeekStreamingRoot>,
+  );
+  expect(html).toContain("weekplanner-management-chrome");
+  expect(html.indexOf("weekplanner-management-chrome")).toBeLessThan(html.indexOf("streaming-workspace-harness"));
 });
