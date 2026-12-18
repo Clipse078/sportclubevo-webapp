@@ -2,6 +2,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 import ClubEntwicklungPage from "@/app/(admin)/vereinsleitung/club-entwicklung/page";
 
 const reads = vi.hoisted(() => ({
+  taskContext: vi.fn(async () => ({ tenantId: "qa" })),
+  options: vi.fn(async () => []),
+  actor: vi.fn(async () => ({ permissionKeys: ["targets.view", "initiatives.view"] })),
   timezone: vi.fn(async () => null),
   goals: vi.fn(async () => ({targets:[]})),
   phases: vi.fn(async () => []),
@@ -11,7 +14,7 @@ const reads = vi.hoisted(() => ({
   views: vi.fn(() => ["ziele", "strategien", "aufgaben", "uebersicht", "umsetzungsplanung"]),
 }));
 vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:async()=>({user:{activeTenantId:"qa",id:"a"}})}));
-vi.mock("@/lib/visibility/get-actor-context",()=>({getActorContext:async()=>({permissionKeys:["targets.view","initiatives.view"]})}));
+vi.mock("@/lib/visibility/get-actor-context",()=>({getActorContext: reads.actor}));
 vi.mock("@/lib/club-development/vereinsentwicklung-connected-workspace",()=>({filterVisibleConnectedViews:reads.views,buildUebersichtHref:()=>"/"}));
 vi.mock("@/lib/club-development/vereinsentwicklung-workspace-org-filter",()=>({parseOrgEinheitQuery:vi.fn(),resolveVereinsentwicklungOrgEinheitFilter:vi.fn()}));
 vi.mock("@/lib/club-development/sprints/queries",()=>({hasSprintManagePermission:()=>true,listPlanningPhases:reads.phases}));
@@ -23,8 +26,8 @@ vi.mock("@/lib/club-development/vereinsentwicklung-leadership-dashboard",()=>({l
 vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findUnique:reads.timezone}}}));
 vi.mock("@/lib/meetings/queries",()=>({}));
 vi.mock("@/lib/targets/queries",()=>({}));
-vi.mock("@/lib/tasks/server-context",()=>({}));
-vi.mock("@/lib/tasks/task-org-options",()=>({}));
+vi.mock("@/lib/tasks/server-context",()=>({ buildTaskServiceContextForActor: reads.taskContext }));
+vi.mock("@/lib/tasks/task-org-options",()=>({ loadTaskOrgUnitMutationOptions: reads.options }));
 vi.mock("@/lib/linking/queries",()=>({getMeetingLinkOptions:async()=>[],getMeetingDecisionLinkOptions:async()=>[]}));
 vi.mock("@/components/ui/page",()=>({PageShell:"div"}));
 vi.mock("@/components/ui/patterns",()=>({ListPagePattern:"div"}));
@@ -82,4 +85,18 @@ it("keeps strategy progress when switching back to Ziele with a retained strateg
   await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"ziele", bereiche:"strategie"})});
   expect(reads.goals).toHaveBeenCalledOnce();
   expect(reads.strategies).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({skipDelivery:false}));
+});
+
+it("loads scoped strategy options without a redundant tenant reference lookup", async () => {
+  reads.actor.mockResolvedValueOnce({ permissionKeys: ["targets.view", "targets.manage"] });
+  await ClubEntwicklungPage({searchParams: Promise.resolve({ansicht: "strategie"})});
+  expect(reads.taskContext).toHaveBeenCalledWith("a", "qa", { includeReferenceCode: false });
+  expect(reads.options).toHaveBeenCalledWith({ tenantId: "qa" });
+  expect(reads.timezone).toHaveBeenCalledOnce();
+});
+
+it("does not load strategy mutation options for viewers", async () => {
+  await ClubEntwicklungPage({searchParams: Promise.resolve({ansicht: "strategie"})});
+  expect(reads.taskContext).not.toHaveBeenCalled();
+  expect(reads.options).not.toHaveBeenCalled();
 });
