@@ -3,25 +3,21 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { prisma } from "@/lib/db/prisma";
-import { requireActiveTenantId } from "@/lib/tenants/active-tenant";
+import { requireTenantContext } from "@/lib/tenants/active-tenant";
 import WebsitePageList from "@/components/admin/pages/WebsitePageList";
 import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { WebsiteWorkspaceTabs } from "@/components/admin/cms/WebsiteWorkspaceTabs";
 
 export default async function WebsitePagesAdminPage() {
   const session = await requireAnyPermission([PERMISSIONS.WEBSITE_MANAGE]);
-  const tenantId = await requireActiveTenantId();
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { approvedDataOnly: true },
-  });
+  const tenant = await requireTenantContext();
 
   const resolver = createEffectivePermissionResolver(prisma);
   const canDelete = await resolver.hasTenantDeletionAuthority({
     userId: session.user.id,
     permission: PERMISSIONS.WEBSITE_DELETE,
-    tenantId,
+    tenantId: tenant.id,
   });
 
   return (
@@ -37,7 +33,7 @@ export default async function WebsitePagesAdminPage() {
         ]}
         contextTabs={<WebsiteWorkspaceTabs />}
         headerActions={
-          <WebsitePageCreateTrigger requiresReview={tenant?.approvedDataOnly ?? false} />
+          <WebsitePageCreateTrigger requiresReview={tenant.approvedDataOnly} />
         }
       >
         <WebsitePageList canDelete={canDelete} />
