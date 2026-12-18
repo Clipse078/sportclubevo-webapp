@@ -1,4 +1,3 @@
-import { listWeekplannerPlanAllocations } from "@/lib/weekplanner/plan-service";
 import { planOverrideKey } from "@/lib/weekplanner/plan-override-key";
 import { getFacilitiesForTenantCached } from "@/lib/server/request-cache";
 import type { WeekplannerWeek } from "@/lib/weekplanner/types";
@@ -59,18 +58,16 @@ export default async function PlannerWeekDataSection({
 }: PlannerWeekDataSectionProps) {
   const perfTimer = isPlannerPerfTimingEnabled() ? createPlannerServerTimer() : null;
 
-  const week = await weekLoad;
-  perfTimer?.mark("week-aggregation");
-
-  const dressingRoomOccupancyPresets = dressingPresetsLoad
-    ? await dressingPresetsLoad
-    : undefined;
-  perfTimer?.mark(dressingRoomOccupancyPresets ? "dressing-presets" : "dressing-presets-deferred");
-
-  const facilities = needsEagerFacilityGroups
-    ? await getFacilitiesForTenantCached(tenantId)
-    : null;
-  perfTimer?.mark(facilities ? "facilities-eager" : "facilities-deferred");
+  // Start independent reads together. The default board needs no override editor.
+  const [week, dressingRoomOccupancyPresets, facilities, overridesByKey] = await Promise.all([
+    weekLoad,
+    dressingPresetsLoad ?? undefined,
+    needsEagerFacilityGroups ? getFacilitiesForTenantCached(tenantId) : null,
+    needsEagerFacilityGroups && canManagePlans && activePlan
+      ? buildOverridesByKey(tenantId, activePlan.id)
+      : null,
+  ]);
+  perfTimer?.mark("week-and-resource-reads");
 
   const facilityGroupsByAllocationGroup =
     needsEagerFacilityGroups && facilities
@@ -81,11 +78,11 @@ export default async function PlannerWeekDataSection({
   );
 
   const overrideEditing =
-    canManagePlans && activePlan && facilityGroupsByAllocationGroup
+    canManagePlans && activePlan && facilityGroupsByAllocationGroup && overridesByKey
       ? {
           planId: activePlan.id,
           planName: activePlan.name,
-          overridesByKey: await buildOverridesByKey(tenantId, activePlan.id),
+          overridesByKey,
           facilityGroupsByAllocationGroup,
         }
       : undefined;
@@ -130,6 +127,7 @@ async function buildOverridesByKey(
   tenantId: string,
   planId: string,
 ): Promise<Record<string, WeekplannerOverrideRow[]>> {
+  const { listWeekplannerPlanAllocations } = await import("@/lib/weekplanner/plan-service");
   const allocations = await listWeekplannerPlanAllocations(tenantId, planId);
   const byKey: Record<string, WeekplannerOverrideRow[]> = {};
 
