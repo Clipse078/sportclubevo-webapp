@@ -1,7 +1,7 @@
 import {existsSync} from "node:fs";
 import {resolve} from "node:path";
 import {chromium, type Page} from "playwright";
-import {it,expect} from "vitest";
+import {it,expect,vi} from "vitest";
 
 // Use the installed browser only. Never fetch a browser or contact a deployment.
 const executablePath=[chromium.executablePath(),"/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
@@ -15,7 +15,7 @@ async function bundlePreview(){
  const result=await build({
   configFile:false,publicDir:false,logLevel:"error",
   resolve:{alias:{"@":resolve(".")}},
-  define:{"process.env.NODE_ENV":JSON.stringify("production")},
+  oxc:{jsx:{runtime:"automatic",development:false}},
   plugins:[react(),{
    name:"synthetic-consent",
    resolveId(id){if(id===entry)return entry;
@@ -56,11 +56,13 @@ async function checkLayout(page:Page,state:string){
   }
   return failures;
  });
- expect(issues,state).toEqual([]);
+ expect.soft(issues,state).toEqual([]);
 }
 
 it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow phones through ultrawide",async()=>{
- const {script,style}=await bundlePreview();
+ // Keep the JSX transform and React runtime in the same mode inside Vitest.
+ vi.stubEnv("NODE_ENV","production");
+ const {script,style}=await bundlePreview().finally(()=>vi.unstubAllEnvs());
  const browser=await chromium.launch({executablePath});
  try{
   const page=await browser.newPage({hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
