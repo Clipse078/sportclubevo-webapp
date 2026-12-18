@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December morning - Authenticated startup and mobile rendering
+
+Frankfurt Preview only. The smaller read client retains full-client fallback for writes and unsupported relations. On two simultaneous fresh mobile sessions opening Ziele, client initialisation was 69/71 ms at 1de6f04ef versus 307/327 ms at 0ff9f65e7. Authentication took 419/419 ms versus 745/768 ms. The separate early connection experiment failed to improve authentication and was reverted.
+
+The 54 authenticated route samples at 1de6f04ef completed in two runs with no horizontal overflow. Mixed-route first/repeat LCP p75 in milliseconds was 1,244/780 at 390 px, 616/668 at 1,440 px and 660/556 at 3,440 px. Two initial mobile visits still took 5,156 and 5,108 ms including about 2,700 ms before DNS. Keep these outliers in the results. In reverse viewport order with fresh browsers, desktop opened on a cold pool in 2,100 ms. Ultrawide and mobile opened on warm pools in 1,124 and 824 ms. This does not establish a device-specific proxy issue.
+
+With a cold pool, 4x CPU slowdown, 80 ms latency and 10 Mbps, mobile Ziele took 4,316 ms despite just 18 ms in proxy lookup. The document finished at 1,718 ms and the heading appeared at 4,144 ms. Five reloads had p75 of 684 ms. The cold path misses the 2,500 ms budget. Inspect blocking styles and script execution before claiming 9/10. Local evidence includes .tmp/night18-merged-browser.log, .tmp/night18-proxy.log and .tmp/night18-2t803qxuz-limited/. All measurements used synthetic data.
+
 ## 17 December evening - Smaller People directory payload
 
 A page-specific query keeps both tenant checks and active assignment filtering. Phone numbers, assignment notes, season records and redundant fields no longer travel to this directory. The header action receives no person rows. Full API and profile reads are unchanged. With 1,000 synthetic people and one assignment each, equivalent display/filter data matched across both query projections. JSON decreased from 473,341 to 258,061 bytes (gzip 19,177 to 12,673). This is an estimate, not a Next response capture. All 35 targeted checks passed, including combined function, team, organisation, status and email filters. The directory still receives all compact rows for global search.
