@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Receipt download on repeated taps — 18 December 2026
+
+Keep the signed receipt download button stationary while preserving colour and focus feedback. The shared press animation reduced the actionable height below 44 px and delayed repeated taps. Verify the pressed target and performance separately. The 300 ms end-to-end clearance remains open.
+
 ## CSV column conflicts and staff acceptance — 18 December 2026
 
 Require an explicit choice when more than one CSV column matches a field, including aliases for the guardian email. Staff can skip optional fields. The signed-in Preview operator recovered and cancelled a mixed campaign without delivery. The restricted fixture had no import or campaign controls. The normal directory still lists basic person emails for people.view. Confirm that scope separately from access to guardian relationships and campaign evidence.

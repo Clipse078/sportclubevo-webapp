@@ -137,6 +137,21 @@ it.skipIf(!executablePath)("checks signed downloads across viewport changes with
    expect(await page.locator("a[download]").count()).toBe(0);
    await file.delete();
   }
+  // Check the actual pressed hit area after the shared button transition settles.
+  await page.setViewportSize({width:390,height:844});
+  await button.hover();
+  await page.mouse.down();
+  try{
+   const pressed=await button.evaluate(async el=>{
+    await Promise.all(el.getAnimations().map(animation=>animation.finished));
+    return {active:el.matches(":active"),height:el.getBoundingClientRect().height};
+   });
+   expect(pressed.active).toBe(true);
+   expect(pressed.height).toBeGreaterThanOrEqual(44);
+  }finally{
+   await page.mouse.move(0,0);
+   await page.mouse.up();
+  }
   expect(calls).toEqual(["state","submit"]);
  }finally{await browser.close();}
 },90000);
