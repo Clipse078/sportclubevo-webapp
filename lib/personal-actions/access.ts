@@ -6,8 +6,6 @@ import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { hasTaskPermission } from "@/lib/tasks/visibility";
-import type { TaskServiceContext } from "@/lib/tasks/types";
 import { canAccessRequirementManagementFromKeys } from "@/lib/requirements/access";
 
 export type PersonalActionsModuleCapabilities = {
@@ -20,14 +18,6 @@ export type PersonalActionsModuleCapabilities = {
   /** Aufgaben nav + route entry (task management and/or participation domain). */
   moduleAccess: boolean;
 };
-
-function taskContextFromKeys(
-  tenantId: string,
-  userId: string,
-  permissionKeys: readonly string[],
-): TaskServiceContext {
-  return { tenantId, userId, permissionKeys: [...permissionKeys] };
-}
 
 /**
  * Lightweight participation-domain capability: linked person who is a guardian
@@ -99,8 +89,8 @@ export function resolvePersonalActionsModuleCapabilities(input: {
   participationNavCapable: boolean;
   requirementRecipientCapable: boolean;
 }): PersonalActionsModuleCapabilities {
-  const taskCtx = taskContextFromKeys(input.tenantId, input.userId, input.permissionKeys);
-  const taskManagement = hasTaskPermission(taskCtx, PERMISSIONS.TASKS_VIEW);
+  // Navigation needs the exact module key only. Row authorization stays in the task service.
+  const taskManagement = input.permissionKeys.includes(PERMISSIONS.TASKS_VIEW);
   const requirementManagement = canAccessRequirementManagementFromKeys(input.permissionKeys);
   const personalInbox =
     taskManagement || input.participationNavCapable || input.requirementRecipientCapable;
