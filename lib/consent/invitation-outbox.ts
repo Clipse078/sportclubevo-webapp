@@ -95,9 +95,9 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,deps.reminderPolicy,tx,now,row.id);
    if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId||original.templateVersionId!==link.templateVersionId||original.wordingHash!==link.wordingHash)throw Error("Reminder binding changed");
   }
-  const leaseToken=randomUUID(),firstAttemptAt=row.firstAttemptAt??now;
-  await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil:new Date(now.getTime()+120000),firstAttemptAt}});
-  return {kind:"CLAIMED" as const,message,leaseToken,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt};
+  const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
+  await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil,firstAttemptAt}});
+  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt};
  },{isolationLevel:"Serializable"});
  if(claim.kind!=="CLAIMED")return {state:claim.kind};
  if(claim.reminderOfInvitationId){
@@ -109,17 +109,37 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{...providerMetadata,state:proof.status==="BLOCKED"?"HELD":claim.previousState,attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});
    return {state:saved.count===1?(proof.status==="BLOCKED"?"HELD":"WAITING"):"BUSY"};
   }
-  const recorded=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:providerMetadata});
-  if(recorded.count!==1)return {state:"BUSY"};
+  const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
+  const releaseReminder=async(held:boolean)=>{
+   const saved=await deps.db.consentInvitationDelivery.updateMany({
+    where:ownership,data:{...providerMetadata,state:held?"HELD":claim.previousState,
+     attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
+   });
+   return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
+  };
   try{
-   if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000||clock(deps).getTime()-claim.reviewedAt.getTime()>1800000)throw Error("Campaign review or invitation expired");
    const fresh=await deps.authorize("ISSUE_LINK");
    if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)throw Error("Reminder authorization changed");
-   await deps.db.$transaction(tx=>requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,clock(deps),deliveryId),{isolationLevel:"Serializable"});
-  }catch{
-   await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"HELD",attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null}});
-   return {state:"HELD"};
-  }
+   await deps.db.$transaction(async tx=>{
+    const now=clock(deps);
+    const original=await requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,now,deliveryId);
+    // The renewed link and recipient can change independently during a provider lookup.
+    const renewed=await tx.personConsentInvitationLink.findFirst({
+     where:{tenantId,id:claim.invitationId,revokedAt:null,expiresAt:{gt:now},template:{status:"APPROVED"},
+      subjectPersonId:original.subjectPersonId,responderPersonId:original.responderPersonId,
+      templateVersionId:original.templateVersionId,wordingHash:original.wordingHash},
+     select:{responder:{select:{email:true}}},
+    });
+    if(!renewed||normalizedConsentEmail(renewed.responder.email)!==claim.message.to)throw Error("Reminder recipient changed");
+   },{isolationLevel:"Serializable"});
+  }catch{return releaseReminder(true);}
+  // Check ownership after all asynchronous eligibility checks, immediately before handoff.
+  const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
+  if(recorded.count!==1)return {state:"BUSY"};
+  const handoff=clock(deps);
+  if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
+   handoff.getTime()-claim.reviewedAt.getTime()>1800000)return releaseReminder(true);
+  if(handoff>=claim.leaseUntil)return releaseReminder(false);
  }
  try{
   if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000)throw Error("Delivery retry window elapsed");

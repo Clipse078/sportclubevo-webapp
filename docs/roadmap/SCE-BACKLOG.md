@@ -1,5 +1,11 @@
 # SCE product backlog
 
+## Reminder handoff and retry ownership — 18 December 2026
+
+Synthetic tests on 017b3f1 reproduced stale reminder handoff after a contact change, loss of worker ownership and lease expiry. Recheck the renewed invitation and recipient in the final eligibility transaction and confirm ownership after reauthorization. Expired claims restore the prior retry state without consuming an attempt. A changed address or revoked renewed invitation holds the reminder.
+
+Local Node 24.24.0, in-memory transactions and simulated provider only. All 33 outbox and eligibility checks passed, including four new regressions. A single-worker sample of 250 synthetic reminders after 25 warmups measured 0.50 ms baseline and 0.46 ms candidate p95. This excludes database and network latency. The extra indexed invitation lookup needs hosted measurement against the 300 ms API p95 budget. Deployed positive reminder acceptance remains open. No delivery enabled.
+
 ## Held-record history and exact import recovery — 15 December 2026
 
 Added a protected 50-row held-reference/reason viewer in completed import history and exact original-request replay recovery before post-import canonical checks. Recovery binds files, choices, actor, tenant, source and confirmation digest, and returns saved counts without another import. Read/search permissions are checked before protected reads. Seventy-one local Clubcorner checks plus 18 native execution checks pass; types/lint pass. New PostgreSQL held-subset replay assertions await CI. No new migration, real-data changes or sending. Operator exception decisions, campaign approval lifecycle/recovery, live setup and deployed measured acceptance remain open. See ../integrations/SCE-CLUBCORNER-HELD-RECOVERY.md.
