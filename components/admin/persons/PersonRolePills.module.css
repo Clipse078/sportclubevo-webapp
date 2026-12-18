@@ -1,0 +1,24 @@
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.source { color: var(--text-2, #536072); font-weight: 500; }
+.pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 3px 9px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.player { color: #154681; border-color: #bbd8f9; background: #eaf3ff; }
+.coach { color: #145846; border-color: #addccc; background: #e2f6ef; }
+.staff { color: #633b83; border-color: #dfcaef; background: #f5edfc; }
+.referee { color: #78400f; border-color: #f0d2a1; background: #fff4dd; }
+.club { color: #384760; border-color: #d0d8e5; background: #f0f3f8; }

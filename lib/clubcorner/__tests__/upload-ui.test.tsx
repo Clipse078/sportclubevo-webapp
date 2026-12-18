@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import {afterEach,beforeEach,it,expect,vi} from "vitest";
 import {render,screen,fireEvent,cleanup,waitFor} from "@testing-library/react";
+import {memberHeaders,playerHeaders} from "../parse-exports";
 import {ClubcornerUpload} from "@/components/admin/persons/ClubcornerUpload";
 import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import type {ClubcornerUploadPreview} from "../upload-preview";
 const checkCsv=vi.hoisted(()=>vi.fn());
 const action=vi.hoisted(()=>vi.fn());const confirmAction=vi.hoisted(()=>vi.fn());
 vi.mock("@/app/(admin)/dashboard/mitglieder/import-actions",()=>({checkClubcorner:action,confirmClubcorner:confirmAction,checkMembers:checkCsv}));
-const result=():ClubcornerUploadPreview=>({holdReview:{enabled:false,heldPeople:0,heldPlayers:0,includedPeople:1,includedNew:1,includedExisting:0},summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,roles:[],details:{membership:null,guardians:[],issues:[]},unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,roleReview:{sources:[],sourceCount:0,selected:[],orgUnits:[]},detailReview:{sources:[],sourceCount:0,selected:{membershipTypes:[],membershipStarts:[],guardians:[]},guardianOptions:[],guardianMatchCount:0,guardianQuery:""},teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
+const result=():ClubcornerUploadPreview=>({contactMode:"new-only",holdReview:{enabled:false,heldPeople:0,heldPlayers:0,includedPeople:1,includedNew:1,includedExisting:0},summary:{members:1,matchedPlayers:1,unresolvedPlayers:0,unresolvedAssignments:0,missingContact:0,players:1,trainers:0,staff:0,functionaries:0,referees:0,miniReferees:0,additionalMembers:0,playerRows:1,uniquePassNumbers:1,newPeople:1,existingPeople:0,identityConflicts:0,reviewPeople:0},rows:[{sourceRoles:["SPIELER"],personId:"001",firstName:"Synthetic",lastName:"Example",imageUrl:null,identity:"new",hasContact:true,guardianCount:0,roles:[],details:{membership:null,guardians:[],issues:[]},unresolvedAssignments:[],teams:[{kind:"player",name:"F2"}],reasons:[]}],page:1,pages:2,pageSize:50,unresolvedPlayers:[],unresolvedPlayerCount:0,roleReview:{sources:[],sourceCount:0,selected:[],orgUnits:[]},detailReview:{sources:[],sourceCount:0,selected:{membershipTypes:[],membershipStarts:[],guardians:[]},guardianOptions:[],guardianMatchCount:0,guardianQuery:""},teamReview:{options:[],sources:[],selected:[],sourceCount:0},requiresReview:false,executionReady:false});
 afterEach(cleanup);beforeEach(()=>{checkCsv.mockReset();action.mockReset();confirmAction.mockReset();});
 const file=(name:string)=>new File(["synthetic"],name,{type:"text/csv"});
 it("requires explicit holding, rechecks changed selection and resets on replacement files",async()=>{
@@ -159,4 +160,42 @@ it("rechecks a staff selection and clears the selection when holds are disabled"
  expect(action.mock.calls[1][1].get("selection")).toBe("staff");
  fireEvent.click(toggle());expect(screen.queryByLabelText("Personenauswahl")).toBeNull();
  fireEvent.click(toggle());expect(screen.getByLabelText("Personenauswahl")).toHaveValue("all");
+});
+
+it("shows multiple roles separately from pending assignments",async()=>{
+ const pending=result();
+ pending.rows[0].sourceRoles=["SPIELER","TRAINER","SCHIEDSRICHTER"];
+ pending.rows[0].reasons=["guardian-review"];
+ action.mockResolvedValue({ok:true,result:pending});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);
+ select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
+ const group=await screen.findByRole("group",{name:"Rollen im Export"});
+ expect(group).toHaveTextContent("Spieler/in");
+ expect(group).toHaveTextContent("Trainer/in");
+ expect(group).toHaveTextContent("Schiedsrichter/in");
+});
+
+it("prefills a new guardian locally for the chosen slot and keeps manual corrections",async()=>{
+ const pending=result();
+ pending.rows[0].guardianCount=1;
+ pending.rows[0].details.guardians=[{slot:2,guardianPersonId:"",status:"review"}];
+ action.mockResolvedValue({ok:true,result:pending});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);
+ function upload(label:string, headers:string[], values:Record<number,string>){
+  const body=headers.join(";")+"\n"+headers.map((_,i)=>values[i]??"").join(";");
+  const csv=Object.assign(file("example.csv"),{arrayBuffer:async()=>new TextEncoder().encode(body).buffer});
+  fireEvent.change(screen.getByLabelText(label),{target:{files:[csv]}});
+ }
+ upload("Mitgliederverzeichnis",memberHeaders,{0:"Example",2:"Synthetic",4:"001",11:"self@example.invalid",14:"parent@example.invalid",24:"01.01.2018"});
+ upload("Spielerexport",playerHeaders,{0:"Example",2:"Synthetic",23:"01.01.2018",24:"42"});
+ fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
+ await screen.findByText("Synthetic Example");
+ expect(screen.queryByDisplayValue("parent@example.invalid")).toBeNull();
+ fireEvent.change(screen.getByRole("combobox",{name:/Erziehungsberechtigte 2 · Synthetic Example/}),{target:{value:"__new__"}});
+ const email=screen.getByLabelText("E-Mail (optional) · PersonID 001 · Kontakt 2");
+ expect(email).toHaveValue("parent@example.invalid");
+ fireEvent.change(email,{target:{value:"reviewed@example.invalid"}});
+ fireEvent.change(screen.getByLabelText("Vorname · PersonID 001 · Kontakt 2"),{target:{value:"Explicit"}});
+ expect(email).toHaveValue("reviewed@example.invalid");
+ expect(confirmAction).not.toHaveBeenCalled();
 });

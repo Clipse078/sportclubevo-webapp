@@ -110,7 +110,13 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   if(detailPlan.issues.some(i=>i.area==="membership"))reasons.push("membership-review");
   if(detailPlan.issues.some(i=>i.area==="guardian"))reasons.push("guardian-review");
   const existing=identity.action==="match"?people.get(identity.targetId):undefined;
-  return {personId:m.personId,firstName:m.firstName,lastName:m.lastName,imageUrl:existing?.imageUrl??null,
+  // Include the source role even when its team or exact staff function is unresolved.
+  const sourceRoles = [
+   m.player.active && "SPIELER", m.trainer.active && "TRAINER", m.staff.active && "STAFF",
+   m.functionary.active && "VEREINSFUNKTIONAER", m.referee.active && "SCHIEDSRICHTER",
+   m.miniReferee.active && "MINI_SR", m.membership.active && "MITGLIED",
+  ].filter((role): role is string => typeof role === "string");
+  return {sourceRoles,personId:m.personId,firstName:m.firstName,lastName:m.lastName,imageUrl:existing?.imageUrl??null,
    identity:identity.action==="create"?"new" as const:identity.action==="match"?"existing" as const:"review" as const,
    hasContact:contacts.some(email),guardianCount:m.guardians.length,unresolvedAssignments,
    roles:roles.choices.map(c=>"role" in c?{kind:c.kind,role:c.role}:{kind:c.kind,orgUnitId:c.orgUnitId,functionKey:c.functionKey}),

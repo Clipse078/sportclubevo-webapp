@@ -19,7 +19,8 @@ import {
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
-import { getPersonFunctionLabel, PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
+import { PersonRolePills } from "./PersonRolePills";
+import { PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
 import type { PersonDirectoryRow } from "@/lib/people/queries";
 import PersonDeleteButton from "./PersonDeleteButton";
 
@@ -68,20 +69,6 @@ function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): bo
   const keys = FUNCTION_GROUPS[filter] ?? [];
   return person.assignments.some(
     (a) => a.status === "ACTIVE" && a.functionKey && keys.includes(a.functionKey),
-  );
-}
-
-function directoryFunctionLabel(key: string | null) {
-  if (key === "CARE") return "Betreuung";
-  if (key === "EQUIPMENT") return "Materialwart";
-  return getPersonFunctionLabel(key);
-}
-
-function PersonFunctionChip({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center rounded-full bg-[var(--sce-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--sce-primary)]">
-      {label}
-    </span>
   );
 }
 
@@ -388,13 +375,7 @@ export default function PersonDirectory({
             const activeAssignments = person.assignments.filter(
               (a) => a.status === "ACTIVE",
             );
-            const functions = [
-              ...new Set(
-                activeAssignments
-                  .filter((a) => a.functionKey)
-                  .map((a) => directoryFunctionLabel(a.functionKey)),
-              ),
-            ];
+            const functions = activeAssignments.flatMap(a => a.functionKey ? [a.functionKey] : []);
             const teamTags = activeAssignments
               .filter((a, i, all) => a.team && all.findIndex(b => b.team?.id === a.team?.id) === i)
               .slice(0, 3);
@@ -431,16 +412,12 @@ export default function PersonDirectory({
                       <span className="truncate text-sm font-semibold text-[var(--foreground)]">
                         {person.name}
                       </span>
-                      {functions.length > 0 ? (
-                        functions.slice(0, 2).map((fn) => (
-                          <PersonFunctionChip key={fn} label={fn} />
-                        ))
-                      ) : (
-                        <span className="text-xs text-[var(--muted)]">
-                          Keine Zuordnung
-                        </span>
-                      )}
                     </div>
+                    {functions.length ? (
+                      <PersonRolePills roles={functions} />
+                    ) : (
+                      <span className="text-xs text-[var(--muted)]">Keine Zuordnung</span>
+                    )}
 
                     {/* Team tags + org names */}
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
