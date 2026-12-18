@@ -70,6 +70,13 @@ describe("Vereinsentwicklung in three views",()=>{
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     expect(search).toHaveFocus();
   });
+  it("does not redirect a new keyboard selection to the previous panel heading", async () => {
+    render(<DevelopmentDesk sections={sections} initial="ziele"/>);
+    const next = screen.getByRole("button", { name: "Phasen" });
+    next.focus();
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    expect(next).toHaveFocus();
+  });
   it("retains organisation scope and restores prior views from history",async()=>{
     render(<DevelopmentDesk sections={sections}/>);
     click("Phasen");
