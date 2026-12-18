@@ -15,6 +15,7 @@
 import { clubcornerLiveExecutionPolicy } from "@/lib/clubcorner/execution-policy";
 import { getRuntimeEnvironment } from "@/lib/env";
 import { consentCampaignRuntimePolicy } from "@/lib/consent/campaign-runtime-policy";
+import { inspectConsentReleaseConfiguration } from "@/lib/consent/release-readiness";
 import { classifyDatabaseTarget } from "@/lib/server/operational-database-guard";
 import { getDatabaseFingerprintFromUrl } from "@/lib/server/deployment-identity";
 import { resolveRuntimeIdentity } from "@/lib/server/runtime-identity";
@@ -176,7 +177,60 @@ export function runDeploymentPreflight(
     }
   }
 
-  // ── (5) Canonical deployment/data identity ───────────────────────────────
+  // ── (5) Explicit live consent activation ──────────────────────────────────
+  const consentLiveFlags = [
+    "SCE_CONSENT_LIVE_ENABLED",
+    "SCE_CONSENT_LIVE_DELIVERY_ENABLED",
+    "SCE_CONSENT_INVITATION_SEND_ENABLED",
+    "SCE_CONSENT_REMINDER_SEND_ENABLED",
+  ] as const;
+  const invalidConsentLiveFlag = consentLiveFlags.find((name) => {
+    const value = safeReadOptional(processEnv[name]);
+    return value !== null && value !== "true" && value !== "false";
+  });
+  if (isDeployedContext && invalidConsentLiveFlag) {
+    addViolation(
+      error(
+        "CONSENT_LIVE_FLAG_INVALID",
+        `${invalidConsentLiveFlag} must be exactly true or false.`,
+      ),
+    );
+  } else if (
+    isDeployedContext &&
+    consentLiveFlags.some((name) => processEnv[name] === "true")
+  ) {
+    let tenantIds: string[] = [];
+    try {
+      const targets = JSON.parse(processEnv.SCE_CONSENT_LIVE_TENANTS ?? "");
+      if (targets && typeof targets === "object" && !Array.isArray(targets)) {
+        tenantIds = Object.keys(targets);
+      }
+    } catch {
+      // The readiness inspection below fails closed for a missing target set.
+    }
+    const configurationValid =
+      tenantIds.length > 0 &&
+      tenantIds.every((tenantId) => {
+        try {
+          return inspectConsentReleaseConfiguration(
+            processEnv,
+            tenantId,
+          ).configurationValid;
+        } catch {
+          return false;
+        }
+      });
+    if (!configurationValid) {
+      addViolation(
+        error(
+          "CONSENT_LIVE_CONFIGURATION_INVALID",
+          "A live consent capability is enabled but one or more tenant, signing, invitation, provider, verification or reminder bindings are invalid.",
+        ),
+      );
+    }
+  }
+
+  // ── (6) Canonical deployment/data identity ───────────────────────────────
   const isolatedPin = safeReadOptional(processEnv.SCE_ISOLATED_PREVIEW_FINGERPRINT);
   const identity = resolveRuntimeIdentity(processEnv);
   const syntheticTenant = (() => {
