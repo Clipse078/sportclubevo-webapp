@@ -10,7 +10,7 @@ import PhaseTaskControls from "./PhaseTaskControls";
 import SprintClosePanel from "./SprintClosePanel";
 import type { SprintBoardCard } from "@/lib/club-development/sprints/sprint-board";
 import { mapSprintBoardCardToTableModel } from "@/lib/club-development/vereinsentwicklung-connected-task-table-mappers";
-import VereinsentwicklungConnectedTaskTable from "./VereinsentwicklungConnectedTaskTable";
+import VereinsentwicklungConnectedTaskTable, { preparePhaseTasks } from "./PhaseTaskTable";
 import SceCompletionProgressInline from "./SceCompletionProgressInline";
 import { CD_STRATEGY_PROGRESS_COPY } from "@/lib/club-development/strategy-progress-copy";
 import { useUmsetzungsplanungDragOptional } from "./UmsetzungsplanungDragContext";
@@ -71,6 +71,7 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
     const seq = ++request.current;
     setLoading(true);
     setError(null);
+    preparePhaseTasks();
     const result = await clubDevelopmentFetchJson<BoardResponse>(
       `/api/club-development/sprints/${sprintId}/board`,
     );
