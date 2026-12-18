@@ -153,6 +153,7 @@ function ResourceChip({
       onClick={handleClick}
       disabled={disabled}
       data-testid={testId ? `${testId}-option-${resource.id}` : undefined}
+      data-plan-drop={!disabled && !isSelected && !isOccupied && resource.availability?.status === "FREE" ? "" : undefined}
       aria-pressed={isSelected}
       className={cn(
         "flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition",

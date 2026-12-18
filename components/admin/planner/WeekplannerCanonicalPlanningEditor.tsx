@@ -50,6 +50,7 @@ import { Check, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { WeekplannerPlanningResourceSection } from "@/components/admin/planner/WeekplannerPlanningResourceSection";
+import { mergeMatchDressingRoomSideAvailability } from "@/lib/planning/resource-occupancy-presentation";
 import { useFacilityAvailability } from "@/hooks/use-facility-availability";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import type { WeekplannerItem } from "@/lib/weekplanner/types";
@@ -326,6 +327,18 @@ function MatchEditor({
     keyBy: "code",
   });
 
+  // The availability query excludes this match. Include the other side's unsaved room.
+  const sideRooms = useMemo(() => {
+    const sides = {
+      homeCode: homeDressingCode, awayCode: awayDressingCode,
+      homeLabel: item.homeSide.displayName || "Heim", awayLabel: item.awaySide.displayName || "Gast",
+    };
+    return {
+      home: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "home" }),
+      away: mergeMatchDressingRoomSideAvailability(roomAvByCode, { ...sides, editingSide: "away" }),
+    };
+  }, [roomAvByCode, homeDressingCode, awayDressingCode, item.homeSide.displayName, item.awaySide.displayName]);
+
   // Build code-as-ID groups for visual pickers
   const pitchGroupsByCode = useMemo(
     () => facilityGroupsByAllocationGroup.PITCH_HALL.map((fg) => ({
@@ -402,7 +415,7 @@ function MatchEditor({
           selectedResourceIds={homeDressingCode ? new Set([homeDressingCode]) : new Set()}
           onSelect={(code) => setHomeDressingCode(code)}
           onDeselect={() => setHomeDressingCode("")}
-          availabilityByResourceId={roomAvByCode}
+          availabilityByResourceId={sideRooms.home}
           disabled={saving}
           singleSelect
           testId="wochenplaner-canonical-match-home-room"
@@ -419,7 +432,7 @@ function MatchEditor({
           selectedResourceIds={awayDressingCode ? new Set([awayDressingCode]) : new Set()}
           onSelect={(code) => setAwayDressingCode(code)}
           onDeselect={() => setAwayDressingCode("")}
-          availabilityByResourceId={roomAvByCode}
+          availabilityByResourceId={sideRooms.away}
           disabled={saving}
           singleSelect
           testId="wochenplaner-canonical-match-away-room"

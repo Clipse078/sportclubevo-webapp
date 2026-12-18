@@ -5,6 +5,9 @@
  * Uses UX-07R3 occupancy presentation via CompactOperationalResourceSelector.
  */
 
+import { usePlannerDrag } from "../../planner/PlannerDrag";
+import styles from "../../planner/PlannerDrag.module.css";
+import { GripVertical } from "lucide-react";
 import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
 import {
   CompactOperationalResourceSelector,
@@ -18,6 +21,7 @@ import type {
 export type PlanningResourcePickerProps = {
   kind: CompactOperationalResourceKind;
   title: string;
+  allowDrag?: boolean;
   facilityGroups: FacilityGroup[];
   selectedResourceIds: Set<string>;
   onSelect: (resourceId: string) => void;
@@ -35,6 +39,7 @@ export type PlanningResourcePickerProps = {
 export function PlanningResourcePicker({
   kind,
   title,
+  allowDrag = false,
   facilityGroups,
   selectedResourceIds,
   onSelect,
@@ -47,9 +52,12 @@ export function PlanningResourcePicker({
   cancelLabel = "Abbrechen",
   recommendedResourceIds,
 }: PlanningResourcePickerProps) {
+  const { handlers, zone } = usePlannerDrag();
+  const canDrag = allowDrag && !disabled && facilityGroups.some(group =>
+    group.resources.some(r => !selectedResourceIds.has(r.id) && availabilityByResourceId?.get(r.id)?.status === "FREE"));
   return (
-    <div
-      className="mt-2 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/40 p-3"
+    <div ref={zone}
+      className={styles.picker+" mt-2 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/40 p-3"}
       data-testid={testId ? `${testId}-panel` : undefined}
       role="region"
       aria-label={title}
@@ -58,6 +66,9 @@ export function PlanningResourcePicker({
         {kind === "pitch_hall" && <PitchGlyph variant="venue" className="shrink-0" />}
         {title}
       </p>
+      {canDrag && <span {...handlers} className={styles.handle} aria-hidden="true">
+        <GripVertical size={16}/>Auf eine freie Option ziehen oder antippen
+      </span>}
       <CompactOperationalResourceSelector
         kind={kind}
         facilityGroups={facilityGroups}

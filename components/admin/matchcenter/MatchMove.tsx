@@ -10,7 +10,7 @@ import { wallClock, type Slot } from "@/lib/training/activity-availability";
 import { TrainingMoveSuggestions, type SuggestionResult } from "../training/TrainingMoves";
 import styles from "../training/TrainingMoves.module.css";
 
-export default function MatchMove({id,children,available,eventKind,planner}:{planner?:{close:()=>void;training?:{date:string;startsAt:string;endsAt:string;timezone:string}};eventKind?:"club"|"tournament";id:string;children?:React.ReactNode;available:boolean}){
+export default function MatchMove({id,children,available,eventKind,planner}:{planner?:{preferredDate?:string;close:()=>void;training?:{date:string;startsAt:string;endsAt:string;timezone:string}};eventKind?:"club"|"tournament";id:string;children?:React.ReactNode;available:boolean}){
   const [open,setOpen]=useState(!!planner);
   const training = planner?.training;
   const panel = useRef<HTMLDivElement>(null);
@@ -61,10 +61,11 @@ export default function MatchMove({id,children,available,eventKind,planner}:{pla
     {open&&<div className="mt-2">
       {sent&&slot?<p className={styles.note} role="status">Beim Spielbetrieb eingereicht · {moveLabel(slot)}. Der bisherige Termin bleibt bis zur Freigabe gültig.</p>:
       <div className={ui.editor} inert={saving} aria-busy={saving}>
-        <TrainingMoveSuggestions match training={!!training} eventKind={eventKind} key={revision} sessionId={id} value={slot??training??{date:"",startsAt:"",endsAt:""}} choose={select} onLoad={loaded}/>
+        <TrainingMoveSuggestions preferredDate={planner?.preferredDate} match training={!!training} eventKind={eventKind} key={revision} sessionId={id} value={slot??training??{date:"",startsAt:"",endsAt:""}} choose={select} onLoad={loaded}/>
         {error&&<p role="alert">{error}</p>}
+        {slot&&data&&(training||data.timezone)&&planner&&<p role="status" className="mb-2 text-sm font-semibold">Neu · {moveLabel(slot)}</p>}
         {slot&&data&&(training||data.timezone)&&<button type="button" disabled={saving} onClick={send} className={ui.submit}>
-          {saving?"Wird gespeichert …":data.direct?"Direkt verschieben":slot.endDate?"Verschiebung anfragen":"Verschiebung anfragen · "+moveDate(slot.date)+" · "+slot.startsAt}</button>}
+          {saving?"Wird gespeichert …":data.direct?"Direkt verschieben":(planner||slot.endDate)?"Verschiebung anfragen":"Verschiebung anfragen · "+moveDate(slot.date)+" · "+slot.startsAt}</button>}
       </div>}
     </div>}
   </div>
