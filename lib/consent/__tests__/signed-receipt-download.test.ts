@@ -84,17 +84,31 @@ it.skipIf(!executablePath)("checks signed downloads across viewport changes with
   // Both the browser and test runner use the same machine clock. Include
   // Playwright actionability waits in the total, outside the actual pointer latency.
   await button.evaluate(el=>{
+   const pending=new Set<string>();
+   const revoke=URL.revokeObjectURL.bind(URL);
+   URL.revokeObjectURL=url=>{
+    revoke(url);
+    if(pending.delete(url))performance.mark("receipt-url-released");
+   };
    el.addEventListener("pointerdown",()=>performance.mark("receipt-pointer"),true);
    el.addEventListener("click",()=>performance.mark("receipt-click"),true);
    document.addEventListener("click",event=>{
-    if(event.target instanceof HTMLAnchorElement&&event.target.download)performance.mark("receipt-link");
+    if(event.target instanceof HTMLAnchorElement&&event.target.download){
+     pending.add(event.target.href);
+     performance.mark("receipt-link");
+    }
    },true);
   });
   const sizes=[[390,844],[1440,844],[320,568],[480,640],[481,640],[768,1024],[1180,720],
    [1600,900],[2560,1080],[3440,1440],[5120,1440],[390,844],[1440,844],
    // Repeat the widest resize, then download again without changing the viewport.
    [5120,1440],[5120,1440]] as const;
-  for(const [width,height] of sizes){
+  // Chromium can suppress a burst after ten files. Verify URL cleanup between
+  // batches, before resizing and starting the next independent action timer.
+  const released=(count:number)=>page.waitForFunction(expected=>
+   performance.getEntriesByName("receipt-url-released","mark").length===expected,count);
+  for(const [index,[width,height]] of sizes.entries()){
+   if(index===8)await released(index);
    const resized=page.viewportSize()?.width!==width||page.viewportSize()?.height!==height;
    if(resized)await page.setViewportSize({width,height});
    const start=Date.now();
@@ -137,6 +151,7 @@ it.skipIf(!executablePath)("checks signed downloads across viewport changes with
    expect(await page.locator("a[download]").count()).toBe(0);
    await file.delete();
   }
+  await released(sizes.length);
   // Check the actual pressed hit area after the shared button transition settles.
   await page.setViewportSize({width:390,height:844});
   await button.hover();

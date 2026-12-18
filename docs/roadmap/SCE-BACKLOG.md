@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Member and staff rollout and campaign retry acceptance — 18 December 2026
+
+Prioritize reviewed member and staff records while keeping unmatched passes, missing contacts, ambiguous relationships and unassigned roles held. Keep all source-specific evidence private. Never infer club access or a login from a coaching or playing role. Compare against the intended tenant and verify the exact export pair, role and team mappings, reviewed counts, exclusions, source configuration and separate owner approval before any live import. Delivery remains independently gated.
+
 ## Receipt download on repeated taps — 18 December 2026
 
 Keep the signed receipt download button stationary while preserving colour and focus feedback. The shared press animation reduced the actionable height below 44 px and delayed repeated taps. Verify the pressed target and performance separately. The 300 ms end-to-end clearance remains open.

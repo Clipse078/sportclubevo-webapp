@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Download cleanup and database acceptance
+
+After synchronizing the PR with STAGE, GitHub resumed all four workflows on 0afc86b5. Ten signed downloads completed in 35–183 ms each before the browser stopped emitting downloads. A standalone Windows headless Chrome control with no SCE code reproduced 10 files for 15 clicks twice. Two separated groups produced all 15 files twice. Check release of the first eight object URLs before resizing for the next group, then check all 15 releases. Keep a single page, one submission, the complete width sequence, the original timer including actionability, cryptographic verification and the 300 ms budget.
+
+The local candidate passed 108 tests in 21 suites and 27 targeted native checks. Three of 15 Windows headless Chrome fixture downloads still exceeded 300 ms (339, 349 and 383 ms). This is not device or CI clearance. Extend disposable PostgreSQL coverage to a player and trainer sharing one identity across confirmation and retry, and to the 30-minute campaign approval boundary, replay, renewal, cancellation and audit rollback with delivery disabled.
+
 ## 18 December · Vereinsentwicklung navigation in Frankfurt Preview
 
 Compared 0651fd1ad with 8fd7fa441 (parallel authorized overview reads and deferred phase creation) using two synthetic users, 1,000 tasks, three goals and three phases. No production changes. Alternating build order, six rounds per layout plus six reversed desktop rounds. Each user visited Phasen twice, Übersicht once and Ziele three times per round. Browser viewport tests, no device hardware. Times in ms, baseline → candidate p75.
