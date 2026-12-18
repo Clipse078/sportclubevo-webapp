@@ -67,6 +67,7 @@ const STREAMING_CHROME_PROPS = {
     search: "",
     conflictsOnly: false,
     resourceCategory: "pitch" as const,
+    resourceFilterIds: null,
   },
   todayParam: "2026-08-12",
   wochenplanPlans: [],

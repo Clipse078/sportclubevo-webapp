@@ -53,6 +53,7 @@ const LISTE_URL = {
     search: "",
   conflictsOnly: false,
   resourceCategory: "pitch" as const,
+  resourceFilterIds: null,
 };
 
 function makeWeek(items: WeekplannerWeek["days"][0]["items"]): WeekplannerWeek {
@@ -118,6 +119,8 @@ const MATCH_ITEM = {
   timeOverridden: false,
   conflicts: [],
   eventId: "event-1",
+  teamSeasonId: "ts-1",
+  homeAway: "HOME" as const,
   opponentName: "FC Test",
   eventSource: "MANUAL",
   homeSide: { displayName: "FC Allschwil 1", logoUrl: null, isOwnTeam: true },
@@ -181,6 +184,9 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: true,
           canManageEvents: false,
+          canViewTrainings: true,
+          canViewEvents: false,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
       />,
@@ -215,6 +221,9 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: false,
           canManageEvents: true,
+          canViewTrainings: false,
+          canViewEvents: true,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
       />,
@@ -240,6 +249,9 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: true,
           canManageEvents: true,
+          canViewTrainings: true,
+          canViewEvents: true,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
       />,
@@ -319,6 +331,9 @@ describe("WeekPlannerPage — Planung bearbeiten permission gating", () => {
         canonicalEditing={{
           canManageTrainings: true,
           canManageEvents: true,
+          canViewTrainings: true,
+          canViewEvents: true,
+          canManageAllocations: false,
           facilityGroupsByAllocationGroup: FACILITY_GROUPS,
         }}
         overrideEditing={{

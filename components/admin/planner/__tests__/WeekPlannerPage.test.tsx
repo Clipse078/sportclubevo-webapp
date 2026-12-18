@@ -13,6 +13,7 @@
  *     upstream by lib/weekplanner/queries.ts — see plan-overrides.test.ts)
  */
 
+import { WEEKPLANNER_DRESSING_OCCUPANCY_STUB } from "@/lib/weekplanner/test-fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
@@ -51,6 +52,7 @@ const LISTE_URL = {
     search: "",
   conflictsOnly: false,
   resourceCategory: "pitch" as const,
+  resourceFilterIds: null,
 };
 
 const KALENDER_URL = {
@@ -88,6 +90,7 @@ const PLAN: WeekplannerPlanDto = {
   id: "plan-schlechtwetter",
   tenantId: "tenant-1",
   weekId: "2026-08-10",
+  wochenplanPlanId: null,
   name: "Schlechtwetterplan",
   createdByUserId: null,
   createdAt: "2026-08-01T00:00:00.000Z",
@@ -114,6 +117,7 @@ const FACILITY_GROUPS_BY_GROUP = {
 };
 
 const TRAINING_ITEM = {
+  ...WEEKPLANNER_DRESSING_OCCUPANCY_STUB,
   id: "training:session-1",
   tenantId: "tenant-1",
   type: "TRAINING" as const,
@@ -162,6 +166,7 @@ const TRAINING_ITEM_CONFLICT = {
 };
 
 const MATCH_ITEM = {
+  ...WEEKPLANNER_DRESSING_OCCUPANCY_STUB,
   id: "match:event-match-1",
   tenantId: "tenant-1",
   type: "MATCH" as const,
@@ -178,6 +183,7 @@ const MATCH_ITEM = {
   awaySide: { displayName: "Gegner FC", logoUrl: null, isOwnTeam: false },
   homeAway: "HOME" as const,
   eventId: "event-match-1",
+  teamSeasonId: "ts-match-1",
   pitchAllocations: [{ facilityResourceId: "res-pitch-standard", facilityId: "fac-1", code: "KR2", name: "Kunstrasen 2", facilityName: "Sportanlage Bruel", occupancyBeforeMinutes: 0, occupancyAfterMinutes: 0 }],
   dressingRoomAllocations: [{ facilityResourceId: "res-room-standard", facilityId: "fac-2", code: "G1", name: "Garderobe 1", facilityName: "Garderobentrakt", occupancyBeforeMinutes: 0, occupancyAfterMinutes: 0 }],
   canonicalPitchAllocations: [{ facilityResourceId: "res-pitch-standard", facilityId: "fac-1", code: "KR2", name: "Kunstrasen 2", facilityName: "Sportanlage Bruel", occupancyBeforeMinutes: 0, occupancyAfterMinutes: 0 }],
@@ -189,6 +195,7 @@ const MATCH_ITEM = {
 };
 
 const TOURNAMENT_ITEM = {
+  ...WEEKPLANNER_DRESSING_OCCUPANCY_STUB,
   id: "tournament:event-tournament-1",
   tenantId: "tenant-1",
   type: "TOURNAMENT" as const,
@@ -201,9 +208,9 @@ const TOURNAMENT_ITEM = {
   teamNames: ["FC Allschwil E1"],
   homeAway: "HOME" as const,
   eventId: "event-tournament-1",
-  pitchAllocations: [{ facilityResourceId: "res-pitch-standard", code: "KR2", name: "Kunstrasen 2", facilityName: "Sportanlage Bruel" }],
+  pitchAllocations: [{ facilityResourceId: "res-pitch-standard", facilityId: "fac-1", occupancyBeforeMinutes: 0, occupancyAfterMinutes: 0, code: "KR2", name: "Kunstrasen 2", facilityName: "Sportanlage Bruel" }],
   dressingRoomAllocations: [],
-  canonicalPitchAllocations: [{ facilityResourceId: "res-pitch-standard", code: "KR2", name: "Kunstrasen 2", facilityName: "Sportanlage Bruel" }],
+  canonicalPitchAllocations: [{ facilityResourceId: "res-pitch-standard", facilityId: "fac-1", occupancyBeforeMinutes: 0, occupancyAfterMinutes: 0, code: "KR2", name: "Kunstrasen 2", facilityName: "Sportanlage Bruel" }],
   canonicalDressingRoomAllocations: [],
   pitchOverridden: false,
   dressingRoomOverridden: false,
@@ -365,7 +372,7 @@ describe("WeekPlannerPage — WEEKPLANNER-01D time override indicator", () => {
       ...TRAINING_ITEM,
       startAt: new Date("2026-08-10T17:00:00.000Z"),
       timeOverridden: true,
-      pitchAllocations: [{ facilityResourceId: "res-halle", code: "HALLE", name: "Halle Gartenhof", facilityName: "Sportanlage Bruel" }],
+      pitchAllocations: [{ facilityResourceId: "res-halle", facilityId: "facility-1", occupancyBeforeMinutes: 0, occupancyAfterMinutes: 0, code: "HALLE", name: "Halle Gartenhof", facilityName: "Sportanlage Bruel" }],
       pitchOverridden: true,
     };
     const week = makeWeek([{ dayKey: "2026-08-10", items: [overriddenTraining] }]);
