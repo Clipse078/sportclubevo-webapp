@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Refusal and withdrawal conflicts — 18 December 2026
+
+Close stale reviews when the wording retires during a save, the media decision is incomplete, a request key is reused for changed answers or another representative has objected. Preserve the private fallback and allow retries on temporary storage failures. See the [quality register](PAGE-QUALITY-ROADMAP.md) for synthetic evidence and remaining checks.
+
 ## Receipt performance measurements — 18 December 2026
 
 Separate browser file readiness from the end of the simulated click and compare 5120 px with and without resizing. Preserve the full elapsed time and existing integrity checks. See the [quality register](PAGE-QUALITY-ROADMAP.md) for observed delays.

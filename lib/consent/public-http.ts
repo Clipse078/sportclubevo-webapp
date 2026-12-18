@@ -1,3 +1,4 @@
+import {ConsentDecisionConflictError} from "./decision-conflict";
 import {isConsentCategory} from "./categories";
 import {consentLinkTokenHash} from "./invitation-links";
 import type {VerifiedConsentFormView} from "./form-view";
@@ -62,7 +63,7 @@ export async function handleConsentPublicRequest(request:Request,tenantId:string
   if(!saved||saved.ok!==true)return response(saved?.reason==="unavailable"?403:503,{ok:false,reason:saved?.reason==="unavailable"?"unavailable":"retry"});
   return response(200,{ok:true,...(saved.receipt?{receipt:saved.receipt}:{})});
  }catch(error){
-  if(error instanceof ConsentSubmissionAccessError)return response(403,{ok:false,reason:"unavailable"});
+  if(error instanceof ConsentSubmissionAccessError||error instanceof ConsentDecisionConflictError)return response(403,{ok:false,reason:"unavailable"});
   return response(503,{ok:false,reason:"retry"});
  }
 }

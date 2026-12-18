@@ -1,3 +1,4 @@
+import {ConsentDecisionConflictError} from "./decision-conflict";
 import {validateClubImageSelections} from "./club-images";
 import {readConsentTemplateWording} from "./template-version";
 import {isConsentSerializationFailure} from "./transaction-retry";
@@ -98,10 +99,10 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
   const prior=await tx.personConsentDecision.findMany({where:{tenantId:auth.tenantId,personId:command.personId,requestKey:command.requestKey},take:CONSENT_CATEGORIES.length+1,select:{id:true,category:true,sequence:true,templateVersionId:true,wordingHash:true,authorityEvidenceId:true,decision:true}});
   if(prior.length){
    const indexed=new Map(prior.map(event=>[event.category,event]));
-   if(prior.length!==selections.length||indexed.size!==prior.length)throw Error("Conflicting consent request replay");
+   if(prior.length!==selections.length||indexed.size!==prior.length)throw new ConsentDecisionConflictError("Conflicting consent request replay");
    const results=selections.map(selection=>{
     const event=indexed.get(selection.category);
-    if(!event||event.templateVersionId!==command.templateVersionId||event.wordingHash!==command.wordingHash||event.authorityEvidenceId!==command.authorityEvidenceId||event.decision!==selection.decision)throw Error("Conflicting consent request replay");
+    if(!event||event.templateVersionId!==command.templateVersionId||event.wordingHash!==command.wordingHash||event.authorityEvidenceId!==command.authorityEvidenceId||event.decision!==selection.decision)throw new ConsentDecisionConflictError("Conflicting consent request replay");
     return {category:selection.category,decisionId:event.id,sequence:event.sequence};
    });
    const receipt=await deps.storeReceipt?.(tx,command,auth,true);
@@ -110,7 +111,7 @@ export async function recordConsentSubmission(command:ConsentSubmissionCommand,d
   }
   const current=await template(tx,auth.tenantId,command.templateVersionId,command.wordingHash);
   if(readConsentTemplateWording(current.wordingJson).choiceMode==="CLUB_MEDIA")validateClubImageSelections(selections);
-   if(current.status!=="APPROVED"&&!(current.status==="RETIRED"&&selections.every(s=>s.decision==="WITHDRAWN")))throw Error("Consent template does not accept decisions");
+   if(current.status!=="APPROVED"&&!(current.status==="RETIRED"&&selections.every(s=>s.decision==="WITHDRAWN")))throw new ConsentDecisionConflictError("Consent template does not accept decisions");
   const results:Array<{category:ConsentCategory;decisionId:string;sequence:number}>=[];
   for(const selection of selections){
    const latest=await tx.personConsentDecision.findFirst({where:{tenantId:auth.tenantId,personId:command.personId,category:selection.category},orderBy:{sequence:"desc"},select:{sequence:true}});

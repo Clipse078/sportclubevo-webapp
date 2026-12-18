@@ -1,3 +1,4 @@
+import {ConsentDecisionConflictError} from "./decision-conflict";
 import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash} from "./invitation-links";
@@ -79,7 +80,7 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
     if(latestReview&&(latestReview.decision!=="APPROVED"||latestReview.id!==proof.authorityReviewId))throw Error("Authority review changed");
     for(const choice of command.selections.filter(item=>item.decision==="GRANTED")){
      const latest=await tx.personConsentDecision.findFirst({where:{tenantId,personId:command.personId,category:choice.category},orderBy:{sequence:"desc"},select:{decision:true,authority:{select:{actorPersonId:true}}}});
-     if(latest&&["DENIED","WITHDRAWN"].includes(latest.decision)&&latest.authority.actorPersonId!==actor.actorPersonId)throw Error("Conflicting representative decision requires review");
+     if(latest&&["DENIED","WITHDRAWN"].includes(latest.decision)&&latest.authority.actorPersonId!==actor.actorPersonId)throw new ConsentDecisionConflictError("Conflicting representative decision requires review");
     }
    }});
    if(!result.receiptId)throw Error("Receipt unavailable");

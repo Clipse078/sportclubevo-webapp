@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Refusal and withdrawal during a save
+
+At 36fdf741 four synthetic regressions exposed retry prompts for decisions that could not succeed unchanged. The HTTP handler now returns the same private unavailable response for retirement during a refusal, incomplete media selections, conflicting request replays and attempts to override another representative's refusal or withdrawal. Temporary storage errors still permit a retry. A withdrawal across retirement recorded exactly six media decisions, including after a simulated transaction rollback. Replaying in reverse order added none.
+
+49 focused native tests passed in Node 24 with an in-memory database substitute and no network or delivery. Synthetic HTTP p95 in ms before / after for 200 observations per case after 20 warmups (300 ms budget) was 1.192 / 0.833 for late retirement with one rollback, 0.336 / 0.339 for incomplete withdrawal, 0.374 / 0.264 for a changed request, 0.259 / 0.245 for storage failure and 0.245 / 0.312 for withdrawal. Protected Preview interactions, actual database contention and device timing remain unverified. No release score.
+
 ## 18 December 2026 — Browser feedback and file timing
 
 At 559ec140, CI Chromium passed all four new viewport sequences and 176 tests in 30 files. Synthetic failure feedback took 21–31 ms, retry 16–32 ms and withdrawal completion 19–30 ms against 100 ms. Review took 27–46 ms. No external requests. Two of 13 downloads exceeded 300 ms. At 1440 px, 369 of 374 ms preceded input. At 5120 px, 236 of 456 ms preceded input and 219 ms elapsed from link activation until the test finished reading. The previous timer waited for Playwright action completion before reading, so it could attribute that wait to the file.
