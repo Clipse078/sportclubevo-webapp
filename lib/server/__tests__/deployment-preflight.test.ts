@@ -96,6 +96,41 @@ describe("runDeploymentPreflight", () => {
       const result = runDeploymentPreflight(VALID_STAGE_ENV);
       expect(result.pass).toBe(true);
     });
+
+    it("fails closed when live Clubcorner activation is malformed", () => {
+      const target = {
+        tenantId: "club",
+        clubNumber: "3502",
+        databaseHost: "stage-db.neon.tech",
+        databaseName: "sce_stage",
+        membersSha256: "a".repeat(64),
+        playersSha256: "b".repeat(64),
+        approvalReference: "Reviewed source and destination",
+      };
+      expect(
+        runDeploymentPreflight({
+          ...VALID_STAGE_ENV,
+          SCE_CLUBCORNER_LIVE_ENABLED: "true",
+          SCE_CLUBCORNER_LIVE_TARGET: JSON.stringify(target),
+        }).pass,
+      ).toBe(true);
+      for (const patch of [
+        { SCE_CLUBCORNER_LIVE_ENABLED: "TRUE" },
+        { SCE_CLUBCORNER_LIVE_ENABLED: "true" },
+        {
+          SCE_CLUBCORNER_LIVE_ENABLED: "true",
+          SCE_CLUBCORNER_LIVE_TARGET: JSON.stringify({ ...target, databaseName: "other" }),
+        },
+      ]) {
+        const result = runDeploymentPreflight({ ...VALID_STAGE_ENV, ...patch });
+        expect(result.pass).toBe(false);
+        expect(
+          result.violations.some((violation) =>
+            violation.code.startsWith("CLUBCORNER_LIVE_"),
+          ),
+        ).toBe(true);
+      }
+    });
   });
 
   describe("missing required auth configuration", () => {
