@@ -75,3 +75,21 @@ it("cancels an in-progress drag on Escape and accepts the next drag",()=>{
   expect(shift).toHaveBeenCalledWith(item,45);
 });
 
+it("keeps vertical phone swipes for scrolling and clears grip feedback on cancellation",()=>{
+  vi.stubGlobal("PointerEvent",class extends MouseEvent {readonly isPrimary=true; readonly pointerId=4;});
+  const {shift,edit}=setup();
+  const grip=document.querySelector<HTMLElement>("[data-grip]")!;
+  const button=grip.closest("button")!;
+  Object.defineProperty(button,"setPointerCapture",{value:vi.fn()});
+  for(const source of [button,grip]){
+    fireEvent.pointerDown(source,{clientX:20,clientY:30});
+    fireEvent.pointerMove(button,{clientX:21,clientY:100});
+    expect(button.hasAttribute("data-dragging")).toBe(source===grip);
+    fireEvent.pointerCancel(button);
+    expect(button.hasAttribute("data-dragging")).toBe(false);
+    fireEvent.pointerUp(button,{clientX:21,clientY:100});
+  }
+  expect(availability).not.toHaveBeenCalled();
+  expect(shift).not.toHaveBeenCalled();
+  expect(edit).not.toHaveBeenCalled();
+});
