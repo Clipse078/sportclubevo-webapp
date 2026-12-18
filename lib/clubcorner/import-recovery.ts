@@ -1,3 +1,4 @@
+import {isClubcornerSourceReview} from "./review-holds";
 import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 import type {ClubcornerUploadFiles} from "./upload-preview";
@@ -16,9 +17,12 @@ export async function recoverClubcornerCommittedImport(db:Pick<PrismaClient,"clu
  const run=runs[0],value=run.summaryJson;
  if(!value||typeof value!=="object"||Array.isArray(value)||value.version!==1||value.requestFingerprint!==requestFingerprint)return null;
  const fields=["people","memberships","guardianPeople","guardianLinks","players","staff","functions","contactSnapshots","contactFields"] as const;
- if(!fields.every(key=>typeof value[key]==="number"&&Number.isInteger(value[key])&&(value[key] as number)>=0))return null;
+ if(!fields.every(key=>typeof value[key]==="number"&&Number.isSafeInteger(value[key])&&(value[key] as number)>=0))return null;
  const count=(key:typeof fields[number])=>value[key] as number;
- const held=value.sourceReview,hasHeld=held&&typeof held==="object"&&!Array.isArray(held)&&held.version===1&&Array.isArray(held.heldPeople)&&Array.isArray(held.heldPlayers);
- if(run.createdCount<count("guardianPeople")||value.sourceReview!==undefined&&!hasHeld)return null;
- return {digest:run.reviewDigest,committed:true,replayed:true,issueCount:0,counts:{people:count("people"),newPeople:run.createdCount-count("guardianPeople"),existingPeople:run.matchedCount,membershipSources:count("memberships"),newGuardians:count("guardianPeople"),guardianLinks:count("guardianLinks"),players:count("players"),staff:count("staff"),functions:count("functions"),contactSnapshots:count("contactSnapshots"),contactFields:count("contactFields"),heldPeople:hasHeld?(held.heldPeople as unknown[]).length:0,heldPlayers:hasHeld?(held.heldPlayers as unknown[]).length:0}};
+ const people=count("people"),guardians=count("guardianPeople");
+ if(people<1||people>2000||!Number.isSafeInteger(run.createdCount)||!Number.isSafeInteger(run.matchedCount)||
+    run.createdCount<guardians||run.matchedCount<0||run.createdCount-guardians+run.matchedCount!==people)return null;
+ const held=value.sourceReview;
+ if(held!==undefined&&!isClubcornerSourceReview(held,people))return null;
+ return {digest:run.reviewDigest,committed:true,replayed:true,issueCount:0,counts:{people:count("people"),newPeople:run.createdCount-count("guardianPeople"),existingPeople:run.matchedCount,membershipSources:count("memberships"),newGuardians:count("guardianPeople"),guardianLinks:count("guardianLinks"),players:count("players"),staff:count("staff"),functions:count("functions"),contactSnapshots:count("contactSnapshots"),contactFields:count("contactFields"),heldPeople:held?.heldPeople.length??0,heldPlayers:held?.heldPlayers.length??0}};
 }

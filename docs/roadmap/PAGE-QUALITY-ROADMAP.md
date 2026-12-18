@@ -1,5 +1,15 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Consent database acceptance and recovery
+
+Baseline d0e7048c. Local Windows, Node 26, headless Chrome at 390 × 844, no external traffic. The real invitation component used an intercepted transport to the configured public handler with Prisma, a disposable PGlite database, seven consent migrations and synthetic tenant/person tables. One synthetic guardian verified a mailbox challenge, acknowledged privacy terms, denied nine uses, granted six and then withdrew six after retirement of the test template. The three remaining purposes stayed denied. All three receipts matched stored envelopes and decisions. Two browser downloads per receipt were byte-identical. The offline verifier accepted all three against the separate test registry. Altered decisions and a wrong tenant failed. Handler retries left three receipts and 24 history rows. The CI route scenario now checks this history using dedicated media wording.
+
+Four inconsistent replay summaries were accepted at baseline and rejected by the candidate. The import recovery, review holds and hold history suites passed 23 tests. With a stub lookup and synthetic rows, 200 warm iterations after 50 warmups measured validation p95 of 0.046 → 0.045 ms for one held person and 0.008 → 1.38 ms for 1,998 held people. The additional scan validates the full manifest within the 2,000 person cap. This excludes SQL, parsing and network latency.
+
+A second disposable database applied all 15 consent migrations, with synthetic base tables and no provider. Eleven reminder checks covered foreign scope, unconfirmed delivery, the cooldown boundary, eligibility, pending and uncertain rounds, retry of the current round, renewed cooldown, count cap and removed guardian relationship. Delivery statuses were seeded locally.
+
+These results do not establish deployed readiness. Hosted private inbox, authenticated staff workflows, real device and load checks, full performance scoring and owner acceptance remain open. No live imports or external delivery.
+
 ## 18 December 2026 — Signed receipt envelope validation
 
 On 4cd013e4 the browser accepted extra publicKey and downloadUrl fields and two unusable key identifiers. The download now requires exactly the five envelope fields and a key ID supported by both signer and trusted registry. All six native transport checks passed, including a valid reordered retry with unchanged request data. Signature verification remains server-side and independently available offline.

@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Consent acceptance and import recovery — 18 December 2026
+
+Track refusal, grant, withdrawal after template retirement, replay and fresh browser receipt downloads together. Reject inconsistent stored counts or damaged hold records before returning counts from a committed import. Preserve legacy summaries without a hold manifest. See the [quality register](PAGE-QUALITY-ROADMAP.md) for local evidence. Hosted inbox access, signed-in staff checks and release approval remain open.
+
 ## Signed receipt envelope — 18 December 2026
 
 Keep the submission retryable when the download contains unsigned extra fields or an unusable verification key ID. Preserve valid reordered fields and the same request key. See the [quality register](PAGE-QUALITY-ROADMAP.md).
