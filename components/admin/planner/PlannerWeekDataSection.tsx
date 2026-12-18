@@ -1,7 +1,6 @@
 import { listWeekplannerPlanAllocations } from "@/lib/weekplanner/plan-service";
 import { planOverrideKey } from "@/lib/weekplanner/plan-override-key";
 import { getFacilitiesForTenantCached } from "@/lib/server/request-cache";
-import { getWeekplannerWeekCached } from "@/lib/weekplanner/weekplanner-request-cache";
 import type { WeekplannerWeek } from "@/lib/weekplanner/types";
 import type { TenantDressingRoomOccupancyPresets } from "@/lib/dressing-room-occupancy/types";
 import { buildFacilityGroupsByAllocationGroupFromFacilities } from "@/lib/planning-hub/facility-groups";
@@ -20,9 +19,7 @@ import {
 export type PlannerWeekDataSectionProps = {
   tenantId: string;
   weekWindow: TrainingWeekWindow;
-  weekDaysKey: string;
-  weekplannerPlanIdForWeek: string | null;
-  standardWeekLoad: Promise<WeekplannerWeek>;
+  weekLoad: Promise<WeekplannerWeek>;
   dressingPresetsLoad: Promise<TenantDressingRoomOccupancyPresets> | null;
   locale: string;
   timezone: string;
@@ -43,9 +40,7 @@ export type PlannerWeekDataSectionProps = {
 export default async function PlannerWeekDataSection({
   tenantId,
   weekWindow,
-  weekDaysKey,
-  weekplannerPlanIdForWeek,
-  standardWeekLoad,
+  weekLoad,
   dressingPresetsLoad,
   locale,
   timezone,
@@ -64,19 +59,7 @@ export default async function PlannerWeekDataSection({
 }: PlannerWeekDataSectionProps) {
   const perfTimer = isPlannerPerfTimingEnabled() ? createPlannerServerTimer() : null;
 
-  const week =
-    weekplannerPlanIdForWeek === null
-      ? await standardWeekLoad
-      : await getWeekplannerWeekCached(
-          tenantId,
-          weekWindow.param,
-          weekDaysKey,
-          weekWindow.from.getTime(),
-          weekWindow.to.getTime(),
-          weekWindow.previousParam,
-          weekWindow.nextParam,
-          weekplannerPlanIdForWeek,
-        );
+  const week = await weekLoad;
   perfTimer?.mark("week-aggregation");
 
   const dressingRoomOccupancyPresets = dressingPresetsLoad

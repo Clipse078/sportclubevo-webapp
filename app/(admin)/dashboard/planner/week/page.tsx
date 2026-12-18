@@ -11,7 +11,6 @@ import {
   listWeekplannerPlansCached,
   listWochenplanPlansCached,
 } from "@/lib/server/request-cache";
-import { getWeekplannerWeekCached } from "@/lib/weekplanner/weekplanner-request-cache";
 
 import { formatWeekRangeLabel } from "@/lib/weekplanner/date";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
@@ -67,10 +66,12 @@ export default async function PlannerWeekPageRoute({
 }: PlannerWeekPageProps) {
   const perfTimer = isPlannerPerfTimingEnabled() ? createPlannerServerTimer() : null;
 
-  const [session, tenantContext, resolvedSearchParams] = await Promise.all([
+  const [session, tenantContext, resolvedSearchParams, { getWeekplannerWeekCached }] = await Promise.all([
     requireAnyPermission([...PLANNING_ALLOCATIONS_VIEW_PERMISSIONS]),
     getActiveTenant(),
     searchParams ?? Promise.resolve(undefined),
+    // Overlap code loading only. Tenant reads still require successful authorization.
+    import("@/lib/weekplanner/weekplanner-request-cache"),
   ]);
   const params = resolvedSearchParams ?? {};
   if (!tenantContext) notFound();
@@ -110,11 +111,9 @@ export default async function PlannerWeekPageRoute({
     weekWindow.nextParam,
   ] as const;
 
-  // Overlap Standardplan week aggregation with plan metadata (default navigation path).
-  const standardWeekLoad = getWeekplannerWeekCached(
-    ...weekCacheArgs,
-    null,
-  );
+  const requestedPlanId = (urlState.plan ?? params.plan)?.trim();
+  // Only speculate when the default week is certain. A variant needs one aggregation too.
+  const standardWeekLoad = requestedPlanId ? null : getWeekplannerWeekCached(...weekCacheArgs, null);
   const dressingPresetsLoad = canManagePlans
     ? getTenantDressingRoomOccupancyPresetsCached(tenantContext.id)
     : null;
@@ -128,7 +127,6 @@ export default async function PlannerWeekPageRoute({
 
   const defaultWochenplanPlan =
     wochenplanPlans.find((plan) => plan.isDefault) ?? wochenplanPlans[0] ?? null;
-  const requestedPlanId = (urlState.plan ?? params.plan)?.trim();
 
   let viewedWochenplanPlanId = defaultWochenplanPlan?.id ?? null;
   let materializedWeekplannerPlan: WeekplannerPlanDto | null = null;
@@ -165,9 +163,7 @@ export default async function PlannerWeekPageRoute({
 
   const activePlan = materializedWeekplannerPlan;
   const weekplannerPlanIdForWeek = activePlan?.id ?? null;
-  if (weekplannerPlanIdForWeek) {
-    void getWeekplannerWeekCached(...weekCacheArgs, weekplannerPlanIdForWeek);
-  }
+  const weekLoad = standardWeekLoad ?? getWeekplannerWeekCached(...weekCacheArgs, weekplannerPlanIdForWeek);
 
   perfTimer?.mark("plan-resolution");
 
@@ -257,9 +253,7 @@ export default async function PlannerWeekPageRoute({
         <PlannerWeekDataSection
           tenantId={tenantContext.id}
           weekWindow={weekWindow}
-          weekDaysKey={weekDaysKey}
-          weekplannerPlanIdForWeek={weekplannerPlanIdForWeek}
-          standardWeekLoad={standardWeekLoad}
+          weekLoad={weekLoad}
           dressingPresetsLoad={dressingPresetsLoad}
           locale={tenantContext.locale ?? "de-CH"}
           timezone={timezone}
