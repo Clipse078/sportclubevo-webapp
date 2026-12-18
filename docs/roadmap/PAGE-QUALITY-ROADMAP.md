@@ -1,5 +1,31 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Signed-in import and directory filters
+
+PR #1044, [isolated QA Preview](https://vercel.com/mds-projects-462da62c/sce-1044-qa-e623d971/48a1sqU6nU7GvJAMVsL64vbchWZf) at e623d971. The signed-in fictional operator reviewed 724 people and 132 player registrations for 28 teams. The first confirmation created 95 people and 99 squad assignments. The second created 28 people, 11 squad assignments and 28 team staff roles. History showed 629 and 696 held people respectively and 22 unmatched registrations per review. The first two exception pages displayed references and reasons. Both repeated selections were recognized as completed. Two persisted graph confirmations remained. All 110 squad links were private and excluded from match plans. No staff document or attendance rights, additional logins or deliveries were created. The operator was disabled after sign-out.
+
+The hosted directory showed 123 people but both role filters returned zero. A player detail showed the two expected teams. The directory read now includes active-season squad and internal staff data for the same tenant. No write or access change. The two regression tests failed before and passed after the fix. All 37 focused tests passed. Windows Vitest/jsdom rendered an anonymized projection of this synthetic QA dataset using a mocked database response. Six rounds of three filters returned 104 players, 28 staff and zero unassigned, including nine dual roles.
+
+Performance remains unverified. The first 40 records and subsequent 40 were checked on the baseline. Recheck these counts and role filters on a new signed-in Preview, then measure the manifest's 100 ms feedback, 300 ms warm server and 2.5 s cold LCP budgets, payload, SQL counts, interaction and scroll at 320/390/1440/3440 px. No browser timings, throttled mobile results, concurrency results or release score claimed.
+
+## 18 December 2026 — Split import database regression
+
+PR #1044 at 1f800933, STAGE base b108c3b1. Rehearsed the 17 PR migrations locally on an empty database generated from the base schema. Transaction rollback passed. The migrated tables matched all 196 column names, underlying types and nullability across 18 feature tables in the head schema. This does not verify shared migration history.
+
+Windows, Node 26.13, Prisma 7.7, local PGlite over loopback. Four fictional directory entries and three player registrations exercised the real tenant snapshot with a simulated operator. Two separate confirmations, a stale selection, a revoked SFV mapping and two retries passed. The combined review found three existing people and no new contact snapshots. No application or UI change. Timings and scores remain unverified for signed-in hosted use.
+
+## 18 December 2026 — Partial import selection
+
+Baseline 2eaa58bd passed all four workflows, 182 Vitest cases and the disposable PostgreSQL checks. All 15 CI receipt downloads were verified in 28–131 ms. In three independent Windows Chrome fixture runs, 9 of 45 exceeded 300 ms, p95 510 ms. A plain page saving the same synthetic file had p95 533 ms, 15 of 45 over budget. Keep the device-performance gate open.
+
+Four selection regressions were reproduced and all 40 focused tests passed after the change. Reject unsupported, duplicate or unacknowledged choices before loading a snapshot. Preserve earlier unfiltered recovery keys. Exercise the changed confirmation and held identities in disposable PostgreSQL. Windows headless Chrome rendered a 50-row synthetic page at 320, 390, 844, 1440 and 3440 CSS px with the server action mocked and networking blocked. No horizontal overflow. The earlier toggle took 20–121 ms. The candidate took 41–86 ms to toggle and 62–116 ms including both selection changes in the first comparison. These single observations do not establish a percentile or a release score. On de4cc5ab the shared form selector overrode the initial height rule. The scoped correction rendered a 44 px target at 320, 390, 844, 1440 and 3440 px with zero horizontal overflow. The final Windows check of the 50-row fixture took 271, 130, 130, 294 and 199 ms respectively for the toggle and two selection changes. The earlier campaign audit timeout passed on an isolated run (2/2). Hosted import confirmation still requires a separate acceptance database and authorized test operator.
+
+## 18 December 2026 — Download cleanup and database acceptance
+
+After synchronizing the PR with STAGE, GitHub resumed all four workflows on 0afc86b5. Ten signed downloads completed in 35–183 ms each before the browser stopped emitting downloads. A standalone Windows headless Chrome control with no SCE code reproduced 10 files for 15 clicks twice. Two separated groups produced all 15 files twice. Check release of the first eight object URLs before resizing for the next group, then check all 15 releases. Keep a single page, one submission, the complete width sequence, the original timer including actionability, cryptographic verification and the 300 ms budget.
+
+The local candidate passed 108 tests in 21 suites and 27 targeted native checks. Three of 15 Windows headless Chrome fixture downloads still exceeded 300 ms (339, 349 and 383 ms). This is not device or CI clearance. Extend disposable PostgreSQL coverage to a player and trainer sharing one identity across confirmation and retry, and to the 30-minute campaign approval boundary, replay, renewal, cancellation and audit rollback with delivery disabled.
+
 ## 18 December · Vereinsentwicklung navigation in Frankfurt Preview
 
 Compared 0651fd1ad with 8fd7fa441 (parallel authorized overview reads and deferred phase creation) using two synthetic users, 1,000 tasks, three goals and three phases. No production changes. Alternating build order, six rounds per layout plus six reversed desktop rounds. Each user visited Phasen twice, Übersicht once and Ziele three times per round. Browser viewport tests, no device hardware. Times in ms, baseline → candidate p75.
@@ -21,6 +47,142 @@ Frankfurt Preview only. The smaller read client retains full-client fallback for
 The 54 authenticated route samples at 1de6f04ef completed in two runs with no horizontal overflow. Mixed-route first/repeat LCP p75 in milliseconds was 1,244/780 at 390 px, 616/668 at 1,440 px and 660/556 at 3,440 px. Two initial mobile visits still took 5,156 and 5,108 ms including about 2,700 ms before DNS. Keep these outliers in the results. In reverse viewport order with fresh browsers, desktop opened on a cold pool in 2,100 ms. Ultrawide and mobile opened on warm pools in 1,124 and 824 ms. This does not establish a device-specific proxy issue.
 
 With a cold pool, 4x CPU slowdown, 80 ms latency and 10 Mbps, mobile Ziele took 4,316 ms despite just 18 ms in proxy lookup. The document finished at 1,718 ms and the heading appeared at 4,144 ms. Five reloads had p75 of 684 ms. The cold path misses the 2,500 ms budget. Inspect blocking styles and script execution before claiming 9/10. Local evidence includes .tmp/night18-merged-browser.log, .tmp/night18-proxy.log and .tmp/night18-2t803qxuz-limited/. All measurements used synthetic data.
+
+## 18 December 2026 — Pressed receipt target and download latency
+
+Baseline 86b7a712. The isolated Preview alias matched the ready build. The import changes do not touch receipts. On Windows headless Chrome using the archived synthetic signed receipt and local Vite build with all requests intercepted, the shared transform shrank the held 390 px download target to 43.90 px. Raising the minimum to 46 px restored height but left a repeated tap delay. A diagnostic with all motion disabled reduced mobile median total from 383–416 ms to 110–114 ms across four alternating blocks of 12 trials.
+
+The candidate suppresses only the transform on the receipt button. The pressed target measured 44.80 px. The regression holds the button through transition completion and checks the active state after all timed downloads. At 390 px, after one initial file and 20 repeats per variant, pre-input median fell from 294 to 42 ms and total median from 390 to 149 ms versus the taller animated control. Total p95 fell from 500 to 379 ms. Three mobile repeats exceeded 300 ms, with 248–413 ms from link activation to disk read. At 1440 px the candidate median was 142 ms and p95 196 ms. Two additional sequences of 15 downloads at 320–5120 px all matched the fixture with no clipping or extra submissions. Six exceeded 300 ms. Timers and thresholds are unchanged. Performance remains open pending CI and device evidence.
+
+## 18 December 2026 — Import exceptions and campaign acceptance
+
+Baseline 541be777. Four GitHub checks passed, including 180 Vitest cases. On its isolated Preview, the active operator reviewed three fictional people. Two missing responders were held and one guardian qualified. Only one encrypted invitation was prepared. History recovered the same preparation after reload. Cancellation created an audit entry, revoked the link and cleared the encrypted data to an empty object. Both synthetic campaign rows were cancelled with zero attempts. The answered recipient could not be selected for a reminder. Staff review had no horizontal overflow at 320, 390, 844, 1440 or 3440 CSS px. Deactivating the operator redirected the open session to login on reload. The directory-only fixture saw four entries and ordinary directory emails, with no campaign or import controls. Both users and memberships were disabled again.
+
+A synthetic CSV with both E-Mail Elternteil and Guardian Email silently selected the first column. Two red tests now pass for selecting the second column or explicitly skipping both. All 24 focused tests passed. In Windows headless Chrome, one 2,000-row synthetic CSV per width, local Vite bundle, no network, no database write, file selection to review control visible in ms was 110 → 141 (320), 82 → 80 (390), 107 → 80 (844), 84 → 86 (1440), 91 → 94 (3440). The candidate blocked review until resolution and fit every tested width. Single observations are not p95. Hosted import confirmation was not exercised. The Preview does not have the separate Clubcorner acceptance binding or the import operator permissions.
+
+Receipt performance remains open. In CI on 541be777 all 15 files verified. At 390 and 1440 px, 305 and 374 ms exceeded 300 ms, with 255 and 367 ms before input and 39 and 5 ms from link activation to file read. A Windows experiment with the synthetic fixture compared 30 downloads per scrolling mode. Total p95 was 1060 ms with smooth scrolling and 1059 ms without. Click to link p95 was 3 and 2 ms. Keep the end-to-end budget. No scrolling change or verified performance score.
+
+## 18 December 2026 — Hosted guardian journey and initial link state
+
+Verified 046d6a09175f1d3ef76df76f6f986efe9183bbbb on the isolated feature branch alias at deployment dpl_CEy9MuRDeiuHYVaNmUSTVSAMQruz. All four GitHub workflows passed, including 178 Vitest tests. Only the synthetic Preview inbox key was renewed. The public verification key stayed unchanged. The Windows in-app browser used one fictional guardian and child, a private encrypted test inbox and a dedicated template copy.
+
+- A fresh mailbox challenge and guardian declaration led to unselected media choices. Nine refusals were followed by six grants and three refusals. After retiring only the copy, the form offered withdrawal or no change. Six withdrawals left three refusals and no active grants.
+- The three downloaded JSON files contained 6,432, 6,438 and 6,184 bytes. The offline verifier accepted each against the independently fetched public registry and rejected a changed decision and a different tenant. Receipt IDs and payload hashes matched storage. All 24 decision rows matched receipt choices and authority evidence. All three receipts recorded the separate privacy acknowledgement.
+- The original wording stayed approved. The test invitation was revoked and there were no external delivery attempts. The downloaded confirmation action fit at 320, 390, 844, 1440, 3440 and 4096 CSS pixels, measuring 47–48 px high. The hosted browser capped the requested 5120 width at 4096.
+- At the initial render, a valid link briefly displayed an expired-link warning before hydration. The regression test reproduced it in the server markup. The candidate renders the same loading status used during the public request until the browser has checked the fragment.
+
+Performance remains unverified. On 046d6a09, CI Chromium passed 15 file integrity checks across 11 widths. One 1440 px sample took 393 ms against 300 ms, including 382 ms before pointer input. The repeat took 33 ms. The separate Windows lab used Chrome, Node 26, PGlite, intercepted local requests and one guardian across 320–5120 px. Of 72 downloads, 21 exceeded 300 ms. Event p95 was 279 ms, file-ready p95 550 ms and maximum 626 ms. Two local saves exceeded 300 ms (398 and 397 ms). These samples include runner and local storage costs. Measure on devices and under concurrent hosted load before scoring. Signed-in staff, campaign, real-source and operational gates are separate.
+
+## 18 December 2026 — Consent database acceptance and recovery
+
+Baseline d0e7048c. Local Windows, Node 26, headless Chrome at 390 × 844, no external traffic. The real invitation component used an intercepted transport to the configured public handler with Prisma, a disposable PGlite database, seven consent migrations and synthetic tenant/person tables. One synthetic guardian verified a mailbox challenge, acknowledged privacy terms, denied nine uses, granted six and then withdrew six after retirement of the test template. The three remaining purposes stayed denied. All three receipts matched stored envelopes and decisions. Two browser downloads per receipt were byte-identical. The offline verifier accepted all three against the separate test registry. Altered decisions and a wrong tenant failed. Handler retries left three receipts and 24 history rows. The CI route scenario now checks this history using dedicated media wording.
+
+Four inconsistent replay summaries were accepted at baseline and rejected by the candidate. The import recovery, review holds and hold history suites passed 23 tests. With a stub lookup and synthetic rows, 200 warm iterations after 50 warmups measured validation p95 of 0.046 → 0.045 ms for one held person and 0.008 → 1.38 ms for 1,998 held people. The additional scan validates the full manifest within the 2,000 person cap. This excludes SQL, parsing and network latency.
+
+A second disposable database applied all 15 consent migrations, with synthetic base tables and no provider. Eleven reminder checks covered foreign scope, unconfirmed delivery, the cooldown boundary, eligibility, pending and uncertain rounds, retry of the current round, renewed cooldown, count cap and removed guardian relationship. Delivery statuses were seeded locally.
+
+These results do not establish deployed readiness. Hosted private inbox, authenticated staff workflows, real device and load checks, full performance scoring and owner acceptance remain open. No live imports or external delivery.
+
+## 18 December 2026 — Signed receipt envelope validation
+
+On 4cd013e4 the browser accepted extra publicKey and downloadUrl fields and two unusable key identifiers. The download now requires exactly the five envelope fields and a key ID supported by both signer and trusted registry. All six native transport checks passed, including a valid reordered retry with unchanged request data. Signature verification remains server-side and independently available offline.
+
+Node 24, archived synthetic receipt, intercepted requests, 200 valid responses after 20 warmups. Transport p95 was 0.264 ms before and 0.303 ms after against a 100 ms lab budget. Protected Preview interaction and device timing remain unverified. No release score.
+
+## 18 December 2026 — Refusal and withdrawal during a save
+
+At 36fdf741 four synthetic regressions exposed retry prompts for decisions that could not succeed unchanged. The HTTP handler now returns the same private unavailable response for retirement during a refusal, incomplete media selections, conflicting request replays and attempts to override another representative's refusal or withdrawal. Temporary storage errors still permit a retry. A withdrawal across retirement recorded exactly six media decisions, including after a simulated transaction rollback. Replaying in reverse order added none.
+
+49 focused native tests passed in Node 24 with an in-memory database substitute and no network or delivery. Synthetic HTTP p95 in ms before / after for 200 observations per case after 20 warmups (300 ms budget) was 1.192 / 0.833 for late retirement with one rollback, 0.336 / 0.339 for incomplete withdrawal, 0.374 / 0.264 for a changed request, 0.259 / 0.245 for storage failure and 0.245 / 0.312 for withdrawal. Protected Preview interactions, actual database contention and device timing remain unverified. No release score.
+
+## 18 December 2026 — Browser feedback and file timing
+
+At 559ec140, CI Chromium passed all four new viewport sequences and 176 tests in 30 files. Synthetic failure feedback took 21–31 ms, retry 16–32 ms and withdrawal completion 19–30 ms against 100 ms. Review took 27–46 ms. No external requests. Two of 13 downloads exceeded 300 ms. At 1440 px, 369 of 374 ms preceded input. At 5120 px, 236 of 456 ms preceded input and 219 ms elapsed from link activation until the test finished reading. The previous timer waited for Playwright action completion before reading, so it could attribute that wait to the file.
+
+Start the read on the download event and track both completions. Keep the 300 ms total budget, log the event, path, read and any remaining automation time separately, and repeat 5120 px with and without a resize. Synthetic Node checks passed for both completion orders. Confirm in Chromium CI and on devices. Protected Preview interactions and field metrics remain unverified.
+
+## 18 December 2026 — Consent recovery across rotation
+
+On 3c77f6ff, offline Chromium CI recorded 29–48 ms for review click to focus plus two frames across 11 widths. The first 1440 px download took 379 ms against 300 ms, including 374 ms before pointer input. The repeat took 47 ms. Retain the slow sample and check again on devices. The baseline did not measure submission feedback through rotation.
+
+Extend the intercepted synthetic flow to expired and verification states, the retry alert, retained choice, successful retry and withdrawal confirmation. At 320×640 and 390×844 rotate before retry and return to portrait on withdrawal review. Use keyboard submission at 1440×900 and 3440×1440. Require unclipped controls and feedback, ≥ 44 px phone control height in both orientations, focused completion and no external requests. Record each click to rendered feedback plus one frame against a 100 ms lab budget in CI. Protected Preview, physical devices and field performance remain unverified. No release score.
+
+## 18 December 2026 — Reminder history and lease recovery
+
+On e3145083 a retry with 100 prior cancelled rounds counted its own row as overflow. A database abort recording the provider check could leave an unused attempt claimed. The retry now excludes its own ID before the 101-row lookup. A genuine overflow still holds. Before handoff, a recognized rollback releases only the same worker's claim. Lease cleanup retries at most once on a confirmed rollback. A staff action is still required for delivery. After a simulated handoff, failed persistence keeps the attempt uncertain.
+
+Three new regressions failed on the baseline. All 41 focused native tests passed with the fix. A separate 90-case matrix covered three prior states, three provider outcomes, five transaction abort forms and retained or lost ownership. No external calls. Node 24 in-memory synthetic fixtures, 500 alternating pairs after 50 warmups, unknown provider result p95 0.286 ms before and 0.307 ms after (local budget 2 ms). Signed-in Preview, external provider and actual database latency remain unverified. No release score.
+
+## 18 December 2026 — Receipt interaction timing
+
+On 237765df offline Chromium reported 308 ms at 390 px and 366 ms at 1440 px for the complete download action, above the 300 ms lab target. Both 6,436-byte synthetic files verified. The timing includes any wait for the button to settle or scroll into view.
+
+Retain that measurement. Separately log time before pointer input, pointer to click, click to anchor activation and activation to completed file read on the same machine. Check 320, 390, 480, 481, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px, then repeat the original phone and desktop widths. Require no horizontal clipping, ≥ 44 px phone targets, identical verified files, one submission and no external requests. The CI job records the individual samples. These are lab results with intercepted synthetic responses. Protected Preview and field metrics remain unverified.
+
+## 18 December 2026 — Receipt file integrity and repeat download
+
+On cdaff244 the offline verifier accepted conflicting decision fields, an escaped duplicate subject name and duplicate public key fields. The candidate rejects all three before seal verification, still accepts equivalent Unicode escapes and uses strict UTF-8. Seven native receipt tests passed. Node 24 local CLI startup plus verification of the archived synthetic receipt with its independent public registry took median 158 ms before and 152 ms after (slowest 175 / 212 ms, ten alternating pairs after two warmups, 300 ms lab budget).
+
+The offline Chromium test uses the real public flow with intercepted synthetic responses. Check two downloaded files at 390 and 1440 px, suggested filename, exact content, independent seal verification, no extra submission and no leftover link. Record action-to-file timing against a 300 ms lab target. No application connection, live signing or delivery. Protected Preview download and device performance remain unverified.
+
+## 18 December 2026 — Import identity and history limits
+
+On 34691cf2, a synthetic 181-character name, matched pass number or person ID passed preview but failed worker validation. The shared check now preserves the 180-character boundary, flags embedded NULs and supports explicit holds. The import files were unchanged at 70ef5061. A second-page history check preserved 51 distinct 200-character IDs plus an unmatched 200-character pass reference. A 201-character reference or embedded tab failed before the snapshot read. References are never truncated.
+
+Local Node 24 preview budget p95 ≤ 300 ms. With 2,000 synthetic people, one 181-character ID on the last person and 50 visible rows, the baseline included 2,000 and the candidate included 1,999 with one hold. Two runs of 30 alternating pairs after six warmups gave baseline p95 77.3 / 69.6 ms and final 61.3 / 61.2 ms. Fixture CSV reader and in-memory tenant snapshot only. Signed-in Preview, device and end-to-end database timings remain unverified. No release score.
+
+## 18 December 2026 — Terminal refusal and withdrawal responses
+
+On 0794b987, a revoked invitation produced a retryable 503 and the browser also treated an explicit 403 unavailable response as retryable. The submission handler now returns a generic unavailable result for invalid verification, revoked access or a stale refusal in withdrawal-only mode. The form uses its existing private-data-free fallback. Storage failures and throttling remain retryable.
+
+Node 24 in-memory HTTP and transport checks alternated synthetic refusals and withdrawals. No network, database transactions or delivery. Across 100 samples per scenario after 10 warmups, p95 in ms before / after was 0.61 / 0.56 for missing sessions, 0.84 / 0.65 for revoked invitations, 0.41 / 0.40 for throttling and 0.28 / 0.36 for temporary errors (lab budget 300 ms). All 24 focused native tests passed. Added rendered regressions for both terminal paths. Protected Preview and real device timing remain unverified. No release score.
+
+## 18 December 2026 — Responsive consent preview coverage
+
+Baseline 34691cf2 had simulated DOM checks without browser layout measurements. The offline Chromium test builds the real synthetic preview and styles in memory. It covers 320, 390, 480, 481, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px. Require no horizontal clipping, centred form ≤ 800 px, phone targets ≥ 44 px, keyboard focus on review and preserved edits. Capture review click to heading focus plus two animation frames against a 200 ms lab target. Skip when no local browser is installed. The test cannot establish field INP, loading or protected deployment readiness. Release scores remain unverified.
+
+## 18 December 2026 — Import exceptions at the per-person limits
+
+On d86c293f, 37 distinct team assignments or player contacts could pass review and fail the whole batch at the worker size check. Synthetic Node 24 checks cover default blocking, explicit exclusion, correction to 36, mixed team and function assignments, and 37 identical registrations counting once. The worker retains both limits. No live imports.
+
+Local preview processing budget p95 ≤ 300 ms. For 2,000 synthetic people with 37 distinct player contacts on the last person, the baseline included all 2,000 and the candidate included 1,999 with one explicit hold. Median / p95 were 62.6 / 102.5 ms before and 60.4 / 103.4 ms after (30 alternating pairs after six warmups, fixture CSV reader, in-memory tenant snapshot, 50 visible rows, no network or database). Signed-in Preview review, history labels, device interactions and end-to-end timing remain unverified. No release score.
+
+## 18 December 2026 — Reminder approval expiry and retry checks
+
+On 4a33386c, malformed delivery events, contradictory provider results and a handoff exactly at approval expiry could reach the simulated provider. A serialization abort during the final eligibility read could permanently hold a retry. The fix requires confirmed delivery, treats the approval deadline as exclusive and restores the previous retry state on recognized transaction aborts. Staff must explicitly retry. All checks run again.
+
+Node 24.24.0 with synthetic .invalid contacts, in-memory transactions and provider stubs. All four new regressions failed before the change. All 38 outbox and provider checks passed afterwards. A separate 60-case matrix covered three prior states, five database abort formats and four recovery outcomes including a concurrent successor. Four unrelated errors remained held. After 50 warm-ups, 500 single-worker handoffs measured 0.42 ms baseline and 0.46 ms candidate p95 against a 2 ms lab budget. No provider or database network calls. Deployed staff interaction, database latency and provider access remain unverified.
+
+## 18 December 2026 — Signed receipt download integrity
+
+Against 37d4cb5e, the browser transport accepted stale or malformed receipt responses and the verifier normalized reordered purposes before checking the signature. The transport now checks the tenant, request, choice set, displayed fields, seal format and payload digest before offering a download. The server and offline verifier check the Ed25519 signature over the supplied payload, preserving array order. The browser digest check alone cannot authenticate a signer.
+
+Node 24.24.0, archived synthetic receipt and independently archived verification key. 16 focused checks passed locally, including altered array order with a recomputed digest, a valid receipt for another submission, and recovery after a damaged response. On this fixture, 500 local registry checks after 50 warm-ups took 0.76 ms p95 before and 0.65 ms after, within a 2 ms lab budget. For 1,000 submissions after 100 warm-ups, mocked transport p95 rose from 0.02 to 0.40 ms with the new browser-side checks. No additional network calls. These are local measurements without browser or network latency.
+
+The interaction regression reads the JSON Blob after retry and verifies its seal and decisions. Protected Preview download and device timings remain unverified.
+
+## 18 December 2026 — Refusal followed by withdrawal-only access
+
+On e9f9abf1 the verified view retained the same session, text hash and expiry after retirement. The form could retain a refusal review or show its delayed success in the new mode. The form now resets when withdrawal-only access changes. An interaction regression checks the delayed response, explicit new choice, new request key and six media withdrawals.
+
+Local Node 24 with synthetic records and an in-memory transaction fixture covered 512 grant/refusal drafts and 512 withdrawal drafts. Only the all-unchanged withdrawal was empty. A bundled refusal denied all nine purposes. Retirement blocked a fresh denial and a partial media withdrawal. An exact six-purpose withdrawal replay appended no decisions and revocation blocked further retries. Browser and performance ratings remain unverified on the protected Preview.
+
+## 18 December 2026 — Import review performance with 500 new guardians
+
+Compared df5c1348 with the guardian index change in this revision. The preview now indexes valid drafts and selected references once per request, instead of rebuilding the full list for each member. The index stays local to the authorized upload.
+
+Local Node 24.24.0, single process, synthetic CSV with one missing contact every 23 rows, 500 drafts, 87,635 bytes of detail choices, 50 rows per page. A simple fixture reader and in-memory snapshot isolate planning from production CSV parsing, SQL, browser and network costs. Times in ms. Lab budget for four concurrent planning calls is 300 ms p95 per batch.
+
+| Members | Calls per batch | Median before → after | p95 before → after |
+| --- | --- | --- | --- |
+| 1,000 | 1 | 80.9 → 26.6 | 89.6 → 32.1 |
+| 2,000 | 1 | 108.9 → 57.4 | 123.9 → 66.4 |
+| 1,000 | 4 | 272.5 → 103 | 365 → 132 |
+| 2,000 | 4 | 434 → 186.5 | 483 → 224 |
+
+20 timed samples per case after two single or one batch warm-up. Four-call batches alternated revision order and cycled through all pages. Serialized output hashes matched, with one snapshot read per call. The added regression checks a selected draft beyond the first 100 options on page 10 and held/included counts across 40 pages. No live imports.
+
+Performance and responsiveness remain unverified overall. Still needed on the isolated Preview are rendered 320, 390, 1440 and 3440 px checks, interaction and loading metrics, API latency and database query counts. No release score inferred from this lab test.
 
 ## 17 December evening - Smaller People directory payload
 
@@ -1951,6 +2113,74 @@ Pitch and venue controls · 7a3208a42 · 9.5/10 visual review for the tested tra
 
 Training performance · b6d17cea7 · warm HTML responses improved in the paired QA sample. Cold navigation still below target. See [timings and scope](SCE-BACKLOG.md#training-performance--13-december-2026).
 
+
+## Clubcorner source preview — 14 December 2026
+
+Route /dashboard/mitglieder?import=1 → Clubcorner-Dateien, authorised import administrators. New two-file upload and paginated source review implemented inside the existing importer, with current tenant/SFV seasonal mapping, person avatars, role totals and no write action. Reuses MemberUpload panel/tokens; team labels uppercase italic. CI and Vercel verification for this increment pending. Twenty-seven earlier core/planning checks remain green; new action/privacy/mapping/UI interaction tests added but not yet run.
+
+Visual, UX, performance and overall scores: Unverified (target ≥9.5 independently). No screenshot, actual browser layout check or owner acceptance. Test 320/390/768/1180/1600 and ultrawide widths, keyboard/file errors/loading/empty/populated/permission denial, long names and pagination once the matching Preview is ready. Source namespace, explicit mapping and execution remain incomplete. No real imports or shared migrations.
+
+
+## Clubcorner team-review controls — 14 December 2026
+
+Baseline c864f66 has green Clubcorner/route/design-system CI and Vercel deployment AHG1YVjyM8pkiuBK2gt3z6Dsgoo3. Browser navigation reached the preview sign-in page, not the authenticated importer. New explicit team dropdowns, stale-preview feedback, reset, pagination with choices and server revalidation implemented; current revision awaits CI/build. Local 34 native checks passed, including 7 mapping cases. Rendered inspection and four quality scores remain Unverified. Sign-in is needed to inspect actual mobile/desktop/ultrawide states; no manual UAT acceptance recorded.
+
+
+### Member importer — authenticated review and detail mapping increment (14 December 2026)
+Authenticated feature preview at 8b2fc19: 53 synthetic members/players, three team mappings, dirty feedback/recheck reducing review rows from 53 to 6, page 2 of 2, invalid source recovery and reset after file changes. Screenshots/DOM width checks at 320x900, 390x844, 768x1024, 1440x1000 and 3440x1440 showed no horizontal overflow. No records were written; synthetic upload fixtures were removed.
+
+Deployed f8240e0: visually checked generic CSV and Clubcorner views signed in at desktop 2179px width. Both inherit the shared fixed tactics background. Its full requested responsive matrix remains outstanding.
+
+Current detail mapping increment: explicit membership category and entry-date controls, bounded existing guardian search/selection, source slot preservation, fresh tenant validation and visible existing-record conflicts. 44 native checks passed, including seven new metadata/planning cases. New UI/action/snapshot/projection tests and build await CI. The new controls have not yet been reviewed on a deployed revision. No measured performance score or final >=9.5 quality acceptance is claimed. Continue with deployed responsive review, remaining access/state matrix and documented performance measurement.
+
+
+### Member import — build failure correction and new review controls
+Revision f2dc20f passed import and governance CI but failed Vercel TypeScript at ClubcornerDetailReview.tsx:35 (TS2367). Diagnosis came from the authenticated Vercel build page; connector log access remained denied for the team. Corrected the empty-membership array branch and added rendered importer components to the dedicated typecheck.
+
+New guardian creation drafts and explicit staff/function choices are implemented with 54 local native checks passing. Added UI validation/metadata tests, projection and active-unit snapshot tests, and actual database tests for shared guardian creation, late-error rollback and replay. These checks and deployment remain pending for this increment. New controls have not yet been reviewed in a deployed browser or measured for performance; final 9.5 gates remain unverified.
+
+
+### Member import — final confirmation increment
+Baseline 15871df preview build succeeded, 40 Vitest import tests and actual PostgreSQL checks passed. Dedicated component typecheck needed types/next-auth.d.ts; included that existing augmentation.
+
+Implemented final review counts, approval checkbox, stale-review reset, disabled/unavailable execution and committed/replayed success. Changes to files, mappings or contact drafts clear approval; final requests reauthorize and validate the complete graph. Scope notice identifies additional export contact/address fields not yet synchronized. Acceptance-only execution is gated by explicit tenant/source/database binding; no live binding was configured.
+
+65 native checks passed locally. Public action, UI and full CSV confirmation/database tests are added for CI. New screens have not yet been inspected on a deployed revision or performance-measured. CI/build and responsive/accessibility state matrix remain pending; all final >=9.5 quality/performance gates remain unverified.
+
+
+### Member import — contact sources and history increment
+Baseline 1003f63 database CSV confirmation, replay and rollback checks passed; 42 Vitest cases passed but the new action suite failed its hoisted mock declaration. Fixed that test setup.
+
+Implemented explicit contact fill policy and protected contact-source versions. The shared schema uses region and free-form international address/postal values; source-specific canton naming stays in the adapter. Source values from both exports remain labelled rather than overwriting manual profile fields. The person contact workspace loads extra sources only on demand and hides stale results on person/permission changes. History uses the shared date tile, tenant time zone, 24-hour timestamps and count-only records. It includes empty, unavailable, denied, loading and legacy-summary states.
+
+72 native cases passed. Added Vitest action/UI privacy cases, real database contact fill/preservation/rollback/tenant FK cases and exact additive DDL verification. New CI/build, responsive rendering and measured performance remain pending. No new >=9.5 acceptance is claimed. No real import, shared migration or production release was performed.
+
+
+### Member import — null timezone and canonical approval fixes
+At 247c7ac, all 53 import UI/action tests and actual contact migration/graph PostgreSQL exercises passed. Dedicated typecheck reported two string|null timezone boundary errors; design governance reported a raw approval checkbox. Added UTC fallback for unset timezone, canonical SwitchToggle approval and nullable-timezone fixtures. The import-card rule preserves the DS switch thumb's size. Full CI/build verification is pending. Local whole-governance execution could not load clsx because the snapshot has no installed dependencies. New deployed/rendered quality and performance remain unverified.
+
+
+### Verified baseline 49d4bd3 and consent-core scope
+Import CI, route/design governance and Vercel passed after nullable-timezone and canonical-approval corrections. This confirms automated checks, not deployed visual or performance acceptance.
+
+Added a non-visual consent decision core with twelve passing native cases. Public forms, guardian verification, persistence, media dashboard, accessibility/rendered states and delivery are still planned. No legal-compliance or >=9.5 quality score is claimed. Original-source CSV figures remain unverified because local download was blocked by DNS.
+
+
+### Consent form component — acceptance pending
+- Revision: current feature/clubcorner-consent package; prior 3c0da6f CI green. New component not exposed by a public route.
+- Frequent task: answer independent media purposes for one verified subject, review, then save. Compared with a bulk switch, explicit radio choices avoid preselection and retain an independent sponsor purpose.
+- Implemented: shared white-paper primitives, avatar/name pairing only after verification, exact approved wording, 44px+ controls, keyboard-native radio groups, progress/review, expired/denied/retry/saved states, session-change draft isolation and withdrawal-only mode.
+- Added eleven DOM interaction cases, pending CI. Local pure answer checks pass.
+- No deployed screenshot, rendered width evidence, keyboard/zoom check or loading/interaction measurement obtained. Visual/UX/performance/overall scores: Unverified.
+- Required later: tenant logo/public shell and verified form route; widths 320/390/768/1180/1600/2560/3440/5120, long text/name, radio keyboard navigation, zoom/focus, image fallback, slow retry, expiry/race and realistic request timings. Do not treat DOM tests as visual acceptance.
+
+
+### Consent synthetic preview route
+- Added /sce-preview/consent for normal, review/save, withdrawal, verification-required, expired and retry states. All people/wording are fictional; no real saving or mail.
+- Reused warm/tactics layout, shared Card/Button/PersonAvatar and corrected title font to --font-display from the root layout.
+- Two preview DOM cases added, pending CI. Public HTTP native checks pass; generated route-governance check passes locally.
+- No actual deployed screenshot or width/keyboard/performance measurement obtained. All visual/UX/performance/overall ratings remain Unverified. Use the existing required width matrix for the next rendered review.
+
 ## Dashboard performance · 14 December 2026 · Preview only
 
 [Frankfurt Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) · isolated synthetic manager, no production change. Overlap independent dashboard reads, stream the permission-aware header after authentication and identity, defer sporting details and creation forms. Phone shortcut labels now fit. Preserve same-draft edits, reset on draft change and confirm dirty Escape synchronously before dismissal.
@@ -2211,3 +2441,8 @@ Run 14 (1422fb873) and 15 (fc2d68e48) initialized both clients. Adding the club-
 - Next narrow the reader to typed operations and measure cold delivery and rendering on separate devices. Test capacity and recovery before wider rollout.
 
 14 December · [P0 capacity trial](CAPACITY-READINESS.md). Single-user Preview verified. 100 paced synthetic local users passed on two repeats. Simultaneous demand exceeded one runtime. No release sign-off.
+
+
+## 15 December 2026 - Consent approval history and cancellation recovery
+
+Baseline: 3227b081 (all CI passed). Candidate: approval-audit/recovery increment in PR #1044. Local synthetic component harness, headless installed Chrome, 25 deliveries, one scenario per mode/width at 320, 390, 1440 and 3440 px. Eight of eight: no horizontal overflow or runtime error; sending disabled; recovery hides addresses, approval and reminder controls. Actual components and CSS modules with mock actions/base utility styles; not the full Tailwind build or signed-in deployment. Audit entries and recovery controls were visually inspected. 234 native and 44 UI/service checks pass locally. No network throttle, physical touch, Core Web Vitals, cold/warm p75, scroll-frame trace or database latency evidence was collected; independent visual/UX/performance scores remain Unverified and release blocked. Approval/event history reads stay bounded; use deployed datasets and the manifest thresholds before assigning a score.

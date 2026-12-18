@@ -1,0 +1,148 @@
+{
+  "keyId": "sce-consent-test-20261215",
+  "format": "SCE-CONSENT-RECEIPT-1",
+  "payload": {
+    "audit": {
+      "retainUntil": null,
+      "metadataHash": null
+    },
+    "choices": [
+      {
+        "category": "VIDEO_PUBLICATION",
+        "decision": "GRANTED"
+      },
+      {
+        "category": "PRINT_PUBLICATIONS",
+        "decision": "GRANTED"
+      },
+      {
+        "category": "WEBSITE_INDIVIDUAL_PHOTOS",
+        "decision": "GRANTED"
+      },
+      {
+        "category": "WEBSITE_GROUP_PHOTOS",
+        "decision": "GRANTED"
+      },
+      {
+        "category": "SOCIAL_INDIVIDUAL_PHOTOS",
+        "decision": "GRANTED"
+      },
+      {
+        "category": "SPONSOR_ADVERTISING",
+        "decision": "DENIED"
+      },
+      {
+        "category": "NAME_PUBLICATION",
+        "decision": "DENIED"
+      },
+      {
+        "category": "SOCIAL_GROUP_PHOTOS",
+        "decision": "GRANTED"
+      },
+      {
+        "category": "INTERNAL_PUBLICATIONS",
+        "decision": "DENIED"
+      }
+    ],
+    "version": 1,
+    "template": {
+      "wording": {
+        "title": "Synthetische Medienfreigaben · Bilder und Videos",
+        "locale": "de",
+        "purposes": [
+          {
+            "label": "Website: Gruppen- und Teamfotos",
+            "category": "WEBSITE_GROUP_PHOTOS",
+            "description": "Synthetischer Testbereich: Website: Gruppen- und Teamfotos. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Website: Einzelfotos",
+            "category": "WEBSITE_INDIVIDUAL_PHOTOS",
+            "description": "Synthetischer Testbereich: Website: Einzelfotos. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Social Media: Gruppen- und Teamfotos",
+            "category": "SOCIAL_GROUP_PHOTOS",
+            "description": "Synthetischer Testbereich: Social Media: Gruppen- und Teamfotos. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Social Media: Einzelfotos",
+            "category": "SOCIAL_INDIVIDUAL_PHOTOS",
+            "description": "Synthetischer Testbereich: Social Media: Einzelfotos. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Videoveröffentlichungen",
+            "category": "VIDEO_PUBLICATION",
+            "description": "Synthetischer Testbereich: Videoveröffentlichungen. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Namensveröffentlichung",
+            "category": "NAME_PUBLICATION",
+            "description": "Synthetischer Testbereich: Namensveröffentlichung. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Interne Vereinspublikationen",
+            "category": "INTERNAL_PUBLICATIONS",
+            "description": "Synthetischer Testbereich: Interne Vereinspublikationen. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Gedruckte Vereinspublikationen",
+            "category": "PRINT_PUBLICATIONS",
+            "description": "Synthetischer Testbereich: Gedruckte Vereinspublikationen. Keine Veröffentlichung echter Personen."
+          },
+          {
+            "label": "Sponsorwerbung",
+            "category": "SPONSOR_ADVERTISING",
+            "description": "Synthetischer Testbereich: Sponsorwerbung. Keine Veröffentlichung echter Personen."
+          }
+        ],
+        "choiceMode": "CLUB_MEDIA",
+        "controller": "SportClubEvo – synthetischer Testverein",
+        "introduction": "Synthetische Abnahme mit erfundenen Personen: Bilder und Videos für den Verein erlauben oder ablehnen. Keine realen Einwilligungen.",
+        "privacyNotice": "Nur erfundene Testpersonen und reservierte .invalid-Adressen. Keine echten Mitgliedsdaten. Testcodes werden verschlüsselt im privaten Testpostfach abgelegt.",
+        "withdrawalInstructions": "Synthetischer Test: Jede Kategorie kann getrennt geändert oder widerrufen werden."
+      },
+      "versionId": "sce-consent-test-20261215-template-v2",
+      "wordingHash": "29dfb83617c769cb6d11d0d2b1448b004cef05d59d1a6f7f4cc6520813f525db"
+    },
+    "tenantId": "sce-consent-test-20261215",
+    "actorName": "Alex Beispiel",
+    "authority": {
+      "answer": {
+        "basis": "GUARDIAN",
+        "signedName": "Alex Beispiel",
+        "knownObjection": "NO",
+        "intentConfirmed": true,
+        "authorityConfirmed": true,
+        "privacyNoticeAcknowledged": true
+      },
+      "wording": {
+        "title": "Synthetische Berechtigungserklärung",
+        "locale": "de",
+        "emailNotice": "Die E-Mail-Bestätigung ist ein Identitätssignal. Alle Angaben und Personen in diesem Test sind erfunden.",
+        "reviewNotice": "Unsichere Angaben und bekannte Einwände führen auch im Test zur Vereinsprüfung.",
+        "privacyNotice": "Nur erfundene Testpersonen und reservierte .invalid-Adressen. Keine echten Mitgliedsdaten. Testcodes werden verschlüsselt im privaten Testpostfach abgelegt.",
+        "selfDeclaration": "Ich antworte ausschließlich als erfundene Testperson für mich selbst.",
+        "intentDeclaration": "Ich bestätige ausschließlich die Testangaben dieser Abnahme. Es entsteht keine Einwilligung für eine reale Person.",
+        "guardianDeclaration": "Im synthetischen Test vertritt Alex Beispiel die erfundene Person Sam Beispiel.",
+        "allowSelfDeclarations": true,
+        "allowGuardianDeclarations": true
+      },
+      "wordingHash": "b0d82146c2fb6dd48336239cba191a0206e6af6b106141f03d22baef41596891",
+      "declarationId": "58050725-528e-4652-b5fa-b70976095271",
+      "policyVersionId": "sce-consent-test-20261215-policy-v2"
+    },
+    "receiptId": "6884d013-8085-4c9f-a010-53f8a8fc538a",
+    "requestKey": "2e3d153d-b4cc-4cec-850d-94e2c7ce8bf2",
+    "tenantName": "SportClubEvo – synthetischer Testverein",
+    "subjectName": "Sam Beispiel",
+    "submittedAt": "2026-12-15T23:51:51.405Z",
+    "actorPersonId": "sce-consent-test-20261215-alex",
+    "verifiedEmail": "alex.consents@example.invalid",
+    "subjectPersonId": "sce-consent-test-20261215-sam",
+    "mailboxVerifiedAt": "2026-12-15T23:51:07.553Z",
+    "mailboxChallengeId": "65af8cf8-48fe-4824-9947-00e305891fd6"
+  },
+  "signature": "QQu-yDp5HaGXKtW2uOM5Czs5t8dstY8XS3uU3AmBnx9tGTJHha_hHsH5R93O0Ds3slOC2EGTnc88a0udcvLoDw",
+  "payloadHash": "3f22fcbad38f58b68b9eb33ef9ca42b40c396e4c97e7c45b70115e72e74aa597"
+}

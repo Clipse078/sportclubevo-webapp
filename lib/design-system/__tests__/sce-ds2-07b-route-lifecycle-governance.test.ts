@@ -74,18 +74,24 @@ describe("SCE-DS2-07B route lifecycle governance", () => {
     expect(result.evaluation.tracked.length).toBe(0);
     expect(result.summary.blockingCount).toBe(0);
     expect(result.summary.unassignedCount).toBe(0);
-    expect(result.summary.introducedAfterBaselineCount).toBe(4);
+    expect(result.summary.introducedAfterBaselineCount).toBe(6);
     const added = SCE_DS2_07B_ROUTE_REGISTRY.filter((entry) => entry.introducedAfterBaseline);
     expect(added.map((entry) => entry.sourceFile).sort()).toEqual([
       "app/(admin)/dashboard/finance/banking/page.tsx",
       "app/(admin)/dashboard/finance/invoices/page.tsx",
       "app/(admin)/dashboard/finance/planning/page.tsx",
       "app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx",
+      "app/public/consent/[tenantId]/page.tsx",
+      "app/sce-preview/consent/page.tsx",
     ]);
-    for (const entry of added) {
+    for (const entry of added.filter((entry) => entry.authenticationScope === "AUTHENTICATED")) {
       expect(isVerifiedAuthenticatedVisual(entry), entry.sourceFile).toBe(true);
       expect(entry.architecture).toBe("CANONICAL");
     }
+    const preview = added.find((entry) => entry.sourceFile === "app/sce-preview/consent/page.tsx");
+    expect(preview?.exceptionId).toBe(EXCEPTION_IDS.PREVIEW);
+    expect(preview?.visualVerificationStatus).toBe("NOT_APPLICABLE");
+    expect(isVerifiedAuthenticatedVisual(preview!)).toBe(false);
     expect(result.summary.verifiedAuthenticatedVisualCount).toBe(7);
     expect(result.summary.verifiedAuthenticatedVisualPercent).toBe(3);
     expect(result.summary.architecturalCanonicalCount).toBeGreaterThan(0);

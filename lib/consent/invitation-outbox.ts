@@ -1,0 +1,166 @@
+import {isConsentSerializationFailure} from "./transaction-retry";
+import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
+import type {ConsentDeliveryCheck} from "./provider-delivery-check";
+import {currentConsentSelfRoute} from "./self-recipient-routing";
+import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
+import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
+import {readConsentTemplateWording} from "./template-version";
+import {createHash,randomUUID} from "node:crypto";
+import type {Prisma,PrismaClient} from "@prisma/client";
+import {issueConsentInvitation} from "./invitation-links";
+import {normalizedConsentEmail} from "./email-code-core";
+import {encryptInvitationMail,decryptInvitationMail,type InvitationEnvelope,type InvitationMail} from "./invitation-outbox-crypto";
+import type {ConsentWriteDependencies} from "./write-service";
+export type ConsentOutboxDependencies=ConsentWriteDependencies&{
+ db:PrismaClient;now:()=>Date;encryptionKeyId:string;encryptionKey:(id:string)=>Uint8Array|undefined;
+ checkReminderDelivery?:(input:{tenantId:string;originalInvitationId:string;recipient:string})=>Promise<ConsentDeliveryCheck>;reminderPolicy?:ConsentReminderLimits;reminderDeliveryEnabled?:boolean;reviewFingerprint?:string;deliveryEnabled:boolean;deliver:(message:InvitationMail&{idempotencyKey:string})=>Promise<{providerMessageId:string}>;
+};
+export type Prepare={reminderOfInvitationId?:string;tenantId:string;campaignKey:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;origin:string;from:string};
+export function consentInvitationDeliveryFingerprint(command:Prepare,email:string){return createHash("sha256").update(JSON.stringify(["sce-consent-campaign-v1",command.tenantId,command.campaignKey,command.subjectPersonId,command.responderPersonId,command.templateVersionId,command.wordingHash,email,command.origin,command.from,...(command.reminderOfInvitationId?["reminder",command.reminderOfInvitationId]:[])])).digest("hex");}
+const id=(v:unknown)=>typeof v==="string"&&!!v.trim()&&v.length<=180&&!/[\u0000-\u001f\u007f]/.test(v);
+function clock(deps:ConsentOutboxDependencies){const date=deps.now();if(!(date instanceof Date)||!Number.isFinite(date.getTime()))throw Error("Delivery clock unavailable");return date;}
+function canonicalOrigin(value:string){const url=new URL(value);if(url.protocol!=="https:"||url.origin!==value||url.username||url.password)throw Error("Invalid delivery origin");return url.origin;}
+function escape(value:string){const entities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};return value.replace(/[&<>"']/g,c=>entities[c]);}
+/** Trusted server-only preparation. No email is sent. afterIssue persists ciphertext in the issuer's transaction. */
+export async function prepareConsentInvitationDelivery(command:Prepare,deps:ConsentOutboxDependencies,preparation?:{tx:Prisma.TransactionClient;fingerprint:string;size:number;expectedEmail:string}){
+ const db=preparation?.tx??deps.db;
+ if(![command.tenantId,command.campaignKey,command.subjectPersonId,command.responderPersonId,command.templateVersionId].every(id)||!/^[a-f0-9]{64}$/.test(command.wordingHash))throw Error("Invalid campaign scope");
+ if(command.reminderOfInvitationId&&!id(command.reminderOfInvitationId))throw Error("Invalid reminder original");
+ const auth=await deps.authorize("ISSUE_LINK");if(!auth||auth.tenantId!==command.tenantId)throw Error("Campaign access denied");
+ const origin=canonicalOrigin(command.origin),secret=deps.encryptionKey(deps.encryptionKeyId);if(!secret)throw Error("Delivery encryption unavailable");
+ const responder=await db.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
+ const email=normalizedConsentEmail(responder?.email);if(!email)throw Error("Recipient unavailable");
+ if(preparation&&email!==preparation.expectedEmail)throw Error("Reviewed recipient changed");
+ if(command.subjectPersonId!==command.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId:command.tenantId,childPersonId:command.subjectPersonId,guardianPersonId:command.responderPersonId,childPerson:{tenantId:command.tenantId,isActive:true},guardianPerson:{tenantId:command.tenantId,isActive:true}},select:{id:true}}))throw Error("Recipient association unavailable");
+ const dedupeKey=consentInvitationDeliveryFingerprint({...command,origin},email);
+ const prior=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(prior)return {deliveryId:prior.id,state:prior.state,replayed:true};
+ const deliveryId=randomUUID();
+ try{
+ await issueConsentInvitation({tenantId:command.tenantId,subjectPersonId:command.subjectPersonId,responderPersonId:command.responderPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,lifetimeSeconds:604800},{...deps,transaction:preparation?.tx,afterIssue:async(tx,issued)=>{
+  if(command.reminderOfInvitationId){
+   await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${command.tenantId} AND "id"=${command.reminderOfInvitationId} FOR UPDATE`;
+   const original=await requireConsentReminder(command.tenantId,command.reminderOfInvitationId,deps.reminderPolicy,tx,clock(deps));
+   if(original.subjectPersonId!==command.subjectPersonId||original.responderPersonId!==command.responderPersonId||original.templateVersionId!==command.templateVersionId||original.wordingHash!==command.wordingHash)throw Error("Reminder binding changed");
+  }
+  if(await hasUnresolvedConsentAuthorityReview(tx,command.tenantId,command.subjectPersonId))throw Error("Authority review unresolved");
+  if(command.subjectPersonId===command.responderPersonId&&!await currentConsentSelfRoute(tx,command.tenantId,command.subjectPersonId,command.templateVersionId,command.wordingHash,clock(deps)))throw Error("Self recipient review unavailable");
+  const policy=await tx.personConsentTemplateVersion.findFirst({where:{tenantId:command.tenantId,id:command.templateVersionId,wordingHash:command.wordingHash,status:"APPROVED"},select:{wordingJson:true}});
+  if(!policy||readConsentTemplateWording(policy.wordingJson).choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
+  const current=await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
+  if(normalizedConsentEmail(current?.email)!==email)throw Error("Recipient changed");
+  const url=origin+"/public/consent/"+encodeURIComponent(command.tenantId)+"#token="+issued.token;
+  const text=(command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein";
+  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos",text,html:"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
+  await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,campaignKey:command.campaignKey,reminderOfInvitationId:command.reminderOfInvitationId??null,dedupeKey,createdByPersonId:issued.actorPersonId,preparationFingerprint:preparation?.fingerprint,preparationSize:preparation?.size,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
+ }});
+ }catch(error){
+  if(error&&typeof error==="object"&&"code" in error&&error.code==="P2002"){const duplicate=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(duplicate)return {deliveryId:duplicate.id,state:duplicate.state,replayed:true};}
+  throw error;
+ }
+ return {deliveryId,state:"PREPARED",replayed:false};
+}
+/** Sends only explicitly selected queue items. No automatic timer or public endpoint invokes this service. */
+export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:string,deps:ConsentOutboxDependencies){
+ if(!id(tenantId)||!id(deliveryId)||deps.deliveryEnabled!==true)throw Error("Invitation delivery disabled");
+ const auth=await deps.authorize("ISSUE_LINK");if(!auth||auth.tenantId!==tenantId)throw Error("Delivery access denied");
+ const claim=await deps.db.$transaction(async tx=>{
+  await tx.$queryRaw`SELECT "id" FROM "ConsentInvitationDelivery" WHERE "tenantId"=${tenantId} AND "id"=${deliveryId} FOR UPDATE`;
+  const row=await tx.consentInvitationDelivery.findFirst({where:{id:deliveryId,tenantId}});if(!row)throw Error("Delivery unavailable");
+  const now=clock(deps);
+  if(row.state==="SENT")return {kind:"SENT" as const};
+  if(["CANCELLED","EXPIRED","HELD"].includes(row.state))return {kind:"HELD" as const};
+  if(!["PREPARED","UNCERTAIN","SENDING"].includes(row.state))throw Error("Unknown delivery state");
+  if(row.state==="SENDING"&&row.leaseUntil&&row.leaseUntil>now)return {kind:"BUSY" as const};
+  if(row.expiresAt<=now){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"EXPIRED",envelopeJson:{},leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
+  if(row.attempts>=3||row.firstAttemptAt&&now.getTime()-row.firstAttemptAt.getTime()>=20*3600000){await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});return {kind:"HELD" as const};}
+  if(!row.campaignKey)throw Error("Campaign preparation unavailable");
+  const campaignRows=await tx.consentInvitationDelivery.findMany({where:{tenantId,campaignKey:row.campaignKey},take:26,select:{dedupeKey:true,preparationFingerprint:true,preparationSize:true}});
+  assertCompleteConsentCampaign(tenantId,row.campaignKey,campaignRows);
+  if(!deps.reviewFingerprint||row.reviewFingerprint!==deps.reviewFingerprint||!row.reviewedAt||!row.reviewedByPersonId||row.reviewedAt>now||now.getTime()-row.reviewedAt.getTime()>1800000)throw Error("Fresh campaign review required");
+  const approval=await tx.consentCampaignAuditEvent.findFirst({where:{tenantId,campaignKey:row.campaignKey,kind:"APPROVED",queueFingerprint:row.reviewFingerprint,actorPersonId:row.reviewedByPersonId,createdAt:row.reviewedAt,validUntil:{gt:now},deliveryIdsJson:{array_contains:[row.id]}},select:{id:true}});
+  if(!approval)throw Error("Campaign approval audit unavailable");
+  const link=await tx.personConsentInvitationLink.findFirst({where:{id:row.invitationId,tenantId,revokedAt:null,expiresAt:{gt:now},subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{templateVersionId:true,wordingHash:true,responderPersonId:true,subjectPersonId:true,responder:{select:{email:true}}}});
+  if(!link)throw Error("Invitation no longer deliverable");
+  if(link.subjectPersonId===link.responderPersonId&&!await currentConsentSelfRoute(tx,tenantId,link.subjectPersonId,link.templateVersionId,link.wordingHash,now))throw Error("Self recipient review unavailable");
+  if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,link.subjectPersonId)){
+   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
+   return {kind:"HELD" as const};
+  }
+  if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Recipient association changed");
+  const envelope=row.envelopeJson as unknown as InvitationEnvelope,secret=deps.encryptionKey(envelope?.keyId);if(!secret)throw Error("Delivery key unavailable");
+  const message=decryptInvitationMail({tenantId,deliveryId,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,secret,envelope.keyId);
+  if(normalizedConsentEmail(link.responder.email)!==message.to)throw Error("Recipient changed");
+  if(row.reminderOfInvitationId){
+   if(!deps.reminderDeliveryEnabled)throw Error("Reminder delivery disabled");
+   await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${tenantId} AND "id"=${row.reminderOfInvitationId} FOR UPDATE`;
+   const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,deps.reminderPolicy,tx,now,row.id);
+   if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId||original.templateVersionId!==link.templateVersionId||original.wordingHash!==link.wordingHash)throw Error("Reminder binding changed");
+  }
+  const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
+  await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil,firstAttemptAt}});
+  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt};
+ },{isolationLevel:"Serializable"});
+ if(claim.kind!=="CLAIMED")return {state:claim.kind};
+ if(claim.reminderOfInvitationId){
+  let proof:ConsentDeliveryCheck;
+  try{proof=deps.checkReminderDelivery?await deps.checkReminderDelivery({tenantId,originalInvitationId:claim.reminderOfInvitationId,recipient:claim.message.to}):{status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}catch{proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}
+  if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason)||
+   (proof.status==="ALLOWED"&&proof.reason!=="PROVIDER_CONFIRMED"))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
+  const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
+  const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
+  const releaseReminder=async(held:boolean)=>{
+   const restore=()=>deps.db.consentInvitationDelivery.updateMany({
+    where:ownership,data:{...providerMetadata,state:held?"HELD":claim.previousState,
+     attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
+   });
+   // Retry only the lease cleanup once on a confirmed rollback. Sending still requires staff action.
+   const saved=await restore().catch(error=>{
+    if(!isConsentSerializationFailure(error))throw error;
+    return restore();
+   });
+   return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
+  };
+  if(proof.status!=="ALLOWED")return releaseReminder(proof.status==="BLOCKED");
+  try{
+   const fresh=await deps.authorize("ISSUE_LINK");
+   if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)throw Error("Reminder authorization changed");
+   await deps.db.$transaction(async tx=>{
+    const now=clock(deps);
+    const original=await requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,now,deliveryId);
+    // The renewed link and recipient can change independently during a provider lookup.
+    const renewed=await tx.personConsentInvitationLink.findFirst({
+     where:{tenantId,id:claim.invitationId,revokedAt:null,expiresAt:{gt:now},template:{status:"APPROVED"},
+      subjectPersonId:original.subjectPersonId,responderPersonId:original.responderPersonId,
+      templateVersionId:original.templateVersionId,wordingHash:original.wordingHash},
+     select:{responder:{select:{email:true}}},
+    });
+    if(!renewed||normalizedConsentEmail(renewed.responder.email)!==claim.message.to)throw Error("Reminder recipient changed");
+   },{isolationLevel:"Serializable"});
+  }catch(error){
+   // A rolled-back eligibility read can be retried by staff. No provider handoff occurred.
+   return releaseReminder(!isConsentSerializationFailure(error));
+  }
+  // Check ownership after all asynchronous eligibility checks, immediately before handoff.
+  try{
+   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
+   if(recorded.count!==1)return {state:"BUSY"};
+  }catch(error){
+   if(!isConsentSerializationFailure(error))throw error;
+   return releaseReminder(false);
+  }
+  const handoff=clock(deps);
+  if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
+   handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseReminder(true);
+  if(handoff>=claim.leaseUntil)return releaseReminder(false);
+ }
+ try{
+  if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000)throw Error("Delivery retry window elapsed");
+  const result=await deps.deliver({...claim.message,idempotencyKey:"sce-consent-invitation-"+deliveryId});
+  if(!result.providerMessageId||result.providerMessageId.length>300)throw Error("Delivery confirmation unavailable");
+  const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"SENT",sentAt:clock(deps),providerMessageId:result.providerMessageId,envelopeJson:{},leaseToken:null,leaseUntil:null}});
+  return {state:saved.count===1?"SENT":"UNCERTAIN"};
+ }catch{
+  await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"UNCERTAIN",leaseToken:null,leaseUntil:null}});
+  return {state:"UNCERTAIN"};
+ }
+}

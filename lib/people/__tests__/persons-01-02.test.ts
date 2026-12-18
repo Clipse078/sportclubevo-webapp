@@ -118,6 +118,8 @@ function makePerson(overrides: Record<string, unknown> = {}) {
     isPlayer: false,
     isTrainer: false,
     personAssignments: [],
+    playerSquadMembers: [],
+    staffAssignments: [],
     ...overrides,
   };
 }
@@ -201,6 +203,34 @@ describe("getPersonsForDirectory — strict tenant isolation", () => {
     expect(select.personAssignments.select.orgUnit.select).toEqual({ id: true, name: true });
     expect(rows.map(row => row.name)).toEqual(["Alias", "First Last"]);
     expect(Object.keys(rows[0]).sort()).toEqual(["assignments", "email", "id", "imageUrl", "isActive", "name"]);
+  });
+
+  it("projects current tenant squads and internal staff into directory filters without adding permissions", async () => {
+    const team = { id: "t", name: "Example", shortName: null };
+    const teamSeason = { team };
+    mocks.personFindMany.mockResolvedValue([
+      makePerson({
+        playerSquadMembers: [{ id: "player", teamSeason }],
+        staffAssignments: [{ id: "staff", teamSeason, role: "TRAINER" }],
+      }),
+      makePerson({
+        id: "second",
+        personAssignments: [makeAssignment({ team, teamId: team.id })],
+        staffAssignments: [{ id: "same-role", teamSeason, role: "TRAINER" }],
+      }),
+    ]);
+    const [dual, existing] = await getPersonDirectoryRows("tenant-1");
+    const { select } = mocks.personFindMany.mock.calls[0][0];
+    const current = { team: { tenantId: "tenant-1", isActive: true }, season: { isActive: true }, status: "ACTIVE" };
+    expect(select.playerSquadMembers.where).toEqual({
+      teamSeason: current, status: { in: ["ACTIVE", "INJURED", "ABSENT"] },
+    });
+    expect(select.staffAssignments.where).toEqual({ teamSeason: current });
+    expect(Object.keys(select.staffAssignments.select).sort()).toEqual(["id", "role", "teamSeason"]);
+    expect(dual.assignments.map(a => a.functionKey)).toEqual(["SPIELER", "TRAINER"]);
+    expect(dual.assignments.every(a => a.status === "ACTIVE" && a.team?.id === team.id)).toBe(true);
+    expect(existing.assignments).toHaveLength(1);
+    expect(existing.assignments[0].id).toBe("assign-1");
   });
 
   it("returns persons matching exact tenantId", async () => {

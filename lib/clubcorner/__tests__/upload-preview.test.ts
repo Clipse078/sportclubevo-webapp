@@ -1,0 +1,131 @@
+import {describe,it,expect,vi} from "vitest";
+import {previewClubcornerUpload,type UploadSnapshot} from "../upload-preview";
+import {memberHeaders,playerHeaders} from "../parse-exports";
+const csv=(headers:string[],rows:Record<number,string>[])=>new TextEncoder().encode(headers.join(";")+"\n"+rows.map(values=>headers.map((_,i)=>'"'+(values[i]??"").replaceAll('"','""')+'"').join(";")).join("\n"));
+const member=(id="001",extra:Record<number,string>={})=>({0:"Example",2:"Synthetic",4:id,11:"private@example.invalid",24:"01.01.2000",25:"x",27:"F2",...extra});
+const player=(extra:Record<number,string>={})=>({0:"Example",2:"Synthetic",23:"2000-01-01",24:"00042",26:"excluded-sensitive-value",39:"10",40:"F2a",...extra});
+const files=(members=[member()],players=[player()])=>({members:csv(memberHeaders,members),players:csv(playerHeaders,players)});
+const snapshot=():UploadSnapshot=>({tenantId:"tenant-a",apiSeasonId:2027,
+ teams:[{id:"season-team",teamId:"team",tenantId:"tenant-a",displayName:"F2",name:"Synthetic F2",shortName:"F2",seasonName:"2026/27"}],
+ mappings:[{tenantId:"tenant-a",provider:"SFV",providerIsActive:true,teamId:"team",teamSeasonId:"season-team",externalTeamId:10,externalSeasonId:2027,providerTeamName:"F2a"}],people:[]});
+const dependencies=(value=snapshot())=>({authorize:vi.fn(async()=>({tenantId:"tenant-a"})),loadSnapshot:vi.fn(async()=>value)});
+describe("authenticated Clubcorner upload preview",()=>{
+ it("denies access before opening files or loading a snapshot",async()=>{
+  const read=vi.fn(async()=>files()),load=vi.fn(async()=>snapshot());
+  await expect(previewClubcornerUpload("tenant-a",read,1,{authorize:async()=>null,loadSnapshot:load})).rejects.toThrow(/denied/);
+  await expect(previewClubcornerUpload("other",read,1,{authorize:async()=>({tenantId:"tenant-a"}),loadSnapshot:load})).rejects.toThrow(/denied/);
+  expect(read).not.toHaveBeenCalled();expect(load).not.toHaveBeenCalled();
+ });
+ it("maps only the current tenant's exact active SFV seasonal mapping",async()=>{
+  const d=dependencies();const result=await previewClubcornerUpload("tenant-a",async()=>files(),1,d);
+  expect(d.loadSnapshot).toHaveBeenCalledWith("tenant-a");expect(result.rows[0].teams).toEqual([{kind:"player",name:"F2"}]);
+  expect(result.summary).toMatchObject({members:1,playerRows:1,uniquePassNumbers:1,newPeople:1,matchedPlayers:1});expect(result.executionReady).toBe(false);
+ });
+ it("never falls back to names when an external ID has a stale foreign disabled or unlinked mapping",async()=>{
+  for(const patch of [{tenantId:"other"},{externalSeasonId:2026},{providerIsActive:false},{teamId:"other"},{teamSeasonId:null},{provider:"OTHER"}]){
+   const s=snapshot();s.mappings=[{...s.mappings[0],...patch}];const result=await previewClubcornerUpload("tenant-a",async()=>files(),1,dependencies(s));
+   expect(result.rows[0].teams).toEqual([]);expect(result.requiresReview).toBe(true);
+  }
+ });
+ it("preserves ambiguous team aliases instead of picking one",async()=>{
+  const s=snapshot();s.teams=[...s.teams,{...s.teams[0],id:"second-season-team",teamId:"second-team"}];
+  const result=await previewClubcornerUpload("tenant-a",async()=>files([member("001",{33:"x",34:"F2"})]),1,dependencies(s));
+  expect(result.rows[0].reasons).toContain("trainer:ambiguous");
+ });
+ it("projects only authorised row fields without raw contacts birthdates or AHV",async()=>{
+  const result=await previewClubcornerUpload("tenant-a",async()=>files([member("001",{13:"guardian@example.invalid",21:"Private Guardian Name"})]),1,dependencies());
+  const raw=JSON.stringify(result);for(const text of ["private@example.invalid","guardian@example.invalid","Private Guardian Name","excluded-sensitive-value","2000-01-01","01.01.2000"])expect(raw).not.toContain(text);
+  expect(result.rows[0].guardianCount).toBe(1);expect(result.rows[0].reasons).toContain("guardian-review");
+ });
+ it("proposes existing people conservatively and flags same-name unknown-birthdate records",async()=>{
+  const s=snapshot();s.people=[{id:"existing",firstName:"Synthetic",lastName:"Example",birthDate:"2000-01-01",imageUrl:"/authorised-photo.png"}];
+  const existing=await previewClubcornerUpload("tenant-a",async()=>files(),1,dependencies(s));expect(existing.rows[0].identity).toBe("existing");expect(existing.rows[0].imageUrl).toBe("/authorised-photo.png");
+  s.people[0].birthDate="";const review=await previewClubcornerUpload("tenant-a",async()=>files(),1,dependencies(s));expect(review.rows[0].identity).toBe("review");expect(review.rows[0].imageUrl).toBeNull();
+ });
+ it("bounds response pages and reports unmatched supplementary registrations",async()=>{
+  const rows=Array.from({length:121},(_,i)=>member(String(i),{0:"Example "+i}));
+  const result=await previewClubcornerUpload("tenant-a",async()=>files(rows,[player({0:"Unmatched"})]),99,dependencies());
+  expect(result.page).toBe(3);expect(result.pages).toBe(3);expect(result.rows).toHaveLength(21);expect(result.summary.members).toBe(121);expect(result.unresolvedPlayerCount).toBe(1);expect(result.requiresReview).toBe(true);
+ });
+ it("rejects oversized invalid empty and out-of-scope snapshots without source retention",async()=>{
+  const d=dependencies();await expect(previewClubcornerUpload("tenant-a",async()=>({members:new Uint8Array(750001),players:new Uint8Array(1)}),1,d)).rejects.toThrow(/size/);expect(d.loadSnapshot).not.toHaveBeenCalled();
+  await expect(previewClubcornerUpload("tenant-a",async()=>({members:new Uint8Array(),players:new Uint8Array(1)}),1,d)).rejects.toThrow();
+  const s=snapshot();s.tenantId="other";await expect(previewClubcornerUpload("tenant-a",async()=>files(),1,dependencies(s))).rejects.toThrow(/scope/);
+ });
+ it("validates contact syntax without interpreting guardian details as consent evidence",async()=>{
+  const result=await previewClubcornerUpload("tenant-a",async()=>files([member("001",{11:"invalid-address",13:"guardian@example.invalid"})]),1,dependencies());
+  expect(result.rows[0].hasContact).toBe(true);expect(result.rows[0].reasons).toContain("invalid-email");expect(result.rows[0].reasons).toContain("guardian-review");expect(result.executionReady).toBe(false);
+ });
+});
+it("accepts explicit unresolved team choices and rejects foreign targets before projection",async()=>{
+ const s=snapshot();s.mappings=[];const selection=[{kind:"player",source:"10",teamSeasonId:"season-team"}];
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:selection}),1,dependencies(s));
+ expect(result.rows[0].teams).toEqual([{kind:"player",name:"F2"}]);expect(result.summary.unresolvedAssignments).toBe(0);expect(result.teamReview.selected).toEqual(selection);expect(result.executionReady).toBe(false);
+ await expect(previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:[{...selection[0],teamSeasonId:"foreign"}]}),1,dependencies(s))).rejects.toThrow(/Invalid/);
+});
+
+it("reviews explicit memberships and guardian links without replacing existing records",async()=>{
+ const s=snapshot();s.people=[{id:"child",firstName:"Synthetic",lastName:"Example",birthDate:"2000-01-01",imageUrl:null},{id:"parent",firstName:"Synthetic",lastName:"Parent",birthDate:"1970-01-01",imageUrl:null}];
+ s.memberships=[{id:"membership",personId:"child",membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:"2020-08-01"}];
+ s.guardianLinks=[{childPersonId:"child",guardianPersonId:"parent",relationshipType:"LEGAL_GUARDIAN",isPrimary:false}];
+ const input=files([member("001",{47:"x",48:"Supporter",49:"01.08.2020",23:"Source guardian"})]);
+ const choices={membershipTypes:[{source:"Supporter",target:"PASSIVE_MEMBER"}],membershipStarts:[],guardians:[{personId:"001",slot:2,guardianPersonId:"parent"}]};
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:choices}),1,{...dependencies(s),today:()=>"2026-12-14"});
+ expect(result.rows[0].details.membership?.status).toBe("link");expect(result.rows[0].details.guardians[0]).toMatchObject({slot:2,status:"link"});
+ expect(result.rows[0].reasons).not.toContain("membership-review");expect(result.rows[0].reasons).not.toContain("guardian-review");expect(result.executionReady).toBe(false);
+ s.memberships[0].status="ENDED";
+ const conflict=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:choices}),1,{...dependencies(s),today:()=>"2026-12-14"});
+ expect(conflict.rows[0].details.issues).toContainEqual(expect.objectContaining({reason:"existing-membership-needs-review"}));
+ expect(JSON.stringify(result)).not.toContain("Source guardian");expect(JSON.stringify(result)).not.toContain("1970-01-01");
+});
+it("keeps guardian candidates bounded searchable tenant scoped and independent of source mailboxes",async()=>{
+ const s=snapshot();s.people=Array.from({length:130},(_,i)=>({id:"person-"+i,firstName:"Candidate",lastName:String(i).padStart(3,"0"),birthDate:"",imageUrl:null}));
+ const input=files([member("001",{23:"Source private guardian"})]);
+ const first=await previewClubcornerUpload("tenant-a",async()=>input,1,dependencies(s));expect(first.detailReview.guardianOptions).toHaveLength(100);expect(first.detailReview.guardianMatchCount).toBe(130);
+ const selected={membershipTypes:[],membershipStarts:[],guardians:[{personId:"001",slot:2,guardianPersonId:"person-129"}]};
+ const filtered=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:selected,guardianQuery:"Candidate 000"}),1,dependencies(s));
+ expect(filtered.detailReview.guardianOptions.map(p=>p.id)).toEqual(["person-0","person-129"]);expect(filtered.detailReview.guardianMatchCount).toBe(1);
+ await expect(previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices:{...selected,guardians:[{...selected.guardians[0],guardianPersonId:"foreign"}]}}),1,dependencies(s))).rejects.toThrow(/Invalid/);
+});
+
+it("requires explicit independent staff and organisational choices from fresh active tenant units",async()=>{
+ const s=snapshot();s.orgUnits=[{id:"unit",name:"Synthetic Board"}];
+ const input=files([member("001",{33:"x",34:"F2",30:"x",31:"Committee",36:"x",37:"Ref"})]);
+ const choices=[{kind:"trainer",source:"",role:"TRAINER"},{kind:"functionary",source:"Committee",orgUnitId:"unit",functionKey:"VORSTANDSMITGLIED"},{kind:"referee",source:"Ref",orgUnitId:"unit",functionKey:"SCHIEDSRICHTER"}];
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices}),1,dependencies(s));
+ expect(result.rows[0].roles).toHaveLength(3);expect(result.rows[0].reasons).not.toContain("staff-role-review");expect(result.rows[0].reasons).not.toContain("referee-role-review");expect(result.rows[0].unresolvedAssignments).toEqual([]);expect(result.summary.unresolvedAssignments).toBe(0);
+ s.orgUnits=[];await expect(previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices}),1,dependencies(s))).rejects.toThrow(/Invalid/);
+});
+it("reviews explicit new guardian data and supports reusing one draft",async()=>{
+ const s=snapshot(),input=files([member("001",{23:"Private source guardian"}),member("002",{0:"Second Child",23:"Private source guardian"})],[]);
+ const draft={personId:"001",slot:2,firstName:"Explicit",lastName:"Guardian",email:"draft@example.invalid"},draftId='draft:'+JSON.stringify(["001",2]);
+ const detailChoices={membershipTypes:[],membershipStarts:[],newGuardians:[draft],guardians:[{personId:"001",slot:2,guardianPersonId:draftId},{personId:"002",slot:2,guardianPersonId:draftId}]};
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices}),1,dependencies(s));
+ expect(result.rows.every(row=>!row.reasons.includes("guardian-review"))).toBe(true);expect(result.detailReview.guardianOptions).toContainEqual({id:draftId,name:"Explicit Guardian (neu)"});
+ s.people=[{id:"existing",firstName:"Explicit",lastName:"Guardian",birthDate:"",imageUrl:null}];
+ const conflict=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices}),1,dependencies(s));expect(conflict.rows[0].reasons).toContain("guardian-review");expect(conflict.rows[0].details.issues).toContainEqual(expect.objectContaining({reason:"new-guardian-name-needs-review"}));
+ expect(result.executionReady).toBe(false);
+});
+it("holds unflagged people even with a player pass and keeps all roles of a selected coach",async()=>{
+ const data=files([
+  member("001",{25:"",27:""}),
+  member("002",{0:"Dual",33:"x",34:"F2"}),
+  member("003",{0:"Player"}),
+  member("004",{0:"CoachMissingTeam",25:"",33:"x",34:"Unknown"}),
+ ],[player()]);
+ const inspect=(selection:string,holdUnresolved=true)=>previewClubcornerUpload("tenant-a",async()=>({...data,selection,holdUnresolved}),1,dependencies());
+ const full=await inspect("all");
+ expect(full.holdReview.includedPeople).toBe(2);
+ const active=await inspect("active");
+ expect(active.holdReview.includedPeople).toBe(1);
+ expect(active.rows[0].reasons).toContain("no-active-role");
+ const roles=[{kind:"trainer",source:"",role:"TRAINER"}];
+ const staff=await previewClubcornerUpload("tenant-a",async()=>({...data,roleChoices:roles,holdUnresolved:true,selection:"staff"}),1,dependencies());
+ expect(staff.holdReview.includedPeople).toBe(1);
+ expect(staff.rows[1].teams.map(t=>t.kind).sort()).toEqual(["player","trainer"]);
+ expect(staff.rows[2].reasons).toContain("outside-staff-selection");
+ expect(staff.rows[3].reasons).toContain("trainer:unmapped");
+ expect((await inspect("staff")).requiresReview).toBe(true);
+ await expect(inspect("staff",false)).rejects.toThrow(/hold review/);
+ await expect(inspect("other")).rejects.toThrow(/hold review/);
+});

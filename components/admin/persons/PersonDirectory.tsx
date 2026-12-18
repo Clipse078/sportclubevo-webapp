@@ -19,7 +19,7 @@ import {
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
-import { getPersonFunctionLabel } from "@/lib/people/functions";
+import { getPersonFunctionLabel, PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
 import type { PersonDirectoryRow } from "@/lib/people/queries";
 import PersonDeleteButton from "./PersonDeleteButton";
 
@@ -55,7 +55,7 @@ const QUICK_FILTERS: { key: QuickFilter; label: string }[] = [
 
 const FUNCTION_GROUPS: Record<string, string[]> = {
   spieler: ["SPIELER"],
-  trainer_staff: ["TRAINER", "CO_TRAINER", "TORWARTTRAINER", "TEAMMANAGER", "PHYSIO"],
+  trainer_staff: [...PERSON_FUNCTION_GROUPS.TRAINER_STAFF, "CARE", "EQUIPMENT"],
   vereinsleitung: ["VEREINSFUNKTIONAER", "VORSTANDSMITGLIED", "PRAESIDENT", "VIZEPRAESIDENT", "KOORDINATOR"],
   freiwillige: ["FREIWILLIGER"],
 };
@@ -69,6 +69,12 @@ function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): bo
   return person.assignments.some(
     (a) => a.status === "ACTIVE" && a.functionKey && keys.includes(a.functionKey),
   );
+}
+
+function directoryFunctionLabel(key: string | null) {
+  if (key === "CARE") return "Betreuung";
+  if (key === "EQUIPMENT") return "Materialwart";
+  return getPersonFunctionLabel(key);
 }
 
 function PersonFunctionChip({ label }: { label: string }) {
@@ -386,11 +392,11 @@ export default function PersonDirectory({
               ...new Set(
                 activeAssignments
                   .filter((a) => a.functionKey)
-                  .map((a) => getPersonFunctionLabel(a.functionKey)),
+                  .map((a) => directoryFunctionLabel(a.functionKey)),
               ),
             ];
             const teamTags = activeAssignments
-              .filter((a) => a.team)
+              .filter((a, i, all) => a.team && all.findIndex(b => b.team?.id === a.team?.id) === i)
               .slice(0, 3);
             const orgNames = [
               ...new Set(

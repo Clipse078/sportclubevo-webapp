@@ -6,11 +6,18 @@ const aliases=["firstname|givenname","lastname|surname|familienname","mitgliednr
 const norm=(s:string)=>s.normalize("NFC").trim().toLowerCase().replace(/\s+/g," ");
 const header=(s:string)=>norm(s).replace(/[-_ .]/g,"");
 export const template="\uFEFF"+fields.join(";")+"\r\n";
+/** Keep ambiguous columns distinct from deliberately skipped optional fields (-1). */
+export const unresolvedColumn=-2;
 export function readCsv(text:string){
   const parsed=Papa.parse<string[]>(text.replace(/^\uFEFF/,""),{skipEmptyLines:"greedy",delimitersToGuess:[";",",","\t"],preview:2002});
   const [headers,...rows]=parsed.data;
   if(parsed.errors.length||!headers||!rows.length||headers.length>80||rows.length>2000||rows.some(row=>row.length!==headers.length))throw Error("CSV mit Kopfzeile, gleich vielen Spalten und 1 bis 2’000 Datenzeilen wählen.");
-  const mapping=fields.map((name,i)=>headers.findIndex(h=>[header(name),...aliases[i].split("|")].includes(header(h))));
+  const normalized=headers.map(header);
+  const mapping=fields.map((name,i)=>{
+    const accepted=new Set([header(name),...aliases[i].split("|")]);
+    const matches=normalized.flatMap((label,index)=>accepted.has(label)?[index]:[]);
+    return matches.length>1?unresolvedColumn:matches[0]??-1;
+  });
   return {headers,rows,mapping};
 }
 export type Team={id:string;name:string;displayName:string;ageGroup:string|null;startDate:Date};

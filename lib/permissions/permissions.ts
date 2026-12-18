@@ -31,6 +31,14 @@ export const PERMISSIONS = {
   // permanent deletion. Follows the "<module>.delete" convention.
   COMPETITIONS_DELETE: "competitions.delete",
 
+  // Consent authority is independent of general member/contact management.
+  CONSENT_LINK_ISSUE: "consent.link.issue",
+  CONSENT_TEMPLATE_APPROVE: "consent.template.approve",
+  CONSENT_DECISION_RECORD: "consent.decision.record",
+  CONSENT_EVIDENCE_VERIFY: "consent.evidence.verify",
+  CONSENT_MEDIA_VIEW: "consent.media.view",
+  CONSENT_AUDIT_VIEW: "consent.audit.view",
+
   PEOPLE_VIEW: "people.view",
   PEOPLE_MANAGE: "people.manage",
   // PERSONS-01: canonical permanent-deletion permission for Person master

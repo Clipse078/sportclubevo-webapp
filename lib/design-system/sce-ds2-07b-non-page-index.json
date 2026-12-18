@@ -2659,6 +2659,18 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/public/consent/[tenantId]/route.ts",
+    "urlPattern": "/api/public/consent/[tenantId]",
+    "audience": "PUBLIC_API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/public/consent/[tenantId]/verification-keys/route.ts",
+    "urlPattern": "/api/public/consent/[tenantId]/verification-keys",
+    "audience": "PUBLIC_API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/public/events/route.ts",
     "urlPattern": "/api/public/events",
     "audience": "PUBLIC_API"

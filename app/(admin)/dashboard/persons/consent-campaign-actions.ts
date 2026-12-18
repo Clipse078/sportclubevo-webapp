@@ -1,0 +1,190 @@
+"use server";
+import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
+import {loadConsentCampaignRecovery} from "@/lib/consent/campaign-recovery";
+import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
+import {readCurrentConsentSelfRoutes} from "@/lib/consent/self-recipient-routing";
+import {reviewConsentSelfRecipient} from "@/lib/consent/self-recipient-review";
+import {createHash} from "node:crypto";
+import {assessConsentReminder} from "@/lib/consent/reminder-eligibility";
+import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader";
+import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
+import {consentCampaignRuntimePolicy,requireConsentCampaignRecipientScope} from "@/lib/consent/campaign-runtime-policy";
+import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
+import {prepareConsentInvitationCampaign} from "@/lib/consent/campaign-preparation";
+import {sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
+import {deliverConsentInvitationWithSceMailer} from "@/lib/consent/invitation-outbox-mailer";
+import {authorityPolicyHash,readAuthorityPolicyWording} from "@/lib/consent/authority-policy";
+
+import {getActiveTenantId} from "@/lib/tenants/active-tenant";
+import {prisma} from "@/lib/db/prisma";
+import {createSessionConsentWriteDependencies} from "@/lib/consent/session-write-dependencies";
+import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any-permission";
+import {PERMISSIONS} from "@/lib/permissions/permissions";
+import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
+import {readConsentAuthorityReviewHolds} from "@/lib/consent/authority-review-holds";
+import {buildCampaignRecipientReview,validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
+async function reviewAccess(tenantId:string){
+ if(!await createSessionConsentWriteDependencies(tenantId).authorize("ISSUE_LINK"))return false;
+ return (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted";
+}
+export async function canReviewConsentCampaign(){
+ const tenantId=await getActiveTenantId();return tenantId?reviewAccess(tenantId):false;
+}
+export async function reviewConsentCampaignRecipients(selection:unknown){
+ try{
+ const ids=validateCampaignSelection(selection),tenantId=await getActiveTenantId();
+ if(!tenantId||!await reviewAccess(tenantId))return {ok:false as const};
+ const [subjects,versions,links]=await Promise.all([
+ prisma.person.findMany({where:{tenantId,id:{in:ids},isActive:true},select:{id:true,displayName:true,firstName:true,lastName:true,imageUrl:true}}),
+ prisma.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},take:21,orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,wordingHash:true,wordingJson:true}}),
+ prisma.guardianRelationship.findMany({where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId}},take:2501,orderBy:{id:"asc"},select:{id:true,childPersonId:true,guardianPersonId:true,guardianPerson:{select:{id:true,displayName:true,firstName:true,lastName:true,imageUrl:true,email:true,isActive:true}}}})
+ ]);
+ if(subjects.length!==ids.length||versions.length>20||links.length>2500)return {ok:false as const};
+ const policies=versions.filter(v=>verifyConsentTemplateVersion({tenantId,versionId:v.id},{tenantId,versionId:v.id,wording:v.wordingJson,wordingHash:v.wordingHash}).wording.choiceMode==="CLUB_MEDIA");
+ if(policies.length!==1)return {ok:false as const,reason:"POLICY_SELECTION_REQUIRED" as const};
+ const holds=await readConsentAuthorityReviewHolds(prisma,tenantId,ids);
+ const identity=(p:{id:string;displayName:string|null;firstName:string;lastName:string;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
+ const policy=policies[0];
+ const [selfRoutes,knownSelfRoutes]=await Promise.all([readCurrentConsentSelfRoutes(prisma,tenantId,ids,policy.id,policy.wordingHash,new Date()),prisma.consentSelfRecipientRoute.findMany({where:{tenantId,subjectPersonId:{in:ids}},take:26,select:{subjectPersonId:true}})]);
+ if(knownSelfRoutes.length>25)return {ok:false as const};
+ const selfIds=new Set(selfRoutes.map(r=>r.subjectPersonId)),knownSelfIds=new Set(knownSelfRoutes.map(r=>r.subjectPersonId));
+ // An expired/revoked self route stays held; never silently switch back to a parent.
+ const guardianLinks=links.filter(l=>!knownSelfIds.has(l.childPersonId));
+ const review=buildCampaignRecipientReview({tenantId,templateVersionId:policy.id,wordingHash:policy.wordingHash},subjects.map(identity),[...guardianLinks.map(l=>identity(l.guardianPerson)),...subjects.filter(p=>selfIds.has(p.id)).map(identity)],[...guardianLinks.map(l=>({tenantId,subjectPersonId:l.childPersonId,responderPersonId:l.guardianPersonId,associationId:l.id,email:l.guardianPerson.email,active:l.guardianPerson.isActive,hasOpenReview:holds.get(l.childPersonId)!})),...selfRoutes.map(r=>({tenantId,subjectPersonId:r.subjectPersonId,responderPersonId:r.subjectPersonId,associationId:"SELF:"+r.subjectPersonId,email:r.subject.email,active:true,hasOpenReview:holds.get(r.subjectPersonId)!}))]);
+ const canReviewSelf=!!await createSessionConsentWriteDependencies(tenantId).authorize("VERIFY_AUTHORITY");
+ return {ok:true as const,review,canReviewSelf,checkedAt:new Date().toISOString()};
+ }catch{return {ok:false as const};}
+}
+
+
+export async function reviewConsentCampaignSelfContact(input:{personId:string;templateVersionId:string;wordingHash:string;reason:string;confirmed:boolean;revoke?:boolean}){
+ try{
+  const tenantId=await getActiveTenantId();if(!tenantId||!await reviewAccess(tenantId))return {ok:false as const};
+  return {ok:true as const,...await reviewConsentSelfRecipient({...input,tenantId},{...createSessionConsentWriteDependencies(tenantId),now:()=>new Date()})};
+ }catch{return {ok:false as const};}
+}
+async function campaignRuntime(tenantId:string){
+ const config=consentCampaignRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
+ const [template,authority]=await Promise.all([
+  prisma.personConsentTemplateVersion.findFirst({where:{tenantId,id:config.templateVersionId,wordingHash:config.templateWordingHash,status:"APPROVED"},select:{wordingJson:true,wordingHash:true}}),
+  prisma.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:config.policyVersionId,wordingHash:config.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}})
+ ]);
+ if(!template||!authority)throw Error("Campaign policy unavailable");
+ const wording=readAuthorityPolicyWording(authority.wordingJson);
+ if(!wording.privacyNotice||authorityPolicyHash(wording)!==config.policyWordingHash||verifyConsentTemplateVersion({tenantId,versionId:config.templateVersionId},{tenantId,versionId:config.templateVersionId,wording:template.wordingJson,wordingHash:template.wordingHash}).wording.choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
+ return config;
+}
+async function campaignAccess(){
+ const tenantId=await getActiveTenantId();if(!tenantId||!await reviewAccess(tenantId))throw Error("Campaign access denied");
+ const deps=createSessionConsentWriteDependencies(tenantId),actor=await deps.authorize("ISSUE_LINK");if(!actor)throw Error("Campaign access denied");
+ return {tenantId,actor,deps};
+}
+function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentCampaignRuntimePolicy>>,reviewFingerprint?:string){
+ return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
+}
+export async function prepareConsentCampaign(input:{campaignKey:string;selection:unknown;expectedFingerprint:string}){
+ try{
+ const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ const result=await reviewConsentCampaignRecipients(input.selection);
+ if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
+ requireConsentCampaignRecipientScope(config,result.review.rows.filter(row=>row.state==="READY").map(row=>row.email??""));
+ const deps=outboxDependencies(access,config);
+ await prepareConsentInvitationCampaign(result.review.rows.filter(row=>row.state==="READY").map(row=>{
+  if(!row.responder||!row.email)throw Error("Campaign contact unavailable");
+  return {tenantId:access.tenantId,campaignKey,subjectPersonId:row.subject.id,responderPersonId:row.responder.id,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email};
+ }),deps);
+ return readConsentCampaignQueue(campaignKey);
+ }catch{return {ok:false as const};}
+}
+export async function readConsentCampaignQueue(campaignKey:string){
+ try{
+ validateConsentCampaignKey(campaignKey);const access=await campaignAccess();
+ try{
+  const config=await campaignRuntime(access.tenantId);
+  const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
+  return {ok:true as const,campaignKey,queue,recoveryOnly:false,sendingEnabled:config.deliveryEnabled&&(!queue.items.some(item=>item.isReminder)||config.reminderDeliveryEnabled)};
+ }catch{
+  const queue=await loadConsentCampaignRecovery(access.tenantId,campaignKey,prisma);
+  return {ok:true as const,campaignKey,queue,recoveryOnly:true,sendingEnabled:false};
+ }
+ }catch{return {ok:false as const};}
+}
+export async function approveConsentCampaign(input:{campaignKey:string;expectedFingerprint:string;confirmed:boolean;requestKey:string}){
+ try{
+ if(input.confirmed!==true)return {ok:false as const};
+ const access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ await approveConsentInvitationCampaign({...input,tenantId:access.tenantId},config,{...access.deps,db:prisma,now:()=>new Date()});
+ return readConsentCampaignQueue(input.campaignKey);
+ }catch{return {ok:false as const};}
+}
+export async function sendConsentCampaignBatch(input:{campaignKey:string;expectedFingerprint:string}){
+ try{
+ const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
+ if(!config.deliveryEnabled)return {ok:false as const};
+ const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
+ if(queue.fingerprint!==input.expectedFingerprint||queue.items.some(item=>item.state!=="SENT"&&!item.reviewed))return {ok:false as const};
+ const selected=queue.items.filter(item=>["PREPARED","UNCERTAIN","SENDING"].includes(item.state)).slice(0,5);
+ const results=[];
+ for(const item of selected)results.push(await sendConsentInvitationDelivery(access.tenantId,item.id,outboxDependencies(access,config,queue.fingerprint)));
+ const refreshed=await readConsentCampaignQueue(campaignKey);
+ if(!refreshed.ok)return {ok:false as const};
+ return {...refreshed,processed:results.length};
+ }catch{return {ok:false as const};}
+}
+
+export async function listConsentCampaigns(){
+ try{
+ const access=await campaignAccess();
+ const rows=await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:{not:null}},orderBy:[{createdAt:"desc"},{id:"desc"}],take:100,select:{campaignKey:true,createdAt:true}});
+ const seen=new Set<string>();
+ return {ok:true as const,items:rows.filter(row=>row.campaignKey&&!seen.has(row.campaignKey)&&!!seen.add(row.campaignKey)).slice(0,20).map(row=>({campaignKey:row.campaignKey!,createdAt:row.createdAt.toISOString()}))};
+ }catch{return {ok:false as const};}
+}
+
+export async function readConsentCampaignAudit(campaignKey:string){
+ try{
+  validateConsentCampaignKey(campaignKey);const access=await campaignAccess();
+  const rows=await prisma.consentCampaignAuditEvent.findMany({where:{tenantId:access.tenantId,campaignKey},orderBy:[{createdAt:"desc"},{id:"desc"}],take:50,select:{id:true,kind:true,createdAt:true,validUntil:true,deliveryCount:true,actor:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true}}}});
+  return {ok:true as const,items:rows.map(row=>({id:row.id,kind:row.kind,createdAt:row.createdAt.toISOString(),validUntil:row.validUntil?.toISOString()??null,deliveryCount:row.deliveryCount,actor:{id:row.actor.id,name:row.actor.displayName?.trim()||[row.actor.firstName,row.actor.lastName].join(" "),imageUrl:row.actor.imageUrl}}))};
+ }catch{return {ok:false as const};}
+}
+
+export async function cancelConsentCampaign(input:{campaignKey:string;expectedFingerprint:string;confirmed:boolean}){
+ try{
+ if(input.confirmed!==true)return {ok:false as const};
+ const access=await campaignAccess();
+ const result=await cancelConsentInvitationCampaign({tenantId:access.tenantId,campaignKey:input.campaignKey,expectedFingerprint:input.expectedFingerprint},{...access.deps,db:prisma,now:()=>new Date()});
+ return {ok:true as const,cancelled:result.cancelled};
+ }catch{return {ok:false as const};}
+}
+
+export async function previewConsentCampaignReminders(campaignKey:string,ownRoundKey?:string){
+ try{
+ const access=await campaignAccess();
+ const now=new Date(),base=await readConsentReminderPreview(access.tenantId,campaignKey,prisma,now);
+ const config=consentCampaignRuntimePolicy(process.env,access.tenantId);
+ const ownRows=ownRoundKey?await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:validateConsentCampaignKey(ownRoundKey)},take:26,select:{id:true,reminderOfInvitationId:true}}):[];
+ if(ownRows.length>25)throw Error("Reminder round unavailable");
+ const rows=await Promise.all(base.rows.map(async row=>{
+  const history=row.status==="CANDIDATE"&&config?.reminderPolicy?await assessConsentReminder(access.tenantId,row.invitationId,config.reminderPolicy,prisma,now,ownRows.find(own=>own.reminderOfInvitationId===row.invitationId)?.id):null;
+  return {...row,status:row.status==="CANDIDATE"&&(!history||!history.eligible)?"HELD" as const:row.status,reason:row.status==="CANDIDATE"?(history?.reason??"REMINDER_SETUP"):row.reason,reminderCount:history?history.reminderCount:null,lastReminderAt:history?.lastReminderAt??null,nextEligibleAt:history?.nextEligibleAt??null};
+ }));
+ const fingerprint=createHash("sha256").update(JSON.stringify([base.fingerprint,rows.map(row=>[row.deliveryId,row.status,row.reason,row.reminderCount,row.lastReminderAt,row.nextEligibleAt])])).digest("hex");
+ const preview={...base,fingerprint,rows,counts:{candidates:rows.filter(row=>row.status==="CANDIDATE").length,answered:rows.filter(row=>row.status==="ANSWERED").length,held:rows.filter(row=>row.status==="HELD").length}};
+ return {ok:true as const,preview,preparationEnabled:!!config?.reminderPolicy};
+ }catch{return {ok:false as const};}
+}
+
+export async function prepareConsentReminderRound(input:{sourceCampaignKey:string;roundKey:string;deliveryIds:unknown;expectedFingerprint:string}){
+ try{
+ const access=await campaignAccess(),config=await campaignRuntime(access.tenantId),roundKey=validateConsentCampaignKey(input.roundKey),ids=validateCampaignSelection(input.deliveryIds);
+ if(!config.reminderPolicy)return {ok:false as const};
+ const current=await previewConsentCampaignReminders(input.sourceCampaignKey,roundKey);
+ if(!current.ok||current.preview.fingerprint!==input.expectedFingerprint)return {ok:false as const};
+ const selected=current.preview.rows.filter(row=>ids.includes(row.deliveryId));
+ if(selected.length!==ids.length||selected.some(row=>row.status!=="CANDIDATE"||row.templateVersionId!==config.templateVersionId||row.wordingHash!==config.templateWordingHash))return {ok:false as const};
+ requireConsentCampaignRecipientScope(config,selected.map(row=>row.email??""));
+ await prepareConsentInvitationCampaign(selected.map(row=>({tenantId:access.tenantId,campaignKey:roundKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.subjectPersonId,responderPersonId:row.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email??""})),outboxDependencies(access,config));
+ return readConsentCampaignQueue(roundKey);
+ }catch{return {ok:false as const};}
+}

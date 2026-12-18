@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "lib/clubcorner/**/*.ts",
+    "lib/consent/**/*.ts",
+    "components/admin/persons/Clubcorner*.tsx",
+    "components/admin/persons/PersonImportedContacts.tsx",
+    "types/next-auth.d.ts",
+    "components/consent/**/*.tsx",
+    "app/sce-preview/consent/page.tsx",
+    "app/public/consent/**/*.tsx",
+    "app/api/public/consent/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "lib/clubcorner/__tests__",
+    "lib/consent/__tests__"
+  ]
+}

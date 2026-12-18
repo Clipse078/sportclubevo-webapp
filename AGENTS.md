@@ -46,6 +46,21 @@ For SCE page changes, read docs/design/SCE-WEBAPP-STYLE-GUIDE.md. Apply the Fina
 
 Follow [the webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md) for every UI change. Review the actual workflow and alternatives, optimise, then render and rate again on phone, desktop and ultrawide. Target 9.5/10 per page and state. Document remaining gaps and distinguish local fixtures from deployed checks.
 
+
+## Independent performance release gate (Clubcorner and consent workstream)
+
+Performance and responsiveness must independently achieve at least 9.5/10, alongside visual design, UX and overall quality. Record baseline and final measurements, tested revision, environment, dataset size, device/network conditions and remaining limitations. Never infer a verified score from code alone.
+
+Score initial loading (20%), navigation and interactions (20%), API/backend (15%), database efficiency (15%), caching/data fetching (10%), scalability (10%), resource efficiency (5%) and device consistency (5%). Define scoring thresholds before testing; missing evidence means Unverified. Critical defects or material regressions block release regardless of average.
+
+Applicable targets: LCP <= 2.5s, INP <= 200ms, CLS <= 0.1, TTFB <= 800ms, Lighthouse performance >= 95 under documented conditions, cached navigation <= 300ms and standard API p95 <= 300ms. Use field p75 for Core Web Vitals where sufficient data exists; distinguish lab measurements. Define separate budgets for imports and asynchronous jobs. Measure realistic synthetic datasets, query counts, pagination, tenant isolation and concurrent workloads.
+
+Repeat baseline → measure → optimize → remeasure → rate. Record performance separately in the quality register and definition of done. Coordinate with the parallel performance upgrade; do not merge into STAGE or deploy to production without explicit release approval. Never commit real member data or credentials.
+
+
+## International member import
+Keep shared person, member and consent workflows provider- and country-neutral. CSV is the default. Surface optional import adapters only when the corresponding tenant integration is explicitly enabled, never inferred from country. Clubcorner/SFV-specific rules belong in that adapter.
+
 ## Performance for all future SCE work
 
 Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before changing a feature, workflow, shared component, module, API or job. Aim for at least **9/10 on every critical path**. Define budgets, compare baseline and candidate, check clicks, taps and scrolling with realistic data at the relevant device sizes, and record evidence and unresolved gaps. Keep incomplete scores provisional and preserve tenant and role checks.

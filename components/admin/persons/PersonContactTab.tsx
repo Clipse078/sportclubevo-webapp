@@ -1,4 +1,5 @@
 "use client";
+import {PersonImportedContacts} from "./PersonImportedContacts";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -1556,6 +1557,7 @@ export default function PersonContactTab({
       />
 
       {/* ── Notfallkontakte ───────────────────────────────────────────── */}
+      <PersonImportedContacts key={person.tenantId+":"+person.id+":"+canViewContact} personId={person.id} canViewContact={canViewContact}/>
       <EmergencyContactsSection
         personId={person.id}
         canViewContact={canViewContact}

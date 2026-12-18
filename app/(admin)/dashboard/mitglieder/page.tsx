@@ -2,6 +2,7 @@ import { defaultMemberPage, memberPage } from "@/lib/dashboard/member-page-read"
 import {UploadCloud} from "lucide-react";
 import Link from "next/link";
 import {importAccess,availableTeams} from "@/lib/people/member-import-service";
+import {availableMemberImportSources} from "@/lib/people/member-import-sources";
 import {MemberUpload} from "@/components/admin/persons/MemberUpload";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
@@ -31,7 +32,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id),
   ]);
   const importing=access && (await searchParams).import==="1";
-  const teams=importing?await availableTeams(prisma,tenant.id):[];
+  const [teams,sfvIntegration]=importing?await Promise.all([availableTeams(prisma,tenant.id),prisma.tenantSfvConfig.findUnique({where:{tenantId:tenant.id},select:{enabled:true}})]):[[],null] as const;
   return (
     <PageShell fullWidth>
       <ListPagePattern
@@ -41,7 +42,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
         description={importing ? undefined : "Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."}
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Mitglieder" }]}
       >
-        {importing ? <MemberUpload preview={process.env.VERCEL_ENV==="preview"} key={tenant.id} tenantId={tenant.id} club={tenant.name} teams={teams.map(t=>({id:t.id,name:t.displayName+" · "+t.season.name}))}/> : permission.kind === "granted"
+        {importing ? <MemberUpload availableSources={availableMemberImportSources({clubcornerEnabled:sfvIntegration?.enabled})} preview={process.env.VERCEL_ENV==="preview"} key={tenant.id} tenantId={tenant.id} club={tenant.name} teams={teams.map(t=>({id:t.id,name:t.displayName+" · "+t.season.name}))}/> : permission.kind === "granted"
           ? await directory(tenant.id, tenant.name, await searchParams, Boolean(access))
           : <p className="text-sm">Für die Mitgliederliste benötigst du Leserechte für Personen.</p>}
       </ListPagePattern>
@@ -71,3 +72,4 @@ async function directory(tenantId: string, displayName: string, params: Params, 
   return <MembershipDirectory club={buildClubIdentity({id:tenantId,displayName,logoUrl})}
     entries={entries} canImport={canImport} count={count} status={status} type={membershipType} query={query} pages={pages} page={page} />;
 }
+

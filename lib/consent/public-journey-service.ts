@@ -1,0 +1,94 @@
+import {ConsentDecisionConflictError} from "./decision-conflict";
+import {createHash} from "node:crypto";
+import type {PrismaClient} from "@prisma/client";
+import {consentLinkTokenHash} from "./invitation-links";
+import {issueConsentEmailChallenge,verifyConsentEmailChallenge,resolveConsentMailboxSession,type ConsentEmailDependencies} from "./email-challenges";
+import {hasUnresolvedConsentAuthorityReview,recordConsentAuthorityDeclaration,type ConsentDeclarationDependencies} from "./declaration-service";
+import {consentDeclarationVerifier} from "./declaration-access";
+import {readVerifiedConsentFormView} from "./read-form-view";
+import {submitVerifiedConsentInvitation} from "./invitation-submission";
+import {consentReceiptStore,type ConsentReceiptKeys,type ConsentReceiptAuditCapture} from "./receipt-store";
+import {verifyConsentReceipt,type SealedConsentReceipt} from "./receipt-core";
+import {authorityPolicyHash,readAuthorityPolicyWording} from "./authority-policy";
+import type {ConsentPublicJourneyDependencies} from "./public-flow-http";
+/** Construct only after tenant collection policy and delivery are approved. No defaults enable collection. */
+export type ConsentPublicJourneyConfiguration={
+ enabled:boolean;tenantId:string;allowedOrigin:string;db:PrismaClient;
+ policyVersionId:string;policyWordingHash:string;
+ mail:ConsentEmailDependencies;assess:ConsentDeclarationDependencies["assess"];
+ keys:ConsentReceiptKeys;audit?:ConsentReceiptAuditCapture;
+ throttle:ConsentPublicJourneyDependencies["throttle"];
+};
+function sessionName(tenantId:string,token:string){
+ const hash=consentLinkTokenHash(token);if(!hash)throw Error("Invitation unavailable");
+ return "__Host-sce-consent-"+createHash("sha256").update(tenantId+":"+hash).digest("hex").slice(0,24);
+}
+function sessionToken(request:Request,tenantId:string,token:string){
+ const name=sessionName(tenantId,token),matches=(request.headers.get("cookie")??"").split(";").map(item=>item.trim()).filter(item=>item.startsWith(name+"="));
+ if(matches.length!==1)return null;const value=matches[0].slice(name.length+1);return consentLinkTokenHash(value)?value:null;
+}
+function scope(actual:string,config:ConsentPublicJourneyConfiguration){
+ if(config.enabled!==true||actual!==config.tenantId)throw Error("Collection unavailable");
+}
+export function consentPublicJourneyDependencies(request:Request,config:ConsentPublicJourneyConfiguration):ConsentPublicJourneyDependencies{
+ const {db,mail}=config;
+ function verifier(token:string){return consentDeclarationVerifier(token,sessionToken(request,config.tenantId,token),{mail,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash});}
+ async function identity(tenantId:string,token:string){scope(tenantId,config);return resolveConsentMailboxSession(tenantId,token,sessionToken(request,tenantId,token),mail);}
+ return {
+  allowedOrigin:config.allowedOrigin,throttle:async(r,hash)=>{scope(config.tenantId,config);return config.throttle(r,hash);},
+  readView:async(tenantId,token)=>{scope(tenantId,config);return readVerifiedConsentFormView(tenantId,token,{db,now:mail.now,verifyAuthority:verifier(token)});},
+  state:async(_r,tenantId,token)=>{
+   const who=await identity(tenantId,token);if(!who)return {stage:"EMAIL_REQUIRED"};
+   const view=await readVerifiedConsentFormView(tenantId,token,{db,now:mail.now,verifyAuthority:verifier(token)});
+   if(view)return {stage:"CHOICES",view};
+   const declaration=await db.personConsentAuthorityDeclaration.findFirst({where:{tenantId,invitationId:who.invitationId,mailboxChallengeId:who.challengeId,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{outcome:true}});
+   if(declaration)return {stage:declaration.outcome==="DECLINED"?"DECLINED":"REVIEW_REQUIRED"};
+   const [policy,people]=await Promise.all([
+    db.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:config.policyVersionId,wordingHash:config.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}}),
+    db.person.findMany({where:{tenantId,id:{in:[who.subjectPersonId,who.responderPersonId]},isActive:true},select:{id:true,displayName:true,firstName:true,lastName:true}}),
+   ]);
+   const subject=people.find(person=>person.id===who.subjectPersonId),responder=people.find(person=>person.id===who.responderPersonId);
+   if(!policy||!subject||!responder)return {stage:"UNAVAILABLE"};
+   const wording=readAuthorityPolicyWording(policy.wordingJson);if(authorityPolicyHash(wording)!==config.policyWordingHash)return {stage:"UNAVAILABLE"};
+   const name=(person:NonNullable<typeof subject>)=>person.displayName?.trim()||[person.firstName,person.lastName].join(" ");
+   return {stage:"DECLARATION",view:{sessionKey:createHash("sha256").update(JSON.stringify([who.invitationId,who.challengeId,who.expiresAt.toISOString()])).digest("hex"),expiresAt:who.expiresAt.toISOString(),subjectName:name(subject),responderName:name(responder),policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,wording}};
+  },
+  sendCode:async(_r,tenantId,token)=>{scope(tenantId,config);await issueConsentEmailChallenge(tenantId,token,mail);return true;},
+  verifyCode:async(_r,tenantId,token,code)=>{
+   scope(tenantId,config);const tokenHash=consentLinkTokenHash(token);if(!tokenHash)return {ok:false};
+   const invitation=await db.personConsentInvitationLink.findFirst({where:{tenantId,tokenHash,revokedAt:null,expiresAt:{gt:mail.now()}},select:{id:true}});
+   if(!invitation)return {ok:false};
+   const challenge=await db.personConsentEmailChallenge.findFirst({where:{tenantId,invitationId:invitation.id,deliveryState:"SENT",invalidatedAt:null},orderBy:{createdAt:"desc"},select:{id:true}});
+   if(!challenge)return {ok:false};
+   const verified=await verifyConsentEmailChallenge(tenantId,token,challenge.id,code,mail);if(!verified)return {ok:false};
+   const seconds=Math.max(0,Math.min(900,Math.floor((verified.expiresAt.getTime()-mail.now().getTime())/1000)));
+   return {ok:true,sessionCookie:sessionName(tenantId,token)+"="+verified.sessionToken+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+seconds};
+  },
+  declare:async(_r,tenantId,token,input)=>{
+   scope(tenantId,config);
+   const result=await recordConsentAuthorityDeclaration({tenantId,invitationToken:token,mailboxSessionToken:sessionToken(request,tenantId,token),policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,requestKey:input.requestKey,answer:input.answer},{mail,assess:config.assess});
+   if(!["ACCEPTED","REVIEW_REQUIRED","WAITING_REVIEW","DECLINED"].includes(result.outcome))return {ok:false};
+   return {ok:true,outcome:result.outcome as "ACCEPTED"|"REVIEW_REQUIRED"|"WAITING_REVIEW"|"DECLINED"};
+  },
+  submit:async(tenantId,token,answers)=>{
+   const who=await identity(tenantId,token);if(!who)return {ok:false,reason:"unavailable"};
+   const result=await submitVerifiedConsentInvitation(tenantId,token,answers,{db,now:mail.now,verifyAuthority:verifier(token),storeReceipt:consentReceiptStore(config.keys,config.audit),validateAuthority:async(tx,command,actor)=>{
+    if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,command.personId))throw Error("Authority review required");
+    const proof=await tx.personConsentAuthorityEvidence.findFirst({where:{tenantId,id:command.authorityEvidenceId},select:{declarationId:true,authorityReviewId:true,declaration:{select:{reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}}}}});
+    if(!proof?.declarationId)throw Error("Declaration unavailable");
+    const latestReview=proof.declaration?.reviews[0];
+    if(latestReview&&(latestReview.decision!=="APPROVED"||latestReview.id!==proof.authorityReviewId))throw Error("Authority review changed");
+    for(const choice of command.selections.filter(item=>item.decision==="GRANTED")){
+     const latest=await tx.personConsentDecision.findFirst({where:{tenantId,personId:command.personId,category:choice.category},orderBy:{sequence:"desc"},select:{decision:true,authority:{select:{actorPersonId:true}}}});
+     if(latest&&["DENIED","WITHDRAWN"].includes(latest.decision)&&latest.authority.actorPersonId!==actor.actorPersonId)throw new ConsentDecisionConflictError("Conflicting representative decision requires review");
+    }
+   }});
+   if(!result.receiptId)throw Error("Receipt unavailable");
+   const saved=await db.personConsentReceipt.findFirst({where:{id:result.receiptId,tenantId,personId:who.subjectPersonId,authority:{actorPersonId:who.responderPersonId}},select:{envelopeJson:true}});
+   if(!saved)throw Error("Receipt unavailable");
+   const envelope=saved.envelopeJson as unknown as SealedConsentReceipt,key=config.keys.publicKeys[envelope.keyId];
+   if(!key||!verifyConsentReceipt(envelope,{keyId:envelope.keyId,publicKey:key},tenantId))throw Error("Receipt unavailable");
+   return {ok:true,receipt:envelope};
+  },
+ };
+}

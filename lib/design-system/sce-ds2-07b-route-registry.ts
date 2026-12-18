@@ -9415,6 +9415,36 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/public/consent/[tenantId]",
+    "routeKey": "/public/consent/[tenantId]",
+    "sourceFile": "app/public/consent/[tenantId]/page.tsx",
+    "inheritedLayouts": [
+      "app/layout.tsx"
+    ],
+    "module": "public-site",
+    "authenticationScope": "PUBLIC",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "NOT_APPLICABLE",
+    "migrationStatus": "EXCEPTION",
+    "migrationPackage": null,
+    "priority": "Low",
+    "visualVerificationStatus": "NOT_APPLICABLE",
+    "accessibilityVerificationStatus": "NOT_APPLICABLE",
+    "functionalVerificationStatus": "NOT_APPLICABLE",
+    "exceptionId": "SCE-DS2-07B-EX-PUBLIC",
+    "exceptionRationale": "Public page follows public design-system rules and is not forced into authenticated workspace chrome.",
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/sce-preview/activity-composer/page-mode",
     "routeKey": "/sce-preview/activity-composer/page-mode",
     "sourceFile": "app/sce-preview/activity-composer/page-mode/page.tsx",
@@ -9500,6 +9530,37 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     "exceptionRationale": "Internal design specimen. Public preview follows specimen rules and is not an authenticated workspace page.",
     "redirectDestination": null,
     "introducedAfterBaseline": false,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
+    "urlPattern": "/sce-preview/consent",
+    "routeKey": "/sce-preview/consent",
+    "sourceFile": "app/sce-preview/consent/page.tsx",
+    "inheritedLayouts": [
+      "app/sce-preview/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "design-preview",
+    "authenticationScope": "PUBLIC",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "NOT_APPLICABLE",
+    "migrationStatus": "EXCEPTION",
+    "migrationPackage": null,
+    "priority": "Low",
+    "visualVerificationStatus": "NOT_APPLICABLE",
+    "accessibilityVerificationStatus": "NOT_APPLICABLE",
+    "functionalVerificationStatus": "NOT_APPLICABLE",
+    "exceptionId": "SCE-DS2-07B-EX-PREVIEW",
+    "exceptionRationale": "Internal design specimen. Public preview follows specimen rules and is not an authenticated workspace page.",
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
     "verificationEvidence": {
       "visual": null,
       "accessibility": null,
@@ -9912,13 +9973,13 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 306,
+  "pageCount": 308,
   "authenticatedRenderableCount": 240,
   "authenticatedVisualCount": 233,
   "authenticatedRedirectCount": 25,
-  "publicRenderableCount": 40,
+  "publicRenderableCount": 42,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 731,
+  "routeHandlerCount": 733,
   "frameworkFileCount": 42,
   "architecture": {
     "CANONICAL": 233,
@@ -9931,7 +9992,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 226,
     "VERIFIED": 7,
-    "EXCEPTION": 73
+    "EXCEPTION": 75
   },
   "verifiedAuthenticatedVisualCount": 7,
   "verifiedAuthenticatedVisualPercent": 3,
@@ -9940,8 +10001,8 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "unassignedCount": 0,
   "exceptionsById": {
     "SCE-DS2-07B-EX-REDIRECT": 27,
-    "SCE-DS2-07B-EX-PUBLIC": 25,
-    "SCE-DS2-07B-EX-PREVIEW": 18,
+    "SCE-DS2-07B-EX-PUBLIC": 26,
+    "SCE-DS2-07B-EX-PREVIEW": 19,
     "SCE-DS2-07B-EX-PRINT": 3
   },
   "outstandingByPackage": {
@@ -9951,7 +10012,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 226
   },
-  "introducedAfterBaselineCount": 4,
+  "introducedAfterBaselineCount": 6,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };

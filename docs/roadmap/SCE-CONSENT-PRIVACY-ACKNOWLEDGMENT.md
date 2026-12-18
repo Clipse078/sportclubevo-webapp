@@ -1,0 +1,7 @@
+# Separate privacy acknowledgment
+
+New authority policies may include privacyNotice. It is exact-text hash bound alongside the authority wording. The declaration form displays it separately and asks only whether the notice was provided; it explicitly states that this is not media consent. No preselection. New-policy submissions without explicit acknowledgment are declined before authority acceptance; legacy policy/answer shapes and hashes remain valid.
+
+privacyNoticeAcknowledged is stored in the immutable declaration response and therefore in the signed receipt authority answer. The notice text is retained in the policy snapshot included in that receipt. It is not mapped to any media grant. Live runtime now requires an approved authority policy containing a privacy notice; production configuration stays disabled until actual controller/recipient/rights/retention text is completed and approved. No existing policy text or response was overwritten.
+
+Member-source audit (15 December 2026): source rows 724 member-directory and 609 player-register; overlapping sources, not 1333 unique members. Directory has 44 source rows with no email in any exported email field; player source has zero. Guardian email slots without a name: 52 directory and 55 player. Counts are per-source and per-slot, not deduplicated missing people. Reconcile before campaign preparation; hold exceptions rather than invent guardian identities. No personal records or email addresses are committed.

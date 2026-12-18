@@ -1,5 +1,195 @@
 # SCE product backlog
 
+## Directory after separate player and staff imports — 18 December 2026
+
+The signed-in fictional batches and replay checks passed on e623d971. A directory defect hid both kinds of team assignment from filters. The correction passed local query and rendering checks. Before release, verify the corrected Preview shows 123 assigned people, 104 players, 28 staff and nine dual roles with no duplicate team tags. Confirm private defaults and complete the performance checks in the page quality roadmap. This fixture created no club memberships. Real trainer and assistant classifications, production migration review, live import and outbound delivery remain separate gates.
+
+## Separate player and staff batches — 18 December 2026
+
+Exercise the original pair of synthetic files through the tenant snapshot, active selection, then staff selection. A dual-role person stays on hold until both assignments are resolved. A removed team link invalidates confirmation. Replaying either batch must preserve the other batch and all private defaults. Keep live source and destination checks private. Hosted staff acceptance, release authorization, live import and sending remain separate decisions.
+
+## Reviewed import selection — 18 December 2026
+
+Allow club staff to import a reviewed group from the original paired files without editing either export. When holding unresolved records, offer all people, active people, or staff and officials. A pass alone does not count as an active role. Keep all of a selected person's assignments and checks together. Do not infer identity from a shared name, email or contact relationship. A changed selection requires a fresh review. Keep the approved source pair, tenant comparison, mapping decisions and actual counts private. No live import, delivery, migration or promotion is approved by this change.
+
+## Member and staff rollout and campaign retry acceptance — 18 December 2026
+
+Prioritize reviewed member and staff records while keeping unmatched passes, missing contacts, ambiguous relationships and unassigned roles held. Keep all source-specific evidence private. Never infer club access or a login from a coaching or playing role. Compare against the intended tenant and verify the exact export pair, role and team mappings, reviewed counts, exclusions, source configuration and separate owner approval before any live import. Delivery remains independently gated.
+
+## Receipt download on repeated taps — 18 December 2026
+
+Keep the signed receipt download button stationary while preserving colour and focus feedback. The shared press animation reduced the actionable height below 44 px and delayed repeated taps. Verify the pressed target and performance separately. The 300 ms end-to-end clearance remains open.
+
+## CSV column conflicts and staff acceptance — 18 December 2026
+
+Require an explicit choice when more than one CSV column matches a field, including aliases for the guardian email. Staff can skip optional fields. The signed-in Preview operator recovered and cancelled a mixed campaign without delivery. The restricted fixture had no import or campaign controls. The normal directory still lists basic person emails for people.view. Confirm that scope separately from access to guardian relationships and campaign evidence.
+
+Keep the following release decisions open.
+
+- Obtain approval to reconcile the original two exports privately, resolve exceptions and agree the final source totals.
+- Validate the dedicated Clubcorner acceptance database and import staff permissions without weakening the consent Preview binding.
+- Confirm the controller, channels, asset-specific restrictions, exact policy versions and approval references. Confirm retention periods for declarations, decisions, receipts, delivery evidence and backups, plus deletion responsibility.
+- Verify provider sender and domain, suppression and delivery read access, production key custody and archival verification. Confirm reminder limits before any activation.
+- Review device performance, the migration plan, rollback and the exact release SHA with the owner before merge or promotion. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Public consent link and hosted acceptance — 18 December 2026
+
+Show a loading status while the browser reads the invitation. A valid invitation must never begin with an expired-link warning. Missing and malformed links must still show a private error without a request. Hosted refusal, grant and withdrawal with three independently verified downloads passed on 046d6a09. Keep staff and campaign acceptance, device performance, source reconciliation, operational settings and owner sign-off open. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Consent acceptance and import recovery — 18 December 2026
+
+Track refusal, grant, withdrawal after template retirement, replay and fresh browser receipt downloads together. Reject inconsistent stored counts or damaged hold records before returning counts from a committed import. Preserve legacy summaries without a hold manifest. See the [quality register](PAGE-QUALITY-ROADMAP.md) for local evidence. Hosted inbox access, signed-in staff checks and release approval remain open.
+
+## Signed receipt envelope — 18 December 2026
+
+Keep the submission retryable when the download contains unsigned extra fields or an unusable verification key ID. Preserve valid reordered fields and the same request key. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Refusal and withdrawal conflicts — 18 December 2026
+
+Close stale reviews when the wording retires during a save, the media decision is incomplete, a request key is reused for changed answers or another representative has objected. Preserve the private fallback and allow retries on temporary storage failures. See the [quality register](PAGE-QUALITY-ROADMAP.md) for synthetic evidence and remaining checks.
+
+## Receipt performance measurements — 18 December 2026
+
+Separate browser file readiness from the end of the simulated click and compare 5120 px with and without resizing. Preserve the full elapsed time and existing integrity checks. See the [quality register](PAGE-QUALITY-ROADMAP.md) for observed delays.
+
+## Responsive consent recovery — 18 December 2026
+
+Cover expired links, pending verification, submission failure, retry and withdrawal confirmation across viewport changes. Keep synthetic results separate from protected Preview checks. Timing budget and follow-up are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Reminder history and retry accounting — 18 December 2026
+
+Keep the current reminder out of the bounded history query. A confirmed database rollback before handoff must preserve the staff retry and prior attempt budget. Protect a successor's lease and keep failures after handoff uncertain. Synthetic evidence and remaining deployment checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Responsive download performance — 18 December 2026
+
+Measure receipt download time from both the automation request and the first pointer event. Retain the complete elapsed time and check touch size, clipping, repeated downloads and file integrity across screen changes. See the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Signed receipt download and offline verification — 18 December 2026
+
+Reject duplicate JSON fields in downloaded receipts and independently supplied key registries. Preserve valid whitespace and escaped Unicode. Check that mobile and desktop downloads preserve the archived synthetic seal without submitting twice. See the [quality register](PAGE-QUALITY-ROADMAP.md) for limits and remaining deployed evidence.
+
+## Import exceptions in identity fields — 18 December 2026
+
+Preview now checks the same identity fields as the import worker. An explicit hold preserves valid people if a name, person ID or matched pass number exceeds the worker limit. Files with references that cannot be preserved in history require correction. Synthetic results and open Preview checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Refusal and withdrawal after access ends — 18 December 2026
+
+Remove the private decision review when an invitation or its verification is no longer valid. Keep the current choices retryable for temporary failures. The [quality register](PAGE-QUALITY-ROADMAP.md) records synthetic coverage and remaining protected Preview checks.
+
+## Responsive consent preview tests — 18 December 2026
+
+Exercise the synthetic consent form with phone taps and desktop keyboard input, option retention after editing, and a long guardian name. Capture widths and review timing in CI with network requests blocked. Protected deployment checks remain separate.
+
+## Import exceptions — 18 December 2026
+
+Flag a person who exceeds the existing per-person limit of 36 assignments or 36 distinct player contact records before confirmation. Only an explicit hold can exclude that person. Keep valid registrations intact and show the specific reason in review and history. Synthetic checks and outstanding signed-in verification are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
+## Reminder eligibility and retries — 18 December 2026
+
+Require a confirmed provider result and unexpired approval at reminder handoff. A recognized serialization or deadlock abort before handoff keeps a manual retry available without spending a delivery attempt. Synthetic evidence is in the [quality register](PAGE-QUALITY-ROADMAP.md). Protected Preview staff checks remain open.
+
+## Signed receipt downloads — 18 December 2026
+
+Reject a mismatched or damaged receipt before displaying the download. Keep the same request retryable and preserve the signed order of purposes during verification. See the [quality register](PAGE-QUALITY-ROADMAP.md) for synthetic evidence. A fresh protected Preview download still needs verification.
+
+## Rejection and withdrawal — 18 December 2026
+
+Reset a stale refusal when the same verified session switches to withdrawal only. Synthetic transaction and draft checks are recorded in the [quality register](PAGE-QUALITY-ROADMAP.md). Protected Preview interaction checks remain open.
+
+## Import review performance — 18 December 2026
+
+Index guardian drafts once per preview. On 2,000 synthetic members and 500 drafts, local p95 for four simultaneous page plans fell from 483 to 224 ms against df5c1348 with identical results. See the [quality register](PAGE-QUALITY-ROADMAP.md) for conditions. Deployed responsive checks, browser timings and database measurements remain open.
+
+## Import exceptions for shared guardian drafts — 18 December 2026
+
+At a6207a1, a held source could leave another member referencing a draft whose required source slot was absent from the confirmed graph. Explicit holds now follow shared guardian dependencies before pagination. An unrelated member remains eligible. Correcting the source recalculates the dependent holds.
+
+Local Node 24.24.0 with synthetic directory data, a snapshot stub and a simple fixture CSV reader. A reversed 1,000-person dependency chain plus one independent member took a median 218 ms before and 192 ms after across seven preview runs (local target under 300 ms). The candidate held all 1,000 affected records and kept the independent member. Cross-page, cyclic, corrected-source and hold-disabled checks passed. Hosted preview timing and signed-in import acceptance remain open. No real records or live writes.
+
+## Reminder handoff and retry ownership — 18 December 2026
+
+Synthetic tests on 017b3f1 reproduced stale reminder handoff after a contact change, loss of worker ownership and lease expiry. Recheck the renewed invitation and recipient in the final eligibility transaction and confirm ownership after reauthorization. Expired claims restore the prior retry state without consuming an attempt. A changed address or revoked renewed invitation holds the reminder.
+
+Local Node 24.24.0, in-memory transactions and simulated provider only. All 33 outbox and eligibility checks passed, including four new regressions. A single-worker sample of 250 synthetic reminders after 25 warmups measured 0.50 ms baseline and 0.46 ms candidate p95. This excludes database and network latency. The extra indexed invitation lookup needs hosted measurement against the 300 ms API p95 budget. Deployed positive reminder acceptance remains open. No delivery enabled.
+
+## Held-record history and exact import recovery — 15 December 2026
+
+Added a protected 50-row held-reference/reason viewer in completed import history and exact original-request replay recovery before post-import canonical checks. Recovery binds files, choices, actor, tenant, source and confirmation digest, and returns saved counts without another import. Read/search permissions are checked before protected reads. Seventy-one local Clubcorner checks plus 18 native execution checks pass; types/lint pass. New PostgreSQL held-subset replay assertions await CI. No new migration, real-data changes or sending. Operator exception decisions, campaign approval lifecycle/recovery, live setup and deployed measured acceptance remain open. See ../integrations/SCE-CLUBCORNER-HELD-RECOVERY.md.
+
+
+## Canonical self-contact routing — 15 December 2026
+
+Added explicit verifier-reviewed self-contact routing for canonical members who can answer independently, without country/age or mailbox inference. Exact person/contact/policy bindings, bounded validity, revocation and audit history; UI, preparation, queue/send and reminder rechecks implemented. Forty consent UI/service tests, 32 native queue/outbox/reminder checks, focused types/lint/schema pass locally. Additive migration and new disposable SQL case await CI; not applied to shared databases. Held-source resolution/replay recovery, campaign approval lifecycle, live configuration/key/purge and deployed measured acceptance remain open. Sending remains disabled; no actual routing review/import/mail or release. See ../integrations/SCE-CONSENT-SELF-RECIPIENTS.md.
+
+
+## Reviewed partial import and durable source holds — 15 December 2026
+
+Added explicit opt-in holding of whole directory records with open review reasons and unmatched player groups. Server-derived source fingerprints/references/reasons participate in confirmation and persist with completed import history; held records create no canonical profiles or assignments. Counts cover the full upload and changes require recheck. Local full Clubcorner tests, native execution checks, focused types and lint pass; new PostgreSQL/deployed acceptance remains pending. Existing 1cc2f438 passed all three workflows. Dedicated hold resolution, changed-subset replay recovery, adult self-recipient mapping, live policy/provider/key/purge configuration and deployed independent quality/performance gates remain open. Live operations remain disabled. See ../integrations/SCE-CLUBCORNER-REVIEWED-HOLDS.md.
+
+
+## FCA exact-source reconciliation and live-import gap — 15 December 2026
+
+All three c4874417 integration workflows passed, including PostgreSQL. Actual exports parse: 724 directory identities; 609 player rows / 582 pass numbers; 560 passes matched (587 rows), 22 unmatched with no narrow directory candidate. After both files: 680 directory records have usable email, 44 do not (all 44 have active source-role flags); 50 guardian-email records lack a name in the matching slot. No invalid email values or matched-source field conflicts found. These are source counts, not invitation eligibility. Current graph rejects unresolved player groups; reviewed holds/partial execution is not implemented. Two-file execution remains acceptance-only: live execution adapter and distinct source binding are explicit remaining code work. Local workspace disconnected after aggregate audit, blocking record-level review artifacts and further local tests; none created. No real import/send/settings/migration/release. See ../integrations/FCA-SOURCE-RECONCILIATION-20261215.md.
+
+## Consent current-STAGE integration — 15 December 2026
+
+Synchronized STAGE e9817466 into existing feature/clubcorner-consent after 134 commits of drift. Preserved both workstreams' schema/instructions/evidence; regenerated the route inventory. Local checks: 276 native cases, 12 route lifecycle cases, focused types/lint/schema pass. UI suite had 86/87 passing; corrected Node 26 browser-storage test setup and all three affected cases pass on rerun. CI/SQL/Preview pending; deployed interaction and independent quality/performance scores remain Unverified. No real import, provider call/email, shared migration, STAGE merge or promotion. See ../integrations/SCE-CONSENT-RELEASE-INTEGRATION.md.
+
+## Consent provider delivery checks and STAGE drift — 15 December 2026
+
+Added mandatory reminder-handoff suppression/delivery reads using stored tenant-bound provider IDs and exact recipient matching. Blocked addresses are held; unknown/permission/rate-limit failures restore the retryable queue without consuming a send attempt. Minimal state/reason/time metadata and staff feedback added. Thirty-one local targeted checks and schema validation pass; UI/SQL/CI operational verification remains open. No provider lookups/messages/settings/shared migration. Found actual STAGE e9817466 is 134 commits ahead of the feature merge base; PR is unmergeable and recent head workflow runs absent (Vercel successful on 77d49d7). Next integrate STAGE on this existing feature branch, preserve parallel work and rerun gates. See ../integrations/SCE-CONSENT-PROVIDER-CHECKS.md.
+
+## Consent 1:n reminder rounds and reviewed delivery — 15 December 2026
+
+Implemented one/many/all eligible selection per bounded campaign, durable original-invitation/round references, accepted-send timestamps, known reminder counts/times, explicit interval/count limits, secure renewed links, reviewed outbox preparation and separate delivery. Original-row serialization and tenant/round uniqueness prevent duplicate preparation; retry excludes its own row. Eligibility is re-read after claim immediately before provider handoff. Forty-one targeted native checks and schema validation pass locally; updated UI/SQL/CI and deployed acceptance remain pending. Sending stays disabled and no settings/migrations/email/release were performed. Bounce/complaint suppression, delivered-role/UX/performance review and remaining data/configuration/key/purge gates remain open. Six release phases remain. See ../integrations/SCE-CONSENT-REMINDERS-01.md.
+
+## Consent reminder response preview — 15 December 2026
+
+Implemented a permission-scoped, read-only reminder candidate preview in the campaign workspace. Completed Yes/No/withdrawal responses are excluded; partial answers, stale/invalid contacts, inactive/missing relationships, uncertain/cancelled source sends and unresolved authority cases remain held. Expired links are flagged for renewal. Fourteen local core/reader checks pass; three new UI checks await CI. This is not reminder sending: durable rounds/history, one/many/all selection, frequency/count/bounce suppression, link renewal, outbox preparation and immediate pre-send response checks remain open. No sends, shared migrations or releases. Six release phases remain; reminder completion belongs to phase 2.
+
+## SCE-CONSENT-REMINDERS-01 — 1:n reminders — 15 December 2026
+
+Required before launch: explicitly reviewed reminders to one, selected many, or all eligible outstanding consent recipients within a campaign. Exclude completed Yes/No responses, withdrawals, cancelled/revoked invitations and unresolved objections; recheck immediately before send. Preserve subject/responder bindings for shared mailboxes, renew expired invitations securely, use encrypted/idempotent delivery and record reminder rounds/counts/times/outcomes. Frequency/count limits must be defined before activation; automatic scheduling is not requested. Not implemented and no reminders sent. Included in release phase 2; six release phases remain. See ../integrations/SCE-CONSENT-REMINDERS-01.md.
+
+## Consent unsent campaign cancellation — 15 December 2026
+
+Added explicit confirmation and transactional cancellation of never-attempted prepared/held/expired invitation rows: unused links revoked, ciphertext/review/lease material cleared, actor/time retained. Sent links stay valid; in-flight/uncertain attempts block cancellation. Cancelled rows remain readable after purge. Twenty-two local cancellation/queue/outbox checks and schema validation pass; new UI/SQL cancellation checks await CI. Campaign revision 00b6fcf passed the full import verification workflow including UI, SQL, lint and type checks. No real email, shared migration or release. Approval history, cancellation recovery after contact/policy changes, source reconciliation, live configuration/key lifecycle/purge and measured quality gates remain open.
+
+## Consent campaign preparation and explicit sending — 15 December 2026
+
+Existing feature/clubcorner-consent / PR #1044. Added resumable encrypted preparation, token-free queue review, persistent reviewer/fingerprint/time metadata, a separate bounded send action, and recent-preparation recovery. Sending is disabled by default and requires pinned production live-policy/key configuration; no real email or configuration change. Thirty-seven targeted local native checks and Prisma validation pass. New UI and PostgreSQL review-metadata checks are queued for CI; signed-in deployed quality/performance remains Unverified. Adult self-recipients, held-exception persistence, approval history/cancellation, real-source reconciliation, key lifecycle/purge and release checks remain open. See ../integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md.
+
+## Consent invitation contact review — 15 December 2026
+
+Existing feature/clubcorner-consent / PR #1044. Outbox revision 162c2aed passes all three workflows, including disposable PostgreSQL constraint checks. Directory contact review now supports explicit selection of up to 25 active people, named guardian/email results and held exceptions under consent issuance plus contact-view permission. Twelve local recipient/review tests pass; new UI tests and this revision await CI. Read-only review only: durable campaign approval/preparation, configured send controls and adult self-recipient path remain open. No real import, email campaign, STAGE merge or production promotion. Signed-in/responsive and 9.5/10 performance acceptance remain Unverified. See ../integrations/SCE-CONSENT-CAMPAIGN-REVIEW.md.
+
+## Consent deployed acceptance — 15 December 2026
+
+Exact isolated setup is approved and installed (337 tables, two fictional people, private encrypted .invalid inbox, seven Preview/feature-branch Secret settings). No live collection or production migration. The deployed simplified declaration removes both unsure options. Revision 1f14f2b passes all three workflows and Vercel, including a slow-transaction regression. First hosted choice save rolled back cleanly; a subsequent attempt correctly rejected an expired proof. Fresh submission, downloaded receipt verification and tamper rejection remain open. See SCE-CONSENT-ISOLATED-ACCEPTANCE-SETUP.md. Quality/performance score remains Unverified.
+
+## Clubcorner explicit team review — 14 December 2026
+
+Preview baseline c864f66: all three CI workflows and Vercel green. New source-team selection resolves only unresolved player/trainer/staff labels against current tenant active teams, preserving authoritative SFV matches and all provider data. Thirty-four native checks pass; new UI/action tests pending. Authenticated browser review blocked at the preview login page. Next sign in for rendered QA, then finish role/member/guardian review and isolated confirmed execution. [Continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
+## Clubcorner source preview — 14 December 2026
+
+Composed graph verified by green CI run 49326520487 on 3c1a46e. New authenticated two-file source preview is implemented in the existing Mitglieder importer (Clubcorner-Dateien), with strict active SFV/season/tenant mapping and paginated privacy-minimised rows. This increment awaits CI/Vercel/browser verification; no execution action exposed. Next review the rendered flow, add explicit role/guardian/membership mappings and configure a distinct Clubcorner source namespace before reviewed execution. [Continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
+## Clubcorner transaction composition — 14 December 2026
+
+Identity foundation verified on abf2594 by green CI run 49324051418, including real PostgreSQL identity rollback/replay/tenant constraints and schema/lint/types. New internal worker composes identities, memberships, explicit guardians, private squads, staff and organisational functions in one transaction. New full-graph PostgreSQL suite pending; 27 local core/planning checks remain green after the refactor. No route executes the graph worker. Next verify graph CI, then authenticated source preview/mapping and existing importer UI. Contacts, new guardian creation and full synchronization remain open. [Detailed status](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
+## Clubcorner continuation — 14 December 2026
+
+Draft PR #1044 now includes pure membership and explicit guardian-link planning, preserved private export contact fields and guardian source slots. Local core/planning checks: 27 passed. Remote Prisma validation, generation and disposable schema creation passed on 1f84c58; CSV discovery failed and is corrected by relocating tests into __tests__. Real PostgreSQL checks remain pending. No shared migration. Next verify transaction integrity, then compose complete import persistence and existing UI. See [continuity](../integrations/CLUBCORNER-CONSENT-STATUS.md).
+
+
+## Clubcorner and digital consent — 14 December 2026
+
+Existing branch feature/clubcorner-consent, draft PR #1044. [Implementation and verification status](../integrations/CLUBCORNER-CONSENT-STATUS.md). Internal transactional person/external-identity foundation added; memberships, guardians, all assignments, UI and consent remain outstanding. Twenty earlier local Node checks passed; final checkpoint and real PostgreSQL verification pending focused CI. Workstation unavailable. No shared migration, production write or email campaign. Four quality gates remain Unverified; owner UAT and release approval remain required.
 ## 17 December 2026 · Per-goal task priority release checks
 
 Recheck phase navigation and layout stability with the deferred backlog, then measure 1,000-task board opening and concurrent cold goal loads. Independent order passed for 1,000 shared tasks in two Ziele at all three widths. Recheck the local compact payload and Undo toolbar before release. Apply migration 20261217121500_goal_task_rank before releasing the feature outside isolated QA. No production change authorised in this pass.
@@ -256,6 +446,154 @@ For comparable SCE verification runs, publish one protected Frankfurt Vercel Pre
 
 Include all changes since d4eae0cfc. Preview 752b76f3f on dpl_HzgNF6e1A6tv57RheWUUetE8K3Xd verified Finance bank settings, Raiffeisen instructions and planning-to-reports navigation at 390, 1440 and 3440 px. No live transactions. Temporary QA grants and capabilities removed. Populated planning verified locally only. Final theme indicator scope and route contracts checked locally, 486 passed and 2 skipped. STAGE publishes to FC Allschwil. Never promote the isolated QA deployment. Confirm migrations and live alias before claiming release. Next priority is first-visit latency on dashboard and training, keeping permission and tenant boundaries intact.
 
+
+### Member import — provider neutrality, canvas and explicit detail review (14 December 2026)
+CSV remains the neutral default. Clubcorner is an optional adapter shown only with an explicitly enabled tenant integration (initial SFV binding), never from country. Shared people/member/consent concepts remain independent of provider.
+
+Feature preview f8240e0 passed the full Clubcorner CI suite and deployed background review: both source views now inherit the shared fixed tactics canvas. Previous signed-in checks covered 53 synthetic members, three team choices, recheck, pagination, invalid files and recovery across five viewport sizes, with no horizontal overflow and no record creation.
+
+Next implementation adds explicit source membership category choices, per-person entry dates and existing guardian person selection/search. All decisions are revalidated against the upload and tenant snapshot; existing membership status and guardian relationship/primary conflicts remain unresolved. Guardian candidates are capped to 100 search matches plus current page selections; export contact data is not returned. No new guardian creation or import execution is exposed. Native checks: 44 passed. New UI/action/integration checks and deployment are pending CI.
+
+Remaining: guardian creation/new imported guardians, trainer/staff/organisation function review, distinct provider namespace, final confirmation and isolated execution, contact synchronization/history, original-file verification and consent. Dedicated provider configuration is needed as more adapters are added. Performance and final quality acceptance remain unverified.
+
+
+### Member import — explicit guardian creation and function review
+Baseline f2dc20f: Clubcorner CI and both governance workflows passed, but Vercel failed at ClubcornerDetailReview.tsx:35 (TS2367, membership review state inferred away). Read the signed-in Vercel build page after connector team-scope denial. Corrected empty-array membership status branching and expanded tsconfig.clubcorner.json to include rendered import components.
+
+Current increment: explicit new guardian drafts with separated names and optional manually entered email; one draft may be deliberately reused by several children. Existing/imported/same-draft name collisions require review; no automatic name/mailbox merge. Validated original source slots, tenant scope, used drafts, and bounded metadata. Worker creates new guardian people and all child links inside the same serializable graph transaction, with no user/accounts/permissions. Added real PostgreSQL rollback and replay cases (await CI).
+
+Explicit independent trainer/staff roles and organisational function/referee mappings now use canonical values and current active tenant organisation units. Choices reset on source edits and are revalidated on each request. Generic CSV stays the default; provider-specific rules remain in the adapter.
+
+54 native checks passed. UI/action/projection/snapshot and PostgreSQL checks, expanded component typecheck and Vercel build await CI. Next: construct the server graph from validated choices, wire final confirmation under isolated acceptance policy with a separately configured Clubcorner source namespace; then contacts/history/consent. The public workflow is still read-only. No shared migration, real import or release performed.
+
+
+### Member import — final review and isolated execution wiring
+Baseline 15871df: Vercel succeeded; all 40 import tests, native checks and PostgreSQL exercises passed. Expanded dedicated component typecheck failed only because it omitted the repository's types/next-auth.d.ts augmentation. This increment includes that existing declaration.
+
+Connected reviewed CSV data to a server-built graph, read-only canonical review and digest-bound confirmation. Every request reauthorizes the current actor/tenant and reopens/revalidates both files and choices. Execution additionally requires organisation view/manage permissions. Client-supplied graphs, actor IDs and source namespaces are never accepted. Changed source/targets/actor/date invalidate confirmation; committed exact retries recover safely even after a guardian now appears in the tenant snapshot.
+
+Execution is disabled by default and in production. Acceptance requires VERCEL_ENV=preview, the existing feature branch, SCE_CLUBCORNER_ACCEPTANCE_ENABLED=true and SCE_CLUBCORNER_ACCEPTANCE_TARGET binding tenantId, the actual Clubcorner clubNumber, exact databaseHost and a dedicated sce_clubcorner_acceptance_* database name. The DATABASE_URL host/name must match, with a Neon host. Do not infer Clubcorner source namespace from country or SFV API IDs. No live binding or database migration was configured in this increment.
+
+UI includes final counts, explicit approval, stale/blocked feedback and committed/replayed success. Metadata edits/file changes clear approval. Its scope is identities, memberships, guardian relationships and team/organisation assignments; additional export contact/address synchronization remains excluded and is stated before confirmation. No accounts, invitations or publication rights are created.
+
+65 local native checks passed. Added public-action permission/environment tests, confirmation UI cases and actual CSV-to-confirmation PostgreSQL checks covering read-only review, commit, exact replay, permission denial and rollback after a late assignment failure. New CI/build results remain pending. Next: verify CI, configure the isolated acceptance binding and synthetic UAT; then full contact/address synchronization, run history and consent.
+
+
+### Member import — contact provenance and completed history
+Baseline 1003f63: 42 Vitest tests passed; one new action suite failed initialization because several vi.hoisted declarations shared a statement. The actual CSV-to-confirmation PostgreSQL test, rollback/replay checks, lint and dedicated typecheck passed. Corrected the hoisted mock setup.
+
+Current increment adds provider/country-neutral private contact snapshots and an explicit new-only/fill-empty policy. Own directory email/phone/address fill new profiles; existing fields are never overwritten. Existing partial addresses stay together. No guardian mailbox or ambiguously owned mobile number is inferred as a child's own contact. Both directory and matched player-export contact variants are retained through a strict allowlist, including business values, address additions, region and original guardian slots. AHV, J+S and unrelated notes are excluded.
+
+Contact versions, profile fills and import summary counts are written in the same graph transaction. Source lookups are indexed by external record; profile patches use one parameterized batch update. Private source records are loaded on demand in the person's contact workspace and require fresh people.contact.view. Completed import history requires fresh import access and people.audit.view, exposes counts only and uses bounded composite-cursor pagination. Generic CSV and international tenants are unaffected by Clubcorner-specific rules.
+
+72 native checks pass locally. Added private-read permissions/state tests, contact-fill preservation/rollback and composite-tenant FK database cases, plus a disposable transaction that verifies the exact additive migration DDL. CI/build and deployed review are pending. The migration is prepared only; no shared database was changed.
+
+Acceptance setup: Neon acceptance project is visible; no dedicated Clubcorner target is configured. Vercel team grant remains unresolved (team authorization endpoint returned not found). User said they will enable team access; this is not yet verified. Continue independent code/CI work meanwhile. Next: CI fixes if needed, isolated acceptance binding/migrations and synthetic UAT, guardian source-contact reconciliation where explicit choices are still needed, failure-attempt history and consent/email workflow. Do not infer consent from contact values.
+
+
+### Member import — verification closure fixes
+Baseline 247c7ac: 72 native and all 53 Vitest cases passed. Exact additive migration, contact/profile fill preservation, tenant-FK, replay and late rollback checks passed against disposable PostgreSQL. Scoped lint passed. Remaining failures: two nullable timezone assignments in the source/history components; design governance rejected the raw confirmation checkbox.
+
+Corrected both timezone boundaries with UTC fallback when tenant timezone is unset. Replaced raw approval input with the canonical SwitchToggle; retained the shared switch thumb size inside import cards and updated approval/nullable-timezone tests. Local complete governance execution is blocked by absent clsx/dependencies; full verification runs in CI. No acceptance/release scores are inferred from code.
+
+Vercel connection was rechecked: no teams are visible and MD project access remains forbidden. The team ID was verified against the deployment bot comment, so it is not a guessed identifier. User has said they will enable access; completion is not yet confirmed. Do not repeatedly request the same permission or modify another project's configuration.
+
+
+### Consent decision foundation and verified import baseline
+49d4bd3 passed import verification, route governance, design governance and Vercel. Baseline includes 72 native cases, 53 Vitest cases and actual migration/identity/member/contact PostgreSQL tests. Final visual/performance/UAT gates remain unverified.
+
+Reviewed the original initiative requirements: nine independent consent purposes, initially pending for FC Allschwil; no imported photo permission exists. Added an internal provider/country-neutral decision core with exact tenant/subject/version/wording/authority-evidence binding, per-purpose sequence/withdrawal handling and a minimal media projection. Twelve new native cases passed. See SCE-CONSENT-DECISION-CONTRACT.md for boundaries and official Swiss source references. This is PKG-04 foundation, not a completed consent module; no public submission endpoint, verified-authority issuer, database migration or email sending was added.
+
+Vercel connection still reports no visible teams; deployment configuration remains blocked pending the user's team grant. Original CSV byte-level verification was attempted privately: Library text retrieval is unsupported for these files and the signed download failed on host DNS. Stopped transfer recovery, removed temporary helpers and did not download or commit any source rows. Preliminary member counts remain unverified.
+
+
+### Consent storage foundation — 14 December 2026
+- c713573: import verification, route lifecycle and design governance all passed.
+- Additive PersonConsentTemplateVersion, PersonConsentAuthorityEvidence and PersonConsentDecision schema/migration prepared; composite tenant/person/template/evidence constraints, append-only history and draft/approved/retired lifecycle.
+- PostgreSQL DDL regression exercise added to disposable CI; pending new revision verification. No shared migration applied and no public write endpoint enabled.
+- Remaining: authenticated approval/verification/decision services, sequence allocation and replay comparison; public-link/guardian workflows, media permissions/projection, delivery previews and approved campaign.
+- Vercel connection still returned zero teams on access recheck. Original CSV verification remains blocked by download DNS. No production actions, real import or campaign.
+
+
+### Consent internal write services — 14 December 2026
+- cdd1fee passed all three CI workflows, including the seven consent DDL subcases.
+- Internal template approval and single-purpose decision services added with operation-specific authorizer dependency, active tenant actor, exact wording validation, actor-bound evidence, serializable subject locking, bounded conflict retries and exact request replay comparison.
+- Nine native service checks pass locally. Six disposable PostgreSQL service cases added for concurrent replay/sequence allocation, scope and rollback; pending new revision CI.
+- No production authorizer or public API is wired. Proof issuance/policy validity, atomic multi-purpose submission, permission integration and guardian/public-link workflow remain. Shared database, real imports and mail remain untouched.
+
+
+### Atomic consent submission and session access — 14 December 2026
+- b3e5d0e: all three CI workflows green, including six real Prisma service subcases.
+- Added atomic 1–9 purpose submission with whole-request replay comparison; single-purpose API delegates to the same transaction.
+- Dedicated consent permission constants and internal signed-in authorizer/factory added. Fresh active-tenant/RBAC checks, live active membership/user, canonical active Person and impersonation rejection. No default role grants, reconciliation, public route or shared database write.
+- Fourteen write-service + six session-access native checks pass locally; two more real PostgreSQL cases added for whole-set concurrent replay and batch rollback, pending new CI.
+- Remaining: verified public capabilities/proof issuance and validity policy, consent role provisioning, public/guardian form, media projections and delivery previews. Vercel access and original CSV verification still unresolved.
+
+
+### Consent invitation and authority boundary — 14 December 2026
+- bc01f9c: all three CI workflows green, including atomic whole-set replay and real multi-insert rollback.
+- Added tenant/subject/responder/template-bound invitation model/migration: random opaque 256-bit tokens, stored hashes only, explicit expiry up to seven days, immutable bindings and one-way revocation.
+- Added internal issuer with dedicated consent.link.issue permission and read/verification boundary. Link possession is insufficient; independent short-lived verification and exact actor/child/template evidence binding are required. No public endpoint, identity provider, delivery or real invitation enabled.
+- Eight native link cases added, plus dedicated permission test; two DDL cases and one real Prisma linkage case added for new CI.
+- Next: connect vetted proof verification/validity policy and atomically recheck link/verification state in decision submission; then account-free guardian/public forms, media views and delivery previews.
+- Shared databases untouched. Vercel access, source CSV verification and final quality gates remain open.
+
+
+### Verified invitation submission bridge — 14 December 2026
+- 1209377: all three CI workflows passed, including invitation DDL and real link/evidence checks.
+- Internal verified-invitation submit orchestrator derives identity/template/evidence only from independently verified server bindings.
+- Transaction gates lock and recheck invitation binding, expiry, revocation and verification deadline before/after writes and replays; failures roll back all selected purposes.
+- Two native transaction-gate and two public boundary-denial cases added; three real Prisma cases added for spoofed form IDs/replay, revocation before transaction and expiry after actual inserts. New revision CI pending.
+- No public endpoint or verifier provider enabled; no role grants, shared migration, real import or invitation sent.
+- Next: vetted authority verification/proof policy and actual guardian/account-free form integration, then media permissions/views and delivery previews. Vercel team access and original CSV checks remain unresolved.
+
+
+### Consent form component — 14 December 2026
+- 3c0da6f: all three CI workflows green, including linked submission race/rollback coverage.
+- Added reusable account-free ConsentForm component with verified-only identity projection, nine explicit purpose choices, exact approved wording, review, retry-key stability, memory-only drafts, session reset and private-data-free unavailable/receipt states.
+- Withdrawal-only mode cannot grant consent; no-change purposes are not submitted.
+- Three pure draft checks pass locally; eleven Vitest interaction cases added to import/consent CI. UI types/lint/DOM and actual deployed visual/performance acceptance pending.
+- No public route/provider/action or real delivery enabled. Next: vetted proof issuance/authority validity policy, server-derived form view and route integration, then media permission views and delivery previews.
+
+
+### Consent proof issuance and server form projection — 14 December 2026
+- ae955d1: types/lint/DDL/Prisma and governance passed; form Vitest selectors failed by including the privacy details group. First test-only fix 958660d reached 10/11 form cases; remaining zero-match getAllByRole assertion corrected in this package.
+- Internal authority issuer added under explicit consent.evidence.verify, with separately trusted verification, named reviewer, hashed proof reference, bounded stored validity, exact concurrent replay and post-verification invitation/wording rechecks.
+- New nullable reviewer/expiry columns preserve legacy records; no backfill infers authority. Public access excludes legacy/expired proofs and submission gates recheck persisted expiry.
+- Server form projection returns authorised names, tenant and exact wording only; shared view type replaces component-owned DTO. No public route/provider/delivery is enabled.
+- All 63 native consent checks pass locally. New schema/type/DOM/DDL/Prisma checks pending CI; no shared migration applied.
+- Remaining: actual reviewed identity/guardian verifier policy/provider and public route/action, tenant logo/public shell, token transport/throttling, role provisioning, media views, delivery previews and final deployed quality gates.
+
+
+### Public consent request boundary and synthetic preview — 14 December 2026
+- Owner choice confirmed: email code + explicit authority declaration; ambiguous/disputed cases require club review. Do not equate mailbox access or imported guardianship with authority.
+- Added strict provider-independent public HTTP handler: configured origin, POST/JSON, 16 KiB streamed body limit, strict fields/purpose scope, mandatory shared-throttle dependency, private/no-store responses and minimal receipts.
+- Added /sce-preview/consent with fictional people, demonstration wording and simulated saving/retry only. No real API/database/email calls. Actual public consent collection remains disabled.
+- Six HTTP native checks pass; two preview DOM cases added. Generated route registry adds exactly this preview, with existing entries unchanged; local route governance passes.
+- Next: implement email challenge/session plus declaration/review policy, wire concrete public route and shared throttling, then media views/delivery previews and deployed acceptance.
+
+
+### Consent mailbox codes and onboarding lifecycle — 14 December 2026
+- Added account-free mailbox challenge service: canonical responder email only, explicitly enabled delivery adapter, shared-throttle dependency, 60s database resend cooldown, scoped HMAC codes, ten-minute expiry, five committed attempts, single-use verification and hashed short-lived mailbox sessions.
+- Mailbox possession remains separate from guardian authority and consent decisions. No mail/provider/public route is enabled, no accounts/roles created and no actual delivery performed.
+- Added challenge schema/migration and disposable DDL/Prisma coverage for immutable binding, persisted attempts, one-use sessions, resend invalidation and concurrency. New CI pending.
+- New owner requirement: new-player/new-parent consent belongs in standard onboarding. Seasons do not reset completed choices or trigger yearly campaigns. New guardians verify separately; version/purpose changes renew requests; missing contacts and disputes go to staff, with disputed publication review.
+- Pure onboarding planner uses season-independent task keys; five checks pass. Seven email-code native checks pass. Actual registration/import/manual-create hooks, outbox/reminders and multi-child household entry remain to integrate.
+- Next: declaration/exception-review policy and persisted authority workflow, secure cookie/public route wiring, shared throttle/delivery test adapter and household flow, then media read model and acceptance.
+
+- Consent evidence requirement added by owner: server UTC time, verified responder/child and exact authority declaration/wording/choice snapshots, supporting validated trusted-edge IP with restricted encrypted audit handling and justified retention, immutable history and an exportable verifiable receipt. Do not label ordinary OTP/typed-name/audit logs as a qualified signature. Actual evidence metadata/seal/export integration remains to implement.
+- c5347fa import/consent pipeline passed, including all form/preview UI cases. Its two governance jobs failed only on the previous exact introduced-route count. Update the explicit expected set to include /sce-preview/consent and assert the preview remains unverified/exempt, while keeping all existing authenticated verification assertions.
+
+
+### All-member authority declaration and review — 14 December 2026
+- Owner clarification: applies to ALL members, not just children. Self declarations for members able to act for themselves; separate representative checks where needed. One tenant/person consent profile across roles. Privacy notice acknowledgment remains separate from optional media permission and cannot condition membership.
+- Added versioned immutable authority policies, mailbox-bound immutable declarations, server assessment/typed-name/intent/time snapshots and append-only named staff reviews.
+- Uncertainty/objections/subject-rights questions route to review. WAITING_REVIEW prevents repeated submissions from creating review loops. Every approval explicitly resolves authority, objections and subject-rights checks; no media permission is granted by declaration/review alone.
+- Added pure policy/native service tests, adult self-onboarding case, disposable DDL and Prisma declaration/review integration tests. Local executor became unavailable before these checks could run; new CI pending.
+- db60af7 governance jobs passed. Import verification exposed P2010/40001 raw row-lock serialization and unknown challenge-ID typing; shared bounded retry classification and explicit type guard fixed, with dedicated tests. Unrelated SQL failures stay non-retryable.
+- Next: explicit approved-policy provenance for automated proofs, concrete rights/representation policy and declaration UI, secure cookies/public route/household flow, publication holds/conflicting responder choices, receipt/seal/IP evidence, onboarding outbox/reminders and delivery previews.
+- No shared migration, real data import, real mail, production release or new permission grant.
+
 ## 14 December 2026 · Delivery order after STAGE d3f334363
 
 1. Confirm live domain and build identity. Smoke-test logged-out entry and protected redirects. Keep authenticated UAT separate.
@@ -374,3 +712,45 @@ Desktop scroll lab budget passed. Trace first mobile streamed response chunks ag
 ## 15 December 2026 · After club startup trial
 
 Keep shell streaming opt-in. Compare server response flush and browser HTML arrival using matched deployments and cold worker samples. Profile participation list first fetch and desktop scroll variance. See [trial timings](PAGE-QUALITY-ROADMAP.md).
+
+
+## 15 December 2026 - Consent campaign recovery
+
+Expired worker claims can be reviewed and resumed with existing provider idempotency and retry limits. Queue approval requires a recorded reviewer; unknown delivery states cannot send. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md for local evidence and remaining lifecycle gaps. Current-head CI, durable preparation intent, immutable approval history, live configuration, source resolution and deployed acceptance remain open. Live sending disabled; no STAGE merge or promotion.
+
+Focused `tsc --noEmit -p tsconfig.clubcorner.json` and changed-service ESLint completed successfully for this recovery increment. All 36 targeted native/UI checks pass locally. CI for code revision 55b88ea3 is in progress.
+
+
+## 15 December 2026 - Atomic consent campaign preparation
+
+Whole invitation/reminder lists now commit atomically and persist exact-set fingerprints/counts. Incomplete or legacy queues cannot be approved/sent; changed-key requests fail and exact retries reuse the committed list. 223 native + 40 UI/service checks, focused TypeScript, lint and schema validation pass locally. Actual PostgreSQL rollback/concurrency and DDL checks are in CI, pending execution. Keep approval audit history, cancellation recovery, live configuration, source resolution, deployed acceptance and independent performance verification open. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md. No live import/delivery or promotion.
+
+
+## 15 December 2026 - Consent approval audit and recovery
+
+Implemented append-only approval/cancellation events, idempotent approval requests that preserve expiry, matching audit checks before sending, an authorized latest-50 history viewer and cancellation-only queue recovery without current mail configuration. Never-attempted links remain cancellable; attempted/uncertain delivery remains protected. 234 native + 44 UI/service checks pass locally, along with schema validation/client generation. Focused TypeScript/lint completion and current-head PostgreSQL/CI are tracked in the integration report. Eight synthetic component renders at 320/390/1440/3440 px passed overflow/control/privacy checks; full authenticated visuals and independent 9.5 performance remain Unverified. Prior 3227b081 passed all CI. Next: exact live configuration, migration plan, source exception decisions and deployed acceptance. Live import and sending remain disabled; no promotion.
+
+
+## 15 December 2026 - Release configuration and isolated acceptance
+
+Audit/campaign checkpoint d9f074616 passed all CI after correcting explicit parameter types in the SQL test fixture. Applied eight committed additive migrations only to the verified one-tenant synthetic database sce_consent_acceptance_20261215 on br-silent-truth-b21et4s2; confirmed preparation columns, routing/audit tables and immutable audit triggers. Deployed synthetic public key registry responds. Browser project inspection found only existing synthetic consent settings; no live consent/outbox or Clubcorner configuration in that project's list. Added production public receipt-key publication independent of mail activation and a redacted offline configuration checker. Nineteen focused local checks pass; workspace disconnected before final local types/lint completion. See docs/integrations/SCE-CONSENT-RELEASE-READINESS.md. Next: isolated full-app staff/session fixtures plus synthetic campaign adapter, deployed UAT, real source/policy/provider/key/retention decisions and a reviewed shared migration/release plan. All live gates remain disabled.
+
+
+## 16 December 2026 — Deployed consent campaign acceptance
+
+Preview Dvrsduer291rjJ8cCvuQYboH5XbH (a0251b8f) is Ready. Signed-in synthetic preparation, explicit approval, reload recovery and cancellation passed; cancelled payload was cleared, link revoked and attempts remained zero. Directory-only and revoked-membership access checks passed. Corrected synthetic authority policy missing privacy notice using a new approved version; original approved wording retained. Added bounded redacted read-only database policy inspection and regression checks. See [deployed acceptance](../integrations/SCE-CONSENT-DEPLOYED-ACCEPTANCE-2026-12-16.md). Next: fresh public single-choice submission/receipt/withdrawal, positive reminder cases, real source/configuration/provider/retention decisions and measured responsive/performance acceptance. No real sending, import, STAGE merge or production promotion.
+
+
+## 16 December 2026 — Bounded campaign/reminder review reads
+
+Batched authority holds and exact guardian pairs remove per-person lookup bursts. Six 25-recipient fixture comparisons reduced ORM read calls from 52 to four with identical fingerprints; seventeen targeted checks, focused TypeScript and lint pass locally. See [lookup evidence](../integrations/SCE-CONSENT-REVIEW-LOOKUP-BUDGET-2026-12-16.md). Live database latency, concurrency and signed-in candidate rechecks remain Unverified. Temporary synthetic staff fixtures are disabled and signed out. Public single-choice acceptance remains next.
+
+
+## 16 December 2026 — Fresh public consent save
+
+Deployed synthetic mailbox verification, separate privacy acknowledgment, explicit authority declaration, single Yes choice, review and save passed on ce2d7b03. Database decision rows match the signed v2 receipt. All three CI workflows pass. Added the wholly fictional deployed receipt and archived public key as signature/tamper regression fixtures. Fixed missing shared touch-target/title classes found at 320px. Browser download stalled; withdrawal, No response, positive reminders, candidate rendered sizes and full performance acceptance remain open. Workspace execution/browser control are blocked by incompatible sandbox paths; continue cloud verification while unavailable. See [deployed acceptance](../integrations/SCE-CONSENT-DEPLOYED-ACCEPTANCE-2026-12-16.md). Test staff disabled, zero sending attempts, no real import or production activation.
+
+
+## 16 December 2026 — Public receipt confirmation UX
+
+Shortened confirmation heading, explicit saved status, labelled subject/actor/time, separated JSON download and expandable seal explanation. Scoped CSS preserves shared forms and mobile targets. Local public-flow suite: 4 passed; ESLint passed. Browser layouts and performance at 320/390/desktop/ultrawide remain unverified; no numerical score claimed. No new requests or dependencies. Real sending/import remain disabled.

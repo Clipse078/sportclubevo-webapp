@@ -12,7 +12,10 @@
  * - Never prints secret values.
  */
 
+import { clubcornerLiveExecutionPolicy } from "@/lib/clubcorner/execution-policy";
 import { getRuntimeEnvironment } from "@/lib/env";
+import { consentCampaignRuntimePolicy } from "@/lib/consent/campaign-runtime-policy";
+import { inspectConsentReleaseConfiguration } from "@/lib/consent/release-readiness";
 import { classifyDatabaseTarget } from "@/lib/server/operational-database-guard";
 import { getDatabaseFingerprintFromUrl } from "@/lib/server/deployment-identity";
 import { resolveRuntimeIdentity } from "@/lib/server/runtime-identity";
@@ -140,20 +143,127 @@ export function runDeploymentPreflight(
     }
   }
 
-  // ── (4) Canonical deployment/data identity ───────────────────────────────
+  // ── (4) Explicit live Clubcorner activation ───────────────────────────────
+  const clubcornerLiveFlag = safeReadOptional(
+    processEnv.SCE_CLUBCORNER_LIVE_ENABLED,
+  );
+  if (
+    isDeployedContext &&
+    clubcornerLiveFlag &&
+    clubcornerLiveFlag !== "true" &&
+    clubcornerLiveFlag !== "false"
+  ) {
+    addViolation(
+      error(
+        "CLUBCORNER_LIVE_FLAG_INVALID",
+        "SCE_CLUBCORNER_LIVE_ENABLED must be exactly true or false.",
+      ),
+    );
+  } else if (isDeployedContext && clubcornerLiveFlag === "true") {
+    let tenantId = "";
+    try {
+      const target = JSON.parse(processEnv.SCE_CLUBCORNER_LIVE_TARGET ?? "");
+      tenantId = typeof target?.tenantId === "string" ? target.tenantId : "";
+    } catch {
+      // The policy below reports disabled for malformed or missing targets.
+    }
+    if (!clubcornerLiveExecutionPolicy(processEnv, tenantId).enabled) {
+      addViolation(
+        error(
+          "CLUBCORNER_LIVE_CONFIGURATION_INVALID",
+          "Live Clubcorner import is enabled but its tenant, database, source or approval binding is invalid.",
+        ),
+      );
+    }
+  }
+
+  // ── (5) Explicit live consent activation ──────────────────────────────────
+  const consentLiveFlags = [
+    "SCE_CONSENT_LIVE_ENABLED",
+    "SCE_CONSENT_LIVE_DELIVERY_ENABLED",
+    "SCE_CONSENT_INVITATION_SEND_ENABLED",
+    "SCE_CONSENT_REMINDER_SEND_ENABLED",
+  ] as const;
+  const invalidConsentLiveFlag = consentLiveFlags.find((name) => {
+    const value = safeReadOptional(processEnv[name]);
+    return value !== null && value !== "true" && value !== "false";
+  });
+  if (isDeployedContext && invalidConsentLiveFlag) {
+    addViolation(
+      error(
+        "CONSENT_LIVE_FLAG_INVALID",
+        `${invalidConsentLiveFlag} must be exactly true or false.`,
+      ),
+    );
+  } else if (
+    isDeployedContext &&
+    consentLiveFlags.some((name) => processEnv[name] === "true")
+  ) {
+    const baseRuntimeEnabled =
+      processEnv.SCE_CONSENT_LIVE_ENABLED === "true" &&
+      processEnv.SCE_CONSENT_LIVE_DELIVERY_ENABLED === "true";
+    if (!baseRuntimeEnabled) {
+      addViolation(
+        error(
+          "CONSENT_LIVE_ACTIVATION_INCOMPLETE",
+          "Any live consent capability requires both SCE_CONSENT_LIVE_ENABLED and SCE_CONSENT_LIVE_DELIVERY_ENABLED.",
+        ),
+      );
+    } else {
+      let tenantIds: string[] = [];
+      try {
+        const targets = JSON.parse(processEnv.SCE_CONSENT_LIVE_TENANTS ?? "");
+        if (targets && typeof targets === "object" && !Array.isArray(targets)) {
+          tenantIds = Object.keys(targets);
+        }
+      } catch {
+        // The readiness inspection below fails closed for a missing target set.
+      }
+      const configurationValid =
+        tenantIds.length > 0 &&
+        tenantIds.every((tenantId) => {
+          try {
+            return inspectConsentReleaseConfiguration(
+              processEnv,
+              tenantId,
+            ).configurationValid;
+          } catch {
+            return false;
+          }
+        });
+      if (!configurationValid) {
+        addViolation(
+          error(
+            "CONSENT_LIVE_CONFIGURATION_INVALID",
+            "A live consent capability is enabled but one or more tenant, signing, invitation, provider, verification or reminder bindings are invalid.",
+          ),
+        );
+      }
+    }
+  }
+
+  // ── (6) Canonical deployment/data identity ───────────────────────────────
   const isolatedPin = safeReadOptional(processEnv.SCE_ISOLATED_PREVIEW_FINGERPRINT);
   const identity = resolveRuntimeIdentity(processEnv);
+  const syntheticTenant = (() => {
+    try { return JSON.parse(processEnv.SCE_CONSENT_CAMPAIGN_ACCEPTANCE_TARGET ?? "").tenantId; }
+    catch { return null; }
+  })();
+  const syntheticCampaign = typeof syntheticTenant === "string"
+    ? consentCampaignRuntimePolicy({ ...processEnv, NODE_ENV: processEnv.NODE_ENV ?? "production" }, syntheticTenant) : null;
+  const isolatedConsent = syntheticCampaign?.mode === "SYNTHETIC";
   const isolatedPreview = !!isolatedPin &&
     processEnv.VERCEL_ENV === "preview" &&
     identity.deploymentEnvironment === "PREVIEW" &&
     identity.dataEnvironment === "PREVIEW" &&
     identity.databaseFingerprint === isolatedPin &&
     !!rawDatabaseUrl &&
-    /^postgres(ql)?:\/\/[^/]+\/sce_[a-z0-9_]+_preview(?:\?|$)/i.test(rawDatabaseUrl) &&
+    (isolatedConsent || /^postgres(ql)?:\/\/[^/]+\/sce_[a-z0-9_]+_preview(?:\?|$)/i.test(rawDatabaseUrl)) &&
     (!processEnv.DIRECT_URL || processEnv.DIRECT_URL === rawDatabaseUrl) &&
     !processEnv.STAGE_DB_URL?.trim();
   if (isolatedPin && !isolatedPreview) {
-    addViolation(error("ISOLATED_PREVIEW_INVALID", "Isolated Preview requires a pinned Preview database and no shared STAGE reference."));
+    addViolation(error("ISOLATED_PREVIEW_INVALID", "Isolated Preview requires a pinned Preview database and no shared STAGE reference." +
+      (typeof syntheticTenant === "string" ? ` Synthetic binding checks: runtime=${isolatedConsent}; dataPin=${identity.databaseFingerprint === isolatedPin}; direct=${!processEnv.DIRECT_URL || processEnv.DIRECT_URL === rawDatabaseUrl}; stageAbsent=${!processEnv.STAGE_DB_URL?.trim()}.` : "")));
   }
   if (isDeployedContext) {
     if (identity.dataEnvironment === "UNKNOWN") {

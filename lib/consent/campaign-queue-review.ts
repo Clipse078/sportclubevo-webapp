@@ -1,0 +1,54 @@
+import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
+import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
+import {readCurrentConsentSelfRoutes} from "./self-recipient-routing";
+import {createHash} from "node:crypto";
+import type {Prisma} from "@prisma/client";
+import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
+import {normalizedConsentEmail} from "./email-code-core";
+import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
+import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
+type Config={reminderPolicy?:ConsentReminderLimits;origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
+const validKey=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+export function validateConsentCampaignKey(value:unknown):string{if(!validKey(value))throw Error("Invalid campaign key");return value;}
+export function consentCampaignQueueFingerprint(tenantId:string,campaignKey:string,rows:readonly {id:string;dedupeKey:string;expiresAt:Date}[]){
+ if(rows.length<1||rows.length>25)throw Error("Campaign must contain one to 25 deliveries");
+ return createHash("sha256").update(JSON.stringify(["sce-consent-queue-review-v1",tenantId,campaignKey,rows.map(r=>[r.id,r.dedupeKey,r.expiresAt.toISOString()]).sort((a,b)=>a[0].localeCompare(b[0]))])).digest("hex");
+}
+export async function loadConsentCampaignQueue(tenantId:string,campaignKey:string,config:Config,db:Prisma.TransactionClient,now:Date){
+ validateConsentCampaignKey(campaignKey);
+ const rows=await db.consentInvitationDelivery.findMany({where:{tenantId,campaignKey},orderBy:[{createdAt:"asc"},{id:"asc"}],take:26,
+ include:{invitation:{select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,revokedAt:true,expiresAt:true,subject:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,isActive:true}},responder:{select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,email:true,isActive:true}}}}}});
+ assertCompleteConsentCampaign(tenantId,campaignKey,rows);
+ const fingerprint=consentCampaignQueueFingerprint(tenantId,campaignKey,rows);
+ const reviewedRows=rows.filter(row=>row.reviewFingerprint===fingerprint&&row.reviewedAt&&row.reviewedByPersonId&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000);
+ const approvals=reviewedRows.length?await db.consentCampaignAuditEvent.findMany({where:{tenantId,campaignKey,kind:"APPROVED",queueFingerprint:fingerprint,createdAt:{in:reviewedRows.map(row=>row.reviewedAt!)},validUntil:{gt:now}},take:26,select:{actorPersonId:true,createdAt:true,validUntil:true,deliveryIdsJson:true}}):[];
+ if(approvals.length>25)throw Error("Campaign approval history requires review");
+ const selfIds=[...new Set(rows.filter(r=>r.invitation.subjectPersonId===r.invitation.responderPersonId&&!["SENT","CANCELLED","EXPIRED"].includes(r.state)).map(r=>r.invitation.subjectPersonId))];
+ const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));
+ const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
+ const items=[];
+ for(const row of rows){
+  const link=row.invitation;let email:string|null=null;
+  if(!["SENT","CANCELLED","EXPIRED"].includes(row.state)){
+   if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
+   if(await hasUnresolvedConsentAuthorityReview(db,tenantId,link.subjectPersonId))throw Error("Campaign authority review required");
+   if(link.subjectPersonId===link.responderPersonId&&!selfRoutes.has(link.subjectPersonId))throw Error("Self recipient review unavailable");
+   if(link.subjectPersonId!==link.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Campaign relationship changed");
+   if(row.reminderOfInvitationId){
+    const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,config.reminderPolicy,db,now,row.id);
+    if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId)throw Error("Reminder binding changed");
+   }
+   const envelope=row.envelopeJson as unknown as InvitationEnvelope,key=config.encryptionKey(envelope?.keyId);if(!key)throw Error("Campaign encryption unavailable");
+   const mail=decryptInvitationMail({tenantId,deliveryId:row.id,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,key,envelope.keyId);
+   email=mail.to;
+   if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
+  }
+  // A worker can disappear after claiming delivery. Expose the expired lease as
+  // uncertain so staff can renew approval without resetting durable attempt data.
+  // Sending still claims the original row under lock and reuses its provider key.
+  const state=row.state==="SENDING"&&(!row.leaseUntil||row.leaseUntil<=now)?"UNCERTAIN":row.state;
+  const reviewed=reviewedRows.includes(row)&&approvals.some(approval=>approval.actorPersonId===row.reviewedByPersonId&&approval.createdAt.getTime()===row.reviewedAt!.getTime()&&approval.validUntil&&approval.validUntil>now&&Array.isArray(approval.deliveryIdsJson)&&approval.deliveryIdsJson.includes(row.id));
+  items.push({id:row.id,providerCheckState:row.providerCheckState,providerCheckReason:row.providerCheckReason,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed});
+ }
+ return {fingerprint,items};
+}
