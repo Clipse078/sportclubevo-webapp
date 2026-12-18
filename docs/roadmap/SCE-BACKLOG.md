@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Directory after separate player and staff imports — 18 December 2026
+
+The signed-in fictional batches and replay checks passed on e623d971. A directory defect hid both kinds of team assignment from filters. The correction passed local query and rendering checks. Before release, verify the corrected Preview shows 123 assigned people, 104 players, 28 staff and nine dual roles with no duplicate team tags. Confirm private defaults and complete the performance checks in the page quality roadmap. This fixture created no club memberships. Real trainer and assistant classifications, production migration review, live import and outbound delivery remain separate gates.
+
 ## Separate player and staff batches — 18 December 2026
 
 Exercise the original pair of synthetic files through the tenant snapshot, active selection, then staff selection. A dual-role person stays on hold until both assignments are resolved. A removed team link invalidates confirmation. Replaying either batch must preserve the other batch and all private defaults. Keep live source and destination checks private. Hosted staff acceptance, release authorization, live import and sending remain separate decisions.

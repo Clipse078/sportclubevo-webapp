@@ -6,6 +6,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { PersonAssignmentStatus } from "@prisma/client";
 
 // ── Shared select shapes ──────────────────────────────────────────────────────
@@ -34,16 +35,39 @@ export type PersonListFilter = {
   quickFilter?: "spieler" | "trainer_staff" | "vereinsleitung" | "freiwillige" | "ohne_zuordnung";
 };
 
-import { PERSON_FUNCTION_GROUPS } from "./functions";
+import { PERSON_FUNCTION_GROUPS, PERSON_FUNCTIONS } from "./functions";
+
+// Internal staff roles describe a team assignment, never an account permission.
+const directoryStaffKeys = {
+  TRAINER: PERSON_FUNCTIONS.HEAD_COACH,
+  ASSISTANT: PERSON_FUNCTIONS.ASSISTANT_COACH,
+  PHYSIO: PERSON_FUNCTIONS.PHYSIO,
+  CARE: "CARE",
+  EQUIPMENT: "EQUIPMENT",
+} as const;
 
 /** The directory only needs display and filter fields. Keep the full API contract separate. */
 export async function getPersonDirectoryRows(tenantId: string) {
+  const currentTeamSeason = {
+    team: { tenantId, isActive: true },
+    ...currentTeamSeasonWhere(),
+    status: "ACTIVE",
+  } as const;
+  const teamSeason = { select: { team: PERSON_ASSIGNMENT_SELECT.team } } as const;
   const rows = await prisma.person.findMany({
     where: { tenantId },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     select: {
       id: true, displayName: true, firstName: true, lastName: true,
       email: true, imageUrl: true, isActive: true,
+      playerSquadMembers: {
+        where: { teamSeason: currentTeamSeason, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
+        select: { id: true, teamSeason },
+      },
+      staffAssignments: {
+        where: { teamSeason: currentTeamSeason },
+        select: { id: true, role: true, teamSeason },
+      },
       personAssignments: {
         where: { tenantId, status: PersonAssignmentStatus.ACTIVE },
         select: {
@@ -54,14 +78,34 @@ export async function getPersonDirectoryRows(tenantId: string) {
       },
     },
   });
-  return rows.map(person => ({
-    id: person.id,
-    name: person.displayName || person.firstName + " " + person.lastName,
-    email: person.email,
-    imageUrl: person.imageUrl,
-    isActive: person.isActive,
-    assignments: person.personAssignments,
-  }));
+  return rows.map(person => {
+    // Team-only rows have no organisational unit. Keep these projections out of write APIs.
+    type Assignment = (typeof person.personAssignments)[number];
+    const assignments: (Omit<Assignment, "orgUnit"> & { orgUnit: Assignment["orgUnit"] | null })[] =
+      [...person.personAssignments];
+    const addTeamRole = (
+      id: string,
+      functionKey: string,
+      team: NonNullable<Assignment["team"]>,
+    ) => {
+      if (assignments.some(a => a.team?.id === team.id && a.functionKey === functionKey)) return;
+      assignments.push({ id, functionKey, team, orgUnit: null, status: PersonAssignmentStatus.ACTIVE });
+    };
+    for (const squad of person.playerSquadMembers) {
+      addTeamRole("squad:" + squad.id, PERSON_FUNCTIONS.PLAYER, squad.teamSeason.team);
+    }
+    for (const staff of person.staffAssignments) {
+      addTeamRole("staff:" + staff.id, directoryStaffKeys[staff.role], staff.teamSeason.team);
+    }
+    return {
+      id: person.id,
+      name: person.displayName || person.firstName + " " + person.lastName,
+      email: person.email,
+      imageUrl: person.imageUrl,
+      isActive: person.isActive,
+      assignments,
+    };
+  });
 }
 
 export type PersonDirectoryRow = Awaited<ReturnType<typeof getPersonDirectoryRows>>[number];

@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Signed-in import and directory filters
+
+PR #1044, [isolated QA Preview](https://vercel.com/mds-projects-462da62c/sce-1044-qa-e623d971/48a1sqU6nU7GvJAMVsL64vbchWZf) at e623d971. The signed-in fictional operator reviewed 724 people and 132 player registrations for 28 teams. The first confirmation created 95 people and 99 squad assignments. The second created 28 people, 11 squad assignments and 28 team staff roles. History showed 629 and 696 held people respectively and 22 unmatched registrations per review. The first two exception pages displayed references and reasons. Both repeated selections were recognized as completed. Two persisted graph confirmations remained. All 110 squad links were private and excluded from match plans. No staff document or attendance rights, additional logins or deliveries were created. The operator was disabled after sign-out.
+
+The hosted directory showed 123 people but both role filters returned zero. A player detail showed the two expected teams. The directory read now includes active-season squad and internal staff data for the same tenant. No write or access change. The two regression tests failed before and passed after the fix. All 37 focused tests passed. Windows Vitest/jsdom rendered an anonymized projection of this synthetic QA dataset using a mocked database response. Six rounds of three filters returned 104 players, 28 staff and zero unassigned, including nine dual roles.
+
+Performance remains unverified. The first 40 records and subsequent 40 were checked on the baseline. Recheck these counts and role filters on a new signed-in Preview, then measure the manifest's 100 ms feedback, 300 ms warm server and 2.5 s cold LCP budgets, payload, SQL counts, interaction and scroll at 320/390/1440/3440 px. No browser timings, throttled mobile results, concurrency results or release score claimed.
+
 ## 18 December 2026 — Split import database regression
 
 PR #1044 at 1f800933, STAGE base b108c3b1. Rehearsed the 17 PR migrations locally on an empty database generated from the base schema. Transaction rollback passed. The migrated tables matched all 196 column names, underlying types and nullability across 18 feature tables in the head schema. This does not verify shared migration history.

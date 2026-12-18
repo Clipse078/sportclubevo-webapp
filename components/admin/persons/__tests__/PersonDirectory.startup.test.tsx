@@ -30,6 +30,29 @@ it("bounds initial rows and searches beyond the visible batch", () => {
   expect(links()).toHaveLength(40);
 });
 
+it("shows a dual-role team once and includes support staff in the staff filter", () => {
+  const team = { id: "t", name: "Testteam", shortName: null };
+  const row = (id: string, keys: string[]) => ({
+    id, name: id, email: null, imageUrl: null, isActive: true,
+    assignments: keys.map(functionKey => ({
+      id: id + functionKey, functionKey, status: "ACTIVE" as const, team, orgUnit: null,
+    })),
+  });
+  const view = render(<PersonDirectory persons={[
+    row("Dual", ["SPIELER", "TRAINER"]), row("Support", ["CARE", "EQUIPMENT"]), row("Unassigned", []),
+  ]} orgUnits={[]} teams={[team]} />);
+  expect(view.getAllByText("Testteam")).toHaveLength(2);
+  expect(view.getByText("Betreuung")).toBeInTheDocument();
+  expect(view.getByText("Materialwart")).toBeInTheDocument();
+  for (const [name, expected] of [
+    ["Spieler", ["Dual"]], ["Trainer & Staff", ["Dual", "Support"]], ["Ohne Zuordnung", ["Unassigned"]],
+  ] as const) {
+    fireEvent.click(view.getByRole("button", { name }));
+    expect(view.getAllByRole("link").map(link => link.getAttribute("href")))
+      .toEqual(expected.map(id => "/dashboard/persons/" + id));
+  }
+});
+
 it("combines function, organisation, team, status and email on minimal rows", () => {
   const team = { id: "t", name: "Team A", shortName: null };
   const orgUnit = { id: "o", name: "Academy" };
