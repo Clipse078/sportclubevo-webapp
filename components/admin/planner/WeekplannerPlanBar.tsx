@@ -23,7 +23,12 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import type { WochenplanPlanDto } from "@/lib/wochenplan/plan-types";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
-import { WeekplannerPlanCreateDialog } from "./WeekplannerPlanCreateDialog";
+import dynamic from "next/dynamic";
+
+const WeekplannerPlanCreateDialog = dynamic(() =>
+  import("./WeekplannerPlanCreateDialog").then(module => module.WeekplannerPlanCreateDialog),
+  { loading: () => <span role="status">Planformular wird geladen…</span> },
+);
 
 type Props = {
   weekParam: string;
@@ -322,7 +327,7 @@ export function WeekplannerPlanBar({
         </div>
       )}
 
-      <WeekplannerPlanCreateDialog
+      {isCreateDialogOpen && <WeekplannerPlanCreateDialog
         open={isCreateDialogOpen}
         weekParam={weekParam}
         wochenplanPlans={wochenplanPlans}
@@ -332,7 +337,7 @@ export function WeekplannerPlanBar({
           router.push(buildWeekplannerHref(weekParam, planId));
           router.refresh();
         }}
-      />
+      />}
 
       <Dialog
         open={isPublishDialogOpen}

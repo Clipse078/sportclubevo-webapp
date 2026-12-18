@@ -284,7 +284,7 @@ describe("WeekplannerPlanBar — create plan dialog", () => {
     );
 
     fireEvent.click(screen.getByTestId("weekplanner-plan-create-button"));
-    fireEvent.change(screen.getByTestId("weekplanner-plan-create-name"), {
+    fireEvent.change(await screen.findByTestId("weekplanner-plan-create-name"), {
       target: { value: "Schlechtwetterplan" },
     });
     fireEvent.click(screen.getByTestId("weekplanner-plan-create-submit"));

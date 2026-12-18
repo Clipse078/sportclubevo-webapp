@@ -173,16 +173,16 @@ function WeekPlannerWorkspaceBody({
     ?? filteredWeek.days.find(d => d.dayKey === todayDayKey)?.dayKey ?? filteredWeek.days[0]?.dayKey;
   const selectedDay = selection?.week === week.param ? selection.day : defaultDay;
   const daily = useMemo(() => dayFirst && isStandardplan && urlState.perspective === "liste" && defaultDay
-    ? { selectedDay: selectedDay ?? null, defaultDay, choose, today: todayDayKey } : undefined,
-    [dayFirst, isStandardplan, urlState.perspective, defaultDay, selectedDay, choose, todayDayKey]);
+    ? { filteredWeek, selectedDay: selectedDay ?? null, defaultDay, choose, today: todayDayKey } : undefined,
+    [filteredWeek, dayFirst, isStandardplan, urlState.perspective, defaultDay, selectedDay, choose, todayDayKey]);
   const activeAlternativePlanName =
     activePlanId != null ? plans.find((plan) => plan.id === activePlanId)?.name ?? null : null;
-  const gaps = isStandardplan ? filteredWeek.days.flatMap(day =>
+  const gaps = useMemo(() => isStandardplan ? filteredWeek.days.flatMap(day =>
     day.items.flatMap(item => {
       const missing = listOperationalMissingAllocationLabels(item);
       return missing.length ? [{ item, missing }] : [];
     }),
-  ) : [];
+  ) : [], [filteredWeek, isStandardplan]);
   const incompleteCount = gaps.length;
   const scheduleTime = useMemo(() => new Intl.DateTimeFormat(locale, {
     timeZone: timezone, weekday: "short", day: "2-digit", month: "2-digit",
@@ -541,6 +541,7 @@ function WeekPlannerWorkspaceBody({
     <>
     <PlannerWeekChromeSlot
       daily={daily}
+      incidents={weekIncidents}
       week={week}
       teamOptions={teamOptions}
       incompleteCount={incompleteCount}

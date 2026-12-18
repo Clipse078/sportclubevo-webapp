@@ -5,7 +5,7 @@ import { WeekplannerVisibleTimeRangeProvider } from "@/components/admin/planning
 import WeekPlannerChrome, { type WeekPlannerChromeProps } from "./WeekPlannerChrome";
 
 type ToolbarData = Pick<WeekPlannerChromeProps,
-  "daily" | "week" | "teamOptions" | "facilityOptions" | "incompleteCount" |
+  "incidents" | "daily" | "week" | "teamOptions" | "facilityOptions" | "incompleteCount" |
   "onReviewConflicts" | "resourceTimelineCatalog"
 >;
 type RouteOptions = Omit<WeekPlannerChromeProps, keyof ToolbarData>;
