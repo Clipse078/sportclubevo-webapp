@@ -9,7 +9,6 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { hasTaskPermission } from "@/lib/tasks/visibility";
 import type { TaskServiceContext } from "@/lib/tasks/types";
 import { canAccessRequirementManagementFromKeys } from "@/lib/requirements/access";
-import { countOpenRequirementObligationsForUser } from "./sources/requirement-obligations";
 
 export type PersonalActionsModuleCapabilities = {
   /** User may open Task Center management views (tasks.view). */
@@ -69,16 +68,26 @@ export async function resolvePersonalParticipationNavCapabilityUncached(args: {
   return Boolean(rows[0]?.capable);
 }
 
-/** Request-scoped deduplication — shell layout may resolve this once per navigation. */
-export const resolvePersonalParticipationNavCapability = cache(
-  resolvePersonalParticipationNavCapabilityUncached,
+// The shell and inbox create separate option objects. Match by primitive
+// identity inside this render only, keeping both tenant and user in the key.
+const participationForRender = cache((tenantId: string, userId: string) =>
+  resolvePersonalParticipationNavCapabilityUncached({ tenantId, userId }),
 );
+
+export function resolvePersonalParticipationNavCapability(args: {
+  tenantId: string;
+  userId: string;
+}): Promise<boolean> {
+  return participationForRender(args.tenantId, args.userId);
+}
 
 /** User has at least one open Requirement obligation they may respond to (bounded count). */
 export async function resolvePersonalRequirementNavCapability(args: {
   tenantId: string;
   userId: string;
 }): Promise<boolean> {
+  // Shell-only requests do not need the requirement eligibility graph.
+  const { countOpenRequirementObligationsForUser } = await import("./sources/requirement-obligations");
   const count = await countOpenRequirementObligationsForUser(args.tenantId, args.userId);
   return count > 0;
 }
