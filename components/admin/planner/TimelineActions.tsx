@@ -16,7 +16,7 @@ export type Actions = {
 };
 type Booking = ResourceOccupancySegment & {blocked:boolean};
 type Selection = {booking:Booking; pitch:boolean; target?:string};
-type Drag = {id:number; x:number; y:number; width:number; mobile:boolean; moved:boolean};
+type Drag = {id:number; x:number; y:number; width:number; grip:boolean; moved:boolean; button:HTMLButtonElement; scroll?:HTMLElement};
 
 export function snappedMinutes(distance:number,width:number,span:number) {
   if (width <= 0) return 0;
@@ -28,15 +28,36 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
   const active = useRef<Drag|null>(null);
   const suppress = useRef(false);
   const [selection,show] = useState<Selection>();
-  const [hint,setHint] = useState<{x:number;y:number;label:string}>();
-  function cancel() {active.current=null;setHint(undefined)}
+  // Drag feedback is transient. Avoid reconciling every booking on pointermove.
+  const hint = useRef<HTMLSpanElement>(null);
+  const frame = useRef<number | undefined>(undefined);
+  const marked = useRef<HTMLElement | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function mark(row:HTMLElement|null) {
+    if(marked.current===row)return;
+    marked.current?.removeAttribute("data-over");
+    marked.current=row;
+    row?.setAttribute("data-over","true");
+  }
+  function cancel() {
+    if(frame.current!==undefined)cancelAnimationFrame(frame.current);
+    frame.current=undefined;
+    active.current?.button.removeAttribute("data-dragging");
+    active.current=null;
+    mark(null);
+    if(hint.current)hint.current.hidden=true;
+  }
+  function close() {
+    show(undefined);
+    trigger.current?.focus({preventScroll:true});
+  }
   useEffect(()=>{
     function escape(e:KeyboardEvent) {
-      if(e.key==="Escape"){cancel();show(undefined)}
+      if(e.key==="Escape"){cancel();close()}
     }
     window.addEventListener("keydown",escape);
     window.addEventListener("blur",cancel);
-    return ()=>{window.removeEventListener("keydown",escape);window.removeEventListener("blur",cancel)};
+    return ()=>{cancel();window.removeEventListener("keydown",escape);window.removeEventListener("blur",cancel)};
   },[]);
   function bind(booking:Booking,pitch:boolean,mobile:boolean,inspect:()=>void) {
     const {item,resource} = booking;
@@ -44,37 +65,72 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
     const canShift=actions.movable?.(item);
     const replaceable=item.type==="TRAINING" || item.type==="MATCH" || (item.type==="TOURNAMENT" && pitch);
     if(!replaceable&&!canShift)return {onClick:inspect};
-    function destination(e:PointerEvent<HTMLButtonElement>,d:Drag){
+    function destination(e:{clientX:number;clientY:number},d:Drag){
       const row=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>("[data-lane]");
-      if(!row||!e.currentTarget.closest("section")?.contains(row))return;
+      if(!row||!d.button.closest("section")?.contains(row))return;
       if(row.dataset.lane!==resource.facilityResourceId){
         if(!replaceable||row.dataset.kind!==(pitch?"pitch":"dressing"))return;
-        return {target:row.dataset.lane,label:row.dataset.name+" · prüfen"};
+        return {row,target:row.dataset.lane,label:row.dataset.name+" · prüfen"};
       }
       if(!canShift)return;
       const offset=snappedMinutes(e.clientX-d.x,d.width,mobile?14400000:span);
       if(!offset)return;
-      return {offset,label:clock.format(+item.startAt+offset*60000)+"–"+clock.format(+item.endAt+offset*60000)};
+      return {row,offset,label:clock.format(+item.startAt+offset*60000)+"–"+clock.format(+item.endAt+offset*60000)};
     }
     return {
       "data-timeline-booking":booking.segmentId,
-      onClick(e:React.MouseEvent){
+      onClick(e:React.MouseEvent<HTMLButtonElement>){
         if(suppress.current&&e.detail)return;
+        trigger.current=e.currentTarget;
         if(replaceable)show({booking,pitch});
         else actions.shift?.(item,0);
       },
       onPointerDown(e:PointerEvent<HTMLButtonElement>){
         if(!e.isPrimary||e.button!==0)return;
         suppress.current=false;
-        active.current={id:e.pointerId,x:e.clientX,y:e.clientY,width:e.currentTarget.parentElement!.clientWidth,mobile,moved:false};
+        const grip=!!(e.target as Element).closest("[data-grip]");
+        const button=e.currentTarget;
+        let scroll=button.parentElement;
+        while(scroll && !/^(auto|scroll)$/.test(getComputedStyle(scroll).overflowY))scroll=scroll.parentElement;
+        active.current={id:e.pointerId,x:e.clientX,y:e.clientY,width:button.parentElement!.clientWidth,
+          button,grip,moved:false,scroll:scroll??undefined};
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove(e:PointerEvent<HTMLButtonElement>){
         const d=active.current;
         if(!d||d.id!==e.pointerId||(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6))return;
+        if(mobile && !d.grip && !d.moved && Math.abs(e.clientY-d.y)>Math.abs(e.clientX-d.x))return;
+        if(!d.moved)d.button.setAttribute("data-dragging","true");
         suppress.current=d.moved=true;
-        const drop=destination(e,d);
-        setHint({x:Math.max(100,Math.min(innerWidth-100,e.clientX)),y:Math.max(6,e.clientY-65),label:drop?.label??"Kein Ziel"});
+        const {clientX,clientY}=e;
+        if(frame.current!==undefined)cancelAnimationFrame(frame.current);
+        function paint() {
+          frame.current=undefined;
+          if(!d || active.current!==d || !hint.current)return;
+          if(!d.button.isConnected){cancel();return}
+          const drop=destination({clientX,clientY},d);
+          mark(drop?.row??null);
+          const node=hint.current;
+          const message=drop?.label??(canShift?"Zeit wählen":"Ressource wählen");
+          if(node.textContent!==message)node.textContent=message;
+          node.hidden=false;
+          const x=Math.max(104,Math.min(innerWidth-104,clientX));
+          const y=clientY<125?clientY+32:clientY-72;
+          node.style.transform="translate3d("+x+"px,"+y+"px,0) translateX(-50%)";
+          if(!d.grip)return;
+          const bounds=d.scroll?.getBoundingClientRect();
+          const top=Math.max(bounds?.top??0,56);
+          const bottom=Math.min(bounds?.bottom??innerHeight,innerHeight-(mobile?60:0));
+          const step=clientY<top+36?-7:clientY>bottom-36?7:0;
+          if(step) {
+            const scroller=d.scroll??document.scrollingElement;
+            if(!scroller)return;
+            const before=scroller.scrollTop;
+            scroller.scrollTop+=step;
+            if(before!==scroller.scrollTop)frame.current=requestAnimationFrame(paint);
+          }
+        }
+        frame.current=requestAnimationFrame(paint);
       },
       onPointerUp(e:PointerEvent<HTMLButtonElement>){
         const d=active.current;
@@ -82,13 +138,14 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
         cancel();
         if(!d.moved)return;
         const drop=destination(e,d);
+        trigger.current=d.button;
         if(drop?.target)show({booking,pitch,target:drop.target});
         else if(drop?.offset){show(undefined);actions.shift?.(item,drop.offset)}
       },
       onPointerCancel:cancel,onLostPointerCapture:cancel,
     };
   }
-  return {bind,selection,close:()=>show(undefined),hint};
+  return {bind,selection,close,hint};
 }
 
 export function rankResources(groups:PlanningHubFacilityGroups,selection:Selection,
