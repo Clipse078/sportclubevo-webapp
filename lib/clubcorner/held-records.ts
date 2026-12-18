@@ -1,3 +1,4 @@
+import {validClubcornerHoldText as text} from "./review-holds";
 import type {PrismaClient} from "@prisma/client";
 /** Protected read-only projection. No names, contacts, source rows or canonical identity guesses. */
 export async function readClubcornerHeldRecords(db:Pick<PrismaClient,"clubcornerImportRun">,tenantId:string,runId:string,page=1){
@@ -6,7 +7,6 @@ export async function readClubcornerHeldRecords(db:Pick<PrismaClient,"clubcorner
  if(!run)throw Error("Held import unavailable");
  const summary=run.summaryJson,value=summary&&typeof summary==="object"&&!Array.isArray(summary)?summary.sourceReview:null;
  if(!value||typeof value!=="object"||Array.isArray(value)||value.version!==1||typeof value.sourcePeople!=="number"||!Number.isInteger(value.sourcePeople)||value.sourcePeople<1||value.sourcePeople>2000||typeof value.membersSha256!=="string"||typeof value.playersSha256!=="string"||![value.membersSha256,value.playersSha256].every(v=>/^[a-f0-9]{64}$/.test(v))||!Array.isArray(value.heldPeople)||!Array.isArray(value.heldPlayers)||value.heldPeople.length>2000||value.heldPlayers.length>12000)throw Error("Held import summary unavailable");
- const text=(v:unknown):v is string=>typeof v==="string"&&!!v.trim()&&v.length<=200&&!/[\u0000-\u001f\u007f]/.test(v);
  const rows:{kind:"PERSON"|"PLAYER";reference:string;reasons:string[]}[]=[],seen=new Set<string>();
  for(const item of value.heldPeople){
   if(!item||typeof item!=="object"||Array.isArray(item)||!text(item.personId)||!Array.isArray(item.reasons)||!item.reasons.length||item.reasons.length>40||!item.reasons.every(text)||seen.has("PERSON:"+item.personId))throw Error("Held import summary unavailable");

@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Import identity and history limits
+
+On 34691cf2, a synthetic 181-character name, matched pass number or person ID passed preview but failed worker validation. The shared check now preserves the 180-character boundary, flags embedded NULs and supports explicit holds. The import files were unchanged at 70ef5061. A second-page history check preserved 51 distinct 200-character IDs plus an unmatched 200-character pass reference. A 201-character reference or embedded tab failed before the snapshot read. References are never truncated.
+
+Local Node 24 preview budget p95 ≤ 300 ms. With 2,000 synthetic people, one 181-character ID on the last person and 50 visible rows, the baseline included 2,000 and the candidate included 1,999 with one hold. Two runs of 30 alternating pairs after six warmups gave baseline p95 77.3 / 69.6 ms and final 61.3 / 61.2 ms. Fixture CSV reader and in-memory tenant snapshot only. Signed-in Preview, device and end-to-end database timings remain unverified. No release score.
+
 ## 18 December 2026 — Terminal refusal and withdrawal responses
 
 On 0794b987, a revoked invitation produced a retryable 503 and the browser also treated an explicit 403 unavailable response as retryable. The submission handler now returns a generic unavailable result for invalid verification, revoked access or a stale refusal in withdrawal-only mode. The form uses its existing private-data-free fallback. Storage failures and throttling remain retryable.

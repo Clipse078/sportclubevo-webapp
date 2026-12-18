@@ -3,6 +3,7 @@ import {it,expect,vi} from "vitest";
 import {inspectClubcornerUpload} from "../upload-preview";
 import {reviewClubcornerExecution} from "../review-execution";
 import {buildReviewedClubcornerGraph} from "../build-reviewed-graph";
+import {readClubcornerHeldRecords} from "../held-records";
 import {validateClubcornerSourceReview} from "../review-holds";
 import {readClubcornerUploadForm} from "../read-upload-form";
 import {memberHeaders,playerHeaders} from "../parse-exports";
@@ -133,4 +134,51 @@ it("counts distinct assignments and normalized contacts instead of raw rows",asy
  const entry=buildReviewedClubcornerGraph(source).entries.find(e=>e.member.personId==="limit")!;
  expect(entry.players).toHaveLength(1);
  expect(entry.contactSources).toHaveLength(1);
+});
+
+const identityFiles=(id:string,name:string,pass:string,holdUnresolved=true)=>({
+ holdUnresolved,members:csv(memberHeaders,[member("ok"),{...member("bad"),2:name,4:id}]),
+ players:csv(playerHeaders,[{0:"Synthetic bad",2:name,23:"2000-01-01",24:pass}])
+});
+it("blocks invalid identity fields by default and isolates only the affected person on hold",async()=>{
+ const max="a".repeat(180);
+ for(const [id,name,pass] of [["bad",max+"a","pass"],["bad","A\0B","pass"],["bad","Example",max+"p"],["b".repeat(200),"Example","pass"]]){
+  const inspectFields=(hold:boolean)=>inspectClubcornerUpload("tenant",async()=>identityFiles(id,name,pass,hold),1,deps);
+  expect((await inspectFields(false)).preview.requiresReview).toBe(true);
+  const {preview,source}=await inspectFields(true);
+  expect(preview.requiresReview).toBe(false);
+  expect(preview.summary.identityConflicts).toBe(1);
+  const graph=buildReviewedClubcornerGraph(source);
+  expect(graph.entries.map(e=>e.member.personId)).toEqual(["ok"]);
+  expect(validateClubcornerSourceReview(graph.sourceReview,["ok"])?.heldPeople).toEqual([{personId:id,reasons:["identity:invalid-identity"]}]);
+ }
+ const corrected=await inspectClubcornerUpload("tenant",async()=>identityFiles(max,max,max),1,deps);
+ expect(corrected.preview.holdReview).toMatchObject({heldPeople:0,includedPeople:2});
+});
+it("rejects unreadable hold references before loading the snapshot or recording history",async()=>{
+ const loadSnapshot=vi.fn(deps.loadSnapshot);
+ for(const invalid of ["a".repeat(201),"bad\tref"]){
+  for(const data of [identityFiles(invalid,"Example","pass"),identityFiles("bad","Example",invalid)]){
+   await expect(inspectClubcornerUpload("tenant",async()=>data,1,{...deps,loadSnapshot})).rejects.toThrow("Invalid Clubcorner source reference");
+  }
+  const manifest=(await inspect(true)).source.sourceReview!;
+  expect(()=>validateClubcornerSourceReview({...manifest,heldPeople:[{personId:invalid,reasons:["missing-contact"]}]},["ready"])).toThrow(/Invalid/);
+ }
+ expect(loadSnapshot).not.toHaveBeenCalled();
+});
+it("preserves distinct long source references through paginated history without truncation",async()=>{
+ const prefix="p".repeat(198);
+ const ids=Array.from({length:51},(_,i)=>prefix+String(i).padStart(2,"0"));
+ const data={holdUnresolved:true,members:csv(memberHeaders,[member("ok"),...ids.map(id=>({...member("row"+id.slice(-2)),4:id}))]),
+  players:csv(playerHeaders,[{0:"Synthetic unmatched",2:"Example",23:"2000-01-01",24:prefix+"99"}])};
+ const {source,preview}=await inspectClubcornerUpload("tenant",async()=>data,1,deps);
+ expect(preview.holdReview).toMatchObject({heldPeople:51,heldPlayers:1,includedPeople:1});
+ const graph=buildReviewedClubcornerGraph(source);
+ const sourceReview=validateClubcornerSourceReview(graph.sourceReview,["ok"]);
+ const db={clubcornerImportRun:{findFirst:async()=>({id:"run",createdAt:new Date(),summaryJson:{sourceReview}})}} as unknown as Parameters<typeof readClubcornerHeldRecords>[0];
+ const history=await readClubcornerHeldRecords(db,"tenant","run",2);
+ expect(history.rows).toEqual([
+  {kind:"PERSON",reference:prefix+"50",reasons:["identity:invalid-identity"]},
+  {kind:"PLAYER",reference:prefix+"99",reasons:["unmatched"]},
+ ]);
 });

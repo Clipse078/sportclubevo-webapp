@@ -1,4 +1,8 @@
 export type ImportIdentity = {personId:string;firstName:string;lastName:string;birthDate:string};
+/** Match the identity worker before building a batch for confirmation. */
+export function invalidClubcornerIdentityFields(r:ImportIdentity,passNumber?:string|null){
+ return [r.personId,r.firstName,r.lastName,r.birthDate,passNumber??""].some(v=>typeof v!=="string"||v.length>180||v.includes("\0"));
+}
 export type ExistingIdentity = {id:string;externalPersonId?:string|null;firstName:string;lastName:string;birthDate:string};
 function key(p:Pick<ImportIdentity,"firstName"|"lastName"|"birthDate">){
  const norm=(s:string)=>s.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();

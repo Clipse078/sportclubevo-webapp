@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { resolveExisting, type ImportIdentity } from "./resolve-existing";
+import { invalidClubcornerIdentityFields, resolveExisting, type ImportIdentity } from "./resolve-existing";
 
 export type ClubcornerIdentityRecord = ImportIdentity & { passNumber?: string | null };
 export type IdentityImportContext = { tenantId: string; actorUserId: string; clubNumber: string };
@@ -23,7 +23,7 @@ export async function persistClubcornerPersonIdentitiesInTransaction(
   confirmation = "",
 ): Promise<IdentityImportReview> {
   if (!context.tenantId || !context.actorUserId || !/^\d{1,12}$/.test(context.clubNumber) || !records.length || records.length > 2000) throw Error("Invalid identity import");
-  if (records.some(r => [r.personId,r.firstName,r.lastName,r.birthDate,r.passNumber ?? ""].some(v => typeof v !== "string" || v.length > 180 || v.includes("\0")))) throw Error("Invalid identity record");
+  if (records.some(r => invalidClubcornerIdentityFields(r,r.passNumber))) throw Error("Invalid identity record");
   // Explicit whitelist: extra properties can never enter persistence or audit.
   const incoming = records.map(r => ({ personId:r.personId.trim(),firstName:r.firstName.trim(),lastName:r.lastName.trim(),birthDate:isoDate(r.birthDate),passNumber:r.passNumber?.trim() || null })).sort((a,b) => a.personId.localeCompare(b.personId));
   const source = "CLUBCORNER:"+context.clubNumber;

@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Import exceptions in identity fields — 18 December 2026
+
+Preview now checks the same identity fields as the import worker. An explicit hold preserves valid people if a name, person ID or matched pass number exceeds the worker limit. Files with references that cannot be preserved in history require correction. Synthetic results and open Preview checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Refusal and withdrawal after access ends — 18 December 2026
 
 Remove the private decision review when an invitation or its verification is no longer valid. Keep the current choices retryable for temporary failures. The [quality register](PAGE-QUALITY-ROADMAP.md) records synthetic coverage and remaining protected Preview checks.

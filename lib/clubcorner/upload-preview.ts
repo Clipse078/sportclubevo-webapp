@@ -1,14 +1,14 @@
 import {parseClubcornerMembers,parseClubcornerPlayers} from "./parse-exports";
 import {buildParsedClubcornerPreview} from "./preview";
 import {applyClubcornerTeamChoices} from "./review-team-choices";
-import {resolveExisting} from "./resolve-existing";
+import {invalidClubcornerIdentityFields,resolveExisting} from "./resolve-existing";
 import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type ExistingMembership,type ExistingGuardianLink} from "./plan-member-details";
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
 import {clubcornerContactSnapshot,distinctClubcornerContactSources} from "./contact-snapshot";
 import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
-import {buildClubcornerSourceReview} from "./review-holds";
+import {buildClubcornerSourceReview,validClubcornerHoldText} from "./review-holds";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
  memberships?:readonly (ExistingMembership&{personId:string})[];
@@ -35,6 +35,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  const contactMode=files.contactMode==="fill-empty"?"fill-empty" as const:"new-only" as const;
  const members=parseClubcornerMembers(files.members),players=parseClubcornerPlayers(files.players);
  if(!members.length||members.length>2000||players.length>12000)throw Error("Invalid Clubcorner record count");
+ if(members.some(m=>!validClubcornerHoldText(m.personId))||players.some(p=>!validClubcornerHoldText(p.passNumber)))throw Error("Invalid Clubcorner source reference");
  const snapshot=await dependencies.loadSnapshot(access.tenantId);
  if(snapshot.tenantId!==access.tenantId)throw Error("Clubcorner snapshot scope mismatch");
  const teams=snapshot.teams.filter(t=>t.tenantId===access.tenantId).map(team=>{
@@ -69,7 +70,9 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
  const rows=prepared.entries.map((entry,i)=>{
   const m=entry.member,proposed=identityPlans[i];
-  const identity=proposed.action==="create"&&existingNames.has(nameKey(m))?{action:"review" as const,reason:"existing-name-needs-review"}:proposed;
+  const invalidFields=invalidClubcornerIdentityFields(m,entry.playerRows[0]?.passNumber);
+  const identity=invalidFields?{action:"review" as const,reason:"invalid-identity"}:
+   proposed.action==="create"&&existingNames.has(nameKey(m))?{action:"review" as const,reason:"existing-name-needs-review"}:proposed;
   const contacts=[m.email,m.businessEmail,...m.guardians.map(g=>g.email)].filter(Boolean);
   const roles=resolvedMemberRoles(m,roleChoices);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
