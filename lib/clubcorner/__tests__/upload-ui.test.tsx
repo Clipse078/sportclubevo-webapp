@@ -54,9 +54,9 @@ it("submits explicit team choices and marks changed previews for recheck",async(
  action.mockResolvedValueOnce({ok:true,result:pending}).mockResolvedValueOnce({ok:true,result:{...result(),teamReview:{...pending.teamReview,selected:[chosen]}}});
  render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
  await screen.findByText("Synthetic Example");fireEvent.change(screen.getByRole("combobox",{name:/Spielerteam · 10/}),{target:{value:"season-a"}});
- expect(screen.getByText(/Teamzuordnungen geändert/)).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));
+ expect(screen.getByText(/Auswahl oder Zuordnungen geändert/)).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));
  await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));const payload=action.mock.calls[1][1] as FormData;expect(JSON.parse(payload.get("teamChoices") as string)).toEqual([chosen]);
- await screen.findByText("Synthetic Example");expect(screen.queryByText(/Teamzuordnungen geändert/)).toBeNull();
+ await screen.findByText("Synthetic Example");expect(screen.queryByText(/Auswahl oder Zuordnungen geändert/)).toBeNull();
 });
 
 
@@ -146,4 +146,17 @@ it.each([["4","second@example.invalid"],["-1",""]])("requires explicit resolutio
  await screen.findByText("Prüfung abgeschlossen");
  expect(checkCsv).toHaveBeenCalledTimes(1);
  expect(JSON.parse(checkCsv.mock.calls[0][1])[0][16]).toBe(expected);
+});
+it("rechecks a staff selection and clears the selection when holds are disabled",async()=>{
+ action.mockResolvedValue({ok:true,result:{...result(),executionAvailable:true}});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();
+ fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await screen.findByText("Synthetic Example");
+ const toggle=()=>screen.getByRole("switch",{name:"Offene Datensätze für später zurückstellen"});
+ fireEvent.click(toggle());
+ fireEvent.change(screen.getByLabelText("Personenauswahl"),{target:{value:"staff"}});
+ expect(screen.getByRole("button",{name:"Zur Bestätigung"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));await screen.findByText("Synthetic Example");
+ expect(action.mock.calls[1][1].get("selection")).toBe("staff");
+ fireEvent.click(toggle());expect(screen.queryByLabelText("Personenauswahl")).toBeNull();
+ fireEvent.click(toggle());expect(screen.getByLabelText("Personenauswahl")).toHaveValue("all");
 });

@@ -1,4 +1,4 @@
-import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
+import {CLUBCORNER_UPLOAD_LIMIT,clubcornerSelection} from "./upload-contract";
 /** Caller must authenticate before invoking this bounded form reader. */
 export async function readClubcornerUploadForm(data:FormData){
    const memberFiles=data.getAll("members"),playerFiles=data.getAll("players");
@@ -22,5 +22,8 @@ export async function readClubcornerUploadForm(data:FormData){
    const rawHold=data.getAll("holdUnresolved");
    if(rawHold.length>1||rawHold.length===1&&!["true","false"].includes(rawHold[0] as string))throw Error("Invalid Clubcorner hold review");
    if(rawContactMode.length>1||rawContactMode.length===1&&(typeof rawContactMode[0]!=="string"||!["new-only","fill-empty"].includes(rawContactMode[0])))throw Error("Invalid import contact mode");
-   return {holdUnresolved:rawHold[0]==="true",contactMode:rawContactMode[0],roleChoices,detailChoices,guardianQuery:rawQuery[0],members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
+   const rawSelection=data.getAll("selection");
+   if(rawSelection.length>1)throw Error("Invalid Clubcorner hold review");
+   const selection=clubcornerSelection(rawSelection[0],rawHold[0]==="true");
+   return {selection,holdUnresolved:rawHold[0]==="true",contactMode:rawContactMode[0],roleChoices,detailChoices,guardianQuery:rawQuery[0],members:new Uint8Array(await members.arrayBuffer()),players:new Uint8Array(await players.arrayBuffer()),teamChoices};
 }

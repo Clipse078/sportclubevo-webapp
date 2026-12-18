@@ -106,3 +106,26 @@ it("reviews explicit new guardian data and supports reusing one draft",async()=>
  const conflict=await previewClubcornerUpload("tenant-a",async()=>({...input,detailChoices}),1,dependencies(s));expect(conflict.rows[0].reasons).toContain("guardian-review");expect(conflict.rows[0].details.issues).toContainEqual(expect.objectContaining({reason:"new-guardian-name-needs-review"}));
  expect(result.executionReady).toBe(false);
 });
+it("holds unflagged people even with a player pass and keeps all roles of a selected coach",async()=>{
+ const data=files([
+  member("001",{25:"",27:""}),
+  member("002",{0:"Dual",33:"x",34:"F2"}),
+  member("003",{0:"Player"}),
+  member("004",{0:"CoachMissingTeam",25:"",33:"x",34:"Unknown"}),
+ ],[player()]);
+ const inspect=(selection:string,holdUnresolved=true)=>previewClubcornerUpload("tenant-a",async()=>({...data,selection,holdUnresolved}),1,dependencies());
+ const full=await inspect("all");
+ expect(full.holdReview.includedPeople).toBe(2);
+ const active=await inspect("active");
+ expect(active.holdReview.includedPeople).toBe(1);
+ expect(active.rows[0].reasons).toContain("no-active-role");
+ const roles=[{kind:"trainer",source:"",role:"TRAINER"}];
+ const staff=await previewClubcornerUpload("tenant-a",async()=>({...data,roleChoices:roles,holdUnresolved:true,selection:"staff"}),1,dependencies());
+ expect(staff.holdReview.includedPeople).toBe(1);
+ expect(staff.rows[1].teams.map(t=>t.kind).sort()).toEqual(["player","trainer"]);
+ expect(staff.rows[2].reasons).toContain("outside-staff-selection");
+ expect(staff.rows[3].reasons).toContain("trainer:unmapped");
+ expect((await inspect("staff")).requiresReview).toBe(true);
+ await expect(inspect("staff",false)).rejects.toThrow(/hold review/);
+ await expect(inspect("other")).rejects.toThrow(/hold review/);
+});

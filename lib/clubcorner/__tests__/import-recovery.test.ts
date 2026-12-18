@@ -51,3 +51,8 @@ it("recovers legacy runs without a manifest and accounts for matches separately 
  expect((await recoverClubcornerCommittedImport(db,context,summary.requestFingerprint,digest))?.counts)
   .toMatchObject({newPeople:1,existingPeople:1,newGuardians:1,heldPeople:0,heldPlayers:0});
 });
+it("keeps old replays compatible and binds a partial import to its selection",()=>{
+ const hash=(selection:string)=>clubcornerRequestFingerprint({...files,selection});
+ expect(hash("all")).toBe(clubcornerRequestFingerprint(files));
+ expect(new Set(["all","active","staff"].map(hash)).size).toBe(3);
+});

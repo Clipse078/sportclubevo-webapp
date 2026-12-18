@@ -40,3 +40,12 @@ it("rejects a stale confirmation without a confirmed write",async()=>{
  const result=await confirmClubcorner("tenant-a",form(),"b".repeat(64));expect(result.ok).toBe(false);expect(persist).toHaveBeenCalledTimes(1);expect(persist.mock.calls[0][3]).toBe("");
  if(!result.ok)expect("resetConfirmation" in result&&result.resetConfirmation).toBe(true);
 });
+it("rejects duplicate, unsupported and unacknowledged selections before snapshot or persistence",async()=>{
+ for(const values of [["active","staff"],["unknown"],["staff"]]){
+  const input=form();
+  if(values[0]!=="staff")input.set("holdUnresolved","true");
+  for(const value of values)input.append("selection",value);
+  expect((await confirmClubcorner("tenant-a",input)).ok).toBe(false);
+ }
+ expect(load).not.toHaveBeenCalled();expect(persist).not.toHaveBeenCalled();
+});

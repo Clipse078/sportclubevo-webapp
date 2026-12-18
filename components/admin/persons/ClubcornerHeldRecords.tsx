@@ -1,10 +1,10 @@
 "use client";
-import {CLUBCORNER_LIMIT_REASONS} from "@/lib/clubcorner/upload-contract";
+import {CLUBCORNER_LIMIT_REASONS,CLUBCORNER_SELECTION_REASONS} from "@/lib/clubcorner/upload-contract";
 import {useState} from "react";
 import {readClubcornerImportHolds} from "@/app/(admin)/dashboard/mitglieder/import-actions";
 import type {readClubcornerHeldRecords} from "@/lib/clubcorner/held-records";
 import s from "./MemberUpload.module.css";
-const reason=(value:string)=>({...CLUBCORNER_LIMIT_REASONS,"missing-contact":"Gültige Kontaktadresse ergänzen","guardian-review":"Kontaktperson und Beziehung prüfen","membership-review":"Mitgliedschaft und Eintritt prüfen",unmatched:"In den Originalexporten keine eindeutige Person gefunden",ambiguous:"Mehrere passende Personen", "conflicting-identity":"Abweichende Personendaten", "missing-identity":"Unvollständige Personendaten", "multiple-pass-numbers":"Mehrere Passnummern prüfen"} as Record<string,string>)[value]??(value.startsWith("identity:")?"Personenzuordnung prüfen":"Funktion, Kontakt oder Teamzuordnung prüfen");
+const reason=(value:string)=>({...CLUBCORNER_LIMIT_REASONS,...CLUBCORNER_SELECTION_REASONS,"missing-contact":"Gültige Kontaktadresse ergänzen","guardian-review":"Kontaktperson und Beziehung prüfen","membership-review":"Mitgliedschaft und Eintritt prüfen",unmatched:"In den Originalexporten keine eindeutige Person gefunden",ambiguous:"Mehrere passende Personen", "conflicting-identity":"Abweichende Personendaten", "missing-identity":"Unvollständige Personendaten", "multiple-pass-numbers":"Mehrere Passnummern prüfen"} as Record<string,string>)[value]??(value.startsWith("identity:")?"Personenzuordnung prüfen":"Funktion, Kontakt oder Teamzuordnung prüfen");
 export function ClubcornerHeldRecords({tenantId,runId}:{tenantId:string;runId:string}){
  const [result,setResult]=useState<Awaited<ReturnType<typeof readClubcornerHeldRecords>>|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  async function load(page=1){if(busy)return;setBusy(true);setError(false);try{const r=await readClubcornerImportHolds(tenantId,runId,page);if(r.ok)setResult(r.result);else{setResult(null);setError(true);}}catch{setResult(null);setError(true);}finally{setBusy(false);}}

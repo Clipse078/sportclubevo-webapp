@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Reviewed import selection — 18 December 2026
+
+Allow club staff to import a reviewed group from the original paired files without editing either export. When holding unresolved records, offer all people, active people, or staff and officials. A pass alone does not count as an active role. Keep all of a selected person's assignments and checks together. Do not infer identity from a shared name, email or contact relationship. A changed selection requires a fresh review. Keep the approved source pair, tenant comparison, mapping decisions and actual counts private. No live import, delivery, migration or promotion is approved by this change.
+
 ## Member and staff rollout and campaign retry acceptance — 18 December 2026
 
 Prioritize reviewed member and staff records while keeping unmatched passes, missing contacts, ambiguous relationships and unassigned roles held. Keep all source-specific evidence private. Never infer club access or a login from a coaching or playing role. Compare against the intended tenant and verify the exact export pair, role and team mappings, reviewed counts, exclusions, source configuration and separate owner approval before any live import. Delivery remains independently gated.

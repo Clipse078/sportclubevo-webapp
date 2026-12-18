@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Partial import selection
+
+Baseline 2eaa58bd passed all four workflows, 182 Vitest cases and the disposable PostgreSQL checks. All 15 CI receipt downloads were verified in 28–131 ms. In three independent Windows Chrome fixture runs, 9 of 45 exceeded 300 ms, p95 510 ms. A plain page saving the same synthetic file had p95 533 ms, 15 of 45 over budget. Keep the device-performance gate open.
+
+Four selection regressions were reproduced and all 40 focused tests passed after the change. Reject unsupported, duplicate or unacknowledged choices before loading a snapshot. Preserve earlier unfiltered recovery keys. Exercise the changed confirmation and held identities in disposable PostgreSQL. Windows headless Chrome rendered a 50-row synthetic page at 320, 390, 844, 1440 and 3440 CSS px with the server action mocked and networking blocked. No horizontal overflow. The earlier toggle took 20–121 ms. The candidate took 41–86 ms to toggle and 62–116 ms including both selection changes in the first comparison. These single observations do not establish a percentile or a release score. The 42 px selector measured in that comparison now has a 44 px minimum. Hosted import confirmation still requires a separate acceptance database and authorized test operator.
+
 ## 18 December 2026 — Download cleanup and database acceptance
 
 After synchronizing the PR with STAGE, GitHub resumed all four workflows on 0afc86b5. Ten signed downloads completed in 35–183 ms each before the browser stopped emitting downloads. A standalone Windows headless Chrome control with no SCE code reproduced 10 files for 15 clicks twice. Two separated groups produced all 15 files twice. Check release of the first eight object URLs before resizing for the next group, then check all 15 releases. Keep a single page, one submission, the complete width sequence, the original timer including actionability, cryptographic verification and the 300 ms budget.

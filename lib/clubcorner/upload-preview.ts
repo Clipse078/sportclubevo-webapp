@@ -7,7 +7,7 @@ import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} f
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
 import {clubcornerContactSnapshot,distinctClubcornerContactSources} from "./contact-snapshot";
-import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
+import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT,clubcornerSelection} from "./upload-contract";
 import {buildClubcornerSourceReview,validClubcornerHoldText} from "./review-holds";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
@@ -18,7 +18,7 @@ export type UploadSnapshot={
  mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
-export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown;contactMode?:unknown;holdUnresolved?:unknown};
+export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown;contactMode?:unknown;holdUnresolved?:unknown;selection?:unknown};
 export type UploadPreviewDependencies={
  authorize:()=>Promise<{tenantId:string;today?:string}|null>;
  loadSnapshot:(tenantId:string)=>Promise<UploadSnapshot>;
@@ -33,6 +33,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  if(!(files.members instanceof Uint8Array)||!(files.players instanceof Uint8Array)||!files.members.length||!files.players.length||files.members.length+files.players.length>CLUBCORNER_UPLOAD_LIMIT)throw Error("Invalid Clubcorner upload size");
  if(files.contactMode!==undefined&&!["new-only","fill-empty"].includes(files.contactMode as string))throw Error("Invalid import contact mode");
  const contactMode=files.contactMode==="fill-empty"?"fill-empty" as const:"new-only" as const;
+ const selection=clubcornerSelection(files.selection,files.holdUnresolved);
  const members=parseClubcornerMembers(files.members),players=parseClubcornerPlayers(files.players);
  if(!members.length||members.length>2000||players.length>12000)throw Error("Invalid Clubcorner record count");
  if(members.some(m=>!validClubcornerHoldText(m.personId))||players.some(p=>!validClubcornerHoldText(p.passNumber)))throw Error("Invalid Clubcorner source reference");
@@ -77,6 +78,11 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const roles=resolvedMemberRoles(m,roleChoices);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
   const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
+  // Scope the whole person. A pass alone is not an active role, and a selected
+  // coach who plays still needs every team and role checked.
+  const staff=m.trainer.active||m.staff.active||m.functionary.active||m.referee.active||m.miniReferee.active;
+  if(selection==="staff"&&!staff)reasons.push("outside-staff-selection");
+  if(selection==="active"&&!staff&&!m.player.active&&!m.membership.active)reasons.push("no-active-role");
   const teamAssignments=entry.assignments.filter(a=>a.kind!=="functionary");
   const functions=roles.choices.filter(c=>"functionKey" in c);
   if(teamAssignments.length+functions.length>CLUBCORNER_ENTRY_LIMIT)reasons.push("assignment-limit");
