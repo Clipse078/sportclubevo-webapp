@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Import exceptions at the per-person limits
+
+On d86c293f, 37 distinct team assignments or player contacts could pass review and fail the whole batch at the worker size check. Synthetic Node 24 checks cover default blocking, explicit exclusion, correction to 36, mixed team and function assignments, and 37 identical registrations counting once. The worker retains both limits. No live imports.
+
+Local preview processing budget p95 ≤ 300 ms. For 2,000 synthetic people with 37 distinct player contacts on the last person, the baseline included all 2,000 and the candidate included 1,999 with one explicit hold. Median / p95 were 62.6 / 102.5 ms before and 60.4 / 103.4 ms after (30 alternating pairs after six warmups, fixture CSV reader, in-memory tenant snapshot, 50 visible rows, no network or database). Signed-in Preview review, history labels, device interactions and end-to-end timing remain unverified. No release score.
+
 ## 18 December 2026 — Reminder approval expiry and retry checks
 
 On 4a33386c, malformed delivery events, contradictory provider results and a handoff exactly at approval expiry could reach the simulated provider. A serialization abort during the final eligibility read could permanently hold a retry. The fix requires confirmed delivery, treats the approval deadline as exclusive and restores the previous retry state on recognized transaction aborts. Staff must explicitly retry. All checks run again.

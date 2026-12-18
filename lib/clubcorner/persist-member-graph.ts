@@ -10,6 +10,7 @@ import {clubcornerContactSnapshot} from "./contact-snapshot";
 import {planImportedPersonContacts,emptyCanonicalContacts,normalizeImportContactSnapshot,type PersonImportContactSnapshot,type ImportContactMode} from "../people/import-contacts";
 import { isPersonFunctionKey } from "../people/functions";
 import { evaluatePlayerBirthYearEligibility } from "../teams/player-birth-year-eligibility";
+import {CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
 import {validateClubcornerSourceReview,type ClubcornerSourceReview} from "./review-holds";
 type Member=ReturnType<typeof parseClubcornerMembers>[number];
 type FunctionKind="functionary"|"referee"|"miniReferee";
@@ -31,7 +32,7 @@ const date=(s:string)=>s.trim().replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,d,m
  * This worker revalidates every target tenant/season and never grants access.
  */
 export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transaction">,context:IdentityImportContext&{today:string},input:ClubcornerGraphInput,confirmation=""):Promise<ClubcornerGraphReview>{
- if(!input.entries.length||input.entries.length>2000||input.entries.some(e=>e.players.length+e.staff.length+e.functions.length>36||(e.contactSources?.length??0)>36))throw Error("Invalid graph import size");
+ if(!input.entries.length||input.entries.length>2000||input.entries.some(e=>e.players.length+e.staff.length+e.functions.length>CLUBCORNER_ENTRY_LIMIT||(e.contactSources?.length??0)>CLUBCORNER_ENTRY_LIMIT))throw Error("Invalid graph import size");
  if(input.contactMode!==undefined&&!["new-only","fill-empty"].includes(input.contactMode))throw Error("Invalid import contact mode");
  const entries=[...input.entries].sort((a,b)=>a.member.personId.localeCompare(b.member.personId));
  const sourceReview=validateClubcornerSourceReview(input.sourceReview,entries.map(e=>e.member.personId));

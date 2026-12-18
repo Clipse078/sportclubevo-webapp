@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Import exceptions — 18 December 2026
+
+Flag a person who exceeds the existing per-person limit of 36 assignments or 36 distinct player contact records before confirmation. Only an explicit hold can exclude that person. Keep valid registrations intact and show the specific reason in review and history. Synthetic checks and outstanding signed-in verification are in the [quality register](PAGE-QUALITY-ROADMAP.md).
+
 ## Reminder eligibility and retries — 18 December 2026
 
 Require a confirmed provider result and unexpired approval at reminder handoff. A recognized serialization or deadlock abort before handoff keeps a manual retry available without spending a delivery attempt. Synthetic evidence is in the [quality register](PAGE-QUALITY-ROADMAP.md). Protected Preview staff checks remain open.

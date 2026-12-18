@@ -6,8 +6,8 @@ import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type Exist
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
-import {clubcornerContactSnapshot} from "./contact-snapshot";
-import {CLUBCORNER_UPLOAD_LIMIT} from "./upload-contract";
+import {clubcornerContactSnapshot,distinctClubcornerContactSources} from "./contact-snapshot";
+import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
 import {buildClubcornerSourceReview} from "./review-holds";
 export type UploadSnapshot={
  tenantId:string;apiSeasonId:number;
@@ -74,7 +74,17 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const roles=resolvedMemberRoles(m,roleChoices);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
   const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
-  try{clubcornerContactSnapshot(m);for(const row of entry.playerRows)clubcornerContactSnapshot(row);}catch{reasons.push("contact-data-review");}
+  const teamAssignments=entry.assignments.filter(a=>a.kind!=="functionary");
+  const functions=roles.choices.filter(c=>"functionKey" in c);
+  if(teamAssignments.length+functions.length>CLUBCORNER_ENTRY_LIMIT)reasons.push("assignment-limit");
+  try{
+   clubcornerContactSnapshot(m);
+   if(entry.playerRows.length<=CLUBCORNER_ENTRY_LIMIT){
+    for(const row of entry.playerRows)clubcornerContactSnapshot(row);
+   }else if(distinctClubcornerContactSources(entry.playerRows).length>CLUBCORNER_ENTRY_LIMIT){
+    reasons.push("contact-source-limit");
+   }
+  }catch{reasons.push("contact-data-review");}
   if(identity.action==="review")reasons.push("identity:"+identity.reason);
   if(!contacts.some(email))reasons.push("missing-contact");
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
@@ -98,7 +108,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
    details:{membership:hasSourceMembership(m)?{sourceType:m.membership.type,startsAt:startChoices.get(m.personId)??normalizeClubcornerMembershipDate(m.membership.since)??"",status:detailPlan.memberships.length?detailPlan.memberships[0].action:"review" as const}:null,
     guardians:m.guardians.map(g=>({slot:g.sourceSlot,guardianPersonId:selectedGuardians.find(c=>c.slot===g.sourceSlot)?.guardianPersonId??"",status:detailPlan.guardians.find(p=>p.sourceSlot===g.sourceSlot)?.action??"review"})),
     issues:detailPlan.issues},
-   teams:entry.assignments.filter(a=>a.kind!=="functionary").map(a=>({kind:a.kind,name:snapshot.teams.find(t=>t.id===a.targetId)?.displayName??""})),
+   teams:teamAssignments.map(a=>({kind:a.kind,name:snapshot.teams.find(t=>t.id===a.targetId)?.displayName??""})),
    reasons:[...new Set(reasons)]};
  });
  // A new guardian must still have its source slot in the included graph.

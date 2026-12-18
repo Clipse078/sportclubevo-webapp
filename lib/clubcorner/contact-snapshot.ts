@@ -9,3 +9,13 @@ export function clubcornerContactSnapshot(member:Member){
   address:{street:member.address?.street??"",additional:member.address?.additional??"",postalCode:member.address?.postalCode??"",city:member.address?.city??"",region:member.address?.canton??"",country:member.address?.country??""},
   guardians:member.guardians.map(g=>({sourceSlot:g.sourceSlot,name:g.name??"",email:g.email??"",phone:g.phone??""}))});
 }
+
+/** Repeated team registrations can carry the same normalized contact details. */
+export function distinctClubcornerContactSources(rows:readonly Member[]){
+ const sources=new Map<string,ReturnType<typeof clubcornerContactSnapshot>>();
+ for(const row of rows){
+  const contact=clubcornerContactSnapshot(row);
+  sources.set(JSON.stringify(contact),contact);
+ }
+ return [...sources.values()];
+}

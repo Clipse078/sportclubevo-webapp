@@ -4,7 +4,7 @@ import {ArrowLeft,ArrowRight,UploadCloud} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {checkClubcorner,confirmClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions";
-import {CLUBCORNER_UPLOAD_LIMIT} from "@/lib/clubcorner/upload-contract";
+import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_LIMIT_REASONS} from "@/lib/clubcorner/upload-contract";
 import type {ClubcornerTeamChoice} from "@/lib/clubcorner/review-team-choices";
 import type {ClubcornerUploadPreview} from "@/lib/clubcorner/upload-preview";
 import {emptyDetailChoices,type ClubcornerDetailChoices} from "@/lib/clubcorner/review-detail-choices";
@@ -25,7 +25,7 @@ const reason=(code:string)=>{
  if(code.startsWith("trainer:"))return "Trainerteam zuordnen";
  if(code.startsWith("staff:"))return "Staff-Team zuordnen";
  if(code.startsWith("functionary:"))return "Vereinsfunktion zuordnen";
- return ({"missing-contact":"Keine gültige E-Mail vorhanden","invalid-email":"E-Mail prüfen","staff-role-review":"Trainer-/Staff-Funktion prüfen","referee-role-review":"Schiedsrichter-Funktion prüfen","membership-review":"Mitgliedschaft und Eintritt prüfen","guardian-review":"Erziehungsberechtigte zuordnen"} as Record<string,string>)[code]??"Zuordnung prüfen";
+ return ({...CLUBCORNER_LIMIT_REASONS,"missing-contact":"Keine gültige E-Mail vorhanden","invalid-email":"E-Mail prüfen","staff-role-review":"Trainer-/Staff-Funktion prüfen","referee-role-review":"Schiedsrichter-Funktion prüfen","membership-review":"Mitgliedschaft und Eintritt prüfen","guardian-review":"Erziehungsberechtigte zuordnen"} as Record<string,string>)[code]??"Zuordnung prüfen";
 };
 export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:string;onBack:()=>void}){
  const [members,setMembers]=useState<File|null>(null),[players,setPlayers]=useState<File|null>(null);

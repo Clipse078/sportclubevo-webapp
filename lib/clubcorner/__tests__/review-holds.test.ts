@@ -97,3 +97,40 @@ it("keeps large guardian reviews paginated with one snapshot per request",async(
   details:{guardians:[{guardianPersonId:guardianDraftId(draft("499"))}]}});
  expect(preview.detailReview.guardianOptions.some(g=>g.id===guardianDraftId(draft("499")))).toBe(true);
 });
+
+const teams=Array.from({length:37},(_,i)=>({id:"season"+i,teamId:"team"+i,tenantId:"tenant",displayName:"Team "+i,name:"Team "+i,shortName:null,seasonName:"2026/27"}));
+const reviewLimit=async(n:number,kind:"teams"|"contacts"|"mixed"|"duplicates",holdUnresolved=true)=>{
+ const players=Array.from({length:n},(_,i)=>({0:"Synthetic limit",2:"Example",23:"2000-01-01",24:"pass",
+  40:"Team "+(kind==="teams"||kind==="mixed"?i:0),4:kind==="contacts"?"Street "+i:"Same"}));
+ const extra:Record<number,string>=kind==="mixed"?{33:"x",34:"Team 0",36:"x",37:"Ref"}:{};
+ const roleChoices=kind==="mixed"?[{kind:"trainer",source:"",role:"TRAINER"},
+  {kind:"referee",source:"Ref",orgUnitId:"unit",functionKey:"SCHIEDSRICHTER"}]:[];
+ const data={holdUnresolved,roleChoices,members:csv(memberHeaders,[member("ok"),{...member("limit"),25:"x",...extra}]),players:csv(playerHeaders,players)};
+ return inspectClubcornerUpload("tenant",async()=>data,1,{...deps,loadSnapshot:async()=>({...snapshot,teams,orgUnits:[{id:"unit",name:"Unit"}]})});
+};
+for(const kind of ["teams","contacts","mixed"] as const){
+ it("keeps oversized "+kind+" out of confirmation only on explicit hold and restores corrected rows",async()=>{
+  const max=kind==="mixed"?34:36;
+  const reason=kind==="contacts"?"contact-source-limit":"assignment-limit";
+  const blocked=await reviewLimit(max+1,kind,false);
+  expect(blocked.preview.requiresReview).toBe(true);
+  expect(blocked.source.sourceReview).toBeUndefined();
+  const held=await reviewLimit(max+1,kind);
+  expect(held.preview.requiresReview).toBe(false);
+  const graph=buildReviewedClubcornerGraph(held.source);
+  expect(graph.sourceReview?.heldPeople).toEqual([{personId:"limit",reasons:[reason]}]);
+  expect(graph.entries.map(e=>e.member.personId)).toEqual(["ok"]);
+  const corrected=await reviewLimit(max,kind);
+  expect(corrected.preview.holdReview).toMatchObject({heldPeople:0,includedPeople:2});
+  const entry=buildReviewedClubcornerGraph(corrected.source).entries.find(e=>e.member.personId==="limit")!;
+  expect(entry.players.length+entry.staff.length+entry.functions.length).toBe(kind==="contacts"?1:36);
+  expect(entry.contactSources).toHaveLength(kind==="contacts"?36:1);
+ });
+}
+it("counts distinct assignments and normalized contacts instead of raw rows",async()=>{
+ const {source}=await reviewLimit(37,"duplicates");
+ expect(source.sourceReview?.heldPeople).toEqual([]);
+ const entry=buildReviewedClubcornerGraph(source).entries.find(e=>e.member.personId==="limit")!;
+ expect(entry.players).toHaveLength(1);
+ expect(entry.contactSources).toHaveLength(1);
+});
