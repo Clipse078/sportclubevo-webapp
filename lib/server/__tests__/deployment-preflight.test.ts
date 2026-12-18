@@ -131,6 +131,75 @@ describe("runDeploymentPreflight", () => {
         ).toBe(true);
       }
     });
+    it("fails closed when live consent activation is malformed or incomplete", () => {
+      const tenantId = "fc-allschwil";
+      const signing = generateKeyPairSync("ed25519");
+      const publicKey = signing.publicKey
+        .export({ type: "spki", format: "pem" })
+        .toString();
+      const liveTarget = {
+        origin: "https://fcallschwil.example.com",
+        policyVersionId: "policy-v1",
+        policyWordingHash: "a".repeat(64),
+        templateVersionId: "template-v1",
+        templateWordingHash: "b".repeat(64),
+        approvalReference: "Approved production policy and template",
+      };
+      const validLiveConsentEnv = {
+        ...VALID_STAGE_ENV,
+        SCE_CONSENT_LIVE_ENABLED: "true",
+        SCE_CONSENT_LIVE_DELIVERY_ENABLED: "false",
+        SCE_CONSENT_INVITATION_SEND_ENABLED: "false",
+        SCE_CONSENT_REMINDER_SEND_ENABLED: "false",
+        SCE_CONSENT_LIVE_TENANTS: JSON.stringify({ [tenantId]: liveTarget }),
+        SCE_CONSENT_LIVE_CODE_SECRET: Buffer.alloc(32, 3).toString("base64"),
+        SCE_CONSENT_LIVE_SIGNING_KEY_ID: "key-v1",
+        SCE_CONSENT_LIVE_SIGNING_PRIVATE_KEY: signing.privateKey
+          .export({ type: "pkcs8", format: "pem" })
+          .toString(),
+        SCE_CONSENT_LIVE_VERIFICATION_KEYS: JSON.stringify({
+          "key-v1": publicKey,
+        }),
+        SCE_CONSENT_INVITATION_KEY_ID: "invitation-v1",
+        SCE_CONSENT_INVITATION_KEYS: JSON.stringify({
+          "invitation-v1": Buffer.alloc(32, 4).toString("base64"),
+        }),
+        SCE_CONSENT_REMINDER_MIN_INTERVAL_SECONDS: "86400",
+        SCE_CONSENT_REMINDER_MAX_COUNT: "3",
+        RESEND_API_KEY: "provider-test-key",
+        EMAIL_FROM: "consent@example.com",
+      };
+      expect(runDeploymentPreflight(validLiveConsentEnv).pass).toBe(true);
+      expect(
+        runDeploymentPreflight({
+          ...VALID_STAGE_ENV,
+          SCE_CONSENT_LIVE_ENABLED: "false",
+          SCE_CONSENT_LIVE_DELIVERY_ENABLED: "false",
+          SCE_CONSENT_INVITATION_SEND_ENABLED: "false",
+          SCE_CONSENT_REMINDER_SEND_ENABLED: "false",
+          SCE_CONSENT_LIVE_TENANTS: "{}",
+        }).pass,
+      ).toBe(true);
+      for (const patch of [
+        { SCE_CONSENT_LIVE_ENABLED: "TRUE" },
+        { SCE_CONSENT_LIVE_TENANTS: "{}" },
+        { SCE_CONSENT_LIVE_CODE_SECRET: "" },
+        { SCE_CONSENT_INVITATION_KEYS: "{}" },
+        { SCE_CONSENT_REMINDER_MAX_COUNT: "0" },
+      ]) {
+        const result = runDeploymentPreflight({
+          ...validLiveConsentEnv,
+          ...patch,
+        });
+        expect(result.pass).toBe(false);
+        expect(
+          result.violations.some((violation) =>
+            violation.code.startsWith("CONSENT_LIVE_"),
+          ),
+        ).toBe(true);
+      }
+    });
+
   });
 
   describe("missing required auth configuration", () => {
