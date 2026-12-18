@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Browser feedback and file timing
+
+At 559ec140, CI Chromium passed all four new viewport sequences and 176 tests in 30 files. Synthetic failure feedback took 21–31 ms, retry 16–32 ms and withdrawal completion 19–30 ms against 100 ms. Review took 27–46 ms. No external requests. Two of 13 downloads exceeded 300 ms. At 1440 px, 369 of 374 ms preceded input. At 5120 px, 236 of 456 ms preceded input and 219 ms elapsed from link activation until the test finished reading. The previous timer waited for Playwright action completion before reading, so it could attribute that wait to the file.
+
+Start the read on the download event and track both completions. Keep the 300 ms total budget, log the event, path, read and any remaining automation time separately, and repeat 5120 px with and without a resize. Synthetic Node checks passed for both completion orders. Confirm in Chromium CI and on devices. Protected Preview interactions and field metrics remain unverified.
+
 ## 18 December 2026 — Consent recovery across rotation
 
 On 3c77f6ff, offline Chromium CI recorded 29–48 ms for review click to focus plus two frames across 11 widths. The first 1440 px download took 379 ms against 300 ms, including 374 ms before pointer input. The repeat took 47 ms. Retain the slow sample and check again on devices. The baseline did not measure submission feedback through rotation.

@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Receipt performance measurements — 18 December 2026
+
+Separate browser file readiness from the end of the simulated click and compare 5120 px with and without resizing. Preserve the full elapsed time and existing integrity checks. See the [quality register](PAGE-QUALITY-ROADMAP.md) for observed delays.
+
 ## Responsive consent recovery — 18 December 2026
 
 Cover expired links, pending verification, submission failure, retry and withdrawal confirmation across viewport changes. Keep synthetic results separate from protected Preview checks. Timing budget and follow-up are in the [quality register](PAGE-QUALITY-ROADMAP.md).

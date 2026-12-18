@@ -91,14 +91,27 @@ it.skipIf(!executablePath)("checks signed downloads across viewport changes with
    },true);
   });
   const sizes=[[390,844],[1440,844],[320,568],[480,640],[481,640],[768,1024],[1180,720],
-   [1600,900],[2560,1080],[3440,1440],[5120,1440],[390,844],[1440,844]] as const;
+   [1600,900],[2560,1080],[3440,1440],[5120,1440],[390,844],[1440,844],
+   // Repeat the widest resize, then download again without changing the viewport.
+   [5120,1440],[5120,1440]] as const;
   for(const [width,height] of sizes){
-   await page.setViewportSize({width,height});
+   const resized=page.viewportSize()?.width!==width||page.viewportSize()?.height!==height;
+   if(resized)await page.setViewportSize({width,height});
    const start=Date.now();
-   const [file]=await Promise.all([page.waitForEvent("download"),width<=480?button.tap():button.click()]);
+   // The file can be ready while Playwright is still completing the action.
+   // Start reading on the event, independent of the tap/click promise.
+   const [{file,bytes,eventAt,pathAt,readAt},actionAt]=await Promise.all([
+    page.waitForEvent("download").then(async file=>{
+     const eventAt=Date.now();
+     const path=await file.path();
+     const pathAt=Date.now();
+     const bytes=await readFile(path);
+     return {file,bytes,eventAt,pathAt,readAt:Date.now()};
+    }),
+    (width<=480?button.tap():button.click()).then(()=>Date.now()),
+   ]);
    expect(file.suggestedFilename()).toBe("consent-receipt.json");
-   const bytes=await readFile(await file.path());
-   const end=Date.now();
+   const end=Math.max(actionAt,readAt);
    const {marks,clipped,targetHeight}=await button.evaluate(el=>{
     const marks=["receipt-pointer","receipt-click","receipt-link"].map(name=>{
      const entries=performance.getEntriesByName(name,"mark");
@@ -113,8 +126,9 @@ it.skipIf(!executablePath)("checks signed downloads across viewport changes with
     return {marks,clipped,targetHeight:target.height};
    });
    const [pointer,click,link]=marks;
-   console.info("Receipt timing ms",JSON.stringify({width,bytes:bytes.length,total:end-start,
-    beforeInput:pointer-start,pointerToClick:click-pointer,clickToLink:link-click,linkToFile:end-link}));
+   console.info("Receipt timing ms",JSON.stringify({width,resized,bytes:bytes.length,total:end-start,
+    beforeInput:pointer-start,pointerToClick:click-pointer,clickToLink:link-click,linkToFile:readAt-link,
+    linkToEvent:eventAt-link,eventToPath:pathAt-eventAt,pathToRead:readAt-pathAt,afterFile:end-readAt}));
    expect.soft(clipped,"clipped download at "+width).toBe(false);
    if(width<=480)expect.soft(targetHeight,"download height at "+width).toBeGreaterThanOrEqual(44);
    const saved=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
