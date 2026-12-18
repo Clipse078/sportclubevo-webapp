@@ -50,10 +50,11 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
   function close() {
     show(undefined);
     trigger.current?.focus({preventScroll:true});
+    trigger.current=null;
   }
   useEffect(()=>{
     function escape(e:KeyboardEvent) {
-      if(e.key==="Escape"){cancel();close()}
+      if(e.key==="Escape"){cancel();if(trigger.current)close()}
     }
     window.addEventListener("keydown",escape);
     window.addEventListener("blur",cancel);
@@ -138,8 +139,7 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
         cancel();
         if(!d.moved)return;
         const drop=destination(e,d);
-        trigger.current=d.button;
-        if(drop?.target)show({booking,pitch,target:drop.target});
+        if(drop?.target){trigger.current=d.button;show({booking,pitch,target:drop.target})}
         else if(drop?.offset){show(undefined);actions.shift?.(item,drop.offset)}
       },
       onPointerCancel:cancel,onLostPointerCapture:cancel,

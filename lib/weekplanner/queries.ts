@@ -1266,23 +1266,21 @@ export async function getWeekplannerWeek(
       { rowCount: (rows) => rows.length, requiredInitial: true },
     );
 
+    // Start each team lookup as soon as its own event list is available.
+    const homeMatchesPromise = matchesPromise.then(rows =>
+      rows.filter(match => !isAwayHomeAway(match.homeAway) && !isCancelled(match.status)),
+    );
+    const homeTournamentsPromise = tournamentsPromise.then(rows =>
+      rows.filter(tournament => tournament.homeAway === "HOME" && !isCancelled(tournament.status)),
+    );
     const occupancyByEventIdPromise = profileWeekQueryOperation(
       "match_dressing_occupancy",
-      () =>
-        Promise.all([matchesPromise, tournamentsPromise]).then(([matchSummaries, tournamentDtos]) => {
-          const homeMatches = matchSummaries.filter(
-            (match) => !isAwayHomeAway(match.homeAway) && !isCancelled(match.status),
-          );
-          const homeTournaments = tournamentDtos.filter((tournament) => {
-            if (tournament.homeAway !== "HOME") return false;
-            if (isCancelled(tournament.status)) return false;
-            return true;
-          });
-          return loadEventDressingRoomOccupancyMap(tenantId, [
-            ...homeMatches.map((match) => match.id),
-            ...homeTournaments.map((tournament) => tournament.id),
-          ]);
-        }),
+      () => Promise.all([homeMatchesPromise, homeTournamentsPromise]).then(([matches, tournaments]) =>
+        loadEventDressingRoomOccupancyMap(tenantId, [
+          ...matches.map(match => match.id),
+          ...tournaments.map(tournament => tournament.id),
+        ]),
+      ),
       { rowCount: (map) => map.size, requiredInitial: true },
     );
 
@@ -1290,16 +1288,20 @@ export async function getWeekplannerWeek(
       [overridesByKey, timeOverridesByKey, baselineMode, tenantPresets, tenantMatchPolicy, tenantClubCrestUrl],
       resourceByCode,
       trainingItems,
-      matchSummaries,
-      tournamentDtos,
+      homeMatches,
+      homeTournaments,
+      teamSeasonIdByTeamAndSeason,
+      teamSeasonIdByTeamId,
       veranstaltungEvents,
       occupancyByEventId,
     ] = await Promise.all([
       planContextPromise,
       resourceByCodePromise,
       trainingItemsPromise,
-      matchesPromise,
-      tournamentsPromise,
+      homeMatchesPromise,
+      homeTournamentsPromise,
+      homeMatchesPromise.then(rows => loadTeamSeasonIdByTeamAndSeasonForMatches(tenantId, rows)),
+      homeTournamentsPromise.then(rows => loadTeamSeasonIdByTeamIdForTournaments(tenantId, rows)),
       veranstaltungEventsPromise,
       occupancyByEventIdPromise,
     ]);
@@ -1307,20 +1309,6 @@ export async function getWeekplannerWeek(
     endWeekQueryParallelGroup();
     const tenantLogoUrl = tenantClubCrestUrl ?? null;
     perfTimer?.mark("parallel-domain-reads");
-
-    const homeMatches = matchSummaries.filter(
-      (match) => !isAwayHomeAway(match.homeAway) && !isCancelled(match.status),
-    );
-    const homeTournaments = tournamentDtos.filter((tournament) => {
-      if (tournament.homeAway !== "HOME") return false;
-      if (isCancelled(tournament.status)) return false;
-      return true;
-    });
-
-    const teamSeasonIdByTeamAndSeason = await loadTeamSeasonIdByTeamAndSeasonForMatches(
-      tenantId,
-      homeMatches,
-    );
 
     const matchItems = mapWeekplannerHomeMatchItems(
       homeMatches,
@@ -1332,11 +1320,6 @@ export async function getWeekplannerWeek(
       tenantLogoUrl,
       teamSeasonIdByTeamAndSeason,
       occupancyByEventId,
-    );
-
-    const teamSeasonIdByTeamId = await loadTeamSeasonIdByTeamIdForTournaments(
-      tenantId,
-      homeTournaments,
     );
 
     const tournamentItems = mapWeekplannerHomeTournamentItems(

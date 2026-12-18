@@ -12,7 +12,7 @@ import {
   listWochenplanPlansCached,
 } from "@/lib/server/request-cache";
 import { getWeekplannerWeekCached } from "@/lib/weekplanner/weekplanner-request-cache";
-import { materializeLinkedWeekplannerPlan } from "@/lib/wochenplan/plan-materialization";
+
 import { formatWeekRangeLabel } from "@/lib/weekplanner/date";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
 import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
@@ -30,7 +30,21 @@ import {
 } from "@/lib/planning-hub/planner-server-timing";
 import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
-import { buildSceActivityCreateMenuProps } from "@/lib/sce/activity-create/build-activity-create-menu-props.server";
+import type { buildSceActivityCreateMenuProps as buildMenu } from "@/lib/sce/activity-create/build-activity-create-menu-props.server";
+
+// The day board can stream while the permitted creation forms load.
+async function PlannerCreateAction(args: Parameters<typeof buildMenu>[0]) {
+  const { buildSceActivityCreateMenuProps } = await import("@/lib/sce/activity-create/build-activity-create-menu-props.server");
+  const activityCreateMenuProps = await buildSceActivityCreateMenuProps(args);
+  return (
+    <SceActivityCreateMenu
+      {...activityCreateMenuProps}
+      trainingComposer={activityCreateMenuProps?.trainingComposer ?? null}
+      triggerLabel="Aktivität"
+      reconcilePlanningHub
+    />
+  );
+}
 import { resolveSceActivityCreatePermissionsFromFlags } from "@/lib/sce/activity-create/activity-create-permissions";
 
 type PlannerWeekPageProps = {
@@ -124,6 +138,7 @@ export default async function PlannerWeekPageRoute({
     if (wochenplanMatch) {
       viewedWochenplanPlanId = wochenplanMatch.id;
       if (!wochenplanMatch.isDefault) {
+        const { materializeLinkedWeekplannerPlan } = await import("@/lib/wochenplan/plan-materialization");
         const materialized = await materializeLinkedWeekplannerPlan(
           tenantContext.id,
           weekWindow.param,
@@ -180,13 +195,13 @@ export default async function PlannerWeekPageRoute({
     canManageEvents,
   });
 
-  const activityCreateMenuProps =
+  const menuArgs =
     userId &&
     (createPermissions.training ||
       createPermissions.match ||
       createPermissions.tournament ||
       createPermissions.veranstaltung)
-      ? await buildSceActivityCreateMenuProps({
+      ? {
           tenantId: tenantContext.id,
           userId,
           timeZone: timezone,
@@ -195,7 +210,7 @@ export default async function PlannerWeekPageRoute({
           permissions: createPermissions,
           plannerUrlState: resolvedUrlState,
           reconcilePlanningHub: true,
-        })
+        }
       : null;
 
   return (
@@ -207,12 +222,10 @@ export default async function PlannerWeekPageRoute({
       title="Wochenplaner"
 
       primaryAction={
-        activityCreateMenuProps ? (
-          <SceActivityCreateMenu
-            {...activityCreateMenuProps}
-            triggerLabel="Aktivität"
-            reconcilePlanningHub
-          />
+        menuArgs ? (
+          <Suspense fallback={<span aria-hidden className="inline-block h-10 w-32 animate-pulse rounded-xl bg-[#eee3d6] motion-reduce:animate-none" />}>
+            <PlannerCreateAction {...menuArgs} />
+          </Suspense>
         ) : undefined
       }
       shellClassName="flex min-h-0 flex-col lg:flex-1"
@@ -235,11 +248,6 @@ export default async function PlannerWeekPageRoute({
       selectedPlanParam={requestedPlanId ?? defaultWochenplanPlan?.id ?? null}
       materializedWeekplannerPlanId={activePlan?.id ?? null}
       canManagePlans={canManagePlans}
-      createPermissions={activityCreateMenuProps?.permissions}
-      trainingComposer={activityCreateMenuProps?.trainingComposer ?? null}
-      matchComposer={activityCreateMenuProps?.matchComposer ?? null}
-      tournamentComposer={activityCreateMenuProps?.tournamentComposer ?? null}
-      clubEventComposer={activityCreateMenuProps?.clubEventComposer ?? null}
     >
       <Suspense
         fallback={

@@ -101,7 +101,7 @@ export default function AllocationTimeline({ items, clock, dayKey, timezone, loc
       <span className="text-xs text-[var(--text-2)]">Angezeigte Aktivitäten · inkl. Puffer</span>
     </div>
     {intervals.some(b=>actions.editable?.(b.item)) && <p className="mt-1 text-xs leading-5 text-[var(--text-2)]">
-      <span className="md:hidden">Antippen für Alternativen · Am Griff ziehen zum Verschieben</span>
+      <span className="md:hidden">Seitlich ziehen für die Uhrzeit · Am Griff die Ressource wechseln · Antippen für Alternativen</span>
       <span className="hidden md:inline">Ziehen für Zeit oder Ressource · Anklicken für Alternativen</span>
     </p>}
     <span ref={hint} data-drag-hint hidden className="pointer-events-none fixed left-0 top-0 z-50 w-max max-w-48 truncate rounded-xl bg-[#823808] px-3 py-2 text-sm font-bold tabular-nums text-white shadow-lg" />
