@@ -61,7 +61,17 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  fireEvent.click(screen.getByRole("button",{name:"Bestätigung herunterladen"}));
  expect(screen.queryByRole("alert")).toBeNull();expect(click).toHaveBeenCalledTimes(1);
  expect(document.querySelector('a[download="consent-receipt.json"]')).toBeNull();
- expect(createObjectURL.mock.calls[1][0]).toBeInstanceOf(Blob);
+ const blob=createObjectURL.mock.calls[1][0];
+ expect(blob).toBeInstanceOf(Blob);
+ expect(blob.type).toBe("application/json");
+ const downloaded=JSON.parse(await new Promise<string>((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result));
+  reader.onerror=()=>reject(reader.error);
+  reader.readAsText(blob,"utf-8");
+ }));
+ expect(verifyConsentReceipt(downloaded,{keyId:"synthetic",publicKey:pair.publicKey},"tenant")).toBe(true);
+ expect(downloaded.payload.choices).toEqual(CONSENT_CATEGORIES.map(category=>({category,decision:"DENIED"})));
  await vi.waitFor(()=>expect(revokeObjectURL).toHaveBeenCalledWith("blob:synthetic-receipt"),{timeout:2000});
  expect(transport.declare).toHaveBeenCalledTimes(1);expect(transport.submit).toHaveBeenCalledTimes(1);
 });

@@ -1,3 +1,4 @@
+import {canonicalReceiptJson} from "./receipt-json";
 import {createHash,createPrivateKey,createPublicKey,sign,verify,type KeyObject} from "node:crypto";
 import {normalizedConsentEmail} from "./email-code-core";
 import {isConsentCategory,type ConsentCategory} from "./categories";
@@ -18,11 +19,6 @@ function keys(value:Record<string,unknown>,expected:readonly string[]){if(Object
 function text(value:unknown,max=180):string{if(typeof value!=="string"||!value.trim()||value.length>max||/[\u0000-\u001f\u007f]/.test(value))throw Error("Invalid receipt text");return value;}
 function date(value:unknown):string{const raw=text(value,40),parsed=new Date(raw);if(!Number.isFinite(parsed.getTime())||parsed.toISOString()!==raw)throw Error("Invalid receipt timestamp");return raw;}
 function digest(value:unknown):string{if(typeof value!=="string"||!/^[a-f0-9]{64}$/.test(value))throw Error("Invalid receipt hash");return value;}
-function canonical(value:unknown):string{
- if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
- if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+canonical((value as Record<string,unknown>)[key])).join(",")+"}";
- const encoded=JSON.stringify(value);if(encoded===undefined)throw Error("Invalid receipt JSON");return encoded;
-}
 export function readConsentReceiptPayload(input:unknown):ConsentReceiptPayload{
  const value=object(input);keys(value,["version","receiptId","tenantId","tenantName","subjectPersonId","subjectName","actorPersonId","actorName","submittedAt","mailboxVerifiedAt","mailboxChallengeId","verifiedEmail","requestKey","template","authority","choices","audit"]);
  if(value.version!==1)throw Error("Unsupported consent receipt");
@@ -33,7 +29,7 @@ export function readConsentReceiptPayload(input:unknown):ConsentReceiptPayload{
  if(!Array.isArray(value.choices)||value.choices.length<1||value.choices.length>9)throw Error("Invalid receipt choices");
  const seen=new Set<string>(),choices=value.choices.map(raw=>{
   const choice=object(raw);keys(choice,["category","decision"]);
-  if(!isConsentCategory(choice.category)||seen.has(choice.category)||!["GRANTED","DENIED","WITHDRAWN"].includes(String(choice.decision)))throw Error("Invalid receipt choice");
+  if(!isConsentCategory(choice.category)||seen.has(choice.category)||typeof choice.decision!=="string"||!["GRANTED","DENIED","WITHDRAWN"].includes(choice.decision))throw Error("Invalid receipt choice");
   seen.add(choice.category);return {category:choice.category,decision:choice.decision as "GRANTED"|"DENIED"|"WITHDRAWN"};
  });
  const audit=object(value.audit);keys(audit,["metadataHash","retainUntil"]);
@@ -47,24 +43,26 @@ export function readConsentReceiptPayload(input:unknown):ConsentReceiptPayload{
   authority:{declarationId:text(authority.declarationId),policyVersionId:text(authority.policyVersionId),wordingHash:digest(authority.wordingHash),wording:policy,answer},
   choices,audit:{metadataHash:audit.metadataHash===null?null:digest(audit.metadataHash),retainUntil:audit.retainUntil===null?null:date(audit.retainUntil)}};
  if(result.audit.retainUntil&&result.audit.retainUntil<=submittedAt)throw Error("Invalid receipt audit retention");
- if(Buffer.byteLength(canonical(result),"utf8")>196608)throw Error("Receipt payload too large");
+ if(Buffer.byteLength(canonicalReceiptJson(result),"utf8")>196608)throw Error("Receipt payload too large");
  return result;
 }
-function message(keyId:string,payload:ConsentReceiptPayload){return Buffer.from("SCE-CONSENT-PLATFORM-SEAL-1\n"+keyId+"\n"+canonical(payload),"utf8");}
+function message(keyId:string,encoded:string){return Buffer.from("SCE-CONSENT-PLATFORM-SEAL-1\n"+keyId+"\n"+encoded,"utf8");}
 /** A platform integrity seal, never a qualified electronic signature by the responder. */
 export function sealConsentReceipt(input:unknown,keyId:string,key:KeyObject|string):SealedConsentReceipt{
  const payload=readConsentReceiptPayload(input),id=text(keyId,80),privateKey=typeof key==="string"?createPrivateKey(key):key;
  if(privateKey.type!=="private"||privateKey.asymmetricKeyType!=="ed25519")throw Error("Receipt signing key unavailable");
- return {format:"SCE-CONSENT-RECEIPT-1",keyId:id,payloadHash:hash(canonical(payload)),signature:sign(null,message(id,payload),privateKey).toString("base64url"),payload};
+ const encoded=canonicalReceiptJson(payload);
+ return {format:"SCE-CONSENT-RECEIPT-1",keyId:id,payloadHash:hash(encoded),signature:sign(null,message(id,encoded),privateKey).toString("base64url"),payload};
 }
 export function verifyConsentReceipt(input:unknown,trusted:{keyId:string;publicKey:KeyObject|string},expectedTenantId?:string):boolean{
  try{
   const envelope=object(input);keys(envelope,["format","keyId","payloadHash","signature","payload"]);
   if(envelope.format!=="SCE-CONSENT-RECEIPT-1"||envelope.keyId!==trusted.keyId)return false;
-  const payload=readConsentReceiptPayload(envelope.payload);
-  if(expectedTenantId&&payload.tenantId!==expectedTenantId||hash(canonical(payload))!==envelope.payloadHash||typeof envelope.signature!=="string")return false;
+  // The wording reader normalizes purposes. Verify the array order actually downloaded.
+  const payload=readConsentReceiptPayload(envelope.payload),encoded=canonicalReceiptJson(envelope.payload);
+  if(expectedTenantId&&payload.tenantId!==expectedTenantId||hash(encoded)!==envelope.payloadHash||typeof envelope.signature!=="string")return false;
   const signature=Buffer.from(envelope.signature,"base64url");if(signature.length!==64||signature.toString("base64url")!==envelope.signature)return false;
   const publicKey=typeof trusted.publicKey==="string"?createPublicKey(trusted.publicKey):trusted.publicKey;
-  return publicKey.type==="public"&&publicKey.asymmetricKeyType==="ed25519"&&verify(null,message(trusted.keyId,payload),publicKey,signature);
+  return publicKey.type==="public"&&publicKey.asymmetricKeyType==="ed25519"&&verify(null,message(trusted.keyId,encoded),publicKey,signature);
  }catch{return false;}
 }

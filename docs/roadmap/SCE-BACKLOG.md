@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Signed receipt downloads — 18 December 2026
+
+Reject a mismatched or damaged receipt before displaying the download. Keep the same request retryable and preserve the signed order of purposes during verification. See the [quality register](PAGE-QUALITY-ROADMAP.md) for synthetic evidence. A fresh protected Preview download still needs verification.
+
 ## Rejection and withdrawal — 18 December 2026
 
 Reset a stale refusal when the same verified session switches to withdrawal only. Synthetic transaction and draft checks are recorded in the [quality register](PAGE-QUALITY-ROADMAP.md). Protected Preview interaction checks remain open.

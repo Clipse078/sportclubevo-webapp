@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Signed receipt download integrity
+
+Against 37d4cb5e, the browser transport accepted stale or malformed receipt responses and the verifier normalized reordered purposes before checking the signature. The transport now checks the tenant, request, choice set, displayed fields, seal format and payload digest before offering a download. The server and offline verifier check the Ed25519 signature over the supplied payload, preserving array order. The browser digest check alone cannot authenticate a signer.
+
+Node 24.24.0, archived synthetic receipt and independently archived verification key. 16 focused checks passed locally, including altered array order with a recomputed digest, a valid receipt for another submission, and recovery after a damaged response. On this fixture, 500 local registry checks after 50 warm-ups took 0.76 ms p95 before and 0.65 ms after, within a 2 ms lab budget. For 1,000 submissions after 100 warm-ups, mocked transport p95 rose from 0.02 to 0.40 ms with the new browser-side checks. No additional network calls. These are local measurements without browser or network latency.
+
+The interaction regression reads the JSON Blob after retry and verifies its seal and decisions. Protected Preview download and device timings remain unverified.
+
 ## 18 December 2026 — Refusal followed by withdrawal-only access
 
 On e9f9abf1 the verified view retained the same session, text hash and expiry after retirement. The form could retain a refusal review or show its delayed success in the new mode. The form now resets when withdrawal-only access changes. An interaction regression checks the delayed response, explicit new choice, new request key and six media withdrawals.
