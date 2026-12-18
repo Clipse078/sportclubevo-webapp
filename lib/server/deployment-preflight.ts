@@ -199,34 +199,46 @@ export function runDeploymentPreflight(
     isDeployedContext &&
     consentLiveFlags.some((name) => processEnv[name] === "true")
   ) {
-    let tenantIds: string[] = [];
-    try {
-      const targets = JSON.parse(processEnv.SCE_CONSENT_LIVE_TENANTS ?? "");
-      if (targets && typeof targets === "object" && !Array.isArray(targets)) {
-        tenantIds = Object.keys(targets);
-      }
-    } catch {
-      // The readiness inspection below fails closed for a missing target set.
-    }
-    const configurationValid =
-      tenantIds.length > 0 &&
-      tenantIds.every((tenantId) => {
-        try {
-          return inspectConsentReleaseConfiguration(
-            processEnv,
-            tenantId,
-          ).configurationValid;
-        } catch {
-          return false;
-        }
-      });
-    if (!configurationValid) {
+    const baseRuntimeEnabled =
+      processEnv.SCE_CONSENT_LIVE_ENABLED === "true" &&
+      processEnv.SCE_CONSENT_LIVE_DELIVERY_ENABLED === "true";
+    if (!baseRuntimeEnabled) {
       addViolation(
         error(
-          "CONSENT_LIVE_CONFIGURATION_INVALID",
-          "A live consent capability is enabled but one or more tenant, signing, invitation, provider, verification or reminder bindings are invalid.",
+          "CONSENT_LIVE_ACTIVATION_INCOMPLETE",
+          "Any live consent capability requires both SCE_CONSENT_LIVE_ENABLED and SCE_CONSENT_LIVE_DELIVERY_ENABLED.",
         ),
       );
+    } else {
+      let tenantIds: string[] = [];
+      try {
+        const targets = JSON.parse(processEnv.SCE_CONSENT_LIVE_TENANTS ?? "");
+        if (targets && typeof targets === "object" && !Array.isArray(targets)) {
+          tenantIds = Object.keys(targets);
+        }
+      } catch {
+        // The readiness inspection below fails closed for a missing target set.
+      }
+      const configurationValid =
+        tenantIds.length > 0 &&
+        tenantIds.every((tenantId) => {
+          try {
+            return inspectConsentReleaseConfiguration(
+              processEnv,
+              tenantId,
+            ).configurationValid;
+          } catch {
+            return false;
+          }
+        });
+      if (!configurationValid) {
+        addViolation(
+          error(
+            "CONSENT_LIVE_CONFIGURATION_INVALID",
+            "A live consent capability is enabled but one or more tenant, signing, invitation, provider, verification or reminder bindings are invalid.",
+          ),
+        );
+      }
     }
   }
 
