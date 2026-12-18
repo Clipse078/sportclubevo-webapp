@@ -9,6 +9,7 @@ const reads = vi.hoisted(() => ({
   goals: vi.fn(async () => ({targets:[]})),
   phases: vi.fn(async () => []),
   dashboard: vi.fn(),
+  overviewRenderer: vi.fn(() => "div"),
   backlog: vi.fn(),
   groups: vi.fn(async () => []),
   strategies: vi.fn(async () => []),
@@ -31,8 +32,8 @@ vi.mock("@/lib/tasks/server-context",()=>({ buildTaskServiceContextForActor: rea
 vi.mock("@/lib/tasks/task-org-options",()=>({ loadTaskOrgUnitMutationOptions: reads.options }));
 vi.mock("@/lib/linking/queries",()=>({getMeetingLinkOptions:async()=>[],getMeetingDecisionLinkOptions:async()=>[]}));
 vi.mock("@/components/ui/page",()=>({PageShell:"div"}));
-vi.mock("@/components/ui/patterns",()=>({ListPagePattern:"div"}));
-vi.mock("@/components/admin/club-development/ClubDevelopmentOverview",()=>({default:"div"}));
+vi.mock("@/components/ui/patterns/ListPagePattern",()=>({ListPagePattern:"div"}));
+vi.mock("@/components/admin/club-development/ClubDevelopmentOverview",()=>({get default() { return reads.overviewRenderer(); }}));
 vi.mock("@/components/admin/club-development/StrategieUndZieleWorkspaceClient",()=>({default:"div"}));
 vi.mock("@/components/admin/club-development/VereinsentwicklungWorkspaceToolbar",()=>({default:"div"}));
 vi.mock("@/components/admin/club-development/DevelopmentPanels",()=>({Planning:"div",Tasks:"div",Priorities:"div"}));
@@ -46,6 +47,7 @@ it.each([
 ] as const)("scopes first load to %s plus %s", async(ansicht,bereiche,goals,phases)=>{
   await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht,bereiche})});
   expect(reads.goals).toHaveBeenCalledTimes(goals);
+  expect(reads.overviewRenderer).not.toHaveBeenCalled();
   expect(reads.groups).toHaveBeenCalledTimes(goals);
   expect(reads.strategies).not.toHaveBeenCalled();
   expect(reads.phases).toHaveBeenCalledTimes(phases);
@@ -102,4 +104,13 @@ it("does not load strategy mutation options for viewers", async () => {
   await ClubEntwicklungPage({searchParams: Promise.resolve({ansicht: "strategie"})});
   expect(reads.taskContext).not.toHaveBeenCalled();
   expect(reads.options).not.toHaveBeenCalled();
+});
+
+it("retains the leadership overview alongside goals when explicitly opened", async () => {
+  reads.dashboard.mockResolvedValueOnce({ actionRows: [] });
+  await ClubEntwicklungPage({searchParams: Promise.resolve({ ansicht: "ziele", bereiche: "uebersicht" })});
+  expect(reads.dashboard).toHaveBeenCalledOnce();
+  expect(reads.overviewRenderer).toHaveBeenCalled();
+  expect(reads.goals).toHaveBeenCalledOnce();
+  expect(reads.phases).not.toHaveBeenCalled();
 });

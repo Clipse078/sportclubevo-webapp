@@ -2,7 +2,7 @@ import { goalListPayload } from "@/lib/club-development/goal-list-payload";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { prisma } from "@/lib/db/prisma";
@@ -15,7 +15,6 @@ import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
 import { TaskStatus, InitiativeStatus } from "@prisma/client";
 import DevelopmentDesk, { type Section, type Area } from "@/components/admin/club-development/DevelopmentDesk";
-import ClubDevelopmentOverview from "@/components/admin/club-development/ClubDevelopmentOverview";
 import StrategieUndZieleWorkspaceClient from "@/components/admin/club-development/StrategieUndZieleWorkspaceClient";
 import VereinsentwicklungWorkspaceToolbar from "@/components/admin/club-development/VereinsentwicklungWorkspaceToolbar";
 import { Tasks, Planning, Priorities } from "@/components/admin/club-development/DevelopmentPanels";
@@ -70,14 +69,22 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
     const ids = new Set(filterTargetsForOrgEinheit(await getTargets(actor), org).map(t => t.id));
     return loadStrategyOverview(actor, {ids, limit: ids.size}, { includeStrategyMetadata: false });
   }
-  async function readDashboard() {
+  async function readDashboard(): Promise<Section | null> {
     if (!opened.has("uebersicht")) return null;
-    const [{loadVereinsentwicklungLeadershipDashboard},{filterUpcomingMeetings},meetings] = await Promise.all([
+    const [{loadVereinsentwicklungLeadershipDashboard},{filterUpcomingMeetings}, { default: ClubDevelopmentOverview }, meetings] = await Promise.all([
       import("@/lib/club-development/vereinsentwicklung-leadership-dashboard"),
       import("@/lib/club-development/overview-helpers"),
+      import("@/components/admin/club-development/ClubDevelopmentOverview"),
       canSeeMeetings ? import("@/lib/meetings/queries").then(m=>m.getMeetings(actor)) : [],
     ]);
-    return loadVereinsentwicklungLeadershipDashboard({actor, upcomingMeetings:filterUpcomingMeetings(meetings,now), orgEinheit:org, now});
+    const dashboard = await loadVereinsentwicklungLeadershipDashboard({
+      actor, upcomingMeetings: filterUpcomingMeetings(meetings, now), orgEinheit: org, now,
+    });
+    return {
+      id: "uebersicht",
+      detail: dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
+      content: <ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
+    };
   }
   async function readPhases() {
     if (!opened.has("umsetzungsphasen")) return null;
@@ -118,10 +125,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   ]);
 
   const sections: Section[] = [];
-  if (dashboard) sections.push({
-    id:"uebersicht", detail:dashboard.actionRows.length ? dashboard.actionRows.length + " im Fokus" : "Keine Einträge im Fokus",
-    content:<ClubDevelopmentOverview dashboard={dashboard} canSeeMeetings={canSeeMeetings} />,
-  });
+  if (dashboard) sections.push(dashboard);
   if (loadStrategyList) {
     const focusTargetIds = [...new Set((goalGroups ?? strategies).flatMap(strategy => strategy.focusTargetIds))];
     const common = {
