@@ -1,3 +1,4 @@
+import { workspaceReaderTrial } from "./lib/db/workspace-reader-trial";
 import path from "node:path";
 
 import type { NextConfig } from "next";
@@ -9,6 +10,7 @@ const withNextIntl = createNextIntlPlugin();
 /** Force a single Yjs ESM entry in browser bundles (avoids mjs+cjs double init). */
 const YJS_BROWSER_ENTRY = path.join(process.cwd(), "node_modules/yjs/dist/yjs.mjs");
 
+const workspaceReader = workspaceReaderTrial(process.env);
 const previewReader = process.env.VERCEL_ENV === "preview" &&
   process.env.SCE_MEETING_READER === "1" && !!process.env.SCE_ISOLATED_PREVIEW_FINGERPRINT;
 
@@ -19,7 +21,7 @@ const previewDriver = previewReader && process.env.SCE_CAPACITY_TRIAL === "1" &&
 
 export const nextConfig: NextConfig = {
   serverExternalPackages: previewDriver ? ["sce-meeting-reader", "sce-preview-driver"] :
-    previewReader ? ["sce-meeting-reader"] : [],
+    previewReader || workspaceReader ? ["sce-meeting-reader"] : [],
   poweredByHeader: false,
   transpilePackages: [
     "yjs",
@@ -30,7 +32,8 @@ export const nextConfig: NextConfig = {
   turbopack: {
     resolveAlias: {
       ...(previewDriver ? { "@/lib/db/driver": "sce-preview-driver" } : {}),
-      ...(previewReader ? { "@/lib/db/reader-factory": "sce-meeting-reader" } : {}),
+      ...(previewReader || workspaceReader ? { "@/lib/db/reader-factory": "sce-meeting-reader" } : {}),
+      ...(workspaceReader ? { "@/lib/db/reader-exclusions": "./generated/reader-exclusions.js" } : {}),
       yjs: "./node_modules/yjs/dist/yjs.mjs",
     },
   },

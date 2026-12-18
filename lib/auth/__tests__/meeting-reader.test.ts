@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 const spies = vi.hoisted(() => ({
   checkout: vi.fn(), release: vi.fn(), history: vi.fn(), agenda: vi.fn(), early: vi.fn(), season: vi.fn(), participation: vi.fn(), count: vi.fn(), write: vi.fn(), ordinary: vi.fn(), pool: vi.fn(),
 }));
+vi.mock("@/lib/db/reader-exclusions", () => ({ omittedRelations: new Set(["unsupported"]) }));
 vi.mock("pg", () => ({ Pool: class {
   constructor() { spies.pool(); }
   on = vi.fn();
@@ -11,10 +12,10 @@ vi.mock("pg", () => ({ Pool: class {
 } }));
 vi.mock("@prisma/adapter-pg", () => ({ PrismaPg: class {} }));
 vi.mock("@prisma/client", () => ({
-  PrismaClient: class { $extends() { return this; } meetingAgendaItem = { create: spies.write, findMany: spies.ordinary }; userRole = { count: spies.ordinary, create: spies.write }; },
+  PrismaClient: class { $extends() { return this; } target = { findMany: spies.ordinary, create: spies.write }; meetingAgendaItem = { create: spies.write, findMany: spies.ordinary }; userRole = { count: spies.ordinary, create: spies.write }; },
 }));
 vi.mock("@/lib/db/reader-factory", () => ({
-  PrismaClient: class { $extends() { return this; } meetingLifecycleEvent = { findFirst: spies.history }; meetingAgendaItem = { findMany: spies.agenda }; $connect = async () => spies.early(); userRole = { count: spies.count }; season = { findFirst: spies.season }; $queryRaw = spies.participation; },
+  PrismaClient: class { $extends() { return this; } target = { findMany: spies.agenda }; meetingLifecycleEvent = { findFirst: spies.history }; meetingAgendaItem = { findMany: spies.agenda }; $connect = async () => spies.early(); userRole = { count: spies.count }; season = { findFirst: spies.season }; $queryRaw = spies.participation; },
 }));
 
 afterEach(() => {
@@ -84,5 +85,38 @@ it.each(["synthetic", "different"])("uses the extended reader only for matching 
   }
   expect(prisma.meetingAgendaItem.create).toBeDefined();
   expect(Reflect.get(globalThis, "prisma")).toBeDefined();
+  expect(spies.pool).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ["preview", "fra1", "synthetic", "codex/sce-vereinsentwicklung-workspace", true],
+  ["production", "fra1", "synthetic", "codex/sce-vereinsentwicklung-workspace", false],
+  ["preview", "iad1", "synthetic", "codex/sce-vereinsentwicklung-workspace", false],
+  ["preview", "fra1", "other", "codex/sce-vereinsentwicklung-workspace", false],
+  ["preview", "fra1", "synthetic", "STAGE", false],
+] as const)("routes only supported workspace reads in %s %s %s %s", async (env, region, fingerprint, branch, enabled) => {
+  vi.stubEnv("VERCEL_ENV", env);
+  vi.stubEnv("VERCEL_REGION", region);
+  vi.stubEnv("VERCEL_GIT_COMMIT_REF", branch);
+  vi.stubEnv("SCE_STREAM_SHELL_TRIAL", "1");
+  vi.stubEnv("SCE_CAPACITY_TRIAL", "0");
+  vi.stubEnv("SCE_MEETING_READER", "0");
+  vi.stubEnv("SCE_DATA_ENVIRONMENT", "PREVIEW");
+  vi.stubEnv("SCE_ISOLATED_PREVIEW_FINGERPRINT", "synthetic");
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", fingerprint);
+  vi.stubEnv("TEST_DATABASE_URL", "postgresql://localhost/sce_test");
+  for (const key of ["prisma", "prismaPool", "meetingReader"]) vi.stubGlobal(key, undefined);
+  const { prisma } = await import("@/lib/db/prisma");
+  const where = { tenantId: "club", OR: [{ createdByUserId: "user" }] };
+  await prisma.target.findMany({ where });
+  expect(enabled ? spies.agenda : spies.ordinary).toHaveBeenCalledWith({ where });
+  if (enabled) expect(Reflect.get(globalThis, "prisma")).toBeUndefined();
+  const unsupported = { where, select: { metrics: { select: { unsupported: true } } } };
+  await prisma.target.findMany(unsupported as never);
+  expect(spies.ordinary).toHaveBeenCalledWith(unsupported);
+  await prisma.target.findMany({ where, select: { _count: true } });
+  expect(spies.agenda).toHaveBeenCalledTimes(enabled ? 1 : 0);
+  await prisma.target.create({ data: {} } as never);
+  expect(spies.write).toHaveBeenCalledOnce();
   expect(spies.pool).toHaveBeenCalledOnce();
 });

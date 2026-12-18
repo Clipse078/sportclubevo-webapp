@@ -71,6 +71,11 @@ for (const [name, relations] of Object.entries({
 }
 if (workspace) {
   const canonical = require("@prisma/client").Prisma.dmmf.datamodel.models;
+  const omitted = new Set(canonical.filter(model => models.has(model.name))
+    .flatMap(model => model.fields.filter(field => field.kind === "object" && !models.has(field.type))
+      .map(field => field.name)));
+  writeFileSync("generated/reader-exclusions.js",
+    "export const omittedRelations = new Set(" + JSON.stringify([...omitted].sort()) + ");\n");
   const columns = model => model.fields.filter(f => f.kind !== "object").map(f =>
     [f.name, f.type, f.isList, f.isRequired, f.dbName]);
   for (const model of meta) {
