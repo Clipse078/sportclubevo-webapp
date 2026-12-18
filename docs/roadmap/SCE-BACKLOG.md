@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## Separate player and staff batches — 18 December 2026
+
+Exercise the original pair of synthetic files through the tenant snapshot, active selection, then staff selection. A dual-role person stays on hold until both assignments are resolved. A removed team link invalidates confirmation. Replaying either batch must preserve the other batch and all private defaults. Keep live source and destination checks private. Hosted staff acceptance, release authorization, live import and sending remain separate decisions.
+
 ## Reviewed import selection — 18 December 2026
 
 Allow club staff to import a reviewed group from the original paired files without editing either export. When holding unresolved records, offer all people, active people, or staff and officials. A pass alone does not count as an active role. Keep all of a selected person's assignments and checks together. Do not infer identity from a shared name, email or contact relationship. A changed selection requires a fresh review. Keep the approved source pair, tenant comparison, mapping decisions and actual counts private. No live import, delivery, migration or promotion is approved by this change.

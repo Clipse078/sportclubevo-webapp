@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Split import database regression
+
+PR #1044 at 1f800933, STAGE base b108c3b1. Rehearsed the 17 PR migrations locally on an empty database generated from the base schema. Transaction rollback passed. The migrated tables matched all 196 column names, underlying types and nullability across 18 feature tables in the head schema. This does not verify shared migration history.
+
+Windows, Node 26.13, Prisma 7.7, local PGlite over loopback. Four fictional directory entries and three player registrations exercised the real tenant snapshot with a simulated operator. Two separate confirmations, a stale selection, a revoked SFV mapping and two retries passed. The combined review found three existing people and no new contact snapshots. No application or UI change. Timings and scores remain unverified for signed-in hosted use.
+
 ## 18 December 2026 — Partial import selection
 
 Baseline 2eaa58bd passed all four workflows, 182 Vitest cases and the disposable PostgreSQL checks. All 15 CI receipt downloads were verified in 28–131 ms. In three independent Windows Chrome fixture runs, 9 of 45 exceeded 300 ms, p95 510 ms. A plain page saving the same synthetic file had p95 533 ms, 15 of 45 over budget. Keep the device-performance gate open.
