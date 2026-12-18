@@ -1,5 +1,11 @@
 # SCE product backlog
 
+## 18 December 2026 — Person roles and guardian email
+
+Show each active role once in the people directory. Distinguish roles declared in the Clubcorner export from confirmed assignments, including when a team is unresolved. Suggest the corresponding legal representative email in an explicitly created contact draft. Staff verify the name and address and can reuse the draft for siblings. Leave ambiguous addresses for review. Existing contacts, permissions, consent and delivery remain unchanged.
+
+Local synthetic component checks and responsive measurements are recorded in the page quality roadmap. Verify the full signed-in directory, import review and performance on an isolated Preview before release.
+
 ## Directory after separate player and staff imports — 18 December 2026
 
 The signed-in fictional batches and replay checks passed on e623d971. A directory defect hid both kinds of team assignment from filters. The correction passed local query and rendering checks. Before release, verify the corrected Preview shows 123 assigned people, 104 players, 28 staff and nine dual roles with no duplicate team tags. Confirm private defaults and complete the performance checks in the page quality roadmap. This fixture created no club memberships. Real trainer and assistant classifications, production migration review, live import and outbound delivery remain separate gates.

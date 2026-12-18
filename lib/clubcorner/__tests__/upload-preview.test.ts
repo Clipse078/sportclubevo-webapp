@@ -1,3 +1,4 @@
+import {guardianEmailSuggestions} from "../guardian-email-suggestions";
 import {describe,it,expect,vi} from "vitest";
 import {previewClubcornerUpload,type UploadSnapshot} from "../upload-preview";
 import {memberHeaders,playerHeaders} from "../parse-exports";
@@ -10,6 +11,13 @@ const snapshot=():UploadSnapshot=>({tenantId:"tenant-a",apiSeasonId:2027,
  mappings:[{tenantId:"tenant-a",provider:"SFV",providerIsActive:true,teamId:"team",teamSeasonId:"season-team",externalTeamId:10,externalSeasonId:2027,providerTeamName:"F2a"}],people:[]});
 const dependencies=(value=snapshot())=>({authorize:vi.fn(async()=>({tenantId:"tenant-a"})),loadSnapshot:vi.fn(async()=>value)});
 describe("authenticated Clubcorner upload preview",()=>{
+ it("keeps all active source roles on unresolved records without inventing assignments",async()=>{
+  const data=files([member("001",{33:"x",34:"Unknown",36:"x",42:"x",47:"x"})]);
+  const result=await previewClubcornerUpload("tenant-a",async()=>data,1,dependencies());
+  expect(result.rows[0].sourceRoles).toEqual(["SPIELER","TRAINER","STAFF","SCHIEDSRICHTER","MITGLIED"]);
+  expect(result.rows[0].roles).toHaveLength(0);
+  expect(result.requiresReview).toBe(true);
+ });
  it("denies access before opening files or loading a snapshot",async()=>{
   const read=vi.fn(async()=>files()),load=vi.fn(async()=>snapshot());
   await expect(previewClubcornerUpload("tenant-a",read,1,{authorize:async()=>null,loadSnapshot:load})).rejects.toThrow(/denied/);
@@ -128,4 +136,15 @@ it("holds unflagged people even with a player pass and keeps all roles of a sele
  expect((await inspect("staff")).requiresReview).toBe(true);
  await expect(inspect("staff",false)).rejects.toThrow(/hold review/);
  await expect(inspect("other")).rejects.toThrow(/hold review/);
+});
+
+it("prefills only the correct guardian slot and skips missing or conflicting addresses",()=>{
+ const data=files([member("001",{13:"one@example.invalid",14:"two@example.invalid"})],
+  [player({12:"ONE@example.invalid",13:"different@example.invalid"})]);
+ const emails=guardianEmailSuggestions(data.members,data.players);
+ expect([...emails]).toEqual([['draft:["001",1]',"one@example.invalid"]]);
+ const empty=files([member("001",{21:"Guardian"})]);
+ expect(guardianEmailSuggestions(empty.members,empty.players).size).toBe(0);
+ const second=files([member("001",{14:"two@example.invalid"})]);
+ expect([...guardianEmailSuggestions(second.members,second.players)]).toEqual([['draft:["001",2]',"two@example.invalid"]]);
 });

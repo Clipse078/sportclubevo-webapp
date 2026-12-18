@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Role pills and parent contact review
+
+Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.
+
+Focused synthetic tests cover multi-role directory cards, unresolved import assignments, independent guardian slots, conflicting addresses and editable suggestions. Performance, responsiveness, visual design, UX and overall quality remain unverified against 9.5/10. Before release, measure signed-in load, parsing, interactions (200 ms), cached responses (300 ms), server, database and resource use on an isolated Preview. Check scrolling, touch and keyboard use on real devices and long labels in the full directory.
+
 ## 18 December 2026 — Signed-in import and directory filters
 
 PR #1044, [isolated QA Preview](https://vercel.com/mds-projects-462da62c/sce-1044-qa-e623d971/48a1sqU6nU7GvJAMVsL64vbchWZf) at e623d971. The signed-in fictional operator reviewed 724 people and 132 player registrations for 28 teams. The first confirmation created 95 people and 99 squad assignments. The second created 28 people, 11 squad assignments and 28 team staff roles. History showed 629 and 696 held people respectively and 22 unmatched registrations per review. The first two exception pages displayed references and reasons. Both repeated selections were recognized as completed. Two persisted graph confirmations remained. All 110 squad links were private and excluded from match plans. No staff document or attendance rights, additional logins or deliveries were created. The operator was disabled after sign-out.

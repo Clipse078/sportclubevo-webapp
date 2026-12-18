@@ -39,9 +39,11 @@ it("shows a dual-role team once and includes support staff in the staff filter",
     })),
   });
   const view = render(<PersonDirectory persons={[
-    row("Dual", ["SPIELER", "TRAINER"]), row("Support", ["CARE", "EQUIPMENT"]), row("Unassigned", []),
+    row("Dual", ["SPIELER", "TRAINER", "SCHIEDSRICHTER"]), row("Support", ["CARE", "EQUIPMENT"]), row("Unassigned", []),
   ]} orgUnits={[]} teams={[team]} />);
   expect(view.getAllByText("Testteam")).toHaveLength(2);
+  expect(view.getByText("Schiedsrichter/in")).toBeInTheDocument();
+  expect(view.getAllByText("Spieler/in")).toHaveLength(1);
   expect(view.getByText("Betreuung")).toBeInTheDocument();
   expect(view.getByText("Materialwart")).toBeInTheDocument();
   for (const [name, expected] of [
