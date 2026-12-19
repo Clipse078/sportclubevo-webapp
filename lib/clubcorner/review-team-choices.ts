@@ -4,6 +4,14 @@ type Preview=ReturnType<typeof buildParsedClubcornerPreview>;
 type Target={id:string;name:string};
 const key=(kind:string,source:string)=>JSON.stringify([kind,source]);
 const supported=(value:string):value is ClubcornerTeamChoice["kind"]=>["player","trainer","staff"].includes(value);
+// The same team label may be used by two leagues. Keep the league in the
+// review key even if the team field is blank. Never replace a matched SFV ID.
+function reviewSource(entry:Preview["entries"][number],issue:{kind:string;source:string}){
+ const group=issue.kind==="trainer"?entry.member.trainer:issue.kind==="staff"?entry.member.staff:null;
+ const league=group?.league?.trim();
+ if(!league)return {source:issue.source,label:issue.source};
+ return {source:JSON.stringify([issue.source,league]),label:[issue.source,league].filter(Boolean).join(" · ")};
+}
 /** Explicit review choices resolve only unresolved source labels/IDs. Canonical
  * SFV matches cannot be overwritten through this import review mechanism.
  * No preference, external mapping, membership or permission is persisted.
@@ -11,10 +19,11 @@ const supported=(value:string):value is ClubcornerTeamChoice["kind"]=>["player",
 export function applyClubcornerTeamChoices(preview:Preview,raw:unknown,targets:readonly Target[]){
  const catalog=new Map<string,{kind:ClubcornerTeamChoice["kind"];source:string;label:string;people:Set<string>}>();
  for(const entry of preview.entries)for(const issue of entry.unresolved){
-  if(!supported(issue.kind)||!issue.source.trim())continue;
+  const review=reviewSource(entry,issue);
+  if(!supported(issue.kind)||!review.source.trim())continue;
   const names=issue.kind==="player"?[...new Set(entry.playerRows.filter(p=>p.teamId===issue.source).map(p=>p.team).filter(Boolean))]:[];
-  const label=names.length?names.join(" / ")+" ("+issue.source+")":issue.source;
-  const id=key(issue.kind,issue.source),item=catalog.get(id)??{kind:issue.kind,source:issue.source,label,people:new Set<string>()};
+  const label=names.length?names.join(" / ")+" ("+issue.source+")":review.label;
+  const id=key(issue.kind,review.source),item=catalog.get(id)??{kind:issue.kind,source:review.source,label,people:new Set<string>()};
   item.people.add(entry.member.personId);catalog.set(id,item);
  }
  if(!Array.isArray(raw)||raw.length>500)throw Error("Invalid Clubcorner team choices");
@@ -29,7 +38,7 @@ export function applyClubcornerTeamChoices(preview:Preview,raw:unknown,targets:r
  const entries=preview.entries.map(entry=>{
   const assignments=[...entry.assignments],unresolved:typeof entry.unresolved=[];
   for(const issue of entry.unresolved){
-   const choice=choices.get(key(issue.kind,issue.source));
+   const choice=choices.get(key(issue.kind,reviewSource(entry,issue).source));
    if(!choice){unresolved.push(issue);continue;}
    const sourceRole=choice.kind==="staff"?entry.member.staff.function:"";
    if(!assignments.some(a=>a.kind===choice.kind&&a.targetId===choice.teamSeasonId&&a.sourceRole===sourceRole))assignments.push({kind:choice.kind,targetId:choice.teamSeasonId,sourceRole});

@@ -1,6 +1,7 @@
-import {guardianEmailSuggestions} from "../guardian-email-suggestions";
+import {buildReviewedClubcornerGraph} from "../build-reviewed-graph";
+import {guardianContactSuggestions} from "../guardian-email-suggestions";
 import {describe,it,expect,vi} from "vitest";
-import {previewClubcornerUpload,type UploadSnapshot} from "../upload-preview";
+import {inspectClubcornerUpload,previewClubcornerUpload,type UploadSnapshot} from "../upload-preview";
 import {memberHeaders,playerHeaders} from "../parse-exports";
 const csv=(headers:string[],rows:Record<number,string>[])=>new TextEncoder().encode(headers.join(";")+"\n"+rows.map(values=>headers.map((_,i)=>'"'+(values[i]??"").replaceAll('"','""')+'"').join(";")).join("\n"));
 const member=(id="001",extra:Record<number,string>={})=>({0:"Example",2:"Synthetic",4:id,11:"private@example.invalid",24:"01.01.2000",25:"x",27:"F2",...extra});
@@ -141,10 +142,34 @@ it("holds unflagged people even with a player pass and keeps all roles of a sele
 it("prefills only the correct guardian slot and skips missing or conflicting addresses",()=>{
  const data=files([member("001",{13:"one@example.invalid",14:"two@example.invalid"})],
   [player({12:"ONE@example.invalid",13:"different@example.invalid"})]);
- const emails=guardianEmailSuggestions(data.members,data.players);
+ const {emails}=guardianContactSuggestions(data.members,data.players);
  expect([...emails]).toEqual([['draft:["001",1]',"one@example.invalid"]]);
  const empty=files([member("001",{21:"Guardian"})]);
- expect(guardianEmailSuggestions(empty.members,empty.players).size).toBe(0);
+ expect(guardianContactSuggestions(empty.members,empty.players).emails.size).toBe(0);
  const second=files([member("001",{14:"two@example.invalid"})]);
- expect([...guardianEmailSuggestions(second.members,second.players)]).toEqual([['draft:["001",2]',"two@example.invalid"]]);
+ expect([...guardianContactSuggestions(second.members,second.players).emails]).toEqual([['draft:["001",2]',"two@example.invalid"]]);
+});
+
+it("keeps coach and assistant assignments independent through preview and persistence planning",async()=>{
+ const data=files([member("001",{25:"",33:"x",34:"F2"}),member("002",{0:"Assistant",25:"",33:"x",34:"F2"}),member("003",{0:"Other",25:"",33:"x",34:"F2"}),member("004",{0:"Inactive",25:""})],[]);
+ const first={kind:"trainer",source:"",role:"TRAINER",personId:"001"};
+ const second={...first,role:"ASSISTANT",personId:"002"};
+ const inspect=(roleChoices:unknown[])=>inspectClubcornerUpload("tenant-a",async()=>({...data,roleChoices,selection:"staff",holdUnresolved:true}),1,dependencies());
+ const {preview,source}=await inspect([second,first]);
+ expect(preview.holdReview.includedPeople).toBe(2);
+ expect(preview.rows[2].reasons).toContain("staff-role-review");
+ expect(buildReviewedClubcornerGraph(source).entries.map(e=>e.staff.map(r=>r.role))).toEqual([["TRAINER"],["ASSISTANT"]]);
+ for(const invalid of [first,{...first,personId:"004"},{...first,personId:"missing"},{...second,role:"ADMIN"},{kind:"trainer",source:"",role:"TRAINER"}])
+  await expect(inspect([first,invalid])).rejects.toThrow(/Invalid Clubcorner role choices/);
+});
+
+it("separates same-named coach teams by league and supports league-only rows",async()=>{
+ const src=files([member("1",{25:"",33:"x",34:"D1",35:"Seven"}),member("2",{0:"Different",25:"",33:"x",34:"D1",35:"Nine"}),member("3",{0:"Blank",25:"",33:"x",34:"",35:"First"})],[]);
+ const inspect=(teamChoices:unknown[])=>previewClubcornerUpload("tenant-a",async()=>({...src,teamChoices}),1,dependencies());
+ const baseline=await inspect([]);
+ expect(baseline.teamReview.sources.map(c=>c.label)).toEqual(["D1 · Seven","D1 · Nine","First"]);
+ const assignment={kind:"trainer",source:baseline.teamReview.sources[0].source,teamSeasonId:"season-team"};
+ const resolved=await inspect([assignment]);
+ expect(resolved.rows.map(r=>r.teams.length)).toEqual([1,0,0]);
+ await expect(inspect([{...assignment,source:"D1"}])).rejects.toThrow(/Stale/);
 });

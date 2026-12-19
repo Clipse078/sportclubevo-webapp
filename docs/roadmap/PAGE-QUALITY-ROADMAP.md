@@ -1,5 +1,13 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 19 December 2026 — Signed-in directory and import review
+
+Signed-in testing on isolated Vercel Preview 3a495a03, Windows in-app browser, normal network, fictional tenant and read-only database role. Deployed 924a0124 has no file differences from the tested head. The directory displayed all 123 assigned people after expanding three times. The filters returned 104 players, 28 staff, nine dual roles and no unassigned people. No repeated pills or team tags. No horizontal document overflow or clipped role groups at 320, 390, 1440 or 3440 px in the staff filter or import review.
+
+The synthetic 724-person pair showed 132 registrations, 22 unmatched registrations and 15 pages. The staff preview selected 28 people and held 696. A three-person sample suggested both expected parent fields, kept a conflict blank and cleared all drafts after file replacement. Exact email values were checked in component tests because the browser masked them. The confirmation control was absent. No import or delivery was attempted. Warm sample review took 521 ms and the larger review 606 ms including browser automation. The first transition to the import page took 1.82 s including automation. These are single wall-clock observations, not field INP or server latency. The local baseline is below. Full performance and field scores remain unverified.
+
+Follow-up candidate on 924a0124 passed targeted synthetic tests for personal coach choices through graph construction, held peers, mixed and stale input rejection, separate league choices and guardian data. Recheck signed-in long lists, mobile selects, keyboard, and role counts on the follow-up Preview. Preserve 200 ms interaction and 300 ms warm API targets.
+
 ## 18 December 2026 — Role pills and parent contact review
 
 Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.

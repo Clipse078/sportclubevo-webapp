@@ -1,15 +1,16 @@
 import type {inspectClubcornerUpload} from "./upload-preview";
 import type {ClubcornerGraphInput,ClubcornerGraphEntry} from "./persist-member-graph";
 import {distinctClubcornerContactSources} from "./contact-snapshot";
-import {resolvedMemberRoles} from "./review-role-choices";
+import {indexMemberRoles} from "./review-role-choices";
 type Source=Awaited<ReturnType<typeof inspectClubcornerUpload>>["source"];
 /** Server-only graph construction. Never accept a graph or actor from a client. */
 export function buildReviewedClubcornerGraph(source:Source):ClubcornerGraphInput{
  if(source.prepared.unresolvedPlayers.length&&!source.sourceReview)throw Error("Unresolved Clubcorner review");
+ const rolesFor=indexMemberRoles(source.roleChoices);
  const held=new Set(source.sourceReview?.heldPeople.map(p=>p.personId)??[]);
  const dates=new Map(source.detailChoices.membershipStarts.map(c=>[c.personId,c.startsAt]));
  const entries:ClubcornerGraphEntry[]=source.prepared.entries.filter(entry=>!held.has(entry.member.personId)).map(entry=>{
-  const roles=resolvedMemberRoles(entry.member,source.roleChoices);
+  const roles=rolesFor(entry.member);
   if(roles.unresolved.length||entry.unresolved.some(i=>i.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary")))throw Error("Unresolved Clubcorner review");
   const passes=[...new Set(entry.playerRows.map(p=>p.passNumber))];
   if(passes.length>1)throw Error("Unresolved Clubcorner review");

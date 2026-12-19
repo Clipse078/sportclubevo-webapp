@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 19 December 2026 — Individual coach and parent review
+
+The role and parent email change shipped in #1050. Review multiple trainers individually because the source flag cannot distinguish a coach from an assistant. Keep unresolved choices open. Distinguish unmatched team labels by league and allow review when only the league is present. Show a consistent source name on a new parent draft without parsing it into names, linking a person, creating an account or inferring consent. Keep mailing and further production imports gated separately. Verify mixed roles, league-only teams and guardian hints on an isolated signed-in Preview before the next release.
+
 ## 18 December 2026 — Person roles and guardian email
 
 Show each active role once in the people directory. Distinguish roles declared in the Clubcorner export from confirmed assignments, including when a team is unresolved. Suggest the corresponding legal representative email in an explicitly created contact draft. Staff verify the name and address and can reuse the draft for siblings. Leave ambiguous addresses for review. Existing contacts, permissions, consent and delivery remain unchanged.

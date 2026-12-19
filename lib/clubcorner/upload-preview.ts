@@ -5,7 +5,7 @@ import {invalidClubcornerIdentityFields,resolveExisting} from "./resolve-existin
 import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type ExistingMembership,type ExistingGuardianLink} from "./plan-member-details";
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
-import {validateClubcornerRoleChoices,clubcornerRoleSources,resolvedMemberRoles} from "./review-role-choices";
+import {validateClubcornerRoleChoices,clubcornerRoleSources,indexMemberRoles} from "./review-role-choices";
 import {clubcornerContactSnapshot,distinctClubcornerContactSources} from "./contact-snapshot";
 import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT,clubcornerSelection} from "./upload-contract";
 import {buildClubcornerSourceReview,validClubcornerHoldText} from "./review-holds";
@@ -58,6 +58,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  // Index valid drafts once. Each member can select at most two guardian slots.
  const draftOwners=new Map(newGuardianPlan.creations.map(g=>[g.draftId,g.personId] as const));
  const roleChoices=validateClubcornerRoleChoices(members,files.roleChoices,snapshot.orgUnits?.map(u=>u.id)??[]);
+ const rolesFor=indexMemberRoles(roleChoices);
  const roleSources=clubcornerRoleSources(members);
  const typeChoices=detailChoices.membershipTypes;
  const startChoices=new Map(detailChoices.membershipStarts.map(c=>[c.personId,c.startsAt]));
@@ -75,7 +76,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const identity=invalidFields?{action:"review" as const,reason:"invalid-identity"}:
    proposed.action==="create"&&existingNames.has(nameKey(m))?{action:"review" as const,reason:"existing-name-needs-review"}:proposed;
   const contacts=[m.email,m.businessEmail,...m.guardians.map(g=>g.email)].filter(Boolean);
-  const roles=resolvedMemberRoles(m,roleChoices);
+  const roles=rolesFor(m);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
   const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
   // Scope the whole person. A pass alone is not an active role, and a selected

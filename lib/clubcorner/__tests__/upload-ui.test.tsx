@@ -186,7 +186,7 @@ it("prefills a new guardian locally for the chosen slot and keeps manual correct
   const csv=Object.assign(file("example.csv"),{arrayBuffer:async()=>new TextEncoder().encode(body).buffer});
   fireEvent.change(screen.getByLabelText(label),{target:{files:[csv]}});
  }
- upload("Mitgliederverzeichnis",memberHeaders,{0:"Example",2:"Synthetic",4:"001",11:"self@example.invalid",14:"parent@example.invalid",24:"01.01.2018"});
+ upload("Mitgliederverzeichnis",memberHeaders,{0:"Example",2:"Synthetic",4:"001",11:"self@example.invalid",14:"parent@example.invalid",23:"Parent Fiktiv",24:"01.01.2018"});
  upload("Spielerexport",playerHeaders,{0:"Example",2:"Synthetic",23:"01.01.2018",24:"42"});
  fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
  await screen.findByText("Synthetic Example");
@@ -194,8 +194,28 @@ it("prefills a new guardian locally for the chosen slot and keeps manual correct
  fireEvent.change(screen.getByRole("combobox",{name:/Erziehungsberechtigte 2 · Synthetic Example/}),{target:{value:"__new__"}});
  const email=screen.getByLabelText("E-Mail (optional) · PersonID 001 · Kontakt 2");
  expect(email).toHaveValue("parent@example.invalid");
+ expect(screen.getByText("Name im Export · Parent Fiktiv")).toBeVisible();
+ expect(screen.getByLabelText("Vorname · PersonID 001 · Kontakt 2")).toHaveValue("");
  fireEvent.change(email,{target:{value:"reviewed@example.invalid"}});
  fireEvent.change(screen.getByLabelText("Vorname · PersonID 001 · Kontakt 2"),{target:{value:"Explicit"}});
  expect(email).toHaveValue("reviewed@example.invalid");
+ expect(confirmAction).not.toHaveBeenCalled();
+});
+
+it("requires individual review for multiple trainers and keeps other people open",async()=>{
+ const pending=result();
+ pending.summary.trainers=2;
+ pending.roleReview={sources:[{kind:"trainer",source:"",affectedPeople:2}],sourceCount:1,selected:[],orgUnits:[]};
+ pending.rows[0].sourceRoles=["TRAINER"];
+ pending.rows.push({...pending.rows[0],personId:"002",firstName:"Second"});
+ action.mockResolvedValue({ok:true,result:pending});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);
+ select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
+ const field=await screen.findByRole("combobox",{name:"Trainerfunktion · Synthetic Example"});
+ fireEvent.change(field,{target:{value:"ASSISTANT"}});
+ expect(screen.getByRole("combobox",{name:"Trainerfunktion · Second Example"})).toHaveValue("");
+ fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));
+ await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));
+ expect(JSON.parse(action.mock.calls[1][1].get("roleChoices"))).toEqual([{kind:"trainer",source:"",personId:"001",role:"ASSISTANT"}]);
  expect(confirmAction).not.toHaveBeenCalled();
 });
