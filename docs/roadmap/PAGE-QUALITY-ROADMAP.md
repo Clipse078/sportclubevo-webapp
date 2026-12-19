@@ -1,15 +1,18 @@
 # SCE page quality roadmap · 12 December 2026
 
-## 19 December 2026 — Alpine Blue component review
+## 19 December 2026 — Copper White component review
 
-Baseline STAGE 924a01248b and this change. Windows, local Chrome headless, Tailwind and server-rendered React components, no network, no throttling. Synthetic composition with the greeting, shared section shell, primary button, four agenda items and 50 people with wrapping role pills. Links stubbed. Budget below 16 ms for median layout, no horizontal overflow and no art under text.
+Compared Alpine Blue 7e27a08c3c with Copper White in this revision on STAGE 924a01248b. Windows headless Chrome, local Tailwind and server-rendered React, no network or throttling. Fixture with greeting, shared section, primary action, four agenda items and 50 synthetic people with wrapping roles. Links stubbed. Target median layout below 16 ms and zero page overflow.
 
 | Width in px | 320 | 390 | 768 | 1180 | 1440 | 1600 | 2560 | 3440 | 5120 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline ms | 6.0 | 3.7 | 4.3 | 3.5 | 4.0 | 4.1 | 3.7 | 3.4 | 4.8 |
-| Alpine ms | 5.4 | 2.7 | 4.9 | 5.0 | 3.2 | 3.3 | 3.3 | 4.1 | 4.6 |
+| Alpine baseline ms | 5.8 | 2.5 | 6.2 | 4.9 | 7.5 | 3.6 | 3.3 | 3.1 | 2.9 |
+| Copper with concurrent tests ms | 8.3 | 6.4 | 10.2 | 9.1 | 8.1 | 5.7 | 7.3 | 4.9 | 7.6 |
+| Copper alone ms | 3.2 | 3.0 | 5.1 | 4.0 | 2.7 | 2.5 | 2.7 | 4.4 | 4.2 |
 
-Nine insertion and synchronous layout samples per width. Candidate first. No clipped groups or overflowing page. Scrolling worked. Removed a visible seam above the stadium and put it below the greeting on phones. Print and forced colours omitted the stadium. Provisional component ratings out of ten are 9 for hierarchy, 9 for fidelity, 9 for mobile, 9 for accessibility and 9 for clarity. The actual dashboard retains its own data and controls. The lab fixture cannot establish signed-in acceptance, navigation speed, field performance, all module states or a release score. Check login, dashboard, finance, people and review forms with keyboard, touch and real translations on isolated Preview.
+Nine insertions with synchronous layout per width. No overflowing page or clipped groups. Print and forced colours have no decorative image. The login form fits at all nine widths with a 44 px action and visible keyboard focus. Header checks at 320, 390, 768, 1440, 3440 and 5120 used four fictional marks (wide, tall, round and white transparent) and an initials fallback. Keep original logo proportions, use a faint edge for white logos and keep the shared greeting free of sport imagery.
+
+Provisional local component ratings out of ten are 9 for hierarchy, fidelity, clarity, mobile and accessibility. Overall workflow and performance scores remain unverified. These timings exclude loading, data and navigation. Check dashboard, finance, people, login and review forms with real translations, touch and keyboard on a signed-in isolated Preview before release.
 
 ## 18 December 2026 — Role pills and parent contact review
 

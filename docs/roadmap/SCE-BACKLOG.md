@@ -1,8 +1,8 @@
 # SCE product backlog
 
-## 19 December 2026 — Alpine Blue
+## 19 December 2026 — Copper White
 
-Use the selected white, navy, cobalt and orange direction for SCE. Keep the signed-in programme, tasks, navigation, tenant identity and access rules. Add the illustrated stadium to the existing greeting. Preserve independent status, score and consent choices. The local component review is recorded in the page quality roadmap. Verify the authenticated pages and translations on Preview before seeking release approval.
+The owner chose a neutral workspace for clubs across sports. Replace the Alpine Blue concept with white surfaces, slate typography and copper actions. Keep tenant colours and logos intact. The shared dashboard has no stadium or pitch artwork. See the page quality roadmap for desktop, phone and logo checks. Signed-in Preview and release approval remain separate.
 
 ## 18 December 2026 — Person roles and guardian email
 

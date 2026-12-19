@@ -26,7 +26,7 @@ const sizes = {
 /** Decorative portrait. The surrounding control or adjacent text provides the name. */
 export function AccountAvatar({ imageUrl, initials, size }: AccountAvatarProps) {
   return (
-    <span aria-hidden="true" className={`flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-[var(--sce-color-accent-primary)] font-semibold text-white ${sizes[size]}`}>
+    <span aria-hidden="true" className={`flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-[var(--sce-account-avatar-fallback,var(--sce-color-accent-primary))] font-semibold text-white ${sizes[size]}`}>
       {imageUrl ? (
         <Portrait key={imageUrl} src={imageUrl} size={size} fallback={initials} />
       ) : initials}

@@ -502,12 +502,12 @@
   --sce-venue-line: #0c6255;
   --sce-venue-pin: #b64c13;
   --surface-3:         #f1f5f9;
-  --foreground:        #102849;
-  --text-2:            #4a617b;
+  --foreground:        #18304a;
+  --text-2:            #52647a;
   /* WCAG AA on #f1f5f9 dense surfaces (DS2-07G axe baseline) */
-  --muted:             #4a617b;
+  --muted:             #52647a;
   --blue-light:        #e8f0fc;
-  --border:            #dfe6f0;
+  --border:            #e2e5e9;
   --border-strong:     #cbd5e1;
   --card:              #ffffff;
   --card-hover:        #f8fafc;
@@ -559,7 +559,7 @@
   --sce-color-surface-standard: var(--sce-surface-standard);
   --sce-color-surface-elevated: var(--sce-surface-elevated);
   --sce-color-surface-interactive: var(--sce-surface-subtle);
-  --sce-color-surface-selected: color-mix(in srgb, var(--sce-primary) 10%, #f1f5f9);
+  --sce-color-surface-selected: var(--sce-primary-light);
   --sce-color-surface-hover: #f8fafc;
 
   --sce-color-border-subtle: var(--sce-surface-border-subtle);
@@ -571,11 +571,11 @@
   --sce-color-text-muted: var(--muted);
   --sce-color-text-disabled: color-mix(in srgb, var(--muted) 72%, transparent);
   --sce-color-disabled: color-mix(in srgb, var(--muted) 55%, var(--surface));
-  /* Alpine Blue. Cobalt carries links and selected states. Orange is for labelled actions. */
-  --blue: #124dc5;
-  --sce-primary: var(--blue);
-  --sce-primary-hover: #103f9f;
-  --sce-primary-light: #e8f0fc;
+  /* Copper White. Keep the platform accent independent of tenant colours. */
+  --sce-copper: #a3501a;
+  --sce-primary: var(--sce-copper);
+  --sce-primary-hover: #813c12;
+  --sce-primary-light: #faf3ee;
   --sce-accent: var(--sce-primary);
   --sce-accent-hover: var(--sce-primary-hover);
   --sce-accent-subtle: var(--sce-primary-light);
@@ -584,22 +584,18 @@
   --sce-color-accent-active: var(--sce-primary-hover);
   --sce-color-nav-active: var(--sce-primary);
   --sce-color-context-tab-active: var(--sce-primary);
-  --sce-account-avatar-fallback: var(--sce-primary);
+  --sce-account-avatar-fallback: var(--foreground);
   --sce-focus-ring: var(--sce-primary);
   --sce-focus-ring-color: var(--sce-focus-ring);
   --sce-color-focus: var(--sce-focus-ring);
-  --sce-action-ink: var(--foreground);
-  --sce-action-fill: #ff842e;
-  --sce-action-hover: #ff9a52;
-  --sce-stadium: #102c60;
-  --sce-stadium-highlight: #ffad66;
-  --sce-stadium-context: #e3eeff;
+  --sce-action-ink: var(--surface);
+  --sce-action-fill: var(--sce-primary);
+  --sce-action-hover: var(--sce-primary-hover);
 
   /* Existing modules use these aliases for interactive text and pale tracks. */
   --orange: var(--sce-primary);
   --orange-hover: var(--sce-primary-hover);
   --orange-light: var(--sce-primary-light);
-  --sce-copper: var(--sce-primary);
   --sce-ink-on-sand: var(--sce-primary);
   --sce-sand-light: var(--background);
   --sce-sand: var(--surface-3);
@@ -619,8 +615,8 @@
   --sce-card:          var(--card);
   --sce-card-hover:    var(--card-hover);
 
-  --sce-icon-primary:   #0f172a;
-  --sce-icon-secondary: var(--blue);
+  --sce-icon-primary:   var(--foreground);
+  --sce-icon-secondary: var(--text-2);
   --sce-icon-accent:    var(--orange);
   --sce-icon-muted:     var(--muted);
 

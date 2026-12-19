@@ -15,7 +15,7 @@ export type PersonalDashboardCockpitGreetingProps = {
 };
 
 /**
- * The Alpine illustration is decorative. All greeting content remains plain text.
+ * Keep the greeting independent of the tenant’s sport and logo proportions.
  * SCE-DS2-05B-R4 — dashboard customize control removed from the greeting header.
  */
 export function PersonalDashboardCockpitGreeting({
@@ -28,7 +28,7 @@ export function PersonalDashboardCockpitGreeting({
 }: PersonalDashboardCockpitGreetingProps) {
   return (
     <header
-      className={cn("sce-alpine-greeting min-w-0 [overflow-wrap:anywhere] px-0 py-0.5", className)}
+      className={cn("sce-dashboard-greeting min-w-0 [overflow-wrap:anywhere] px-0 py-0.5", className)}
       data-testid="personal-dashboard-greeting"
     >
       <div className="flex min-w-0 items-center gap-3">

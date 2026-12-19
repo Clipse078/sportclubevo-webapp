@@ -26,7 +26,7 @@
 .canvas [data-testid="protocol-agenda-overview"] svg { margin-left: auto; flex-shrink: 0; color: var(--copper); }
 .canvas h1 { font-weight: 750; line-height: 1.16; letter-spacing: -.035em; font-size: 18pt; margin-top: .4rem; }
 @media screen {
-  .canvas { --copper: var(--sce-primary, #124dc5); --rule: var(--border, #dfe6f0); background: var(--background, #fff); padding: 0 clamp(.75rem,3vw,3rem) 2rem; min-height: 100vh; }
+  .canvas { --copper: var(--sce-primary, #a3501a); --rule: var(--border, #e2e5e9); background: var(--background, #fff); padding: 0 clamp(.75rem,3vw,3rem) 2rem; min-height: 100vh; }
   .canvas > article { max-width: 62rem; border-radius: 1.4rem; border: 1px solid var(--rule); box-shadow: 0 15px 45px #42240709; padding: 0 clamp(1rem,4vw,3rem) 2rem; }
   .canvas header { background: var(--surface-2, #f8fafc); border-width: 0 0 1px; margin: 0 clamp(-3rem,-4vw,-1rem); padding: clamp(1.1rem,4vw,2.4rem) clamp(1rem,4vw,3rem); border-radius: 1.4rem 1.4rem 0 0; }
   .canvas header > div:first-child { align-items: center; }

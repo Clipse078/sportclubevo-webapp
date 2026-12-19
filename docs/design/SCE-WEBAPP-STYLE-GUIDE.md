@@ -1,6 +1,6 @@
 # SCE webapp style guide
 
-19 December 2026 · Alpine Blue for the white edition. The reference is the German **Finanzen → Übersicht** screen supplied by the owner, with Rechnungen at the upper right, the financial outlook, a single attention row, a season selector and two charts. This page defines the visual target. Acceptance is recorded separately per route in the [quality roadmap](../roadmap/PAGE-QUALITY-ROADMAP.md).
+19 December 2026 · Copper White for the shared interface. The reference is the German **Finanzen → Übersicht** screen supplied by the owner, with Rechnungen at the upper right, the financial outlook, a single attention row, a season selector and two charts. This page defines the visual target. Acceptance is recorded separately per route in the [quality roadmap](../roadmap/PAGE-QUALITY-ROADMAP.md).
 
 ## Anatomy
 
@@ -27,21 +27,21 @@ Use the [shared layout](../../app/warm-layout.css) and [global tokens](../../app
 
 | Element | Standard |
 |---|---|
-| Canvas | White #FFFFFF throughout the shared workspace, navigation, sign-in and forms. Reserve the illustrated navy panel for the personal dashboard. |
-| Paper | White panels with #DFE6F0 borders, 18px outer corners and a very light shadow. Use #F8FAFC for tracks and #F1F5F9 for secondary surfaces. |
-| Type | Inter with compact bold headings in sentence case. Use navy #102849 and muted slate #4A617B. Keep tabular digits and allow long names to wrap. |
-| Primary action | Use a labelled orange #FF842E action with navy text, 12px corners and a visible cobalt focus outline. White text on this orange is too faint. Preserve independent colours for errors, scores and destructive actions. |
-| Tabs | Use cobalt #124DC5 on white with an underline for selected module tabs and white text on cobalt for active period presets. |
+| Canvas | White #FFFFFF throughout the shared workspace, navigation, sign-in and forms. Keep the greeting compact and free of sport-specific artwork. |
+| Paper | White panels with #E2E5E9 borders, 18px outer corners and a very light shadow. Use #F8FAFC for tracks and #F1F5F9 for secondary surfaces. |
+| Type | Inter with compact bold headings in sentence case. Use dark slate #18304A and muted slate #52647A. Keep tabular digits and allow long names to wrap. |
+| Primary action | Use copper #A3501A with white text, 12px corners and a visible focus outline. Darken the fill to #813C12 on hover. Preserve independent colours for errors, scores and destructive actions. |
+| Tabs | Use copper #A3501A on white with an underline for selected module tabs and white text on copper for active period presets. |
 | Meaning | Signed positives #106953, negatives #AC382D, zero neutral. Keep signs and explicit text. A positive expense change can be unfavourable. Show the assessment separately. Use amber for an actionable warning, never a decorative stripe. |
-| Icons | Follow the [vector library](SCE-ICON-LIBRARY.md). Small cobalt line icons, usually 16–20px. Pair identities with PersonAvatar and visible names. Use authorised club and opponent crests. |
+| Icons | Follow the [vector library](SCE-ICON-LIBRARY.md). Small line icons that inherit the surrounding text colour, usually 16–20px. Pair identities with PersonAvatar and visible names. Use authorised club and opponent crests. |
 
 ## Match scores
 
 Owner approved the local 2–4, 3–1 and 0–0 examples on 13 December 2026 (4bafd90d7). Use neutral grey numerals and backgrounds on both sides. Give only the higher score a slightly darker numeral and fill. Keep weight, size, border and placement equal. Draws use matching greys. Preserve home on the left, away on the right. Use the shared match score presentation and score tokens. This decision applies to scores only.
 
-## Dashboard illustration
+## Tenant identity
 
-The greeting uses the [Alpine stadium](../../public/images/branding/sce-alpine-stadium.svg) as decorative artwork on the right. The club, account and date stay on solid navy. Below 48rem move the illustration beneath the text. Omit it in print and forced colours. Keep all workspaces free of fixed artwork.
+Use the configured tenant logo in its original colours and proportions. Keep a visible club name and use initials when the logo is absent or unavailable. Make room for wide, tall and transparent marks. The shared shell has no fixed pitch, stadium or discipline motif. Keep sport-specific imagery within the relevant tenant content. Use neutral slate for account initials and reserve copper for emphasis and interaction.
 
 ## Layout and interactions
 

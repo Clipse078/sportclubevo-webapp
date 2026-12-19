@@ -14,13 +14,14 @@ function colour(property: string): string {
   return alias ? colour(alias[1]) : declaration;
 }
 
-describe("Alpine Blue white edition", () => {
+describe("Copper White edition", () => {
   it.each([
     ["primary-nav-active-on-chrome", "--sce-color-nav-active", "--sce-app-chrome"],
     ["primary-cta-on-white-edition", "--sce-action-ink", "--sce-action-fill"],
     ["primary-cta-hover-on-white-edition", "--sce-action-ink", "--sce-action-hover"],
-    ["dashboard-highlight-on-alpine", "--sce-stadium-highlight", "--sce-stadium"],
-    ["dashboard-context-on-alpine", "--sce-stadium-context", "--sce-stadium"],
+    ["selection-row-on-copper-light", "--sce-primary", "--sce-color-surface-selected"],
+    ["account-avatar-initials-on-fallback", "--surface", "--sce-account-avatar-fallback"],
+    ["workspace-header-on-canvas", "--foreground", "--background"],
     ["metadata-on-dense-surface", "--muted", "--surface-3"],
   ])("keeps %s in sync with the rendered palette", (id, ink, surface) => {
     const foreground = colour(ink);
@@ -31,8 +32,9 @@ describe("Alpine Blue white edition", () => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps white labels readable on cobalt and orange limited to dark labels", () => {
-    expect(contrastRatio("#ffffff", colour("--sce-primary"))).toBeGreaterThanOrEqual(4.5);
+  it("keeps primary actions independent of club colours", () => {
+    expect(colour("--sce-action-fill")).toBe("#a3501a");
+    expect(colour("--sce-action-ink")).toBe("#ffffff");
     expect(contrastRatio(colour("--sce-action-ink"), colour("--sce-action-fill"))).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(colour("--sce-color-focus"), colour("--surface"))).toBeGreaterThanOrEqual(3);
   });

@@ -1,4 +1,4 @@
-/* Alpine Blue. Keep the shared layout hook for existing routes and portals. */
+/* Copper White. Keep the shared layout hook for existing routes and portals. */
 @media screen and (forced-colors: none) {
   [data-sce-theme="white"].sce-warm-layout {
     background: var(--background);
@@ -30,11 +30,11 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 18px;
-    box-shadow: 0 2px 8px rgb(16 40 73 / 3%);
+    box-shadow: 0 2px 8px rgb(24 48 74 / 3%);
   }
 
   .sce-warm-layout[data-sce-theme="white"] .sce-login .sce-auth-paper {
-    box-shadow: 0 18px 48px -24px rgb(16 40 73 / 22%);
+    box-shadow: 0 18px 48px -24px rgb(24 48 74 / 22%);
   }
 
   /* Do not recolour score, status, toggle or consent controls by background utility. */
@@ -42,7 +42,7 @@
     color: var(--sce-action-ink);
     background: var(--sce-action-fill);
     border-radius: 12px;
-    box-shadow: 0 2px 5px rgb(16 40 73 / 8%);
+    box-shadow: 0 2px 5px rgb(24 48 74 / 8%);
   }
 
   [data-sce-theme="white"] :is(.sce-login-submit, [data-sce-action="primary"], .fca-button-primary):hover:not(:disabled, [aria-disabled="true"]) {
@@ -82,32 +82,23 @@
     }
   }
 
-  /* Keep identity and context on opaque navy even with long translated names. */
-  [data-sce-theme="white"] .sce-alpine-greeting {
-    background: var(--sce-stadium) url("../public/images/branding/sce-alpine-stadium.svg") right bottom / 48% auto no-repeat;
-    border-radius: 18px;
-    padding: clamp(1.25rem, 3vw, 2.25rem);
-    padding-inline-end: 48%;
-    min-height: clamp(10rem, 14vw, 13rem);
-    display: grid;
-    align-items: center;
+  /* A compact greeting makes the same space available to every sport. */
+  [data-sce-theme="white"] .sce-dashboard-greeting {
+    padding-block: clamp(.5rem, 1.5vw, 1.25rem);
   }
 
-  [data-sce-theme="white"] .sce-alpine-greeting h1 {
-    color: white;
+  [data-sce-theme="white"] .sce-dashboard-greeting h1 {
     font-size: clamp(1.5rem, 2.6vw, 2.25rem);
     line-height: 1.15;
     letter-spacing: -.035em;
   }
 
-  [data-sce-theme="white"] .sce-alpine-greeting h1 span { color: var(--sce-stadium-highlight); }
-  [data-sce-theme="white"] .sce-alpine-greeting p { color: var(--sce-stadium-context); }
-  [data-sce-theme="white"] .sce-alpine-greeting a:focus-visible { outline: 3px solid white; }
+  [data-sce-theme="white"] .sce-dashboard-greeting a:focus-visible {
+    outline: 3px solid var(--sce-color-focus);
+  }
 
-  @media (max-width: 47.999rem) {
-    [data-sce-theme="white"] .sce-alpine-greeting {
-      padding: 1.125rem 1rem 5.5rem;
-      background-size: auto 5rem;
-    }
+  /* Preserve the artwork and give transparent white marks a faint edge on white. */
+  [data-sce-theme="white"] .sce-tenant-header-crest img {
+    filter: drop-shadow(0 0 1px rgb(24 48 74 / 65%));
   }
 }

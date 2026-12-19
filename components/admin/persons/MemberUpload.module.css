@@ -7,7 +7,7 @@
 .box :is(button,a,summary,select){cursor:pointer;min-height:42px}
 .box :is(button,a),.bar strong{display:inline-flex;gap:8px;align-items:center;color:var(--sce-primary);font-weight:600}
 .box button:disabled{cursor:default;opacity:.55}
-.box .primary{border-radius:12px;background:var(--sce-action-fill, #ff842e);color:var(--sce-action-ink, #102849);padding:10px 18px}
+.box .primary{border-radius:12px;background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff);padding:10px 18px}
 .box ol{display:flex;gap:8px;font-weight:600;list-style:none;padding:0;font-size:13px;color:var(--muted)}
 .box li{flex:1;border-bottom:3px solid var(--border);padding:6px 0}
 .box [aria-current]{color:var(--sce-primary);border-color:var(--sce-primary)}

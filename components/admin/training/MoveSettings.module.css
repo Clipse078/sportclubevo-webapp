@@ -17,6 +17,6 @@
 .panel footer{border-top:1px solid var(--border);padding:12px 20px;flex-wrap:wrap;justify-content:flex-end}
 .panel footer span{margin-right:auto}
 .panel footer button{padding:10px 15px;min-height:44px;border-radius:12px}
-.panel footer button:last-child{background:var(--sce-action-fill, #ff842e);color:var(--sce-action-ink, #102849)}
+.panel footer button:last-child{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
 .panel button:disabled{opacity:.6}
 .panel :focus-visible{outline:3px solid #255a96;outline-offset:-3px}

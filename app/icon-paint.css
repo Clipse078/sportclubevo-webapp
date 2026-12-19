@@ -17,7 +17,7 @@ svg.sce-icon-paint {
 
   /* Zero specificity lets the semantic and disabled exceptions below win. */
   :where([data-sce-theme="white"]) :where(svg.sce-icon, svg.lucide, svg.sce-animated-nav-icon) {
-    --sce-ink: var(--sce-primary);
+    --sce-ink: currentColor;
     --sce-glint: none;
   }
 
