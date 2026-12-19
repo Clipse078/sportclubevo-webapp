@@ -44,6 +44,8 @@ export function validateClubcornerRoleChoices(members:readonly Member[],raw:unkn
    seen.add(personKey);seen.add("individual-trainers");
    return {kind:"trainer" as const,source:source.source,personId:value.personId,role:value.role};
   }
+  // A group choice must never resolve colleagues who still require individual review.
+  if(value.kind==="trainer" && source.affectedPeople>1)return invalid();
   if(seen.has(key)||value.kind==="trainer"&&seen.has("individual-trainers"))return invalid();
   seen.add(key);
   if(value.kind==="trainer"||value.kind==="staff"){

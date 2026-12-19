@@ -14,9 +14,11 @@ export function guardianContactSuggestions(members: Uint8Array, players: Uint8Ar
     for (const guardian of member.guardians) {
       const id = guardianDraftId({personId:member.personId,slot:guardian.sourceSlot});
       const name = guardian.name.trim();
-      if(name && name.length<=200 && !playerRows.some(row=>row.guardians.some(other=>
+      // A shared mailbox cannot disambiguate different guardians in the same slot.
+      if(name && playerRows.some(row=>row.guardians.some(other=>
         other.sourceSlot===guardian.sourceSlot && other.name && other.name.trim().toLowerCase()!==name.toLowerCase()
-      ))) names.set(id,name);
+      ))) continue;
+      if(name && name.length<=200) names.set(id,name);
       const email = guardian.email.trim();
       if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) continue;
       const conflict = playerRows.some(row => row.guardians.some(other =>

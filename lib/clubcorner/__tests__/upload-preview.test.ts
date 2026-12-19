@@ -128,7 +128,7 @@ it("holds unflagged people even with a player pass and keeps all roles of a sele
  const active=await inspect("active");
  expect(active.holdReview.includedPeople).toBe(1);
  expect(active.rows[0].reasons).toContain("no-active-role");
- const roles=[{kind:"trainer",source:"",role:"TRAINER"}];
+ const roles=[{kind:"trainer",source:"",role:"TRAINER",personId:"002"}];
  const staff=await previewClubcornerUpload("tenant-a",async()=>({...data,roleChoices:roles,holdUnresolved:true,selection:"staff"}),1,dependencies());
  expect(staff.holdReview.includedPeople).toBe(1);
  expect(staff.rows[1].teams.map(t=>t.kind).sort()).toEqual(["player","trainer"]);
@@ -172,4 +172,18 @@ it("separates same-named coach teams by league and supports league-only rows",as
  const resolved=await inspect([assignment]);
  expect(resolved.rows.map(r=>r.teams.length)).toEqual([1,0,0]);
  await expect(inspect([{...assignment,source:"D1"}])).rejects.toThrow(/Stale/);
+});
+
+it("withholds both hints for a conflicting guardian identity, leaving other slots independent",()=>{
+ const data=files([member("001",{13:"shared@example.invalid",21:"First Parent",14:"two@example.invalid",23:"Second Parent"})],
+  [player({12:"shared@example.invalid",20:"Different Parent",22:"SECOND PARENT"})]);
+ const {emails,names}=guardianContactSuggestions(data.members,data.players);
+ expect([...emails]).toEqual([['draft:["001",2]',"two@example.invalid"]]);
+ expect([...names]).toEqual([['draft:["001",2]',"Second Parent"]]);
+});
+
+it("rejects a group decision when multiple coaches require individual review",async()=>{
+ const data=files([member("001",{33:"x",34:"F2"}),member("002",{0:"Other",33:"x",34:"F2"})],[]);
+ const roleChoices=[{kind:"trainer",source:"",role:"TRAINER"}];
+ await expect(inspectClubcornerUpload("tenant-a",async()=>({...data,roleChoices}),1,dependencies())).rejects.toThrow(/Invalid Clubcorner role choices/);
 });
