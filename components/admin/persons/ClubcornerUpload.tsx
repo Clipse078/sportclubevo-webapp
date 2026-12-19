@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import {ArrowLeft,ArrowRight,UploadCloud} from "lucide-react";
+import {PersonRolePills} from "./PersonRolePills";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {checkClubcorner,confirmClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions";
@@ -29,6 +30,7 @@ const reason=(code:string)=>{
  return ({...CLUBCORNER_LIMIT_REASONS,"missing-contact":"Keine gültige E-Mail vorhanden","invalid-email":"E-Mail prüfen","staff-role-review":"Trainer-/Staff-Funktion prüfen","referee-role-review":"Schiedsrichter-Funktion prüfen","membership-review":"Mitgliedschaft und Eintritt prüfen","guardian-review":"Erziehungsberechtigte zuordnen"} as Record<string,string>)[code]??"Zuordnung prüfen";
 };
 export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:string;onBack:()=>void}){
+ const [guardianEmails,setGuardianEmails]=useState<Map<string,string>|null>(null);
  const [members,setMembers]=useState<File|null>(null),[players,setPlayers]=useState<File|null>(null);
  const [preview,setPreview]=useState<ClubcornerUploadPreview|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [teamChoices,setTeamChoices]=useState(new Map<string,ClubcornerTeamChoice>()),[choicesDirty,setChoicesDirty]=useState(false);
@@ -40,7 +42,7 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
  const [confirmationReview,setConfirmationReview]=useState<ClubcornerConfirmationReview|null>(null),[approved,setApproved]=useState(false);
  const updateDetails=(choices:ClubcornerDetailChoices)=>{const used=new Set(choices.guardians.map(g=>g.guardianPersonId));setDetailChoices({...choices,...(choices.newGuardians?{newGuardians:choices.newGuardians.filter(g=>used.has(guardianDraftId(g)))}:{})});setChoicesDirty(true);setConfirmationReview(null);setApproved(false);};
  const total=(members?.size??0)+(players?.size??0),tooLarge=total>CLUBCORNER_UPLOAD_LIMIT;
- const change=(kind:"members"|"players",file:File|null)=>{setSelection("all");setHoldUnresolved(false);setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setContactMode("new-only");setRoleChoices([]);setChoicesDirty(false);setConfirmationReview(null);setApproved(false);if(kind==="members")setMembers(file);else setPlayers(file);};
+ const change=(kind:"members"|"players",file:File|null)=>{setGuardianEmails(null);setSelection("all");setHoldUnresolved(false);setPreview(null);setError("");setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setGuardianQuery("");setContactMode("new-only");setRoleChoices([]);setChoicesDirty(false);setConfirmationReview(null);setApproved(false);if(kind==="members")setMembers(file);else setPlayers(file);};
  function makeForm(){
   if(!members||!players||busy||tooLarge)return;
   const encoded=JSON.stringify([...teamChoices.values()]);
@@ -56,7 +58,18 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
  async function submit(page=1){
   const form=makeForm();if(!form)return;
   setBusy(true);setError("");setPreview(null);setConfirmationReview(null);
-  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){setPreview(response.result);if(response.result.contactMode)setContactMode(response.result.contactMode);setDetailChoices(response.result.detailReview.selected);setRoleChoices(response.result.roleReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setRoleChoices([]);setChoicesDirty(false);}}}
+  try{const response=await checkClubcorner(tenantId,form,page);if(response.ok){
+   if(!guardianEmails && members && players && response.result.rows.some(row=>row.guardianCount>0)){
+    try{
+     const {guardianEmailSuggestions}=await import("@/lib/clubcorner/guardian-email-suggestions");
+     const [directory,registrations]=await Promise.all([members.arrayBuffer(),players.arrayBuffer()]);
+     setGuardianEmails(guardianEmailSuggestions(new Uint8Array(directory),new Uint8Array(registrations)));
+    }catch{
+     // A failed local read must leave the entry editable and empty.
+     setGuardianEmails(new Map());
+    }
+   }
+   setPreview(response.result);if(response.result.contactMode)setContactMode(response.result.contactMode);setDetailChoices(response.result.detailReview.selected);setRoleChoices(response.result.roleReview.selected);setTeamChoices(new Map(response.result.teamReview.selected.map(v=>[JSON.stringify([v.kind,v.source]),v])));setChoicesDirty(false);}else{setError(response.message);if("resetChoices" in response&&response.resetChoices){setTeamChoices(new Map());setDetailChoices(emptyDetailChoices());setRoleChoices([]);setChoicesDirty(false);}}}
   catch{setError("Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen.");}
   finally{setBusy(false);}
  }
@@ -129,10 +142,11 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
    {choicesDirty&&<p className={s.notice} aria-live="polite">Auswahl oder Zuordnungen geändert. Bitte erneut prüfen, um die aktualisierte Vorschau zu sehen.</p>}
    <div className={c.people} aria-label="Personenvorschau">{preview.rows.map(row=><article key={row.personId} className={c.row}>
     <div className={c.name}><PersonAvatar name={row.firstName+" "+row.lastName} imageUrl={row.imageUrl}/><div><strong>{row.firstName} {row.lastName}</strong><small>{identity[row.identity]}</small></div></div>
+    <PersonRolePills roles={row.sourceRoles} fromExport/>
     {row.teams.length>0&&<p className={c.teams}>{[...new Set(row.teams.map(t=>t.name))].join(" · ")}</p>}
     {row.reasons.length>0&&<p>{preview.holdReview?.enabled?"Zurückgestellt · ":""}{[...new Set(row.reasons.map(reason))].join(" · ")}</p>}
     {row.unresolvedAssignments.length>0&&<p>{row.unresolvedAssignments.map(a=>a.source).filter(Boolean).join(" · ")}</p>}
-    <ClubcornerPersonDetailReview row={row} preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
+    <ClubcornerPersonDetailReview guardianEmails={guardianEmails} row={row} preview={preview} choices={detailChoices} onChange={updateDetails} busy={busy}/>
    </article>)}</div>
    <nav className={s.bar} aria-label="Seiten der Personenvorschau"><button type="button" disabled={busy||preview.page<=1} onClick={()=>void submit(preview.page-1)}><ArrowLeft size={16} aria-hidden/>Zurück</button><span>Seite {preview.page} von {preview.pages}</span><button type="button" disabled={busy||preview.page>=preview.pages} onClick={()=>void submit(preview.page+1)}>Weiter<ArrowRight size={16} aria-hidden/></button></nav>
    {preview.executionAvailable?<div className={s.bar}><span>Alle Zuordnungen erneut prüfen und bestätigen.</span><button type="button" className={s.primary} disabled={busy||choicesDirty||preview.requiresReview} onClick={()=>void prepareConfirmation()}>Zur Bestätigung</button></div>:<p className={s.notice}>Die Übernahme ist für diese Umgebung noch nicht freigegeben. Die Vorschau bleibt verfügbar.</p>}
