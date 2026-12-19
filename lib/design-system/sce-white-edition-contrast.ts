@@ -14,37 +14,37 @@ export type SceWhiteEditionContrastPair = {
 export const SCE_WHITE_EDITION_CONTRAST_PAIRS: SceWhiteEditionContrastPair[] = [
   {
     id: "primary-on-canvas",
-    foreground: "#0f172a",
+    foreground: "#102849",
     background: "#ffffff",
     minimumRatio: 4.5,
   },
   {
     id: "secondary-on-canvas",
-    foreground: "#475569",
+    foreground: "#4a617b",
     background: "#ffffff",
     minimumRatio: 4.5,
   },
   {
     id: "muted-on-canvas",
-    foreground: "#57606a",
+    foreground: "#4a617b",
     background: "#ffffff",
     minimumRatio: 4.5,
   },
   {
     id: "muted-on-dense-surface",
-    foreground: "#57606a",
+    foreground: "#4a617b",
     background: "#f1f5f9",
     minimumRatio: 4.5,
   },
   {
     id: "primary-on-section-wash",
-    foreground: "#0f172a",
+    foreground: "#102849",
     background: "#f8fafc",
     minimumRatio: 4.5,
   },
   {
     id: "secondary-on-panel",
-    foreground: "#475569",
+    foreground: "#4a617b",
     background: "#f8fafc",
     minimumRatio: 4.5,
   },
@@ -56,7 +56,7 @@ export const SCE_WHITE_EDITION_CONTRAST_PAIRS: SceWhiteEditionContrastPair[] = [
   },
   {
     id: "placeholder-on-input",
-    foreground: "#57606a",
+    foreground: "#4a617b",
     background: "#ffffff",
     minimumRatio: 4.5,
   },
@@ -68,7 +68,7 @@ export const SCE_WHITE_EDITION_CONTRAST_PAIRS: SceWhiteEditionContrastPair[] = [
   },
   {
     id: "disabled-on-subtle",
-    foreground: "#57606a",
+    foreground: "#4a617b",
     background: "#f8fafc",
     minimumRatio: 4.5,
   },

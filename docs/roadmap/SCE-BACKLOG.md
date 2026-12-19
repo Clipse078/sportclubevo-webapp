@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 19 December 2026 — Alpine Blue
+
+Use the selected white, navy, cobalt and orange direction for SCE. Keep the signed-in programme, tasks, navigation, tenant identity and access rules. Add the illustrated stadium to the existing greeting. Preserve independent status, score and consent choices. The local component review is recorded in the page quality roadmap. Verify the authenticated pages and translations on Preview before seeking release approval.
+
 ## 18 December 2026 — Person roles and guardian email
 
 Show each active role once in the people directory. Distinguish roles declared in the Clubcorner export from confirmed assignments, including when a team is unresolved. Suggest the corresponding legal representative email in an explicitly created contact draft. Staff verify the name and address and can reuse the draft for siblings. Leave ambiguous addresses for review. Existing contacts, permissions, consent and delivery remain unchanged.

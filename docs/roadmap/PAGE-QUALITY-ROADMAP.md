@@ -1,5 +1,16 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 19 December 2026 — Alpine Blue component review
+
+Baseline STAGE 924a01248b and this change. Windows, local Chrome headless, Tailwind and server-rendered React components, no network, no throttling. Synthetic composition with the greeting, shared section shell, primary button, four agenda items and 50 people with wrapping role pills. Links stubbed. Budget below 16 ms for median layout, no horizontal overflow and no art under text.
+
+| Width in px | 320 | 390 | 768 | 1180 | 1440 | 1600 | 2560 | 3440 | 5120 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline ms | 6.0 | 3.7 | 4.3 | 3.5 | 4.0 | 4.1 | 3.7 | 3.4 | 4.8 |
+| Alpine ms | 5.4 | 2.7 | 4.9 | 5.0 | 3.2 | 3.3 | 3.3 | 4.1 | 4.6 |
+
+Nine insertion and synchronous layout samples per width. Candidate first. No clipped groups or overflowing page. Scrolling worked. Removed a visible seam above the stadium and put it below the greeting on phones. Print and forced colours omitted the stadium. Provisional component ratings out of ten are 9 for hierarchy, 9 for fidelity, 9 for mobile, 9 for accessibility and 9 for clarity. The actual dashboard retains its own data and controls. The lab fixture cannot establish signed-in acceptance, navigation speed, field performance, all module states or a release score. Check login, dashboard, finance, people and review forms with keyboard, touch and real translations on isolated Preview.
+
 ## 18 December 2026 — Role pills and parent contact review
 
 Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.
