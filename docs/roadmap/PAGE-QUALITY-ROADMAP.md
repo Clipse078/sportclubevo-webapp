@@ -2254,6 +2254,10 @@ Added a non-visual consent decision core with twelve passing native cases. Publi
 - Two preview DOM cases added, pending CI. Public HTTP native checks pass; generated route-governance check passes locally.
 - No actual deployed screenshot or width/keyboard/performance measurement obtained. All visual/UX/performance/overall ratings remain Unverified. Use the existing required width matrix for the next rendered review.
 
+### Returning mailbox authority assessment — 20 December 2026
+- Red reproduction on STAGE d50d605f confirmed an earlier approval could survive a changed recipient. Verified mailbox hashes and exact historical/current challenge evidence now bind reuse to the reviewed address. Normal resend to the same address is allowed; a different address, missing evidence, incompatible secret version, expired or invalidated current session stays held. No new authority or consent is granted by the comparison.
+- Local 16/16 native tests; disposable PostgreSQL integration added. Node 24.24.0 mock-only 500 alternating samples per revision, after 50 warmups: returning p95 0.0146→0.0264 ms (1→2 bounded delegate reads), unreviewed 0.0012→0.0023 ms (1 read unchanged). No hosted SQL/network timings, no visual changes or newly claimed scores. CI and exact-head Preview metadata pending; do not revive revoked QA access.
+
 ## Dashboard performance · 14 December 2026 · Preview only
 
 [Frankfurt Preview ed1a2d27d](https://sportclubevo-webapp-stage-1s485crx7-mds-projects-462da62c.vercel.app/dashboard) · isolated synthetic manager, no production change. Overlap independent dashboard reads, stream the permission-aware header after authentication and identity, defer sporting details and creation forms. Phone shortcut labels now fit. Preserve same-draft edits, reset on draft change and confirm dirty Escape synchronously before dismissal.

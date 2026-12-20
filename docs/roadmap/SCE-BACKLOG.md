@@ -630,6 +630,11 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - Next: explicit approved-policy provenance for automated proofs, concrete rights/representation policy and declaration UI, secure cookies/public route/household flow, publication holds/conflicting responder choices, receipt/seal/IP evidence, onboarding outbox/reminders and delivery previews.
 - No shared migration, real data import, real mail, production release or new permission grant.
 
+### Returning mailbox authority review — 20 December 2026
+- Confirmed synthetic regression on STAGE d50d605f: a newly verified but different mailbox could reuse an earlier staff authority review because only tenant, subject, responder and policy version were checked. Imported contact hints must not extend verified authority.
+- Preserve the latest exact tenant/subject/responder/policy wording review and require matching historical and current verified challenge recipient hashes and secret version, exact invitation/challenge IDs and verification times. Keep a fresh same-address session eligible after resend invalidates old sessions. A changed address, missing retained evidence or mismatch requires new staff review; unresolved objections remain globally held. No guardian assignments, no new identities or decisions.
+- 16 scoped native checks pass; disposable PostgreSQL scenario added with initial hold, staff review, verified same-address resend and changed-address hold. No database schema or live policy changes. CI pending. This is a prerequisite, not additional-address invitation routing. Reviewed current-source address binding and combined hosted acceptance still open; retain owner policy/provider/retention and release gates.
+
 ## 14 December 2026 · Delivery order after STAGE d3f334363
 
 1. Confirm live domain and build identity. Smoke-test logged-out entry and protected redirects. Keep authenticated UAT separate.
