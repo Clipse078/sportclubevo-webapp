@@ -4,6 +4,22 @@ type Input={recipient:string;messageIds:readonly string[]};
 const unknown=(reason="PROVIDER_UNAVAILABLE"):ConsentDeliveryCheck=>({status:"UNKNOWN",reason});
 const uuid=(value:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const MAX_PROVIDER_BODY_BYTES=262144;
+function unambiguousProviderJson(source:string):unknown{
+ const value:unknown=JSON.parse(source);
+ // As in independent receipt verification, inspect the validated source as
+ // well: JSON.parse silently keeps the last duplicate object member.
+ const objects:Set<string>[]=[];
+ for(const [token] of source.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/g)){
+  if(token==="{")objects.push(new Set());
+  else if(token==="}")objects.pop();
+  else if(token.endsWith(":")){
+   const key=JSON.parse(token.slice(0,-1)) as string,keys=objects.at(-1);
+   if(!keys||keys.has(key))throw Error("Ambiguous provider response");
+   keys.add(key);
+  }
+ }
+ return value;
+}
 async function boundedProviderJson(response:Response):Promise<unknown>{
  const length=response.headers.get("content-length"),body=response.body;
  if(!body||length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_PROVIDER_BODY_BYTES)){
@@ -24,7 +40,7 @@ async function boundedProviderJson(response:Response):Promise<unknown>{
  }finally{reader.releaseLock();}
  const bytes=new Uint8Array(total);let offset=0;
  for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
- return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+ return unambiguousProviderJson(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
 /** Read-only fixed-origin REST adapter. Never returns provider message bodies or recipient lists. */
 export async function checkConsentProviderDelivery(input:Input,deps:{enabled:boolean;apiKey:string|undefined;fetch:typeof fetch}):Promise<ConsentDeliveryCheck>{
@@ -61,3 +77,4 @@ export async function checkConsentProviderDelivery(input:Input,deps:{enabled:boo
   return {status:"ALLOWED",reason:"PROVIDER_CONFIRMED"};
  }catch{return unknown();}
 }
+
