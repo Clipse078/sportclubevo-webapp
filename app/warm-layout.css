@@ -69,6 +69,14 @@
     outline-offset: 2px;
   }
 
+  /* Shared forms and page search remove the default outline in globals.css.
+     Restore a visible focus boundary without changing validation/status colours. */
+  .sce-warm-layout[data-sce-theme="white"] :is(.fca-input, .fca-select, .fca-textarea):focus-visible,
+  .sce-warm-layout[data-sce-theme="white"] .sce-page-search:focus-within {
+    outline: 2px solid var(--sce-color-focus);
+    outline-offset: 2px;
+  }
+
   /* Do not recolour score, status, toggle or consent controls by background utility. */
   [data-sce-theme="white"] :is(.sce-login-submit, [data-sce-action="primary"], .fca-button-primary):not(:disabled, [aria-disabled="true"]) {
     color: var(--sce-action-ink);
@@ -136,11 +144,13 @@
 }
 
 /* Forced contrast drops box-shadow focus rings. Keep an explicit system-colour
-   outline for auth, shared actions and the module navigation. */
+   outline for auth, shared actions, module navigation and shared forms. */
 @media screen and (forced-colors: active) {
   .sce-warm-layout[data-sce-theme="white"] .sce-login :is(.sce-login-input, .sce-login-submit):focus-visible,
   .sce-warm-layout[data-sce-theme="white"] button.sce-btn-motion:focus-visible,
-  .sce-warm-layout[data-sce-theme="white"] :is(.sce-nav-item, .sce-nav-child, .sce-nav-module-chevron):focus-visible {
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-nav-item, .sce-nav-child, .sce-nav-module-chevron):focus-visible,
+  .sce-warm-layout[data-sce-theme="white"] :is(.fca-input, .fca-select, .fca-textarea):focus-visible,
+  .sce-warm-layout[data-sce-theme="white"] .sce-page-search:focus-within {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

@@ -99,6 +99,21 @@ describe("SCE-DS2-01 white foundation", () => {
     expect(forcedContrast).toMatch(/outline-offset:\s*2px;/);
   });
 
+  it("retains visible shared form and page-search focus in both normal and forced contrast", () => {
+    const global = readGlobalsCss();
+    expect(global).toMatch(/\.fca-input,\s*\.fca-select,\s*\.fca-textarea\s*\{[^}]*outline:\s*none;/);
+    expect(global).toMatch(/\.sce-page-search input\s*\{[^}]*outline:\s*none;/);
+    const css = readFileSync(join(ROOT, "app/warm-layout.css"), "utf8");
+    const [normal, forced] = css.split("@media screen and (forced-colors: active)");
+    for (const [rule, colour] of [[normal, "var(--sce-color-focus)"], [forced, "Highlight"]]) {
+      expect(rule).toContain('.sce-warm-layout[data-sce-theme="white"] :is(.fca-input, .fca-select, .fca-textarea):focus-visible');
+      expect(rule).toContain('.sce-warm-layout[data-sce-theme="white"] .sce-page-search:focus-within');
+      const focus = rule.match(/\.sce-page-search:focus-within\s*\{([^}]+)\}/)?.[1];
+      expect(focus).toContain("outline: 2px solid " + colour + ";");
+      expect(focus).toMatch(/outline-offset:\s*2px;/);
+    }
+  });
+
   it("defines functional panel classes against semantic border tokens", () => {
     expect(SCE_FUNCTIONAL_PANEL_CLASS).toContain("var(--sce-color-border-standard)");
     expect(SCE_FUNCTIONAL_PANEL_CLASS).toContain("var(--sce-color-surface-standard)");

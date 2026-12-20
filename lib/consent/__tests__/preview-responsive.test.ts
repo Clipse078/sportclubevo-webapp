@@ -221,6 +221,44 @@ async function checkSharedForcedColors(browser:Awaited<ReturnType<typeof chromiu
  }finally{await page.close();}
 }
 
+// Shared form primitives in both colour modes: no session, application actions or network.
+async function checkSharedFormFocus(browser:Awaited<ReturnType<typeof chromium.launch>>,style:string){
+ const page=await browser.newPage({reducedMotion:"reduce",serviceWorkers:"block"});
+ try{
+  await page.route("**/*",route=>route.abort());
+  await page.setContent('<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div data-sce-theme="white" class="sce-warm-layout"><main style="max-width:640px;margin:auto;padding:16px"><form style="display:grid;gap:12px"><label for="synthetic-field">Name</label><input id="synthetic-field" class="fca-input"><label for="synthetic-select">Rolle</label><select id="synthetic-select" class="fca-select"><option>Trainer</option></select><label for="synthetic-note">Notiz</label><textarea id="synthetic-note" class="fca-textarea"></textarea><label for="synthetic-search">Person suchen</label><div class="sce-page-search"><input id="synthetic-search" type="search"></div></form></main></div></body></html>');
+  await page.addStyleTag({content:style});
+  for(const forcedColors of ["none","active"] as const){
+   await page.emulateMedia({forcedColors});
+   expect(await page.evaluate(()=>matchMedia("(forced-colors: active)").matches)).toBe(forcedColors==="active");
+   const colour=await page.evaluate(mode=>{
+    const probe=document.createElement("span");
+    probe.style.color=mode==="active"?"Highlight":"var(--sce-color-focus)";
+    probe.style.forcedColorAdjust="none";
+    document.querySelector(".sce-warm-layout")!.append(probe);
+    const result=getComputedStyle(probe).color;probe.remove();return result;
+   },forcedColors);
+   for(const [width,height] of [[320,640],[1440,900]]){
+    await page.setViewportSize({width,height});
+    const controls=[page.getByLabel("Name",{exact:true}),page.getByLabel("Rolle"),page.getByLabel("Notiz"),page.getByLabel("Person suchen")];
+    await controls[0].focus();
+    for(let i=0;i<controls.length;i++){
+     const control=controls[i];
+     expect(await control.evaluate(el=>el===document.activeElement&&el.matches(":focus-visible"))).toBe(true);
+     const focus=await control.evaluate((el,search)=>{
+      const target=search?el.closest(".sce-page-search")!:el;
+      const css=getComputedStyle(target);
+      return {style:css.outlineStyle,colour:css.outlineColor,width:parseFloat(css.outlineWidth),offset:parseFloat(css.outlineOffset)};
+     },i===3);
+     expect.soft(focus,width+" "+forcedColors+" shared form keyboard focus "+i).toMatchObject({style:"solid",colour,width:2,offset:2});
+     if(i<controls.length-1)await control.press("Tab");
+    }
+    expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+" "+forcedColors+" shared form overflow").toBe(true);
+   }
+  }
+ }finally{await page.close();}
+}
+
 it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow phones through ultrawide",async()=>{
  // Keep the JSX transform and React runtime in the same mode inside Vitest.
  vi.stubEnv("NODE_ENV","production");
@@ -317,6 +355,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   await checkRecoveryLayouts(page);
   await checkForcedColors(page);
   await checkSharedForcedColors(browser,style);
+  await checkSharedFormFocus(browser,style);
   expect(unexpected).toEqual([]);
   // Lab signal only. Browser scheduling in shared CI cannot establish field INP.
   console.info("Consent review click to focus + two frames (ms)",JSON.stringify(sizes.map(([w],i)=>[w,timings[i]])));
