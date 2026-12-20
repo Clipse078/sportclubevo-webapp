@@ -3,9 +3,9 @@ import {it,expect,vi,afterEach} from "vitest";
 import {render,screen,fireEvent,cleanup} from "@testing-library/react";
 import {MemberTemplateEditor} from "@/components/consent/MemberTemplateEditor";
 import {templateFields} from "../member-template";
-const save=vi.hoisted(()=>vi.fn());
-vi.mock("@/app/(admin)/dashboard/mitglieder/template-actions",()=>({saveMemberTemplate:save}));
-afterEach(()=>{cleanup();save.mockReset();});
+const {save,approve}=vi.hoisted(()=>({save:vi.fn(),approve:vi.fn()}));
+vi.mock("@/app/(admin)/dashboard/mitglieder/template-actions",()=>({saveMemberTemplate:save,approveInitialMemberTemplate:approve}));
+afterEach(()=>{cleanup();save.mockReset();approve.mockReset();});
 it("previews both texts before saving and supplies no recipient or tenant override",async()=>{
  const fields=templateFields({id:"one",name:"Testverein"},null,null);
  render(<MemberTemplateEditor initial={{fields,club:"Testverein",revision:"old",saved:false}}/>);
@@ -20,4 +20,18 @@ it("previews both texts before saving and supplies no recipient or tenant overri
  fireEvent.click(screen.getByRole("button",{name:"Entwurf speichern"}));
  await screen.findByText(/Entwurf gespeichert/);
  expect(save).toHaveBeenCalledWith("old",{...fields,subject:"Bitte um Antwort",title:"Bilder im Verein"});
+});
+
+it("requires explicit confirmation of a saved draft without sending",async()=>{
+ const fields=templateFields({id:"one",name:"Testverein"},null,null);
+ render(<MemberTemplateEditor initial={{fields,club:"Testverein",revision:"saved",saved:true,canApprove:true}}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Vorschau anzeigen"}));
+ const button=screen.getByRole("button",{name:/Vorlage freigeben/});
+ expect(button).toBeDisabled();
+ fireEvent.click(screen.getByRole("checkbox"));
+ approve.mockResolvedValueOnce(true);
+ fireEvent.click(button);
+ await screen.findByText(/Vorlage freigegeben/);
+ expect(approve).toHaveBeenCalledWith("saved",true);
+ expect(save).not.toHaveBeenCalled();
 });
