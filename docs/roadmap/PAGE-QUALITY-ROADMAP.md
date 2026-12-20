@@ -166,6 +166,8 @@ Start the read on the download event and track both completions. Keep the 300 ms
 
 ## 20 December 2026 — Signed-receipt transaction mailbox binding
 
+Follow-up: the atomic submission and replay gate now also requires the exact latest declaration for the verified mailbox session and approved policy wording. A newer same-session declaration (including withdrawn signing intent, which is not a staff-review hold) invalidates the earlier proof before or after receipt storage. No partial decisions or receipts are committed; existing signed receipts remain unchanged. Native regression reproduces the stale-proof bypass and disposable PostgreSQL exercises the actual public route. Added one bounded latest-declaration read per gate; CI and hosted performance are distinct release checks.
+
 Reproduced stale responder address after the verifier generated a proof in a full synthetic service mock. Current mailbox/session is now checked inside the same serializable gate before and after choices and receipt/replay; exact declaration evidence and policy scope required. Six new native tests pass, including changed email, resend/session invalidation, policy/proof mismatch, rollback after receipt storage, stale replay and retired-wording withdrawal. New real disposable PostgreSQL route assertions pending CI. Local full mocked service with actual Ed25519 sealing (250 alternating samples after 30 warmups): baseline/candidate median 0.935/0.991 ms, p95 2.418/2.578 ms, max 3.582/6.928 ms; the existing reader adds three bounded delegate reads per gate, twice per submission. Not hosted SQL, network or browser acceptance. No UI changes, no provider activity, no new quality score.
 
 ## 18 December 2026 — Consent recovery across rotation

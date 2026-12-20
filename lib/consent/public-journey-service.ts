@@ -87,10 +87,19 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
      where:{tenantId,id:command.authorityEvidenceId,subjectPersonId:command.personId,actorPersonId:actor.actorPersonId,
       authorityPolicyId:config.policyVersionId,declaration:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
        mailboxVerifiedAt:current.mailboxVerifiedAt,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,policy:{status:"APPROVED"}}},
-     select:{declarationId:true,authorityReviewId:true,declaration:{select:{outcome:true,reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}}}},
+     select:{declarationId:true,authorityReviewId:true},
     });
-    if(!proof?.declarationId||!proof.declaration)throw new ConsentSubmissionAccessError("Consent mailbox declaration unavailable");
-    const latestReview=proof.declaration.reviews[0],outcome=proof.declaration.outcome;
+    // The proof must still point to the latest declaration for this verified session.
+    // A later refusal of signing intent (DECLINED) is not an unresolved staff hold.
+    const declaration=await tx.personConsentAuthorityDeclaration.findFirst({
+     where:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
+      policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash},
+     orderBy:[{createdAt:"desc"},{id:"desc"}],
+     select:{id:true,outcome:true,policy:{select:{status:true,wordingJson:true}},reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}},
+    });
+    if(!proof?.declarationId||!declaration||declaration.id!==proof.declarationId||declaration.policy.status!=="APPROVED"||
+     authorityPolicyHash(readAuthorityPolicyWording(declaration.policy.wordingJson))!==config.policyWordingHash)throw new ConsentSubmissionAccessError("Consent mailbox declaration changed");
+    const latestReview=declaration.reviews[0],outcome=declaration.outcome;
     if((latestReview?.id??null)!==proof.authorityReviewId||latestReview&&latestReview.decision!=="APPROVED"||
      outcome==="DECLINED"||outcome==="WAITING_REVIEW"||outcome!=="ACCEPTED"&&latestReview?.decision!=="APPROVED")throw new ConsentSubmissionAccessError("Consent authority review changed");
     for(const choice of command.selections.filter(item=>item.decision==="GRANTED")){
