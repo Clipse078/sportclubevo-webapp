@@ -1,5 +1,11 @@
 # SCE product backlog
 
+## 20 December 2026 — Exact current-source mailbox route prerequisite
+
+Draft #1054 now has a server-side-only prerequisite for an additional reviewed contact route. It rechecks the latest complete Clubcorner graph in the caller's repeatable-read or serializable transaction, requires active subject and responder records, requires the responder's canonical SCE email to equal the exact reviewed source mailbox, and binds tenant, subject, responder, source review and exact approved `CLUB_MEDIA` wording with the existing keyed consent recipient hash. Shared inboxes retain separate subject-bound route signatures. The binding contains no raw address.
+
+This prerequisite creates no guardian relationship, authority, invitation, challenge, decision, delivery or persistent route and is not wired into campaign preparation. It adds no secret or environment variable. The remaining P0 route still needs a deliberately stored recipient route, exact-mailbox challenge issuance and response, declaration and authority evidence, current-source revalidation, campaign audit and receipt/retry acceptance. Unresolved or changed identities remain held.
+
 ## 20 December 2026 — Copper White across SCE before invitations
 
 Apply the approved white, slate and copper palette to sign-in, recovery, shared controls, modules and public consent pages. Preserve club artwork, semantic status colours and chart distinctions. The 735a724e Preview review covered a synthetic operator. The communication and website canvases now use the app background. A first visit to empty campaign or announcement lists no longer creates a conversation. Retest both lists on a fresh tenant, verify the remaining roles on mobile and clear the performance gates in the page quality roadmap before release. No live imports or messages.

@@ -125,7 +125,7 @@ export function summarizeCurrentContactCoverage(scope:{source:string;reviewedAt:
  return {state:"REVIEWED",reviewedAt:scope.reviewedAt,subjects,known,covered,unverified,notInReview};
 }
 
-type CurrentReviewReader=Pick<Prisma.TransactionClient,"clubcornerImportRun"|"clubcornerContactReviewSnapshot">;
+export type CurrentReviewReader=Pick<Prisma.TransactionClient,"clubcornerImportRun"|"clubcornerContactReviewSnapshot">;
 /** Must run inside one repeatable-read or serializable transaction. */
 async function readSelectedCurrentReview(tx:CurrentReviewReader,tenantId:string,ids:string[]){
   const run=await tx.clubcornerImportRun.findFirst({where:{tenantId,AND:[{source:{startsWith:"CLUBCORNER:"}},{source:{endsWith:":GRAPH"}}]},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{id:true,source:true,createdAt:true,summaryJson:true}});

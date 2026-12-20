@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 20 December 2026 — Current-source mailbox route binding check
+
+Synthetic local Node 24 checks cover exact reviewed source membership, active subject and responder, exact canonical responder mailbox, approved `CLUB_MEDIA` wording, shared inboxes with separate subject bindings, Unicode delivery identities, stale and replaced review evidence, scope and key tampering, malformed inputs and absent identities. All 8 checks pass. The binding reuses the consent recipient hash and exposes no raw mailbox. It does not create authority, a guardian relationship, an invitation, a challenge, a decision or a delivery.
+
+After ten warm-ups, 100 mocked create-plus-revalidate samples had a 0.65 ms median and 2.47 ms p95. Each operation uses five bounded read delegates; the combined sample uses ten. There is no per-row lookup loop. This is an isolated runtime sanity check only: no network, PostgreSQL, authentication, provider or hosted Preview was included, and there is no baseline because the route prerequisite did not previously exist. Hosted and database performance, persistent-route integration, signed-in acceptance and the 9.5 release gate remain pending.
+
 ## 20 December 2026 — Copper White module follow-up
 
 Signed-in Windows Chrome on isolated Preview 735a724e with a synthetic club and 123 fictional people. Inspected login, directory, person, membership and import review, teams, roster, staff, calendar, communication, account, templates and signature. Access to training, finance, weekly planning and team documents was restricted or redirected. A ten-connection QA limit interrupted some checks, including sender and club lookups. The team detail passed on retry. Test login, role and sessions removed. No invites or deliveries.
