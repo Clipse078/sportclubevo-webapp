@@ -19,14 +19,15 @@ import {
   TARGET_L1_SCE_ICONS,
 } from "@/lib/nav/nav-ia-v2/target-ia-matrix";
 import { NAV_IA_V2_DEPTH_CONTRACT } from "@/lib/nav/nav-ia-v2/contracts";
+import { isExcludedAuthenticatedRoute } from "@/lib/nav/nav-ia-v2/scan-authenticated-routes";
 
 const CLUB_ADMIN_KEYS = Object.values(PERMISSIONS) as PermissionKey[];
 
 describe("SCE-NAV-IA-V2-01 foundation", () => {
   it("recalculates club-admin navigation completeness baseline on STAGE", () => {
     const baseline = computeCompletenessBaseline(CLUB_ADMIN_KEYS, "club");
-    expect(baseline.visibleDestinations).toBe(58);
-    expect(baseline.reachableDestinations).toBe(58);
+    expect(baseline.visibleDestinations).toBe(60);
+    expect(baseline.reachableDestinations).toBe(60);
     expect(baseline.orphanedDestinations).toEqual([]);
     expect(baseline.duplicateDestinations.length).toBeGreaterThan(0);
   });
@@ -80,7 +81,16 @@ describe("SCE-NAV-IA-V2-01 foundation", () => {
     };
     const outPath = join(process.cwd(), "docs/navigation/SCE-NAV-IA-V2-01-target-ia-matrix.json");
     writeFileSync(outPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
-    expect(matrix.length).toBe(58);
+    expect(matrix).toHaveLength(60);
+    expect(matrix.map((row) => row.key)).toEqual(
+      expect.arrayContaining(["anliegen-meldungen", "tenant-documentation"]),
+    );
+  });
+
+  it("distinguishes the tenant redirect from the club management page", () => {
+    expect(isExcludedAuthenticatedRoute("/anliegen")).toBe(true);
+    expect(isExcludedAuthenticatedRoute("/dashboard/anliegen-meldungen")).toBe(false);
+    expect(isExcludedAuthenticatedRoute("/anliegen/new")).toBe(false);
   });
 
   it("has no unexpected unregistered authenticated static routes after exclusions", () => {

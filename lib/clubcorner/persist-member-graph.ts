@@ -16,6 +16,8 @@ type Member=ReturnType<typeof parseClubcornerMembers>[number];
 type FunctionKind="functionary"|"referee"|"miniReferee";
 export type ClubcornerGraphEntry={
  contactSources?:readonly PersonImportContactSnapshot[];
+ /** Contact provenance only. Never used by the relationship planner. */
+ archivedGuardians?:Member["guardians"];
  member:Member;passNumber?:string|null;
  players:readonly string[];
  staff:readonly {kind:"trainer"|"staff";teamSeasonId:string;role:TeamStaffRole}[];
@@ -70,7 +72,7 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
   for(const snapshot of contactSnapshots){const owners=snapshotOwners.get(snapshot.externalPersonId)??new Set<string>();owners.add(snapshot.personId);snapshotOwners.set(snapshot.externalPersonId,owners);const hashes=snapshotHashes.get(snapshot.externalPersonId)??new Set<string>();hashes.add(snapshot.fingerprint);snapshotHashes.set(snapshot.externalPersonId,hashes);}
   const contactPlans=entries.map((entry,index)=>{
    const resolution=resolved[index],person=resolution.action==="match"?contactPeopleById.get(resolution.targetId):null;
-   const snapshot=clubcornerContactSnapshot(entry.member),fingerprint=hash(snapshot);
+   const snapshot=clubcornerContactSnapshot({...entry.member,guardians:entry.archivedGuardians??entry.member.guardians}),fingerprint=hash(snapshot);
    if([...(snapshotOwners.get(entry.member.personId)??[])].some(id=>id!==person?.id))issues.push({personId:entry.member.personId,reason:"source-contact-owner-needs-review"});
    const variants=new Map([[fingerprint,{snapshot,fingerprint,sourceRecordKind:"MEMBER_DIRECTORY"}]]);
    for(const raw of entry.contactSources??[]){const data=normalizeImportContactSnapshot(raw),key=hash(data);if(!variants.has(key))variants.set(key,{snapshot:data,fingerprint:key,sourceRecordKind:"PLAYER_REGISTER"});}

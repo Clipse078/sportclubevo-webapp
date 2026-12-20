@@ -1,19 +1,19 @@
-.fixture{container-type:inline-size;min-width:0;border:1px solid #e6dace;background:#fff;border-radius:20px;color:#15243b;box-shadow:0 3px 12px #55382106}
+.fixture{container-type:inline-size;min-width:0;border:1px solid var(--border);background:#fff;border-radius:20px;color:var(--foreground);box-shadow:0 3px 12px #55382106}
 .top,.tags,.tools,.meta,.meta span,.change,.queue{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .top,.tools{padding:12px clamp(12px,2.3cqw,26px)}
-.top{justify-content:space-between;font-size:13px;color:#556073}
-.stage{background:linear-gradient(102deg,#fcf6ee,#fff 62%,#fdf9f3);border-block:1px solid #eee4d9;padding:clamp(18px,3cqw,34px) clamp(10px,3cqw,30px) 20px}
+.top{justify-content:space-between;font-size:13px;color:var(--muted)}
+.stage{background:var(--surface-2);border-block:1px solid var(--border);padding:clamp(18px,3cqw,34px) clamp(10px,3cqw,30px) 20px}
 .stage [data-testid=matchcenter-detail-hero]{max-width:960px;margin:auto}
 .kickoff{font-size:clamp(20px,3cqw,32px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.2}
-.meta{justify-content:center;gap:8px 20px;font-size:14px;color:#47566b;margin-top:18px;text-align:center}
+.meta{justify-content:center;gap:8px 20px;font-size:14px;color:var(--muted);margin-top:18px;text-align:center}
 .meta span{gap:6px;justify-content:center}
-.meta svg,.queue{color:#994319}
+.meta svg,.queue{color:var(--sce-primary)}
 .tools{justify-content:flex-end}
 .queue{margin-right:auto;min-height:44px;font-weight:600;font-size:14px}
 .queue:hover{text-decoration:underline}
-.change,.submit{border-radius:12px;background:linear-gradient(110deg,#903a0c,#ac511d);color:white;min-height:44px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;justify-content:center}
+.change,.submit{border-radius:12px;background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff);min-height:44px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;justify-content:center}
 .change:hover,.submit:hover{filter:brightness(.94)}
-.change[aria-expanded=true]{color:#6c3c23;background:#f8f2eb}
+.change[aria-expanded=true]{color:var(--foreground);background:var(--surface-3)}
 .actions :focus-visible{outline:3px solid #216b9d;outline-offset:3px}
 .editor{padding:0 clamp(10px,2cqw,24px) 16px;min-width:0}
 .editor>section{container-type:normal}
@@ -25,11 +25,11 @@
 
 /* Keep the three times and alternate-time field in flow while availability loads. */
 .editor [aria-live="polite"][aria-busy="true"]{min-height:204px}
-.editor [aria-busy="true"] p{padding:14px;background:#f9f5ef;border-radius:12px}
+.editor [aria-busy="true"] p{padding:14px;background:var(--surface-2);border-radius:12px}
 @container(max-width:759px){.editor [aria-live="polite"][aria-busy="true"]{min-height:296px}}
 @container(max-width:340px){.editor [aria-live="polite"][aria-busy="true"]{min-height:330px}}
 .change svg{color:currentColor!important}
 
-.reservation{background:#fff;border:1px solid #e6dace;border-radius:16px;min-width:0;container-type:inline-size;margin-block:12px;color:#15243b}
+.reservation{background:#fff;border:1px solid var(--border);border-radius:16px;min-width:0;container-type:inline-size;margin-block:12px;color:var(--foreground)}
 .reservation :focus-visible{outline:3px solid #216b9d;outline-offset:2px}
 .reservation [role=status]{margin:0 14px 14px}

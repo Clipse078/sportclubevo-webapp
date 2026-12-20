@@ -184,7 +184,7 @@ export default function PersonHeaderPhotoAdmin({
           />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white to-slate-100 font-[var(--font-display)] text-sm font-bold uppercase tracking-[0.08em] text-[#0b4aa2]"
+            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white to-slate-100 font-[var(--font-display)] text-sm font-bold uppercase tracking-[0.08em] text-[var(--sce-primary)]"
             aria-hidden="true"
           >
             {uploading ? (

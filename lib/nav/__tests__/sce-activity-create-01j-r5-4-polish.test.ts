@@ -29,7 +29,8 @@ function readRelative(path: string): string {
 
 describe("SCE-ACTIVITY-CREATE-01J-R5.4 programme border hierarchy", () => {
   it("uses neutral programme shell borders without nested accent rings", () => {
-    expect(SCE_PROGRAMME_ACTIVITY_CARD_SHELL_CLASS).toContain("border-[var(--sce-surface-border-elevated)]");
+    expect(SCE_PROGRAMME_ACTIVITY_CARD_SHELL_CLASS).toContain("border-[var(--sce-color-border-standard)]");
+    expect(SCE_PROGRAMME_ACTIVITY_CARD_SHELL_CLASS).toContain("motion-safe:hover:border-[var(--sce-color-border-strong)]");
     expect(SCE_PROGRAMME_ACTIVITY_CARD_SHELL_CLASS).not.toContain("sce-primary");
     expect(SCE_PROGRAMME_ACTIVITY_CARD_EMPHASIS_CLASS).toContain("--border-strong");
     expect(SCE_PROGRAMME_ACTIVITY_CARD_EMPHASIS_CLASS).not.toContain("sce-primary");

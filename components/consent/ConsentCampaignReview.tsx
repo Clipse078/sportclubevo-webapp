@@ -10,7 +10,7 @@ import {reviewConsentCampaignRecipients} from "@/app/(admin)/dashboard/persons/c
 import type {CampaignReviewPerson} from "@/lib/consent/campaign-recipient-review";
 import s from "./ConsentForm.module.css";
 type Result=Extract<Awaited<ReturnType<typeof reviewConsentCampaignRecipients>>,{ok:true}>;
-const reasons:Record<string,string>={NO_RESPONDER:"Antwortende Person fehlt. Bitte die Importzuordnung prüfen.",INACTIVE:"Kontakt ist nicht aktiv.",AUTHORITY_REVIEW:"Vertretungsberechtigung oder Einwand zuerst klären.",EMAIL_MISSING:"E-Mail-Adresse fehlt.",EMAIL_INVALID:"E-Mail-Adresse prüfen.",EMAIL_CONFLICT:"Abweichende E-Mail-Adressen klären."};
+const reasons:Record<string,string>={NO_RESPONDER:"Antwortende Person fehlt. Bitte die Importzuordnung prüfen.",INACTIVE:"Kontakt ist nicht aktiv.",AUTHORITY_REVIEW:"Vertretungsberechtigung oder Einwand zuerst klären.",EMAIL_MISSING:"E-Mail-Adresse fehlt.",EMAIL_INVALID:"E-Mail-Adresse prüfen.",EMAIL_CONFLICT:"E-Mail-Adresse und antwortende Person klären."};
 export function ConsentCampaignReview({persons}:{persons:CampaignReviewPerson[]}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(""),[page,setPage]=useState(0),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState<Result|null>(null);
  const flight=useRef(false);

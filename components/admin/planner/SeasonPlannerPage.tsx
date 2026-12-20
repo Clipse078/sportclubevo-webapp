@@ -225,7 +225,7 @@ export default async function SeasonPlannerPage({
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href={newEntryHref}
-              className="inline-flex items-center gap-2 rounded-full bg-[#0b4aa2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#08357a]"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--sce-primary-hover)]"
             >
               <Plus className="h-4 w-4" />
               Planner-Eintrag erstellen
@@ -262,7 +262,7 @@ export default async function SeasonPlannerPage({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[#0b4aa2]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--sce-primary)]">
                     <Icon className="h-5 w-5" />
                   </div>
 

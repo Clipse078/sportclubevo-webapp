@@ -47,7 +47,7 @@ describe("Club Verein L2 navigation order", () => {
       "Übersicht",
       "Strategien",
       "Ziele",
-      "Aufgaben",
+      "Projektaufgaben",
       "Umsetzungsplanung",
       "Sitzungen",
     ]);

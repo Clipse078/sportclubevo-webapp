@@ -5,7 +5,8 @@ import {createHash} from "node:crypto";
 import type {Prisma} from "@prisma/client";
 import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
 import {normalizedConsentEmail} from "./email-code-core";
-import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
+import {consentSubjectMailboxKey} from "./recipient-preflight";
+import {readConsentAuthorityReviewHolds} from "./authority-review-holds";
 import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
 type Config={reminderPolicy?:ConsentReminderLimits;origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
 const validKey=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -23,17 +24,47 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  const reviewedRows=rows.filter(row=>row.reviewFingerprint===fingerprint&&row.reviewedAt&&row.reviewedByPersonId&&row.reviewedAt<=now&&now.getTime()-row.reviewedAt.getTime()<=1800000);
  const approvals=reviewedRows.length?await db.consentCampaignAuditEvent.findMany({where:{tenantId,campaignKey,kind:"APPROVED",queueFingerprint:fingerprint,createdAt:{in:reviewedRows.map(row=>row.reviewedAt!)},validUntil:{gt:now}},take:26,select:{actorPersonId:true,createdAt:true,validUntil:true,deliveryIdsJson:true}}):[];
  if(approvals.length>25)throw Error("Campaign approval history requires review");
- const selfIds=[...new Set(rows.filter(r=>r.invitation.subjectPersonId===r.invitation.responderPersonId&&!["SENT","CANCELLED","EXPIRED"].includes(r.state)).map(r=>r.invitation.subjectPersonId))];
+ const activeRows=rows.filter(row=>!["SENT","CANCELLED","EXPIRED"].includes(row.state));
+ // Scope every read to the pending links in this bounded queue. Delivery still
+ // rechecks authority and the exact relationship under its own claim transaction.
+ for(const row of activeRows){
+  const link=row.invitation;
+  if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
+ }
+ const subjects=[...new Set(activeRows.map(row=>row.invitation.subjectPersonId))];
+ if(subjects.length){
+  const holds=await readConsentAuthorityReviewHolds(db,tenantId,subjects);
+  if(subjects.some(id=>holds.get(id)!==false))throw Error("Campaign authority review required");
+ }
+ const selfIds=[...new Set(activeRows.filter(row=>row.invitation.subjectPersonId===row.invitation.responderPersonId).map(row=>row.invitation.subjectPersonId))];
  const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));
+ if(selfIds.some(id=>!selfRoutes.has(id)))throw Error("Self recipient review unavailable");
+ const pairKey=(childPersonId:string,guardianPersonId:string)=>JSON.stringify([childPersonId,guardianPersonId]);
+ const pairs=new Map<string,{childPersonId:string;guardianPersonId:string}>();
+ for(const {invitation:link} of activeRows)if(link.subjectPersonId!==link.responderPersonId){
+  const pair={childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId};
+  pairs.set(pairKey(pair.childPersonId,pair.guardianPersonId),pair);
+ }
+ if(pairs.size){
+  const links=await db.guardianRelationship.findMany({
+   where:{tenantId,childPerson:{tenantId},guardianPerson:{tenantId},OR:[...pairs.values()]},
+   take:pairs.size+1,select:{tenantId:true,childPersonId:true,guardianPersonId:true}
+  });
+  const matched=new Set<string>();
+  for(const link of links){
+   const key=pairKey(link.childPersonId,link.guardianPersonId);
+   if(link.tenantId!==tenantId||!pairs.has(key)||matched.has(key))throw Error("Campaign relationship changed");
+   matched.add(key);
+  }
+  if(matched.size!==pairs.size)throw Error("Campaign relationship changed");
+ }
  const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const items=[];
+ const pendingMailboxes=new Set<string>();
+ const sentRows=rows.filter(row=>row.state==="SENT");
  for(const row of rows){
   const link=row.invitation;let email:string|null=null;
   if(!["SENT","CANCELLED","EXPIRED"].includes(row.state)){
-   if(row.expiresAt<=now||link.expiresAt<=now||link.revokedAt||!link.subject.isActive||!link.responder.isActive||link.templateVersionId!==config.templateVersionId||link.wordingHash!==config.templateWordingHash)throw Error("Campaign invitation changed");
-   if(await hasUnresolvedConsentAuthorityReview(db,tenantId,link.subjectPersonId))throw Error("Campaign authority review required");
-   if(link.subjectPersonId===link.responderPersonId&&!selfRoutes.has(link.subjectPersonId))throw Error("Self recipient review unavailable");
-   if(link.subjectPersonId!==link.responderPersonId&&!await db.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Campaign relationship changed");
    if(row.reminderOfInvitationId){
     const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,config.reminderPolicy,db,now,row.id);
     if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId)throw Error("Reminder binding changed");
@@ -42,6 +73,11 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
    const mail=decryptInvitationMail({tenantId,deliveryId:row.id,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,key,envelope.keyId);
    email=mail.to;
    if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
+   const mailbox=consentSubjectMailboxKey(link.subjectPersonId,email);
+   // SENT envelopes have been cleared. Compare the immutable delivery fingerprint
+   // with this mailbox instead of guessing from a possibly changed Person email.
+   if(pendingMailboxes.has(mailbox)||sentRows.some(sent=>sent.invitation.subjectPersonId===link.subjectPersonId&&sent.dedupeKey===consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:sent.invitation.subjectPersonId,responderPersonId:sent.invitation.responderPersonId,templateVersionId:sent.invitation.templateVersionId,wordingHash:sent.invitation.wordingHash,reminderOfInvitationId:sent.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},mail.to)))throw Error("Campaign duplicate subject mailbox requires review");
+   pendingMailboxes.add(mailbox);
   }
   // A worker can disappear after claiming delivery. Expose the expired lease as
   // uncertain so staff can renew approval without resetting durable attempt data.

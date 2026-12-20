@@ -90,8 +90,8 @@
 .panel button[aria-pressed="true"],
 .columns button:hover,
 .panel summary:hover {
-  background: #faf1e6;
-  color: #914014;
+  background: var(--surface-3);
+  color: var(--sce-primary);
   font-weight: 650;
 }
 .panel :is(summary, button):focus-visible {
@@ -317,8 +317,8 @@
 .presets{background:var(--surface-2);padding:4px;border-radius:14px;gap:2px;flex-wrap:wrap}
 .controls button,.editor select{font:inherit;font-size:14px;font-weight:550;min-height:44px;cursor:pointer;color:inherit}
 .controls button{padding:0 12px;justify-content:center;gap:8px;border-radius:10px}
-.controls button:hover:not(:disabled){background:#f4e7d9}
-.controls button[aria-pressed=true],.editor button:last-of-type,.controls button[aria-pressed=true]:hover:not(:disabled),.editor button:last-of-type:hover:not(:disabled){background:linear-gradient(115deg,#934013,#ad501b);color:white}
+.controls button:hover:not(:disabled){background:var(--sce-primary-light)}
+.controls button[aria-pressed=true],.editor button:last-of-type,.controls button[aria-pressed=true]:hover:not(:disabled),.editor button:last-of-type:hover:not(:disabled){background:var(--sce-primary);color:white}
 .controls :focus-visible{outline:2px solid var(--sce-primary);outline-offset:1px}
 .navigator{border:1px solid var(--border);border-radius:13px;background:var(--surface);padding:2px}
 .navigator button{min-width:44px;padding:0 7px}
@@ -362,7 +362,7 @@
 .basis{font-size:13px;font-weight:600;color:var(--text-2);padding-inline:4px}
 .period{min-width:0;width:100%;box-sizing:border-box;line-height:1.4;color:var(--foreground)}
 .period .controls button{margin:0;min-width:0;width:auto;background-color:transparent;border:0;box-shadow:none}
-.period .presets button[aria-pressed=true],.period .editor button:last-of-type{background:linear-gradient(115deg,#934013,#ad501b);color:white}
+.period .presets button[aria-pressed=true],.period .editor button:last-of-type{background:var(--sce-primary);color:white}
 .period .navigator button{min-width:44px}
 .period .navigator button[aria-expanded]{border-inline:1px solid var(--border)}
 .period .controls select{min-height:44px;color:var(--foreground);background:var(--surface)}

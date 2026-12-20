@@ -1,9 +1,9 @@
-.board{container-type:inline-size;background:linear-gradient(115deg,#fcf6ef,#fff);border:1px solid #e7dcd0;border-radius:18px;margin:8px 0 16px;padding:clamp(12px,2vw,22px);font-size:.875rem;overflow-wrap:anywhere}
+.board{container-type:inline-size;background:var(--surface);border:1px solid var(--border);border-radius:18px;margin:8px 0 16px;padding:clamp(12px,2vw,22px);font-size:.875rem;overflow-wrap:anywhere}
 .bar,.lane h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .bar{margin-bottom:12px}
 .bar button,.board>button,.board>div>button{min-height:44px;color:var(--sce-primary);font-weight:600}
 .lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.lane{padding:10px;background:#f5efe8;border-radius:14px}
+.lane{padding:10px;background:var(--surface-2);border-radius:14px}
 .lane h3{font:inherit;font-weight:600;margin:2px 4px}
 .lane h3 span{font-variant-numeric:tabular-nums}
 .lane[data-lane="DONE"]{background:#e9f3ed}
@@ -32,7 +32,7 @@
 .records [data-sce-overview-col="verantwortlich"]{min-height:28px;display:flex;align-items:center}
 .bar{min-height:74px}
 .lanes{min-height:214px}
-.loading{display:grid;place-items:center;min-height:214px;margin-bottom:12px;border-radius:14px;background:#f5efe8}
+.loading{display:grid;place-items:center;min-height:214px;margin-bottom:12px;border-radius:14px;background:var(--surface-2)}
 .board article select{cursor:pointer;background:#fff;border:1px solid #d6cabc;padding-inline:12px}
 @container(max-width:460px){
   .loading,.lanes{min-height:354px}

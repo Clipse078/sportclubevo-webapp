@@ -65,7 +65,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
         <div className="space-y-5">
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-4 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#0b4aa2]" />
+              <Sparkles className="h-4 w-4 text-[var(--sce-primary)]" />
               <h3 className="text-[1.05rem] font-semibold text-[var(--foreground)]">Vorschau (Beispieldaten)</h3>
             </div>
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">Betreff</p>
@@ -89,7 +89,7 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                   const def = TEMPLATE_VARIABLES.find((v) => v.key === k);
                   return (
                     <div key={k} className="rounded-[12px] border border-slate-100 bg-slate-50 px-3 py-2">
-                      <p className="font-mono text-[11px] text-[#0b4aa2]">{`{{${k}}}`}</p>
+                      <p className="font-mono text-[11px] text-[var(--sce-primary)]">{`{{${k}}}`}</p>
                       {def ? <p className="mt-0.5 text-[10px] text-[var(--text-2)]">{def.label} · Bsp: {def.example}</p> : <p className="mt-0.5 text-[10px] text-amber-600">Unbekannte Variable</p>}
                     </div>
                   );

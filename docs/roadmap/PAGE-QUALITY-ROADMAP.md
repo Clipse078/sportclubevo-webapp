@@ -1,10 +1,67 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 20 December 2026 — Copper White module follow-up
+
+Signed-in Windows Chrome on isolated Preview 735a724e with a synthetic club and 123 fictional people. Inspected login, directory, person, membership and import review, teams, roster, staff, calendar, communication, account, templates and signature. Access to training, finance, weekly planning and team documents was restricted or redirected. A ten-connection QA limit interrupted some checks, including sender and club lookups. The team detail passed on retry. Test login, role and sessions removed. No invites or deliveries.
+
+The first visits to campaigns and announcements attempted an INSERT on an empty tenant. Both lists now return empty when no organisation conversation exists. Test both roles and preserve creation on draft writes. The read-only hosted retest is pending.
+
+The communication and website module layouts now use the white app background. The local fixture renders both layouts with the seven-link communication hub and an empty website shell. Windows Chrome, compiled Tailwind, synthetic content, no network or throttle. Alternate 735a724e and this change, six renders each per width on one shared machine. First render / five-repeat median / nearest-rank p75 / worst repeat in ms for DOM insertion and synchronous layout. These are layout samples, not page load or input latency.
+
+| Width | Previous | White |
+| --- | --- | --- |
+| 320 | 177.3 / 15 / 17.5 / 17.9 | 11.8 / 21.6 / 22.3 / 23.2 |
+| 390 | 16.9 / 18.1 / 19.7 / 21.9 | 23.5 / 21.2 / 25.5 / 27.2 |
+| 1440 | 10.6 / 21.9 / 23.3 / 26.3 | 16.8 / 16.7 / 18.2 / 23.4 |
+| 3440 | 20.6 / 21.4 / 22.3 / 26.6 | 16.9 / 13.6 / 17.6 / 18.3 |
+
+All 48 renders in the repeat comparison retained focus on the first link, no page overflow and the expected canvas colours. An earlier concurrent run had a 55.1 ms candidate outlier. The 16 ms median layout target remains open at three widths. No field, API, physical touch or full-route score. Release remains unverified.
+
+## 20 December 2026 — Copper White login and module checks
+
+Baseline 1b8a1276 and this revision on Windows with local headless Chrome, no network, synthetic React fixtures, no throttling. The login page fit at 320, 390, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px. The primary control increased from 44 to 48 px with white on #A3501A and retained a 3 px keyboard focus outline. The first candidate wrapped the desktop headline to three lines. A smaller type cap restored two lines at every desktop width. The local login accessibility check reported no violations at 320 and 1440 px.
+
+The dashboard fixture retained the 16 ms median layout budget at 320, 390, 1440 and 3440 px with 5.5, 6.4, 4.6 and 2.7 ms respectively. No measured controls overflowed. Login and dashboard layout each rate 9/10 provisionally. App-wide performance and the 9.5/10 release target remain unverified. Static checks cover legacy action colours and module surfaces. Test signed-in workflows and true mobile input on isolated Preview before release.
+
+## 19 December 2026 — Copper White component review
+
+Compared Alpine Blue 7e27a08c3c with Copper White in this revision on STAGE 924a01248b. Windows headless Chrome, local Tailwind and server-rendered React, no network or throttling. Fixture with greeting, shared section, primary action, four agenda items and 50 synthetic people with wrapping roles. Links stubbed. Target median layout below 16 ms and zero page overflow.
+
+| Width in px | 320 | 390 | 768 | 1180 | 1440 | 1600 | 2560 | 3440 | 5120 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Alpine baseline ms | 5.8 | 2.5 | 6.2 | 4.9 | 7.5 | 3.6 | 3.3 | 3.1 | 2.9 |
+| Copper with concurrent tests ms | 8.3 | 6.4 | 10.2 | 9.1 | 8.1 | 5.7 | 7.3 | 4.9 | 7.6 |
+| Copper alone ms | 3.2 | 3.0 | 5.1 | 4.0 | 2.7 | 2.5 | 2.7 | 4.4 | 4.2 |
+
+Nine insertions with synchronous layout per width. No overflowing page or clipped groups. Print and forced colours have no decorative image. The login form fits at all nine widths with a 44 px action and visible keyboard focus. Header checks at 320, 390, 768, 1440, 3440 and 5120 used four fictional marks (wide, tall, round and white transparent) and an initials fallback. Keep original logo proportions, use a faint edge for white logos and keep the shared greeting free of sport imagery.
+
+Provisional local component ratings out of ten are 9 for hierarchy, fidelity, clarity, mobile and accessibility. Overall workflow and performance scores remain unverified. These timings exclude loading, data and navigation. Check dashboard, finance, people, login and review forms with real translations, touch and keyboard on a signed-in isolated Preview before release.
+
 ## 18 December 2026 — Role pills and parent contact review
 
 Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.
 
 Focused synthetic tests cover multi-role directory cards, unresolved import assignments, independent guardian slots, conflicting addresses and editable suggestions. Performance, responsiveness, visual design, UX and overall quality remain unverified against 9.5/10. Before release, measure signed-in load, parsing, interactions (200 ms), cached responses (300 ms), server, database and resource use on an isolated Preview. Check scrolling, touch and keyboard use on real devices and long labels in the full directory.
+
+## 19 December 2026 — Signed-in directory and import review
+
+Signed-in testing on isolated Vercel Preview 3a495a03, Windows in-app browser, normal network, fictional tenant and read-only database role. Deployed 924a0124 has no file differences from the tested head. The directory displayed all 123 assigned people after expanding three times. The filters returned 104 players, 28 staff, nine dual roles and no unassigned people. No repeated pills or team tags. No horizontal document overflow or clipped role groups at 320, 390, 1440 or 3440 px in the staff filter or import review.
+
+The synthetic 724-person pair showed 132 registrations, 22 unmatched registrations and 15 pages. The staff preview selected 28 people and held 696. A three-person sample suggested both expected parent fields, kept a conflict blank and cleared all drafts after file replacement. Exact email values were checked in component tests because the browser masked them. The confirmation control was absent. No import or delivery was attempted. Warm sample review took 521 ms and the larger review 606 ms including browser automation. The first transition to the import page took 1.82 s including automation. These are single wall-clock observations, not field INP or server latency. The local baseline is below. Full performance and field scores remain unverified.
+
+Follow-up candidate on 924a0124 passed targeted synthetic tests for personal coach choices through graph construction, held peers, mixed and stale input rejection, separate league choices and guardian data. Recheck signed-in long lists, mobile selects, keyboard, and role counts on the follow-up Preview. Preserve 200 ms interaction and 300 ms warm API targets.
+
+## 20 December 2026 — Contacts-only coverage
+
+Baseline 784cefb0 showed zero role totals because assignments are intentionally omitted. The candidate shows aggregate address coverage in this mode. It uses the existing SCE email identity rule, preserving local-part case and folding domain case. No addresses are returned. The two-page regression held an uncertain identity and an unmatched pass. Two people accounted for five person/address pairs, four distinct addresses and one shared mailbox. No team, guardian, staff or membership assignment was needed.
+
+Linux Node 24.24, Papa Parse 5.5.3, local synthetic authorization and tenant snapshot. Three alternating runs per revision of all 15 pages, 724 people, 42 F2 tournament rows for 14 players, no network or SQL. All candidate pages reported 1,448 pairs, 1,086 distinct addresses and 362 shared. Target 100 ms for the local review computation. Across 45 calls median / p75 / worst went from 27.23 / 38.09 / 85.28 to 24.72 / 28.79 / 50.37 ms. First calls 66.54, 50.93, 38.09 versus 43.30, 41.95, 50.37 ms. No speedup claim. Hosted sign-in, responsive layout, physical input and overall score remain unverified.
+
+Follow-up on c4863472: two fictional people with a repeated dot in the address domain were counted as covered even though consent recipient validation would reject the addresses. The contacts-only candidate holds both, preserving the valid and missing-address people and excluding the held addresses from totals. Three alternating local runs per revision using the same 724-person fixture and all 15 pages (45 calls each) measured median / p75 / worst 33.70 / 43.13 / 85.12 ms versus 32.08 / 39.96 / 91.44 ms. All were under the 100 ms local budget. The existing assignment-mode validator remains unchanged. No real data, network, SQL or sending. Hosted retest and final performance score remain pending.
+
+Campaign mailbox follow-up on d6029592: six red synthetic checks covered competing responders on one subject/mailbox, inactive conflicting identities, atomic preparation, previously prepared queues and a sent copy with cleared envelope and a changed canonical address. All 50 focused native checks passed after the correction. Verified separate subject invitation bindings, distinct mailboxes, unchanged authority requirements and zero sending. Linux Node 24.24, in-memory preflight only, 30 warmups, alternating revisions: 25 subjects / 100 rows, 400 calls each, p95 0.567 → 0.283 ms; stress 5,000 rows, 100 calls each, p95 39.603 → 29.079 ms, worst 83.690 → 37.124 ms. These fit the 100 ms local computation budget, not a hosted API score. Additional archived addresses still require explicit current subject/address authority handling.
+
+Queue performance follow-up on c3422c45 (identical consent source on synchronized head 5046c861): five red checks for the bounded batch query, terminal-only exclusions, missing/crossed/foreign/duplicate associations, disputed or over-cap authority histories and expired/revoked links. All 107 focused native checks passed. With 25 pending synthetic deliveries the unchanged queue output now uses three reads instead of 51 (27 to three for 13 pending, one unchanged for a fully terminal queue). Linux Node 24.24, 30 warmups, 200 alternating calls per revision on in-memory mocks, p95 3.543 → 3.197 ms for 25 pending, 2.350 → 2.142 ms for 13 pending and 0.471 → 0.726 ms for zero pending; worsts 10.622 → 47.935, 4.558 → 15.944 and 1.721 → 10.858 ms respectively. All adhered to the 100 ms local budget. With an artificial 8 ms per mock database read and 10 calls per revision, p95 554.419 → 66.310 ms for 25 pending and 254.713 → 27.566 ms for 13 pending. This models round-trip cost only. Hosted API latency, actual database plan, physical-device acceptance and final score remain unverified. The dispatch claim and reminder checks are unchanged. No data, provider or sending access.
 
 ## 18 December 2026 — Signed-in import and directory filters
 

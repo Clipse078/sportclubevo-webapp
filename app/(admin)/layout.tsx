@@ -69,7 +69,7 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
     if (jar.getAll().some(({ name }) => /^(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?$/.test(name))) {
       return (
         <Suspense fallback={
-          <div className="sce-warm-layout min-h-screen" aria-busy="true" data-sce-shell-loading="">
+          <div {...sceWhiteEditionThemeDataAttributes()} className="sce-warm-layout min-h-screen" aria-busy="true" data-sce-shell-loading="">
             <div style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />
             <div role="status" className="mx-auto max-w-[1400px] px-5 py-8">
               <span className="sr-only">Wird geladen …</span>

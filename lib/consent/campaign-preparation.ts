@@ -1,5 +1,6 @@
 import type {Prisma} from "@prisma/client";
 import {normalizedConsentEmail} from "./email-code-core";
+import {consentSubjectMailboxKey} from "./recipient-preflight";
 import {consentCampaignPreparationFingerprint,assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import {validateConsentCampaignKey} from "./campaign-queue-review";
 import {prepareConsentInvitationDelivery,consentInvitationDeliveryFingerprint,type Prepare,type ConsentOutboxDependencies} from "./invitation-outbox";
@@ -17,6 +18,9 @@ export async function prepareConsentInvitationCampaign(commands:readonly Command
   if(!email)throw Error("Reviewed recipient unavailable");
   return {...command,expectedEmail:email};
  });
+ // A shared mailbox may represent different subjects, but competing responders
+ // for the same subject/mailbox must be reviewed rather than prepared twice.
+ if(new Set(normalized.map(command=>consentSubjectMailboxKey(command.subjectPersonId,command.expectedEmail))).size!==normalized.length)throw Error("Campaign duplicate subject mailbox requires review");
  const keys=normalized.map(command=>consentInvitationDeliveryFingerprint(command,command.expectedEmail));
  const fingerprint=consentCampaignPreparationFingerprint(first.tenantId,campaignKey,keys);
  return deps.db.$transaction(async(tx:Prisma.TransactionClient)=>{

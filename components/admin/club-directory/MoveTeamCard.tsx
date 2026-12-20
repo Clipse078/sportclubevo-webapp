@@ -13,7 +13,7 @@ type MoveTeamCardProps = {
 };
 
 const fieldClass =
-  "w-full rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30";
+  "w-full rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
 
 /**
  * CLUB-DIRECTORY-03 — lets a tenant admin re-parent an ExternalTeam onto a
@@ -130,7 +130,7 @@ export function MoveTeamCard({ teamId, teamName, currentClubId }: MoveTeamCardPr
               type="button"
               onClick={handleConfirm}
               disabled={submitting}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0b4aa2] px-4 py-2 text-xs font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[#08357a]"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[var(--sce-primary)] px-4 py-2 text-xs font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[var(--sce-primary-hover)]"
             >
               {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Ja, verschieben

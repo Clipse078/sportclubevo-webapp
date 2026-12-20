@@ -11,10 +11,11 @@ function readRelative(relativePath: string): string {
 }
 
 describe("SCE-COMM-15-UX-01 — Communication Center surface alignment", () => {
-  it("shares canonical dense module page surface on communication routes via layout", () => {
+  it("uses the app canvas for communication and website management", () => {
     const layout = readRelative("app/(admin)/dashboard/communication/layout.tsx");
     expect(layout).toContain("SCE_DASHBOARD_MODULE_PAGE_SURFACE");
-    expect(SCE_DASHBOARD_MODULE_PAGE_SURFACE).toContain("var(--sce-surface-dense)");
+    expect(readRelative("app/(admin)/dashboard/website/layout.tsx")).toContain("SCE_DASHBOARD_MODULE_PAGE_SURFACE");
+    expect(SCE_DASHBOARD_MODULE_PAGE_SURFACE).toContain("bg-[var(--sce-app-background)]");
   });
 
   it("does not serialize mailbox credentials on the settings page loader", () => {

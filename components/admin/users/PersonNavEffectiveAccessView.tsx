@@ -51,7 +51,7 @@ export default function PersonNavEffectiveAccessView({
                 key={sectionKey}
                 className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)]/80 px-4 py-3"
               >
-                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[var(--sce-primary,#d4843a)]">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[var(--sce-primary,#a3501a)]">
                   {section.label}
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -77,7 +77,7 @@ export default function PersonNavEffectiveAccessView({
               <details className="group rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)]/80 open:pb-3">
                 <summary className="cursor-pointer list-none px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[var(--sce-primary,#d4843a)]">
+                    <span className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[var(--sce-primary,#a3501a)]">
                       {section.label}
                     </span>
                     <span className="text-xs text-[var(--muted)]">

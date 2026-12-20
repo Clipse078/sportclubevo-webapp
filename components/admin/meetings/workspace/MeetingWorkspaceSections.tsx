@@ -609,7 +609,7 @@ function AgendaItemRow({
           {initiativeFromItem ? (
             <p>
               Aufgabe:{" "}
-              <Link href={`/vereinsleitung/initiativen/${initiativeFromItem.slug}`} className="font-semibold text-[#0b4aa2]">
+              <Link href={`/vereinsleitung/initiativen/${initiativeFromItem.slug}`} className="font-semibold text-[var(--sce-primary)]">
                 {initiativeFromItem.title}
               </Link>{" "}
               ({initiativeFromItem.status})

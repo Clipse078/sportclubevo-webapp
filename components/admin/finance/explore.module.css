@@ -11,7 +11,7 @@
   margin-bottom: 16px;
 }
 .explorer {
-  background: linear-gradient(118deg, #fff8ee, var(--surface) 58%);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: clamp(14px, 2vw, 24px);

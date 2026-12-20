@@ -32,6 +32,14 @@ const issueLabels:Record<string,string>={
 export function ClubcornerPersonDetailReview({row,preview,choices,onChange,busy,guardianEmails}:{guardianEmails?:ReadonlyMap<string,string>|null;row:ClubcornerUploadPreview["rows"][number];preview:ClubcornerUploadPreview;choices:ClubcornerDetailChoices;onChange:(choices:ClubcornerDetailChoices)=>void;busy:boolean}){
  const details=row.details;
  if(!details.membership&&!details.guardians.length)return null;
+ const contactLabels=new Map<string,string>();
+ if(details.guardians.length){
+  for(const person of preview.detailReview.guardianOptions)contactLabels.set(person.id,person.name+" · "+person.id.slice(-8));
+  for(const draft of choices.newGuardians??[]){
+   const name=(draft.firstName+" "+draft.lastName).trim()||"Neue Kontaktperson";
+   contactLabels.set(guardianDraftId(draft),name+" · PersonID "+draft.personId+" · Kontakt "+draft.slot);
+  }
+ }
  return <fieldset className={s.grid+" "+c.detailFields} disabled={busy}><legend>Mitgliedschaft und Kontakte · {row.firstName} {row.lastName}</legend>
   {details.membership&&<label>Eintrittsdatum · {row.firstName} {row.lastName}<input type="date" min="1800-01-01" value={choices.membershipStarts.find(c=>c.personId===row.personId)?.startsAt??details.membership.startsAt} onChange={event=>onChange({...choices,membershipStarts:[...choices.membershipStarts.filter(c=>c.personId!==row.personId),...(event.target.value?[{personId:row.personId,startsAt:event.target.value}]:[])]})}/>
    <small>{details.membership.status==="review"?"Mitgliedschaft prüfen":details.membership.status==="link"?"Bestehende Mitgliedschaft bestätigt":"Mitgliedschaft für Vorschau zugeordnet"}</small></label>}
@@ -42,18 +50,20 @@ export function ClubcornerPersonDetailReview({row,preview,choices,onChange,busy,
     onChange({...choices,...(isNew?{newGuardians:drafts.some(d=>guardianDraftId(d)===id)?drafts:[...drafts,{...own,firstName:"",lastName:"",email:guardianEmails?.get(id)??""}]}:{}),
      guardians:[...choices.guardians.filter(c=>c.personId!==row.personId||c.slot!==guardian.slot),...(id?[{...own,guardianPersonId:id}]:[])]});
    }}>
-    <option value="">Kontaktperson zuordnen</option><option value="__new__">Neue Kontaktperson vormerken</option>{[...new Map([...preview.detailReview.guardianOptions,...(choices.newGuardians??[]).map(d=>({id:guardianDraftId(d),name:(d.firstName+" "+d.lastName).trim()||"Neue Kontaktperson"}))].map(p=>[p.id,p])).values()].map(person=><option key={person.id} value={person.id}>{person.name} · {person.id.slice(-8)}</option>)}
+    <option value="">Kontaktperson zuordnen</option><option value="__new__">Neue Kontaktperson vormerken{guardianEmails?.has(guardianDraftId({personId:row.personId,slot:guardian.slot}))?" · E-Mail vorhanden":""}</option>
+    {[...contactLabels].map(([id,label])=><option key={id} value={id}>{label}</option>)}
    </select><small>{guardian.status==="review"?"Kontaktzuordnung prüfen":guardian.status==="link"?"Bestehende Beziehung bestätigt":"Beziehung für Vorschau zugeordnet"}</small></label>)}
   {details.guardians.length>0&&<p className={c.guardianHelp}>Nur bestätigte Kontakte zuordnen. Bei «Neue Kontaktperson vormerken» oben unter «Neue Kontaktpersonen prüfen» den Namen ergänzen und die vorgeschlagene E-Mail prüfen. Unklare Kontakte offen lassen.</p>}
   {details.issues.length>0&&<ul>{details.issues.map((issue,i)=><li key={i}>{issueLabels[issue.reason]??"Zuordnung prüfen"}{issue.area==="guardian"?" · Kontakt "+issue.source:""}</li>)}</ul>}
  </fieldset>;
 }
 
-export function ClubcornerNewGuardianReview({choices,onChange,busy}:{choices:ClubcornerDetailChoices;onChange:(value:ClubcornerDetailChoices)=>void;busy:boolean}){
+export function ClubcornerNewGuardianReview({choices,onChange,busy,sourceNames}:{sourceNames?:ReadonlyMap<string,string>;choices:ClubcornerDetailChoices;onChange:(value:ClubcornerDetailChoices)=>void;busy:boolean}){
  const drafts=choices.newGuardians??[];
  if(!drafts.length)return null;
  return <details open><summary>Neue Kontaktpersonen prüfen</summary><p>Vor- und Nachname eingeben. Die E-Mail der gesetzlichen Vertretung wird aus dem passenden Kontaktfeld vorgeschlagen. Bitte prüfen und bei Bedarf korrigieren. Eine Kontaktperson kann für mehrere Kinder ausgewählt werden. Namen oder E-Mail-Adressen werden nicht automatisch zusammengeführt. Es werden keine Konten, Einladungen oder Berechtigungen angelegt.</p>
   {drafts.map(draft=><fieldset key={guardianDraftId(draft)} className={s.grid+" "+c.detailFields} disabled={busy}><legend>Neue Kontaktperson · PersonID {draft.personId} · Kontakt {draft.slot}</legend>
+   {sourceNames?.has(guardianDraftId(draft))&&<p className={c.guardianHelp}>Name im Export · {sourceNames.get(guardianDraftId(draft))}</p>}
    {(["firstName","lastName","email"] as const).map(field=><label key={field}>{({firstName:"Vorname",lastName:"Nachname",email:"E-Mail (optional)"})[field]} · PersonID {draft.personId} · Kontakt {draft.slot}
     <input type={field==="email"?"email":"text"} maxLength={field==="email"?254:100} value={draft[field]} onChange={event=>onChange({...choices,newGuardians:drafts.map(current=>guardianDraftId(current)===guardianDraftId(draft)?{...current,[field]:event.target.value}:current)})}/>
    </label>)}

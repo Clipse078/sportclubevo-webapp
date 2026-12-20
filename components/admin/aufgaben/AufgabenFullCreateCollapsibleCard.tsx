@@ -129,7 +129,7 @@ export default function AufgabenFullCreateCollapsibleCard({
                 Sitzungsbezug:{" "}
                 <Link
                   href={`/vereinsleitung/meetings/${encodeURIComponent(originMeetingSlug)}`}
-                  className="text-[#0b4aa2] hover:underline"
+                  className="text-[var(--sce-primary)] hover:underline"
                 >
                   Zur Sitzung
                 </Link>

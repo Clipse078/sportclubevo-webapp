@@ -26,7 +26,7 @@ export const SCE_CD_WORKSPACE_PANEL_CLASS =
   "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-xs)]";
 
 /** PO Zielboard — copper thin progress bar accent. */
-export const SCE_CD_BACKLOG_PROGRESS_ACCENT = "bg-[#d4843a]";
+export const SCE_CD_BACKLOG_PROGRESS_ACCENT = "bg-[var(--sce-primary)]";
 
 /**
  * Shared Übersicht column tracks (Strategien, Ziele, Aufgaben).
