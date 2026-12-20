@@ -1,7 +1,7 @@
 import {ConsentDecisionConflictError,hasOtherRepresentativeConsentObjection} from "./decision-conflict";
 import {createHash} from "node:crypto";
-import type {PrismaClient} from "@prisma/client";
-import {consentLinkTokenHash,type ConsentInvitationBinding} from "./invitation-links";
+import type {Prisma,PrismaClient} from "@prisma/client";
+import {consentLinkTokenHash,type ConsentInvitationBinding,type ConsentLinkVerification} from "./invitation-links";
 import {issueConsentEmailChallenge,verifyConsentEmailChallenge,resolveConsentMailboxSession,readConsentMailboxSessionInTransaction,type ConsentEmailDependencies} from "./email-challenges";
 import {hasUnresolvedConsentAuthorityReview,recordConsentAuthorityDeclaration,type ConsentDeclarationDependencies} from "./declaration-service";
 import {consentDeclarationVerifier} from "./declaration-access";
@@ -37,25 +37,55 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
  // Recheck the mailbox after personalized reads. The outer public request has
  // already been throttled; this is a bounded, read-only consistency gate.
  type MailboxIdentity=NonNullable<Awaited<ReturnType<typeof identity>>>;
- async function currentMailbox(tenantId:string,token:string,binding:ConsentInvitationBinding,previous?:MailboxIdentity){
+ // Reuse the same exact read-only declaration gate for the final choices view
+ // and the pre/post submission checks. Do not mint another proof in the read gate.
+ async function declarationProblem(tx:Prisma.TransactionClient,current:MailboxIdentity,evidenceId:string){
+  const {tenantId,subjectPersonId,responderPersonId,templateVersionId,wordingHash}=current;
+  if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,subjectPersonId))return "Authority review required";
+  const proof=await tx.personConsentAuthorityEvidence.findFirst({
+   where:{tenantId,id:evidenceId,subjectPersonId,actorPersonId:responderPersonId,templateVersionId,wordingHash,
+    authorityPolicyId:config.policyVersionId,declaration:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
+     mailboxVerifiedAt:current.mailboxVerifiedAt,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,policy:{status:"APPROVED"}}},
+   select:{declarationId:true,authorityReviewId:true},
+  });
+  // The proof must still point to the latest declaration for this verified session.
+  // A later refusal of signing intent (DECLINED) is not an unresolved staff hold.
+  const declaration=await tx.personConsentAuthorityDeclaration.findFirst({
+   where:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
+    policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash},
+   orderBy:[{createdAt:"desc"},{id:"desc"}],
+   select:{id:true,outcome:true,policy:{select:{status:true,wordingJson:true}},reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}},
+  });
+  if(!proof?.declarationId||!declaration||declaration.id!==proof.declarationId||declaration.policy.status!=="APPROVED"||
+   authorityPolicyHash(readAuthorityPolicyWording(declaration.policy.wordingJson))!==config.policyWordingHash)return "Consent mailbox declaration changed";
+  const latestReview=declaration.reviews[0],outcome=declaration.outcome;
+  if((latestReview?.id??null)!==proof.authorityReviewId||latestReview&&latestReview.decision!=="APPROVED"||
+   outcome==="DECLINED"||outcome==="WAITING_REVIEW"||outcome!=="ACCEPTED"&&latestReview?.decision!=="APPROVED")return "Consent authority review changed";
+  return null;
+ }
+ async function currentMailbox(tenantId:string,token:string,binding:ConsentInvitationBinding,previous?:MailboxIdentity,proof?:ConsentLinkVerification){
   const tokenHash=consentLinkTokenHash(token),sessionHash=consentLinkTokenHash(sessionToken(request,tenantId,token));
   if(!tokenHash||!sessionHash)return null;
-  const current=await mail.db.$transaction(tx=>readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,mail),{isolationLevel:"RepeatableRead"});
-  const exact=(expected:ConsentInvitationBinding)=>current&&current.tenantId===expected.tenantId&&current.invitationId===expected.invitationId&&
-   current.subjectPersonId===expected.subjectPersonId&&current.responderPersonId===expected.responderPersonId&&
-   current.templateVersionId===expected.templateVersionId&&current.wordingHash===expected.wordingHash;
-  if(!current||!exact(binding)||previous&&(!exact(previous)||current.challengeId!==previous.challengeId||+current.mailboxVerifiedAt!==+previous.mailboxVerifiedAt))return null;
+  const current=await mail.db.$transaction(async tx=>{
+   const observed=await readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,mail);
+   const exact=(expected:ConsentInvitationBinding)=>observed&&observed.tenantId===expected.tenantId&&observed.invitationId===expected.invitationId&&
+    observed.subjectPersonId===expected.subjectPersonId&&observed.responderPersonId===expected.responderPersonId&&
+    observed.templateVersionId===expected.templateVersionId&&observed.wordingHash===expected.wordingHash;
+   if(!observed||!exact(binding)||previous&&(!exact(previous)||observed.challengeId!==previous.challengeId||+observed.mailboxVerifiedAt!==+previous.mailboxVerifiedAt))return null;
+   if(proof&&(proof.invitationId!==observed.invitationId||await declarationProblem(tx,observed,proof.authorityEvidenceId)))return null;
+   return observed;
+  },{isolationLevel:"RepeatableRead"});
   const checkedAt=mail.now();
-  return Number.isFinite(+checkedAt)&&current.expiresAt>checkedAt?current:null;
+  return current&&Number.isFinite(+checkedAt)&&current.expiresAt>checkedAt&&(!proof||proof.validUntil>checkedAt)?current:null;
  }
  async function personalView(tenantId:string,token:string,previous?:MailboxIdentity){
-  let binding:ConsentInvitationBinding|undefined;
+  let binding:ConsentInvitationBinding|undefined,verifiedProof:ConsentLinkVerification|undefined;
   const verify=verifier(token);
   const view=await readVerifiedConsentFormView(tenantId,token,{db,now:mail.now,verifyAuthority:async candidate=>{
-   const proof=await verify(candidate);if(proof)binding=candidate;return proof;
+   const proof=await verify(candidate);if(proof){binding=candidate;verifiedProof=proof;}return proof;
   }});
-  if(!view||!binding)return {view:null,stale:false};
-  const current=await currentMailbox(tenantId,token,binding,previous),deadline=Date.parse(view.expiresAt);
+  if(!view||!binding||!verifiedProof)return {view:null,stale:false};
+  const current=await currentMailbox(tenantId,token,binding,previous,verifiedProof),deadline=Date.parse(view.expiresAt);
   const checkedAt=mail.now();
   const live=current&&Number.isFinite(deadline)&&Number.isFinite(+checkedAt)&&deadline>+checkedAt&&deadline<=+current.expiresAt;
   return {view:live?view:null,stale:!live};
@@ -114,26 +144,9 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
      current.subjectPersonId!==command.personId||current.responderPersonId!==actor.actorPersonId||
      current.templateVersionId!==command.templateVersionId||current.wordingHash!==command.wordingHash||
      +current.mailboxVerifiedAt!==+who.mailboxVerifiedAt)throw new ConsentSubmissionAccessError("Consent mailbox verification changed");
-    if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,command.personId))throw Error("Authority review required");
-    const proof=await tx.personConsentAuthorityEvidence.findFirst({
-     where:{tenantId,id:command.authorityEvidenceId,subjectPersonId:command.personId,actorPersonId:actor.actorPersonId,
-      authorityPolicyId:config.policyVersionId,declaration:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
-       mailboxVerifiedAt:current.mailboxVerifiedAt,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,policy:{status:"APPROVED"}}},
-     select:{declarationId:true,authorityReviewId:true},
-    });
-    // The proof must still point to the latest declaration for this verified session.
-    // A later refusal of signing intent (DECLINED) is not an unresolved staff hold.
-    const declaration=await tx.personConsentAuthorityDeclaration.findFirst({
-     where:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
-      policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash},
-     orderBy:[{createdAt:"desc"},{id:"desc"}],
-     select:{id:true,outcome:true,policy:{select:{status:true,wordingJson:true}},reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}},
-    });
-    if(!proof?.declarationId||!declaration||declaration.id!==proof.declarationId||declaration.policy.status!=="APPROVED"||
-     authorityPolicyHash(readAuthorityPolicyWording(declaration.policy.wordingJson))!==config.policyWordingHash)throw new ConsentSubmissionAccessError("Consent mailbox declaration changed");
-    const latestReview=declaration.reviews[0],outcome=declaration.outcome;
-    if((latestReview?.id??null)!==proof.authorityReviewId||latestReview&&latestReview.decision!=="APPROVED"||
-     outcome==="DECLINED"||outcome==="WAITING_REVIEW"||outcome!=="ACCEPTED"&&latestReview?.decision!=="APPROVED")throw new ConsentSubmissionAccessError("Consent authority review changed");
+    const problem=await declarationProblem(tx,current,command.authorityEvidenceId);
+    if(problem==="Authority review required")throw Error(problem);
+    if(problem)throw new ConsentSubmissionAccessError(problem);
     const grantedCategories=command.selections.filter(item=>item.decision==="GRANTED").map(item=>item.category);
     if(await hasOtherRepresentativeConsentObjection(tx,tenantId,command.personId,grantedCategories,actor.actorPersonId))throw new ConsentDecisionConflictError("Conflicting representative decision requires review");
     const checkedAt=mail.now();
