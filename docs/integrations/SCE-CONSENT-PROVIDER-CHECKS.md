@@ -7,6 +7,7 @@ Reminders now require a fresh read-only provider check after claiming the select
 - Resolve original and latest accepted reminder provider IDs from exact tenant/original-invitation database records. Clients cannot supply provider IDs.
 - Match the current stored responder address to the queued recipient.
 - Query the fixed Resend suppression endpoint by address. A matching suppression blocks the reminder. Only a 404 JSON response with message Suppression not found establishes absence; other responses remain unknown.
+- One provider message cannot prove both an original and a later reminder. If both records are present, require different UUIDs even when casing differs. Repeated IDs return UNKNOWN with PROVIDER_RECORD_REVIEW before any provider request.
 - Retrieve the original email and, if present, latest accepted reminder. Verify the exact stored ID, a single matching To recipient and explicit empty CC and BCC arrays. If either copy list is missing, malformed or populated, hold for recipient review. Only delivered/opened/clicked states pass. Bounced/complained/suppressed/failed/canceled block; sent/queued/scheduled/delayed/new/null states remain unconfirmed.
 - Requests use GET, no-store, redirect:error and a five-second timeout. Provider bodies, tokens, addresses and keys are not returned to the client or logged by this adapter.
 - Recheck database consent/authority after network reads. Recheck review lifetime and the lease before delivery.

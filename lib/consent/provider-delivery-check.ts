@@ -6,7 +6,11 @@ const uuid=(value:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-
 /** Read-only fixed-origin REST adapter. Never returns provider message bodies or recipient lists. */
 export async function checkConsentProviderDelivery(input:Input,deps:{enabled:boolean;apiKey:string|undefined;fetch:typeof fetch}):Promise<ConsentDeliveryCheck>{
  const recipient=normalizedConsentEmail(input.recipient);
- if(!deps.enabled||!deps.apiKey?.trim()||!recipient||input.messageIds.length<1||input.messageIds.length>2||input.messageIds.some(id=>!uuid(id)))return unknown();
+ if(!deps.enabled||!deps.apiKey?.trim()||!recipient||!Array.isArray(input.messageIds)||input.messageIds.length<1||input.messageIds.length>2)return unknown();
+ // A delivery record cannot prove two distinct messages, even if the UUID casing differs.
+ const ids=[...input.messageIds];
+ if(ids.some(id=>typeof id!=="string"||!uuid(id)))return unknown();
+ if(ids.length===2&&ids[0].toLowerCase()===ids[1].toLowerCase())return unknown("PROVIDER_RECORD_REVIEW");
  async function get(path:string){
   const response=await deps.fetch("https://api.resend.com"+path,{method:"GET",headers:{Authorization:"Bearer "+deps.apiKey,"Accept":"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
   const raw=await response.text();if(raw.length>262144)throw Error("Provider response too large");
@@ -21,7 +25,7 @@ export async function checkConsentProviderDelivery(input:Input,deps:{enabled:boo
   }
   const absent=suppression.data as {message?:unknown};
   if(suppression.status!==404||absent?.message!=="Suppression not found")return unknown();
-  for(const id of [...new Set(input.messageIds)]){
+  for(const id of ids){
    const response=await get("/emails/"+encodeURIComponent(id));
    if(response.status!==200)return unknown();
    const email=response.data as {object?:unknown;id?:unknown;to?:unknown;cc?:unknown;bcc?:unknown;last_event?:unknown};

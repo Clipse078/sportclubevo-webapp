@@ -64,7 +64,7 @@ Cover expired links, pending verification, submission failure, retry and withdra
 
 ## Reminder recipient review — 20 December 2026
 
-Hold a reminder if the original or latest reminder has copied or blind-copied recipients or the provider does not supply both recipient lists in the expected format. Confirm the response shape and read permissions with the approved provider before activation. See the page quality roadmap for synthetic evidence. The change grants no delivery approval.
+Require distinct provider IDs for the original and latest reminder. Conflicting records must return to review without requesting delivery. Hold a reminder if the original or latest reminder has copied or blind-copied recipients or the provider does not supply both recipient lists in the expected format. Confirm the response shape and read permissions with the approved provider before activation. See the page quality roadmap for synthetic evidence. The change grants no delivery approval.
 
 ## Reminder history and retry accounting — 18 December 2026
 
