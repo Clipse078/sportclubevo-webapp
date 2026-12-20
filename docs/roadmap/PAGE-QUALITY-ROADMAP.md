@@ -1,5 +1,9 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 20 December 2026 — Offline source coverage
+
+Windows Node 26.13, STAGE d50d605f, no network, database or browser. Synthetic in-memory comparison of reconciliation alone against reconciliation plus address analysis. One initial run and 25 alternating warm runs per scenario. Timings in ms (first / median / p75 / p95 / worst warm). 1,000 members and 1,000 matching players: 30/18/19/21/22 versus 53/34/36/44/44. At 5,000 each: 98/76/85/92/94 versus 184/137/151/167/167. Excludes disk, CSV parsing and process startup. Four native checks covered age boundaries, unknown dates, shared addresses, case variants, unresolved identities, player-only discrepancies and redacted CLI errors. No interactive changes or performance score. Physical-device and hosted campaign performance remain unverified.
+
 ## 20 December 2026 — Copper White module follow-up
 
 Signed-in Windows Chrome on isolated Preview 735a724e with a synthetic club and 123 fictional people. Inspected login, directory, person, membership and import review, teams, roster, staff, calendar, communication, account, templates and signature. Access to training, finance, weekly planning and team documents was restricted or redirected. A ten-connection QA limit interrupted some checks, including sender and club lookups. The team detail passed on retry. Test login, role and sessions removed. No invites or deliveries.

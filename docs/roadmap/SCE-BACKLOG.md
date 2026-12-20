@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 20 December 2026 — Offline contact coverage before import
+
+Run the aggregate source check in docs/integrations/SCE-CONSENT-SOURCE-COVERAGE.md on fresh exports before acceptance. Resolve unmatched identities, absent age-relevant contacts, shared mailboxes and local-part casing variants against the source. No assignment, eligibility or authority is inferred. Provider verification, approved policies, retention ownership, signed-in acceptance and release decisions remain independent.
+
 ## 20 December 2026 — Copper White across SCE before invitations
 
 Apply the approved white, slate and copper palette to sign-in, recovery, shared controls, modules and public consent pages. Preserve club artwork, semantic status colours and chart distinctions. The 735a724e Preview review covered a synthetic operator. The communication and website canvases now use the app background. A first visit to empty campaign or announcement lists no longer creates a conversation. Retest both lists on a fresh tenant, verify the remaining roles on mobile and clear the performance gates in the page quality roadmap before release. No live imports or messages.

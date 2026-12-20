@@ -1,0 +1,20 @@
+# Offline contact coverage before a consent campaign
+
+Run in the repository with Node 24.24+ and the installed application dependencies.
+
+```sh
+node scripts/consent/inspect-clubcorner-source.mjs members.csv players.csv 2027-01-01
+node --test scripts/consent/inspect-clubcorner-source.node-check.mjs
+```
+
+Supply a matching pair of original Clubcorner exports and the planned review date. Keep member files outside the repository. Use synthetic examples in tests. The command reads the files locally and returns counts only. It does not open a database connection, submit an import or contact a provider. Exit code zero means the report was computed. It grants no approval.
+
+## Reading the report
+
+- `byAge` uses date of birth on the supplied day. Before 18, only the two guardian email slots count for the age check. From 18, only the member’s private and business slots count. Unknown or future birth dates need review. This is a contact coverage heuristic. Verify authority and current associations independently.
+- `allMemberMailboxes` includes the four member fields. `combinedSourceMailboxes` also includes emails from uniquely reconciled player rows. `ageRelevantMailboxes` uses the member fields only. Additional player-only contacts are exceptions to investigate before any use.
+- `personAddressPairs` counts each mailbox once per person. `shared` counts distinct addresses occurring for multiple people. Siblings need separate decisions. Do not infer a relationship from a shared address.
+- The application normalises Unicode and domain casing. A local part with different capitalisation is kept separate. `caseVariantSubjects` flags possible duplicates without changing recipient identity.
+- `unresolved` counts distinct pass numbers by reason. Review ambiguous, missing or unmatched identities at source. These counts can overlap with contact exceptions. Do not add them to the number of people missing an email.
+
+Re-run against fresh exports at campaign acceptance. Compare the authorised, current import and reviewed recipient bindings before preparing a queue. Keep preparation and sending disabled until the approved template, authority policy, provider access, retention decisions and release checks are in place.

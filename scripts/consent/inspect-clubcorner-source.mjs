@@ -1,0 +1,122 @@
+import {readFileSync, statSync} from "node:fs";
+import {registerHooks} from "node:module";
+import {pathToFileURL} from "node:url";
+import {parseClubcornerMembers, parseClubcornerPlayers} from "../../lib/clubcorner/parse-exports.ts";
+import {reconcileClubcorner} from "../../lib/clubcorner/reconcile.ts";
+
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (context.parentURL?.endsWith("/lib/consent/email-code-core.ts") &&
+        specifier === "../admin/people-access/email-normalize") {
+      return next(new URL(specifier + ".ts", context.parentURL).href, context);
+    }
+    return next(specifier, context);
+  },
+});
+const {normalizedConsentEmail} = await import("../../lib/consent/email-code-core.ts");
+hooks.deregister();
+
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+}
+
+function group(raw, asOf) {
+  const birth = raw.replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/, (_, d, m, y) =>
+    y + "-" + m.padStart(2, "0") + "-" + d.padStart(2, "0"));
+  if (!validDate(birth) || birth > asOf) return "unknown";
+  const years = Number(asOf.slice(0, 4)) - Number(birth.slice(0, 4));
+  return years - Number(asOf.slice(5) < birth.slice(5)) >= 18 ? "adult" : "minor";
+}
+
+function fields(record) {
+  return [record.email, record.businessEmail, ...record.guardians.map(g => g.email)];
+}
+
+function countMailboxes(counts, unique) {
+  for (const email of unique) counts.set(email, (counts.get(email) ?? 0) + 1);
+}
+
+function summary(counts) {
+  const values = [...counts.values()];
+  return {personAddressPairs: values.reduce((sum, n) => sum + n, 0),
+    distinct: counts.size, shared: values.filter(n => n > 1).length};
+}
+
+// Source coverage only. The source cannot establish authority or a verified recipient.
+export function inspectSource(members, players, asOf) {
+  if (!validDate(asOf) || !members.length) throw Error("Invalid input");
+  const reconciled = reconcileClubcorner(members, players);
+  const all = new Map(), relevant = new Map(), combined = new Map();
+  const bucket = () => ({people: 0, missing: 0, multiple: 0});
+  const byAge = {minor: bucket(), adult: bucket(), unknown: bucket()};
+  const exceptions = {withoutEmail: 0, invalidMemberFields: 0, repeatedMemberFields: 0,
+    multipleAddresses: 0, minorsWithOnlyOwnEmail: 0, adultsWithOnlyGuardianEmail: 0,
+    caseVariantSubjects: 0, ageRelevantCaseVariantSubjects: 0,
+    additionalMatchedPlayerPairs: 0, invalidMatchedPlayerFields: 0};
+  for (const {member, playerRows} of reconciled.members) {
+    const age = group(member.birthDate, asOf);
+    const totals = byAge[age];
+    totals.people++;
+    const addresses = new Set(), candidates = new Set();
+    for (const [i, raw] of fields(member).entries()) {
+      if (!raw) continue;
+      const email = normalizedConsentEmail(raw.normalize("NFC"));
+      if (!email) { exceptions.invalidMemberFields++; continue; }
+      if (addresses.has(email)) exceptions.repeatedMemberFields++;
+      addresses.add(email);
+      if ((age === "minor" && i >= 2) || (age === "adult" && i < 2)) candidates.add(email);
+    }
+    if (!addresses.size) exceptions.withoutEmail++;
+    if (addresses.size > 1) exceptions.multipleAddresses++;
+    if (candidates.size > 1) totals.multiple++;
+    if (!candidates.size) {
+      totals.missing++;
+      if (addresses.size && age === "minor") exceptions.minorsWithOnlyOwnEmail++;
+      if (addresses.size && age === "adult") exceptions.adultsWithOnlyGuardianEmail++;
+    }
+    countMailboxes(all, addresses);
+    countMailboxes(relevant, candidates);
+    const extra = new Set();
+    for (const player of playerRows) {
+      for (const raw of fields(player)) {
+        if (!raw) continue;
+        const email = normalizedConsentEmail(raw.normalize("NFC"));
+        if (!email) exceptions.invalidMatchedPlayerFields++;
+        else if (!addresses.has(email)) extra.add(email);
+      }
+    }
+    exceptions.additionalMatchedPlayerPairs += extra.size;
+    const union = new Set([...addresses, ...extra]);
+    countMailboxes(combined, union);
+    // Flag possible aliases for review. Never use a folded local part as a routing key.
+    const variants = set => new Set([...set].map(e => e.toLowerCase())).size < set.size;
+    if (variants(union)) exceptions.caseVariantSubjects++;
+    if (variants(candidates)) exceptions.ageRelevantCaseVariantSubjects++;
+  }
+  const unresolved = {};
+  for (const {reason} of reconciled.unresolved) unresolved[reason] = (unresolved[reason] ?? 0) + 1;
+  return {scope: "SOURCE_ONLY", authority: "NOT_VERIFIED", asOf, members: members.length,
+    playerRows: players.length, matchedPassNumbers: reconciled.matchedPassNumbers,
+    unresolvedPassNumbers: reconciled.unresolved.length, unresolved,
+    byAge, allMemberMailboxes: summary(all), combinedSourceMailboxes: summary(combined), ageRelevantMailboxes: summary(relevant), exceptions};
+}
+
+function input(path) {
+  const info = statSync(path);
+  if (!info.isFile() || info.size > 10 * 1024 * 1024) throw Error("Invalid input");
+  return readFileSync(path);
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    const [members, players, asOf, ...extra] = process.argv.slice(2);
+    if (extra.length || !validDate(asOf)) throw Error("Invalid arguments");
+    const report = inspectSource(parseClubcornerMembers(input(members)), parseClubcornerPlayers(input(players)), asOf);
+    console.log(JSON.stringify(report, null, 2));
+  } catch {
+    console.error("Cannot inspect exports. Expected member CSV, player CSV and YYYY-MM-DD.");
+    process.exitCode = 1;
+  }
+}
