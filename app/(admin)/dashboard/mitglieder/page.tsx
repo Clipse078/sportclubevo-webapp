@@ -1,3 +1,5 @@
+import {canReviewConsentCampaign} from "../persons/consent-campaign-actions";
+import {ConsentCampaignReview} from "@/components/consent/ConsentCampaignReview";
 import { defaultMemberPage, memberPage } from "@/lib/dashboard/member-page-read";
 import {UploadCloud} from "lucide-react";
 import Link from "next/link";
@@ -20,7 +22,7 @@ import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-type Params = { import?:string; q?: string; status?: string; type?: string; page?: string };
+type Params = { datenschutz?:string; import?:string; q?: string; status?: string; type?: string; page?: string };
 
 
 export default async function MitgliederPage({searchParams}: {searchParams: Promise<Params>}) {
@@ -31,12 +33,29 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     importAccess(),
     resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id),
   ]);
+  const consentAccess=permission.kind==="granted" && await canReviewConsentCampaign();
+  if((await searchParams).datenschutz==="1"){
+    if(!consentAccess) notFound();
+    const profiles=await prisma.person.findMany({
+      where:{tenantId:tenant.id,isActive:true,externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}},
+      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true},
+      orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
+    });
+    const persons=profiles.map(p=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl}));
+    return <PageShell fullWidth><ListPagePattern eyebrow="Verein" title="Datenschutz"
+      description="Erklärungen und Erinnerungen für importierte Personen prüfen."
+      breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Datenschutz"}]}
+      headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
+      <p className="mb-4 text-sm">{persons.length} aktive Personen aus Clubcorner und SFV. Die Aufnahme in diese Liste ist keine Freigabe für Veröffentlichungen.</p>
+      <ConsentCampaignReview persons={persons}/>
+    </ListPagePattern></PageShell>;
+  }
   const importing=access && (await searchParams).import==="1";
   const [teams,sfvIntegration]=importing?await Promise.all([availableTeams(prisma,tenant.id),prisma.tenantSfvConfig.findUnique({where:{tenantId:tenant.id},select:{enabled:true}})]):[[],null] as const;
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        headerActions={importing ? <Link href="/dashboard/mitglieder" className="text-sm font-semibold">Zur Mitgliederliste</Link> : access ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}
+        headerActions={<>{consentAccess && <Link href="/dashboard/mitglieder?datenschutz=1" className="rounded-xl border bg-white px-4 py-2 text-sm font-semibold">Datenschutz</Link>}{importing ? <Link href="/dashboard/mitglieder" className="text-sm font-semibold">Zur Mitgliederliste</Link> : access ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}</>}
         eyebrow="Verein"
         title="Mitglieder"
         description={importing ? undefined : "Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."}

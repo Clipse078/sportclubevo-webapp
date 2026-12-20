@@ -3,6 +3,11 @@ import {currentConsentSelfRoute} from "./self-recipient-routing";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {verifyConsentTemplateVersion} from "./template-version";
+// A manual round has a distinct, immutable queue key. The key is already
+// bound into the preparation, approval and delivery fingerprints.
+export function isManualReminderRound(key:unknown):boolean{
+ return typeof key==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}-manual$/.test(key);
+}
 export type ConsentReminderLimits={minIntervalSeconds:number;maxReminders:number};
 export function readConsentReminderLimits(env:Record<string,string|undefined>):ConsentReminderLimits|null{
  const interval=env.SCE_CONSENT_REMINDER_MIN_INTERVAL_SECONDS??"",count=env.SCE_CONSENT_REMINDER_MAX_COUNT??"";
@@ -10,7 +15,7 @@ export function readConsentReminderLimits(env:Record<string,string|undefined>):C
  const minIntervalSeconds=Number(interval),maxReminders=Number(count);
  return Number.isSafeInteger(minIntervalSeconds)&&minIntervalSeconds<=31536000&&Number.isSafeInteger(maxReminders)&&maxReminders<=100?{minIntervalSeconds,maxReminders}:null;
 }
-export async function assessConsentReminder(tenantId:string,originalInvitationId:string,limits:ConsentReminderLimits,db:Prisma.TransactionClient,now:Date,currentDeliveryId?:string){
+export async function assessConsentReminder(tenantId:string,originalInvitationId:string,limits:ConsentReminderLimits,db:Prisma.TransactionClient,now:Date,currentDeliveryId?:string,roundKey?:string|null){
  if(!Number.isFinite(now.getTime())||!readConsentReminderLimits({SCE_CONSENT_REMINDER_MIN_INTERVAL_SECONDS:String(limits.minIntervalSeconds),SCE_CONSENT_REMINDER_MAX_COUNT:String(limits.maxReminders)}))throw Error("Reminder limits unavailable");
  const held=(reason:string)=>({eligible:false as const,reason,reminderCount:null as number|null,lastReminderAt:null as string|null,nextEligibleAt:null as string|null});
  const original=await db.personConsentInvitationLink.findFirst({where:{tenantId,id:originalInvitationId,revokedAt:null,subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"}},select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,template:{select:{wordingHash:true,wordingJson:true}}}});
@@ -37,12 +42,12 @@ export async function assessConsentReminder(tenantId:string,originalInvitationId
  const base={original,reminderCount,lastReminderAt:lastReminder?.toISOString()??null,nextEligibleAt:next.toISOString()};
  if(others.some(row=>["PREPARED","SENDING","UNCERTAIN"].includes(row.state)||row.attempts>0&&row.state!=="SENT"))return {...base,eligible:false as const,reason:"REMINDER_PENDING"};
  if(reminderCount>=limits.maxReminders)return {...base,eligible:false as const,reason:"REMINDER_LIMIT"};
- if(now<next)return {...base,eligible:false as const,reason:"REMINDER_COOLDOWN"};
+ if(now<next&&!isManualReminderRound(roundKey))return {...base,eligible:false as const,reason:"REMINDER_COOLDOWN"};
  return {...base,eligible:true as const,reason:"NO_RESPONSE"};
 }
-export async function requireConsentReminder(tenantId:string,originalInvitationId:string,limits:ConsentReminderLimits|undefined,db:Prisma.TransactionClient,now:Date,currentDeliveryId?:string){
+export async function requireConsentReminder(tenantId:string,originalInvitationId:string,limits:ConsentReminderLimits|undefined,db:Prisma.TransactionClient,now:Date,currentDeliveryId?:string,roundKey?:string|null){
  if(!limits)throw Error("Reminder limits unavailable");
- const result=await assessConsentReminder(tenantId,originalInvitationId,limits,db,now,currentDeliveryId);
+ const result=await assessConsentReminder(tenantId,originalInvitationId,limits,db,now,currentDeliveryId,roundKey);
  if(!result.eligible)throw Error("Reminder held: "+result.reason);
  return result.original;
 }

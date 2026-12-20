@@ -5,7 +5,7 @@ import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-
 import {readCurrentConsentSelfRoutes} from "@/lib/consent/self-recipient-routing";
 import {reviewConsentSelfRecipient} from "@/lib/consent/self-recipient-review";
 import {createHash} from "node:crypto";
-import {assessConsentReminder} from "@/lib/consent/reminder-eligibility";
+import {isManualReminderRound,assessConsentReminder} from "@/lib/consent/reminder-eligibility";
 import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader";
 import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
 import {consentCampaignRuntimePolicy,requireConsentCampaignRecipientScope} from "@/lib/consent/campaign-runtime-policy";
@@ -90,6 +90,7 @@ function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,co
 }
 export async function prepareConsentCampaign(input:{campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{
+ if(isManualReminderRound(input.campaignKey))return {ok:false as const};
  const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
  const result=await reviewConsentCampaignRecipients(input.selection);
  if(!result.ok||result.review.fingerprint!==input.expectedFingerprint||result.review.templateVersionId!==config.templateVersionId||result.review.wordingHash!==config.templateWordingHash||result.review.ready<1||result.review.ready>25)return {ok:false as const};
@@ -174,19 +175,19 @@ export async function previewConsentCampaignReminders(campaignKey:string,ownRoun
  const ownRows=ownRoundKey?await prisma.consentInvitationDelivery.findMany({where:{tenantId:access.tenantId,campaignKey:validateConsentCampaignKey(ownRoundKey)},take:26,select:{id:true,reminderOfInvitationId:true}}):[];
  if(ownRows.length>25)throw Error("Reminder round unavailable");
  const rows=await Promise.all(base.rows.map(async row=>{
-  const history=row.status==="CANDIDATE"&&config?.reminderPolicy?await assessConsentReminder(access.tenantId,row.invitationId,config.reminderPolicy,prisma,now,ownRows.find(own=>own.reminderOfInvitationId===row.invitationId)?.id):null;
+  const history=row.status==="CANDIDATE"&&config?.reminderPolicy?await assessConsentReminder(access.tenantId,row.invitationId,config.reminderPolicy,prisma,now,ownRows.find(own=>own.reminderOfInvitationId===row.invitationId)?.id,ownRoundKey):null;
   return {...row,status:row.status==="CANDIDATE"&&(!history||!history.eligible)?"HELD" as const:row.status,reason:row.status==="CANDIDATE"?(history?.reason??"REMINDER_SETUP"):row.reason,reminderCount:history?history.reminderCount:null,lastReminderAt:history?.lastReminderAt??null,nextEligibleAt:history?.nextEligibleAt??null};
  }));
- const fingerprint=createHash("sha256").update(JSON.stringify([base.fingerprint,rows.map(row=>[row.deliveryId,row.status,row.reason,row.reminderCount,row.lastReminderAt,row.nextEligibleAt])])).digest("hex");
+ const fingerprint=createHash("sha256").update(JSON.stringify([base.fingerprint,isManualReminderRound(ownRoundKey)?ownRoundKey:null,rows.map(row=>[row.deliveryId,row.status,row.reason,row.reminderCount,row.lastReminderAt,row.nextEligibleAt])])).digest("hex");
  const preview={...base,fingerprint,rows,counts:{candidates:rows.filter(row=>row.status==="CANDIDATE").length,answered:rows.filter(row=>row.status==="ANSWERED").length,held:rows.filter(row=>row.status==="HELD").length}};
  return {ok:true as const,preview,preparationEnabled:!!config?.reminderPolicy};
  }catch{return {ok:false as const};}
 }
 
-export async function prepareConsentReminderRound(input:{sourceCampaignKey:string;roundKey:string;deliveryIds:unknown;expectedFingerprint:string}){
+export async function prepareConsentReminderRound(input:{sourceCampaignKey:string;roundKey:string;manual?:boolean;deliveryIds:unknown;expectedFingerprint:string}){
  try{
  const access=await campaignAccess(),config=await campaignRuntime(access.tenantId),roundKey=validateConsentCampaignKey(input.roundKey),ids=validateCampaignSelection(input.deliveryIds);
- if(!config.reminderPolicy)return {ok:false as const};
+ if(!config.reminderPolicy||isManualReminderRound(roundKey)!==(input.manual===true))return {ok:false as const};
  const current=await previewConsentCampaignReminders(input.sourceCampaignKey,roundKey);
  if(!current.ok||current.preview.fingerprint!==input.expectedFingerprint)return {ok:false as const};
  const selected=current.preview.rows.filter(row=>ids.includes(row.deliveryId));

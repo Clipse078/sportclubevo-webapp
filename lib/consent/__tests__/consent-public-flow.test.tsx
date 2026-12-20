@@ -17,6 +17,8 @@ function fillDeclaration(){
  fireEvent.click(screen.getByRole("radio",{name:"Als gesetzliche Vertretung"}));
  fireEvent.click(screen.getByRole("switch",{name:"Synthetic guardian declaration"}));
  fireEvent.click(screen.getByRole("radio",{name:"Nein",exact:true}));
+ expect(screen.getByText("Bitte geben Sie Ihren eigenen Vor- und Nachnamen ein, nicht den Namen des Kindes.")).toBeTruthy();
+ expect((screen.getByRole("textbox",{name:"Vollständiger Name"}) as HTMLInputElement).value).toBe("");
  fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
  fireEvent.click(screen.getByRole("switch",{name:"Synthetic intent declaration"}));
  fireEvent.click(screen.getByRole("button",{name:"Angaben prüfen"}));
