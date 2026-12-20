@@ -87,6 +87,18 @@ describe("SCE-DS2-01 white foundation", () => {
     expect(forcedContrast).toMatch(/outline-offset:\s*2px;/);
   });
 
+  it("preserves visible keyboard focus in the shared module navigation in forced contrast", () => {
+    const global = readGlobalsCss();
+    const css = readFileSync(join(ROOT, "app/warm-layout.css"), "utf8");
+    const forcedContrast = css.match(/@media\s+screen\s+and\s+\(forced-colors:\s*active\)\s*\{([\s\S]*?)\n\}/)?.[1];
+    for (const name of ["sce-nav-item", "sce-nav-child", "sce-nav-module-chevron"]) {
+      expect(global).toMatch(new RegExp("\\." + name + ":focus-visible\\s*\\{\\s*outline:\\s*none;"));
+    }
+    expect(forcedContrast).toContain('.sce-warm-layout[data-sce-theme="white"] :is(.sce-nav-item, .sce-nav-child, .sce-nav-module-chevron):focus-visible');
+    expect(forcedContrast).toMatch(/outline:\s*2px solid Highlight;/);
+    expect(forcedContrast).toMatch(/outline-offset:\s*2px;/);
+  });
+
   it("defines functional panel classes against semantic border tokens", () => {
     expect(SCE_FUNCTIONAL_PANEL_CLASS).toContain("var(--sce-color-border-standard)");
     expect(SCE_FUNCTIONAL_PANEL_CLASS).toContain("var(--sce-color-surface-standard)");

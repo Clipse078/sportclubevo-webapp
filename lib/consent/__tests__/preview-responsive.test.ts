@@ -190,12 +190,12 @@ async function checkForcedColors(page:Page){
  }finally{await page.emulateMedia({forcedColors:"none"});}
 }
 
-// Real shared styles, synthetic auth controls only: no session, navigation or submission.
-async function checkAuthForcedColors(browser:Awaited<ReturnType<typeof chromium.launch>>,style:string){
+// Real shared styles, synthetic auth and module navigation controls only; no session or navigation.
+async function checkSharedForcedColors(browser:Awaited<ReturnType<typeof chromium.launch>>,style:string){
  const page=await browser.newPage({forcedColors:"active",reducedMotion:"reduce",serviceWorkers:"block"});
  try{
   await page.route("**/*",route=>route.abort());
-  await page.setContent('<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div data-sce-theme="white" class="sce-warm-layout"><main class="sce-login"><form><label for="synthetic-email">E-Mail</label><input id="synthetic-email" class="sce-login-input" type="email"><label for="synthetic-password">Passwort</label><input id="synthetic-password" class="sce-login-input" type="password"><button type="button" class="sce-login-submit">Einloggen</button></form></main></div></body></html>');
+  await page.setContent('<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div data-sce-theme="white" class="sce-warm-layout"><main class="sce-login"><form><label for="synthetic-email">E-Mail</label><input id="synthetic-email" class="sce-login-input" type="email"><label for="synthetic-password">Passwort</label><input id="synthetic-password" class="sce-login-input" type="password"><button type="button" class="sce-login-submit">Einloggen</button></form><nav aria-label="Synthetische Modulnavigation"><button type="button" class="sce-nav-item">Übersicht</button><button type="button" class="sce-nav-module-chevron" aria-label="Modul öffnen">+</button><a class="sce-nav-child" href="#synthetic-section">Personen</a></nav></main></div></body></html>');
   await page.addStyleTag({content:style});
   expect(await page.evaluate(()=>matchMedia("(forced-colors: active)").matches)).toBe(true);
   const highlight=await page.evaluate(()=>{
@@ -205,15 +205,17 @@ async function checkAuthForcedColors(browser:Awaited<ReturnType<typeof chromium.
   for(const [width,height] of [[320,640],[1440,900]]){
    await page.setViewportSize({width,height});
    const email=page.getByLabel("E-Mail"),password=page.getByLabel("Passwort"),submit=page.getByRole("button",{name:"Einloggen"});
+   const navigation=[page.getByRole("button",{name:"Übersicht"}),page.getByRole("button",{name:"Modul öffnen"}),page.getByRole("link",{name:"Personen"})];
+   const controls=[email,password,submit,...navigation];
    await email.focus();
-   for(const control of [email,password,submit]){
-    expect(await control.evaluate(el=>el.matches(":focus-visible"))).toBe(true);
+   for(const control of controls){
+    expect(await control.evaluate(el=>el===document.activeElement&&el.matches(":focus-visible"))).toBe(true);
     const outline=await control.evaluate(el=>{
      const css=getComputedStyle(el);
      return {style:css.outlineStyle,colour:css.outlineColor,width:parseFloat(css.outlineWidth),offset:parseFloat(css.outlineOffset)};
     });
-    expect.soft(outline,width+" auth keyboard focus").toMatchObject({style:"solid",colour:highlight,width:2,offset:2});
-    if(control!==submit)await control.press("Tab");
+    expect.soft(outline,width+" shared auth/navigation keyboard focus").toMatchObject({style:"solid",colour:highlight,width:2,offset:2});
+    if(control!==controls.at(-1))await control.press("Tab");
    }
   }
  }finally{await page.close();}
@@ -314,7 +316,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   }
   await checkRecoveryLayouts(page);
   await checkForcedColors(page);
-  await checkAuthForcedColors(browser,style);
+  await checkSharedForcedColors(browser,style);
   expect(unexpected).toEqual([]);
   // Lab signal only. Browser scheduling in shared CI cannot establish field INP.
   console.info("Consent review click to focus + two frames (ms)",JSON.stringify(sizes.map(([w],i)=>[w,timings[i]])));

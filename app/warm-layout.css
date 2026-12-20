@@ -136,10 +136,11 @@
 }
 
 /* Forced contrast drops box-shadow focus rings. Keep an explicit system-colour
-   outline for auth controls and shared primary/secondary action buttons. */
+   outline for auth, shared actions and the module navigation. */
 @media screen and (forced-colors: active) {
   .sce-warm-layout[data-sce-theme="white"] .sce-login :is(.sce-login-input, .sce-login-submit):focus-visible,
-  .sce-warm-layout[data-sce-theme="white"] button.sce-btn-motion:focus-visible {
+  .sce-warm-layout[data-sce-theme="white"] button.sce-btn-motion:focus-visible,
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-nav-item, .sce-nav-child, .sce-nav-module-chevron):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
