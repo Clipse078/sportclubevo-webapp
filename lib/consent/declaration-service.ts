@@ -47,10 +47,11 @@ export async function hasUnresolvedConsentAuthorityReview(tx:Prisma.TransactionC
  const cases=await tx.personConsentAuthorityDeclaration.findMany({where:{tenantId,invitation:{subjectPersonId},OR:[{outcome:"REVIEW_REQUIRED"},{reviews:{some:{decision:"REJECTED"}}}]},take:101,select:{reviews:{orderBy:{sequence:"desc"},take:1,select:{decision:true}}}});
  return cases.length>100||cases.some(item=>item.reviews[0]?.decision!=="APPROVED");
 }
+export type ConsentAuthorityAssessmentBinding={tenantId:string;subjectPersonId:string;responderPersonId:string;policyVersionId:string;policyWordingHash:string;invitationId:string;mailboxChallengeId:string;mailboxVerifiedAt:Date;checkedAt:Date};
 export type ConsentDeclarationDependencies={
  mail:ConsentEmailDependencies;
  /** Short server/DB policy assessment; no client facts, country/age shortcut or external network call. */
- assess:(tx:Prisma.TransactionClient,binding:{tenantId:string;subjectPersonId:string;responderPersonId:string;policyVersionId:string})=>Promise<Pick<ConsentAuthorityFacts,"subjectRights"|"expectedResponder">>;
+ assess:(tx:Prisma.TransactionClient,binding:ConsentAuthorityAssessmentBinding)=>Promise<Pick<ConsentAuthorityFacts,"subjectRights"|"expectedResponder">>;
 };
 export async function recordConsentAuthorityDeclaration(command:{tenantId:string;invitationToken:unknown;mailboxSessionToken:unknown;policyVersionId:string;policyWordingHash:string;requestKey:string;answer:unknown},deps:ConsentDeclarationDependencies){
  const tokenHash=consentLinkTokenHash(command.invitationToken),sessionHash=consentLinkTokenHash(command.mailboxSessionToken);
@@ -67,7 +68,7 @@ export async function recordConsentAuthorityDeclaration(command:{tenantId:string
   const {wording}=await approvedPolicy(tx,identity.tenantId,command.policyVersionId,command.policyWordingHash);
   const person=await tx.person.findFirst({where:{tenantId:identity.tenantId,id:identity.responderPersonId,isActive:true},select:{firstName:true,lastName:true,displayName:true}});
   if(!person)throw Error("Authority responder unavailable");
-  const assessed=await deps.assess(tx,{tenantId:identity.tenantId,subjectPersonId:identity.subjectPersonId,responderPersonId:identity.responderPersonId,policyVersionId:command.policyVersionId});
+  const assessed=await deps.assess(tx,{tenantId:identity.tenantId,subjectPersonId:identity.subjectPersonId,responderPersonId:identity.responderPersonId,policyVersionId:command.policyVersionId,policyWordingHash:command.policyWordingHash,invitationId:identity.invitationId,mailboxChallengeId:identity.challengeId,mailboxVerifiedAt:identity.mailboxVerifiedAt,checkedAt:clock(deps.mail.now)});
   const expectedNames=[person.displayName,[person.firstName,person.lastName].join(" ")].filter((name):name is string=>Boolean(name?.trim()));
   const facts:ConsentAuthorityFacts={expectedNames,subjectRights:assessed?.subjectRights==="SATISFIED"?"SATISFIED":"REVIEW_REQUIRED",expectedResponder:assessed?.expectedResponder===true,hasOpenReview:await hasUnresolvedConsentAuthorityReview(tx,identity.tenantId,identity.subjectPersonId)};
   const evaluation=evaluateAuthorityAnswer(wording,answer,facts,identity.subjectPersonId===identity.responderPersonId);

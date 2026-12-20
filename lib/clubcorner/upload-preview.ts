@@ -8,7 +8,7 @@ import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type Exist
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,indexMemberRoles} from "./review-role-choices";
-import {clubcornerContactSnapshot,distinctClubcornerContactSources} from "./contact-snapshot";
+import {clubcornerContactSnapshot,distinctClubcornerContactSources,clubcornerContactEmails,changesArchivedConsentMailbox} from "./contact-snapshot";
 import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT,clubcornerSelection} from "./upload-contract";
 import {buildClubcornerSourceReview,validClubcornerHoldText} from "./review-holds";
 export type UploadSnapshot={
@@ -78,7 +78,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  const nameKey=(p:{firstName:string;lastName:string})=>JSON.stringify([p.firstName,p.lastName].map(v=>v.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase()));
  const existingNames=new Set(snapshot.people.map(nameKey));
  // Contacts-only coverage must exclude addresses the consent recipient gate rejects.
- const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&(!contactsOnly||normalizedConsentEmail(value.normalize("NFC"))!==null);
+ const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&(!contactsOnly||normalizedConsentEmail(value)!==null);
  // Counts only. Contact data never grants responder authority or joins subjects.
  const mailboxUse=new Map<string,number>();
  let withEmail=0,withMultiple=0,personAddresses=0;
@@ -87,8 +87,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const invalidFields=invalidClubcornerIdentityFields(m,entry.playerRows[0]?.passNumber);
   const identity=invalidFields?{action:"review" as const,reason:"invalid-identity"}:
    proposed.action==="create"&&existingNames.has(nameKey(m))?{action:"review" as const,reason:"existing-name-needs-review"}:proposed;
-  const contactEmails=(p:Pick<typeof m,"email"|"businessEmail"|"guardians">)=>[p.email,p.businessEmail,...p.guardians.map(g=>g.email)];
-  const contacts=[...contactEmails(directory[i]),...entry.playerRows.flatMap(contactEmails)].filter(Boolean);
+  const contacts=[...clubcornerContactEmails(directory[i]),...entry.playerRows.flatMap(clubcornerContactEmails)].filter(Boolean);
   const roles=rolesFor(m);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
   const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
@@ -111,6 +110,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   if(identity.action==="review")reasons.push("identity:"+identity.reason);
   if(!contactsOnly&&!contacts.some(email))reasons.push("missing-contact");
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
+  if(contactsOnly&&contacts.some(changesArchivedConsentMailbox))reasons.push("contact-data-review");
   if(roles.unresolved.some(r=>r.kind==="trainer"||r.kind==="staff"))reasons.push("staff-role-review");
   if(roles.unresolved.some(r=>r.kind==="referee"||r.kind==="miniReferee"))reasons.push("referee-role-review");
   const subjectPersonId=identity.action==="match"?identity.targetId:null;
@@ -124,7 +124,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   if(detailPlan.issues.some(i=>i.area==="membership"))reasons.push("membership-review");
   if(detailPlan.issues.some(i=>i.area==="guardian"))reasons.push("guardian-review");
   if(contactsOnly&&!reasons.length){
-   const addresses=new Set(contacts.map(value=>normalizePeopleAccessEmail(value.normalize("NFC"))));
+   const addresses=new Set(contacts.map(normalizePeopleAccessEmail));
    if(addresses.size)withEmail++;
    if(addresses.size>1)withMultiple++;
    personAddresses+=addresses.size;

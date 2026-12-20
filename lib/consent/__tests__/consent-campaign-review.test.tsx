@@ -19,7 +19,7 @@ it("renders existing contact and held exception without a send action",async()=>
  vi.mocked(reviewConsentCampaignRecipients).mockResolvedValue({ok:true,checkedAt:"2026-12-15T12:00:00.000Z",review:{fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"a".repeat(64),subjectCount:1,ready:1,held:0,rows:[{subject:child,responder:parent,email:"alex@example.invalid",state:"READY",reason:null}]}});
  render(<ConsentCampaignReview persons={[child]}/>);open();fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Kontakte prüfen"}));
  expect(await screen.findByText("Einladungskontakt: alex@example.invalid")).toBeTruthy();
- expect(reviewConsentCampaignRecipients).toHaveBeenCalledWith(["child"]);
+ expect(reviewConsentCampaignRecipients).toHaveBeenCalledWith(["child"],true);
  expect(screen.queryByRole("button",{name:/versenden|senden/i})).toBeNull();
  fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));
  expect(screen.queryByText("Einladungskontakt: alex@example.invalid")).toBeNull();
@@ -38,4 +38,18 @@ it("holds competing respondent identities with clear guidance and no preparation
  expect(screen.queryByText(/Einladungskontakt:/)).toBeNull();
  expect(screen.getByRole("button",{name:"Einladungen vorbereiten (0)"})).toBeDisabled();
  expect(screen.queryByRole("button",{name:/versenden|senden/i})).toBeNull();
+});
+
+it("reports current address coverage separately without exposing unverified mailboxes or making them ready",async()=>{
+ vi.mocked(reviewConsentCampaignRecipients).mockResolvedValue({ok:true,canReviewSelf:false,checkedAt:"2026-12-20T08:00:00.000Z",contactCoverage:{state:"REVIEWED",reviewedAt:"2026-12-20T07:00:00.000Z",known:3,covered:0,unverified:3,notInReview:0,subjects:[{personId:"child",state:"REVIEWED",known:3,covered:0,unverified:3}]},review:{fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"a".repeat(64),subjectCount:1,ready:0,held:1,rows:[{subject:child,responder:null,email:null,state:"HELD",reason:"NO_RESPONDER"}]}});
+ render(<ConsentCampaignReview persons={[child]}/>);open();fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Kontakte prüfen"}));
+ expect(await screen.findByText(/3 ohne geeignete Antwortzuordnung/)).toBeTruthy();
+ expect(screen.queryByText(/Einladungskontakt:/)).toBeNull();
+ expect(screen.getByRole("button",{name:"Einladungen vorbereiten (0)"})).toBeDisabled();
+});
+it("distinguishes an unavailable source review from zero known addresses",async()=>{
+ vi.mocked(reviewConsentCampaignRecipients).mockResolvedValue({ok:true,canReviewSelf:false,checkedAt:"2026-12-20T08:00:00.000Z",contactCoverage:{state:"UNAVAILABLE"},review:{fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"a".repeat(64),subjectCount:1,ready:0,held:1,rows:[{subject:child,responder:null,email:null,state:"HELD",reason:"NO_RESPONDER"}]}});
+ render(<ConsentCampaignReview persons={[child]}/>);open();fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Kontakte prüfen"}));
+ expect(await screen.findByText(/Abdeckung der bekannten Importadressen ist nicht prüfbar/)).toBeTruthy();
+ expect(screen.getByRole("button",{name:"Einladungen vorbereiten (0)"})).toBeDisabled();
 });

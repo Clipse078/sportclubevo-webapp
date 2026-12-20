@@ -1,6 +1,6 @@
 import type {inspectClubcornerUpload} from "./upload-preview";
 import type {ClubcornerGraphInput,ClubcornerGraphEntry} from "./persist-member-graph";
-import {distinctClubcornerContactSources} from "./contact-snapshot";
+import {distinctClubcornerContactSources,clubcornerContactEmails,changesArchivedConsentMailbox} from "./contact-snapshot";
 import {indexMemberRoles} from "./review-role-choices";
 type Source=Awaited<ReturnType<typeof inspectClubcornerUpload>>["source"];
 /** Server-only graph construction. Never accept a graph or actor from a client. */
@@ -22,10 +22,14 @@ export function buildReviewedClubcornerGraph(source:Source):ClubcornerGraphInput
   });
   const functions:ClubcornerGraphEntry["functions"]=roles.choices.flatMap(choice=>"functionKey" in choice?[{kind:choice.kind,orgUnitId:choice.orgUnitId,functionKey:choice.functionKey}]:[]);
   const archivedGuardians=source.contactGuardians?.get(entry.member.personId);
+  if(source.contactGuardians!==undefined&&[
+   ...clubcornerContactEmails({...entry.member,guardians:archivedGuardians??entry.member.guardians}),
+   ...entry.playerRows.flatMap(clubcornerContactEmails)
+  ].some(changesArchivedConsentMailbox))throw Error("Unresolved Clubcorner review");
   return {...(archivedGuardians?.length?{archivedGuardians}:{}),contactSources:distinctClubcornerContactSources(entry.playerRows),member:{...entry.member,membership:{...entry.member.membership,since:dates.get(entry.member.personId)??entry.member.membership.since}},
    passNumber:passes[0]??null,players:[...new Set(entry.assignments.filter(a=>a.kind==="player").map(a=>a.targetId))],staff,functions,
    guardianResolutions:source.detailChoices.guardians.filter(g=>g.personId===entry.member.personId).map(g=>({slot:g.slot,guardianPersonId:g.guardianPersonId}))};
  });
  const usedGuardians=new Set(entries.flatMap(e=>e.guardianResolutions.map(g=>g.guardianPersonId)));
- return {entries,...(source.sourceReview?{sourceReview:source.sourceReview}:{}),contactMode:source.contactMode??"new-only",membershipTypes:source.detailChoices.membershipTypes,newGuardians:(source.detailChoices.newGuardians??[]).filter(g=>usedGuardians.has('draft:'+JSON.stringify([g.personId,g.slot])))};
+ return {entries,...(source.contactGuardians!==undefined?{contactReviewOnly:true as const}:{}),...(source.sourceReview?{sourceReview:source.sourceReview}:{}),contactMode:source.contactMode??"new-only",membershipTypes:source.detailChoices.membershipTypes,newGuardians:(source.detailChoices.newGuardians??[]).filter(g=>usedGuardians.has('draft:'+JSON.stringify([g.personId,g.slot])))};
 }

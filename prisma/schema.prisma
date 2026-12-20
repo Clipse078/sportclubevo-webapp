@@ -13207,8 +13207,10 @@ model ClubcornerImportRun {
   createdAt    DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contactReviewSnapshots ClubcornerContactReviewSnapshot[]
 
   @@unique([tenantId, source, fingerprint])
+  @@unique([tenantId, id], map: "ClubcornerImportRun_tenant_id_key")
   @@index([tenantId, createdAt])
 }
 
@@ -13228,8 +13230,26 @@ model PersonImportContactSnapshot {
  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
  person Person @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Cascade)
 
+ contactReviews ClubcornerContactReviewSnapshot[]
+
  @@unique([tenantId, source, externalPersonId, fingerprint], map: "PersonImportContactSnapshot_source_fingerprint_key")
+ @@unique([tenantId, personId, id], map: "PersonImportContactSnapshot_tenant_person_id_key")
  @@index([tenantId, personId, createdAt])
+}
+
+/// Exact archived variants that belonged to an accepted contacts-only review.
+/// No additional contact data, authority, or delivery permission is stored here.
+model ClubcornerContactReviewSnapshot {
+ tenantId    String
+ importRunId String
+ personId    String
+ snapshotId  String
+
+ run      ClubcornerImportRun         @relation(fields: [tenantId, importRunId], references: [tenantId, id], onDelete: Cascade)
+ snapshot PersonImportContactSnapshot @relation(fields: [tenantId, personId, snapshotId], references: [tenantId, personId, id], onDelete: Cascade, map: "ClubcornerContactReviewSnapshot_snapshot_fkey")
+
+ @@id([tenantId, importRunId, personId, snapshotId])
+ @@index([tenantId, personId, snapshotId], map: "ClubcornerContactReviewSnapshot_snapshot_idx")
 }
 
 

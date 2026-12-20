@@ -6,12 +6,14 @@ import { persistClubcornerPersonIdentitiesInTransaction, type IdentityImportCont
 import { resolveExisting } from "./resolve-existing";
 import { planClubcornerMemberDetails, type MembershipKind } from "./plan-member-details";
 import {validateNewGuardianChoices,planNewClubcornerGuardians,guardianDraftId,type NewGuardianChoice} from "./plan-new-guardians";
-import {clubcornerContactSnapshot} from "./contact-snapshot";
+import {clubcornerContactSnapshot,clubcornerContactEmails,changesArchivedConsentMailbox} from "./contact-snapshot";
+import {normalizedConsentEmail} from "../consent/email-code-core";
 import {planImportedPersonContacts,emptyCanonicalContacts,normalizeImportContactSnapshot,type PersonImportContactSnapshot,type ImportContactMode} from "../people/import-contacts";
 import { isPersonFunctionKey } from "../people/functions";
 import { evaluatePlayerBirthYearEligibility } from "../teams/player-birth-year-eligibility";
 import {CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
 import {validateClubcornerSourceReview,type ClubcornerSourceReview} from "./review-holds";
+import {createCurrentContactReviewManifest} from "./current-contact-coverage";
 type Member=ReturnType<typeof parseClubcornerMembers>[number];
 type FunctionKind="functionary"|"referee"|"miniReferee";
 export type ClubcornerGraphEntry={
@@ -24,7 +26,7 @@ export type ClubcornerGraphEntry={
  functions:readonly {kind:FunctionKind;orgUnitId:string;functionKey:string}[];
  guardianResolutions:readonly {slot:number;guardianPersonId:string}[];
 };
-export type ClubcornerGraphInput={requestFingerprint?:string;sourceReview?:ClubcornerSourceReview;contactMode?:ImportContactMode;newGuardians?:readonly NewGuardianChoice[];entries:readonly ClubcornerGraphEntry[];membershipTypes:readonly {source:string;target:MembershipKind}[]};
+export type ClubcornerGraphInput={contactReviewOnly?:true;requestFingerprint?:string;sourceReview?:ClubcornerSourceReview;contactMode?:ImportContactMode;newGuardians?:readonly NewGuardianChoice[];entries:readonly ClubcornerGraphEntry[];membershipTypes:readonly {source:string;target:MembershipKind}[]};
 export type ClubcornerGraphReview={contacts?:{snapshots:number;filledFields:number};digest:string;committed:boolean;replayed:boolean;issues:{personId:string;reason:string}[];people:number};
 const hash=(v:unknown)=>createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const date=(s:string)=>s.trim().replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,d,m,y)=>y+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0"));
@@ -38,6 +40,17 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
  if(input.contactMode!==undefined&&!["new-only","fill-empty"].includes(input.contactMode))throw Error("Invalid import contact mode");
  const entries=[...input.entries].sort((a,b)=>a.member.personId.localeCompare(b.member.personId));
  const sourceReview=validateClubcornerSourceReview(input.sourceReview,entries.map(e=>e.member.personId));
+ // Only the server-resolved contacts-only selection can create current contact provenance.
+ if(input.contactReviewOnly!==undefined&&(input.contactReviewOnly!==true||!sourceReview||!input.requestFingerprint||
+  input.membershipTypes.length||(input.newGuardians?.length??0)||entries.some(e=>e.players.length||e.staff.length||e.functions.length||e.guardianResolutions.length||
+   e.member.guardians.length||e.member.membership.active||e.member.membership.type||e.member.membership.since||
+   e.member.player.active||e.member.trainer.active||e.member.staff.active||e.member.functionary.active||e.member.referee.active||e.member.miniReferee.active)))throw Error("Invalid contacts-only graph");
+ // Reject an archive-changing raw mailbox before transaction/replay. The graph
+ // builder separately checks the original matched player rows before deduplication.
+ if(input.contactReviewOnly&&entries.some(entry=>[
+  ...clubcornerContactEmails({...entry.member,guardians:entry.archivedGuardians??entry.member.guardians}),
+  ...(entry.contactSources??[]).flatMap(data=>[data.emails.private,data.emails.business,...data.guardians.map(g=>g.email)])
+ ].some(changesArchivedConsentMailbox)))throw Error("Invalid contacts-only mailbox archive");
  const newGuardians=validateNewGuardianChoices(entries.map(e=>e.member),input.newGuardians);
  const draftIds=new Set(newGuardians.map(guardianDraftId));
  if(newGuardians.some(g=>!entries.some(e=>e.guardianResolutions.some(r=>r.guardianPersonId===guardianDraftId(g)))))throw Error("Unused guardian draft");
@@ -76,8 +89,9 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
    if([...(snapshotOwners.get(entry.member.personId)??[])].some(id=>id!==person?.id))issues.push({personId:entry.member.personId,reason:"source-contact-owner-needs-review"});
    const variants=new Map([[fingerprint,{snapshot,fingerprint,sourceRecordKind:"MEMBER_DIRECTORY"}]]);
    for(const raw of entry.contactSources??[]){const data=normalizeImportContactSnapshot(raw),key=hash(data);if(!variants.has(key))variants.set(key,{snapshot:data,fingerprint:key,sourceRecordKind:"PLAYER_REGISTER"});}
+   if(input.contactReviewOnly&&[...variants.values()].some(({snapshot:data})=>[data.emails.private,data.emails.business,...data.guardians.map(g=>g.email)].some(email=>email&&!normalizedConsentEmail(email))))issues.push({personId:entry.member.personId,reason:"invalid-email"});
    const archives=[...variants.values()].filter(v=>!snapshotHashes.get(entry.member.personId)?.has(v.fingerprint));
-   return {snapshot,archives,
+   return {snapshot,archives,variants:[...variants.keys()],
     patch:planImportedPersonContacts(snapshot,{isNew:resolution.action==="create",mode:input.contactMode??"new-only",existing:person??emptyCanonicalContacts(),firstName:entry.member.firstName,lastName:entry.member.lastName})};
   });
   const contactCounts={snapshots:contactPlans.reduce((n,p)=>n+p.archives.length,0),filledFields:contactPlans.reduce((n,p)=>n+Object.keys(p.patch).length,0)};
@@ -108,7 +122,7 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
    }
    return detail;
   });
-  const digest=hash([fingerprint,context.actorUserId,context.today,identityReview.digest,people,mappings,teams,units,memberships,links,squads,staff,functions,contactSnapshots]);
+  const digest=hash([fingerprint,context.actorUserId,context.today,identityReview.digest,people,mappings,teams,units,memberships,links,squads,staff,functions,contactSnapshots,...(input.contactReviewOnly?["contacts-review-v1"]:[])]);
   const review:ClubcornerGraphReview={contacts:contactCounts,digest,committed:false,replayed:false,issues,people:entries.length};
   if(issues.length||!confirmation)return review;
   if(confirmation!==digest)throw Error("Stale graph review");
@@ -118,7 +132,7 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
   const personId=(external:string)=>{const id=ids.get(external);if(!id)throw Error("Missing committed identity");return id;};
   const draftPersonIds=new Map(newGuardianPlan.creations.map(g=>[g.draftId,randomUUID()]));
   if(newGuardianPlan.creations.length)await tx.person.createMany({data:newGuardianPlan.creations.map(g=>({id:draftPersonIds.get(g.draftId)!,tenantId:context.tenantId,firstName:g.firstName,lastName:g.lastName,email:g.email||null}))});
-  const contactData=entries.flatMap((entry,index)=>contactPlans[index].archives.map(archive=>({tenantId:context.tenantId,personId:personId(entry.member.personId),source:"CLUBCORNER:"+context.clubNumber,externalPersonId:entry.member.personId,sourceRecordKind:archive.sourceRecordKind,fingerprint:archive.fingerprint,contactJson:archive.snapshot as Prisma.InputJsonValue})));
+  const contactData=entries.flatMap((entry,index)=>contactPlans[index].archives.map(archive=>({...(input.contactReviewOnly?{id:randomUUID()}:{}),tenantId:context.tenantId,personId:personId(entry.member.personId),source:"CLUBCORNER:"+context.clubNumber,externalPersonId:entry.member.personId,sourceRecordKind:archive.sourceRecordKind,fingerprint:archive.fingerprint,contactJson:archive.snapshot as Prisma.InputJsonValue})));
   if(contactData.length)await tx.personImportContactSnapshot.createMany({data:contactData});
   const contactPatches=entries.flatMap((entry,index)=>Object.keys(contactPlans[index].patch).length?[{id:personId(entry.member.personId),patch:contactPlans[index].patch}]:[]);
   if(contactPatches.length)await tx.$executeRaw(Prisma.sql`
@@ -148,9 +162,31 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
    const newIds=entries.filter((e,i)=>resolved[i].action==="create"&&active(e.member)).map(e=>personId(e.member.personId));
    if(newIds.length)await tx.person.updateMany({where:{tenantId:context.tenantId,id:{in:newIds}},data:{[field]:true}});
   }
-  const summaryJson={version:1,...(input.requestFingerprint?{requestFingerprint:input.requestFingerprint}:{}),...(sourceReview?{sourceReview}:{}),people:entries.length,memberships:membershipData.length,guardianPeople:newGuardianPlan.creations.length,guardianLinks:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length,contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields};
+  // Bind the accepted review to exact snapshots, including reused archive rows.
+  // Never infer current addresses from archive timestamps or mint provenance on replay.
+  const currentContactRefs:{personId:string;snapshotId:string;fingerprint:string}[]=[];
+  if(input.contactReviewOnly){
+   const key=(external:string,fingerprint:string)=>JSON.stringify([external,fingerprint]);
+   const snapshotsBySource=new Map(contactSnapshots.map(snapshot=>[key(snapshot.externalPersonId,snapshot.fingerprint),{id:snapshot.id,personId:snapshot.personId}]));
+   for(const snapshot of contactData){if(!snapshot.id)throw Error("Missing current contact snapshot");snapshotsBySource.set(key(snapshot.externalPersonId,snapshot.fingerprint),{id:snapshot.id,personId:snapshot.personId});}
+   const owners=new Set<string>();
+   for(const [index,entry] of entries.entries()){
+    const owner=personId(entry.member.personId);
+    if(owners.has(owner))throw Error("Duplicate reviewed contact subject");owners.add(owner);
+    for(const fingerprint of contactPlans[index].variants){
+     const snapshot=snapshotsBySource.get(key(entry.member.personId,fingerprint));
+     if(!snapshot||snapshot.personId!==owner)throw Error("Missing reviewed contact binding");
+     currentContactRefs.push({personId:owner,snapshotId:snapshot.id,fingerprint});
+    }
+   }
+  }
+  const summaryJson={version:1,...(input.contactReviewOnly?{contactReview:createCurrentContactReviewManifest(context.tenantId,source,entries.length,currentContactRefs)}:{}),...(input.requestFingerprint?{requestFingerprint:input.requestFingerprint}:{}),...(sourceReview?{sourceReview}:{}),people:entries.length,memberships:membershipData.length,guardianPeople:newGuardianPlan.creations.length,guardianLinks:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length,contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields};
   const run=await tx.clubcornerImportRun.create({data:{summaryJson,tenantId:context.tenantId,source,fingerprint,reviewDigest:digest,actorUserId:context.actorUserId,createdCount:resolved.filter(p=>p.action==="create").length+newGuardianPlan.creations.length,matchedCount:resolved.filter(p=>p.action==="match").length}});
-  await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.graph.import",metadataJson:{contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields,guardianPeople:newGuardianPlan.creations.length,memberships:membershipData.length,guardians:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length}}});
+  if(currentContactRefs.length){
+   const linked=await tx.clubcornerContactReviewSnapshot.createMany({data:currentContactRefs.map(({personId,snapshotId})=>({personId,snapshotId,tenantId:context.tenantId,importRunId:run.id}))});
+   if(linked.count!==currentContactRefs.length)throw Error("Incomplete reviewed contact bindings");
+  }
+  await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.graph.import",metadataJson:{...(input.contactReviewOnly?{contactReviewSnapshots:currentContactRefs.length}:{}),contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields,guardianPeople:newGuardianPlan.creations.length,memberships:membershipData.length,guardians:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length}}});
   return {...review,committed:true};
  },{isolationLevel:"Serializable",timeout:30000});
  for(let attempt=0;;attempt++){try{return await execute();}catch(error){if(attempt>=2||typeof error!=="object"||error===null||!("code" in error)||error.code!=="P2034")throw error;}}

@@ -75,9 +75,27 @@ describe("authenticated Clubcorner upload preview",()=>{
   expect(preview.rows.find(row=>row.personId==="001")?.reasons).toContain("invalid-email");
   expect(preview.rows.find(row=>row.personId==="002")?.reasons).toContain("invalid-email");
   expect(preview.summary.contactCoverage).toEqual({withEmail:1,withoutEmail:1,withMultiple:0,personAddresses:1,distinctAddresses:1,sharedAddresses:0});
-  expect(buildReviewedClubcornerGraph(source).entries).toHaveLength(2);
+  expect(buildReviewedClubcornerGraph(source)).toMatchObject({contactReviewOnly:true,entries:[expect.any(Object),expect.any(Object)]});
   expect(JSON.stringify(preview)).not.toContain("@");
   expect(preview.executionReady).toBe(false);
+ });
+ it("holds source mailboxes whose exact delivery identity would change in the version-one archive",async()=>{
+  const composed="é@example.invalid",decomposed="e\u0301@example.invalid";
+  const data=files([
+   member("001",{0:"MemberVariant",11:composed,12:decomposed}),
+   member("002",{0:"PlayerVariant",11:"shared@example.invalid"}),
+   member("003",{0:"Independent",11:composed,12:"é@EXAMPLE.invalid"}),
+   member("004",{0:"Sibling",11:"shared@example.invalid"}),
+  ],[player({0:"PlayerVariant",24:"002",12:decomposed})]);
+  const {preview,source}=await inspectClubcornerUpload("tenant-a",async()=>({...data,selection:"contacts",holdUnresolved:true}),1,dependencies({...snapshot(),teams:[]}));
+  expect(preview.holdReview).toMatchObject({heldPeople:2,includedPeople:2,heldPlayers:0});
+  for(const row of preview.rows.filter(row=>["001","002"].includes(row.personId)))expect(row.reasons).toContain("contact-data-review");
+  expect(preview.summary.contactCoverage).toEqual({withEmail:2,withoutEmail:0,withMultiple:0,personAddresses:2,distinctAddresses:2,sharedAddresses:0});
+  expect(buildReviewedClubcornerGraph(source).entries.map(e=>e.member.personId)).toEqual(["003","004"]);
+  expect(JSON.stringify(preview)).not.toContain("@");
+  expect(preview.executionReady).toBe(false);
+  expect(source.sourceReview).toBeDefined();
+  expect(()=>buildReviewedClubcornerGraph({...source,sourceReview:{...source.sourceReview!,heldPeople:[]}})).toThrow(/Unresolved Clubcorner review/);
  });
  it("preserves ambiguous team aliases instead of picking one",async()=>{
   const s=snapshot();s.teams=[...s.teams,{...s.teams[0],id:"second-season-team",teamId:"second-team"}];
