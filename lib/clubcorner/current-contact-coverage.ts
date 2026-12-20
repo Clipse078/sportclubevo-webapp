@@ -1,6 +1,6 @@
 import type {Prisma,PrismaClient} from "@prisma/client";
 import {createHash} from "node:crypto";
-import {normalizeImportContactSnapshot} from "../people/import-contacts";
+import {normalizeImportContactSnapshot,type PersonImportContactSnapshot} from "../people/import-contacts";
 import {normalizedConsentEmail} from "../consent/email-code-core";
 import {validateCampaignSelection} from "../consent/campaign-recipient-review";
 import {CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
@@ -84,6 +84,12 @@ function validatedSnapshotMailboxes(source:string,ids:ReadonlySet<string>,rows:r
   try{
    const data=normalizeImportContactSnapshot(snapshot.contactJson);
    if(createHash("sha256").update(JSON.stringify(data)).digest("hex")!==snapshot.fingerprint)return null;
+   // The v1 fingerprint normalizes text to NFC. Never let normalization
+   // authenticate a raw mailbox with a different consent-delivery identity.
+   const raw=snapshot.contactJson as PersonImportContactSnapshot;
+   const mailboxChanged=(original:string,archived:string)=>original!==archived&&normalizedConsentEmail(original)!==normalizedConsentEmail(archived);
+   if(mailboxChanged(raw.emails.private,data.emails.private)||mailboxChanged(raw.emails.business,data.emails.business)||
+    data.guardians.some((guardian,index)=>mailboxChanged(raw.guardians[index].email,guardian.email)))return null;
    const contacts=addresses.get(row.personId)??new Set<string>();
    for(const value of [data.emails.private,data.emails.business,...data.guardians.map(g=>g.email)]){
     if(!value)continue;
