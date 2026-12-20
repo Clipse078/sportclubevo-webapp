@@ -1,4 +1,5 @@
 "use client";
+import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {useState} from "react";
 import {saveMemberTemplate,approveInitialMemberTemplate} from "@/app/(admin)/dashboard/mitglieder/template-actions";
 import {invitationCopy} from "@/lib/consent/invitation-copy";
@@ -59,7 +60,7 @@ export function MemberTemplateEditor({initial}:{initial:{fields:MemberTemplateFi
     <button type="button" disabled={busy} className="rounded-xl border px-4 py-3" onClick={()=>{setConfirm(false);setPreview(false);}}>Bearbeiten</button>
     <button type="button" disabled={busy} className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" onClick={()=>void save()}>Entwurf speichern</button>
    </div>
-   {initial.canApprove&&saved&&<div className="space-y-3 rounded-xl border p-4"><label className="block"><input type="checkbox" checked={confirm} disabled={busy} onChange={e=>setConfirm(e.target.checked)}/> Ich habe die E-Mail, die Erklärung und die Angaben zur Vertretung geprüft und möchte diese Erstfassung für den Verein freigeben.</label><button type="button" disabled={!confirm||busy} className="rounded-xl border px-4 py-3 disabled:opacity-50" onClick={()=>void approve()}>Vorlage freigeben · kein Versand</button></div>}
+   {initial.canApprove&&saved&&<div className="space-y-3 rounded-xl border p-4"><SwitchToggle id="approve-member-template" checked={confirm} disabled={busy} onChange={setConfirm} label="Ich habe die E-Mail, die Erklärung und die Angaben zur Vertretung geprüft und möchte diese Erstfassung für den Verein freigeben."/><button type="button" disabled={!confirm||busy} className="rounded-xl border px-4 py-3 disabled:opacity-50" onClick={()=>void approve()}>Vorlage freigeben · kein Versand</button></div>}
   </>}
  </div>;
 }

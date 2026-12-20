@@ -28,7 +28,7 @@ it("requires explicit confirmation of a saved draft without sending",async()=>{
  fireEvent.click(screen.getByRole("button",{name:"Vorschau anzeigen"}));
  const button=screen.getByRole("button",{name:/Vorlage freigeben/});
  expect(button).toBeDisabled();
- fireEvent.click(screen.getByRole("checkbox"));
+ fireEvent.click(screen.getByRole("switch"));
  approve.mockResolvedValueOnce(true);
  fireEvent.click(button);
  await screen.findByText(/Vorlage freigegeben/);
