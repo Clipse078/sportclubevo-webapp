@@ -22,6 +22,7 @@ import {resolveRequestAnyPermission} from "@/lib/permissions/resolve-request-any
 import {PERMISSIONS} from "@/lib/permissions/permissions";
 import {verifyConsentTemplateVersion} from "@/lib/consent/template-version";
 import {readConsentAuthorityReviewHolds} from "@/lib/consent/authority-review-holds";
+import {readCurrentClubcornerContactCoverage,type CurrentContactCoverage} from "@/lib/clubcorner/current-contact-coverage";
 import {buildCampaignRecipientReview,validateCampaignSelection} from "@/lib/consent/campaign-recipient-review";
 async function reviewAccess(tenantId:string){
  if(!await createSessionConsentWriteDependencies(tenantId).authorize("ISSUE_LINK"))return false;
@@ -30,7 +31,7 @@ async function reviewAccess(tenantId:string){
 export async function canReviewConsentCampaign(){
  const tenantId=await getActiveTenantId();return tenantId?reviewAccess(tenantId):false;
 }
-export async function reviewConsentCampaignRecipients(selection:unknown){
+export async function reviewConsentCampaignRecipients(selection:unknown,includeCurrentContacts=false){
  try{
  const ids=validateCampaignSelection(selection),tenantId=await getActiveTenantId();
  if(!tenantId||!await reviewAccess(tenantId))return {ok:false as const};
@@ -52,7 +53,11 @@ export async function reviewConsentCampaignRecipients(selection:unknown){
  const guardianLinks=links.filter(l=>!knownSelfIds.has(l.childPersonId));
  const review=buildCampaignRecipientReview({tenantId,templateVersionId:policy.id,wordingHash:policy.wordingHash},subjects.map(identity),[...guardianLinks.map(l=>identity(l.guardianPerson)),...subjects.filter(p=>selfIds.has(p.id)).map(identity)],[...guardianLinks.map(l=>({tenantId,subjectPersonId:l.childPersonId,responderPersonId:l.guardianPersonId,associationId:l.id,email:l.guardianPerson.email,active:l.guardianPerson.isActive,hasOpenReview:holds.get(l.childPersonId)!})),...selfRoutes.map(r=>({tenantId,subjectPersonId:r.subjectPersonId,responderPersonId:r.subjectPersonId,associationId:"SELF:"+r.subjectPersonId,email:r.subject.email,active:true,hasOpenReview:holds.get(r.subjectPersonId)!}))]);
  const canReviewSelf=!!await createSessionConsentWriteDependencies(tenantId).authorize("VERIFY_AUTHORITY");
- return {ok:true as const,review,canReviewSelf,checkedAt:new Date().toISOString()};
+ // Optional read-only comparison; it cannot expand READY or change the
+ // preparation fingerprint. A missing migration/source proof stays unavailable.
+ const contactCoverage:CurrentContactCoverage|undefined=includeCurrentContacts===true?
+  await readCurrentClubcornerContactCoverage(prisma,tenantId,ids,review.rows.flatMap(row=>row.state==="READY"&&row.email?[{subjectPersonId:row.subject.id,email:row.email}]:[])).catch(()=>({state:"UNAVAILABLE" as const})):undefined;
+ return {ok:true as const,review,canReviewSelf,contactCoverage,checkedAt:new Date().toISOString()};
  }catch{return {ok:false as const};}
 }
 

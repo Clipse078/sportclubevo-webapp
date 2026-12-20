@@ -27,5 +27,5 @@ export function buildReviewedClubcornerGraph(source:Source):ClubcornerGraphInput
    guardianResolutions:source.detailChoices.guardians.filter(g=>g.personId===entry.member.personId).map(g=>({slot:g.slot,guardianPersonId:g.guardianPersonId}))};
  });
  const usedGuardians=new Set(entries.flatMap(e=>e.guardianResolutions.map(g=>g.guardianPersonId)));
- return {entries,...(source.sourceReview?{sourceReview:source.sourceReview}:{}),contactMode:source.contactMode??"new-only",membershipTypes:source.detailChoices.membershipTypes,newGuardians:(source.detailChoices.newGuardians??[]).filter(g=>usedGuardians.has('draft:'+JSON.stringify([g.personId,g.slot])))};
+ return {entries,...(source.contactGuardians!==undefined?{contactReviewOnly:true as const}:{}),...(source.sourceReview?{sourceReview:source.sourceReview}:{}),contactMode:source.contactMode??"new-only",membershipTypes:source.detailChoices.membershipTypes,newGuardians:(source.detailChoices.newGuardians??[]).filter(g=>usedGuardians.has('draft:'+JSON.stringify([g.personId,g.slot])))};
 }

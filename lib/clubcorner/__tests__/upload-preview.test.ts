@@ -75,7 +75,7 @@ describe("authenticated Clubcorner upload preview",()=>{
   expect(preview.rows.find(row=>row.personId==="001")?.reasons).toContain("invalid-email");
   expect(preview.rows.find(row=>row.personId==="002")?.reasons).toContain("invalid-email");
   expect(preview.summary.contactCoverage).toEqual({withEmail:1,withoutEmail:1,withMultiple:0,personAddresses:1,distinctAddresses:1,sharedAddresses:0});
-  expect(buildReviewedClubcornerGraph(source).entries).toHaveLength(2);
+  expect(buildReviewedClubcornerGraph(source)).toMatchObject({contactReviewOnly:true,entries:[expect.any(Object),expect.any(Object)]});
   expect(JSON.stringify(preview)).not.toContain("@");
   expect(preview.executionReady).toBe(false);
  });
