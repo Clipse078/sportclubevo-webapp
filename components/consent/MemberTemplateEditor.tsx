@@ -54,7 +54,14 @@ export function MemberTemplateEditor({initial}:{initial:{fields:MemberTemplateFi
    <article className="space-y-3 rounded-xl border p-5"><h2 className="font-semibold">E-Mail · {mail.subject}</h2><p className="whitespace-pre-wrap break-words">{mail.text}</p></article>
    <article className="space-y-3 rounded-xl border p-5"><h2 className="text-xl font-semibold">{values.title}</h2>
     {fields.slice(3).map(([key,label])=><div key={key}><h3 className="font-semibold">{label}</h3><p className="whitespace-pre-wrap break-words">{values[key]}</p></div>)}
-    <p>Ja, ich stimme zu. / Nein, ich stimme nicht zu.</p>
+    <fieldset disabled className="space-y-2">
+     <legend className="font-semibold">Ihre Entscheidung</legend>
+     <p className="text-sm">Vorschau · Nur Mitglieder oder Erziehungsberechtigte können im persönlichen Formular eine Antwort auswählen.</p>
+     {["Ja, ich stimme zu.", "Nein, ich stimme nicht zu."].map(label=>
+      <label key={label} className="flex items-center gap-3 rounded-xl border p-3">
+       <input type="radio" disabled className="h-5 w-5" />{label}
+      </label>)}
+    </fieldset>
    </article>
    <div className="flex flex-wrap gap-3">
     <button type="button" disabled={busy} className="rounded-xl border px-4 py-3" onClick={()=>{setConfirm(false);setPreview(false);}}>Bearbeiten</button>
