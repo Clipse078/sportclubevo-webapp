@@ -1,4 +1,11 @@
 # Consent release configuration and acceptance - 15 December 2026
+## 20 December 2026 — Combined synthetic acceptance and live-runtime boundary
+
+Draft #1061 integration baseline `b0be0e93bb92cfbf5964acc7a65a532da1f9d2e3`: all four exact-head CI workflows passed, including 429 native import/planning checks, 205 Vitest tests, 50 composed PostgreSQL checks, additive migration and immutability checks. Receipt download in simulated CI Chromium: 15 observations across 320–5120 CSS px, 25–55 ms, median 40 ms, all below the 300 ms budget. Not hosted or field evidence.
+
+The new live runtime guard requires exact NODE_ENV=production as well as VERCEL_ENV=production, and the same canonical tenant identifier as public receipt verification. The exact combined baseline accepted a missing NODE_ENV; the new regression fails before the change and passes after. 23 related synthetic Node 24.24.0 checks passed (live runtime, invitation runtime, public registry/configuration, synthetic campaign). One generated synthetic tenant, 20 warmups and 200 interleaved valid evaluations per revision locally, no network/DB: baseline median/p75/p95/worst 0.160/0.226/1.478/3.830 ms; candidate 0.158/0.189/0.432/3.640 ms. Service-only budget <5 ms p95, provisional; no final 9.5/10 score.
+
+A syntactically valid dormant configuration is not activation approval. No environment values, provider request, real data, credentials or deployment changes were made.
 
 ## Verified checkpoint
 

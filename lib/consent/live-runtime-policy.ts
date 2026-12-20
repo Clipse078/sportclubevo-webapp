@@ -1,6 +1,6 @@
 import {createPrivateKey,createPublicKey} from "node:crypto";
 export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
- if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NODE_ENV==="test"||tenantId.startsWith("sce-consent-test-"))return null;
+ if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NODE_ENV!=="production"||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
  try{
  const targets=JSON.parse(env.SCE_CONSENT_LIVE_TENANTS??"");
  if(!targets||typeof targets!=="object"||Array.isArray(targets)||!Object.hasOwn(targets,tenantId))return null;
