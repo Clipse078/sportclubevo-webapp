@@ -1,9 +1,14 @@
 import type {parseClubcornerMembers} from "./parse-exports";
 import {normalizeImportContactSnapshot} from "../people/import-contacts";
 import {normalizedConsentEmail} from "../consent/email-code-core";
+import {CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
 type Member=Pick<ReturnType<typeof parseClubcornerMembers>[number],"email"|"businessEmail"|"phones"|"address"|"guardians">;
 export function clubcornerContactEmails(member:Pick<Member,"email"|"businessEmail"|"guardians">){
  return [member.email,member.businessEmail,...member.guardians.map(g=>g.email)];
+}
+/** Apply both the source-field and consent mailbox grammar before counting. */
+export function normalizedClubcornerSourceMailbox(value:string){
+ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)?normalizedConsentEmail(value):null;
 }
 /** Version-one snapshots normalize text to NFC. A changed consent destination
  * cannot be accepted as current source proof; hold it for source review. */
@@ -29,4 +34,25 @@ export function distinctClubcornerContactSources(rows:readonly Member[]){
   sources.set(JSON.stringify(contact),contact);
  }
  return [...sources.values()];
+}
+
+/** Shared source-only snapshot gate: validate all matched rows before accepting
+ * the distinct snapshot count. Repeated registrations do not consume capacity. */
+export function clubcornerContactSnapshotReview(member:Member,playerRows:readonly Member[]){
+ try{
+  clubcornerContactSnapshot(member);
+  if(playerRows.length<=CLUBCORNER_ENTRY_LIMIT){
+   for(const row of playerRows)clubcornerContactSnapshot(row);
+  }else{
+   const sources=new Set<string>();
+   for(const row of playerRows){
+    const contact=clubcornerContactSnapshot(row);
+    // Bound the distinct-key set, but keep validating later rows so an
+    // invalid snapshot still takes precedence over the capacity hold.
+    if(sources.size<=CLUBCORNER_ENTRY_LIMIT)sources.add(JSON.stringify(contact));
+   }
+   if(sources.size>CLUBCORNER_ENTRY_LIMIT)return "contact-source-limit" as const;
+  }
+ }catch{return "contact-data-review" as const;}
+ return null;
 }

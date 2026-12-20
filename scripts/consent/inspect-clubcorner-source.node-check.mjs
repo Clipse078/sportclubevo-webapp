@@ -6,12 +6,12 @@ import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {inspectSource} from "./inspect-clubcorner-source.mjs";
-import {memberHeaders, playerHeaders} from "../../lib/clubcorner/parse-exports.ts";
+import {memberHeaders, playerHeaders, parseClubcornerMembers, parseClubcornerPlayers} from "../../lib/clubcorner/parse-exports.ts";
 
 const date = "2026-12-20";
 function member(id, birthDate, email = "", guardianEmails = []) {
   return {personId: id, firstName: "Fictional", lastName: "Person" + id,
-    birthDate, email, businessEmail: "", guardians: guardianEmails.map(value => ({email: value}))};
+    birthDate, email, businessEmail: "", guardians: guardianEmails.map((value, i) => ({sourceSlot:i+1, email: value, name:"", phone:""}))};
 }
 
 test("does not substitute a child's address or an adult's guardian at the boundary", () => {
@@ -142,4 +142,121 @@ test("maximum registration count keeps contact coverage per subject and never co
   assert.equal(result.exceptions.additionalMatchedPlayerPairs,1);
   assert.equal(result.authority,"NOT_VERIFIED");
   assert.doesNotMatch(JSON.stringify(result),/family@|extra@|unknown@|Fictional|Person[12]/);
+});
+
+test("contacts-only offline aggregate distinguishes held source identities, archive and snapshot limits from descriptive coverage", async () => {
+  const {registerHooks}=await import("node:module");
+  const hooks=registerHooks({resolve(specifier,context,next){
+    if(context.parentURL?.includes("/lib/")&&specifier.startsWith(".")&&!/\.(?:mjs|ts|js)$/.test(specifier))
+      return next(new URL(specifier+".ts",context.parentURL).href,context);
+    return next(specifier,context);
+  }});
+  let inspectUpload;
+  try { ({inspectClubcornerUpload:inspectUpload}=await import("../../lib/clubcorner/upload-preview.ts")); }
+  finally {hooks.deregister();}
+  const makeMember=(id,lastName,email,{dob="01.01.2000",phone="",guardian=""}={})=>{
+    const row=Array(memberHeaders.length).fill("");
+    row[0]=lastName;row[2]="Fictional";row[4]=id;row[11]=email;row[13]=guardian;row[15]=phone;row[24]=dob;
+    return row;
+  };
+  const makePlayer=(lastName,pass,email,phone="",team="F2a")=>{
+    const row=Array(playerHeaders.length).fill("");
+    row[0]=lastName;row[2]="Fictional";row[10]=email;row[14]=phone;row[23]="01.01.2000";row[24]=pass;row[40]=team;
+    return row;
+  };
+  const members=[
+    makeMember("one","One","family@EXAMPLE.invalid"),
+    makeMember("two","Two","family@example.invalid"),
+    makeMember("three","Three","invalid@ example.invalid",{guardian:"other@example.invalid"}),
+    makeMember("four","Four","capacity@example.invalid"),
+    makeMember("five","Competing","competing1@example.invalid"),
+    makeMember("six","Competing","competing2@example.invalid"),
+    makeMember("seven","Seven","e\u0301@example.invalid",{phone:"x".repeat(101)}),
+    makeMember("eight","Eight",""),
+    makeMember("nine","Nine","exact-limit@example.invalid"),
+    makeMember("ten","Ten","invalid-birth@example.invalid",{dob:"31.02.2000"}),
+  ];
+  const players=[
+    ...Array.from({length:37},(_,i)=>makePlayer("Two","pass-two","additional@example.invalid","","F2"+["a","b","c"][i%3])),
+    ...Array.from({length:37},(_,i)=>makePlayer("Four","pass-four","capacity@example.invalid",String(i))),
+    ...Array.from({length:36},(_,i)=>makePlayer("Nine","pass-nine","exact-limit@example.invalid",String(i))),
+  ];
+  const csv=(header,rows)=>Buffer.from([header,...rows].map(row=>row.join(";")).join("\n"));
+  const files={members:csv(memberHeaders,members),players:csv(playerHeaders,players),holdUnresolved:true,selection:"contacts"};
+  const result=inspectSource(parseClubcornerMembers(files.members),parseClubcornerPlayers(files.players),date);
+  const {preview}=await inspectUpload("synthetic",async()=>files,1,{
+    authorize:async()=>({tenantId:"synthetic",today:date}),
+    loadSnapshot:async()=>({tenantId:"synthetic",people:[],teams:[]}),
+  });
+  const review=result.contactsOnlySourceReview;
+  assert.equal(review.status,"TENANT_REVIEW_REQUIRED");
+  assert.equal(review.heldPeople,6);
+  assert.equal(review.withoutSourceHold,4);
+  assert.deepEqual(review.holdReasons,{"contact-data-review":2,"invalid-email":1,"contact-source-limit":1,"identity:competing-source-records":2,"identity:invalid-identity":1});
+  assert.deepEqual(review.withoutSourceHoldMailboxes,{personAddressPairs:4,distinct:3,shared:1});
+  assert.equal(review.heldPeople,preview.holdReview.heldPeople);
+  assert.equal(review.withoutSourceHold,preview.holdReview.includedPeople);
+  assert.equal(review.withoutSourceHoldMailboxes.personAddressPairs,preview.summary.contactCoverage.personAddresses);
+  assert.equal(review.withoutSourceHoldMailboxes.distinct,preview.summary.contactCoverage.distinctAddresses);
+  assert.equal(review.withoutSourceHoldMailboxes.shared,preview.summary.contactCoverage.sharedAddresses);
+  assert.equal(preview.rows.every(r=>r.guardianCount===0&&r.teams.length===0),true);
+  const actualReasons={};
+  for(const row of preview.rows)for(const reason of row.reasons)actualReasons[reason]=(actualReasons[reason]??0)+1;
+  assert.deepEqual(review.holdReasons,actualReasons);
+  assert.equal(result.exceptions.invalidMemberFields,1);
+  assert.equal(result.authority,"NOT_VERIFIED");
+  assert.doesNotMatch(JSON.stringify(result),/Fictional|family@|capacity@|additional@|invalid@|pass-two|Competing/);
+});
+
+test("contacts-only source report keeps source review explicitly bounded without granting tenant readiness",()=>{
+ const result=inspectSource([member("1","2000-01-01","valid@example.invalid")],[],date);
+ assert.equal(result.contactsOnlySourceReview.status,"TENANT_REVIEW_REQUIRED");
+ assert.equal(result.contactsOnlySourceReview.heldPeople,0);
+ assert.equal(result.contactsOnlySourceReview.withoutSourceHold,1);
+ assert.deepEqual(result.contactsOnlySourceReview.withoutSourceHoldMailboxes,{personAddressPairs:1,distinct:1,shared:0});
+ assert.equal(result.authority,"NOT_VERIFIED");
+});
+
+test("source checker does not treat inline domain whitespace as a valid source mailbox",()=>{
+  const a=member("1","2000-01-01","family@EXAMPLE.invalid");
+  a.businessEmail="second@ example.invalid";
+  const b=member("2","2001-01-01","family@example.invalid");
+  const player={...a,passNumber:"123",email:"third@\u00a0example.invalid",businessEmail:"work@example.invalid"};
+  const report=inspectSource([a,b],[player,player],date);
+  assert.equal(report.exceptions.invalidMemberFields,1);
+  assert.equal(report.exceptions.invalidMatchedPlayerFields,2);
+  assert.equal(report.exceptions.additionalMatchedPlayerPairs,1);
+  assert.deepEqual(report.allMemberMailboxes,{personAddressPairs:2,distinct:1,shared:1});
+  assert.deepEqual(report.combinedSourceMailboxes,{personAddressPairs:3,distinct:2,shared:1});
+  assert.equal(report.authority,"NOT_VERIFIED");
+  assert.doesNotMatch(JSON.stringify(report),/family@|second@|third@|work@|Fictional/);
+});
+
+
+test("whole-source row and reference rejection stays distinguishable from individual source holds",()=>{
+ const members=Array.from({length:2001},(_,i)=>member("person-"+i,"2000-01-01"));
+ const tooMany=inspectSource(members,[],date);
+ assert.equal(tooMany.contactsOnlySourceReview.rowLimitsMet,false);
+ assert.equal(tooMany.contactsOnlySourceReview.status,"TENANT_REVIEW_REQUIRED");
+ const valid=member("person","2000-01-01","valid@example.invalid");
+ const badRef={...valid,passNumber:"bad\u0000reference"};
+ const bad=inspectSource([valid],[badRef],date);
+ assert.equal(bad.contactsOnlySourceReview.rowLimitsMet,true);
+ assert.equal(bad.contactsOnlySourceReview.sourceReferencesValid,false);
+ assert.equal(bad.contactsOnlySourceReview.status,"TENANT_REVIEW_REQUIRED");
+ assert.doesNotMatch(JSON.stringify(bad),/bad\\u0000reference|valid@|Fictional/);
+});
+
+
+test("capacity hold never hides a malformed later matched snapshot",()=>{
+ const subject=member("one","2000-01-01","one@example.invalid");
+ const unique=Array.from({length:37},(_,i)=>({...subject,passNumber:"pass",phones:{private:String(i)}}));
+ const invalid={...subject,passNumber:"pass",phones:{private:"x".repeat(101)}};
+ const over=inspectSource([subject],unique,date);
+ assert.deepEqual(over.contactsOnlySourceReview.holdReasons,{"contact-source-limit":1});
+ for(const rows of [[...unique,invalid],[invalid,...unique]]){
+  const held=inspectSource([subject],rows,date);
+  assert.deepEqual(held.contactsOnlySourceReview.holdReasons,{"contact-data-review":1});
+  assert.equal(held.contactsOnlySourceReview.heldPeople,1);
+ }
 });

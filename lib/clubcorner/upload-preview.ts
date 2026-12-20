@@ -1,5 +1,4 @@
 import {normalizePeopleAccessEmail} from "../admin/people-access/email-normalize";
-import {normalizedConsentEmail} from "../consent/email-code-core";
 import {parseClubcornerMembers,parseClubcornerPlayers} from "./parse-exports";
 import {buildParsedClubcornerPreview} from "./preview";
 import {applyClubcornerTeamChoices} from "./review-team-choices";
@@ -8,7 +7,7 @@ import {planClubcornerMemberDetails,normalizeClubcornerMembershipDate,type Exist
 import {validateClubcornerDetailChoices,membershipSources,hasSourceMembership} from "./review-detail-choices";
 import {planNewClubcornerGuardians,guardianDraftId} from "./plan-new-guardians";
 import {validateClubcornerRoleChoices,clubcornerRoleSources,indexMemberRoles} from "./review-role-choices";
-import {clubcornerContactSnapshot,distinctClubcornerContactSources,clubcornerContactEmails,changesArchivedConsentMailbox} from "./contact-snapshot";
+import {clubcornerContactSnapshotReview,clubcornerContactEmails,changesArchivedConsentMailbox,normalizedClubcornerSourceMailbox} from "./contact-snapshot";
 import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT,clubcornerSelection} from "./upload-contract";
 import {buildClubcornerSourceReview,validClubcornerHoldText} from "./review-holds";
 export type UploadSnapshot={
@@ -78,7 +77,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  const nameKey=(p:{firstName:string;lastName:string})=>JSON.stringify([p.firstName,p.lastName].map(v=>v.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase()));
  const existingNames=new Set(snapshot.people.map(nameKey));
  // Contacts-only coverage must exclude addresses the consent recipient gate rejects.
- const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&(!contactsOnly||normalizedConsentEmail(value)!==null);
+ const email=(value:string)=>contactsOnly?normalizedClubcornerSourceMailbox(value)!==null:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
  // Counts only. Contact data never grants responder authority or joins subjects.
  const mailboxUse=new Map<string,number>();
  let withEmail=0,withMultiple=0,personAddresses=0;
@@ -99,14 +98,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const teamAssignments=entry.assignments.filter(a=>a.kind!=="functionary");
   const functions=roles.choices.filter(c=>"functionKey" in c);
   if(teamAssignments.length+functions.length>CLUBCORNER_ENTRY_LIMIT)reasons.push("assignment-limit");
-  try{
-   clubcornerContactSnapshot(directory[i]);
-   if(entry.playerRows.length<=CLUBCORNER_ENTRY_LIMIT){
-    for(const row of entry.playerRows)clubcornerContactSnapshot(row);
-   }else if(distinctClubcornerContactSources(entry.playerRows).length>CLUBCORNER_ENTRY_LIMIT){
-    reasons.push("contact-source-limit");
-   }
-  }catch{reasons.push("contact-data-review");}
+  const snapshotReview=clubcornerContactSnapshotReview(directory[i],entry.playerRows);
+  if(snapshotReview)reasons.push(snapshotReview);
   if(identity.action==="review")reasons.push("identity:"+identity.reason);
   if(!contactsOnly&&!contacts.some(email))reasons.push("missing-contact");
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
