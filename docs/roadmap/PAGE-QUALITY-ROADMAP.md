@@ -2516,6 +2516,10 @@ Run 14 (1422fb873) and 15 (fc2d68e48) initialized both clients. Adding the club-
 14 December · [P0 capacity trial](CAPACITY-READINESS.md). Single-user Preview verified. 100 paced synthetic local users passed on two repeats. Simultaneous demand exceeded one runtime. No release sign-off.
 
 
+## 20 December 2026 — Provider evidence bounded response
+
+Baseline accepted an oversized declared or malformed UTF-8 suppression absence and read an entire oversized stream before rejecting. Use a 256 KiB byte cap before and during reading; cancel excess streams and require valid UTF-8 JSON. Keep exact consent recipient, no-copy, delivery and suppression checks unchanged. 17/17 scoped native checks, no provider request. Node 24.24.0 local fake three-response comparison (250 alternating per revision after 30 warmups) median 0.075/0.075 ms, p95 0.437/0.372 ms, max 2.550/2.902 ms. Not actual provider/network performance or release score; CI pending.
+
 ## 15 December 2026 - Consent approval history and cancellation recovery
 
 Baseline: 3227b081 (all CI passed). Candidate: approval-audit/recovery increment in PR #1044. Local synthetic component harness, headless installed Chrome, 25 deliveries, one scenario per mode/width at 320, 390, 1440 and 3440 px. Eight of eight: no horizontal overflow or runtime error; sending disabled; recovery hides addresses, approval and reminder controls. Actual components and CSS modules with mock actions/base utility styles; not the full Tailwind build or signed-in deployment. Audit entries and recovery controls were visually inspected. 234 native and 44 UI/service checks pass locally. No network throttle, physical touch, Core Web Vitals, cold/warm p75, scroll-frame trace or database latency evidence was collected; independent visual/UX/performance scores remain Unverified and release blocked. Approval/event history reads stay bounded; use deployed datasets and the manifest thresholds before assigning a score.
