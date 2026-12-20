@@ -26,7 +26,7 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
  }
  async function refreshStatus(){
   if(flight.current)return;flight.current=true;setBusy(true);setError("");
-  try{const next=await transport.state();if(alive.current){setState(next);if(next.stage==="EMAIL_REQUIRED"){setSent(false);setCode("");}}}
+  try{const next=await transport.state();if(alive.current){setState(next);setReceipt(null);if(next.stage==="EMAIL_REQUIRED"){setSent(false);setCode("");}}}
   catch{if(alive.current)setError("Der Status konnte nicht geladen werden. Bitte erneut versuchen.");}
   finally{flight.current=false;if(alive.current)setBusy(false);}
  }
@@ -42,6 +42,7 @@ export function ConsentPublicFlow({transport}:{transport:ConsentPublicFlowTransp
  if(receipt)return <div className={s.root}><Card className={`${s.sheet} ${s.receipt}`}>
  <header className={s.receiptHeader}><p className={s.receiptStatus} role="status">Entscheidungen gespeichert</p><h1 ref={receiptHeading} tabIndex={-1} className={s.title}>Ihre Bestätigung</h1><p>Ihre Entscheidungen wurden gespeichert. Bewahren Sie die Bestätigung für Ihre Unterlagen auf.</p></header>
  <dl className={s.receiptMeta}><div><dt>Für</dt><dd>{receipt.payload.subjectName}</dd></div><div><dt>Abgegeben von</dt><dd>{receipt.payload.actorName}</dd></div><div><dt>Zeitpunkt</dt><dd><time dateTime={receipt.payload.submittedAt}>{new Intl.DateTimeFormat("de-CH",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC",hourCycle:"h23"}).format(new Date(receipt.payload.submittedAt))} (UTC)</time></dd></div></dl>
+ {receipt.payload.template.wording.choiceMode==="CLUB_MEDIA"&&<section className={s.receiptDownload}><h2>Meine Erklärung verwalten</h2><p>Sie können den persönlichen Link bis zu seinem Ablauf erneut öffnen. Für jedes Kind gilt der jeweilige Link.</p><p>{receipt.payload.template.wording.withdrawalInstructions}</p><Button type="button" className={s.action} disabled={busy} onClick={refreshStatus}>Entscheidung ändern oder widerrufen</Button>{error&&<p role="alert">{error}</p>}</section>}
  <section className={s.receiptDownload} aria-label="Bestätigung herunterladen"><Button className={s.action} onClick={download}>Bestätigung herunterladen</Button><p>JSON-Datei mit Ihrer Erklärung, der genauen Fassung und Ihren Entscheidungen.</p>{downloadError&&<p role="alert">{downloadError}</p>}</section>
  <details className={s.details}><summary>Wie ist die Bestätigung geschützt?</summary><p className={s.copy}>Das Plattformsiegel macht nachträgliche Änderungen prüfbar. Es ist keine qualifizierte elektronische Unterschrift der antwortenden Person.</p></details>
  </Card></div>;

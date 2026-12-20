@@ -5,6 +5,7 @@ import {consentLinkTokenHash,type ConsentInvitationBinding,type ConsentLinkVerif
 import {issueConsentEmailChallenge,verifyConsentEmailChallenge,resolveConsentMailboxSession,readConsentMailboxSessionInTransaction,type ConsentEmailDependencies} from "./email-challenges";
 import {hasUnresolvedConsentAuthorityReview,recordConsentAuthorityDeclaration,type ConsentDeclarationDependencies} from "./declaration-service";
 import {consentDeclarationVerifier} from "./declaration-access";
+import {mediaAnswer} from "./member-media-status";
 import {readVerifiedConsentFormView} from "./read-form-view";
 import {submitVerifiedConsentInvitation,ConsentSubmissionAccessError} from "./invitation-submission";
 import {consentReceiptStore,type ConsentReceiptKeys,type ConsentReceiptAuditCapture} from "./receipt-store";
@@ -85,6 +86,9 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
    const proof=await verify(candidate);if(proof){binding=candidate;verifiedProof=proof;}return proof;
   }});
   if(!view||!binding||!verifiedProof)return {view:null,stale:false};
+  // Only disclose the verified responder's own latest decision for this exact child and version.
+  const owner=binding as ConsentInvitationBinding;
+  if(view.wording.choiceMode==="CLUB_MEDIA")view.currentAnswer=await mediaAnswer(db,tenantId,owner.subjectPersonId,owner);
   const current=await currentMailbox(tenantId,token,binding,previous,verifiedProof),deadline=Date.parse(view.expiresAt);
   const checkedAt=mail.now();
   const live=current&&Number.isFinite(deadline)&&Number.isFinite(+checkedAt)&&deadline>+checkedAt&&deadline<=+current.expiresAt;

@@ -172,3 +172,17 @@ it.each([false,true])("removes the private review after a terminal refusal or wi
  expect(screen.queryByRole("button")).toBeNull();
  expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("allows a returning signatory to review and withdraw a combined grant",async()=>{
+ const submit=vi.fn().mockResolvedValue({ok:true});
+ const context=view({withdrawalOnly:false});context.wording={...context.wording,choiceMode:"CLUB_MEDIA"};
+ render(<ConsentForm state="VERIFIED" view={{...context,currentAnswer:"GRANTED"}} submit={submit}/>);
+ expect(screen.getByText(/Ihre bisherige Entscheidung/)).toBeTruthy();
+ expect(screen.queryAllByRole("radio",{checked:true})).toHaveLength(0);
+ fireEvent.click(screen.getByRole("radio",{name:"Widerrufen",exact:true}));
+ review();expect(submit).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Freigabe widerrufen"}));
+ await screen.findByText("Ihre Antworten wurden gespeichert.");
+ expect(submit.mock.calls[0][0].selections).toHaveLength(6);
+ expect(submit.mock.calls[0][0].selections.every((s:{decision:string})=>s.decision==="WITHDRAWN")).toBe(true);
+});
