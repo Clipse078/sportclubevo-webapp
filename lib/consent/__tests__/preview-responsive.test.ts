@@ -221,7 +221,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   const timings:number[]=[];
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});
-   await button("Auswahl und Prüfung").click();
+   await page.getByRole("combobox",{name:"Vorschauzustände"}).selectOption({label:"Auswahl und Prüfung"});
    await choose.waitFor();
    await checkLayout(page,width+" choice");
    if(width<=480)await choose.tap();
@@ -241,7 +241,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    await checkLayout(page,width+" review");
    await button("Auswahl ändern").click();
    expect(await choose.locator("input").isChecked()).toBe(true);
-   await button("Erklärung der Berechtigung").click();
+   await page.getByRole("combobox",{name:"Vorschauzustände"}).selectOption({label:"Erklärung der Berechtigung"});
    const name=page.getByLabel("Vollständiger Name");
    const boundary=await name.evaluate(el=>{
     const style=getComputedStyle(el);
