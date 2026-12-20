@@ -1,4 +1,5 @@
 import {normalizePeopleAccessEmail} from "../admin/people-access/email-normalize";
+import {normalizedConsentEmail} from "../consent/email-code-core";
 import {parseClubcornerMembers,parseClubcornerPlayers} from "./parse-exports";
 import {buildParsedClubcornerPreview} from "./preview";
 import {applyClubcornerTeamChoices} from "./review-team-choices";
@@ -76,7 +77,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  for(const g of snapshot.guardianLinks??[]){const group=linksByPerson.get(g.childPersonId)??[];group.push(g);linksByPerson.set(g.childPersonId,group);}
  const nameKey=(p:{firstName:string;lastName:string})=>JSON.stringify([p.firstName,p.lastName].map(v=>v.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase()));
  const existingNames=new Set(snapshot.people.map(nameKey));
- const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+ // Contacts-only coverage must exclude addresses the consent recipient gate rejects.
+ const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&(!contactsOnly||normalizedConsentEmail(value.normalize("NFC"))!==null);
  // Counts only. Contact data never grants responder authority or joins subjects.
  const mailboxUse=new Map<string,number>();
  let withEmail=0,withMultiple=0,personAddresses=0;

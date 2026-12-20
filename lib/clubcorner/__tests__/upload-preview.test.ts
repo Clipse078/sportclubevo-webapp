@@ -65,6 +65,20 @@ describe("authenticated Clubcorner upload preview",()=>{
   }
   expect((await previewClubcornerUpload("tenant-a",async()=>data,1,d)).summary.contactCoverage).toBeUndefined();
  });
+ it("holds malformed member and registration addresses rather than counting rejected consent mailboxes",async()=>{
+  const data=files([member("001",{0:"Malformed",11:"valid@example..invalid"}),
+   member("002",{0:"SecondAddress",11:"valid@example.invalid"}),
+   member("003",{0:"Good",11:"parent@EXAMPLE.invalid",12:"parent@example.invalid"}),
+   member("004",{0:"Missing",11:""})],[player({0:"SecondAddress",12:"parent@example..invalid"})]);
+  const {preview,source}=await inspectClubcornerUpload("tenant-a",async()=>({...data,selection:"contacts",holdUnresolved:true}),1,dependencies());
+  expect(preview.holdReview).toMatchObject({heldPeople:2,heldPlayers:0,includedPeople:2});
+  expect(preview.rows.find(row=>row.personId==="001")?.reasons).toContain("invalid-email");
+  expect(preview.rows.find(row=>row.personId==="002")?.reasons).toContain("invalid-email");
+  expect(preview.summary.contactCoverage).toEqual({withEmail:1,withoutEmail:1,withMultiple:0,personAddresses:1,distinctAddresses:1,sharedAddresses:0});
+  expect(buildReviewedClubcornerGraph(source).entries).toHaveLength(2);
+  expect(JSON.stringify(preview)).not.toContain("@");
+  expect(preview.executionReady).toBe(false);
+ });
  it("preserves ambiguous team aliases instead of picking one",async()=>{
   const s=snapshot();s.teams=[...s.teams,{...s.teams[0],id:"second-season-team",teamId:"second-team"}];
   const result=await previewClubcornerUpload("tenant-a",async()=>files([member("001",{33:"x",34:"F2"})]),1,dependencies(s));
