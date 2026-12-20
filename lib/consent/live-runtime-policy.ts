@@ -1,8 +1,23 @@
 import {createPrivateKey,createPublicKey} from "node:crypto";
+
+/** Reject ambiguous configuration even when JSON.parse has kept only the last member. */
+export function parseConsentRuntimeJson(source:string){
+ const value=JSON.parse(source),objects:Set<string>[]=[];
+ for(const [token] of source.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/g)){
+  if(token==="{")objects.push(new Set());
+  else if(token==="}")objects.pop();
+  else if(token.endsWith(":")){
+   const key=JSON.parse(token.slice(0,-1)) as string,keys=objects.at(-1);
+   if(!keys||keys.has(key))throw Error("Ambiguous consent configuration");
+   keys.add(key);
+  }
+ }
+ return value;
+}
 export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
  if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NODE_ENV!=="production"||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
  try{
- const targets=JSON.parse(env.SCE_CONSENT_LIVE_TENANTS??"");
+ const targets=parseConsentRuntimeJson(env.SCE_CONSENT_LIVE_TENANTS??"");
  if(!targets||typeof targets!=="object"||Array.isArray(targets)||!Object.hasOwn(targets,tenantId))return null;
  const raw=targets[tenantId],fields=["origin","policyVersionId","policyWordingHash","templateVersionId","templateWordingHash","approvalReference"];
  if(!raw||typeof raw!=="object"||Object.keys(raw).length!==fields.length||fields.some(f=>typeof raw[f]!=="string"||!raw[f].trim()||raw[f].length>2000))return null;
@@ -17,7 +32,7 @@ export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,ten
  if(!/^[A-Za-z0-9_-]{1,80}$/.test(keyId))return null;
  const privateKey=createPrivateKey(env.SCE_CONSENT_LIVE_SIGNING_PRIVATE_KEY??"");
  if(privateKey.asymmetricKeyType!=="ed25519")return null;
- const configured=JSON.parse(env.SCE_CONSENT_LIVE_VERIFICATION_KEYS??"");
+ const configured=parseConsentRuntimeJson(env.SCE_CONSENT_LIVE_VERIFICATION_KEYS??"");
  if(!configured||typeof configured!=="object"||Array.isArray(configured)||Object.keys(configured).length<1||Object.keys(configured).length>20)return null;
  const publicKeys:Record<string,ReturnType<typeof createPublicKey>>=Object.create(null);
  for(const [id,value] of Object.entries(configured)){

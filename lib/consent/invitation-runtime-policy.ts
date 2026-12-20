@@ -1,9 +1,9 @@
 import {readConsentReminderLimits} from "./reminder-eligibility";
-import {consentLiveRuntimePolicy} from "./live-runtime-policy";
+import {consentLiveRuntimePolicy,parseConsentRuntimeJson} from "./live-runtime-policy";
 export function consentInvitationRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
  const live=consentLiveRuntimePolicy(env,tenantId);if(!live)return null;
  try{
- const keyId=env.SCE_CONSENT_INVITATION_KEY_ID??"",raw=JSON.parse(env.SCE_CONSENT_INVITATION_KEYS??"");
+ const keyId=env.SCE_CONSENT_INVITATION_KEY_ID??"",raw=parseConsentRuntimeJson(env.SCE_CONSENT_INVITATION_KEYS??"");
  if(!/^[A-Za-z0-9_-]{1,180}$/.test(keyId)||!raw||typeof raw!=="object"||Array.isArray(raw)||Object.keys(raw).length>20)return null;
  const keys=new Map<string,Uint8Array>();
  for(const [id,value] of Object.entries(raw)){

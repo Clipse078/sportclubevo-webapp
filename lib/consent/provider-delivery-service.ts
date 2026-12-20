@@ -3,12 +3,14 @@ import {normalizedConsentEmail} from "./email-code-core";
 import type {ConsentDeliveryCheck} from "./provider-delivery-check";
 export async function checkStoredConsentReminderDelivery(input:{tenantId:string;originalInvitationId:string;recipient:string},deps:{db:PrismaClient;check:(input:{recipient:string;messageIds:string[]})=>Promise<ConsentDeliveryCheck>}):Promise<ConsentDeliveryCheck>{
  const unknown={status:"UNKNOWN" as const,reason:"PROVIDER_RECORD_REVIEW"};
+ const recipient=normalizedConsentEmail(input.recipient);
+ if(!recipient)return unknown;
  const original=await deps.db.personConsentInvitationLink.findFirst({where:{tenantId:input.tenantId,id:input.originalInvitationId,revokedAt:null,responder:{tenantId:input.tenantId,isActive:true}},select:{responder:{select:{email:true}}}});
- if(!original||normalizedConsentEmail(original.responder.email)!==normalizedConsentEmail(input.recipient))return unknown;
+ if(!original||normalizedConsentEmail(original.responder.email)!==recipient)return unknown;
  const [source,last]=await Promise.all([
   deps.db.consentInvitationDelivery.findFirst({where:{tenantId:input.tenantId,invitationId:input.originalInvitationId,reminderOfInvitationId:null,state:"SENT"},select:{providerMessageId:true}}),
   deps.db.consentInvitationDelivery.findFirst({where:{tenantId:input.tenantId,reminderOfInvitationId:input.originalInvitationId,state:"SENT"},orderBy:[{sentAt:"desc"},{updatedAt:"desc"},{id:"desc"}],select:{providerMessageId:true}})
  ]);
  if(!source?.providerMessageId||last&&!last.providerMessageId)return unknown;
- return deps.check({recipient:input.recipient,messageIds:[source.providerMessageId,...(last?.providerMessageId?[last.providerMessageId]:[])]});
+ return deps.check({recipient,messageIds:[source.providerMessageId,...(last?.providerMessageId?[last.providerMessageId]:[])]});
 }
