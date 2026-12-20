@@ -1,5 +1,11 @@
 # SCE product backlog
 
+## 18 December 2026 — Person roles and guardian email
+
+Show each active role once in the people directory. Distinguish roles declared in the Clubcorner export from confirmed assignments, including when a team is unresolved. Suggest the corresponding legal representative email in an explicitly created contact draft. Staff verify the name and address and can reuse the draft for siblings. Leave ambiguous addresses for review. Existing contacts, permissions, consent and delivery remain unchanged.
+
+Local synthetic component checks and responsive measurements are recorded in the page quality roadmap. Verify the full signed-in directory, import review and performance on an isolated Preview before release.
+
 ## 20 December 2026 — People and contact details first
 
 The club manages people and teams in SCE. Import the known directory and contact data independently of assignments. Preserve private, business and parent addresses and matched player contact variants. Keep unclear identities and unmatched registrations for review. The contacts option creates no guardian relationships, memberships, team assignments, staff access, consent records or deliveries. Detailed team review uses active SCE seasons without federation configuration.
@@ -17,12 +23,6 @@ Signed-in isolated Preview at 4117bfe3 with four artificial people verified inde
 ## 19 December 2026 — Individual coach and parent review
 
 The role and parent email change shipped in #1050. Review multiple trainers individually because the source flag cannot distinguish a coach from an assistant. Keep unresolved choices open. Distinguish unmatched team labels by league and allow review when only the league is present. Show a consistent source name on a new parent draft without parsing it into names, linking a person, creating an account or inferring consent. Keep mailing and further production imports gated separately. Verify mixed roles, league-only teams and guardian hints on an isolated signed-in Preview before the next release.
-
-## 18 December 2026 — Person roles and guardian email
-
-Show each active role once in the people directory. Distinguish roles declared in the Clubcorner export from confirmed assignments, including when a team is unresolved. Suggest the corresponding legal representative email in an explicitly created contact draft. Staff verify the name and address and can reuse the draft for siblings. Leave ambiguous addresses for review. Existing contacts, permissions, consent and delivery remain unchanged.
-
-Local synthetic component checks and responsive measurements are recorded in the page quality roadmap. Verify the full signed-in directory, import review and performance on an isolated Preview before release.
 
 ## Directory after separate player and staff imports — 18 December 2026
 

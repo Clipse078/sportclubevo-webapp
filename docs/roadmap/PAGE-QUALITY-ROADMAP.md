@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 18 December 2026 — Role pills and parent contact review
+
+Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.
+
+Focused synthetic tests cover multi-role directory cards, unresolved import assignments, independent guardian slots, conflicting addresses and editable suggestions. Performance, responsiveness, visual design, UX and overall quality remain unverified against 9.5/10. Before release, measure signed-in load, parsing, interactions (200 ms), cached responses (300 ms), server, database and resource use on an isolated Preview. Check scrolling, touch and keyboard use on real devices and long labels in the full directory.
+
 ## 19 December 2026 — Signed-in directory and import review
 
 Signed-in testing on isolated Vercel Preview 3a495a03, Windows in-app browser, normal network, fictional tenant and read-only database role. Deployed 924a0124 has no file differences from the tested head. The directory displayed all 123 assigned people after expanding three times. The filters returned 104 players, 28 staff, nine dual roles and no unassigned people. No repeated pills or team tags. No horizontal document overflow or clipped role groups at 320, 390, 1440 or 3440 px in the staff filter or import review.
@@ -13,12 +19,6 @@ Follow-up candidate on 924a0124 passed targeted synthetic tests for personal coa
 Baseline 784cefb0 showed zero role totals because assignments are intentionally omitted. The candidate shows aggregate address coverage in this mode. It uses the existing SCE email identity rule, preserving local-part case and folding domain case. No addresses are returned. The two-page regression held an uncertain identity and an unmatched pass. Two people accounted for five person/address pairs, four distinct addresses and one shared mailbox. No team, guardian, staff or membership assignment was needed.
 
 Linux Node 24.24, Papa Parse 5.5.3, local synthetic authorization and tenant snapshot. Three alternating runs per revision of all 15 pages, 724 people, 42 F2 tournament rows for 14 players, no network or SQL. All candidate pages reported 1,448 pairs, 1,086 distinct addresses and 362 shared. Target 100 ms for the local review computation. Across 45 calls median / p75 / worst went from 27.23 / 38.09 / 85.28 to 24.72 / 28.79 / 50.37 ms. First calls 66.54, 50.93, 38.09 versus 43.30, 41.95, 50.37 ms. No speedup claim. Hosted sign-in, responsive layout, physical input and overall score remain unverified.
-
-## 18 December 2026 — Role pills and parent contact review
-
-Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.
-
-Focused synthetic tests cover multi-role directory cards, unresolved import assignments, independent guardian slots, conflicting addresses and editable suggestions. Performance, responsiveness, visual design, UX and overall quality remain unverified against 9.5/10. Before release, measure signed-in load, parsing, interactions (200 ms), cached responses (300 ms), server, database and resource use on an isolated Preview. Check scrolling, touch and keyboard use on real devices and long labels in the full directory.
 
 ## 18 December 2026 — Signed-in import and directory filters
 
