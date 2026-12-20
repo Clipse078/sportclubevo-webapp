@@ -112,9 +112,10 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   }
   const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil,firstAttemptAt}});
-  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope,responderPersonId:link.responderPersonId,campaignKey:row.campaignKey,reviewFingerprint:row.reviewFingerprint,reviewedByPersonId:row.reviewedByPersonId,approvalId:approval.id};
+  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,claimedAt:now,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope,responderPersonId:link.responderPersonId,campaignKey:row.campaignKey,reviewFingerprint:row.reviewFingerprint,reviewedByPersonId:row.reviewedByPersonId,approvalId:approval.id};
  },{isolationLevel:"Serializable"});
  if(claim.kind!=="CLAIMED")return {state:claim.kind};
+ let releaseBeforeHandoff:(held:boolean)=>Promise<{state:string}>;
  if(claim.reminderOfInvitationId){
   let proof:ConsentDeliveryCheck;
   try{proof=deps.checkReminderDelivery?await deps.checkReminderDelivery({tenantId,originalInvitationId:claim.reminderOfInvitationId,recipient:claim.message.to}):{status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}catch{proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}
@@ -134,6 +135,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    });
    return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
   };
+  releaseBeforeHandoff=releaseReminder;
   if(proof.status!=="ALLOWED")return releaseReminder(proof.status==="BLOCKED");
   try{
    const fresh=await deps.authorize("ISSUE_LINK");
@@ -162,10 +164,6 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    if(!isConsentSerializationFailure(error))throw error;
    return releaseReminder(false);
   }
-  const handoff=clock(deps);
-  if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
-   handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseReminder(true);
-  if(handoff>=claim.leaseUntil)return releaseReminder(false);
  }else{
   const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
   const releaseOriginal=async(held:boolean)=>{
@@ -179,6 +177,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    });
    return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
   };
+  releaseBeforeHandoff=releaseOriginal;
   let eligible:boolean;
   try{
    const fresh=await deps.authorize("ISSUE_LINK");
@@ -220,13 +219,17 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    if(!isConsentSerializationFailure(error))throw error;
    return releaseOriginal(false);
   }
-  const handoff=clock(deps);
-  if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
-   handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseOriginal(true);
-  if(handoff>=claim.leaseUntil)return releaseOriginal(false);
  }
+ // After the final ownership write, sample all deadlines together, without an
+ // asynchronous gap before the provider call. An unsent deadline/clock failure
+ // must release the claim, not be mislabeled as an uncertain provider attempt.
+ let handoff:Date;
+ try{handoff=clock(deps);}catch{return releaseBeforeHandoff(false);}
+ if(handoff<claim.claimedAt||handoff<claim.firstAttemptAt||handoff<claim.reviewedAt)return releaseBeforeHandoff(false);
+ if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
+  handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseBeforeHandoff(true);
+ if(handoff>=claim.leaseUntil)return releaseBeforeHandoff(false);
  try{
-  if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000)throw Error("Delivery retry window elapsed");
   const result=await deps.deliver({...claim.message,idempotencyKey:"sce-consent-invitation-"+deliveryId});
   if(!result.providerMessageId||result.providerMessageId.length>300)throw Error("Delivery confirmation unavailable");
   const saved=await deps.db.consentInvitationDelivery.updateMany({where:{id:deliveryId,tenantId,state:"SENDING",leaseToken:claim.leaseToken},data:{state:"SENT",sentAt:clock(deps),providerMessageId:result.providerMessageId,envelopeJson:{},leaseToken:null,leaseUntil:null}});
