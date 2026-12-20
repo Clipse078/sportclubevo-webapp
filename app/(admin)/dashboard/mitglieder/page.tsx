@@ -1,3 +1,5 @@
+import {MemberTemplateEditor} from "@/components/consent/MemberTemplateEditor";
+import {readMemberTemplate} from "./template-actions";
 import {proposeGuardianContacts} from "@/lib/consent/propose-guardians";
 import {canReviewConsentCampaign} from "../persons/consent-campaign-actions";
 import {ConsentCampaignReview} from "@/components/consent/ConsentCampaignReview";
@@ -38,9 +40,18 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
   const campaignAccess=canViewPeople && await canReviewConsentCampaign();
   const consentAccess=campaignAccess || (canViewPeople && Boolean(access) &&
     (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenant.id)).kind==="granted");
+  if((await searchParams).datenschutz==="vorlage"){
+    const initial=await readMemberTemplate();if(!initial)notFound();
+    return <PageShell fullWidth><ListPagePattern eyebrow="Verein · Mitglieder" title="Datenschutzerklärung"
+      description="Vorlage für Einladungen und die digitale Medienfreigabe"
+      breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Vorlage"}]}
+      headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
+      <MemberTemplateEditor key={initial.revision} initial={initial}/>
+    </ListPagePattern></PageShell>;
+  }
   if((await searchParams).datenschutz==="1"){
     if(!consentAccess) notFound();
-    if(!campaignAccess||(await searchParams).eltern==="1")return <GuardianReview tenantId={tenant.id}/>;
+    if(!campaignAccess||(await searchParams).eltern==="1")return <GuardianReview tenantId={tenant.id} editTemplate={Boolean(access)}/>;
     const profiles=await prisma.person.findMany({
       where:{tenantId:tenant.id,isActive:true,externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}},
       select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true},
@@ -53,6 +64,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
       <p className="mb-4 text-sm">{persons.length} aktive Personen aus Clubcorner und SFV. Die Aufnahme in diese Liste ist keine Freigabe für Veröffentlichungen.</p>
       <Link prefetch={false} className="mb-4 inline-block font-semibold underline" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
+      {(access||await readMemberTemplate())&&<TemplateLink/>}
       <ConsentCampaignReview persons={persons}/>
     </ListPagePattern></PageShell>;
   }
@@ -61,7 +73,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
   return (
     <PageShell fullWidth>
       <ListPagePattern
-        headerActions={<>{consentAccess && <Link href="/dashboard/mitglieder?datenschutz=1" className="rounded-xl border bg-white px-4 py-2 text-sm font-semibold">Datenschutz</Link>}{importing ? <Link href="/dashboard/mitglieder" className="text-sm font-semibold">Zur Mitgliederliste</Link> : access ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}</>}
+        headerActions={<>{consentAccess && <Link href="/dashboard/mitglieder?datenschutz=1" className="rounded-xl border bg-white px-4 py-2 text-sm font-semibold">Datenschutzerklärung</Link>}{access&&<TemplateLink/>}{importing ? <Link href="/dashboard/mitglieder" className="text-sm font-semibold">Zur Mitgliederliste</Link> : access ? <Link href="/dashboard/mitglieder?import=1" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold"><UploadCloud size={16} aria-hidden/>Mitglieder importieren</Link> : undefined}</>}
         eyebrow="Verein"
         title="Mitglieder"
         description={importing ? undefined : "Mitgliedschaften im Verein finden und das zugehörige Personenprofil öffnen."}
@@ -99,7 +111,11 @@ async function directory(tenantId: string, displayName: string, params: Params, 
 }
 
 
-async function GuardianReview({tenantId}:{tenantId:string}){
+function TemplateLink(){
+ return <Link prefetch={false} className="inline-flex rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=vorlage">E-Mail &amp; Erklärung bearbeiten</Link>;
+}
+
+async function GuardianReview({tenantId,editTemplate}:{tenantId:string;editTemplate:boolean}){
  const [profiles,sources]=await prisma.$transaction([
   prisma.person.findMany({where:{tenantId},orderBy:[{lastName:"asc"},{firstName:"asc"}],select:{
    id:true,isActive:true,email:true,firstName:true,lastName:true,displayName:true,dateOfBirth:true,
@@ -121,6 +137,7 @@ async function GuardianReview({tenantId}:{tenantId:string}){
   description="Vorschläge aus importierten Kontakten. Erst nach Prüfung im Personenprofil verknüpfen."
   breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Elternkontakte"}]}
   headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
+  {editTemplate&&<TemplateLink/>}
   <p>{proposals.length} Vorschläge für {children.size} Kinder ohne Verknüpfung. Geteilte oder unklare Angaben bleiben zur Einzelprüfung offen.</p>
   <ul className="mt-4 divide-y">{proposals.map(g=><li key={g.childId} className="grid gap-2 py-3 sm:grid-cols-3">
    <Link className="font-semibold underline" prefetch={false} href={"/dashboard/persons/"+encodeURIComponent(g.childId)}>{g.child}</Link>

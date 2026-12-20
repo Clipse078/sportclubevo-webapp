@@ -37,7 +37,7 @@ function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,
   return ()=>clearTimeout(timer);
  },[deadline]);
  useEffect(()=>{heading.current?.focus();},[step]);
- const selections=consentFormSelections(draft,view.withdrawalOnly,view.wording.choiceMode);
+ const selections=consentFormSelections(draft,view.withdrawalOnly,view.wording.choiceMode,view.currentAnswer==="GRANTED");
  const single=view.wording.choiceMode==="CLUB_MEDIA";
  const purposes=single?[{category:"WEBSITE_GROUP_PHOTOS" as const,label:"Bilder und Videos für die Vereinskommunikation",description:"Website, offizielle Social-Media-Konten und gedruckte Vereinspublikationen. Keine Sponsorwerbung oder separate Namensfreigabe."}]:view.wording.purposes;
  const answered=CONSENT_CATEGORIES.filter(category=>draft[category]).length;
@@ -51,7 +51,7 @@ function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,
   </Card></div>;
  }
  if(expired||unavailable||!validWording)return <div className={s.root}><AccessMessage/></div>;
- const options:ConsentFormAnswer[]=view.withdrawalOnly?["WITHDRAWN","UNCHANGED"]:["GRANTED","DENIED"];
+ const options:ConsentFormAnswer[]=view.withdrawalOnly?["WITHDRAWN","UNCHANGED"]:single&&view.currentAnswer==="GRANTED"?["GRANTED","DENIED","WITHDRAWN"]:["GRANTED","DENIED"];
  const save=async(event:FormEvent)=>{
   event.preventDefault();
   if(inFlight.current||!selections||expired)return;
@@ -74,15 +74,16 @@ function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,
   <>
    {view.withdrawalOnly&&<p className={s.notice}>Diese Fassung ist nicht mehr für neue Zustimmungen gültig. Sie können bestehende Freigaben widerrufen.</p>}
    {step==="choose"?<>
+    {single&&view.currentAnswer&&<aside className={s.notice}><strong>Ihre bisherige Entscheidung für {view.subject.name}</strong><p>{view.currentAnswer==="GRANTED"?"Zugestimmt":view.currentAnswer==="DENIED"?"Nicht zugestimmt":"Widerrufen"}</p><p>Erst nach Ihrer Bestätigung wird eine neue Entscheidung gespeichert.</p></aside>}
     <p className={s.copy}>{view.wording.introduction}</p>
     <p className={s.progress} role="status">{single?(draft.WEBSITE_GROUP_PHOTOS?"Auswahl getroffen":"Noch keine Auswahl"):answered+" von "+CONSENT_CATEGORIES.length+" Bereichen beantwortet"}</p>
-    <p>{view.withdrawalOnly?"Wählen Sie, welche Freigaben Sie widerrufen möchten. Alle anderen bleiben unverändert. Es ist nichts vorausgewählt.":single?"Bitte wählen Sie Ja oder Nein. Es ist nichts vorausgewählt.":"Bitte wählen Sie für jeden Bereich eine Antwort. Es ist nichts vorausgewählt."}</p>
+    <p>{view.withdrawalOnly?"Wählen Sie, welche Freigaben Sie widerrufen möchten. Alle anderen bleiben unverändert. Es ist nichts vorausgewählt.":single&&view.currentAnswer==="GRANTED"?"Sie können Ihre Entscheidung ändern oder Ihre Freigabe widerrufen.":single?"Bitte wählen Sie Ja oder Nein. Es ist nichts vorausgewählt.":"Bitte wählen Sie für jeden Bereich eine Antwort. Es ist nichts vorausgewählt."}</p>
     <div className={s.purposes}>{purposes.map(purpose=><fieldset key={purpose.category} className={s.purpose}>
      <legend>{purpose.label}</legend><p id={instance+"-"+purpose.category+"-description"} className={s.copy}>{purpose.description}</p>
      <div className={s.choices}>{options.map(answer=><label key={answer} className={s.choice}>
       <input type="radio" name={instance+"-"+purpose.category} value={answer} checked={draft[purpose.category]===answer} aria-describedby={instance+"-"+purpose.category+"-description"} onChange={()=>{
        setDraft(previous=>({...previous,[purpose.category]:answer}));request.current=null;setError("");
-      }}/><span>{single&&!view.withdrawalOnly?(answer==="GRANTED"?"Ja, ich stimme zu.":"Nein, ich stimme nicht zu."):answerLabel[answer]}</span>
+      }}/><span>{single&&!view.withdrawalOnly&&answer!=="WITHDRAWN"?(answer==="GRANTED"?"Ja, ich stimme zu.":"Nein, ich stimme nicht zu."):answerLabel[answer]}</span>
      </label>)}</div>
     </fieldset>)}</div>
     <details className={s.details}><summary>Verantwortliche Stelle, Datenschutz und Widerruf</summary>
@@ -97,7 +98,7 @@ function ConsentFormSession({view,submit,preview}:Pick<Extract<ConsentFormProps,
     <dl className={s.review}>{purposes.map(purpose=><div key={purpose.category}><dt>{purpose.label}</dt><dd>{answerLabel[draft[purpose.category]!]}</dd></div>)}</dl>
     {error&&<p role="alert" className={s.notice}>{error}</p>}
     <div className={s.actions}><Button className={s.action} type="button" variant="secondary" disabled={busy} onClick={()=>{setStep("choose");setError("");}}>Auswahl ändern</Button>
-     <Button className={s.action} type="submit" loading={busy} disabled={busy||!selections}>{busy?"Wird gespeichert …":view.withdrawalOnly?"Ausgewählte Freigaben widerrufen":"Entscheidungen speichern"}</Button></div>
+     <Button className={s.action} type="submit" loading={busy} disabled={busy||!selections}>{busy?"Wird gespeichert …":single&&!view.withdrawalOnly&&draft.WEBSITE_GROUP_PHOTOS==="WITHDRAWN"?"Freigabe widerrufen":view.withdrawalOnly?"Ausgewählte Freigaben widerrufen":"Entscheidungen speichern"}</Button></div>
    </form>}
   </>
  </div></Card></div>;

@@ -5,6 +5,7 @@ import type {ConsentDeliveryCheck} from "./provider-delivery-check";
 import {currentConsentSelfRoute} from "./self-recipient-routing";
 import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
+import {invitationCopy} from "./invitation-copy";
 import {readConsentTemplateWording} from "./template-version";
 import {createHash,randomUUID} from "node:crypto";
 import type {Prisma,PrismaClient} from "@prisma/client";
@@ -50,8 +51,10 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
   const current=await tx.person.findFirst({where:{tenantId:command.tenantId,id:command.responderPersonId,isActive:true},select:{email:true}});
   if(normalizedConsentEmail(current?.email)!==email)throw Error("Recipient changed");
   const url=origin+"/public/consent/"+encodeURIComponent(command.tenantId)+"#token="+issued.token;
-  const text=(command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein";
-  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos",text,html:"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
+  const custom=readConsentTemplateWording(policy.wordingJson).invitation;
+  const rendered=custom?invitationCopy(custom,url,issued.expiresAt.toISOString(),!!command.reminderOfInvitationId):null;
+  const text=rendered?.text??((command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein");
+  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:rendered?.subject??(command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos"),text,html:"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
   await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,campaignKey:command.campaignKey,reminderOfInvitationId:command.reminderOfInvitationId??null,dedupeKey,createdByPersonId:issued.actorPersonId,preparationFingerprint:preparation?.fingerprint,preparationSize:preparation?.size,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
  }});
  }catch(error){
