@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
+import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {inspectSource} from "./inspect-clubcorner-source.mjs";
+import {memberHeaders, playerHeaders} from "../../lib/clubcorner/parse-exports.ts";
 
 const date = "2026-12-20";
 function member(id, birthDate, email = "", guardianEmails = []) {
@@ -40,6 +44,20 @@ test("deduplicates within a person, preserves siblings and flags local-part case
   assert.doesNotMatch(JSON.stringify(report), /Fictional|Person1|family|@|2018-01/i);
 });
 
+test("preserves canonically distinct local parts and flags them for source review", () => {
+  const composed = "é@example.invalid";
+  const decomposed = "e\u0301@example.invalid";
+  const report = inspectSource([
+    member("1", "2018-01-01", "", [composed, decomposed]),
+  ], [], date);
+  assert.deepEqual(report.ageRelevantMailboxes, {personAddressPairs: 2, distinct: 2, shared: 0});
+  assert.equal(report.byAge.minor.multiple, 1);
+  assert.equal(report.exceptions.repeatedMemberFields, 0);
+  assert.equal(report.exceptions.unicodeVariantSubjects, 1);
+  assert.equal(report.exceptions.ageRelevantUnicodeVariantSubjects, 1);
+  assert.doesNotMatch(JSON.stringify(report), /é|e\\u0301|@example/i);
+});
+
 test("a matched player-only address is a discrepancy, never a fallback recipient", () => {
   const m = member("8", "01.01.1990");
   const p = {...m, passNumber: "123", email: "player@example.invalid"};
@@ -51,6 +69,15 @@ test("a matched player-only address is a discrepancy, never a fallback recipient
   assert.equal(report.ageRelevantMailboxes.distinct, 0);
 });
 
+test("a canonically different matched player mailbox stays an additional source exception", () => {
+  const m = member("9", "01.01.1990", "é@example.invalid");
+  const p = {...m, passNumber: "129", email: "e\u0301@example.invalid"};
+  const report = inspectSource([m], [p], date);
+  assert.equal(report.exceptions.additionalMatchedPlayerPairs, 1);
+  assert.deepEqual(report.combinedSourceMailboxes, {personAddressPairs: 2, distinct: 2, shared: 0});
+  assert.equal(report.exceptions.unicodeVariantSubjects, 1);
+});
+
 test("CLI errors never echo private paths or parser input", () => {
   const path = fileURLToPath(new URL("./inspect-clubcorner-source.mjs", import.meta.url));
   const result = spawnSync(process.execPath, [path, "private-fixture-name", "other", date], {encoding:"utf8"});
@@ -58,4 +85,26 @@ test("CLI errors never echo private paths or parser input", () => {
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /Cannot inspect exports/);
   assert.doesNotMatch(result.stderr, /private-fixture-name/);
+});
+
+test("CLI parses a synthetic export pair and emits counts without addresses", () => {
+  const directory = mkdtempSync(join(tmpdir(), "sce-contact-coverage-"));
+  try {
+    const members = Array(memberHeaders.length).fill("");
+    members[0] = "SyntheticSurname"; members[2] = "SyntheticGiven"; members[4] = "person-1";
+    members[11] = "private@example.invalid"; members[24] = "01.01.1990";
+    const players = Array(playerHeaders.length).fill("");
+    players[0] = "SyntheticSurname"; players[2] = "SyntheticGiven"; players[10] = "second@example.invalid";
+    players[23] = "01.01.1990"; players[24] = "123456";
+    const memberPath = join(directory, "members.csv"), playerPath = join(directory, "players.csv");
+    writeFileSync(memberPath, memberHeaders.join(";") + "\n" + members.join(";"));
+    writeFileSync(playerPath, playerHeaders.join(";") + "\n" + players.join(";"));
+    const script = fileURLToPath(new URL("./inspect-clubcorner-source.mjs", import.meta.url));
+    const result = spawnSync(process.execPath, [script, memberPath, playerPath, date], {encoding:"utf8"});
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.members, 1); assert.equal(report.playerRows, 1);
+    assert.equal(report.exceptions.additionalMatchedPlayerPairs, 1);
+    assert.doesNotMatch(result.stdout, /private@|second@|SyntheticSurname|SyntheticGiven|person-1|123456/i);
+  } finally { rmSync(directory, {recursive:true, force:true}); }
 });

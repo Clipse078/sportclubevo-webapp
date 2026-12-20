@@ -54,6 +54,7 @@ export function inspectSource(members, players, asOf) {
   const exceptions = {withoutEmail: 0, invalidMemberFields: 0, repeatedMemberFields: 0,
     multipleAddresses: 0, minorsWithOnlyOwnEmail: 0, adultsWithOnlyGuardianEmail: 0,
     caseVariantSubjects: 0, ageRelevantCaseVariantSubjects: 0,
+    unicodeVariantSubjects: 0, ageRelevantUnicodeVariantSubjects: 0,
     additionalMatchedPlayerPairs: 0, invalidMatchedPlayerFields: 0};
   for (const {member, playerRows} of reconciled.members) {
     const age = group(member.birthDate, asOf);
@@ -62,7 +63,9 @@ export function inspectSource(members, players, asOf) {
     const addresses = new Set(), candidates = new Set();
     for (const [i, raw] of fields(member).entries()) {
       if (!raw) continue;
-      const email = normalizedConsentEmail(raw.normalize("NFC"));
+      // Match consent delivery identity exactly: domain casing is normalized,
+      // while the mailbox local part and its Unicode composition are preserved.
+      const email = normalizedConsentEmail(raw);
       if (!email) { exceptions.invalidMemberFields++; continue; }
       if (addresses.has(email)) exceptions.repeatedMemberFields++;
       addresses.add(email);
@@ -82,7 +85,7 @@ export function inspectSource(members, players, asOf) {
     for (const player of playerRows) {
       for (const raw of fields(player)) {
         if (!raw) continue;
-        const email = normalizedConsentEmail(raw.normalize("NFC"));
+        const email = normalizedConsentEmail(raw);
         if (!email) exceptions.invalidMatchedPlayerFields++;
         else if (!addresses.has(email)) extra.add(email);
       }
@@ -92,8 +95,11 @@ export function inspectSource(members, players, asOf) {
     countMailboxes(combined, union);
     // Flag possible aliases for review. Never use a folded local part as a routing key.
     const variants = set => new Set([...set].map(e => e.toLowerCase())).size < set.size;
+    const unicodeVariants = set => new Set([...set].map(e => e.normalize("NFC"))).size < set.size;
     if (variants(union)) exceptions.caseVariantSubjects++;
     if (variants(candidates)) exceptions.ageRelevantCaseVariantSubjects++;
+    if (unicodeVariants(union)) exceptions.unicodeVariantSubjects++;
+    if (unicodeVariants(candidates)) exceptions.ageRelevantUnicodeVariantSubjects++;
   }
   const unresolved = {};
   for (const {reason} of reconciled.unresolved) unresolved[reason] = (unresolved[reason] ?? 0) + 1;

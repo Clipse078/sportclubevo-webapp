@@ -2,6 +2,8 @@
 
 ## 20 December 2026 — Offline contact coverage before import
 
+The offline checker preserves the exact consent-delivery mailbox local part, including Unicode composition, and flags canonically equivalent variants for review instead of merging them. A synthetic CLI happy path parses both files and proves the JSON output contains counts only. No raw address or identity leaves the process.
+
 Run the aggregate source check in docs/integrations/SCE-CONSENT-SOURCE-COVERAGE.md on fresh exports before acceptance. Resolve unmatched identities, absent age-relevant contacts, shared mailboxes and local-part casing variants against the source. No assignment, eligibility or authority is inferred. Provider verification, approved policies, retention ownership, signed-in acceptance and release decisions remain independent.
 
 ## 20 December 2026 — Copper White across SCE before invitations

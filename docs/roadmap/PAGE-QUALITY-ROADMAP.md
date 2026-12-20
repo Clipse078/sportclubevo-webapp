@@ -2,6 +2,8 @@
 
 ## 20 December 2026 — Offline source coverage
 
+Follow-up baseline `d8bbd109`: the inspector NFC-folded a source mailbox before recipient normalization, so two canonically equivalent but delivery-distinct local parts were counted as one. The candidate preserves the exact local part and adds red/green member and matched-player regressions plus explicit Unicode-variant exception counts. A valid synthetic two-file CLI run checks parsing and redacted count-only JSON; malformed-path output remains redacted. 7/7 focused checks passed locally on Node 24.24. Synthetic 2,000-member in-memory analysis, 10 warmups and 100 alternating runs: baseline median/p95/worst 14.585/21.032/56.843 ms; candidate 15.286/24.704/47.986 ms, below the 300 ms offline lab budget. This excludes disk/CSV process startup beyond the single CLI fixture and does not establish recipient authority, import approval or hosted performance.
+
 Windows Node 26.13, STAGE d50d605f, no network, database or browser. Synthetic in-memory comparison of reconciliation alone against reconciliation plus address analysis. One initial run and 25 alternating warm runs per scenario. Timings in ms (first / median / p75 / p95 / worst warm). 1,000 members and 1,000 matching players: 30/18/19/21/22 versus 53/34/36/44/44. At 5,000 each: 98/76/85/92/94 versus 184/137/151/167/167. Excludes disk, CSV parsing and process startup. Four native checks covered age boundaries, unknown dates, shared addresses, case variants, unresolved identities, player-only discrepancies and redacted CLI errors. No interactive changes or performance score. Physical-device and hosted campaign performance remain unverified.
 
 ## 20 December 2026 — Copper White module follow-up
