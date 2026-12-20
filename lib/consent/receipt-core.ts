@@ -49,7 +49,8 @@ export function readConsentReceiptPayload(input:unknown):ConsentReceiptPayload{
 function message(keyId:string,encoded:string){return Buffer.from("SCE-CONSENT-PLATFORM-SEAL-1\n"+keyId+"\n"+encoded,"utf8");}
 /** A platform integrity seal, never a qualified electronic signature by the responder. */
 export function sealConsentReceipt(input:unknown,keyId:string,key:KeyObject|string):SealedConsentReceipt{
- const payload=readConsentReceiptPayload(input),id=text(keyId,80),privateKey=typeof key==="string"?createPrivateKey(key):key;
+ if(typeof keyId!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(keyId))throw Error("Invalid receipt signing key ID");
+ const payload=readConsentReceiptPayload(input),id=keyId,privateKey=typeof key==="string"?createPrivateKey(key):key;
  if(privateKey.type!=="private"||privateKey.asymmetricKeyType!=="ed25519")throw Error("Receipt signing key unavailable");
  const encoded=canonicalReceiptJson(payload);
  return {format:"SCE-CONSENT-RECEIPT-1",keyId:id,payloadHash:hash(encoded),signature:sign(null,message(id,encoded),privateKey).toString("base64url"),payload};
@@ -60,7 +61,7 @@ export function verifyConsentReceipt(input:unknown,trusted:{keyId:string;publicK
   if(envelope.format!=="SCE-CONSENT-RECEIPT-1"||envelope.keyId!==trusted.keyId)return false;
   // The wording reader normalizes purposes. Verify the array order actually downloaded.
   const payload=readConsentReceiptPayload(envelope.payload),encoded=canonicalReceiptJson(envelope.payload);
-  if(expectedTenantId&&payload.tenantId!==expectedTenantId||hash(encoded)!==envelope.payloadHash||typeof envelope.signature!=="string")return false;
+  if((expectedTenantId!==undefined&&payload.tenantId!==expectedTenantId)||hash(encoded)!==envelope.payloadHash||typeof envelope.signature!=="string")return false;
   const signature=Buffer.from(envelope.signature,"base64url");if(signature.length!==64||signature.toString("base64url")!==envelope.signature)return false;
   const publicKey=typeof trusted.publicKey==="string"?createPublicKey(trusted.publicKey):trusted.publicKey;
   return publicKey.type==="public"&&publicKey.asymmetricKeyType==="ed25519"&&verify(null,message(trusted.keyId,encoded),publicKey,signature);
