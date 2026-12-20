@@ -1,7 +1,7 @@
 import {readLiveConsentVerificationRegistry} from "./live-verification-keys";
-import {createPublicKey,type KeyObject} from "node:crypto";
+import type {KeyObject} from "node:crypto";
 import {consentSyntheticRuntimePolicy} from "./public-runtime-policy";
-import {verifyConsentReceipt,type SealedConsentReceipt} from "./receipt-core";
+import {readConsentReceiptPublicKey,verifyConsentReceipt,type SealedConsentReceipt} from "./receipt-core";
 export type ConsentVerificationRegistry={format:"SCE-CONSENT-VERIFICATION-KEYS-1";tenantId:string;keys:Array<{keyId:string;publicKey:string}>};
 /** Supply this registry from an independently trusted source, never from the receipt itself. */
 export function verifyConsentReceiptWithRegistry(receipt:unknown,input:unknown,expectedTenantId:string):boolean{
@@ -13,12 +13,10 @@ export function verifyConsentReceiptWithRegistry(receipt:unknown,input:unknown,e
   let selected:{keyId:string;publicKey:KeyObject}|undefined;
   const receiptKeyId=(receipt as SealedConsentReceipt)?.keyId;
   for(const entry of registry.keys){
-   if(!entry||Object.keys(entry).sort().join(",")!=="keyId,publicKey"||typeof entry.keyId!=="string"||!/^[A-Za-z0-9_-]{1,180}$/.test(entry.keyId)||seen.has(entry.keyId)||typeof entry.publicKey!=="string"||entry.publicKey.length>2000||!/^-----BEGIN PUBLIC KEY-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END PUBLIC KEY-----(?:\r?\n)?$/.test(entry.publicKey))return false;
+   if(!entry||Object.keys(entry).sort().join(",")!=="keyId,publicKey"||typeof entry.keyId!=="string"||!/^[A-Za-z0-9_-]{1,180}$/.test(entry.keyId)||seen.has(entry.keyId)||typeof entry.publicKey!=="string")return false;
    seen.add(entry.keyId);
-   // A public PEM parser accepts trailing objects. Only a single public key is
-   // permitted, and retain the parsed matching key instead of importing it twice.
-   const publicKey=createPublicKey(entry.publicKey);
-   if(publicKey.asymmetricKeyType!=="ed25519")return false;
+   // Validate exact public SPKI bytes for every retained key and reuse the selected key.
+   const publicKey=readConsentReceiptPublicKey(entry.publicKey);
    if(entry.keyId===receiptKeyId)selected={keyId:entry.keyId,publicKey};
   }
   return !!selected&&verifyConsentReceipt(receipt,selected,expectedTenantId);
