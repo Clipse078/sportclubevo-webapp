@@ -6,7 +6,7 @@ import { persistClubcornerPersonIdentitiesInTransaction, type IdentityImportCont
 import { resolveExisting } from "./resolve-existing";
 import { planClubcornerMemberDetails, type MembershipKind } from "./plan-member-details";
 import {validateNewGuardianChoices,planNewClubcornerGuardians,guardianDraftId,type NewGuardianChoice} from "./plan-new-guardians";
-import {clubcornerContactSnapshot} from "./contact-snapshot";
+import {clubcornerContactSnapshot,clubcornerContactEmails,changesArchivedConsentMailbox} from "./contact-snapshot";
 import {normalizedConsentEmail} from "../consent/email-code-core";
 import {planImportedPersonContacts,emptyCanonicalContacts,normalizeImportContactSnapshot,type PersonImportContactSnapshot,type ImportContactMode} from "../people/import-contacts";
 import { isPersonFunctionKey } from "../people/functions";
@@ -45,6 +45,12 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
   input.membershipTypes.length||(input.newGuardians?.length??0)||entries.some(e=>e.players.length||e.staff.length||e.functions.length||e.guardianResolutions.length||
    e.member.guardians.length||e.member.membership.active||e.member.membership.type||e.member.membership.since||
    e.member.player.active||e.member.trainer.active||e.member.staff.active||e.member.functionary.active||e.member.referee.active||e.member.miniReferee.active)))throw Error("Invalid contacts-only graph");
+ // Reject an archive-changing raw mailbox before transaction/replay. The graph
+ // builder separately checks the original matched player rows before deduplication.
+ if(input.contactReviewOnly&&entries.some(entry=>[
+  ...clubcornerContactEmails({...entry.member,guardians:entry.archivedGuardians??entry.member.guardians}),
+  ...(entry.contactSources??[]).flatMap(data=>[data.emails.private,data.emails.business,...data.guardians.map(g=>g.email)])
+ ].some(changesArchivedConsentMailbox)))throw Error("Invalid contacts-only mailbox archive");
  const newGuardians=validateNewGuardianChoices(entries.map(e=>e.member),input.newGuardians);
  const draftIds=new Set(newGuardians.map(guardianDraftId));
  if(newGuardians.some(g=>!entries.some(e=>e.guardianResolutions.some(r=>r.guardianPersonId===guardianDraftId(g)))))throw Error("Unused guardian draft");
