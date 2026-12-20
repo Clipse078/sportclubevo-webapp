@@ -260,3 +260,104 @@ test("capacity hold never hides a malformed later matched snapshot",()=>{
   assert.equal(held.contactsOnlySourceReview.heldPeople,1);
  }
 });
+
+
+test("NFC expansion beyond canonical field capacity holds member and matched player archives before graph construction",async()=>{
+ const {registerHooks}=await import("node:module");
+ const hooks=registerHooks({resolve(specifier,context,next){
+  if(context.parentURL?.includes("/lib/")&&specifier.startsWith(".")&&!/\.(?:mjs|ts|js)$/.test(specifier))
+   return next(new URL(specifier+".ts",context.parentURL).href,context);
+  return next(specifier,context);
+ }});
+ let inspectUpload,buildGraph,normalizeSnapshot;
+ try{
+  ({inspectClubcornerUpload:inspectUpload}=await import("../../lib/clubcorner/upload-preview.ts"));
+  ({buildReviewedClubcornerGraph:buildGraph}=await import("../../lib/clubcorner/build-reviewed-graph.ts"));
+  ({normalizeImportContactSnapshot:normalizeSnapshot}=await import("../../lib/people/import-contacts.ts"));
+ }finally{hooks.deregister();}
+ const expanding="\u0344";
+ const makeMember=(id,name,street="")=>{
+  const row=Array(memberHeaders.length).fill("");
+  row[0]=name;row[2]="Synthetic";row[4]=id;row[5]=street;row[11]="shared@example.invalid";row[24]="01.01.2000";
+  return row;
+ };
+ const makePlayer=(name,pass,phone,team)=>{
+  const row=Array(playerHeaders.length).fill("");
+  row[0]=name;row[2]="Synthetic";row[10]="shared@example.invalid";row[14]=phone;row[23]="01.01.2000";row[24]=pass;row[40]=team;
+  return row;
+ };
+ const members=[
+  makeMember("member-expanded","Expanded",expanding.repeat(251)),
+  makeMember("player-expanded","Player"),
+  makeMember("safe","Safe",expanding.repeat(250)),
+ ];
+ const players=[
+  makePlayer("Player","pass-player","123","F2a"),
+  makePlayer("Player","pass-player",expanding.repeat(51),"F2b"),
+  makePlayer("Safe","pass-safe",expanding.repeat(50),"F2a"),
+  makePlayer("Safe","pass-safe",expanding.repeat(50),"F2b"),
+  makePlayer("Safe","pass-safe",expanding.repeat(50),"F2c"),
+ ];
+ const csv=(headers,rows)=>Buffer.from([headers,...rows].map(r=>r.join(";")).join("\n"));
+ const files={members:csv(memberHeaders,members),players:csv(playerHeaders,players),selection:"contacts",holdUnresolved:true};
+ const report=inspectSource(parseClubcornerMembers(files.members),parseClubcornerPlayers(files.players),date);
+ const {preview,source}=await inspectUpload("synthetic",async()=>files,1,{
+  authorize:async()=>({tenantId:"synthetic",today:date}),loadSnapshot:async()=>({tenantId:"synthetic",people:[],teams:[]})
+ });
+ assert.equal(report.contactsOnlySourceReview.heldPeople,2);
+ assert.deepEqual(report.contactsOnlySourceReview.holdReasons,{"contact-data-review":2});
+ assert.equal(preview.holdReview.heldPeople,2);assert.equal(preview.holdReview.includedPeople,1);
+ assert.deepEqual(preview.rows.map(row=>row.reasons),[["contact-data-review"],["contact-data-review"],[]]);
+ assert.deepEqual(report.contactsOnlySourceReview.withoutSourceHoldMailboxes,{personAddressPairs:1,distinct:1,shared:0});
+ assert.equal(report.authority,"NOT_VERIFIED");
+ assert.doesNotMatch(JSON.stringify(report),/shared@|Synthetic|member-expanded|player-expanded|pass-player/);
+ const graph=buildGraph(source);
+ assert.equal(graph.contactReviewOnly,true);
+ assert.deepEqual(graph.entries.map(e=>e.member.personId),["safe"]);
+ assert.equal(graph.entries[0].contactSources.length,1);
+ const archived=graph.entries[0].contactSources[0];
+ assert.deepEqual(normalizeSnapshot(archived),archived);
+ assert.equal(archived.phones.private.length,100);
+ assert.deepEqual(graph.entries[0].players,[]);assert.deepEqual(graph.entries[0].guardianResolutions,[]);
+ assert.deepEqual(buildGraph(source),graph);
+});
+
+
+test("normalized contact bounds hold the whole subject before graph archival and keep other F2 rows independent",async()=>{
+ const {registerHooks}=await import("node:module");
+ const hooks=registerHooks({resolve(specifier,context,next){
+  if(context.parentURL?.includes("/lib/")&&specifier.startsWith(".")&&!/\.(?:mjs|ts|js)$/.test(specifier))return next(new URL(specifier+".ts",context.parentURL).href,context);
+  return next(specifier,context);
+ }});
+ let inspectUpload,buildGraph,normalize;
+ try{
+  ({inspectClubcornerUpload:inspectUpload}=await import("../../lib/clubcorner/upload-preview.ts"));
+  ({buildReviewedClubcornerGraph:buildGraph}=await import("../../lib/clubcorner/build-reviewed-graph.ts"));
+  ({normalizeImportContactSnapshot:normalize}=await import("../../lib/people/import-contacts.ts"));
+ }finally{hooks.deregister();}
+ const expansion="\u0344";
+ const memberRow=(id,last,street,guardian)=>{
+  const row=Array(memberHeaders.length).fill("");row[0]=last;row[2]="Fictional";row[4]=id;row[5]=street;row[11]="shared@example.invalid";row[13]=guardian;row[24]="01.01.2000";return row;
+ };
+ const playerRow=(last,pass,phone,team)=>{
+  const row=Array(playerHeaders.length).fill("");row[0]=last;row[2]="Fictional";row[10]="player@example.invalid";row[14]=phone;row[23]="01.01.2000";row[24]=pass;row[40]=team;return row;
+ };
+ const memberRows=[memberRow("ok","Boundary",expansion.repeat(250),"parent@example.invalid"),memberRow("bad-member","Overflow",expansion.repeat(251),"parent@example.invalid"),memberRow("bad-player","PlayerOverflow","","")];
+ const playerRows=[...["F2a","F2b","F2c"].map(team=>playerRow("Boundary","pass-ok",expansion.repeat(50),team)),playerRow("PlayerOverflow","pass-bad",expansion.repeat(51),"F2a")];
+ const csv=(header,rows)=>Buffer.from([header,...rows].map(row=>row.join(";")).join("\n"));
+ const files={members:csv(memberHeaders,memberRows),players:csv(playerHeaders,playerRows),holdUnresolved:true,selection:"contacts"};
+ const report=inspectSource(parseClubcornerMembers(files.members),parseClubcornerPlayers(files.players),date);
+ const {preview,source}=await inspectUpload("synthetic",async()=>files,1,{authorize:async()=>({tenantId:"synthetic",today:date}),loadSnapshot:async()=>({tenantId:"synthetic",people:[],teams:[]})});
+ assert.equal(report.contactsOnlySourceReview.heldPeople,2);
+ assert.deepEqual(report.contactsOnlySourceReview.holdReasons,{"contact-data-review":2});
+ assert.deepEqual(report.contactsOnlySourceReview.withoutSourceHoldMailboxes,{personAddressPairs:3,distinct:3,shared:0});
+ assert.equal(report.contactsOnlySourceReview.status,"TENANT_REVIEW_REQUIRED");
+ assert.equal(report.authority,"NOT_VERIFIED");
+ assert.equal(preview.holdReview.heldPeople,2);assert.equal(preview.holdReview.includedPeople,1);
+ assert.equal(preview.summary.contactCoverage.personAddresses,3);
+ assert.deepEqual(preview.rows.filter(r=>r.reasons.length).map(r=>r.reasons),[["contact-data-review"],["contact-data-review"]]);
+ const graph=buildGraph(source);assert.equal(graph.contactReviewOnly,true);assert.equal(graph.entries.length,1);
+ const entry=graph.entries[0];assert.equal(entry.member.personId,"ok");assert.deepEqual(entry.guardianResolutions,[]);assert.deepEqual(entry.players,[]);assert.deepEqual(entry.staff,[]);
+ assert.equal(entry.contactSources.length,1);assert.deepEqual(normalize(entry.contactSources[0]),entry.contactSources[0]);
+ assert.doesNotMatch(JSON.stringify(report),/shared@|player@|parent@|Fictional|pass-ok|bad-member/);
+});

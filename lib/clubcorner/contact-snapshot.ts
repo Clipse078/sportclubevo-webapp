@@ -19,11 +19,22 @@ export function changesArchivedConsentMailbox(value:string){
 }
 /** Explicit allowlist: never retain AHV, J+S, notes or unrelated player columns. */
 export function clubcornerContactSnapshot(member:Member){
- return normalizeImportContactSnapshot({version:1,
+ const raw={version:1,
   emails:{private:member.email??"",business:member.businessEmail??""},
   phones:{private:member.phones?.private??"",mobile:member.phones?.mobile??"",mobileOwner:member.phones?.mobileOwner??"",businessDirect:member.phones?.businessDirect??"",businessSwitchboard:member.phones?.businessSwitchboard??""},
   address:{street:member.address?.street??"",additional:member.address?.additional??"",postalCode:member.address?.postalCode??"",city:member.address?.city??"",region:member.address?.canton??"",country:member.address?.country??""},
-  guardians:member.guardians.map(g=>({sourceSlot:g.sourceSlot,name:g.name??"",email:g.email??"",phone:g.phone??""}))});
+  guardians:member.guardians.map(g=>({sourceSlot:g.sourceSlot,name:g.name??"",email:g.email??"",phone:g.phone??""}))};
+ const normalized=normalizeImportContactSnapshot(raw);
+ // The archive is read/validated again by the graph and the current-source
+ // reader. NFC can expand a string even if its original size passed validation.
+ // Revalidate expanded fields using the same allowlist and bounds, never truncate.
+ const expanded=(before:Record<string,unknown>,after:Record<string,unknown>)=>Object.keys(after).some(key=>{
+  const prior=before[key],next=after[key];
+  return typeof prior==="string"&&typeof next==="string"&&next.length>prior.length;
+ });
+ if(expanded(raw.emails,normalized.emails)||expanded(raw.phones,normalized.phones)||expanded(raw.address,normalized.address)||
+  normalized.guardians.some((g,i)=>expanded(raw.guardians[i],g)))return normalizeImportContactSnapshot(normalized);
+ return normalized;
 }
 
 /** Repeated team registrations can carry the same normalized contact details. */
