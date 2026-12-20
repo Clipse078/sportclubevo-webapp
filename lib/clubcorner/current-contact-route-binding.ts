@@ -58,6 +58,8 @@ export async function verifyCurrentClubcornerContactRouteBinding(tx:RouteReader,
  if(!binding||typeof binding!=="object"||Array.isArray(binding))return false;
  const value=binding as CurrentContactRouteBinding;
  if(!exactKeys(value,bindingKeys)||value.version!==1||value.secretVersion!==activeKey.version||value.tenantId!==scope.tenantId||value.subjectPersonId!==scope.subjectPersonId||value.responderPersonId!==scope.responderPersonId||value.templateVersionId!==scope.templateVersionId||value.wordingHash!==scope.wordingHash||!value.sourceReview||typeof value.sourceReview!=="object"||Array.isArray(value.sourceReview)||!exactKeys(value.sourceReview,["reviewRunId","subjectBindingDigest"])||!validId(value.sourceReview.reviewRunId)||!validHash(value.sourceReview.subjectBindingDigest)||!validHash(value.recipientHash)||!validHash(value.bindingHash))return false;
+ const expected=scope.expectedReview;
+ if(expected!==undefined&&(!expected||expected.reviewRunId!==value.sourceReview.reviewRunId||expected.subjectBindingDigest!==value.sourceReview.subjectBindingDigest))return false;
  const current=await currentContext(tx,{...scope,expectedReview:value.sourceReview});if(!current)return false;
  const email=normalizedConsentEmail(scope.email);if(!email)return false;
  const expectedRecipient=consentRecipientHash(scope.tenantId,email,activeKey.secret);
