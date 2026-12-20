@@ -32,7 +32,7 @@ async function entry(tenantId:string,token:unknown,phase:"ISSUE"|"VERIFY"|"SESSI
 export async function issueConsentEmailChallenge(tenantId:string,token:unknown,deps:ConsentEmailDependencies){
  if(deps.deliveryEnabled!==true)throw Error("Consent email unavailable");
  const tokenHash=await entry(tenantId,token,"ISSUE",deps);if(!tokenHash)throw Error("Consent email unavailable");
- const key=secret(deps,deps.activeSecretVersion);
+ const version=deps.activeSecretVersion,key=secret(deps,version);
  const prepared=await transaction(deps,async tx=>{
   const date=now(deps),link=await invitation(tx,tenantId,tokenHash,date);if(!link)throw Error("Consent email unavailable");
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${tenantId} AND "id"=${link.id} FOR UPDATE`;
@@ -44,10 +44,30 @@ export async function issueConsentEmailChallenge(tenantId:string,token:unknown,d
   const expiresAt=new Date(Math.min(date.getTime()+600000,link.expiresAt.getTime()));
   if(expiresAt<=now(deps))throw Error("Consent email unavailable");
   await tx.personConsentEmailChallenge.updateMany({where:{tenantId,invitationId:link.id,invalidatedAt:null},data:{invalidatedAt:date}});
-  await tx.personConsentEmailChallenge.create({data:{id,tenantId,invitationId:link.id,recipientHash,codeHash:generated.codeHash,secretVersion:deps.activeSecretVersion,createdAt:date,expiresAt}});
-  return {id,email,code:generated.code,expiresAt};
+  await tx.personConsentEmailChallenge.create({data:{id,tenantId,invitationId:link.id,recipientHash,codeHash:generated.codeHash,secretVersion:version,createdAt:date,expiresAt}});
+  return {id,email,code:generated.code,codeHash:generated.codeHash,expiresAt,recipientHash,invitationId:link.id,
+   subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,
+   templateVersionId:link.templateVersionId,wordingHash:link.wordingHash};
  });
  try{
+  // Fresh, bounded check after committing the code and before external handoff.
+  // A superseded code, revoked link or changed responder must not reach delivery.
+  const handoffUntil=await transaction(deps,async tx=>{
+   const date=now(deps);
+   const fresh=await tx.personConsentEmailChallenge.findFirst({
+    where:{id:prepared.id,tenantId,invitationId:prepared.invitationId,recipientHash:prepared.recipientHash,
+     codeHash:prepared.codeHash,secretVersion:version,deliveryState:"PENDING",attempts:0,invalidatedAt:null,verifiedAt:null,sessionHash:null,sessionExpiresAt:null,expiresAt:{gt:date},
+     invitation:{tenantId,id:prepared.invitationId,tokenHash,revokedAt:null,expiresAt:{gt:date},
+      subjectPersonId:prepared.subjectPersonId,responderPersonId:prepared.responderPersonId,
+      templateVersionId:prepared.templateVersionId,wordingHash:prepared.wordingHash,
+      template:{status:{in:["APPROVED","RETIRED"]}},responder:{tenantId,isActive:true}}},
+    select:{expiresAt:true,invitation:{select:{expiresAt:true,responder:{select:{email:true}}}}},
+   });
+   if(!fresh||normalizedConsentEmail(fresh.invitation.responder.email)!==prepared.email||
+    fresh.expiresAt.getTime()!==prepared.expiresAt.getTime()||fresh.invitation.expiresAt<prepared.expiresAt)return null;
+   return Math.min(fresh.expiresAt.getTime(),fresh.invitation.expiresAt.getTime());
+  });
+  if(handoffUntil===null||now(deps).getTime()>=handoffUntil)throw Error("Consent email unavailable");
   await deps.deliver({recipient:prepared.email,code:prepared.code,expiresAt:prepared.expiresAt});
   const sent=await deps.db.$transaction(tx=>tx.personConsentEmailChallenge.updateMany({where:{id:prepared.id,tenantId,deliveryState:"PENDING",invalidatedAt:null},data:{deliveryState:"SENT"}}));
   if(sent.count!==1)throw Error("Consent email unavailable");

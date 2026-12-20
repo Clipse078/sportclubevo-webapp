@@ -2248,6 +2248,11 @@ Added a non-visual consent decision core with twelve passing native cases. Publi
 - Required later: tenant logo/public shell and verified form route; widths 320/390/768/1180/1600/2560/3440/5120, long text/name, radio keyboard navigation, zoom/focus, image fallback, slow retry, expiry/race and realistic request timings. Do not treat DOM tests as visual acceptance.
 
 
+### Public verification-code handoff safety — 20 December 2026
+- On STAGE d50d605f, reproduced stale recipient handoff after the code preparation commit using a fake delivery callback. The fix adds a fresh bounded relational read transaction before the callback; stale bindings, revoked or shortened links, invalidated codes and read failure reject generically. 12/12 local native tests pass; disposable PostgreSQL integration added. CI and exact Preview pending.
+- Node 24.24.0 local mock-only comparison (500 alternating samples per revision after 50 warm-ups): baseline/candidate median 0.025/0.032 ms, p95 0.153/0.240 ms, max 8.918/5.260 ms; two/three transaction calls per normal issue. Not hosted SQL, network, provider or UI latency; no performance or release score claimed. No external handoff atomicity guarantee; verification still checks current binding.
+- No UI change, no data access, credentials or actual delivery. Existing visual scores unchanged. Recheck isolated combined hosted form/withdrawal/receipt and retry performance separately before release, with approved access only.
+
 ### Consent synthetic preview route
 - Added /sce-preview/consent for normal, review/save, withdrawal, verification-required, expired and retry states. All people/wording are fictional; no real saving or mail.
 - Reused warm/tactics layout, shared Card/Button/PersonAvatar and corrected title font to --font-display from the root layout.

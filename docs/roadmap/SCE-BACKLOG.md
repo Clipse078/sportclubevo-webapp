@@ -621,6 +621,11 @@ Vercel connection still reports no visible teams; deployment configuration remai
 - c5347fa import/consent pipeline passed, including all form/preview UI cases. Its two governance jobs failed only on the previous exact introduced-route count. Update the explicit expected set to include /sce-preview/consent and assert the preview remains unverified/exempt, while keeping all existing authenticated verification assertions.
 
 
+### Verification-code handoff safety — 20 December 2026
+- Synthetic regression reproduced on STAGE d50d605f: a code prepared in the database could reach the provider after the bound responder email changed or the invitation was revoked. Verification would reject later, but the stale handoff was still possible.
+- Recheck the exact tenant, invitation, subject, responder, approved/retired template wording, challenge/code/recipient binding, active address, pending unused state and effective expiry in one bounded serializable read after preparation and immediately before handoff. A shortened expiry, invalidated challenge or failed check stays fail-closed. Keep existing verification, cooldown, authority and delivery enablement unchanged. The small gap between final read and external handoff cannot be atomic across systems.
+- 12 local native tests pass (including post-commit changes, expiry crossing and serialization retry); added disposable PostgreSQL change-after-commit test. No real address, provider, secret or hosted application access used. CI and exact Preview pending. Additional-address verified authority routes, hosted combined acceptance and policy/provider/retention approvals remain open.
+
 ### All-member authority declaration and review — 14 December 2026
 - Owner clarification: applies to ALL members, not just children. Self declarations for members able to act for themselves; separate representative checks where needed. One tenant/person consent profile across roles. Privacy notice acknowledgment remains separate from optional media permission and cannot condition membership.
 - Added versioned immutable authority policies, mailbox-bound immutable declarations, server assessment/typed-name/intent/time snapshots and append-only named staff reviews.
