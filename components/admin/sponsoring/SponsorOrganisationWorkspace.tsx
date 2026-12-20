@@ -161,7 +161,21 @@ export function SponsorOrganisationWorkspace({
 
   return (
     <div className="space-y-6">
-      <SectionCard title="Organisation" description="Stammdaten des Sponsors im aktiven Vereinskontext.">
+      <dl className="grid grid-cols-2 gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-5 sm:grid-cols-4">
+        {[
+          ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
+          ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
+          ["Kontakte", organisation.contacts.length],
+          ["Verträge", contracts.length],
+        ].map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-sm text-[var(--text-2)]">{label}</dt>
+            <dd className="mt-1 break-words text-lg font-semibold text-[var(--foreground)]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <SectionCard title="Organisation">
         <div id="sponsor-logo" tabIndex={-1} className="scroll-mt-24">
           <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
         </div>
@@ -173,7 +187,7 @@ export function SponsorOrganisationWorkspace({
         />
         {orgError ? <p className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
         {canManage ? (
-          <div className="mt-4">
+          <div className="mt-4 flex justify-end">
             <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
               {orgSaving ? "Speichern…" : "Speichern"}
             </Button>
@@ -181,7 +195,7 @@ export function SponsorOrganisationWorkspace({
         ) : null}
       </SectionCard>
 
-      <SectionCard title="Kontakte" description="Kontaktpersonen für diese Sponsor-Organisation.">
+      <SectionCard title="Kontakte">
         {organisation.contacts.length === 0 ? (
           <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
         ) : (
@@ -275,6 +289,7 @@ export function SponsorOrganisationWorkspace({
         ) : null}
       </SectionCard>
 
+      </div>
       <SponsorContractsSection
         sponsorOrganisationId={organisation.id}
         contracts={contracts}

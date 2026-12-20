@@ -71,7 +71,7 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
         <ClubLogo logoUrl={logoUrl} name={name} size="lg" />
         <div className="space-y-2">
           <p className="text-sm text-[var(--text-2)]">Logo hier ablegen · PNG, JPEG oder WebP · max. 2 MB</p>
-          <Button type="button" onClick={() => input.current?.click()} disabled={uploading}>
+          <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={uploading}>
             {uploading ? "Logo wird hochgeladen…" : logoUrl ? "Logo ersetzen" : "Logo auswählen"}
           </Button>
         </div>
