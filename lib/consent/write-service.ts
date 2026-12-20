@@ -31,8 +31,9 @@ async function access(operation:ConsentWriteOperation,tenantId:string,deps:Conse
  id(auth.actorPersonId);return auth;
 }
 function retryable(error:unknown):boolean{
- if(!error||typeof error!=="object"||!("code" in error))return false;
+ // The adapter may expose a safe PostgreSQL abort without a top-level Prisma code.
  if(isConsentSerializationFailure(error))return true;
+ if(!error||typeof error!=="object"||!("code" in error))return false;
  if(error.code!=="P2002"||!("meta" in error)||!error.meta||typeof error.meta!=="object"||!("target" in error.meta))return false;
  const target=error.meta.target;
  if(typeof target==="string")return ["ConsentDecision_subject_category_sequence_key","ConsentDecision_subject_category_request_key"].includes(target);
