@@ -2,11 +2,11 @@ import {ConsentDecisionConflictError} from "./decision-conflict";
 import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash} from "./invitation-links";
-import {issueConsentEmailChallenge,verifyConsentEmailChallenge,resolveConsentMailboxSession,type ConsentEmailDependencies} from "./email-challenges";
+import {issueConsentEmailChallenge,verifyConsentEmailChallenge,resolveConsentMailboxSession,readConsentMailboxSessionInTransaction,type ConsentEmailDependencies} from "./email-challenges";
 import {hasUnresolvedConsentAuthorityReview,recordConsentAuthorityDeclaration,type ConsentDeclarationDependencies} from "./declaration-service";
 import {consentDeclarationVerifier} from "./declaration-access";
 import {readVerifiedConsentFormView} from "./read-form-view";
-import {submitVerifiedConsentInvitation} from "./invitation-submission";
+import {submitVerifiedConsentInvitation,ConsentSubmissionAccessError} from "./invitation-submission";
 import {consentReceiptStore,type ConsentReceiptKeys,type ConsentReceiptAuditCapture} from "./receipt-store";
 import {verifyConsentReceipt,type SealedConsentReceipt} from "./receipt-core";
 import {authorityPolicyHash,readAuthorityPolicyWording} from "./authority-policy";
@@ -72,16 +72,33 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
   },
   submit:async(tenantId,token,answers)=>{
    const who=await identity(tenantId,token);if(!who)return {ok:false,reason:"unavailable"};
+   const tokenHash=consentLinkTokenHash(token),sessionHash=consentLinkTokenHash(sessionToken(request,tenantId,token));
+   if(!tokenHash||!sessionHash)return {ok:false,reason:"unavailable"};
    const result=await submitVerifiedConsentInvitation(tenantId,token,answers,{db,now:mail.now,verifyAuthority:verifier(token),storeReceipt:consentReceiptStore(config.keys,config.audit),validateAuthority:async(tx,command,actor)=>{
+    // Runs before and after decisions/replay and receipt storage in the same serializable transaction.
+    // A proof minted before a mailbox change, resend or expiry must not authorize a new signed receipt.
+    const current=await readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,mail);
+    if(!current||current.invitationId!==who.invitationId||current.challengeId!==who.challengeId||
+     current.subjectPersonId!==command.personId||current.responderPersonId!==actor.actorPersonId||
+     current.templateVersionId!==command.templateVersionId||current.wordingHash!==command.wordingHash||
+     +current.mailboxVerifiedAt!==+who.mailboxVerifiedAt)throw new ConsentSubmissionAccessError("Consent mailbox verification changed");
     if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,command.personId))throw Error("Authority review required");
-    const proof=await tx.personConsentAuthorityEvidence.findFirst({where:{tenantId,id:command.authorityEvidenceId},select:{declarationId:true,authorityReviewId:true,declaration:{select:{reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}}}}});
-    if(!proof?.declarationId)throw Error("Declaration unavailable");
-    const latestReview=proof.declaration?.reviews[0];
-    if(latestReview&&(latestReview.decision!=="APPROVED"||latestReview.id!==proof.authorityReviewId))throw Error("Authority review changed");
+    const proof=await tx.personConsentAuthorityEvidence.findFirst({
+     where:{tenantId,id:command.authorityEvidenceId,subjectPersonId:command.personId,actorPersonId:actor.actorPersonId,
+      authorityPolicyId:config.policyVersionId,declaration:{tenantId,invitationId:current.invitationId,mailboxChallengeId:current.challengeId,
+       mailboxVerifiedAt:current.mailboxVerifiedAt,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,policy:{status:"APPROVED"}}},
+     select:{declarationId:true,authorityReviewId:true,declaration:{select:{outcome:true,reviews:{orderBy:{sequence:"desc"},take:1,select:{id:true,decision:true}}}}},
+    });
+    if(!proof?.declarationId||!proof.declaration)throw new ConsentSubmissionAccessError("Consent mailbox declaration unavailable");
+    const latestReview=proof.declaration.reviews[0],outcome=proof.declaration.outcome;
+    if((latestReview?.id??null)!==proof.authorityReviewId||latestReview&&latestReview.decision!=="APPROVED"||
+     outcome==="DECLINED"||outcome==="WAITING_REVIEW"||outcome!=="ACCEPTED"&&latestReview?.decision!=="APPROVED")throw new ConsentSubmissionAccessError("Consent authority review changed");
     for(const choice of command.selections.filter(item=>item.decision==="GRANTED")){
      const latest=await tx.personConsentDecision.findFirst({where:{tenantId,personId:command.personId,category:choice.category},orderBy:{sequence:"desc"},select:{decision:true,authority:{select:{actorPersonId:true}}}});
      if(latest&&["DENIED","WITHDRAWN"].includes(latest.decision)&&latest.authority.actorPersonId!==actor.actorPersonId)throw new ConsentDecisionConflictError("Conflicting representative decision requires review");
     }
+    const checkedAt=mail.now();
+    if(!Number.isFinite(+checkedAt)||current.expiresAt<=checkedAt)throw new ConsentSubmissionAccessError("Consent mailbox verification expired");
    }});
    if(!result.receiptId)throw Error("Receipt unavailable");
    const saved=await db.personConsentReceipt.findFirst({where:{id:result.receiptId,tenantId,personId:who.subjectPersonId,authority:{actorPersonId:who.responderPersonId}},select:{envelopeJson:true}});

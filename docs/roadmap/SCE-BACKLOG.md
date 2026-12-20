@@ -68,6 +68,10 @@ Keep the following release decisions open.
 
 Show a loading status while the browser reads the invitation. A valid invitation must never begin with an expired-link warning. Missing and malformed links must still show a private error without a request. Hosted refusal, grant and withdrawal with three independently verified downloads passed on 046d6a09. Keep staff and campaign acceptance, device performance, source reconciliation, operational settings and owner sign-off open. See the [quality register](PAGE-QUALITY-ROADMAP.md).
 
+## Public signed-receipt mailbox binding — 20 December 2026
+
+Confirmed a synthetic stale-session write race on STAGE d50d605f. A valid earlier declaration proof could survive a changed responder address between verification and atomic choices/receipt write, because the transaction rechecked the proof but not its mailbox. Reuse the existing current session reader inside the write gate before and after new choices, exact replay and receipt storage. Bind proof/declaration to the verified invitation, subject, responder, challenge, verification time and approved policy wording, preserve unresolved authority holds, strict choices and withdrawal-only retired wording. Reject session changes or expiry and roll back all writes. Six new local native checks pass; disposable PostgreSQL public route now injects a changed address before each stale new submit and receipt replay, then verifies exact rollback and original receipt integrity. No migration/credentials/data access or provider call; CI pending. Hosted performance and combined acceptance remain open, as do additional-address routing and approval gates.
+
 ## Consent acceptance and import recovery — 18 December 2026
 
 Track refusal, grant, withdrawal after template retirement, replay and fresh browser receipt downloads together. Reject inconsistent stored counts or damaged hold records before returning counts from a committed import. Preserve legacy summaries without a hold manifest. See the [quality register](PAGE-QUALITY-ROADMAP.md) for local evidence. Hosted inbox access, signed-in staff checks and release approval remain open.

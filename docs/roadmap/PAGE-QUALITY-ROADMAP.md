@@ -164,6 +164,10 @@ At 559ec140, CI Chromium passed all four new viewport sequences and 176 tests in
 
 Start the read on the download event and track both completions. Keep the 300 ms total budget, log the event, path, read and any remaining automation time separately, and repeat 5120 px with and without a resize. Synthetic Node checks passed for both completion orders. Confirm in Chromium CI and on devices. Protected Preview interactions and field metrics remain unverified.
 
+## 20 December 2026 — Signed-receipt transaction mailbox binding
+
+Reproduced stale responder address after the verifier generated a proof in a full synthetic service mock. Current mailbox/session is now checked inside the same serializable gate before and after choices and receipt/replay; exact declaration evidence and policy scope required. Six new native tests pass, including changed email, resend/session invalidation, policy/proof mismatch, rollback after receipt storage, stale replay and retired-wording withdrawal. New real disposable PostgreSQL route assertions pending CI. Local full mocked service with actual Ed25519 sealing (250 alternating samples after 30 warmups): baseline/candidate median 0.935/0.991 ms, p95 2.418/2.578 ms, max 3.582/6.928 ms; the existing reader adds three bounded delegate reads per gate, twice per submission. Not hosted SQL, network or browser acceptance. No UI changes, no provider activity, no new quality score.
+
 ## 18 December 2026 — Consent recovery across rotation
 
 On 3c77f6ff, offline Chromium CI recorded 29–48 ms for review click to focus plus two frames across 11 widths. The first 1440 px download took 379 ms against 300 ms, including 374 ms before pointer input. The repeat took 47 ms. Retain the slow sample and check again on devices. The baseline did not measure submission feedback through rotation.

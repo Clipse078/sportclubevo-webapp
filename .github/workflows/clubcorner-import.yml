@@ -83,6 +83,8 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Public consent submission mailbox binding checks
+        run: node --test lib/consent/public-submission-mailbox.node-check.mjs
       - name: Public consent request timeout and retry checks
         run: node --test lib/consent/public-flow-transport.node-check.mjs
       - name: Native import and planning checks
