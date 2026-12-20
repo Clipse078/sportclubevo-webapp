@@ -123,17 +123,34 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    (proof.status==="ALLOWED"&&proof.reason!=="PROVIDER_CONFIRMED"))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
   const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
   const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
-  const releaseReminder=async(held:boolean)=>{
-   const restore=()=>deps.db.consentInvitationDelivery.updateMany({
-    where:ownership,data:{...providerMetadata,state:held?"HELD":claim.previousState,
-     attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
-   });
-   // Retry only the lease cleanup once on a confirmed rollback. Sending still requires staff action.
-   const saved=await restore().catch(error=>{
-    if(!isConsentSerializationFailure(error))throw error;
-    return restore();
-   });
-   return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
+  // Provider evidence is not approval. Rebind the exact reviewed queue and
+  // original invitation after that asynchronous lookup, as for initial delivery.
+  const reviewedOwnership={...ownership,invitationId:claim.invitationId,campaignKey:claim.campaignKey,
+   reviewFingerprint:claim.reviewFingerprint,reviewedByPersonId:claim.reviewedByPersonId,
+   reviewedAt:claim.reviewedAt,expiresAt:claim.expiresAt,leaseUntil:claim.leaseUntil,
+   reminderOfInvitationId:claim.reminderOfInvitationId};
+  const clearedProviderMetadata={providerCheckState:null,providerCheckReason:null,providerCheckedAt:null};
+  const releaseReminder=async(held:boolean,recordProof=true)=>{
+   let retried=false;
+   const save=async(hold:boolean,persistProof:boolean)=>{
+    const restore=()=>deps.db.consentInvitationDelivery.updateMany({
+     where:persistProof?reviewedOwnership:ownership,
+     data:{...(persistProof?providerMetadata:clearedProviderMetadata),state:hold?"HELD":claim.previousState,
+      attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
+    });
+    // Retry only confirmed lease-cleanup rollback, at most once in this release.
+    return restore().catch(error=>{
+     if(retried||!isConsentSerializationFailure(error))throw error;
+     retried=true;return restore();
+    });
+   };
+   const saved=await save(held,recordProof);
+   if(saved.count===1)return {state:held?"HELD":"WAITING"};
+   if(!recordProof)return {state:"BUSY"};
+   // If the binding changed but this lease is still ours, hold and discard
+   // evidence for the old binding. Never overwrite a successor's lease.
+   const discarded=await save(true,false);
+   return {state:discarded.count===1?"HELD":"BUSY"};
   };
   releaseBeforeHandoff=releaseReminder;
   if(proof.status!=="ALLOWED")return releaseReminder(proof.status==="BLOCKED");
@@ -142,7 +159,16 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)throw Error("Reminder authorization changed");
    await deps.db.$transaction(async tx=>{
     const now=clock(deps);
+    const owned=await tx.consentInvitationDelivery.findFirst({where:reviewedOwnership,select:{id:true}});
+    if(!owned)throw Error("Reminder review binding changed");
+    const approval=await tx.consentCampaignAuditEvent.findFirst({where:{id:claim.approvalId,tenantId,
+     campaignKey:claim.campaignKey,kind:"APPROVED",queueFingerprint:claim.reviewFingerprint,
+     actorPersonId:claim.reviewedByPersonId,createdAt:claim.reviewedAt,validUntil:{gt:now},
+     deliveryIdsJson:{array_contains:[deliveryId]}},select:{id:true}});
+    if(!approval)throw Error("Reminder approval audit unavailable");
     const original=await requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,now,deliveryId);
+    if(original.subjectPersonId!==claim.responseScope.subjectPersonId||original.responderPersonId!==claim.responderPersonId||
+     original.templateVersionId!==claim.responseScope.templateVersionId||original.wordingHash!==claim.responseScope.wordingHash)throw Error("Reminder binding changed");
     // The renewed link and recipient can change independently during a provider lookup.
     const renewed=await tx.personConsentInvitationLink.findFirst({
      where:{tenantId,id:claim.invitationId,revokedAt:null,expiresAt:{gt:now},template:{status:"APPROVED"},
@@ -154,12 +180,13 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    },{isolationLevel:"Serializable"});
   }catch(error){
    // A rolled-back eligibility read can be retried by staff. No provider handoff occurred.
-   return releaseReminder(!isConsentSerializationFailure(error));
+   const retryable=isConsentSerializationFailure(error);
+   return releaseReminder(!retryable,retryable);
   }
   // Check ownership after all asynchronous eligibility checks, immediately before handoff.
   try{
-   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
-   if(recorded.count!==1)return {state:"BUSY"};
+   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:reviewedOwnership,data:providerMetadata});
+   if(recorded.count!==1)return releaseReminder(true,false);
   }catch(error){
    if(!isConsentSerializationFailure(error))throw error;
    return releaseReminder(false);
