@@ -132,6 +132,47 @@ async function checkRecoveryLayouts(page:Page){
  }
 }
 
+// Forced-colors emulation is a browser lab check, not a substitute for device AT.
+async function checkForcedColors(page:Page){
+ await page.emulateMedia({forcedColors:"active"});
+ try{
+  expect(await page.evaluate(()=>matchMedia("(forced-colors: active)").matches)).toBe(true);
+  const mode=(name:string)=>page.getByRole("group",{name:"Vorschauzustände"}).getByRole("button",{name,exact:true});
+  const outline=async(el:ReturnType<Page["locator"]>)=>el.evaluate(node=>{
+   const style=getComputedStyle(node);
+   return {style:style.outlineStyle,width:parseFloat(style.outlineWidth),colour:style.outlineColor};
+  });
+  const highlight=await page.evaluate(()=>{
+   const probe=document.createElement("span");probe.style.color="Highlight";probe.style.forcedColorAdjust="none";
+   document.body.append(probe);const result=getComputedStyle(probe).color;probe.remove();return result;
+  });
+  for(const [width,height] of [[320,640],[1440,900]]){
+   await page.setViewportSize({width,height});
+   await mode("Erklärung der Berechtigung").click();
+   const name=page.getByLabel("Vollständiger Name");
+   await name.focus();
+   expect.soft(await outline(name),width+" forced-colors input focus").toMatchObject({style:"solid",colour:highlight,width:2});
+   const declarationSwitch=page.getByRole("switch").first();
+   expect(await declarationSwitch.getAttribute("aria-checked")).toBe("false");
+   await declarationSwitch.press("Space");
+   await expect.poll(()=>declarationSwitch.getAttribute("aria-checked")).toBe("true");
+   expect(await declarationSwitch.evaluate(el=>el.matches(":focus-visible"))).toBe(true);
+   expect.soft(await outline(declarationSwitch),width+" forced-colors switch focus").toMatchObject({style:"solid",colour:highlight,width:2});
+   await declarationSwitch.press("Space");
+   await expect.poll(()=>declarationSwitch.getAttribute("aria-checked")).toBe("false");
+   await checkLayout(page,width+" forced-colors declaration");
+   await mode("Auswahl und Prüfung").click();
+   const choice=page.locator('label:has(input[value="DENIED"])');
+   await choice.locator("input").press("Space");
+   expect(await choice.locator("input").isChecked()).toBe(true);
+   const selected=await outline(choice);
+   expect.soft(selected.style,width+" forced-colors selected refusal").toBe("solid");
+   expect.soft(selected.width,width+" forced-colors selected refusal boundary").toBeGreaterThanOrEqual(2);
+   await checkLayout(page,width+" forced-colors refusal");
+  }
+ }finally{await page.emulateMedia({forcedColors:"none"});}
+}
+
 it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow phones through ultrawide",async()=>{
  // Keep the JSX transform and React runtime in the same mode inside Vitest.
  vi.stubEnv("NODE_ENV","production");
@@ -226,6 +267,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    await checkLayout(page,width+" declaration");
   }
   await checkRecoveryLayouts(page);
+  await checkForcedColors(page);
   expect(unexpected).toEqual([]);
   // Lab signal only. Browser scheduling in shared CI cannot establish field INP.
   console.info("Consent review click to focus + two frames (ms)",JSON.stringify(sizes.map(([w],i)=>[w,timings[i]])));
