@@ -135,10 +135,11 @@
   }
 }
 
-/* Forced contrast drops the box-shadow used by the legacy auth controls.
-   Retain a visible keyboard outline for login, password recovery and reset. */
+/* Forced contrast drops box-shadow focus rings. Keep an explicit system-colour
+   outline for auth controls and shared primary/secondary action buttons. */
 @media screen and (forced-colors: active) {
-  .sce-warm-layout[data-sce-theme="white"] .sce-login :is(.sce-login-input, .sce-login-submit):focus-visible {
+  .sce-warm-layout[data-sce-theme="white"] .sce-login :is(.sce-login-input, .sce-login-submit):focus-visible,
+  .sce-warm-layout[data-sce-theme="white"] button.sce-btn-motion:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

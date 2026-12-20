@@ -169,6 +169,23 @@ async function checkForcedColors(page:Page){
    expect.soft(selected.style,width+" forced-colors selected refusal").toBe("solid");
    expect.soft(selected.width,width+" forced-colors selected refusal boundary").toBeGreaterThanOrEqual(2);
    await checkLayout(page,width+" forced-colors refusal");
+   // A shared Button must retain visible focus even when forced-colors removes its ring shadow.
+   const primary=page.getByRole("button",{name:"Auswahl prüfen",exact:true});
+   await choice.locator("input").press("Tab"); // privacy summary
+   await page.keyboard.press("Tab");
+   expect(await primary.evaluate(el=>el===document.activeElement&&el.matches(":focus-visible"))).toBe(true);
+   expect.soft(await outline(primary),width+" forced-colors primary action focus").toMatchObject({style:"solid",colour:highlight,width:2});
+   await primary.press("Enter");
+   await page.locator("h1:focus").filter({hasText:"Auswahl prüfen"}).waitFor();
+   const secondary=page.getByRole("button",{name:"Auswahl ändern",exact:true});
+   await page.keyboard.press("Tab");
+   expect(await secondary.evaluate(el=>el===document.activeElement&&el.matches(":focus-visible"))).toBe(true);
+   expect.soft(await outline(secondary),width+" forced-colors secondary action focus").toMatchObject({style:"solid",colour:highlight,width:2});
+   const save=page.getByRole("button",{name:"Entscheidungen speichern",exact:true});
+   await page.keyboard.press("Tab");
+   expect(await save.evaluate(el=>el===document.activeElement&&el.matches(":focus-visible"))).toBe(true);
+   expect.soft(await outline(save),width+" forced-colors save action focus").toMatchObject({style:"solid",colour:highlight,width:2});
+   // Do not submit: only the keyboard focus appearance is under test.
   }
  }finally{await page.emulateMedia({forcedColors:"none"});}
 }
