@@ -15,6 +15,11 @@ it("previews both texts before saving and supplies no recipient or tenant overri
  expect(screen.getByText(/E-Mail · Bitte um Antwort/)).toBeTruthy();
  expect(screen.getByText("Bilder im Verein")).toBeTruthy();
  expect(screen.getByText(/Persönlicher Link zur Datenschutzerklärung/)).toBeTruthy();
+ for(const name of ["Ja, ich stimme zu.","Nein, ich stimme nicht zu."]){
+  const choice=screen.getByRole("radio",{name}) as HTMLInputElement;
+  expect(choice.disabled).toBe(true);
+  expect(choice.checked).toBe(false);
+ }
  expect(save).not.toHaveBeenCalled();
  save.mockResolvedValueOnce({ok:true,revision:"new"});
  fireEvent.click(screen.getByRole("button",{name:"Entwurf speichern"}));
