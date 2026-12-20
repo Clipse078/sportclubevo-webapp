@@ -390,6 +390,27 @@ describe("SCE-COMM-12 campaign composer", () => {
     expect(mocks.platformCommunicationRecipientSnapshot.createMany).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])("reads empty lists without creating a conversation (can send %s)", async (viewerCanSend) => {
+    mocks.platformCommunicationConversation.findFirst.mockResolvedValue(null);
+    const input = { tenantId: "tenant-empty", viewerUserId: "user-club", viewerCanSend };
+
+    expect(await listCampaigns(input)).toEqual([]);
+    expect(await listClubCommunications(input)).toEqual([]);
+
+    expect(mocks.platformCommunicationConversation.findFirst).toHaveBeenCalledTimes(2);
+    expect(mocks.platformCommunicationConversation.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenantId: input.tenantId,
+        contextKind: "ORGANISATION",
+        conversationKind: "ORG_GENERAL",
+        namedThreadSlug: "",
+        teamId: null,
+      },
+    });
+    expect(mocks.platformCommunicationConversation.create).not.toHaveBeenCalled();
+    expect(mocks.platformCommunication.findMany).not.toHaveBeenCalled();
+  });
+
   it("keeps club mitteilungen list separate from campaigns", async () => {
     mocks.platformCommunication.findMany.mockResolvedValue([]);
 

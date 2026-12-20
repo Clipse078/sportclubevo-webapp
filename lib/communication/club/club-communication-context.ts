@@ -13,8 +13,8 @@ export function createOrgUnitCommunicationContext(orgUnitId: string): Communicat
   return { kind: "ORG_UNIT", orgUnitId: orgUnitId.trim() };
 }
 
-export async function getOrCreateOrganisationCommunicationConversation(input: { tenantId: string }) {
-  const existing = await prisma.platformCommunicationConversation.findFirst({
+export function findOrganisationCommunicationConversation(input: { tenantId: string }) {
+  return prisma.platformCommunicationConversation.findFirst({
     where: {
       tenantId: input.tenantId,
       contextKind: "ORGANISATION",
@@ -23,6 +23,10 @@ export async function getOrCreateOrganisationCommunicationConversation(input: { 
       teamId: null,
     },
   });
+}
+
+export async function getOrCreateOrganisationCommunicationConversation(input: { tenantId: string }) {
+  const existing = await findOrganisationCommunicationConversation(input);
   if (existing) return existing;
 
   return prisma.platformCommunicationConversation.create({
