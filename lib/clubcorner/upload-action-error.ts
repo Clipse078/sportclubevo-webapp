@@ -11,7 +11,6 @@ export function clubcornerActionError(error:unknown){
   if(message==="Unresolved Clubcorner review")return {ok:false as const,message:"Es sind noch Zuordnungen offen. Bitte die Vorschau erneut prüfen.",resetConfirmation:true as const};
   if(message==="Invalid import contact data"||message==="Invalid import contact mode")return {ok:false as const,message:"Kontakt- oder Adressdaten sind nicht gültig. Bitte Originaldaten und Kontaktoption prüfen.",resetConfirmation:true as const};
   if(message==="Clubcorner access denied")return {ok:false as const,message:"Keine Berechtigung für diese Vereinsdaten. Bitte Verein und Zugriffsrechte prüfen."};
-  if(message==="SFV configuration required")return {ok:false as const,message:"Für diesen Verein muss zuerst die SFV-Anbindung eingerichtet werden."};
   if(message==="Invalid Clubcorner upload size")return {ok:false as const,message:"Zwei CSV-Dateien mit zusammen höchstens 750 KB auswählen."};
   if(/CSV|Clubcorner export layout|PersonID|pass number|membership flag|record count/.test(message))return {ok:false as const,message:"Die Dateien entsprechen nicht den erwarteten Clubcorner-Exporten. Mitgliederverzeichnis und Spielerexport mit unveränderten Spalten auswählen."};
   return {ok:false as const,message:"Die Prüfung ist momentan nicht verfügbar. Bitte erneut versuchen."};

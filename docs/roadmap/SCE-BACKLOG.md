@@ -14,6 +14,24 @@ Show each active role once in the people directory. Distinguish roles declared i
 
 Local synthetic component checks and responsive measurements are recorded in the page quality roadmap. Verify the full signed-in directory, import review and performance on an isolated Preview before release.
 
+## 20 December 2026 — People and contact details first
+
+The club manages people and teams in SCE. Import the known directory and contact data independently of assignments. Preserve private, business and parent addresses and matched player contact variants. Keep unclear identities and unmatched registrations for review. The contacts option creates no guardian relationships, memberships, team assignments, staff access, consent records or deliveries. Detailed team review uses active SCE seasons without federation configuration.
+
+Contacts-only review counts private, work and parent addresses in both files for included people. It lists counts only. The same mailbox counts once per person across repeated tournament rows. Shared mailboxes do not merge subjects or grant authority. Held identities and unmatched registrations are outside these counts. Retest the summary in a signed-in synthetic review. Contacts-only review also holds malformed addresses that pass the broad archival email pattern but fail consent recipient validation. Complete the held contact review before any mailing.
+
+The next campaign must cover each distinct address per person while tracking one decision per person. Shared inboxes must preserve separate subjects. Keep the existing confirmation, authority, withdrawal and delivery checks in effect. The current responder-specific outbox cannot deliver to additional contact addresses yet. Verify this separately on synthetic data before authorizing any batch. Hold competing responder identities when they share a mailbox for the same subject; do not arbitrarily assign one or prepare duplicate mail. Preserve separate subjects sharing a mailbox. Check the same invariant at campaign preparation and when reviewing old queues. Batch pending queue authority holds and exact tenant/guardian pairs before reading invitation envelopes. Do not load review data for terminal deliveries. Keep the individual handoff rechecks and reminder eligibility intact.
+
+## 20 December 2026 — Kinderfussball tournament groups and contact drafts
+
+For the reviewed F2 squad, F2a, F2b and any F2c are SFV tournament groups sharing a roster. Preserve each source ID and label for review. Point the confirmed groups to the same team season and count each matched player once. Keep unknown groups unresolved. Other clubs and competitions may use suffixes differently.
+
+Signed-in isolated Preview at 4117bfe3 with four artificial people verified independent coach choices, league labels, suppressed conflicting parent hints and the second contact suggestion. Incomplete drafts blocked review. The temporary operator and database role were removed. Follow-up in #1051 replaces the raw draft key fragment with the same person ID and contact number used in the draft editor. Local Windows tests exercise 14 players across 42 tournament rows and both empty and named contact drafts. Recheck the new label on narrow and wide screens before release. Final interaction and performance scores remain unverified. No live import or sending.
+
+## 19 December 2026 — Individual coach and parent review
+
+The role and parent email change shipped in #1050. Review multiple trainers individually because the source flag cannot distinguish a coach from an assistant. Keep unresolved choices open. Distinguish unmatched team labels by league and allow review when only the league is present. Show a consistent source name on a new parent draft without parsing it into names, linking a person, creating an account or inferring consent. Keep mailing and further production imports gated separately. Verify mixed roles, league-only teams and guardian hints on an isolated signed-in Preview before the next release.
+
 ## Directory after separate player and staff imports — 18 December 2026
 
 The signed-in fictional batches and replay checks passed on e623d971. A directory defect hid both kinds of team assignment from filters. The correction passed local query and rendering checks. Before release, verify the corrected Preview shows 123 assigned people, 104 players, 28 staff and nine dual roles with no duplicate team tags. Confirm private defaults and complete the performance checks in the page quality roadmap. This fixture created no club memberships. Real trainer and assistant classifications, production migration review, live import and outbound delivery remain separate gates.

@@ -9,6 +9,7 @@ export function ClubcornerRoleReview({preview,choices,onChange,busy}:{preview:Cl
  return <details open><summary>Funktionen zuordnen</summary><p>Sportliche und organisatorische Funktionen ausdrücklich auswählen. Daraus entstehen keine Konten oder Zugriffsrechte.</p>
   {preview.roleReview.sourceCount>500&&<p>Erste 500 Funktionsangaben. Weitere Angaben bleiben zur Prüfung offen.</p>}
   <fieldset className={s.grid} disabled={busy}>{preview.roleReview.sources.map(source=>{
+   if(source.kind==="trainer"&&source.affectedPeople>1)return <p key="trainers">Trainer/in oder Assistenz für {source.affectedPeople} Personen einzeln auf der jeweiligen Personenkarte auswählen. Unklare Rollen offen lassen.</p>;
    const key=roleSourceKey(source.kind,source.source),chosen=choices.find(c=>roleSourceKey(c.kind,c.source)===key);
    const label=kindLabels[source.kind]+" · "+(source.source||"Ohne Funktionsangabe");
    const rest=choices.filter(c=>roleSourceKey(c.kind,c.source)!==key);
@@ -26,4 +27,23 @@ export function ClubcornerRoleReview({preview,choices,onChange,busy}:{preview:Cl
    </label>;
   })}</fieldset>
  </details>;
+}
+
+export function IndividualCoachReview({row,choices,onChange,busy}:{
+ row:ClubcornerUploadPreview["rows"][number];choices:ClubcornerRoleChoice[];
+ onChange:(value:ClubcornerRoleChoice[])=>void;busy:boolean;
+}){
+ const current=choices.find(c=>c.kind==="trainer"&&c.personId===row.personId);
+ return <fieldset disabled={busy} className={s.grid}>
+  <label>Trainerfunktion · {row.firstName} {row.lastName}
+   <select value={current&&"role" in current?current.role:""} onChange={event=>{
+    const role=event.target.value;
+    const next=choices.filter(c=>c.kind!=="trainer"||c.personId!==undefined&&c.personId!==row.personId);
+    if(role==="TRAINER"||role==="ASSISTANT")next.push({kind:"trainer",source:"",personId:row.personId,role});
+    onChange(next);
+   }}>
+    <option value="">Offen lassen</option><option value="TRAINER">Trainer/in</option><option value="ASSISTANT">Assistenz</option>
+   </select>
+  </label>
+ </fieldset>;
 }

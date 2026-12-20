@@ -29,3 +29,13 @@ it("does not disclose raw backend failures",async()=>{
  render(<ConsentCampaignReview persons={[child]}/>);open();fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Kontakte prüfen"}));
  expect(await screen.findByRole("alert")).toBeTruthy();expect(screen.queryByText("private internal details")).toBeNull();
 });
+
+it("holds competing respondent identities with clear guidance and no preparation",async()=>{
+ const other={...parent,id:"other-parent",name:"Casey Beispiel"};
+ vi.mocked(reviewConsentCampaignRecipients).mockResolvedValue({ok:true,canReviewSelf:false,checkedAt:"2026-12-15T12:00:00.000Z",review:{fingerprint:"a".repeat(64),templateVersionId:"policy",wordingHash:"a".repeat(64),subjectCount:1,ready:0,held:2,rows:[{subject:child,responder:parent,email:null,state:"HELD",reason:"EMAIL_CONFLICT"},{subject:child,responder:other,email:null,state:"HELD",reason:"EMAIL_CONFLICT"}]}});
+ render(<ConsentCampaignReview persons={[child]}/>);open();fireEvent.click(screen.getByRole("switch",{name:"Sam Beispiel prüfen"}));fireEvent.click(screen.getByRole("button",{name:"Ausgewählte Kontakte prüfen"}));
+ expect(await screen.findAllByText("Zurückgestellt: E-Mail-Adresse und antwortende Person klären.")).toHaveLength(2);
+ expect(screen.queryByText(/Einladungskontakt:/)).toBeNull();
+ expect(screen.getByRole("button",{name:"Einladungen vorbereiten (0)"})).toBeDisabled();
+ expect(screen.queryByRole("button",{name:/versenden|senden/i})).toBeNull();
+});
