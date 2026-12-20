@@ -34,10 +34,13 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     importAccess(),
     resolveRequestAnyPermission([PERMISSIONS.PEOPLE_VIEW], tenant.id),
   ]);
-  const consentAccess=permission.kind==="granted" && await canReviewConsentCampaign();
+  const canViewPeople=permission.kind==="granted";
+  const campaignAccess=canViewPeople && await canReviewConsentCampaign();
+  const consentAccess=campaignAccess || (canViewPeople && Boolean(access) &&
+    (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenant.id)).kind==="granted");
   if((await searchParams).datenschutz==="1"){
     if(!consentAccess) notFound();
-    if((await searchParams).eltern==="1")return <GuardianReview tenantId={tenant.id}/>;
+    if(!campaignAccess||(await searchParams).eltern==="1")return <GuardianReview tenantId={tenant.id}/>;
     const profiles=await prisma.person.findMany({
       where:{tenantId:tenant.id,isActive:true,externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}},
       select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true},
@@ -116,8 +119,8 @@ async function GuardianReview({tenantId}:{tenantId:string}){
  const proposals=proposeGuardianContacts(profiles,sources,children);
  return <PageShell fullWidth><ListPagePattern eyebrow="Verein · Mitglieder" title="Elternkontakte prüfen"
   description="Vorschläge aus importierten Kontakten. Erst nach Prüfung im Personenprofil verknüpfen."
-  breadcrumbs={[{label:"Datenschutz",href:"/dashboard/mitglieder?datenschutz=1"},{label:"Elternkontakte"}]}
-  headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zurück zum Datenschutz</Link>}>
+  breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Elternkontakte"}]}
+  headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
   <p>{proposals.length} Vorschläge für {children.size} Kinder ohne Verknüpfung. Geteilte oder unklare Angaben bleiben zur Einzelprüfung offen.</p>
   <ul className="mt-4 divide-y">{proposals.map(g=><li key={g.childId} className="grid gap-2 py-3 sm:grid-cols-3">
    <Link className="font-semibold underline" prefetch={false} href={"/dashboard/persons/"+encodeURIComponent(g.childId)}>{g.child}</Link>
