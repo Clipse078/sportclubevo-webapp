@@ -18,7 +18,7 @@ export function MeetingOutcomeOriginLinks({ origin, testId }: Props) {
         {origin.links.map((link, index) => (
           <li key={`${index}-${link.label}`}>
             {link.href && !link.restricted ? (
-              <Link href={link.href} className="font-medium text-[#0b4aa2] hover:underline">
+              <Link href={link.href} className="font-medium text-[var(--sce-primary)] hover:underline">
                 {link.label}
               </Link>
             ) : (

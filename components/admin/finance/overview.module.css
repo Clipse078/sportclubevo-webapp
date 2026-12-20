@@ -33,12 +33,12 @@
   color: var(--ink);
 }
 .overview .invoices {
-  background: linear-gradient(115deg, var(--accent), #914014);
-  color: white;
+  background: var(--sce-action-fill, #a3501a);
+  color: var(--sce-action-ink, #ffffff);
   border: 0;
 }
 .overview a:hover {
-  box-shadow: 0 3px 12px #73441618;
+  box-shadow: 0 3px 12px #18304a18;
 }
 .overview [role="tablist"] {
   gap: 4px;
@@ -59,7 +59,7 @@
 .overview [role="tab"][aria-selected="true"] {
   background: var(--paper);
   color: var(--accent);
-  box-shadow: 0 1px 4px #5534161a;
+  box-shadow: 0 1px 4px #18304a1a;
 }
 .overview [data-finance-overview-panel] {
   max-width: none;
@@ -75,12 +75,12 @@
   border-radius: 20px;
   border: 1px solid var(--line);
   padding: clamp(16px, 2vw, 26px);
-  box-shadow: 0 3px 15px #54331004;
+  box-shadow: 0 3px 15px #18304a04;
 }
 .overview
   [data-finance-overview-panel]
   > [data-finance-overview-section="financial-conclusion"] {
-  background: linear-gradient(115deg, #fff7ec, var(--paper) 56%);
+  background: var(--paper);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -180,7 +180,7 @@
 .switcher button[aria-pressed="true"] {
   color: var(--accent);
   background: var(--paper);
-  box-shadow: 0 1px 6px #60331412;
+  box-shadow: 0 1px 6px #18304a12;
   font-weight: 650;
 }
 .comparison > div {
@@ -411,7 +411,7 @@
 }
 
 .overview [data-finance-commitment-status-summary] {
-  background: linear-gradient(120deg, #fff8ef, var(--surface));
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 14px;

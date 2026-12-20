@@ -42,7 +42,7 @@ function InfoRow({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b4aa2]/10 text-[#0b4aa2]">
+      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--sce-primary)]/10 text-[var(--sce-primary)]">
         <Icon className="h-4 w-4" />
       </div>
       <div>

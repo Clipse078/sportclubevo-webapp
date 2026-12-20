@@ -12,7 +12,6 @@ import {
   resolveDomainNavigationPanelInitialL2Key,
   resolveDomainPanelRightColumnEntries,
   resolveDomainSecondaryNavItems,
-  resolveSecondaryNavItemModuleLocalChildren,
 } from "@/lib/nav/app-navigation-model";
 import { ADMIN_TARGET_L2_GROUPS, CLUB_TARGET_L2_GROUPS } from "@/lib/nav/nav-ia-v2/target-ia-matrix";
 import { resolveNavKeyTargetL1, resolveTargetL2ForNavKey } from "@/lib/nav/nav-ia-v2/target-ia-matrix";
@@ -56,7 +55,9 @@ describe("SCE-NAV-IA-REFINEMENT-01 navigation contract", () => {
       key: "aufgaben",
       href: "/dashboard/aufgaben",
     });
-    expect(resolveSecondaryNavItemModuleLocalChildren(club, aufgabenEntry!)).toEqual([]);
+    expect(resolveDomainPanelRightColumnEntries(club, aufgabenEntry!)).toEqual([
+      { key: "aufgaben", label: "Aufgaben", href: "/dashboard/aufgaben" },
+    ]);
 
     const peopleGroup = CLUB_TARGET_L2_GROUPS.find((g) => g.id === "people-teams");
     expect(peopleGroup?.keys).not.toContain("aufgaben");
@@ -176,7 +177,7 @@ describe("SCE-NAV-IA-REFINEMENT-01 navigation contract", () => {
     expect(tasksOnly.domains.some((d) => d.id === "communication")).toBe(false);
   });
 
-  it("separates explored L2 submenu (orange) from route-active L2 (subtle marker)", () => {
+  it("separates explored L2 submenu (primary) from route-active L2 (subtle marker)", () => {
     const css = readCss();
     expect(css).toMatch(/\.sce-domain-nav-panel-l2-control--selected[\s\S]*color:\s*var\(--sce-primary\)/);
     expect(css).toMatch(
@@ -190,7 +191,8 @@ describe("SCE-NAV-IA-REFINEMENT-01 navigation contract", () => {
       "utf8",
     );
     expect(panel).toContain("sce-domain-nav-panel-l2-control--selected");
-    expect(panel).toContain("setUserL2Key(null)");
-    expect(panel).toContain("[autoL2Key, domain.id]");
+    expect(panel).toMatch(/JSON\.stringify\(\[domain\.id,\s*autoL2Key\]\)/);
+    expect(panel).toContain("selection.scope === scope ? selection.key : autoL2Key");
+    expect(panel).toMatch(/const hasL3\s*=\s*destinations\.length\s*>\s*1/);
   });
 });

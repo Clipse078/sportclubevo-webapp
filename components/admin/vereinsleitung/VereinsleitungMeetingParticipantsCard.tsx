@@ -18,7 +18,7 @@ export default function VereinsleitungMeetingParticipantsCard({ dbMeeting, parti
       <section className="rounded-[30px] border border-slate-200/80 bg-[var(--surface-2)] p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <ProductDomainSceIcon name="people" size={16} className="h-4 w-4 text-[#0b4aa2]" />
+            <ProductDomainSceIcon name="people" size={16} className="h-4 w-4 text-[var(--sce-primary)]" />
             <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">Teilnehmer</h3>
           </div>
           {participants && participants.length > 0 ? (

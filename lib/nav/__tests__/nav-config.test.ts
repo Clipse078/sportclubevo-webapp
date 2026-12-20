@@ -295,6 +295,7 @@ describe("NAV_SECTIONS static structure", () => {
     expect(fuehrung!.items.map((item) => item.key)).toEqual([
       "trainer-staff",
       "club-entwicklung",
+      "anliegen-meldungen",
       "material",
       "finanzen",
       "sponsoring",
@@ -306,8 +307,9 @@ describe("NAV_SECTIONS static structure", () => {
       "Übersicht",
       "Strategien",
       "Ziele",
-      "Aufgaben",
+      "Projektaufgaben",
       "Umsetzungsplanung",
+      "Sitzungen",
     ]);
     expect(sponsoring).toEqual(expect.objectContaining({
       label: "Sponsoring",
@@ -521,5 +523,26 @@ describe("route deduplication", () => {
     const flat = flatItems(sections);
     expect(flat.some((i) => i.label === "Spiele")).toBe(true);
     expect(flat.some((i) => i.label === "Turniere")).toBe(true);
+  });
+});
+
+describe("communication overview access", () => {
+  it.each([PERMISSIONS.COMMUNICATION_CLUB_VIEW, PERMISSIONS.COMMUNICATION_CLUB_SEND])(
+    "keeps lists reachable without linking to the restricted hub for %s",
+    (permission) => {
+      const items = flatItems(getVisibleNavSections([permission]));
+      expect(items.find((item) => item.key === "communication")?.href).toBe(
+        "/dashboard/communication/mitteilungen",
+      );
+      expect(items.some((item) => item.key === "communication-overview")).toBe(false);
+      expect(items.some((item) => item.key === "communication-kampagnen")).toBe(true);
+    },
+  );
+
+  it("keeps the overview for inbox viewers", () => {
+    const items = flatItems(getVisibleNavSections([PERMISSIONS.COMMUNICATION_INBOX_VIEW]));
+    expect(items.find((item) => item.key === "communication-overview")?.href).toBe(
+      "/dashboard/communication",
+    );
   });
 });

@@ -121,7 +121,7 @@ export function MeetingDecisionTasksPanel({
               <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Link
                   href={`/dashboard/aufgaben/${task.id}`}
-                  className="font-medium text-[#0b4aa2] hover:underline"
+                  className="font-medium text-[var(--sce-primary)] hover:underline"
                 >
                   {task.title}
                 </Link>

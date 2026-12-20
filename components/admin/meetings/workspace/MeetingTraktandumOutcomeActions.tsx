@@ -336,7 +336,7 @@ export function MeetingTraktandumOutcomeActions({
       {draft.aufgabeLastTaskId && !draft.activeForm ? (
         <p className="text-xs text-[var(--text-2)]" data-testid={`${testIdPrefix}-aufgabe-success`}>
           Aufgabe verknüpft.{" "}
-          <Link href={taskWorkspaceHref(draft.aufgabeLastTaskId)} className="font-semibold text-[#0b4aa2] hover:underline">
+          <Link href={taskWorkspaceHref(draft.aufgabeLastTaskId)} className="font-semibold text-[var(--sce-primary)] hover:underline">
             Aufgabe öffnen
           </Link>
           {meetingTaskCreate ? (
@@ -344,7 +344,7 @@ export function MeetingTraktandumOutcomeActions({
               {" · "}
               <button
                 type="button"
-                className="font-semibold text-[#0b4aa2] hover:underline"
+                className="font-semibold text-[var(--sce-primary)] hover:underline"
                 data-testid={`${testIdPrefix}-weitere-aufgabe`}
                 onClick={startAnotherAufgabe}
               >
@@ -400,7 +400,7 @@ export function MeetingTraktandumOutcomeActions({
                 aria-selected={active}
                 className={
                   active
-                    ? "rounded-lg border border-[#0b4aa2]/30 bg-[#0b4aa2]/10 px-2.5 py-1.5 text-xs font-semibold text-[#0b4aa2]"
+                    ? "rounded-lg border border-[var(--sce-primary)]/30 bg-[var(--sce-primary)]/10 px-2.5 py-1.5 text-xs font-semibold text-[var(--sce-primary)]"
                     : `${workspaceGhostButtonClass} px-2.5 py-1.5 text-xs`
                 }
                 data-testid={`${testIdPrefix}-outcome-${kind}-trigger`}

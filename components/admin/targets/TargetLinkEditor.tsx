@@ -65,7 +65,7 @@ export default function TargetLinkEditor({
 
   const chipBase =
     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer select-none";
-  const chipActive = "border-[#0b4aa2] bg-[#0b4aa2]/8 text-[#0b4aa2]";
+  const chipActive = "border-[var(--sce-primary)] bg-[var(--sce-primary)]/8 text-[var(--sce-primary)]";
   const chipInactive =
     "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:border-slate-300 hover:bg-[var(--surface-2)]";
 
@@ -76,7 +76,7 @@ export default function TargetLinkEditor({
       data-testid="target-meeting-links-editor"
     >
       <div className="mb-5 flex items-center gap-2">
-        <Link2 className="h-5 w-5 text-[#0b4aa2]" />
+        <Link2 className="h-5 w-5 text-[var(--sce-primary)]" />
         <h3 className="text-[1.05rem] font-semibold text-[var(--foreground)]">
           {CD_TARGET_COPY.meetingsEditorSection}
         </h3>
@@ -142,7 +142,7 @@ export default function TargetLinkEditor({
           type="button"
           onClick={handleSave}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-full bg-[#0b4aa2] px-5 py-2 text-[12px] font-semibold text-white disabled:opacity-60 hover:bg-[#08357a]"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--sce-primary)] px-5 py-2 text-[12px] font-semibold text-white disabled:opacity-60 hover:bg-[var(--sce-primary-hover)]"
           data-testid="target-meeting-links-save"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}

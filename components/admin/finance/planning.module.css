@@ -2,7 +2,7 @@
 .subnav{margin:12px 0 4px;font-size:14px}
 .subnav a,.toolbar button,.filters button{padding:9px 14px;border-radius:10px;font-weight:600;cursor:pointer}
 .subnav a:hover,.filters button:hover{background:var(--surface)}
-.subnav a[aria-current],.filters button[aria-pressed=true]{color:#fff;background:linear-gradient(115deg,#86370f,#ab501e)}
+.subnav a[aria-current],.filters button[aria-pressed=true]{color:#fff;background:var(--sce-action-fill)}
 .panel{overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:0 6px 22px #59330906;color:var(--foreground);font-variant-numeric:tabular-nums}
 p.panel{padding:24px}
 .toolbar{justify-content:space-between;padding:20px 22px}
@@ -19,7 +19,7 @@ p.panel{padding:24px}
 .matrix tbody th{font-weight:500}
 .matrix [data-section=true],.matrix tfoot{background:var(--surface-2)}
 .matrix [data-section=true] th,.matrix [data-section=true] td,.matrix tfoot{font-weight:700}
-.matrix tfoot{background:linear-gradient(110deg,#b668191a,#c38b4a0c);font-size:16px}
+.matrix tfoot{background:var(--surface-2);font-size:16px}
 .matrix button{font-weight:inherit;cursor:pointer}
 .matrix button[aria-expanded=true] svg{transform:rotate(90deg)}
 .matrix a:hover,.matrix button:hover{color:var(--sce-primary);text-decoration:underline}
@@ -46,7 +46,7 @@ p.panel{padding:24px}
 .matrix button,.matrix a{min-height:34px}
 }
 .expenses{display:flex;flex-direction:column;padding:0;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
-.expenses>p{order:-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;padding:16px 20px;background:linear-gradient(110deg,#b66f2415,transparent);font-size:14px}
+.expenses>p{order:-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;padding:16px 20px;background:var(--surface-2);font-size:14px}
 .expenses>p span:first-child{font-size:clamp(21px,3vw,28px);font-weight:650;letter-spacing:-.03em}
 .expenses>div:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 .expenses [data-finance-commitment-summary-segment]{display:block;padding:15px 18px;border-top:1px solid var(--border)}

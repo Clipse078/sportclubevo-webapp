@@ -68,11 +68,11 @@ export default function VereinsleitungGoalsCard({ targets = [] }: Vereinsleitung
                 <p className="text-[15px] font-semibold leading-6 text-[var(--foreground)]">{item.title}</p>
                 <p className="mt-0.5 text-xs text-[var(--text-2)]">{item.category}</p>
               </div>
-              <span className="shrink-0 text-sm font-semibold text-[#0b4aa2]">{item.progress}%</span>
+              <span className="shrink-0 text-sm font-semibold text-[var(--sce-primary)]">{item.progress}%</span>
             </div>
             <div className="h-2 rounded-full bg-slate-100">
               <div
-                className={`h-2 rounded-full transition-all ${item.progress >= 90 ? "bg-emerald-500" : item.progress >= 60 ? "bg-[#0b4aa2]" : item.progress >= 30 ? "bg-amber-500" : "bg-rose-400"}`}
+                className={`h-2 rounded-full transition-all ${item.progress >= 90 ? "bg-emerald-500" : item.progress >= 60 ? "bg-[var(--sce-primary)]" : item.progress >= 30 ? "bg-amber-500" : "bg-rose-400"}`}
                 style={{ width: `${item.progress}%` }}
               />
             </div>

@@ -256,7 +256,7 @@ export default function ProviderMappingDetail({
                 setPendingMapping(null);
                 setSaveError(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 border border-blue-200 rounded-md transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[var(--sce-primary)] hover:text-[var(--sce-primary-hover)] hover:bg-[var(--sce-primary-light)] border border-blue-200 rounded-md transition-colors"
             >
               <Link2 className="w-3.5 h-3.5" />
               Neue Zuordnung
@@ -315,7 +315,7 @@ export default function ProviderMappingDetail({
                   setSuggestions(null);
                   setPendingMapping(null);
                 }}
-                className="w-full py-2 px-3 text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
+                className="w-full py-2 px-3 text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-[var(--sce-color-focus)] focus:border-[var(--sce-primary)] outline-none bg-white"
               >
                 <option value="SFV">SFV (Schweizerischer Fussballverband)</option>
               </select>
@@ -333,7 +333,7 @@ export default function ProviderMappingDetail({
                   setSuggestions(null);
                   setPendingMapping(null);
                 }}
-                className="w-full py-2 px-3 text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
+                className="w-full py-2 px-3 text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-[var(--sce-color-focus)] focus:border-[var(--sce-primary)] outline-none bg-white"
               >
                 <option value="">Kein Wettbewerb gewählt</option>
                 {activeCompetitions.map((c) => (
@@ -349,7 +349,7 @@ export default function ProviderMappingDetail({
           <button
             onClick={loadSuggestions}
             disabled={loadingSuggestions}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 min-h-11 bg-[var(--sce-action-fill)] text-[var(--sce-action-ink)] text-sm font-medium rounded-xl hover:bg-[var(--sce-action-hover)] disabled:opacity-50 transition-colors"
           >
             {loadingSuggestions ? (
               <>
@@ -392,8 +392,8 @@ export default function ProviderMappingDetail({
                       onClick={() => setPendingMapping(isSelected ? null : s)}
                       className={`cursor-pointer border rounded-lg p-4 transition-all ${
                         isSelected
-                          ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
-                          : `${cfg?.colorClass ?? "border-gray-200 bg-white"} hover:border-blue-300`
+                          ? "border-[var(--sce-primary)] bg-[var(--sce-primary-light)] ring-2 ring-[var(--sce-primary)]/20"
+                          : `${cfg?.colorClass ?? "border-gray-200 bg-white"} hover:border-[var(--sce-primary)]`
                       }`}
                     >
                       <div className="flex items-start justify-between">
@@ -438,7 +438,7 @@ export default function ProviderMappingDetail({
                       )}
 
                       {isSelected && (
-                        <div className="mt-2 text-xs text-blue-600 font-medium">
+                        <div className="mt-2 text-xs text-[var(--sce-primary)] font-medium">
                           ✓ Ausgewählt — unten bestätigen
                         </div>
                       )}
@@ -470,7 +470,7 @@ export default function ProviderMappingDetail({
                 <button
                   onClick={() => saveMapping(pendingMapping)}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 min-h-11 bg-[var(--sce-action-fill)] text-[var(--sce-action-ink)] text-sm font-medium rounded-xl hover:bg-[var(--sce-action-hover)] disabled:opacity-50 transition-colors"
                 >
                   {saving ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -630,7 +630,7 @@ function CurrentMappingCard({
             <div className="flex items-center gap-1 border-l border-gray-200 pl-3 ml-1">
               <button
                 onClick={onReplace}
-                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-[var(--sce-primary)] hover:text-[var(--sce-primary-hover)] hover:bg-[var(--sce-primary-light)] rounded transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 Ersetzen
