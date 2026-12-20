@@ -54,7 +54,7 @@ async function checkLayout(page:Page,state:string){
   if(card.width>801)failures.push("form width "+card.width);
   const offset=(card.left+card.right-area.left-area.right)/2;
   if(Math.abs(offset)>1)failures.push("form offset "+offset);
-  for(const element of document.querySelectorAll<HTMLElement>('button:not([role=switch]),label:has(input[type=radio]),label:has([role=switch]),summary,input[autocomplete=name]')){
+  for(const element of document.querySelectorAll<HTMLElement>('select,button:not([role=switch]),label:has(input[type=radio]),label:has([role=switch]),summary,input[autocomplete=name]')){
    const rect=element.getBoundingClientRect();
    if(!rect.width||rect.left<area.left-1||rect.right>area.right+1||(element.scrollWidth>element.clientWidth+1&&element.tagName!=="INPUT")){
     failures.push("clipped "+element.tagName+" "+element.textContent?.slice(0,32));
@@ -93,18 +93,18 @@ async function submitPreview(page:Page,feedback:"alert"|"status",touch:boolean){
 }
 
 async function checkRecoveryLayouts(page:Page){
- const mode=(name:string)=>page.getByRole("group",{name:"Vorschauzustände"}).getByRole("button",{name:new RegExp("^"+name+"$","i")});
+ const mode=(name:string)=>page.getByRole("combobox",{name:"Vorschauzustände"}).selectOption({label:name});
  const review=page.getByRole("button",{name:/^Auswahl prüfen$/i});
  for(const [width,height] of [[320,640],[390,844],[1440,900],[3440,1440]]){
   const touch=width<=480;
   await page.setViewportSize({width,height});
   for(const [name,title] of [["Abgelaufen","Freigabelink nicht verfügbar"],["Berechtigung offen","Berechtigung bestätigen"]]){
-   await mode(name).click();
+   await mode(name);
    await page.locator("h1").filter({hasText:title}).waitFor();
    expect(await page.locator('form,input[type="radio"]').count()).toBe(0);
    await checkLayout(page,width+" "+name);
   }
-  await mode("Verbindungsfehler").click();
+  await mode("Verbindungsfehler");
   await page.locator('label:has(input[value="DENIED"])').click();
   await review.click();
   const failure=await submitPreview(page,"alert",touch);
@@ -119,7 +119,7 @@ async function checkRecoveryLayouts(page:Page){
   await page.locator("h1:focus").filter({hasText:"Abgabe simuliert"}).waitFor();
   expect(await page.getByRole("alert").count()).toBe(0);
   await checkLayout(page,(touch?height:width)+" recovered");
-  await mode("Widerruf").click();
+  await mode("Widerruf");
   await page.locator('label:has(input[value="WITHDRAWN"])').click();
   await review.click();
   await page.locator("form dd").waitFor();
@@ -137,7 +137,7 @@ async function checkForcedColors(page:Page){
  await page.emulateMedia({forcedColors:"active"});
  try{
   expect(await page.evaluate(()=>matchMedia("(forced-colors: active)").matches)).toBe(true);
-  const mode=(name:string)=>page.getByRole("group",{name:"Vorschauzustände"}).getByRole("button",{name,exact:true});
+  const mode=(name:string)=>page.getByRole("combobox",{name:"Vorschauzustände"}).selectOption({label:name});
   const outline=async(el:ReturnType<Page["locator"]>)=>el.evaluate(node=>{
    const style=getComputedStyle(node);
    return {style:style.outlineStyle,width:parseFloat(style.outlineWidth),colour:style.outlineColor};
@@ -148,7 +148,7 @@ async function checkForcedColors(page:Page){
   });
   for(const [width,height] of [[320,640],[1440,900]]){
    await page.setViewportSize({width,height});
-   await mode("Erklärung der Berechtigung").click();
+   await mode("Erklärung der Berechtigung");
    const name=page.getByLabel("Vollständiger Name");
    await name.focus();
    expect.soft(await outline(name),width+" forced-colors input focus").toMatchObject({style:"solid",colour:highlight,width:2});
@@ -161,7 +161,7 @@ async function checkForcedColors(page:Page){
    await declarationSwitch.press("Space");
    await expect.poll(()=>declarationSwitch.getAttribute("aria-checked")).toBe("false");
    await checkLayout(page,width+" forced-colors declaration");
-   await mode("Auswahl und Prüfung").click();
+   await mode("Auswahl und Prüfung");
    const choice=page.locator('label:has(input[value="DENIED"])');
    await choice.locator("input").press("Space");
    expect(await choice.locator("input").isChecked()).toBe(true);
@@ -212,7 +212,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   await page.addStyleTag({content:style});
   await page.addScriptTag({type:"module",content:script});
   try{
-   await page.getByRole("group",{name:"Vorschauzustände"}).waitFor();
+   await page.getByRole("combobox",{name:"Vorschauzustände"}).waitFor();
   }catch(error){
    throw new Error("Synthetic preview failed to mount. "+JSON.stringify(unexpected),{cause:error});
   }
@@ -221,7 +221,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   const timings:number[]=[];
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});
-   await button("Auswahl und Prüfung").click();
+   await page.getByRole("combobox",{name:"Vorschauzustände"}).selectOption({label:"Auswahl und Prüfung"});
    await choose.waitFor();
    await checkLayout(page,width+" choice");
    if(width<=480)await choose.tap();
@@ -241,7 +241,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    await checkLayout(page,width+" review");
    await button("Auswahl ändern").click();
    expect(await choose.locator("input").isChecked()).toBe(true);
-   await button("Erklärung der Berechtigung").click();
+   await page.getByRole("combobox",{name:"Vorschauzustände"}).selectOption({label:"Erklärung der Berechtigung"});
    const name=page.getByLabel("Vollständiger Name");
    const boundary=await name.evaluate(el=>{
     const style=getComputedStyle(el);

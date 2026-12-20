@@ -40,3 +40,43 @@
 .receipt{padding:0}.receipt>div{display:grid;gap:24px;padding:28px}
 @media(max-width:480px){.receipt>div{padding:24px 20px;gap:20px}.receiptMeta{padding:16px}.receiptMeta div{grid-template-columns:1fr;gap:2px}.receiptDownload{justify-items:stretch}}
 
+
+.clubFrame{min-height:100svh;background:#f1f5fa;color:#102640;padding-bottom:40px;--ink:#102640;--tint:color-mix(in srgb,var(--club) 6%,white);--deep:color-mix(in srgb,var(--club) 65%,#051931)}
+.mast{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(110deg,#071c37 0%,var(--deep) 65%,color-mix(in srgb,var(--club) 78%,#041b36));color:white}
+.mast:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--club) 64%,white 64% 65%,var(--stripe) 65%)}
+.pitch{position:absolute;width:clamp(310px,38vw,620px);top:50%;right:-4%;transform:translateY(-50%) rotate(-22deg);opacity:.15;z-index:-1}
+.brandRow{position:relative;display:flex;align-items:center;gap:clamp(16px,3vw,28px);max-width:832px;margin:auto;padding:36px 20px 68px;overflow-wrap:anywhere}
+.brandRow span{display:block;color:#e3effe;font-size:clamp(10px,1.5vw,12px);font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.brandRow strong{display:block;font-size:clamp(28px,5vw,48px);line-height:1.06;letter-spacing:-.035em;margin-top:7px;font-weight:800}
+.crest{flex:none;width:clamp(76px,12vw,116px);aspect-ratio:1;display:grid;place-items:center;background:white;border-radius:24%;box-shadow:0 8px 25px #03173035;color:var(--deep);font-size:28px;font-weight:800}
+.crest img{width:86%;height:86%;object-fit:contain}
+.bodyWrap{position:relative;margin:-40px auto 0;max-width:832px;padding:0 20px}
+.clubFrame .root{padding:0;max-width:none;color:var(--ink)}
+.clubFrame .previewTools{padding:14px 20px;border-radius:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;box-shadow:0 4px 14px #112c5010;margin:0 0 16px;color:#465970;line-height:1.45}
+.previewTools p{margin:0}.previewTools strong{color:var(--deep);font-size:14px}
+.previewTools select{background:var(--tint);border:1px solid #ccd7e4;color:var(--deep);font:inherit;font-weight:650;min-height:44px;padding:0 12px;border-radius:10px;max-width:100%}
+.clubFrame .sheet{border:1px solid #dfe7ef;border-radius:22px;box-shadow:0 14px 42px #0d30520d;background:white;color:var(--ink)}
+.clubFrame .pad,.clubFrame .sheet:has(>h1){padding:clamp(20px,4vw,36px)}
+.clubFrame .title{font-size:clamp(25px,4vw,34px);letter-spacing:-.035em;margin-bottom:20px;color:var(--ink)}
+.clubFrame[data-branded="true"] .tenant{display:none}
+.clubFrame .identity{background:var(--tint);border-left:4px solid var(--club);padding:15px 18px}
+.clubFrame .responder{margin:12px 2px 24px}
+.clubFrame .copy,.clubFrame .sheet p{font-size:15px;line-height:1.65;white-space:pre-line}
+.clubFrame .progress{margin-top:18px;color:var(--deep)}
+.clubFrame .choice{min-height:56px;padding:14px 16px;font-size:15px;font-weight:550;border-color:#cbd6e3;color:var(--ink);transition:background-color .15s,border-color .15s}
+.clubFrame .choice:hover,.clubFrame .choice:has(input:checked){background:var(--tint);border-color:var(--deep)}
+.clubFrame .choice input{width:20px;height:20px;accent-color:var(--deep)}
+.clubFrame .sheet .action:not(:disabled){background:var(--deep);color:white;border:1px solid var(--deep)}
+.clubFrame .action{min-height:48px;border-radius:12px;padding-inline:22px}
+.clubFrame .action:disabled{background:#e6ecf3;color:#495d74;opacity:1;border-color:transparent}
+.clubFrame .sheet .actions .action:not(:only-child):first-child{background:white;color:var(--deep)}
+.clubFrame :focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+.clubFrame .textInput{min-height:50px;border:1px solid #93a6bd;border-radius:10px;background:white}
+.clubFrame .formField{margin-block:20px}
+.clubFrame .notice{background:var(--tint);padding:16px;border-radius:12px;line-height:1.55}
+@media(max-width:600px){
+ .brandRow{padding:26px 16px 52px}.bodyWrap{padding:0 12px;margin-top:-28px}
+ .clubFrame .previewTools{display:grid;padding:14px 16px;gap:8px;grid-template-columns:minmax(0,1fr)}
+ .clubFrame .choices{grid-template-columns:1fr}.clubFrame .action{width:100%}
+ .clubFrame .sheet{border-radius:16px}.pitch{opacity:.08}.clubFrame .textInput{font-size:16px}
+}
