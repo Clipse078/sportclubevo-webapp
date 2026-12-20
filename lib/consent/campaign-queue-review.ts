@@ -8,6 +8,7 @@ import {normalizedConsentEmail} from "./email-code-core";
 import {consentSubjectMailboxKey} from "./recipient-preflight";
 import {readConsentAuthorityReviewHolds} from "./authority-review-holds";
 import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
+import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 type Config={reminderPolicy?:ConsentReminderLimits;origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
 const validKey=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 export function validateConsentCampaignKey(value:unknown):string{if(!validKey(value))throw Error("Invalid campaign key");return value;}
@@ -58,6 +59,20 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   }
   if(matched.size!==pairs.size)throw Error("Campaign relationship changed");
  }
+ // Only a durable initial hold plus an exact current media decision is excluded
+ // from renewal. Keep all prior authority, relationship and contact checks.
+ // Group in the database: history length must not multiply the queue projection.
+ const heldSubjects=[...new Set(activeRows.filter(row=>row.state==="HELD"&&!row.reminderOfInvitationId).map(row=>row.invitation.subjectPersonId))];
+ const answeredSubjects=new Set<string>();
+ if(heldSubjects.length){
+  const answers=await db.personConsentDecision.groupBy({by:["personId"],
+   where:{tenantId,personId:{in:heldSubjects},templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,category:{in:[...CLUB_IMAGE_CATEGORIES]}},
+   orderBy:{personId:"asc"},take:heldSubjects.length+1});
+  for(const {personId} of answers){
+   if(!heldSubjects.includes(personId)||answeredSubjects.has(personId))throw Error("Campaign response evidence changed");
+   answeredSubjects.add(personId);
+  }
+ }
  const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const items=[];
  const pendingMailboxes=new Set<string>();
@@ -82,8 +97,10 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   // A worker can disappear after claiming delivery. Expose the expired lease as
   // uncertain so staff can renew approval without resetting durable attempt data.
   // Sending still claims the original row under lock and reuses its provider key.
-  const state=row.state==="SENDING"&&(!row.leaseUntil||row.leaseUntil<=now)?"UNCERTAIN":row.state;
-  const reviewed=reviewedRows.includes(row)&&approvals.some(approval=>approval.actorPersonId===row.reviewedByPersonId&&approval.createdAt.getTime()===row.reviewedAt!.getTime()&&approval.validUntil&&approval.validUntil>now&&Array.isArray(approval.deliveryIdsJson)&&approval.deliveryIdsJson.includes(row.id));
+  // ANSWERED is a read-only projection. The durable delivery remains HELD.
+  const state=row.state==="HELD"&&!row.reminderOfInvitationId&&answeredSubjects.has(link.subjectPersonId)?"ANSWERED":
+   row.state==="SENDING"&&(!row.leaseUntil||row.leaseUntil<=now)?"UNCERTAIN":row.state;
+  const reviewed=state!=="ANSWERED"&&reviewedRows.includes(row)&&approvals.some(approval=>approval.actorPersonId===row.reviewedByPersonId&&approval.createdAt.getTime()===row.reviewedAt!.getTime()&&approval.validUntil&&approval.validUntil>now&&Array.isArray(approval.deliveryIdsJson)&&approval.deliveryIdsJson.includes(row.id));
   items.push({id:row.id,providerCheckState:row.providerCheckState,providerCheckReason:row.providerCheckReason,isReminder:!!row.reminderOfInvitationId,attempts:row.attempts,state,subject:identity(link.subject),responder:identity(link.responder),email,expiresAt:row.expiresAt.toISOString(),reviewed});
  }
  return {fingerprint,items};

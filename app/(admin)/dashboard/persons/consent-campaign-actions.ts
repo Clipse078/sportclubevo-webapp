@@ -10,6 +10,7 @@ import {readConsentReminderPreview} from "@/lib/consent/reminder-preview-reader"
 import {cancelConsentInvitationCampaign} from "@/lib/consent/campaign-cancellation";
 import {consentCampaignRuntimePolicy,requireConsentCampaignRecipientScope} from "@/lib/consent/campaign-runtime-policy";
 import {loadConsentCampaignQueue,validateConsentCampaignKey} from "@/lib/consent/campaign-queue-review";
+import {selectReviewedCampaignDeliveryItems} from "@/lib/consent/campaign-queue-selection";
 import {prepareConsentInvitationCampaign} from "@/lib/consent/campaign-preparation";
 import {sendConsentInvitationDelivery} from "@/lib/consent/invitation-outbox";
 import {deliverConsentInvitationWithSceMailer} from "@/lib/consent/invitation-outbox-mailer";
@@ -122,8 +123,10 @@ export async function sendConsentCampaignBatch(input:{campaignKey:string;expecte
  const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
  if(!config.deliveryEnabled)return {ok:false as const};
  const queue=await loadConsentCampaignQueue(access.tenantId,campaignKey,config,prisma,new Date());
- if(queue.fingerprint!==input.expectedFingerprint||queue.items.some(item=>item.state!=="SENT"&&!item.reviewed))return {ok:false as const};
- const selected=queue.items.filter(item=>["PREPARED","UNCERTAIN","SENDING"].includes(item.state)).slice(0,5);
+ if(queue.fingerprint!==input.expectedFingerprint)return {ok:false as const};
+ const reviewed=selectReviewedCampaignDeliveryItems(queue.items);
+ if(!reviewed)return {ok:false as const};
+ const selected=reviewed.slice(0,5);
  const results=[];
  for(const item of selected)results.push(await sendConsentInvitationDelivery(access.tenantId,item.id,outboxDependencies(access,config,queue.fingerprint)));
  const refreshed=await readConsentCampaignQueue(campaignKey);
