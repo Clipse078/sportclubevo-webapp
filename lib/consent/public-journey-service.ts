@@ -1,4 +1,4 @@
-import {ConsentDecisionConflictError} from "./decision-conflict";
+import {ConsentDecisionConflictError,hasOtherRepresentativeConsentObjection} from "./decision-conflict";
 import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
 import {consentLinkTokenHash} from "./invitation-links";
@@ -103,8 +103,7 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
     if((latestReview?.id??null)!==proof.authorityReviewId||latestReview&&latestReview.decision!=="APPROVED"||
      outcome==="DECLINED"||outcome==="WAITING_REVIEW"||outcome!=="ACCEPTED"&&latestReview?.decision!=="APPROVED")throw new ConsentSubmissionAccessError("Consent authority review changed");
     for(const choice of command.selections.filter(item=>item.decision==="GRANTED")){
-     const latest=await tx.personConsentDecision.findFirst({where:{tenantId,personId:command.personId,category:choice.category},orderBy:{sequence:"desc"},select:{decision:true,authority:{select:{actorPersonId:true}}}});
-     if(latest&&["DENIED","WITHDRAWN"].includes(latest.decision)&&latest.authority.actorPersonId!==actor.actorPersonId)throw new ConsentDecisionConflictError("Conflicting representative decision requires review");
+     if(await hasOtherRepresentativeConsentObjection(tx,tenantId,command.personId,choice.category,actor.actorPersonId))throw new ConsentDecisionConflictError("Conflicting representative decision requires review");
     }
     const checkedAt=mail.now();
     if(!Number.isFinite(+checkedAt)||current.expiresAt<=checkedAt)throw new ConsentSubmissionAccessError("Consent mailbox verification expired");
