@@ -88,6 +88,10 @@ Separate browser file readiness from the end of the simulated click and compare 
 
 Cover expired links, pending verification, submission failure, retry and withdrawal confirmation across viewport changes. Keep synthetic results separate from protected Preview checks. Timing budget and follow-up are in the [quality register](PAGE-QUALITY-ROADMAP.md).
 
+## Reminder recipient review — 20 December 2026
+
+Require distinct provider IDs for the original and latest reminder. Conflicting records must return to review without requesting delivery. Hold a reminder if the original or latest reminder has copied or blind-copied recipients or the provider does not supply both recipient lists in the expected format. Confirm the response shape and read permissions with the approved provider before activation. See the page quality roadmap for synthetic evidence. The change grants no delivery approval.
+
 ## Reminder history and retry accounting — 18 December 2026
 
 Keep the current reminder out of the bounded history query. A confirmed database rollback before handoff must preserve the staff retry and prior attempt budget. Protect a successor's lease and keep failures after handoff uncertain. Synthetic evidence and remaining deployment checks are in the [quality register](PAGE-QUALITY-ROADMAP.md).

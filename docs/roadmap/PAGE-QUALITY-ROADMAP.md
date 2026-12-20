@@ -170,6 +170,16 @@ On 3c77f6ff, offline Chromium CI recorded 29–48 ms for review click to focus p
 
 Extend the intercepted synthetic flow to expired and verification states, the retry alert, retained choice, successful retry and withdrawal confirmation. At 320×640 and 390×844 rotate before retry and return to portrait on withdrawal review. Use keyboard submission at 1440×900 and 3440×1440. Require unclipped controls and feedback, ≥ 44 px phone control height in both orientations, focused completion and no external requests. Record each click to rendered feedback plus one frame against a 100 ms lab budget in CI. Protected Preview, physical devices and field performance remain unverified. No release score.
 
+## 20 December 2026 — Reminder recipient evidence
+
+On b145ad1d two sent records referencing the same provider UUID counted as confirmed after just one message lookup. The candidate requires distinct evidence before checking suppression. Synthetic regression failed on the baseline. All 13 candidate adapter tests passed including mixed-case duplicate UUIDs, malformed IDs, original-only and two-message checks. Invalid evidence does not enable a send.
+
+Linux Node 24.24, local Response mocks only, 100 warmups and 1,000 alternating checks per revision per case. Valid two-message checks kept three mocked GETs each. Median / p95 / max in ms went from 0.0354 / 0.2643 / 27.8165 to 0.0358 / 0.2798 / 3.2334. Repeated IDs went from two calls to zero, with p95 from 0.2053 to 0.0143 ms. No provider latency or permission evidence. Retry behaviour against the approved provider remains unverified.
+
+STAGE 924a01248b accepted a message with one correct To address and extra CC or BCC recipients. Both new regression cases failed there. This revision holds the reminder for review on additional, missing or malformed copy fields for either the original or latest reminder. All 11 local adapter tests passed, including 24 combinations of field, value and message position.
+
+Linux Node 24.24, simulated provider responses only. For a two-message check, after 100 warmups, p95 for 1,000 local checks was 0.63 ms on the baseline and 0.24 ms on the candidate. Both executed three mocked GETs per valid check. No extra calls or new UI. This measures local processing only. Provider latency, sender permissions, production policy and operational acceptance remain unverified. No messages sent.
+
 ## 18 December 2026 — Reminder history and lease recovery
 
 On e3145083 a retry with 100 prior cancelled rounds counted its own row as overflow. A database abort recording the provider check could leave an unused attempt claimed. The retry now excludes its own ID before the 101-row lookup. A genuine overflow still holds. Before handoff, a recognized rollback releases only the same worker's claim. Lease cleanup retries at most once on a confirmed rollback. A staff action is still required for delivery. After a simulated handoff, failed persistence keeps the attempt uncertain.
