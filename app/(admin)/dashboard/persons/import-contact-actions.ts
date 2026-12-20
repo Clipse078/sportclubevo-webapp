@@ -14,3 +14,16 @@ export async function readPersonImportedContacts(personId:string){
   return {ok:false as const};
  }
 }
+
+export async function readGuardianSuggestions(personId:string){
+ const response=await readPersonImportedContacts(personId);
+ if(!response.ok||!response.available)return null;
+ const seen=new Set<string>();
+ return response.records.flatMap(record=>(record.contacts?.guardians??[]).flatMap(g=>{
+  if(!g.name&&!g.email&&!g.phone)return [];
+  const key=JSON.stringify([g.name,g.email,g.phone]);
+  if(seen.has(key))return [];
+  seen.add(key);
+  return [{name:g.name,email:g.email,phone:g.phone,source:record.sourceLabel}];
+ }));
+}
