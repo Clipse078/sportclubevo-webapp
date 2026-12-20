@@ -5,6 +5,7 @@ import {createHash} from "node:crypto";
 import type {Prisma} from "@prisma/client";
 import {decryptInvitationMail,type InvitationEnvelope} from "./invitation-outbox-crypto";
 import {normalizedConsentEmail} from "./email-code-core";
+import {consentSubjectMailboxKey} from "./recipient-preflight";
 import {hasUnresolvedConsentAuthorityReview} from "./declaration-service";
 import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
 type Config={reminderPolicy?:ConsentReminderLimits;origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
@@ -27,6 +28,8 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
  const selfRoutes=new Set((await readCurrentConsentSelfRoutes(db,tenantId,selfIds,config.templateVersionId,config.templateWordingHash,now)).map(r=>r.subjectPersonId));
  const identity=(p:{id:string;firstName:string;lastName:string;displayName:string|null;imageUrl:string|null})=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl});
  const items=[];
+ const pendingMailboxes=new Set<string>();
+ const sentRows=rows.filter(row=>row.state==="SENT");
  for(const row of rows){
   const link=row.invitation;let email:string|null=null;
   if(!["SENT","CANCELLED","EXPIRED"].includes(row.state)){
@@ -42,6 +45,11 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
    const mail=decryptInvitationMail({tenantId,deliveryId:row.id,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,key,envelope.keyId);
    email=mail.to;
    if(email!==normalizedConsentEmail(link.responder.email)||mail.from!==config.from||row.dedupeKey!==consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:link.subjectPersonId,responderPersonId:link.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,reminderOfInvitationId:row.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},email))throw Error("Campaign configuration or contact changed");
+   const mailbox=consentSubjectMailboxKey(link.subjectPersonId,email);
+   // SENT envelopes have been cleared. Compare the immutable delivery fingerprint
+   // with this mailbox instead of guessing from a possibly changed Person email.
+   if(pendingMailboxes.has(mailbox)||sentRows.some(sent=>sent.invitation.subjectPersonId===link.subjectPersonId&&sent.dedupeKey===consentInvitationDeliveryFingerprint({tenantId,campaignKey,subjectPersonId:sent.invitation.subjectPersonId,responderPersonId:sent.invitation.responderPersonId,templateVersionId:sent.invitation.templateVersionId,wordingHash:sent.invitation.wordingHash,reminderOfInvitationId:sent.reminderOfInvitationId??undefined,origin:config.origin,from:config.from},mail.to)))throw Error("Campaign duplicate subject mailbox requires review");
+   pendingMailboxes.add(mailbox);
   }
   // A worker can disappear after claiming delivery. Expose the expired lease as
   // uncertain so staff can renew approval without resetting durable attempt data.
