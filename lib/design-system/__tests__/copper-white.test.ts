@@ -34,6 +34,7 @@ describe("Copper White edition", () => {
 
   it("uses the Copper White study palette across old and new modules", () => {
     expect(colour("--background")).toBe("#ffffff");
+    expect(colour("--sce-app-background")).toBe("#ffffff");
     expect(colour("--foreground")).toBe("#18304a");
     for (const token of ["--blue", "--blue-mid", "--color-brand-blue", "--brand-primary", "--focus-ring"]) {
       expect(colour(token)).toBe("#a3501a");

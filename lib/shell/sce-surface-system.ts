@@ -37,7 +37,7 @@ export const SCE_KPI_CARD_SURFACE =
  */
 export const SCE_DASHBOARD_MODULE_PAGE_SURFACE = cn(
   "min-h-full w-full rounded-[var(--radius-2xl)] border border-[var(--sce-surface-border)]",
-  "bg-[var(--sce-surface-dense)] shadow-[var(--sce-surface-shadow)]",
+  "bg-[var(--sce-app-background)] shadow-[var(--sce-surface-shadow)]",
 );
 
 /** Files that must use the dense operational token inside planner grids. */

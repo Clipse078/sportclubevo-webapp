@@ -1,5 +1,22 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 20 December 2026 — Copper White module follow-up
+
+Signed-in Windows Chrome on isolated Preview 735a724e with a synthetic club and 123 fictional people. Inspected login, directory, person, membership and import review, teams, roster, staff, calendar, communication, account, templates and signature. Access to training, finance, weekly planning and team documents was restricted or redirected. A ten-connection QA limit interrupted some checks, including sender and club lookups. The team detail passed on retry. Test login, role and sessions removed. No invites or deliveries.
+
+The first visits to campaigns and announcements attempted an INSERT on an empty tenant. Both lists now return empty when no organisation conversation exists. Test both roles and preserve creation on draft writes. The read-only hosted retest is pending.
+
+The communication and website module layouts now use the white app background. The local fixture renders both layouts with the seven-link communication hub and an empty website shell. Windows Chrome, compiled Tailwind, synthetic content, no network or throttle. Alternate 735a724e and this change, six renders each per width on one shared machine. First render / five-repeat median / nearest-rank p75 / worst repeat in ms for DOM insertion and synchronous layout. These are layout samples, not page load or input latency.
+
+| Width | Previous | White |
+| --- | --- | --- |
+| 320 | 177.3 / 15 / 17.5 / 17.9 | 11.8 / 21.6 / 22.3 / 23.2 |
+| 390 | 16.9 / 18.1 / 19.7 / 21.9 | 23.5 / 21.2 / 25.5 / 27.2 |
+| 1440 | 10.6 / 21.9 / 23.3 / 26.3 | 16.8 / 16.7 / 18.2 / 23.4 |
+| 3440 | 20.6 / 21.4 / 22.3 / 26.6 | 16.9 / 13.6 / 17.6 / 18.3 |
+
+All 48 renders in the repeat comparison retained focus on the first link, no page overflow and the expected canvas colours. An earlier concurrent run had a 55.1 ms candidate outlier. The 16 ms median layout target remains open at three widths. No field, API, physical touch or full-route score. Release remains unverified.
+
 ## 20 December 2026 — Copper White login and module checks
 
 Baseline 1b8a1276 and this revision on Windows with local headless Chrome, no network, synthetic React fixtures, no throttling. The login page fit at 320, 390, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px. The primary control increased from 44 to 48 px with white on #A3501A and retained a 3 px keyboard focus outline. The first candidate wrapped the desktop headline to three lines. A smaller type cap restored two lines at every desktop width. The local login accessibility check reported no violations at 320 and 1440 px.
