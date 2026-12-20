@@ -1,6 +1,6 @@
 import type {PrismaClient} from "@prisma/client";
 import {normalizedConsentEmail} from "./email-code-core";
-import type {ConsentDeliveryCheck} from "./provider-delivery-check";
+import {isConsentProviderMessageId,type ConsentDeliveryCheck} from "./provider-delivery-check";
 export async function checkStoredConsentReminderDelivery(input:{tenantId:string;originalInvitationId:string;recipient:string},deps:{db:PrismaClient;check:(input:{recipient:string;messageIds:string[]})=>Promise<ConsentDeliveryCheck>}):Promise<ConsentDeliveryCheck>{
  const unknown={status:"UNKNOWN" as const,reason:"PROVIDER_RECORD_REVIEW"};
  const recipient=normalizedConsentEmail(input.recipient);
@@ -11,6 +11,7 @@ export async function checkStoredConsentReminderDelivery(input:{tenantId:string;
   deps.db.consentInvitationDelivery.findFirst({where:{tenantId:input.tenantId,invitationId:input.originalInvitationId,reminderOfInvitationId:null,state:"SENT"},select:{providerMessageId:true}}),
   deps.db.consentInvitationDelivery.findFirst({where:{tenantId:input.tenantId,reminderOfInvitationId:input.originalInvitationId,state:"SENT"},orderBy:[{sentAt:"desc"},{updatedAt:"desc"},{id:"desc"}],select:{providerMessageId:true}})
  ]);
- if(!source?.providerMessageId||last&&!last.providerMessageId)return unknown;
+ // Validate the stored evidence at the caller boundary, independently of the checker.
+ if(!isConsentProviderMessageId(source?.providerMessageId)||last&&(!isConsentProviderMessageId(last.providerMessageId)||source.providerMessageId.toLowerCase()===last.providerMessageId.toLowerCase()))return unknown;
  return deps.check({recipient,messageIds:[source.providerMessageId,...(last?.providerMessageId?[last.providerMessageId]:[])]});
 }

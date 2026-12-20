@@ -2,7 +2,7 @@ import {normalizedConsentEmail} from "./email-code-core";
 export type ConsentDeliveryCheck={status:"ALLOWED"|"BLOCKED"|"UNKNOWN";reason:string};
 type Input={recipient:string;messageIds:readonly string[]};
 const unknown=(reason="PROVIDER_UNAVAILABLE"):ConsentDeliveryCheck=>({status:"UNKNOWN",reason});
-const uuid=(value:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+export const isConsentProviderMessageId=(value:unknown):value is string=>typeof value==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const MAX_PROVIDER_BODY_BYTES=262144;
 function unambiguousProviderJson(source:string):unknown{
  const value:unknown=JSON.parse(source);
@@ -48,7 +48,7 @@ export async function checkConsentProviderDelivery(input:Input,deps:{enabled:boo
  if(!deps.enabled||!deps.apiKey?.trim()||!recipient||!Array.isArray(input.messageIds)||input.messageIds.length<1||input.messageIds.length>2)return unknown();
  // A delivery record cannot prove two distinct messages, even if the UUID casing differs.
  const ids=[...input.messageIds];
- if(ids.some(id=>typeof id!=="string"||!uuid(id)))return unknown();
+ if(ids.some(id=>!isConsentProviderMessageId(id)))return unknown();
  if(ids.length===2&&ids[0].toLowerCase()===ids[1].toLowerCase())return unknown("PROVIDER_RECORD_REVIEW");
  async function get(path:string){
   const response=await deps.fetch("https://api.resend.com"+path,{method:"GET",headers:{Authorization:"Bearer "+deps.apiKey,"Accept":"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
