@@ -60,7 +60,7 @@ export default function TargetStageActions({
       case ReviewWorkflowStage.REJECTED:
         return "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100";
       case ReviewWorkflowStage.PUBLISHED:
-        return "border-blue-200 bg-blue-50 text-[#0b4aa2] hover:bg-blue-100";
+        return "border-[var(--sce-primary)]/20 bg-[var(--sce-primary-light)] text-[var(--sce-primary)] hover:bg-blue-100";
       default:
         return "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)] hover:bg-[var(--surface-2)]";
     }

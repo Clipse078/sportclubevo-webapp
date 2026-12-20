@@ -112,13 +112,13 @@ export default function WochenplanDayGrid({
 
   return (
     <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-4 bg-[#0f1b3d] px-5 py-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[var(--surface)] px-5 py-4 text-[var(--foreground)]">
         <p className="text-sm font-semibold">{dayLabel}</p>
 
         <button
           type="button"
           onClick={() => onOpenDayPlanner(dayKey, dayLabel)}
-          className="inline-flex items-center gap-3 rounded-2xl border border-sky-300 bg-sky-500/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-500/30"
+          className="inline-flex min-h-11 items-center gap-3 rounded-xl bg-[var(--sce-action-fill)] px-4 py-2 text-sm font-semibold text-[var(--sce-action-ink)] transition hover:bg-[var(--sce-action-hover)]"
         >
           <span>Garderobe Tagesplaner</span>
           <WochenplanRoomConflictBadge count={roomConflictCount} />

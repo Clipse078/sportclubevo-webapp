@@ -236,7 +236,7 @@ function TargetLinks({
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">
                 <Link
                   href={`/vereinsleitung/initiativen/${link.initiative.slug}`}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-[12px] font-medium text-[var(--foreground)] hover:text-[#0b4aa2]"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-[12px] font-medium text-[var(--foreground)] hover:text-[var(--sce-primary)]"
                 >
                   <span className="min-w-0 flex-1 truncate">{link.initiative.title}</span>
                   <ExternalLink className="h-3 w-3 shrink-0 text-[var(--muted)]" />

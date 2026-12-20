@@ -39,7 +39,7 @@ function ErgebnisRowContent({
       </span>
       <Link
         href={row.href}
-        className="min-w-0 flex-1 font-medium text-[#0b4aa2] hover:underline break-words"
+        className="min-w-0 flex-1 font-medium text-[var(--sce-primary)] hover:underline break-words"
       >
         {row.title}
       </Link>

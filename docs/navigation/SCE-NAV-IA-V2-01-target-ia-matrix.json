@@ -1,7 +1,7 @@
 {
   "programme": "SCE-NAV-IA-V2-01",
   "generatedFrom": "lib/nav/nav-config.ts",
-  "clubAdminPermissionCount": 145,
+  "clubAdminPermissionCount": 160,
   "destinations": [
     {
       "key": "dashboard",
@@ -463,9 +463,12 @@
         "mobileEligible": true
       },
       "permissionKeys": [
-        "communication.club.view",
-        "communication.club.send",
-        "communication.inbox.view"
+        "users.manage_memberships",
+        "communication.inbox.view",
+        "communication.inbox.manage",
+        "communication.inbox.reply",
+        "communication.inbox.settings",
+        "users.manage_memberships"
       ],
       "classification": "LOCAL_DESTINATION",
       "workspace": "club",
@@ -933,6 +936,30 @@
       "migrationReason": "Semantische Zuordnung gemäss Verantwortungsdomäne V2."
     },
     {
+      "key": "anliegen-meldungen",
+      "route": "/dashboard/anliegen-meldungen",
+      "label": "Anliegen & Meldungen",
+      "labelV2": "Anliegen & Meldungen",
+      "icon": "attention",
+      "targetL1": "club",
+      "targetL2": "Vereinsbetrieb",
+      "targetLocalGroup": null,
+      "visibility": {
+        "header": true,
+        "explorer": true,
+        "mobileEligible": true
+      },
+      "permissionKeys": [
+        "meldungen.handle",
+        "meldungen.view_all",
+        "meldungen.submit"
+      ],
+      "classification": "SECONDARY_DESTINATION",
+      "workspace": "club",
+      "routePreserved": true,
+      "migrationReason": "Semantische Zuordnung gemäss Verantwortungsdomäne V2."
+    },
+    {
       "key": "finanzen",
       "route": "/dashboard/finance",
       "label": "Finanzen",
@@ -983,7 +1010,7 @@
       "labelV2": "Dokumente",
       "icon": "documents",
       "targetL1": "club",
-      "targetL2": "Dokumente",
+      "targetL2": "Wissen & Unterlagen",
       "targetLocalGroup": null,
       "visibility": {
         "header": true,
@@ -993,6 +1020,31 @@
       "permissionKeys": [
         "workspace.view",
         "workspace.manage"
+      ],
+      "classification": "SECONDARY_DESTINATION",
+      "workspace": "club",
+      "routePreserved": true,
+      "migrationReason": "Semantische Zuordnung gemäss Verantwortungsdomäne V2."
+    },
+    {
+      "key": "tenant-documentation",
+      "route": "/dashboard/dokumentation",
+      "label": "Dokumentation",
+      "labelV2": "Dokumentation",
+      "icon": "documents",
+      "targetL1": "club",
+      "targetL2": "Wissen & Unterlagen",
+      "targetLocalGroup": null,
+      "visibility": {
+        "header": true,
+        "explorer": true,
+        "mobileEligible": true
+      },
+      "permissionKeys": [
+        "tenant_documentation.view",
+        "tenant_documentation.edit",
+        "tenant_documentation.publish",
+        "tenant_documentation.manage"
       ],
       "classification": "SECONDARY_DESTINATION",
       "workspace": "club",
@@ -1379,8 +1431,10 @@
       "keys": [
         "club-entwicklung",
         "club-entwicklung-uebersicht",
-        "club-entwicklung-strategie-ziele",
-        "club-entwicklung-vorhaben-umsetzung",
+        "club-entwicklung-strategien",
+        "club-entwicklung-ziele",
+        "club-entwicklung-aufgaben",
+        "club-entwicklung-umsetzungsplanung",
         "club-entwicklung-sitzungen"
       ]
     },
@@ -1419,6 +1473,7 @@
       "label": "Vereinsbetrieb",
       "headerVisible": true,
       "keys": [
+        "anliegen-meldungen",
         "helfereinsaetze",
         "formulare-freigaben",
         "vorfaelle-disziplin",
@@ -1450,10 +1505,11 @@
       ]
     },
     {
-      "id": "dokumente",
-      "label": "Dokumente",
+      "id": "wissen-unterlagen",
+      "label": "Wissen & Unterlagen",
       "headerVisible": true,
       "keys": [
+        "tenant-documentation",
         "workspace"
       ]
     }

@@ -9,6 +9,7 @@ import { validateCommunicationAudienceSpec } from "@/lib/communication/platform/
 import { resolveCommunicationRecipientsForDispatch } from "@/lib/communication/platform/recipient-resolution/resolve-recipients";
 import {
   createOrganisationCommunicationContext,
+  findOrganisationCommunicationConversation,
   getOrCreateOrganisationCommunicationConversation,
 } from "@/lib/communication/club/club-communication-context";
 import {
@@ -183,9 +184,10 @@ export async function listCampaigns(input: {
   createdByUserId?: string;
   scheduledOnly?: boolean;
 }): Promise<CampaignListItem[]> {
-  const conversation = await getOrCreateOrganisationCommunicationConversation({
+  const conversation = await findOrganisationCommunicationConversation({
     tenantId: input.tenantId,
   });
+  if (!conversation) return [];
 
   const limit = Math.min(Math.max(input.limit ?? 50, 1), 100);
   const statusFilter: PlatformCommunicationStatus | undefined =

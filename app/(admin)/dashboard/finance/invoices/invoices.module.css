@@ -357,7 +357,7 @@
   display: grid;
   gap: 10px;
   padding: 16px;
-  background: linear-gradient(115deg, #f6f0e7, #fcfaf7);
+  background: var(--surface-2);
   border-radius: 14px;
   color: #17293e;
 }
@@ -420,7 +420,7 @@
 }
 .catalogue {
   padding: 16px;
-  background: linear-gradient(115deg, #f6f0e7, #fcfaf7);
+  background: var(--surface-2);
   border-radius: 14px;
 }
 .product {
@@ -509,7 +509,7 @@
   letter-spacing: -0.035em;
 }
 .root button.balance:nth-child(2) {
-  background: linear-gradient(115deg, var(--surface), #fff1e5);
+  background: var(--sce-primary-light);
 }
 .root button.balance:last-child svg {
   color: #18735d;

@@ -1,18 +1,19 @@
-.root{color:var(--text-1,#152943);display:grid;gap:18px;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.root{color:var(--foreground,#18304a);display:grid;gap:18px;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .root header,.tools,.root button,.root a,.search,.metrics span{display:flex;align-items:center;gap:9px}
 .root header,.tools{flex-wrap:wrap}
 .root header{justify-content:space-between}
 .root h1,.root h2,.root p{margin:0}
 .root h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em;line-height:1.25}
 .root h2{font-size:17px}
-.root small,.root p{display:block;color:#566579;font-size:13px}
-.root button,.root a,.root input,.root select,.search{font:inherit;color:inherit;background:white;border:1px solid #e4dbd0;border-radius:12px;min-height:44px;padding:8px 13px;min-width:0;max-width:100%;box-sizing:border-box}
+.root small,.root p{display:block;color:var(--muted);font-size:13px}
+.root button,.root a,.root input,.root select,.search{font:inherit;color:inherit;background:white;border:1px solid var(--border);border-radius:12px;min-height:44px;padding:8px 13px;min-width:0;max-width:100%;box-sizing:border-box}
 .root button,.root a,.root summary{cursor:pointer;font-weight:600;justify-content:center;text-decoration:none}
-.root button:hover,.root a:hover,.root button[aria-pressed=true]{background:#fff7ec;border-color:#be7544;color:#88370e}
-.root button.primary{color:white;background:linear-gradient(110deg,#914011,#b34f15);border-color:transparent}
+.root button:hover,.root a:hover,.root button[aria-pressed=true]{background:var(--sce-primary-light);border-color:var(--sce-primary);color:var(--sce-primary-hover)}
+.root button.primary{color:white;background:var(--sce-action-fill);border-color:transparent}
+.root button.primary:hover{background:var(--sce-action-hover);color:var(--sce-action-ink)}
 .root .back{justify-self:start;background:none;border:none;padding:0}
-.root :focus-visible{outline:3px solid #a2460c;outline-offset:2px}
-.card,.metrics button{border:1px solid #e6ddd0;background:white;border-radius:20px;box-shadow:0 3px 12px #60371505;padding:clamp(14px,2vw,24px)}
+.root :focus-visible{outline:3px solid var(--sce-color-focus);outline-offset:2px}
+.card,.metrics button{border:1px solid var(--border);background:white;border-radius:20px;box-shadow:0 3px 12px #60371505;padding:clamp(14px,2vw,24px)}
 .card,.root fieldset,.grid{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .root fieldset{margin:0;padding:0;border:none}
 .metrics{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px}
@@ -21,7 +22,7 @@
 .metrics b{font-size:clamp(17px,2vw,24px);letter-spacing:-.03em}
 .root .row,.doc{display:grid;grid-template-columns:40px minmax(0,1fr) auto 16px;align-items:center;text-align:left;padding:14px 0;border:0;border-top:1px solid #eee7df;border-radius:0;gap:12px;font-weight:400;width:100%}
 .root .row+.row{margin-top:-16px}
-.avatar{background:linear-gradient(135deg,#f1deca,#fbf4ec);border-radius:50%;display:grid;place-items:center;height:40px;font-weight:700;color:#833d15}
+.avatar{background:var(--surface-3);border-radius:50%;display:grid;place-items:center;height:40px;font-weight:700;color:var(--foreground)}
 .right{text-align:right}
 .root [data-late=true],.root [role=alert]{color:#ac382d}
 .search{flex:1 1 200px;padding-block:0}
@@ -36,7 +37,7 @@
 @media(max-width:740px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:8px}.metrics button{padding:12px;font-size:13px}.metrics button:first-child:nth-last-child(3){grid-column:span 2}.grid,.doc{grid-template-columns:minmax(0,1fr)}.doc .tools,.doc a{justify-self:start}.root .row{grid-template-columns:34px minmax(0,1fr) 16px;gap:6px}.avatar{height:34px}.row .right{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}.row>svg{grid-column:3;grid-row:1/3}.right{text-align:left}.metrics span{flex-wrap:wrap}.root .tools{max-width:100%}}
 .root .reset{justify-self:start;border:none;color:#924011;min-height:40px;padding:0 8px}
 .root .row{padding-inline:6px}
-.root .row:hover{background:linear-gradient(100deg,#fbf1e6,#fffaf5);border-color:#eadbcb}
+.root .row:hover{background:var(--surface-2);border-color:var(--border)}
 .root .row [data-late=true]{color:#a33627}
 .root .metrics button:nth-child(3) svg{color:#af4230}
 @media(prefers-reduced-motion:no-preference){

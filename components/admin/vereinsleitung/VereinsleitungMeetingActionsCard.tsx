@@ -24,7 +24,7 @@ export default function VereinsleitungMeetingActionsCard({ isDbBacked, actions }
           <div className="mt-6 divide-y divide-slate-100 overflow-hidden rounded-[22px] border border-slate-200/80 bg-[var(--surface-2)] shadow-[0_6px_18px_rgba(15,23,42,0.03)]">
             {actions.map((a) => (
               <div key={a.id} className="flex items-start gap-4 px-4 py-4">
-                <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${a.status === "DONE" ? "border-[#0b4aa2] bg-[#0b4aa2] text-white" : "border-slate-300 bg-[var(--surface-2)] text-[var(--muted)]"}`}>
+                <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${a.status === "DONE" ? "border-[var(--sce-primary)] bg-[var(--sce-primary)] text-white" : "border-slate-300 bg-[var(--surface-2)] text-[var(--muted)]"}`}>
                   <Circle className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">

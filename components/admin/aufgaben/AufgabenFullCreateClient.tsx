@@ -114,7 +114,7 @@ export default function AufgabenFullCreateClient({
               {originMeetingSlug ? (
                 <p className="mt-2 text-xs text-[var(--text-2)]">
                   Sitzungsbezug:{" "}
-                  <Link href={`/vereinsleitung/meetings/${encodeURIComponent(originMeetingSlug)}`} className="text-[#0b4aa2] hover:underline">
+                  <Link href={`/vereinsleitung/meetings/${encodeURIComponent(originMeetingSlug)}`} className="text-[var(--sce-primary)] hover:underline">
                     Zur Sitzung
                   </Link>
                 </p>

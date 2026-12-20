@@ -1,20 +1,20 @@
-.outlook,.plan{background:linear-gradient(115deg,#fff9f1,#fff 58%);border:1px solid #e6dccf;border-radius:20px;padding:clamp(16px,2vw,30px);color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.outlook,.plan{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,2vw,30px);color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .outlook{display:grid;grid-template-columns:1fr 1.3fr auto;align-items:center;gap:clamp(20px,3vw,48px)}
 .outlook h2,.outlook a,.plan summary{display:flex;align-items:center;gap:9px;font-weight:650}
-.outlook h2 svg,.plan summary svg{flex:none;color:#a84712}
+.outlook h2 svg,.plan summary svg{flex:none;color:var(--sce-primary)}
 .outlook p,.outlook small,.plan p{color:var(--muted);font-size:14px}
 .outlook p{margin-top:18px}
 .outlook strong{display:block;font-size:clamp(24px,2.2vw,36px);letter-spacing:-.02em}
 .negative{color:#ae3125}.positive{color:#126749}
 .outlook dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px;font-size:14px}
 .outlook dd{font-weight:650}
-.track{flex-basis:100%;background:#efece7;border-radius:8px;height:8px}
+.track{flex-basis:100%;background:var(--surface-3);border-radius:8px;height:8px}
 .track span{display:block;height:100%;border-radius:inherit;background:#197a66}
 .outlook dl>div+div{margin-top:18px}
 .outlook dl>div+div span{background:linear-gradient(90deg,#aa4919,#e98e4c)}
 .outlook a,.plan button{min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
-.outlook a{background:#9b4212;color:white}
-.outlook a:hover{background:#7e3511}
+.outlook a{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
+.outlook a:hover{background:var(--sce-action-hover, #813c12)}
 @media(max-width:900px){.outlook{grid-template-columns:1fr 1fr}.outlook a{grid-column:1/-1}}
 @media(max-width:620px){.outlook{grid-template-columns:minmax(0,1fr)}}
 .plan summary{cursor:pointer;min-height:44px;flex-wrap:wrap}
@@ -23,40 +23,40 @@
 .plan[open] summary svg{transform:rotate(180deg)}
 .plan p{margin:8px 0 18px}
 .row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 90px 44px;align-items:center;gap:8px;margin-bottom:16px}
-.row input,.actions button,.actions label,.actions a{border:1px solid #ded3c6;background:white;min-height:44px;border-radius:11px;padding:9px 12px;min-width:0}
+.row input,.actions button,.actions label,.actions a{border:1px solid var(--border-strong);background:white;min-height:44px;border-radius:11px;padding:9px 12px;min-width:0}
 .row input:nth-child(2),.row>span{text-align:right}
 .row button{display:grid;place-items:center;padding:0}
 .row .track{grid-column:1/-1;height:5px}
 .actions,.actions button,.actions a,.actions label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:600;font-size:14px}
 .actions{margin-top:16px}
-.actions label,.actions a{position:relative;cursor:pointer;color:#913e12}
+.actions label,.actions a{position:relative;cursor:pointer;color:var(--sce-primary)}
 .actions input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-.actions label:focus-within{outline:2px solid #9b4212}
+.actions label:focus-within{outline:2px solid var(--sce-primary)}
 @media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) 70px 44px}.row input:first-child{grid-column:1/-1}.plan summary span{margin-left:0}.row input{font-size:16px}}
 
-.next{grid-column:1/-1;border-top:1px solid #e7ded3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:14px}
+.next{grid-column:1/-1;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:14px}
 .next span{flex:1 1 320px}
-.outlook .next a{background:transparent;color:#913e12;padding-inline:0}
+.outlook .next a{background:transparent;color:var(--sce-primary);padding-inline:0}
 .outlook .next a:hover{text-decoration:underline}
 .outlook:has(.next){row-gap:18px;padding-bottom:14px}
 
 .editor{border:0;padding:0;margin:0;min-width:0}
 .balance,.saveBar,.groupFoot,.groupFoot button{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:14px}
-.balance{padding:14px 0;margin-bottom:14px;border-block:1px solid #eadfd3}
+.balance{padding:14px 0;margin-bottom:14px;border-block:1px solid var(--border)}
 .balance .track{flex:1 1 120px;margin:0 14px}
 .balance strong{margin-left:6px}
-.group{padding:14px;border:1px solid #e8ded2;border-radius:16px;margin:10px 0;background:white}
+.group{padding:14px;border:1px solid var(--border);border-radius:16px;margin:10px 0;background:white}
 .group .row{margin-bottom:0}
-.group input,.teamLine select{min-width:0;width:100%;color:inherit;background:#fffcf8;border:1px solid #ded3c6;border-radius:10px;padding:9px 12px;min-height:44px;font:inherit}
+.group input,.teamLine select{min-width:0;width:100%;color:inherit;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:10px;padding:9px 12px;min-height:44px;font:inherit}
 .group input:disabled,.group select:disabled{opacity:1}
-.teamLine{margin:10px 0 0 14px;padding-left:14px;border-left:2px solid #e6d4c0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 44px;align-items:center;gap:8px}
+.teamLine{margin:10px 0 0 14px;padding-left:14px;border-left:2px solid var(--border);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 44px;align-items:center;gap:8px}
 .teamLine input{text-align:right}
 .teamLine button{display:grid;place-items:center;padding:0}
 .groupFoot{margin-top:8px;color:var(--muted)}
-.groupFoot button{color:#95410f;padding:0 6px;gap:4px}
-.saveBar{margin-top:16px;padding-top:14px;border-top:1px solid #eadfd3}
+.groupFoot button{color:var(--sce-primary);padding:0 6px;gap:4px}
+.saveBar{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .saveBar span{margin-right:auto}
-.plan .commit{background:linear-gradient(110deg,#86370f,#a94e1b);color:white}
+.plan .commit{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
 .plan button:disabled{opacity:.56;cursor:default}
 .plan input[aria-invalid=true]{border-color:#ae3125}
 .plan p[role=alert]{color:#ae3125}
@@ -93,12 +93,12 @@
 .plan .series{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,auto) minmax(0,2fr) 65px;align-items:center;min-height:44px;gap:6px 16px;font-weight:500}
 .plan .series span{margin:0}
 .plan .series span:last-child,.series b{text-align:right}
-.breakdown{border-bottom:1px solid #e9e2d9}
-.breakdown summary:hover{background:#fcf7ef}
-.breakdown summary>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;border:solid #974516;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 10px 2px 2px}
+.breakdown{border-bottom:1px solid var(--border)}
+.breakdown summary:hover{background:var(--surface-2)}
+.breakdown summary>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;border:solid var(--sce-primary);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 10px 2px 2px}
 .breakdown[open] summary>span:first-child::before{transform:rotate(45deg)}
-.parts{background:#faf7f2;padding:8px 14px 12px;border-radius:12px;font-size:13px}
-.scale,.scale span{display:block;height:9px;border-radius:6px;overflow:hidden;background:#eee9e2}
+.parts{background:var(--surface-2);padding:8px 14px 12px;border-radius:12px;font-size:13px}
+.scale,.scale span{display:block;height:9px;border-radius:6px;overflow:hidden;background:var(--surface-3)}
 .scale .fill{background:linear-gradient(95deg,#b55f29,#df9b5e)}
 .scale span{background:linear-gradient(95deg,#146657,#289882)}
 @media(prefers-reduced-motion:no-preference){.scale span{transition:width .18s ease-out}}

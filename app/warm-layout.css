@@ -1,136 +1,136 @@
-/* The same warm canvas for the real route layouts and the component gallery. */
+/* Copper White. Keep the shared layout hook for existing routes and portals. */
 @media screen and (forced-colors: none) {
   [data-sce-theme="white"].sce-warm-layout {
-    --sce-warm-canvas: radial-gradient(ellipse at 0 0, rgb(172 104 52 / 16%), transparent 49%),
-      linear-gradient(118deg,#e8dac7 0%,#f4ede3 46%,#fcf9f4 82%,#f1e6d7 100%);
-    color:#18304a;
-    --sce-app-background:#f7f3ed;
-    --sce-color-app-background:#f7f3ed;
-    --sce-app-chrome:#fffcf7;
-    --surface-2:#fbf8f4;
-    --surface-3:#f3eee7;
-    --border:#e4ddd3;
-    --sce-color-border-standard:#e4ddd3;
-    --sce-color-border-subtle:#eee8df;
-    --sce-surface-subtle:#fbf8f4;
-    --sce-surface-dense:#f3eee7;
-    --sce-primary:#a3501a;
-    --sce-color-nav-active:#924616;
-    background:var(--sce-warm-canvas);
-    font-family:var(--font-inter),Inter,system-ui,sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), Inter, system-ui, sans-serif;
   }
-  .sce-warm-layout[data-sce-theme="white"]:is(.sce-authenticated-app-shell,.sce-auth-canvas) :is(.sce-app-main-with-mobile-nav,.sce-login) {
-    background:var(--sce-warm-canvas);
+
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-app-main-with-mobile-nav, .sce-login, .sce-topnav) {
+    background: var(--background);
   }
-  .sce-warm-layout[data-sce-theme="white"] .sce-topnav {
-    background:linear-gradient(105deg,#f5ebdd,#fffdf9 68%);
+
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-header-nav-label, .sce-global-primary-nav-item, .sce-global-primary-nav-domain-label) {
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
   }
-  .sce-warm-layout[data-sce-theme="white"] :is(.sce-header-nav-label,.sce-global-primary-nav-item,.sce-global-primary-nav-domain-label) {
-    font-family:inherit;
-    font-size:.875rem;
-    font-weight:600;
-    letter-spacing:normal;
-    text-transform:none;
-  }
+
   .sce-warm-layout[data-sce-theme="white"] [role="tablist"] [role="tab"][aria-selected="true"] {
-    color:#944413;
-    background:white;
-    border-radius:12px;
-    border-color:transparent;
-    box-shadow:none;
-  }
-  .sce-warm-layout[data-sce-theme="white"] :is(.sce-auth-paper,[data-testid="personal-dashboard-workspace"] section) {
-    background:linear-gradient(123deg,#fbf7f1,#fff 57%);
-    border:1px solid var(--border);
-    border-radius:20px;
-  }
-  .sce-warm-layout[data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] section > div:first-child:has(> h2) {
-    background:linear-gradient(105deg,#eee1d0,#fbf7f1 76%);
-  }
-}
-/* One centred play per workspace. Inline artwork takes precedence. */
-@media screen and (forced-colors: none) {
-  .sce-warm-layout .sce-chalk-play,
-  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
-  .sce-warm-layout.sce-auth-canvas::before,
-  .sce-warm-layout.sce-light-page:not(:has(.sce-chalk-play))::before {
-    background: url("../public/images/branding/sce-chalk-play.svg") center / contain no-repeat;
-    pointer-events: none;
-    opacity: .21;
+    color: var(--sce-primary);
+    background: var(--surface);
+    border-radius: 12px;
+    border-color: transparent;
+    box-shadow: inset 0 -3px var(--sce-primary);
   }
 
-  /* A full, standalone play between sections or after a short workflow. */
-  .sce-warm-layout .sce-chalk-play {
-    width: min(100%, clamp(32rem, 76svh, 46rem));
-    aspect-ratio: 728 / 300;
-    margin-inline: auto;
-    flex: none;
+  .sce-warm-layout[data-sce-theme="white"] :is(.sce-auth-paper, [data-testid="personal-dashboard-workspace"] section) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 2px 8px rgb(24 48 74 / 3%);
   }
 
-  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav,
-  .sce-warm-layout.sce-light-page,
-  .sce-warm-layout.sce-auth-canvas {
-    isolation: isolate;
+  .sce-warm-layout[data-sce-theme="white"] .sce-login .sce-auth-paper {
+    box-shadow: 0 18px 48px -24px rgb(24 48 74 / 22%);
   }
 
-  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:not(:has(.sce-chalk-play))::before,
-  .sce-warm-layout.sce-light-page:not(:has(.sce-chalk-play))::before,
-  .sce-warm-layout.sce-auth-canvas::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    width: min(94%, 164svh, 120rem);
-    aspect-ratio: 728 / 300;
-    height: auto;
-    max-height: 76svh;
-    z-index: -1;
-    opacity: .18;
+  .sce-warm-layout[data-sce-theme="white"] .sce-login {
+    min-height: 100svh;
+    --sce-login-input-bg: var(--surface);
+    --sce-login-input-bg-hover: var(--surface-2);
+    --sce-login-input-bg-focus: var(--surface);
   }
 
-  .sce-warm-layout[data-sce-theme="white"].sce-auth-canvas .sce-login {
-    background: radial-gradient(ellipse 30rem 26rem at var(--sce-glow-x, 50%) 47%, rgb(255 255 255 / 64%), transparent);
+  .sce-warm-layout[data-sce-theme="white"] .sce-login-headline {
+    font-size: clamp(2rem, 3.1vw, 2.625rem);
+    line-height: 1.1;
+    text-wrap: balance;
   }
-  @media (min-width: 64rem) {
-    .sce-warm-layout.sce-auth-canvas {
-      --sce-glow-x: min(75%, calc(50% + 20rem));
+
+  .sce-warm-layout[data-sce-theme="white"] .sce-login-headline span {
+    color: var(--sce-primary);
+  }
+
+  .sce-warm-layout[data-sce-theme="white"] .sce-login :is(.sce-login-input, .sce-login-submit) {
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 1rem;
+  }
+
+  .sce-warm-layout[data-sce-theme="white"] .sce-login-input:not(:focus) {
+    border-color: #8190a1;
+  }
+
+  .sce-warm-layout[data-sce-theme="white"] .sce-login-input:focus-visible {
+    outline: 2px solid var(--sce-color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Do not recolour score, status, toggle or consent controls by background utility. */
+  [data-sce-theme="white"] :is(.sce-login-submit, [data-sce-action="primary"], .fca-button-primary):not(:disabled, [aria-disabled="true"]) {
+    color: var(--sce-action-ink);
+    background: var(--sce-action-fill);
+    border-radius: 12px;
+    box-shadow: 0 2px 5px rgb(24 48 74 / 8%);
+  }
+
+  [data-sce-theme="white"] :is(.sce-login-submit, [data-sce-action="primary"], .fca-button-primary):hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--sce-action-hover);
+  }
+
+  [data-sce-theme="white"] :is(.sce-login-submit, [data-sce-action="primary"], .fca-button-primary):focus-visible {
+    outline: 3px solid var(--sce-color-focus);
+    outline-offset: 3px;
+  }
+
+  [data-sce-theme="white"] :is(.sce-login-submit, [data-sce-action="primary"], .fca-button-primary) svg {
+    --sce-ink: currentColor;
+    --sce-glint: none;
+  }
+
+  [data-sce-theme="white"] .sce-animated-nav-icon {
+    --sce-nav-icon-copper: var(--sce-primary);
+    --sce-nav-icon-copper-hover: var(--sce-primary-hover);
+  }
+
+  [data-sce-theme="white"] :is(.sce-gradient-panel, .sce-gradient-paper) {
+    background: var(--surface-2);
+  }
+
+  [data-sce-theme="white"] :is(.sce-login-headline, h1, [data-testid="personal-dashboard-workspace"] section > div:first-child > h2, [data-testid="personal-dashboard-workspace"] details > summary) {
+    font-family: inherit;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: -.025em;
+    text-transform: none;
+  }
+
+  @media (max-width: 47.999rem) {
+    [data-sce-theme="white"] :is([data-sce-action="primary"], .fca-button-primary) {
+      min-height: 44px;
     }
   }
-  .sce-warm-layout[data-sce-theme="white"].sce-auth-canvas .sce-login .sce-auth-paper {
-    background: linear-gradient(123deg, rgb(255 251 246 / 94%), rgb(255 255 255 / 98%));
-  }
-  /* Let a trace of the canvas through large lists, never paint over text. */
-  .sce-warm-layout[data-sce-theme="white"] .sce-app-main-with-mobile-nav
-    :is(.sce-integrated-list, .sce-directory-results) {
-    background-color: rgb(255 255 255 / 83%);
-  }
-  .sce-warm-layout.sce-auth-canvas::before {
-    opacity: .10;
+
+  /* A compact greeting makes the same space available to every sport. */
+  [data-sce-theme="white"] .sce-dashboard-greeting {
+    padding-block: clamp(.5rem, 1.5vw, 1.25rem);
   }
 
-  /* On a single column the card hides the entire play. Use the space above it. */
-  @media (width < 64rem) and (min-height: 42rem) {
-    .sce-warm-layout.sce-auth-canvas {
-      position: relative;
-    }
-    .sce-warm-layout.sce-auth-canvas::before {
-      position: absolute;
-      inset: 1rem 0 auto;
-      width: min(86%, calc((50svh - 16.5rem) * 2.42));
-      opacity: .16;
-    }
+  [data-sce-theme="white"] .sce-dashboard-greeting h1 {
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -.035em;
   }
-}
 
-@media screen and (min-width: 1024px) and (forced-colors: none) {
-  /* Scroll the play with the editor to avoid repainting a fixed overlay on wide screens. */
-  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:has([data-testid="veranstaltung-edit-page"]) {
-    position: relative;
+  [data-sce-theme="white"] .sce-dashboard-greeting a:focus-visible {
+    outline: 3px solid var(--sce-color-focus);
   }
-  .sce-warm-layout.sce-authenticated-app-shell .sce-app-main-with-mobile-nav:has([data-testid="veranstaltung-edit-page"]):not(:has(.sce-chalk-play))::before {
-    position: absolute;
-    bottom: auto;
-    top: 50svh;
-    transform: translateY(-50%);
+
+  /* Preserve the artwork and give transparent white marks a faint edge on white. */
+  [data-sce-theme="white"] .sce-tenant-header-crest img {
+    filter: drop-shadow(0 0 1px rgb(24 48 74 / 65%));
   }
 }

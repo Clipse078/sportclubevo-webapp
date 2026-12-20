@@ -63,7 +63,11 @@ export const AUTHENTICATED_ROUTE_EXCLUSION_PREFIXES = [
 ] as const;
 
 /** Exact routes that are authenticated but not canonical nav registry leaves. */
-export const AUTHENTICATED_ROUTE_EXCLUSION_EXACT = ["/vereinsleitung"] as const;
+export const AUTHENTICATED_ROUTE_EXCLUSION_EXACT = [
+  "/vereinsleitung",
+  // Redirects to the active tenant’s Anliegen form. Management has its own dashboard route.
+  "/anliegen",
+] as const;
 
 export function isExcludedAuthenticatedRoute(route: string): boolean {
   if (AUTHENTICATED_ROUTE_EXCLUSION_EXACT.includes(route as (typeof AUTHENTICATED_ROUTE_EXCLUSION_EXACT)[number])) {

@@ -2,7 +2,7 @@
 
 import "@/lib/tenant-documentation/tenant-doc-yjs-client";
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useState, useRef } from "react";
 import { Check, Pencil, Users } from "lucide-react";
 
 import { TenantDocumentationCollabEditor } from "@/components/admin/tenant-documentation/TenantDocumentationCollabEditor";
@@ -19,12 +19,11 @@ type Props = {
 };
 
 export function TenantDocumentationEditPanel(props: Props) {
-  const clientId = useMemo(
+  const [clientId] = useState(
     () =>
       typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}`,
-    [],
   );
   const contentJsonRef = useRef<unknown>(null);
   const getContentJson = useCallback(() => contentJsonRef.current, []);
@@ -97,7 +96,7 @@ export function TenantDocumentationEditPanel(props: Props) {
                 collaboration.saveStatus !== "saved"
               }
               onClick={props.onPublish}
-              className="rounded-md bg-orange-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-[var(--sce-action-fill)] px-4 py-1.5 text-sm font-medium text-[var(--sce-action-ink)] hover:bg-[var(--sce-action-hover)] disabled:opacity-50"
             >
               Veröffentlichen
             </button>

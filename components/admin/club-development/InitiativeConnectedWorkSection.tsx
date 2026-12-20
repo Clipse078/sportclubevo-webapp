@@ -37,7 +37,7 @@ export default function InitiativeConnectedWorkSection({ connected }: Props) {
                     <p className="text-sm font-semibold text-[var(--foreground)]">{row.agendaTitle}</p>
                     <p className="text-xs text-[var(--text-2)]">
                       {row.agendaStatusLabel} ·{" "}
-                      <Link href={row.meetingHref} className="text-[#0b4aa2] hover:underline">
+                      <Link href={row.meetingHref} className="text-[var(--sce-primary)] hover:underline">
                         {row.meetingTitle}
                       </Link>{" "}
                       · {formatDate(row.meetingDate)}
@@ -66,7 +66,7 @@ export default function InitiativeConnectedWorkSection({ connected }: Props) {
                   >
                     <p className="text-sm font-semibold text-[var(--foreground)]">{d.title}</p>
                     <p className="text-xs text-[var(--text-2)]">
-                      <Link href={d.meetingHref} className="text-[#0b4aa2] hover:underline">
+                      <Link href={d.meetingHref} className="text-[var(--sce-primary)] hover:underline">
                         {d.meetingTitle}
                       </Link>
                       {d.agendaTitle ? ` · Traktandum: ${d.agendaTitle}` : null}
@@ -86,7 +86,7 @@ export default function InitiativeConnectedWorkSection({ connected }: Props) {
                       key={t.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                     >
-                      <Link href={t.href} className="text-sm font-semibold text-[#0b4aa2] hover:underline">
+                      <Link href={t.href} className="text-sm font-semibold text-[var(--sce-primary)] hover:underline">
                         {t.title}
                       </Link>
                       <span className="text-xs text-[var(--text-2)]">

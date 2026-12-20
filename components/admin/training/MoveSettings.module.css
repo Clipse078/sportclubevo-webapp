@@ -1,22 +1,22 @@
-.panel{background:white;border:1px solid #e6dbcf;border-radius:18px;overflow:hidden;color:#182b43;font-size:14px}
+.panel{background:white;border:1px solid var(--border);border-radius:18px;overflow:hidden;color:var(--foreground);font-size:14px}
 .panel summary,.panel footer,.panel p,.grid button{display:flex;align-items:center;gap:12px}
-.panel summary{cursor:pointer;padding:18px 20px;font-weight:650;flex-wrap:wrap;background:linear-gradient(105deg,#fcf6ee,white)}
+.panel summary{cursor:pointer;padding:18px 20px;font-weight:650;flex-wrap:wrap;background:var(--surface-2)}
 .panel summary:after{content:"⌄";font-size:18px}
 .panel[open] summary:after{transform:rotate(180deg)}
-.panel summary span{margin-left:auto;font-size:13px;color:#82421e}
-.panel svg{color:#a34a19;flex:none}
-.panel p{margin:18px 20px;color:#49566a}
+.panel summary span{margin-left:auto;font-size:13px;color:var(--sce-primary)}
+.panel svg{color:var(--sce-primary);flex:none}
+.panel p{margin:18px 20px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;padding:0 20px}
-.grid button{justify-content:space-between;min-height:76px;text-align:left;font-weight:600;padding:12px;border-radius:12px;border:1px solid #e6dbcf}
-.grid button:hover{background:#fdf9f4}
-.grid small{display:block;color:#536175;font-weight:400;margin-top:3px;font-size:12px}
+.grid button{justify-content:space-between;min-height:76px;text-align:left;font-weight:600;padding:12px;border-radius:12px;border:1px solid var(--border)}
+.grid button:hover{background:var(--surface-2)}
+.grid small{display:block;color:var(--muted);font-weight:400;margin-top:3px;font-size:12px}
 .grid i{width:38px;height:22px;flex:none;border-radius:22px;background:#697585;padding:3px}
 .grid i:after{content:"";display:block;background:white;border-radius:50%;width:16px;height:16px}
-.grid [aria-checked=true] i{background:#9a4112}
+.grid [aria-checked=true] i{background:var(--sce-primary)}
 .grid [aria-checked=true] i:after{transform:translateX(16px)}
-.panel footer{border-top:1px solid #eee5da;padding:12px 20px;flex-wrap:wrap;justify-content:flex-end}
+.panel footer{border-top:1px solid var(--border);padding:12px 20px;flex-wrap:wrap;justify-content:flex-end}
 .panel footer span{margin-right:auto}
 .panel footer button{padding:10px 15px;min-height:44px;border-radius:12px}
-.panel footer button:last-child{background:#994116;color:white}
+.panel footer button:last-child{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
 .panel button:disabled{opacity:.6}
 .panel :focus-visible{outline:3px solid #255a96;outline-offset:-3px}

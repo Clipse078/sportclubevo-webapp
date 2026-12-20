@@ -481,7 +481,7 @@
 /* SCE Light — same glyph geometry, appearance tokens only */
 .sce-theme-light,
 [data-sce-theme="light"] {
-  --sce-icon-primary:   #0f172a;
+  --sce-icon-primary:   var(--foreground);
   --sce-icon-secondary: var(--blue);
   --sce-icon-accent:    var(--orange);
   --sce-icon-muted:     #64748b;
@@ -502,12 +502,24 @@
   --sce-venue-line: #0c6255;
   --sce-venue-pin: #b64c13;
   --surface-3:         #f1f5f9;
-  --foreground:        #0f172a;
-  --text-2:            #475569;
+  --foreground:        #18304a;
+  --text-2:            #52647a;
   /* WCAG AA on #f1f5f9 dense surfaces (DS2-07G axe baseline) */
-  --muted:             #57606a;
-  --blue-light:        #e8f0fc;
-  --border:            #e2e8f0;
+  --muted:             #52647a;
+  /* Earlier modules use blue as the action token. Scope aliases to the
+     workspace so website palettes and tenant artwork remain independent. */
+  --blue: var(--sce-primary);
+  --blue-mid: var(--sce-primary);
+  --blue-dark: var(--sce-primary-hover);
+  --blue-hover: var(--sce-primary-hover);
+  --blue-light: var(--sce-primary-light);
+  --color-brand-blue: var(--sce-primary);
+  --color-brand-blue-dark: var(--sce-primary-hover);
+  --color-brand-blue-light: var(--sce-primary-light);
+  --sce-color-surface-subtle: var(--surface-2);
+  --brand-primary: var(--sce-primary);
+  --focus-ring: var(--sce-color-focus);
+  --border:            #e2e5e9;
   --border-strong:     #cbd5e1;
   --card:              #ffffff;
   --card-hover:        #f8fafc;
@@ -528,7 +540,7 @@
   --sce-app-background:       #ffffff;
   --sce-app-surface:          #ffffff;
   --sce-app-surface-elevated: #f8fafc;
-  --sce-app-chrome:           #fafafa;
+  --sce-app-chrome:           #ffffff;
 
   --sce-surface-subtle:   #f8fafc;
   --sce-surface-standard: #ffffff;
@@ -559,7 +571,7 @@
   --sce-color-surface-standard: var(--sce-surface-standard);
   --sce-color-surface-elevated: var(--sce-surface-elevated);
   --sce-color-surface-interactive: var(--sce-surface-subtle);
-  --sce-color-surface-selected: color-mix(in srgb, var(--sce-primary) 10%, #f1f5f9);
+  --sce-color-surface-selected: var(--sce-primary-light);
   --sce-color-surface-hover: #f8fafc;
 
   --sce-color-border-subtle: var(--sce-surface-border-subtle);
@@ -571,19 +583,35 @@
   --sce-color-text-muted: var(--muted);
   --sce-color-text-disabled: color-mix(in srgb, var(--muted) 72%, transparent);
   --sce-color-disabled: color-mix(in srgb, var(--muted) 55%, var(--surface));
-  /* L1 chrome active label — AA on #fafafa (DS2-07G) */
-  --sce-color-nav-active: #a35f28;
-  --sce-color-context-tab-active: var(--blue);
-  --sce-account-avatar-fallback: var(--blue);
-  /* Filled primary CTAs and brand accent text on white surfaces (WCAG AA) */
-  --orange: #a35f28;
-  --orange-hover: #8f4f1f;
-  --sce-primary: #a35f28;
-  --sce-primary-hover: #8f4f1f;
-  --sce-accent: #a35f28;
-  --sce-accent-hover: #8f4f1f;
-  --sce-color-accent-primary: #a35f28;
-  --sce-color-accent-hover: #8f4f1f;
+  /* Copper White. Keep the platform accent independent of tenant colours. */
+  --sce-copper: #a3501a;
+  --sce-primary: var(--sce-copper);
+  --sce-primary-hover: #813c12;
+  --sce-primary-light: #faf3ee;
+  --sce-accent: var(--sce-primary);
+  --sce-accent-hover: var(--sce-primary-hover);
+  --sce-accent-subtle: var(--sce-primary-light);
+  --sce-color-accent-primary: var(--sce-primary);
+  --sce-color-accent-hover: var(--sce-primary-hover);
+  --sce-color-accent-active: var(--sce-primary-hover);
+  --sce-color-nav-active: var(--sce-primary);
+  --sce-color-context-tab-active: var(--sce-primary);
+  --sce-account-avatar-fallback: var(--foreground);
+  --sce-focus-ring: var(--sce-primary);
+  --sce-focus-ring-color: var(--sce-focus-ring);
+  --sce-color-focus: var(--sce-focus-ring);
+  --sce-action-ink: var(--surface);
+  --sce-action-fill: var(--sce-primary);
+  --sce-action-hover: var(--sce-primary-hover);
+
+  /* Existing modules use these aliases for interactive text and pale tracks. */
+  --orange: var(--sce-primary);
+  --orange-hover: var(--sce-primary-hover);
+  --orange-light: var(--sce-primary-light);
+  --sce-ink-on-sand: var(--sce-primary);
+  --sce-sand-light: var(--background);
+  --sce-sand: var(--surface-3);
+  --sce-sand-deep: var(--border);
   /* Tenant accent eyebrow — AA on white canvas (DS2-07G) */
   --tenant-secondary: #b91c1c;
 
@@ -599,10 +627,10 @@
   --sce-card:          var(--card);
   --sce-card-hover:    var(--card-hover);
 
-  --sce-icon-primary:   #0f172a;
-  --sce-icon-secondary: var(--blue);
+  --sce-icon-primary:   var(--foreground);
+  --sce-icon-secondary: var(--text-2);
   --sce-icon-accent:    var(--orange);
-  --sce-icon-muted:     #57606a;
+  --sce-icon-muted:     var(--muted);
 
   --sce-match-result-foreground: #484848;
   --sce-match-result-foreground-winner: #343434;
@@ -3165,48 +3193,9 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
   }
 }
 
-/* Public site visual language. Scope the canvas to interactive app surfaces. */
-:root {
-  --sce-ink-on-sand: #864615;
-  --sce-sand-light: #f7f3ed;
-  --sce-sand: #f0e9df;
-  --sce-sand-deep: #ebe3d6;
-  --sce-warm-canvas: linear-gradient(160deg, var(--sce-sand-light), var(--sce-sand) 50%, var(--sce-sand-deep));
-  --sce-copper: #a35f28;
-}
-
-/* Keep viewport edges, overscroll and short pages on the same warm canvas. */
-:is(html, body):has(.sce-auth-canvas[data-sce-theme="white"], .sce-authenticated-app-shell[data-sce-theme="white"], .sce-light-page[data-sce-theme="white"]) {
-  background-color: var(--sce-sand-light);
-}
-
-[data-sce-theme="white"]:is(.sce-authenticated-app-shell, .sce-auth-canvas, .sce-light-page) {
-  --sce-app-background: var(--sce-sand-light);
-  --sce-color-app-background: var(--sce-sand-light);
-  --sce-app-chrome: #fffcf7;
-  --shell-bg: var(--sce-sand-light);
-  --surface-2: #fbf8f4;
-  --surface-3: #f3eee7;
-  --sce-surface-subtle: var(--surface-2);
-  --sce-surface-dense: var(--surface-3);
-  --sce-app-surface-elevated: var(--surface-2);
-  --border: #e4ddd3;
-  --border-strong: #cfc4b6;
-  --sce-primary: var(--sce-copper);
-  --sce-color-accent-primary: var(--sce-copper);
-  --sce-color-nav-active: #884917;
-  --sce-color-surface-hover: var(--surface-2);
-  --sce-color-border-standard: var(--border);
-  --sce-color-border-subtle: #eee8df;
-  --sce-color-border-strong: var(--border-strong);
-  --sce-color-surface-subtle: var(--surface-2);
-  font-family: var(--font-inter), Inter, system-ui, sans-serif;
-}
-
-.sce-light-page[data-sce-theme="white"],
-.sce-auth-canvas,
-.sce-login {
-  background: var(--sce-warm-canvas);
+/* Match white-edition overscroll to the workspace, including short pages. */
+:is(html, body):has(.sce-warm-layout[data-sce-theme="white"]) {
+  background-color: #fff;
 }
 
 .sce-login {
@@ -3251,7 +3240,7 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
 
 [data-sce-theme="white"] [data-testid="personal-day-agenda"] button[aria-pressed="true"][data-agenda-date] {
   background-color: var(--sce-sand);
-  color: #804315;
+  color: var(--sce-primary);
   box-shadow: inset 0 0 0 1px var(--sce-copper);
 }
 
@@ -3305,52 +3294,6 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
     content: attr(data-channel);
     color: var(--muted);
     margin-bottom: 0.375rem;
-  }
-}
-
-/* Shared depth for light SCE surfaces. Keep text and semantic states solid. */
-@media screen and (forced-colors: none) {
-  :root {
-    --sce-warm-canvas:
-      radial-gradient(ellipse at 0 0, rgb(172 104 52 / 16%), transparent 49%),
-      linear-gradient(118deg, #e8dac7 0%, #f4ede3 46%, #fcf9f4 82%, #f1e6d7 100%);
-    --sce-gradient-panel: linear-gradient(118deg, #eadbc8, #f4ede3 52%, #fcf9f5);
-    --sce-gradient-paper: linear-gradient(123deg, #fbf7f1, #fff 57%);
-    --sce-gradient-action: linear-gradient(112deg, #71350f, #914919 48%, #aa6026);
-  }
-
-  [data-sce-theme="white"] [data-testid="personal-dashboard-workspace"] section > div:first-child:has(> h2) {
-    background-image: linear-gradient(105deg, #eee1d0, #fbf7f1 76%);
-  }
-  [data-sce-theme="white"].sce-authenticated-app-shell[data-sce-modal-background] .sce-topnav {
-    background-image: linear-gradient(105deg, #f5ebdd, #fffdf9 68%);
-  }
-  [data-sce-theme="white"] :is([data-testid="personal-dashboard-workspace"] section > div:first-child, .bg-\[var\(--sce-sand\)\], .sce-gradient-panel) :is(a, button).text-\[var\(--sce-primary\)\] {
-    color: var(--sce-ink-on-sand);
-  }
-  .sce-login .sce-auth-paper,
-  [data-sce-theme="white"] :is(.sce-dashboard-cockpit-card, [data-testid="personal-dashboard-workspace"] section, .sce-gradient-paper) {
-    background-image: var(--sce-gradient-paper);
-    box-shadow: 0 1px 3px rgb(60 39 17 / 4%), 0 10px 32px -20px rgb(77 46 19 / 20%);
-  }
-
-  .sce-login .sce-auth-paper {
-    box-shadow: 0 18px 48px -24px rgb(93 53 22 / 25%), inset 0 1px 0 #fff;
-  }
-
-  [data-sce-theme="white"] :is(.bg-\[var\(--sce-sand\)\], .sce-gradient-panel) {
-    background-image: var(--sce-gradient-panel);
-  }
-
-  .sce-login .sce-login-submit,
-  [data-sce-theme="white"] :is(button, a):is(.bg-\[var\(--sce-primary\)\], [data-sce-action="primary"], .fca-button-primary):not(:disabled) {
-    background-image: var(--sce-gradient-action);
-    color: white;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 3px 8px rgb(112 58 20 / 12%);
-  }
-  .sce-login .sce-login-submit:hover:not(:disabled),
-  [data-sce-theme="white"] :is(button, a):is(.bg-\[var\(--sce-primary\)\], [data-sce-action="primary"], .fca-button-primary):hover:not(:disabled) {
-    background-image: linear-gradient(112deg, #602b0b, #924818);
   }
 }
 

@@ -45,7 +45,7 @@ export default function TargetLinksPanel({
                 <li key={ref.slug}>
                   <Link
                     href={ref.url ?? `/vereinsleitung/meetings/${ref.slug}`}
-                    className="flex items-center gap-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[12px] font-medium text-[var(--foreground)] transition hover:border-[var(--border)] hover:bg-[var(--surface)] hover:text-[#0b4aa2]"
+                    className="flex items-center gap-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[12px] font-medium text-[var(--foreground)] transition hover:border-[var(--border)] hover:bg-[var(--surface)] hover:text-[var(--sce-primary)]"
                   >
                     <span className="min-w-0 flex-1 truncate">{ref.title}</span>
                     <ExternalLink className="h-3 w-3 shrink-0 text-[var(--muted)]" />
@@ -60,7 +60,7 @@ export default function TargetLinksPanel({
       <div className="mt-4 border-t border-[var(--border)] pt-3">
         <Link
           href={`/vereinsleitung/targets/${targetId}/edit#links`}
-          className="text-[11px] font-medium text-[#0b4aa2] hover:underline"
+          className="text-[11px] font-medium text-[var(--sce-primary)] hover:underline"
         >
           Verknüpfungen bearbeiten →
         </Link>

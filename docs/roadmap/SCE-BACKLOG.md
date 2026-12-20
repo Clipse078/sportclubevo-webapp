@@ -1,5 +1,13 @@
 # SCE product backlog
 
+## 20 December 2026 — Copper White across SCE before invitations
+
+Apply the approved white, slate and copper palette to sign-in, recovery, shared controls, modules and public consent pages. Preserve club artwork, semantic status colours and chart distinctions. The 735a724e Preview review covered a synthetic operator. The communication and website canvases now use the app background. A first visit to empty campaign or announcement lists no longer creates a conversation. Retest both lists on a fresh tenant, verify the remaining roles on mobile and clear the performance gates in the page quality roadmap before release. No live imports or messages.
+
+## 19 December 2026 — Copper White
+
+The owner chose a neutral workspace for clubs across sports. Replace the Alpine Blue concept with white surfaces, slate typography and copper actions. Keep tenant colours and logos intact. The shared dashboard has no stadium or pitch artwork. See the page quality roadmap for desktop, phone and logo checks. Signed-in Preview and release approval remain separate.
+
 ## 18 December 2026 — Person roles and guardian email
 
 Show each active role once in the people directory. Distinguish roles declared in the Clubcorner export from confirmed assignments, including when a team is unresolved. Suggest the corresponding legal representative email in an explicitly created contact draft. Staff verify the name and address and can reuse the draft for siblings. Leave ambiguous addresses for review. Existing contacts, permissions, consent and delivery remain unchanged.

@@ -5,6 +5,7 @@
  * Do not hardcode routes, permissions, or module descriptions elsewhere.
  */
 
+import { COMMUNICATION_HUB_ROUTE_PERMISSIONS } from "@/lib/communication/hub-access";
 import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
 import {
@@ -400,11 +401,7 @@ export const NAV_SECTIONS: NavSection[] = [
             label: "Übersicht",
             navIconLabel: "Kommunikation Übersicht",
             href: "/dashboard/communication",
-            permissionKeys: [
-              PERMISSIONS.COMMUNICATION_CLUB_VIEW,
-              PERMISSIONS.COMMUNICATION_CLUB_SEND,
-              PERMISSIONS.COMMUNICATION_INBOX_VIEW,
-            ],
+            permissionKeys: COMMUNICATION_HUB_ROUTE_PERMISSIONS,
             matchExact: true,
           },
           {
@@ -927,6 +924,9 @@ export function getVisibleNavSections(
       .filter((item) => hasNavItemAccess(permissionKeys, item, capabilities))
       .map((item) => ({
         ...item,
+        ...(item.key === "communication" && !hasAccess(permissionKeys, COMMUNICATION_HUB_ROUTE_PERMISSIONS)
+          ? { href: item.children?.find((child) => hasAccess(permissionKeys, child.permissionKeys))?.href ?? item.href }
+          : {}),
         children: item.children
           ?.filter((child) => isVisibleInNavContext(child.navContexts, workspaceContext))
           ?.filter((child) => hasVereinsleitungNavMembership(child, capabilities))
