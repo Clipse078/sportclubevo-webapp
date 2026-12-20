@@ -176,7 +176,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
   const detailIndex = model.agendaOverview.length > 0 ? 4 : 3;
 
   return (
-    <main className={styles.canvas} id="protokoll">
+    <main className={`${styles.canvas} sce-theme-white`} data-sce-theme="white" id="protokoll">
       <nav aria-label="Protokoll" className={styles.toolbar}>
         {meetingSlug && <a href={`/vereinsleitung/meetings/${encodeURIComponent(meetingSlug)}`}><ArrowLeft size={16} aria-hidden /> Zur Sitzung</a>}
         <ProtocolPrintButton />
@@ -366,14 +366,14 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
           </SectionHeading>
           <p className="mt-1 text-xs font-medium text-slate-700">{model.pendenzenOverviewFootnote}</p>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full  border-collapse text-left text-sm">
+            <table className={`${styles.pendenzenTable} w-full border-collapse text-left text-sm`}>
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
-                  <th className={PROTOCOL_TH_CLASS}>Titel</th>
-                  <th className={PROTOCOL_TH_CLASS}>Quelle</th>
-                  <th className={PROTOCOL_TH_CLASS}>Verantwortlich</th>
-                  <th className={PROTOCOL_TH_CLASS}>Termin</th>
-                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Titel</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Quelle</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Verantwortlich</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Termin</th>
+                  <th scope="col" className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
                 </tr>
               </thead>
               <tbody>
