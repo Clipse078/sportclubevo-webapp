@@ -112,7 +112,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   }
   const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil,firstAttemptAt}});
-  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope};
+  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope,responderPersonId:link.responderPersonId,campaignKey:row.campaignKey,reviewFingerprint:row.reviewFingerprint,reviewedByPersonId:row.reviewedByPersonId,approvalId:approval.id};
  },{isolationLevel:"Serializable"});
  if(claim.kind!=="CLAIMED")return {state:claim.kind};
  if(claim.reminderOfInvitationId){
@@ -179,20 +179,43 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    });
    return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
   };
-  let responded:boolean;
+  let eligible:boolean;
   try{
    const fresh=await deps.authorize("ISSUE_LINK");
    if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)return releaseOriginal(true);
-   responded=await deps.db.$transaction(tx=>hasCurrentMediaResponse(tx,claim.responseScope),{isolationLevel:"Serializable"});
+   eligible=await deps.db.$transaction(async tx=>{
+    const now=clock(deps);
+    const row=await tx.consentInvitationDelivery.findFirst({where:ownership,select:{invitationId:true,campaignKey:true,reviewFingerprint:true,reviewedByPersonId:true,reviewedAt:true,expiresAt:true,leaseUntil:true,reminderOfInvitationId:true}});
+    if(!row||row.invitationId!==claim.invitationId||row.campaignKey!==claim.campaignKey||
+     row.reviewFingerprint!==claim.reviewFingerprint||row.reviewedByPersonId!==claim.reviewedByPersonId||
+     !row.reviewedAt||+row.reviewedAt!==+claim.reviewedAt||+row.expiresAt!==+claim.expiresAt||!row.leaseUntil||+row.leaseUntil!==+claim.leaseUntil||row.reminderOfInvitationId)return false;
+    const approval=await tx.consentCampaignAuditEvent.findFirst({where:{id:claim.approvalId,tenantId,campaignKey:claim.campaignKey,kind:"APPROVED",queueFingerprint:claim.reviewFingerprint,actorPersonId:claim.reviewedByPersonId,createdAt:claim.reviewedAt,validUntil:{gt:now},deliveryIdsJson:{array_contains:[deliveryId]}},select:{id:true}});
+    if(!approval)return false;
+    const link=await tx.personConsentInvitationLink.findFirst({where:{id:claim.invitationId,tenantId,revokedAt:null,expiresAt:{gt:now},
+     subject:{tenantId,isActive:true},responder:{tenantId,isActive:true},template:{status:"APPROVED"},
+     subjectPersonId:claim.responseScope.subjectPersonId,responderPersonId:claim.responderPersonId,
+     templateVersionId:claim.responseScope.templateVersionId,wordingHash:claim.responseScope.wordingHash},
+     select:{subjectPersonId:true,responderPersonId:true,templateVersionId:true,wordingHash:true,responder:{select:{email:true}}}});
+    if(!link||link.subjectPersonId!==claim.responseScope.subjectPersonId||link.responderPersonId!==claim.responderPersonId||
+     link.templateVersionId!==claim.responseScope.templateVersionId||link.wordingHash!==claim.responseScope.wordingHash||
+     normalizedConsentEmail(link.responder.email)!==claim.message.to)return false;
+    if(link.subjectPersonId===link.responderPersonId&&!await currentConsentSelfRoute(tx,tenantId,link.subjectPersonId,link.templateVersionId,link.wordingHash,now))return false;
+    if(await hasUnresolvedConsentAuthorityReview(tx,tenantId,link.subjectPersonId))return false;
+    if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))return false;
+    return !await hasCurrentMediaResponse(tx,claim.responseScope);
+   },{isolationLevel:"Serializable"});
   }catch{
-   // Fail closed on an unavailable response read. A later explicit staff retry must recheck.
+   // Fail closed on an unavailable read. A later explicit staff retry must recheck.
    return releaseOriginal(false);
   }
-  if(responded)return releaseOriginal(true);
-  // Compare-and-set outside the response snapshot: do not rely on stale lease ownership.
+  if(!eligible)return releaseOriginal(true);
+  // Compare-and-set outside the eligibility snapshot: preserve exact reviewed queue binding
+  // and lease ownership even if another worker or approval changed it during the read.
   try{
-   const owned=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:{leaseToken:claim.leaseToken}});
-   if(owned.count!==1)return {state:"BUSY"};
+   const owned=await deps.db.consentInvitationDelivery.updateMany({where:{...ownership,invitationId:claim.invitationId,
+    campaignKey:claim.campaignKey,reviewFingerprint:claim.reviewFingerprint,reviewedByPersonId:claim.reviewedByPersonId,
+    reviewedAt:claim.reviewedAt,expiresAt:claim.expiresAt,leaseUntil:claim.leaseUntil,reminderOfInvitationId:null},data:{leaseToken:claim.leaseToken}});
+   if(owned.count!==1)return releaseOriginal(true);
   }catch(error){
    if(!isConsentSerializationFailure(error))throw error;
    return releaseOriginal(false);
