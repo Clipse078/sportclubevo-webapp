@@ -13,18 +13,19 @@ export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,ten
  const encoded=env.SCE_CONSENT_LIVE_CODE_SECRET??"",codeSecret=Buffer.from(encoded,"base64");
  if(codeSecret.length!==32||codeSecret.toString("base64")!==encoded)return null;
  const keyId=env.SCE_CONSENT_LIVE_SIGNING_KEY_ID??"";
- if(!/^[A-Za-z0-9_-]{1,180}$/.test(keyId))return null;
+ // Active signing IDs must fit the signed receipt/download grammar.
+ if(!/^[A-Za-z0-9_-]{1,80}$/.test(keyId))return null;
  const privateKey=createPrivateKey(env.SCE_CONSENT_LIVE_SIGNING_PRIVATE_KEY??"");
  if(privateKey.asymmetricKeyType!=="ed25519")return null;
  const configured=JSON.parse(env.SCE_CONSENT_LIVE_VERIFICATION_KEYS??"");
  if(!configured||typeof configured!=="object"||Array.isArray(configured)||Object.keys(configured).length<1||Object.keys(configured).length>20)return null;
- const publicKeys:Record<string,ReturnType<typeof createPublicKey>>={};
+ const publicKeys:Record<string,ReturnType<typeof createPublicKey>>=Object.create(null);
  for(const [id,value] of Object.entries(configured)){
-  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id)||typeof value!=="string"||!value.startsWith("-----BEGIN PUBLIC KEY-----"))return null;
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id)||typeof value!=="string"||value.length>2000||!/^-----BEGIN PUBLIC KEY-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END PUBLIC KEY-----(?:\r?\n)?$/.test(value))return null;
   const key=createPublicKey(value);if(key.asymmetricKeyType!=="ed25519")return null;publicKeys[id]=key;
  }
  const active=publicKeys[keyId];
- if(!active||!active.export({type:"spki",format:"der"}).equals(createPublicKey(privateKey).export({type:"spki",format:"der"})))return null;
+ if(!Object.hasOwn(publicKeys,keyId)||!active||!active.export({type:"spki",format:"der"}).equals(createPublicKey(privateKey).export({type:"spki",format:"der"})))return null;
  return {tenantId,origin:raw.origin as string,policyVersionId:raw.policyVersionId as string,policyWordingHash:raw.policyWordingHash as string,templateVersionId:raw.templateVersionId as string,templateWordingHash:raw.templateWordingHash as string,approvalReference:raw.approvalReference as string,codeSecret,keyId,privateKey,publicKeys};
  }catch{return null;}
 }
