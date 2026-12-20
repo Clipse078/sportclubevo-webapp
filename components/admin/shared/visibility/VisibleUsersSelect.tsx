@@ -95,7 +95,7 @@ export default function VisibleUsersSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Name oder E-Mail…"
                 autoFocus
-                className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30"
+                className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]"
               />
             </div>
             <ul className="max-h-52 overflow-y-auto pb-2">

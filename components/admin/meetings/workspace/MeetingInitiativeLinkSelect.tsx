@@ -69,7 +69,7 @@ export function MeetingInitiativeLinkSelect({ value, onChange, disabled }: Props
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Verknüpfte Aufgabe</p>
             <Link
               href={`/vereinsleitung/initiativen/${value.slug}`}
-              className="text-sm font-semibold text-[#0b4aa2] hover:underline"
+              className="text-sm font-semibold text-[var(--sce-primary)] hover:underline"
             >
               {value.title}
             </Link>

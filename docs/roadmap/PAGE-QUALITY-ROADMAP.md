@@ -1,5 +1,11 @@
 # SCE page quality roadmap · 12 December 2026
 
+## 20 December 2026 — Copper White login and module checks
+
+Baseline 1b8a1276 and this revision on Windows with local headless Chrome, no network, synthetic React fixtures, no throttling. The login page fit at 320, 390, 768, 1180, 1440, 1600, 2560, 3440 and 5120 px. The primary control increased from 44 to 48 px with white on #A3501A and retained a 3 px keyboard focus outline. The first candidate wrapped the desktop headline to three lines. A smaller type cap restored two lines at every desktop width. The local login accessibility check reported no violations at 320 and 1440 px.
+
+The dashboard fixture retained the 16 ms median layout budget at 320, 390, 1440 and 3440 px with 5.5, 6.4, 4.6 and 2.7 ms respectively. No measured controls overflowed. Login and dashboard layout each rate 9/10 provisionally. App-wide performance and the 9.5/10 release target remain unverified. Static checks cover legacy action colours and module surfaces. Test signed-in workflows and true mobile input on isolated Preview before release.
+
 ## 19 December 2026 — Copper White component review
 
 Compared Alpine Blue 7e27a08c3c with Copper White in this revision on STAGE 924a01248b. Windows headless Chrome, local Tailwind and server-rendered React, no network or throttling. Fixture with greeting, shared section, primary action, four agenda items and 50 synthetic people with wrapping roles. Links stubbed. Target median layout below 16 ms and zero page overflow.

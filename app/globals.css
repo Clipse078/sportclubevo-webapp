@@ -506,7 +506,19 @@
   --text-2:            #52647a;
   /* WCAG AA on #f1f5f9 dense surfaces (DS2-07G axe baseline) */
   --muted:             #52647a;
-  --blue-light:        #e8f0fc;
+  /* Earlier modules use blue as the action token. Scope aliases to the
+     workspace so website palettes and tenant artwork remain independent. */
+  --blue: var(--sce-primary);
+  --blue-mid: var(--sce-primary);
+  --blue-dark: var(--sce-primary-hover);
+  --blue-hover: var(--sce-primary-hover);
+  --blue-light: var(--sce-primary-light);
+  --color-brand-blue: var(--sce-primary);
+  --color-brand-blue-dark: var(--sce-primary-hover);
+  --color-brand-blue-light: var(--sce-primary-light);
+  --sce-color-surface-subtle: var(--surface-2);
+  --brand-primary: var(--sce-primary);
+  --focus-ring: var(--sce-color-focus);
   --border:            #e2e5e9;
   --border-strong:     #cbd5e1;
   --card:              #ffffff;

@@ -102,7 +102,7 @@ export function MeetingCarryForwardPanel({ meetingId, canManage, onApplied }: Pr
       defaultOpen={false}
       summary={
         <span className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
-          <ChevronDown className="h-4 w-4 text-[#0b4aa2]" aria-hidden />
+          <ChevronDown className="h-4 w-4 text-[var(--sce-primary)]" aria-hidden />
           Offene Themen aus früheren Sitzungen
         </span>
       }

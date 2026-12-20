@@ -128,7 +128,7 @@ export default function OrgUnitForm({
   const isComposer = layout === "composer";
   const fieldClass = isComposer
     ? "fca-input w-full"
-    : "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30";
+    : "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
   const labelClass = isComposer
     ? "mb-1 block text-xs font-medium text-[var(--muted)]"
     : "block text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
@@ -220,7 +220,7 @@ export default function OrgUnitForm({
           className={
             isComposer
               ? "fca-button-primary inline-flex items-center gap-2"
-              : "inline-flex items-center gap-2 rounded-full bg-[#0b4aa2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[#08357a]"
+              : "inline-flex items-center gap-2 rounded-full bg-[var(--sce-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[var(--sce-primary-hover)]"
           }
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

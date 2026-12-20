@@ -143,7 +143,7 @@ export default function ContextRelatedTasksPanelView({
         {canCreate && createDialogProps ? (
           <button
             type="button"
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[#0b4aa2] hover:bg-[var(--surface-2)]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
             onClick={() => {
               if (!inlineCreateExpanded) {
                 openInlineCreate();

@@ -62,7 +62,7 @@ export default function DashboardModuleCards({
                       </div>
                     </div>
 
-                    <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#0b4aa2]">
+                    <span className="rounded-full border border-[var(--sce-primary)]/20 bg-[var(--sce-primary-light)] px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[var(--sce-primary)]">
                       Live
                     </span>
                   </div>

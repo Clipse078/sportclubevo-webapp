@@ -1,5 +1,9 @@
 # SCE product backlog
 
+## 20 December 2026 — Copper White across SCE before invitations
+
+Apply the approved white, slate and copper palette to sign-in, recovery, shared controls, modules and public consent pages. Preserve club artwork, semantic status colours and chart distinctions. See the page quality roadmap for local fixture checks. Confirm the signed-in module review and release separately before any Datenschutz mailing.
+
 ## 19 December 2026 — Copper White
 
 The owner chose a neutral workspace for clubs across sports. Replace the Alpine Blue concept with white surfaces, slate typography and copper actions. Keep tenant colours and logos intact. The shared dashboard has no stadium or pitch artwork. See the page quality roadmap for desktop, phone and logo checks. Signed-in Preview and release approval remain separate.

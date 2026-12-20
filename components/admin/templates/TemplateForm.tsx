@@ -95,7 +95,7 @@ export default function TemplateForm({ mode, templateId, defaultValues }: Templa
     }
   }
 
-  const fieldClass = "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30";
+  const fieldClass = "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
   const labelClass = "block text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
 
   return (
@@ -142,7 +142,7 @@ export default function TemplateForm({ mode, templateId, defaultValues }: Templa
           <div className="flex flex-wrap gap-1.5">
             {availableVars.slice(0, 16).map((v) => (
               <button key={v.key} type="button" onClick={() => insertVariable(v.key)}
-                className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-2)] hover:border-[#0b4aa2]/30 hover:bg-[#0b4aa2]/5 hover:text-[#0b4aa2]"
+                className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-2)] hover:border-[var(--sce-primary)]/30 hover:bg-[var(--sce-primary)]/5 hover:text-[var(--sce-primary)]"
                 title={v.label}>
                 {`{{${v.key}}}`}
               </button>
@@ -163,7 +163,7 @@ export default function TemplateForm({ mode, templateId, defaultValues }: Templa
 
       <div className="flex items-center justify-between gap-4">
         <button type="button" onClick={() => router.back()} className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]">Abbrechen</button>
-        <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-full bg-[#0b4aa2] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[#08357a]">
+        <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-full bg-[var(--sce-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[var(--sce-primary-hover)]">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {mode === "create" ? "Vorlage erstellen" : "Änderungen speichern"}
         </button>

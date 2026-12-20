@@ -69,7 +69,7 @@ export default function VisibleOrgUnitsSelect({
           {selectedUnits.map((unit) => (
             <span
               key={unit.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0b4aa2]/20 bg-[#0b4aa2]/8 px-3 py-1 text-[12px] font-medium text-[#0b4aa2]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sce-primary)]/20 bg-[var(--sce-primary)]/8 px-3 py-1 text-[12px] font-medium text-[var(--sce-primary)]"
             >
               <ProductDomainSceIcon name="org-unit" size={12} className="h-3 w-3 shrink-0" />
               {unit.name}
@@ -77,7 +77,7 @@ export default function VisibleOrgUnitsSelect({
                 type="button"
                 onClick={() => removeUnit(unit.id)}
                 aria-label={`${unit.name} entfernen`}
-                className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-[#0b4aa2]/15"
+                className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-[var(--sce-primary)]/15"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -105,7 +105,7 @@ export default function VisibleOrgUnitsSelect({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Suchen…"
                 autoFocus
-                className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0b4aa2]/30"
+                className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]"
               />
             </div>
             <ul className="max-h-52 overflow-y-auto pb-2">

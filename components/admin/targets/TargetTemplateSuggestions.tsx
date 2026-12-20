@@ -36,7 +36,7 @@ export default function TargetTemplateSuggestions({ onSelect }: TargetTemplateSu
         className="flex w-full items-center justify-between gap-4 p-6 text-left"
       >
         <div className="flex items-center gap-3">
-          <Sparkles className="h-5 w-5 text-[#0b4aa2]" />
+          <Sparkles className="h-5 w-5 text-[var(--sce-primary)]" />
           <div>
             <p className="text-[1.02rem] font-semibold text-[var(--foreground)]">
               Vorlagen-Katalog
@@ -59,7 +59,7 @@ export default function TargetTemplateSuggestions({ onSelect }: TargetTemplateSu
               onClick={() => setSelectedCategory("ALL")}
               className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
                 selectedCategory === "ALL"
-                  ? "border-[#0b4aa2] bg-[#0b4aa2] text-white"
+                  ? "border-[var(--sce-primary)] bg-[var(--sce-primary)] text-white"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]"
               }`}
             >
@@ -74,7 +74,7 @@ export default function TargetTemplateSuggestions({ onSelect }: TargetTemplateSu
                   onClick={() => setSelectedCategory(cat)}
                   className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
                     selectedCategory === cat
-                      ? "border-[#0b4aa2] bg-[#0b4aa2] text-white"
+                      ? "border-[var(--sce-primary)] bg-[var(--sce-primary)] text-white"
                       : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]"
                   }`}
                 >
@@ -124,7 +124,7 @@ export default function TargetTemplateSuggestions({ onSelect }: TargetTemplateSu
                 <button
                   type="button"
                   onClick={() => onSelect(template)}
-                  className="mt-4 w-full rounded-[14px] border border-[#0b4aa2]/20 bg-[#0b4aa2]/5 py-2 text-[12px] font-semibold text-[#0b4aa2] transition hover:bg-[#0b4aa2]/10"
+                  className="mt-4 w-full rounded-[14px] border border-[var(--sce-primary)]/20 bg-[var(--sce-primary)]/5 py-2 text-[12px] font-semibold text-[var(--sce-primary)] transition hover:bg-[var(--sce-primary)]/10"
                 >
                   Vorlage verwenden
                 </button>

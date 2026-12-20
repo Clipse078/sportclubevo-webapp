@@ -32,6 +32,17 @@ describe("Copper White edition", () => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("uses the Copper White study palette across old and new modules", () => {
+    expect(colour("--background")).toBe("#ffffff");
+    expect(colour("--foreground")).toBe("#18304a");
+    for (const token of ["--blue", "--blue-mid", "--color-brand-blue", "--brand-primary", "--focus-ring"]) {
+      expect(colour(token)).toBe("#a3501a");
+    }
+    expect(colour("--blue-hover")).toBe(colour("--sce-action-hover"));
+    expect(colour("--blue-light")).toBe(colour("--sce-color-surface-selected"));
+    expect(contrastRatio(colour("--foreground"), colour("--background"))).toBeGreaterThan(13);
+  });
+
   it("keeps primary actions independent of club colours", () => {
     expect(colour("--sce-action-fill")).toBe("#a3501a");
     expect(colour("--sce-action-ink")).toBe("#ffffff");

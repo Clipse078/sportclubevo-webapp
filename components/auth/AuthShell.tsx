@@ -29,7 +29,7 @@ function ScePlatformWordmark({
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="sce-login relative flex min-h-screen w-full">
-      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col lg:min-h-screen lg:flex-row">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col lg:min-h-[100svh] lg:flex-row">
         <div
           className={cn(
             "hidden lg:flex lg:w-1/2 flex-col",
@@ -41,7 +41,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <div className="flex flex-1 flex-col justify-center py-8">
             <div className="max-w-[35rem]">
               <p className="sce-login-headline text-[var(--foreground)]">
-                Dein Verein.
+                <span>Dein Verein.</span>
                 <br />
                 Gemeinsam organisiert.
               </p>

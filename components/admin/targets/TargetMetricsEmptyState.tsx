@@ -20,7 +20,7 @@ export default function TargetMetricsEmptyState({
       {canManage ? (
         <Link
           href={`/vereinsleitung/targets/${targetId}/edit#kennzahlen`}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[#0b4aa2] hover:bg-[var(--surface-2)]"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
           data-testid="target-add-metric-action"
         >
           <Plus className="h-3.5 w-3.5" />
