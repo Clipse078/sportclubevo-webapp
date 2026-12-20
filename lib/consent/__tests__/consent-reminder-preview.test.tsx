@@ -36,3 +36,21 @@ it("uncertain preparation retries reuse their round identifier",async()=>{
  await vi.waitFor(()=>expect(prepareConsentReminderRound).toHaveBeenCalledTimes(2));expect(vi.mocked(prepareConsentReminderRound).mock.calls[0][0].roundKey).toBe(vi.mocked(prepareConsentReminderRound).mock.calls[1][0].roundKey);
 });
 it("keeps private errors out of status messages",async()=>{vi.mocked(previewConsentCampaignReminders).mockRejectedValue(Error("private data"));render(<ConsentReminderPreview campaignKey="campaign"/>);fireEvent.click(screen.getByRole("button",{name:"Antwortstatus prüfen"}));await screen.findByRole("alert");expect(screen.queryByText("private data")).toBeNull();});
+
+it("binds manual preparation to the exact preview and clears selection on regular review",async()=>{
+ vi.mocked(previewConsentCampaignReminders).mockResolvedValue(result());
+ vi.mocked(prepareConsentReminderRound).mockResolvedValue({ok:false});
+ render(<ConsentReminderPreview campaignKey="campaign" onPrepared={vi.fn()}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Manuell erinnern"}));
+ await screen.findByText(/Manuelle Auswahl ohne Wartefrist/);
+ const key=vi.mocked(previewConsentCampaignReminders).mock.calls[0][1];
+ expect(key).toMatch(/-manual$/);
+ fireEvent.click(screen.getByRole("button",{name:"Alle geeigneten Kontakte auswählen"}));
+ fireEvent.click(screen.getByRole("button",{name:"Erinnerungen vorbereiten (1)"}));
+ await screen.findByRole("alert");
+ expect(prepareConsentReminderRound).toHaveBeenCalledWith(expect.objectContaining({roundKey:key,manual:true,deliveryIds:["delivery"]}));
+ fireEvent.click(screen.getByRole("button",{name:"Antwortstatus prüfen"}));
+ await screen.findByText(/Noch keine Antwort/);
+ expect(screen.queryByText(/Manuelle Auswahl ohne Wartefrist/)).toBeNull();
+ expect(screen.getByRole("button",{name:"Erinnerungen vorbereiten (0)"})).toBeTruthy();
+});

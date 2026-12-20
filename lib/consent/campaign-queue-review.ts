@@ -1,5 +1,5 @@
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
-import {requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
+import {isManualReminderRound,requireConsentReminder,type ConsentReminderLimits} from "./reminder-eligibility";
 import {readCurrentConsentSelfRoutes} from "./self-recipient-routing";
 import {createHash} from "node:crypto";
 import type {Prisma} from "@prisma/client";
@@ -11,7 +11,7 @@ import {consentInvitationDeliveryFingerprint} from "./invitation-outbox";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 type Config={reminderPolicy?:ConsentReminderLimits;origin:string;from:string;templateVersionId:string;templateWordingHash:string;encryptionKey:(id:string)=>Uint8Array|undefined};
 const validKey=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
-export function validateConsentCampaignKey(value:unknown):string{if(!validKey(value))throw Error("Invalid campaign key");return value;}
+export function validateConsentCampaignKey(value:unknown):string{if(!validKey(value)&&!(typeof value==="string"&&isManualReminderRound(value)))throw Error("Invalid campaign key");return value;}
 export function consentCampaignQueueFingerprint(tenantId:string,campaignKey:string,rows:readonly {id:string;dedupeKey:string;expiresAt:Date}[]){
  if(rows.length<1||rows.length>25)throw Error("Campaign must contain one to 25 deliveries");
  return createHash("sha256").update(JSON.stringify(["sce-consent-queue-review-v1",tenantId,campaignKey,rows.map(r=>[r.id,r.dedupeKey,r.expiresAt.toISOString()]).sort((a,b)=>a[0].localeCompare(b[0]))])).digest("hex");
@@ -81,7 +81,7 @@ export async function loadConsentCampaignQueue(tenantId:string,campaignKey:strin
   const link=row.invitation;let email:string|null=null;
   if(!["SENT","CANCELLED","EXPIRED"].includes(row.state)){
    if(row.reminderOfInvitationId){
-    const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,config.reminderPolicy,db,now,row.id);
+    const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,config.reminderPolicy,db,now,row.id,campaignKey);
     if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId)throw Error("Reminder binding changed");
    }
    const envelope=row.envelopeJson as unknown as InvitationEnvelope,key=config.encryptionKey(envelope?.keyId);if(!key)throw Error("Campaign encryption unavailable");

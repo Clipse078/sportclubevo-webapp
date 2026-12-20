@@ -40,7 +40,7 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
  await issueConsentInvitation({tenantId:command.tenantId,subjectPersonId:command.subjectPersonId,responderPersonId:command.responderPersonId,templateVersionId:command.templateVersionId,wordingHash:command.wordingHash,lifetimeSeconds:604800},{...deps,transaction:preparation?.tx,afterIssue:async(tx,issued)=>{
   if(command.reminderOfInvitationId){
    await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${command.tenantId} AND "id"=${command.reminderOfInvitationId} FOR UPDATE`;
-   const original=await requireConsentReminder(command.tenantId,command.reminderOfInvitationId,deps.reminderPolicy,tx,clock(deps));
+   const original=await requireConsentReminder(command.tenantId,command.reminderOfInvitationId,deps.reminderPolicy,tx,clock(deps),undefined,command.campaignKey);
    if(original.subjectPersonId!==command.subjectPersonId||original.responderPersonId!==command.responderPersonId||original.templateVersionId!==command.templateVersionId||original.wordingHash!==command.wordingHash)throw Error("Reminder binding changed");
   }
   if(await hasUnresolvedConsentAuthorityReview(tx,command.tenantId,command.subjectPersonId))throw Error("Authority review unresolved");
@@ -109,7 +109,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   if(row.reminderOfInvitationId){
    if(!deps.reminderDeliveryEnabled)throw Error("Reminder delivery disabled");
    await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${tenantId} AND "id"=${row.reminderOfInvitationId} FOR UPDATE`;
-   const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,deps.reminderPolicy,tx,now,row.id);
+   const original=await requireConsentReminder(tenantId,row.reminderOfInvitationId,deps.reminderPolicy,tx,now,row.id,row.campaignKey);
    if(original.subjectPersonId!==link.subjectPersonId||original.responderPersonId!==link.responderPersonId||original.templateVersionId!==link.templateVersionId||original.wordingHash!==link.wordingHash)throw Error("Reminder binding changed");
   }
   const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
@@ -175,7 +175,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
      actorPersonId:claim.reviewedByPersonId,createdAt:claim.reviewedAt,validUntil:{gt:now},
      deliveryIdsJson:{array_contains:[deliveryId]}},select:{id:true}});
     if(!approval)throw Error("Reminder approval audit unavailable");
-    const original=await requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,now,deliveryId);
+    const original=await requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,now,deliveryId,claim.campaignKey);
     if(original.subjectPersonId!==claim.responseScope.subjectPersonId||original.responderPersonId!==claim.responderPersonId||
      original.templateVersionId!==claim.responseScope.templateVersionId||original.wordingHash!==claim.responseScope.wordingHash)throw Error("Reminder binding changed");
     // The renewed link and recipient can change independently during a provider lookup.
