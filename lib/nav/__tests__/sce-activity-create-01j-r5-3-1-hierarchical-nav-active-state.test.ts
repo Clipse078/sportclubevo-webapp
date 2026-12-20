@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildAppNavigationModelForUser,
   isDomainHeaderSecondaryItemActive,
-  isModuleLocalChildPrimaryActive,
   resolveActiveAppNavigation,
   resolveDomainSecondaryNavItems,
   resolvePrimaryActiveSecondaryItemKey,
