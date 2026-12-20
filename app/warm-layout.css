@@ -134,3 +134,12 @@
     filter: drop-shadow(0 0 1px rgb(24 48 74 / 65%));
   }
 }
+
+/* Forced contrast drops the box-shadow used by the legacy auth controls.
+   Retain a visible keyboard outline for login, password recovery and reset. */
+@media screen and (forced-colors: active) {
+  .sce-warm-layout[data-sce-theme="white"] .sce-login :is(.sce-login-input, .sce-login-submit):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

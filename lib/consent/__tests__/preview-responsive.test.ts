@@ -173,6 +173,35 @@ async function checkForcedColors(page:Page){
  }finally{await page.emulateMedia({forcedColors:"none"});}
 }
 
+// Real shared styles, synthetic auth controls only: no session, navigation or submission.
+async function checkAuthForcedColors(browser:Awaited<ReturnType<typeof chromium.launch>>,style:string){
+ const page=await browser.newPage({forcedColors:"active",reducedMotion:"reduce",serviceWorkers:"block"});
+ try{
+  await page.route("**/*",route=>route.abort());
+  await page.setContent('<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div data-sce-theme="white" class="sce-warm-layout"><main class="sce-login"><form><label for="synthetic-email">E-Mail</label><input id="synthetic-email" class="sce-login-input" type="email"><label for="synthetic-password">Passwort</label><input id="synthetic-password" class="sce-login-input" type="password"><button type="button" class="sce-login-submit">Einloggen</button></form></main></div></body></html>');
+  await page.addStyleTag({content:style});
+  expect(await page.evaluate(()=>matchMedia("(forced-colors: active)").matches)).toBe(true);
+  const highlight=await page.evaluate(()=>{
+   const probe=document.createElement("span");probe.style.color="Highlight";probe.style.forcedColorAdjust="none";
+   document.body.append(probe);const result=getComputedStyle(probe).color;probe.remove();return result;
+  });
+  for(const [width,height] of [[320,640],[1440,900]]){
+   await page.setViewportSize({width,height});
+   const email=page.getByLabel("E-Mail"),password=page.getByLabel("Passwort"),submit=page.getByRole("button",{name:"Einloggen"});
+   await email.focus();
+   for(const control of [email,password,submit]){
+    expect(await control.evaluate(el=>el.matches(":focus-visible"))).toBe(true);
+    const outline=await control.evaluate(el=>{
+     const css=getComputedStyle(el);
+     return {style:css.outlineStyle,colour:css.outlineColor,width:parseFloat(css.outlineWidth),offset:parseFloat(css.outlineOffset)};
+    });
+    expect.soft(outline,width+" auth keyboard focus").toMatchObject({style:"solid",colour:highlight,width:2,offset:2});
+    if(control!==submit)await control.press("Tab");
+   }
+  }
+ }finally{await page.close();}
+}
+
 it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow phones through ultrawide",async()=>{
  // Keep the JSX transform and React runtime in the same mode inside Vitest.
  vi.stubEnv("NODE_ENV","production");
@@ -268,6 +297,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   }
   await checkRecoveryLayouts(page);
   await checkForcedColors(page);
+  await checkAuthForcedColors(browser,style);
   expect(unexpected).toEqual([]);
   // Lab signal only. Browser scheduling in shared CI cannot establish field INP.
   console.info("Consent review click to focus + two frames (ms)",JSON.stringify(sizes.map(([w],i)=>[w,timings[i]])));
