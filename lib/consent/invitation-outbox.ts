@@ -1,4 +1,5 @@
 import {isConsentSerializationFailure} from "./transaction-retry";
+import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
 import type {ConsentDeliveryCheck} from "./provider-delivery-check";
 import {currentConsentSelfRoute} from "./self-recipient-routing";
@@ -59,6 +60,14 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
  }
  return {deliveryId,state:"PREPARED",replayed:false};
 }
+// Decisions are scoped to the subject and exact approved wording, not the destination mailbox.
+type MediaResponseScope={tenantId:string;subjectPersonId:string;templateVersionId:string;wordingHash:string};
+async function hasCurrentMediaResponse(db:Pick<Prisma.TransactionClient,"personConsentDecision">,scope:MediaResponseScope){
+ return !!await db.personConsentDecision.findFirst({
+  where:{tenantId:scope.tenantId,personId:scope.subjectPersonId,templateVersionId:scope.templateVersionId,
+   wordingHash:scope.wordingHash,category:{in:[...CLUB_IMAGE_CATEGORIES]}},select:{id:true},
+ });
+}
 /** Sends only explicitly selected queue items. No automatic timer or public endpoint invokes this service. */
 export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:string,deps:ConsentOutboxDependencies){
  if(!id(tenantId)||!id(deliveryId)||deps.deliveryEnabled!==true)throw Error("Invitation delivery disabled");
@@ -87,6 +96,11 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    return {kind:"HELD" as const};
   }
   if(link.subjectPersonId!==link.responderPersonId&&!await tx.guardianRelationship.findFirst({where:{tenantId,childPersonId:link.subjectPersonId,guardianPersonId:link.responderPersonId},select:{id:true}}))throw Error("Recipient association changed");
+  const responseScope={tenantId,subjectPersonId:link.subjectPersonId,templateVersionId:link.templateVersionId,wordingHash:link.wordingHash};
+  if(!row.reminderOfInvitationId&&await hasCurrentMediaResponse(tx,responseScope)){
+   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"HELD",leaseToken:null,leaseUntil:null}});
+   return {kind:"HELD" as const};
+  }
   const envelope=row.envelopeJson as unknown as InvitationEnvelope,secret=deps.encryptionKey(envelope?.keyId);if(!secret)throw Error("Delivery key unavailable");
   const message=decryptInvitationMail({tenantId,deliveryId,invitationId:row.invitationId,expiresAt:row.expiresAt.toISOString()},envelope,secret,envelope.keyId);
   if(normalizedConsentEmail(link.responder.email)!==message.to)throw Error("Recipient changed");
@@ -98,7 +112,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   }
   const leaseToken=randomUUID(),leaseUntil=new Date(now.getTime()+120000),firstAttemptAt=row.firstAttemptAt??now;
   await tx.consentInvitationDelivery.update({where:{id:row.id},data:{state:"SENDING",lastAttemptByPersonId:auth.actorPersonId,attempts:{increment:1},leaseToken,leaseUntil,firstAttemptAt}});
-  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt};
+  return {kind:"CLAIMED" as const,message,leaseToken,leaseUntil,invitationId:row.invitationId,firstAttemptAt,expiresAt:row.expiresAt,reminderOfInvitationId:row.reminderOfInvitationId,previousState:row.state==="SENDING"?"UNCERTAIN":row.state,previousAttempts:row.attempts,previousFirstAttemptAt:row.firstAttemptAt,reviewedAt:row.reviewedAt,responseScope};
  },{isolationLevel:"Serializable"});
  if(claim.kind!=="CLAIMED")return {state:claim.kind};
  if(claim.reminderOfInvitationId){
@@ -152,6 +166,41 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
    handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseReminder(true);
   if(handoff>=claim.leaseUntil)return releaseReminder(false);
+ }else{
+  const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
+  const releaseOriginal=async(held:boolean)=>{
+   const restore=()=>deps.db.consentInvitationDelivery.updateMany({where:ownership,data:{
+    state:held?"HELD":claim.previousState,attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,
+    leaseToken:null,leaseUntil:null},
+   });
+   const saved=await restore().catch(error=>{
+    if(!isConsentSerializationFailure(error))throw error;
+    return restore();
+   });
+   return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
+  };
+  let responded:boolean;
+  try{
+   const fresh=await deps.authorize("ISSUE_LINK");
+   if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)return releaseOriginal(true);
+   responded=await deps.db.$transaction(tx=>hasCurrentMediaResponse(tx,claim.responseScope),{isolationLevel:"Serializable"});
+  }catch{
+   // Fail closed on an unavailable response read. A later explicit staff retry must recheck.
+   return releaseOriginal(false);
+  }
+  if(responded)return releaseOriginal(true);
+  // Compare-and-set outside the response snapshot: do not rely on stale lease ownership.
+  try{
+   const owned=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:{leaseToken:claim.leaseToken}});
+   if(owned.count!==1)return {state:"BUSY"};
+  }catch(error){
+   if(!isConsentSerializationFailure(error))throw error;
+   return releaseOriginal(false);
+  }
+  const handoff=clock(deps);
+  if(handoff>=claim.expiresAt||handoff.getTime()-claim.firstAttemptAt.getTime()>=20*3600000||
+   handoff.getTime()-claim.reviewedAt.getTime()>=1800000)return releaseOriginal(true);
+  if(handoff>=claim.leaseUntil)return releaseOriginal(false);
  }
  try{
   if(clock(deps)>=claim.expiresAt||clock(deps).getTime()-claim.firstAttemptAt.getTime()>=20*3600000)throw Error("Delivery retry window elapsed");

@@ -750,6 +750,10 @@ Desktop scroll lab budget passed. Trace first mobile streamed response chunks ag
 Keep shell streaming opt-in. Compare server response flush and browser HTML arrival using matched deployments and cold worker samples. Profile participation list first fetch and desktop scroll variance. See [trial timings](PAGE-QUALITY-ROADMAP.md).
 
 
+## 20 December 2026 — Stop outstanding initial invitations for an answered subject
+
+P0 safety increment, based on STAGE d50d605f: existing original-invitation handoff now checks for any recorded media decision for the same tenant, subject and exact approved wording before claiming the delivery and again after claiming, before attempting provider handoff. This preserves independent sibling decisions at a shared address, current authority and explicit review requirements, and reminder recipient evidence. A newly answered subject holds the row; an unavailable post-claim check waits and restores the pre-claim attempt ledger; stale ownership cannot overwrite a successor. No transport configuration, contact-route expansion or guardian assignment change. Six focused native regressions and the disposable PostgreSQL campaign lifecycle cover the gate with a fake handoff. See quality register for local timings. The multi-address route model, unresolved identity review, current-source reconciliation and final policy, provider, retention and release approval remain separate P0 items. Concurrent response immediately after the final read and already handed-off provider messages cannot be recalled by this guard. No production, live imports or sending.
+
 ## 15 December 2026 - Consent campaign recovery
 
 Expired worker claims can be reviewed and resumed with existing provider idempotency and retry limits. Queue approval requires a recorded reviewer; unknown delivery states cannot send. See docs/integrations/SCE-CONSENT-CAMPAIGN-DELIVERY.md for local evidence and remaining lifecycle gaps. Current-head CI, durable preparation intent, immutable approval history, live configuration, source resolution and deployed acceptance remain open. Live sending disabled; no STAGE merge or promotion.
