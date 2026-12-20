@@ -1,4 +1,6 @@
 import type {Prisma} from "@prisma/client";
+import {setTimeout as delay} from "node:timers/promises";
+import {isConsentSerializationFailure} from "./transaction-retry";
 import {normalizedConsentEmail} from "./email-code-core";
 import {consentSubjectMailboxKey} from "./recipient-preflight";
 import {consentCampaignPreparationFingerprint,assertCompleteConsentCampaign} from "./campaign-preparation-binding";
@@ -23,7 +25,7 @@ export async function prepareConsentInvitationCampaign(commands:readonly Command
  if(new Set(normalized.map(command=>consentSubjectMailboxKey(command.subjectPersonId,command.expectedEmail))).size!==normalized.length)throw Error("Campaign duplicate subject mailbox requires review");
  const keys=normalized.map(command=>consentInvitationDeliveryFingerprint(command,command.expectedEmail));
  const fingerprint=consentCampaignPreparationFingerprint(first.tenantId,campaignKey,keys);
- return deps.db.$transaction(async(tx:Prisma.TransactionClient)=>{
+ const work=async(tx:Prisma.TransactionClient)=>{
   // Serialize construction of this tenant/key, including the initially empty queue.
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["sce-consent-preparation",first.tenantId,campaignKey])},0))`;
   const existing=await tx.consentInvitationDelivery.findMany({where:{tenantId:first.tenantId,campaignKey},take:26,select:{id:true,dedupeKey:true,createdByPersonId:true,preparationFingerprint:true,preparationSize:true}});
@@ -41,5 +43,18 @@ export async function prepareConsentInvitationCampaign(commands:readonly Command
   const saved=await tx.consentInvitationDelivery.findMany({where:{tenantId:first.tenantId,campaignKey},take:26,select:{dedupeKey:true,preparationFingerprint:true,preparationSize:true}});
   if(assertCompleteConsentCampaign(first.tenantId,campaignKey,saved)!==fingerprint)throw Error("Campaign preparation changed");
   return {campaignKey,prepared:saved.length,replayed:false};
- },{isolationLevel:"Serializable",maxWait:5000,timeout:30000});
+ };
+ // Only this unsent atomic preparation is replayable. A confirmed abort
+ // must restart a fresh top-level transaction, never its failed snapshot.
+ for(let attempt=0;;attempt++){
+  if(attempt){
+   const current=await deps.authorize("ISSUE_LINK");
+   if(!current||current.tenantId!==access.tenantId||current.actorPersonId!==access.actorPersonId)throw Error("Campaign access changed");
+  }
+  try{return await deps.db.$transaction(work,{isolationLevel:"Serializable",maxWait:5000,timeout:30000});}
+  catch(error){
+   if(attempt>=2||!isConsentSerializationFailure(error))throw error;
+   await delay(25*(attempt+1));
+  }
+ }
 }

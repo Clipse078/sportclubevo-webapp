@@ -55,7 +55,9 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
   await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,campaignKey:command.campaignKey,reminderOfInvitationId:command.reminderOfInvitationId??null,dedupeKey,createdByPersonId:issued.actorPersonId,preparationFingerprint:preparation?.fingerprint,preparationSize:preparation?.size,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
  }});
  }catch(error){
-  if(error&&typeof error==="object"&&"code" in error&&error.code==="P2002"){const duplicate=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(duplicate)return {deliveryId:duplicate.id,state:duplicate.state,replayed:true};}
+  // The enclosing campaign transaction is still open and may be aborted.
+  // Only standalone issuance has completed its transaction before this catch.
+  if(!preparation&&error&&typeof error==="object"&&"code" in error&&error.code==="P2002"){const duplicate=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(duplicate)return {deliveryId:duplicate.id,state:duplicate.state,replayed:true};}
   throw error;
  }
  return {deliveryId,state:"PREPARED",replayed:false};
