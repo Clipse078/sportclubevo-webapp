@@ -1,3 +1,4 @@
+import {proposeGuardianContacts} from "@/lib/consent/propose-guardians";
 import {canReviewConsentCampaign} from "../persons/consent-campaign-actions";
 import {ConsentCampaignReview} from "@/components/consent/ConsentCampaignReview";
 import { defaultMemberPage, memberPage } from "@/lib/dashboard/member-page-read";
@@ -22,7 +23,7 @@ import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-type Params = { datenschutz?:string; import?:string; q?: string; status?: string; type?: string; page?: string };
+type Params = { eltern?:string; datenschutz?:string; import?:string; q?: string; status?: string; type?: string; page?: string };
 
 
 export default async function MitgliederPage({searchParams}: {searchParams: Promise<Params>}) {
@@ -36,6 +37,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
   const consentAccess=permission.kind==="granted" && await canReviewConsentCampaign();
   if((await searchParams).datenschutz==="1"){
     if(!consentAccess) notFound();
+    if((await searchParams).eltern==="1")return <GuardianReview tenantId={tenant.id}/>;
     const profiles=await prisma.person.findMany({
       where:{tenantId:tenant.id,isActive:true,externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}},
       select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true},
@@ -47,6 +49,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Datenschutz"}]}
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
       <p className="mb-4 text-sm">{persons.length} aktive Personen aus Clubcorner und SFV. Die Aufnahme in diese Liste ist keine Freigabe für Veröffentlichungen.</p>
+      <Link prefetch={false} className="mb-4 inline-block font-semibold underline" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
       <ConsentCampaignReview persons={persons}/>
     </ListPagePattern></PageShell>;
   }
@@ -92,3 +95,33 @@ async function directory(tenantId: string, displayName: string, params: Params, 
     entries={entries} canImport={canImport} count={count} status={status} type={membershipType} query={query} pages={pages} page={page} />;
 }
 
+
+async function GuardianReview({tenantId}:{tenantId:string}){
+ const [profiles,sources]=await prisma.$transaction([
+  prisma.person.findMany({where:{tenantId},orderBy:[{lastName:"asc"},{firstName:"asc"}],select:{
+   id:true,isActive:true,email:true,firstName:true,lastName:true,displayName:true,dateOfBirth:true,
+   guardianRelationshipsAsChild:{where:{tenantId},select:{id:true},take:1},
+   externalIdentities:{where:{tenantId,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]},select:{source:true,externalPersonId:true}}
+  }}),
+  prisma.personImportContactSnapshot.findMany({where:{tenantId},select:{personId:true,fingerprint:true,contactJson:true,source:true,externalPersonId:true}})
+ ],{isolationLevel:"RepeatableRead"});
+ const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Zurich"}).format(new Date());
+ const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
+ const children=new Map<string,Set<string>>();
+ for(const p of profiles){
+  const birth=p.dateOfBirth?.toISOString().slice(0,10);
+  if(p.isActive&&birth&&birth>threshold&&birth<=today&&!p.guardianRelationshipsAsChild.length&&p.externalIdentities.length)
+   children.set(p.id,new Set(p.externalIdentities.map(i=>JSON.stringify([i.source,i.externalPersonId]))));
+ }
+ const proposals=proposeGuardianContacts(profiles,sources,children);
+ return <PageShell fullWidth><ListPagePattern eyebrow="Verein · Mitglieder" title="Elternkontakte prüfen"
+  description="Vorschläge aus importierten Kontakten. Erst nach Prüfung im Personenprofil verknüpfen."
+  breadcrumbs={[{label:"Datenschutz",href:"/dashboard/mitglieder?datenschutz=1"},{label:"Elternkontakte"}]}
+  headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zurück zum Datenschutz</Link>}>
+  <p>{proposals.length} Vorschläge für {children.size} Kinder ohne Verknüpfung. Geteilte oder unklare Angaben bleiben zur Einzelprüfung offen.</p>
+  <ul className="mt-4 divide-y">{proposals.map(g=><li key={g.childId} className="grid gap-2 py-3 sm:grid-cols-3">
+   <Link className="font-semibold underline" prefetch={false} href={"/dashboard/persons/"+encodeURIComponent(g.childId)}>{g.child}</Link>
+   <span>{g.firstName} {g.lastName}</span><span className="break-words">{g.email}</span>
+  </li>)}</ul>
+ </ListPagePattern></PageShell>;
+}

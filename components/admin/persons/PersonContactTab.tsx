@@ -1,4 +1,5 @@
 "use client";
+import {ImportedGuardianSuggestions} from "./ImportedGuardianSuggestions";
 import {PersonImportedContacts} from "./PersonImportedContacts";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -1290,7 +1291,7 @@ function GuardiansSection({
             </div>
           ) : (
             <div className="space-y-3">
-              <EmptyState message="Keine Erziehungsberechtigten hinterlegt." />
+              <ImportedGuardianSuggestions key={personId} personId={personId} canViewContact={canViewContact}/>
               <LegacyGuardianBanner
                 person={legacyPerson}
                 hasCanonicalRelations={hasCanonical}
