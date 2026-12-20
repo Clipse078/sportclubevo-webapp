@@ -125,3 +125,21 @@ test("reports every valid archive-changing source mailbox and whole affected sub
   assert.equal(report.authority, "NOT_VERIFIED");
   assert.doesNotMatch(JSON.stringify(report), /Fictional|Person[123]|é|e\\u0301|@example/i);
 });
+
+test("maximum registration count keeps contact coverage per subject and never counts held player identities", () => {
+  const first=member("1","2018-01-01","",["family@example.invalid"]);
+  const second=member("2","2019-01-01","",["family@EXAMPLE.invalid"]);
+  const matched=Array.from({length:11998},(_,index)=>({...first,passNumber:"matched",
+    email:index%2?"extra@EXAMPLE.invalid":"extra@example.invalid",
+    team:"F2"+["a","b","c"][index%3]}));
+  const invalid={...second,passNumber:"held",email:"unknown@example.invalid"};
+  const conflicting={...invalid,firstName:"Other"};
+  const result=inspectSource([first,second],[...matched,invalid,conflicting],date);
+  assert.equal(result.playerRows,12000);
+  assert.equal(result.matchedPassNumbers,1);
+  assert.deepEqual(result.unresolved,{ "conflicting-identity":1 });
+  assert.deepEqual(result.combinedSourceMailboxes,{personAddressPairs:3,distinct:2,shared:1});
+  assert.equal(result.exceptions.additionalMatchedPlayerPairs,1);
+  assert.equal(result.authority,"NOT_VERIFIED");
+  assert.doesNotMatch(JSON.stringify(result),/family@|extra@|unknown@|Fictional|Person[12]/);
+});
