@@ -24,8 +24,10 @@ export async function checkConsentProviderDelivery(input:Input,deps:{enabled:boo
   for(const id of [...new Set(input.messageIds)]){
    const response=await get("/emails/"+encodeURIComponent(id));
    if(response.status!==200)return unknown();
-   const email=response.data as {object?:unknown;id?:unknown;to?:unknown;last_event?:unknown};
+   const email=response.data as {object?:unknown;id?:unknown;to?:unknown;cc?:unknown;bcc?:unknown;last_event?:unknown};
    if(email?.object!=="email"||email.id!==id||!Array.isArray(email.to)||email.to.length!==1||normalizedConsentEmail(email.to[0])!==recipient)return unknown("PROVIDER_RECIPIENT_REVIEW");
+   // Confirm a single recipient across all delivery fields for each message.
+   if(!Array.isArray(email.cc)||email.cc.length!==0||!Array.isArray(email.bcc)||email.bcc.length!==0)return unknown("PROVIDER_RECIPIENT_REVIEW");
    if(typeof email.last_event!=="string")return unknown("PROVIDER_DELIVERY_UNCONFIRMED");
    if(["bounced","complained","suppressed","failed","canceled"].includes(email.last_event))return {status:"BLOCKED",reason:"PROVIDER_DELIVERY_BLOCKED"};
    if(!["delivered","opened","clicked"].includes(email.last_event))return unknown("PROVIDER_DELIVERY_UNCONFIRMED");
