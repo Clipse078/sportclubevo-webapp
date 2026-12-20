@@ -8,7 +8,9 @@ import type {ConsentWriteDependencies,ConsentWriteAccess} from "./write-service"
 const validId=(value:unknown)=>typeof value==="string"&&Boolean(value.trim())&&value.length<=180&&!/[\u0000-\u001f\u007f]/.test(value);
 function clock(now:()=>Date){const date=now();if(!(date instanceof Date)||!Number.isFinite(date.getTime()))throw Error("Authority service clock unavailable");return date;}
 function retryable(error:unknown){
- if(!error||typeof error!=="object"||!("code" in error))return false;if(isConsentSerializationFailure(error))return true;
+ // Driver adapters can report a confirmed transaction abort without a Prisma code.
+ if(isConsentSerializationFailure(error))return true;
+ if(!error||typeof error!=="object"||!("code" in error))return false;
  if(error.code!=="P2002"||!("meta" in error)||!error.meta||typeof error.meta!=="object"||!("target" in error.meta))return false;
  const target=error.meta.target;
  if(typeof target==="string")return ["AuthorityDeclaration_request_key","AuthorityReview_sequence_key","AuthorityReview_request_key"].includes(target);
