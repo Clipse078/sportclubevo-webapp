@@ -186,3 +186,12 @@ it("allows a returning signatory to review and withdraw a combined grant",async(
  expect(submit.mock.calls[0][0].selections).toHaveLength(6);
  expect(submit.mock.calls[0][0].selections.every((s:{decision:string})=>s.decision==="WITHDRAWN")).toBe(true);
 });
+
+it.each(["Alex Muster","Mia Muster"])("emphasises the subject when %s responds",name=>{
+ const context=view({subject:{name:"Mia Muster"},responder:{name}});
+ render(<ConsentForm state="VERIFIED" view={context} submit={vi.fn()}/>);
+ const subject=screen.getByRole("group",{name:"Betroffene Person"});
+ expect(within(subject).getByText("Mia Muster")).toBeTruthy();
+ expect(within(subject).getByText("Diese Erklärung gilt für")).toBeTruthy();
+ expect(screen.getByText(/Antwortende Person:/).textContent).toContain(name);
+});

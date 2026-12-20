@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useId,useRef,useState,type FormEvent} from "react";
+import {ConsentSubject} from "./ConsentSubject";
 import {Card} from "@/components/ui/Card";
 import {Button} from "@/components/ui/Button";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
@@ -31,7 +32,7 @@ function DeclarationSession({view,submit,onComplete}:{view:ConsentDeclarationVie
  }
  if(expired)return <Card><h1>Sitzung abgelaufen</h1><p>Bitte bestätigen Sie Ihre E-Mail-Adresse erneut.</p></Card>;
  return <div className={s.root}><Card className={s.sheet}><h1 className={s.title}>{view.wording.title}</h1>
- <p>Für: <strong>{view.subjectName}</strong> · Antwortende Person: <strong>{view.responderName}</strong></p>
+ <ConsentSubject subject={{name:view.subjectName}} responder={{name:view.responderName}}/>
  <p className={s.copy}>{view.wording.emailNotice}</p><form onSubmit={save} className={s.declarationForm}>
  <fieldset disabled={busy} className={s.declarationGroup}><legend>In welcher Eigenschaft antworten Sie?</legend>
  {([["SELF","Für mich selbst"],["GUARDIAN","Als gesetzliche Vertretung"]] as const).map(([value,label])=><label key={value} className={s.choice}><input type="radio" name={id+"-basis"} checked={basis===value} onChange={()=>{setBasis(value);setAuthority(false);changed();}}/>{label}</label>)}

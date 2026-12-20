@@ -59,8 +59,23 @@
 .clubFrame .pad,.clubFrame .sheet:has(>h1){padding:clamp(20px,4vw,36px)}
 .clubFrame .title{font-size:clamp(25px,4vw,34px);letter-spacing:-.035em;margin-bottom:20px;color:var(--ink)}
 .clubFrame[data-branded="true"] .tenant{display:none}
-.clubFrame .identity{background:var(--tint);border-left:4px solid var(--club);padding:15px 18px}
-.clubFrame .responder{margin:12px 2px 24px}
+.subjectPanel{margin:0 0 24px;border:1px solid color-mix(in srgb,var(--club,#174a82) 24%,white);border-radius:16px;overflow:hidden;overflow-wrap:anywhere}
+.subjectPanel .identity{gap:18px;padding:22px;background:var(--tint,#eef5ff);border-radius:0;border-inline-start:6px solid var(--club,#174a82)}
+.subjectPortrait{display:flex;flex:none;border-radius:50%;box-shadow:0 0 0 3px white}
+.subjectPanel .identity>div{min-width:0}
+.subjectPanel .identity>div>span{font-size:12px;line-height:1.45;letter-spacing:.085em;text-transform:uppercase;font-weight:750;color:var(--deep,#143d69)}
+.subjectPanel .identity>div>strong{font-size:clamp(30px,4.8vw,42px);line-height:1.1;font-weight:800;letter-spacing:-.035em;color:var(--ink,#102640);margin-top:5px}
+.clubFrame .sheet:has(.subjectPanel) .title{font-size:clamp(20px,3vw,25px);margin-bottom:16px}
+.clubFrame .sheet .title:focus{outline:none}
+.clubFrame .receiptMeta>div:first-child dd{font-size:clamp(24px,4vw,34px);line-height:1.14;font-weight:800;color:var(--deep)}
+@media(max-width:520px){
+ .subjectPanel .identity{padding:16px;gap:14px;flex-direction:column;align-items:flex-start}
+ .subjectPanel .identity>div>span{font-size:11px}
+ .subjectPanel .identity>div>strong{font-size:clamp(26px,7vw,32px)}
+}
+.subjectPanel .responder{margin:0;display:block;padding:12px 22px;font-size:14px;background:white;color:#465970;border-top:1px solid #dce5f0}
+.subjectPanel .responder strong{color:#203750}
+@media(max-width:520px){.subjectPanel .responder{padding:12px 16px}}
 .clubFrame .copy,.clubFrame .sheet p{font-size:15px;line-height:1.65;white-space:pre-line}
 .clubFrame .progress{margin-top:18px;color:var(--deep)}
 .clubFrame .choice{min-height:56px;padding:14px 16px;font-size:15px;font-weight:550;border-color:#cbd6e3;color:var(--ink);transition:background-color .15s,border-color .15s}
