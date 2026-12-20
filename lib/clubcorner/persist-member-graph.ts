@@ -13,6 +13,7 @@ import { isPersonFunctionKey } from "../people/functions";
 import { evaluatePlayerBirthYearEligibility } from "../teams/player-birth-year-eligibility";
 import {CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
 import {validateClubcornerSourceReview,type ClubcornerSourceReview} from "./review-holds";
+import {createCurrentContactReviewManifest} from "./current-contact-coverage";
 type Member=ReturnType<typeof parseClubcornerMembers>[number];
 type FunctionKind="functionary"|"referee"|"miniReferee";
 export type ClubcornerGraphEntry={
@@ -157,7 +158,7 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
   }
   // Bind the accepted review to exact snapshots, including reused archive rows.
   // Never infer current addresses from archive timestamps or mint provenance on replay.
-  const currentContactRefs:{personId:string;snapshotId:string}[]=[];
+  const currentContactRefs:{personId:string;snapshotId:string;fingerprint:string}[]=[];
   if(input.contactReviewOnly){
    const key=(external:string,fingerprint:string)=>JSON.stringify([external,fingerprint]);
    const snapshotsBySource=new Map(contactSnapshots.map(snapshot=>[key(snapshot.externalPersonId,snapshot.fingerprint),{id:snapshot.id,personId:snapshot.personId}]));
@@ -169,14 +170,14 @@ export async function persistClubcornerMemberGraph(db:Pick<PrismaClient,"$transa
     for(const fingerprint of contactPlans[index].variants){
      const snapshot=snapshotsBySource.get(key(entry.member.personId,fingerprint));
      if(!snapshot||snapshot.personId!==owner)throw Error("Missing reviewed contact binding");
-     currentContactRefs.push({personId:owner,snapshotId:snapshot.id});
+     currentContactRefs.push({personId:owner,snapshotId:snapshot.id,fingerprint});
     }
    }
   }
-  const summaryJson={version:1,...(input.contactReviewOnly?{contactReview:{version:1,peopleCount:entries.length,snapshotCount:currentContactRefs.length}}:{}),...(input.requestFingerprint?{requestFingerprint:input.requestFingerprint}:{}),...(sourceReview?{sourceReview}:{}),people:entries.length,memberships:membershipData.length,guardianPeople:newGuardianPlan.creations.length,guardianLinks:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length,contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields};
+  const summaryJson={version:1,...(input.contactReviewOnly?{contactReview:createCurrentContactReviewManifest(context.tenantId,source,entries.length,currentContactRefs)}:{}),...(input.requestFingerprint?{requestFingerprint:input.requestFingerprint}:{}),...(sourceReview?{sourceReview}:{}),people:entries.length,memberships:membershipData.length,guardianPeople:newGuardianPlan.creations.length,guardianLinks:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length,contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields};
   const run=await tx.clubcornerImportRun.create({data:{summaryJson,tenantId:context.tenantId,source,fingerprint,reviewDigest:digest,actorUserId:context.actorUserId,createdCount:resolved.filter(p=>p.action==="create").length+newGuardianPlan.creations.length,matchedCount:resolved.filter(p=>p.action==="match").length}});
   if(currentContactRefs.length){
-   const linked=await tx.clubcornerContactReviewSnapshot.createMany({data:currentContactRefs.map(ref=>({...ref,tenantId:context.tenantId,importRunId:run.id}))});
+   const linked=await tx.clubcornerContactReviewSnapshot.createMany({data:currentContactRefs.map(({personId,snapshotId})=>({personId,snapshotId,tenantId:context.tenantId,importRunId:run.id}))});
    if(linked.count!==currentContactRefs.length)throw Error("Incomplete reviewed contact bindings");
   }
   await tx.auditLog.create({data:{tenantId:context.tenantId,actorUserId:context.actorUserId,moduleKey:"people",entityType:"ClubcornerImportRun",entityId:run.id,action:"clubcorner.graph.import",metadataJson:{...(input.contactReviewOnly?{contactReviewSnapshots:currentContactRefs.length}:{}),contactSnapshots:contactCounts.snapshots,contactFields:contactCounts.filledFields,guardianPeople:newGuardianPlan.creations.length,memberships:membershipData.length,guardians:guardianData.length,players:squadData.length,staff:staffData.length,functions:functionData.length}}});

@@ -16,15 +16,51 @@ export type CurrentContactCoverage={state:"UNAVAILABLE"}|{
 const unavailable:CurrentContactCoverage={state:"UNAVAILABLE"};
 const maxVariants=CLUBCORNER_ENTRY_LIMIT+1;
 
-export function currentContactManifest(summary:unknown):{peopleCount:number;snapshotCount:number}|null{
+type ContactBinding={personId:string;snapshotId:string;fingerprint:string};
+type SubjectBinding=[personId:string,snapshotCount:number,digest:string];
+type ContactReviewManifest={version:2;peopleCount:number;snapshotCount:number;subjectBindings:SubjectBinding[]};
+const validId=(value:unknown):value is string=>typeof value==="string"&&!!value.trim()&&value.length<=180&&!/[\u0000-\u001f\u007f]/.test(value);
+const validHash=(value:unknown):value is string=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+const ordered=(a:string,b:string)=>a<b?-1:a>b?1:0;
+function groupBindings(refs:readonly ContactBinding[]){
+ const groups=new Map<string,ContactBinding[]>(),seen=new Set<string>();
+ for(const ref of refs){
+  if(!validId(ref.personId)||!validId(ref.snapshotId)||!validHash(ref.fingerprint)||seen.has(ref.snapshotId))return null;
+  seen.add(ref.snapshotId);
+  const group=groups.get(ref.personId)??[];group.push(ref);
+  if(group.length>maxVariants)return null;groups.set(ref.personId,group);
+ }
+ return groups;
+}
+function bindingDigest(tenantId:string,source:string,personId:string,refs:readonly ContactBinding[]){
+ const pairs=refs.map(ref=>[ref.snapshotId,ref.fingerprint]).sort((a,b)=>ordered(a[0],b[0]));
+ return createHash("sha256").update(JSON.stringify(["sce-current-contact-bindings-v2",tenantId,source,personId,pairs])).digest("hex");
+}
+/** Internal exact review provenance; no additional raw addresses or identity/authority claims. */
+export function createCurrentContactReviewManifest(tenantId:string,source:string,peopleCount:number,refs:readonly ContactBinding[]):ContactReviewManifest{
+ if(!validId(tenantId)||!/^CLUBCORNER:\d{1,12}:GRAPH$/.test(source)||!Number.isSafeInteger(peopleCount)||peopleCount<1||peopleCount>2000||
+  refs.length<peopleCount||refs.length>peopleCount*maxVariants)throw Error("Invalid current contact review bindings");
+ const groups=groupBindings(refs);
+ if(!groups||groups.size!==peopleCount)throw Error("Invalid current contact review bindings");
+ const subjectBindings:SubjectBinding[]=[...groups].sort(([a],[b])=>ordered(a,b)).map(([personId,group])=>[personId,group.length,bindingDigest(tenantId,source,personId,group)]);
+ return {version:2,peopleCount,snapshotCount:refs.length,subjectBindings};
+}
+export function currentContactManifest(summary:unknown):ContactReviewManifest|null{
  if(!summary||typeof summary!=="object"||Array.isArray(summary))return null;
  const value=summary as Record<string,unknown>,manifest=value.contactReview as Record<string,unknown>|null;
- if(!manifest||typeof manifest!=="object"||Array.isArray(manifest)||manifest.version!==1)return null;
+ if(!manifest||typeof manifest!=="object"||Array.isArray(manifest)||manifest.version!==2)return null;
  const peopleCount=manifest.peopleCount,snapshotCount=manifest.snapshotCount;
  if(typeof peopleCount!=="number"||!Number.isSafeInteger(peopleCount)||peopleCount<1||peopleCount>2000||
   typeof snapshotCount!=="number"||!Number.isSafeInteger(snapshotCount)||snapshotCount<peopleCount||snapshotCount>peopleCount*maxVariants||
-  value.version!==1||value.people!==peopleCount||!isClubcornerSourceReview(value.sourceReview,peopleCount))return null;
- return {peopleCount,snapshotCount};
+  value.version!==1||value.people!==peopleCount||!isClubcornerSourceReview(value.sourceReview,peopleCount)||
+  !Array.isArray(manifest.subjectBindings)||manifest.subjectBindings.length!==peopleCount)return null;
+ const subjectBindings:SubjectBinding[]=[],seen=new Set<string>();let total=0;
+ for(const binding of manifest.subjectBindings){
+  if(!Array.isArray(binding)||binding.length!==3||!validId(binding[0])||seen.has(binding[0])||typeof binding[1]!=="number"||
+   !Number.isSafeInteger(binding[1])||binding[1]<1||binding[1]>maxVariants||!validHash(binding[2]))return null;
+  seen.add(binding[0]);total+=binding[1];subjectBindings.push([binding[0],binding[1],binding[2]]);
+ }
+ return total===snapshotCount?{version:2,peopleCount,snapshotCount,subjectBindings}:null;
 }
 
 /** Compare exact current source subject/address pairs with existing READY routes.
@@ -94,7 +130,18 @@ export async function readCurrentClubcornerContactCoverage(db:Pick<PrismaClient,
    tx.clubcornerContactReviewSnapshot.count({where}),
    tx.clubcornerContactReviewSnapshot.findMany({where:{...where,personId:{in:ids}},take:ids.length*maxVariants+1,select:{personId:true,snapshotId:true,snapshot:{select:{id:true,personId:true,source:true,externalPersonId:true,fingerprint:true,contactJson:true}}}})
   ]);
-  if(count!==manifest.snapshotCount||rows.length>count||new Set(rows.map(r=>r.personId)).size>manifest.peopleCount)return unavailable;
+  if(count!==manifest.snapshotCount||rows.length>count||rows.length>ids.length*maxVariants)return unavailable;
+  const selected=new Set(ids);
+  if(rows.some(row=>!selected.has(row.personId)||!row.snapshot))return unavailable;
+  const groups=groupBindings(rows.map(row=>({personId:row.personId,snapshotId:row.snapshotId,fingerprint:row.snapshot.fingerprint})));
+  if(!groups)return unavailable;
+  const expected=new Map(manifest.subjectBindings.map(([personId,amount,digest])=>[personId,{amount,digest}]));
+  for(const personId of ids){
+   const group=groups.get(personId),binding=expected.get(personId);
+   if(!group&&!binding)continue; // a genuinely held/not-reviewed subject
+   if(!group||!binding||group.length!==binding.amount||
+    bindingDigest(tenantId,run.source,personId,group)!==binding.digest)return unavailable;
+  }
   return summarizeCurrentContactCoverage({source:run.source.slice(0,-6),reviewedAt:run.createdAt.toISOString(),personIds:ids},rows,ready);
  },{isolationLevel:"RepeatableRead"});
 }
