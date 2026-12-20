@@ -30,7 +30,7 @@ function equalHash(first:string,second:string){return validHash(first)&&validHas
 async function currentContext(tx:RouteReader,scope:BindingScope){
  const email=normalizedConsentEmail(scope.email);
  if(!email||![scope.tenantId,scope.subjectPersonId,scope.responderPersonId,scope.templateVersionId].every(validId)||!validHash(scope.wordingHash))return null;
- const current=await checkCurrentClubcornerSourceMailbox(tx,{tenantId:scope.tenantId,subjectPersonId:scope.subjectPersonId,email,...(scope.expectedReview?{expectedReview:scope.expectedReview}:{})});
+ const current=await checkCurrentClubcornerSourceMailbox(tx,{tenantId:scope.tenantId,subjectPersonId:scope.subjectPersonId,email,...(scope.expectedReview!==undefined?{expectedReview:scope.expectedReview}:{})});
  if(current.state!=="CURRENT_SOURCE")return null;
  const ids=[...new Set([scope.subjectPersonId,scope.responderPersonId])];
  const [people,template]=await Promise.all([

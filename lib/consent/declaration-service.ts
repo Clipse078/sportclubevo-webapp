@@ -64,8 +64,14 @@ export async function recordConsentAuthorityDeclaration(command:{tenantId:string
   if(!identity)throw Error("Authority declaration mailbox unavailable");
   const fingerprint=createHash("sha256").update(JSON.stringify([identity.tenantId,identity.invitationId,identity.challengeId,command.policyVersionId,command.policyWordingHash,answer])).digest("hex");
   const prior=await tx.personConsentAuthorityDeclaration.findFirst({where:{tenantId:identity.tenantId,invitationId:identity.invitationId,requestKey:command.requestKey},select:{id:true,fingerprint:true,outcome:true}});
-  if(prior){if(prior.fingerprint!==fingerprint)throw Error("Conflicting authority declaration replay");return {declarationId:prior.id,outcome:prior.outcome,replayed:true};}
+  if(prior&&prior.fingerprint!==fingerprint)throw Error("Conflicting authority declaration replay");
   const {wording}=await approvedPolicy(tx,identity.tenantId,command.policyVersionId,command.policyWordingHash);
+  if(prior){
+   // An exact retry acknowledges the historical record, not a current grant.
+   // It must still be within the valid mailbox window and current policy.
+   if(identity.expiresAt<=clock(deps.mail.now))throw Error("Authority declaration mailbox expired");
+   return {declarationId:prior.id,outcome:prior.outcome,replayed:true};
+  }
   const person=await tx.person.findFirst({where:{tenantId:identity.tenantId,id:identity.responderPersonId,isActive:true},select:{firstName:true,lastName:true,displayName:true}});
   if(!person)throw Error("Authority responder unavailable");
   const assessed=await deps.assess(tx,{tenantId:identity.tenantId,subjectPersonId:identity.subjectPersonId,responderPersonId:identity.responderPersonId,templateVersionId:identity.templateVersionId,wordingHash:identity.wordingHash,policyVersionId:command.policyVersionId,policyWordingHash:command.policyWordingHash,invitationId:identity.invitationId,mailboxChallengeId:identity.challengeId,mailboxVerifiedAt:identity.mailboxVerifiedAt,checkedAt:clock(deps.mail.now)});
