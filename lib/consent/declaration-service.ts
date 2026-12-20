@@ -8,7 +8,9 @@ import type {ConsentWriteDependencies,ConsentWriteAccess} from "./write-service"
 const validId=(value:unknown)=>typeof value==="string"&&Boolean(value.trim())&&value.length<=180&&!/[\u0000-\u001f\u007f]/.test(value);
 function clock(now:()=>Date){const date=now();if(!(date instanceof Date)||!Number.isFinite(date.getTime()))throw Error("Authority service clock unavailable");return date;}
 function retryable(error:unknown){
- if(!error||typeof error!=="object"||!("code" in error))return false;if(isConsentSerializationFailure(error))return true;
+ // Driver adapters can report a confirmed transaction abort without a Prisma code.
+ if(isConsentSerializationFailure(error))return true;
+ if(!error||typeof error!=="object"||!("code" in error))return false;
  if(error.code!=="P2002"||!("meta" in error)||!error.meta||typeof error.meta!=="object"||!("target" in error.meta))return false;
  const target=error.meta.target;
  if(typeof target==="string")return ["AuthorityDeclaration_request_key","AuthorityReview_sequence_key","AuthorityReview_request_key"].includes(target);
@@ -47,10 +49,11 @@ export async function hasUnresolvedConsentAuthorityReview(tx:Prisma.TransactionC
  const cases=await tx.personConsentAuthorityDeclaration.findMany({where:{tenantId,invitation:{subjectPersonId},OR:[{outcome:"REVIEW_REQUIRED"},{reviews:{some:{decision:"REJECTED"}}}]},take:101,select:{reviews:{orderBy:{sequence:"desc"},take:1,select:{decision:true}}}});
  return cases.length>100||cases.some(item=>item.reviews[0]?.decision!=="APPROVED");
 }
+export type ConsentAuthorityAssessmentBinding={tenantId:string;subjectPersonId:string;responderPersonId:string;templateVersionId:string;wordingHash:string;policyVersionId:string;policyWordingHash:string;invitationId:string;mailboxChallengeId:string;mailboxVerifiedAt:Date;checkedAt:Date};
 export type ConsentDeclarationDependencies={
  mail:ConsentEmailDependencies;
  /** Short server/DB policy assessment; no client facts, country/age shortcut or external network call. */
- assess:(tx:Prisma.TransactionClient,binding:{tenantId:string;subjectPersonId:string;responderPersonId:string;policyVersionId:string})=>Promise<Pick<ConsentAuthorityFacts,"subjectRights"|"expectedResponder">>;
+ assess:(tx:Prisma.TransactionClient,binding:ConsentAuthorityAssessmentBinding)=>Promise<Pick<ConsentAuthorityFacts,"subjectRights"|"expectedResponder">>;
 };
 export async function recordConsentAuthorityDeclaration(command:{tenantId:string;invitationToken:unknown;mailboxSessionToken:unknown;policyVersionId:string;policyWordingHash:string;requestKey:string;answer:unknown},deps:ConsentDeclarationDependencies){
  const tokenHash=consentLinkTokenHash(command.invitationToken),sessionHash=consentLinkTokenHash(command.mailboxSessionToken);
@@ -63,11 +66,17 @@ export async function recordConsentAuthorityDeclaration(command:{tenantId:string
   if(!identity)throw Error("Authority declaration mailbox unavailable");
   const fingerprint=createHash("sha256").update(JSON.stringify([identity.tenantId,identity.invitationId,identity.challengeId,command.policyVersionId,command.policyWordingHash,answer])).digest("hex");
   const prior=await tx.personConsentAuthorityDeclaration.findFirst({where:{tenantId:identity.tenantId,invitationId:identity.invitationId,requestKey:command.requestKey},select:{id:true,fingerprint:true,outcome:true}});
-  if(prior){if(prior.fingerprint!==fingerprint)throw Error("Conflicting authority declaration replay");return {declarationId:prior.id,outcome:prior.outcome,replayed:true};}
+  if(prior&&prior.fingerprint!==fingerprint)throw Error("Conflicting authority declaration replay");
   const {wording}=await approvedPolicy(tx,identity.tenantId,command.policyVersionId,command.policyWordingHash);
+  if(prior){
+   // An exact retry acknowledges the historical record, not a current grant.
+   // It must still be within the valid mailbox window and current policy.
+   if(identity.expiresAt<=clock(deps.mail.now))throw Error("Authority declaration mailbox expired");
+   return {declarationId:prior.id,outcome:prior.outcome,replayed:true};
+  }
   const person=await tx.person.findFirst({where:{tenantId:identity.tenantId,id:identity.responderPersonId,isActive:true},select:{firstName:true,lastName:true,displayName:true}});
   if(!person)throw Error("Authority responder unavailable");
-  const assessed=await deps.assess(tx,{tenantId:identity.tenantId,subjectPersonId:identity.subjectPersonId,responderPersonId:identity.responderPersonId,policyVersionId:command.policyVersionId});
+  const assessed=await deps.assess(tx,{tenantId:identity.tenantId,subjectPersonId:identity.subjectPersonId,responderPersonId:identity.responderPersonId,templateVersionId:identity.templateVersionId,wordingHash:identity.wordingHash,policyVersionId:command.policyVersionId,policyWordingHash:command.policyWordingHash,invitationId:identity.invitationId,mailboxChallengeId:identity.challengeId,mailboxVerifiedAt:identity.mailboxVerifiedAt,checkedAt:clock(deps.mail.now)});
   const expectedNames=[person.displayName,[person.firstName,person.lastName].join(" ")].filter((name):name is string=>Boolean(name?.trim()));
   const facts:ConsentAuthorityFacts={expectedNames,subjectRights:assessed?.subjectRights==="SATISFIED"?"SATISFIED":"REVIEW_REQUIRED",expectedResponder:assessed?.expectedResponder===true,hasOpenReview:await hasUnresolvedConsentAuthorityReview(tx,identity.tenantId,identity.subjectPersonId)};
   const evaluation=evaluateAuthorityAnswer(wording,answer,facts,identity.subjectPersonId===identity.responderPersonId);

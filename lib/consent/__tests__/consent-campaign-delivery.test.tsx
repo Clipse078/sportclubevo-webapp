@@ -69,3 +69,36 @@ it("explains unknown provider status without an automatic send retry",async()=>{
  render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
  await screen.findByText("Die Zustellung konnte nicht sicher geprüft werden. Es wurde keine weitere E-Mail gesendet. Bitte später erneut versuchen.");expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
 });
+
+
+it("renews approval only for the pending sibling when the other subject already answered",async()=>{
+ const value=queue(),first={...value.queue.items[0],state:"ANSWERED",reviewed:false},second={...value.queue.items[0],id:"sibling",subject:{...person,id:"sibling",name:"Synthetic Sibling"}};
+ const mixed={...value,queue:{...value.queue,items:[first,second]}};
+ vi.mocked(prepareConsentCampaign).mockResolvedValue(mixed);
+ vi.mocked(approveConsentCampaign).mockResolvedValue({...mixed,queue:{...mixed.queue,items:[first,{...second,reviewed:true}]}});
+ vi.mocked(sendConsentCampaignBatch).mockResolvedValue({...mixed,processed:1});
+ render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
+ await screen.findByText("Antwort erfasst · kein weiterer Versand");
+ expect(screen.getByRole("button",{name:"Versand freigeben"})).toBeDisabled();
+ expect(screen.getByRole("button",{name:"Jetzt bis zu 1 Einladungen senden"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("switch",{name:"Ich habe die aufgeführten Empfänger geprüft und möchte diese Einladungen freigeben."}));
+ fireEvent.click(screen.getByRole("button",{name:"Versand freigeben"}));
+ await screen.findByText(/Diese Empfängerliste ist für 30 Minuten freigegeben/);
+ expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Jetzt bis zu 1 Einladungen senden"}));
+ await vi.waitFor(()=>expect(sendConsentCampaignBatch).toHaveBeenCalledTimes(1));
+});
+it("generic held rows and answered-only preparations are not approvable",async()=>{
+ for(const state of ["HELD","ANSWERED"]){
+  const value=queue(),held={...value.queue.items[0],state,reviewed:false},pending={...value.queue.items[0],id:"other",subject:{...person,id:"other"},reviewed:true};
+  vi.mocked(prepareConsentCampaign).mockResolvedValue({...value,queue:{...value.queue,items:state==="HELD"?[held,pending]:[held]}});
+  render(<ConsentCampaignDelivery review={review} selection={["child"]}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Einladungen vorbereiten (1)"}));
+  await screen.findByText(state==="HELD"?"Zurückgestellt":"Antwort erfasst · kein weiterer Versand");
+  expect(screen.queryByRole("button",{name:"Versand freigeben"})).not.toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"Jetzt bis zu "+(state==="HELD"?1:0)+" Einladungen senden"})).toBeDisabled();
+  cleanup();
+ }
+ expect(sendConsentCampaignBatch).not.toHaveBeenCalled();
+});

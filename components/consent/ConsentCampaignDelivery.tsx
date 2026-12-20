@@ -7,9 +7,10 @@ import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {prepareConsentCampaign,readConsentCampaignQueue,approveConsentCampaign,sendConsentCampaignBatch,listConsentCampaigns,cancelConsentCampaign} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
 import type {buildCampaignRecipientReview} from "@/lib/consent/campaign-recipient-review";
+import {selectCampaignApprovalItems,selectCampaignPendingItems,selectReviewedCampaignDeliveryItems} from "@/lib/consent/campaign-queue-selection";
 import s from "./ConsentForm.module.css";
 type Queue=Extract<Awaited<ReturnType<typeof readConsentCampaignQueue>>,{ok:true}>;
-const statuses:Record<string,string>={PREPARED:"Vorbereitet",SENDING:"Versand läuft",UNCERTAIN:"Zustellung ungeklärt",SENT:"Versendet",HELD:"Zurückgestellt",EXPIRED:"Abgelaufen",CANCELLED:"Abgebrochen"};
+const statuses:Record<string,string>={PREPARED:"Vorbereitet",SENDING:"Versand läuft",UNCERTAIN:"Zustellung ungeklärt",SENT:"Versendet",HELD:"Zurückgestellt",ANSWERED:"Antwort erfasst · kein weiterer Versand",EXPIRED:"Abgelaufen",CANCELLED:"Abgebrochen"};
 export function ConsentCampaignDelivery({review,selection}:{review:ReturnType<typeof buildCampaignRecipientReview>|null;selection:string[]}){
  const [data,setData]=useState<Queue|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[confirmed,setConfirmed]=useState(false),[cancelConfirmed,setCancelConfirmed]=useState(false),[notice,setNotice]=useState(""),[recent,setRecent]=useState<{campaignKey:string;createdAt:string}[]>([]);
  const request=useRef<string|null>(null),flight=useRef(false),approvalRequest=useRef<{campaignKey:string;fingerprint:string;requestKey:string}|null>(null);
@@ -30,8 +31,8 @@ export function ConsentCampaignDelivery({review,selection}:{review:ReturnType<ty
   if(!data||!cancelConfirmed||flight.current)return;flight.current=true;setBusy(true);setError("");setNotice("");
   try{const result=await cancelConsentCampaign({campaignKey:data.campaignKey,expectedFingerprint:data.queue.fingerprint,confirmed:true});if(result.ok){request.current=null;setData(null);setCancelConfirmed(false);setNotice(result.cancelled+" unversendete Einladungen wurden abgebrochen. Bereits versendete Einladungen bleiben erhalten.");}else setError("Nicht abgebrochen. Einladungen wurden verändert oder eine Zustellung muss zuerst geklärt werden. Bitte aktualisieren.");}catch{setError("Verbindung unterbrochen. Bitte aktualisieren und den Abbruchstatus prüfen.");}finally{flight.current=false;setBusy(false);}
  }
- const cancellable=!!data&&data.queue.items.some(item=>["PREPARED","HELD","EXPIRED"].includes(item.state)&&item.attempts===0)&&!data.queue.items.some(item=>["SENDING","UNCERTAIN"].includes(item.state)||item.attempts>0&&!["SENT","CANCELLED"].includes(item.state));
- const pending=data?.queue.items.filter(item=>["PREPARED","UNCERTAIN","SENDING"].includes(item.state))??[],approved=!!data&&!data.recoveryOnly&&pending.length>0&&pending.every(item=>item.reviewed),canApprove=!!data&&!data.recoveryOnly&&data.queue.items.some(item=>item.state!=="SENT")&&data.queue.items.every(item=>["PREPARED","UNCERTAIN","SENT"].includes(item.state));
+ const cancellable=!!data&&data.queue.items.some(item=>["PREPARED","HELD","ANSWERED","EXPIRED"].includes(item.state)&&item.attempts===0)&&!data.queue.items.some(item=>["SENDING","UNCERTAIN"].includes(item.state)||item.attempts>0&&!["SENT","CANCELLED"].includes(item.state));
+ const pending=data?selectCampaignPendingItems(data.queue.items):[],approved=!!data&&!data.recoveryOnly&&(selectReviewedCampaignDeliveryItems(data.queue.items)?.length??0)>0,canApprove=!!data&&!data.recoveryOnly&&!!selectCampaignApprovalItems(data.queue.items);
  return <section className={s.declarationForm} aria-label="Einladungen vorbereiten und versenden">
  <h3>Einladungen vorbereiten</h3><p>Die Vorbereitung speichert persönliche Einladungen ohne Versand. Zurückgestellte Kontakte bleiben ausgenommen. Prüfen Sie anschliessend die tatsächlichen Empfänger und geben Sie den Versand separat frei.</p>
  <div className={s.actions}>{review&&<Button className={s.action} disabled={busy||review.ready<1||review.ready>25} onClick={prepare}>Einladungen vorbereiten ({review.ready})</Button>}<Button variant="secondary" className={s.action} disabled={busy} onClick={loadRecent}>Letzte Vorbereitungen laden</Button></div>
