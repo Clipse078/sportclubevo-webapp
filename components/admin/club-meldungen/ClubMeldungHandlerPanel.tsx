@@ -166,7 +166,7 @@ export default function ClubMeldungHandlerPanel({
           type="button"
           disabled={pending}
           onClick={claimSelf}
-          className="mt-3 rounded-md bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+          className="mt-3 min-h-11 rounded-xl bg-[var(--sce-action-fill)] px-3 py-2 text-sm text-[var(--sce-action-ink)] hover:bg-[var(--sce-action-hover)] disabled:opacity-50"
         >
           Übernehmen
         </button>

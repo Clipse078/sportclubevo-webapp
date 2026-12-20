@@ -46,7 +46,7 @@ export default function ClubMeldungenWorkspace({
             href={tab.href}
             className={`rounded-full border px-3 py-1 text-sm ${
               view === tab.key
-                ? "border-slate-900 bg-slate-900 text-white"
+                ? "border-[var(--sce-primary)] bg-[var(--sce-action-fill)] text-[var(--sce-action-ink)]"
                 : "border-slate-200 text-slate-700 hover:bg-slate-50"
             }`}
           >
