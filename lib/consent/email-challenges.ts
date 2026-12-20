@@ -79,7 +79,7 @@ export async function issueConsentEmailChallenge(tenantId:string,token:unknown,d
 }
 export async function verifyConsentEmailChallenge(tenantId:string,token:unknown,challengeId:unknown,code:unknown,deps:ConsentEmailDependencies){
  const tokenHash=await entry(tenantId,token,"VERIFY",deps);if(!tokenHash||!validId(challengeId))return null;
- return transaction(deps,async tx=>{
+ const verified=await transaction(deps,async tx=>{
   const date=now(deps),link=await invitation(tx,tenantId,tokenHash,date);if(!link)return null;
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentInvitationLink" WHERE "tenantId"=${tenantId} AND "id"=${link.id} FOR UPDATE`;
   await tx.$queryRaw`SELECT "id" FROM "PersonConsentEmailChallenge" WHERE "tenantId"=${tenantId} AND "id"=${challengeId} FOR UPDATE`;
@@ -100,18 +100,28 @@ export async function verifyConsentEmailChallenge(tenantId:string,token:unknown,
   await tx.personConsentEmailChallenge.update({where:{id:challenge.id},data:{attempts:challenge.attempts+1,verifiedAt:checkedAt,sessionHash,sessionExpiresAt:expiresAt}});
   return {sessionToken,expiresAt};
  });
+ // The invitation/session may expire while committing the successful verification.
+ // Never return an already expired bearer session; no new reads or handoff.
+ return verified&&verified.expiresAt>now(deps)?verified:null;
 }
 /** Internal identity signal; callers must separately verify declaration, authority and review holds. */
 export async function resolveConsentMailboxSession(tenantId:string,token:unknown,sessionToken:unknown,deps:ConsentEmailDependencies){
  const tokenHash=await entry(tenantId,token,"SESSION",deps),sessionHash=consentLinkTokenHash(sessionToken);
  if(!tokenHash||!sessionHash)return null;
- return deps.db.$transaction(tx=>readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,deps));
+ const identity=await deps.db.$transaction(tx=>readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,deps));
+ // The transaction may finish at or after the deadline, even if its read was valid.
+ return identity&&identity.expiresAt>now(deps)?identity:null;
 }
 export async function readConsentMailboxSessionInTransaction(tx:Prisma.TransactionClient,tenantId:string,tokenHash:string,sessionHash:string,deps:ConsentEmailDependencies){
  const date=now(deps),link=await invitation(tx,tenantId,tokenHash,date);if(!link)return null;
  const challenge=await tx.personConsentEmailChallenge.findFirst({where:{tenantId,invitationId:link.id,sessionHash,invalidatedAt:null,verifiedAt:{not:null},sessionExpiresAt:{gt:date},deliveryState:"SENT"}});
- if(!challenge||!challenge.sessionExpiresAt||!challenge.verifiedAt)return null;
+ if(!challenge||!(challenge.sessionExpiresAt instanceof Date)||!Number.isFinite(+challenge.sessionExpiresAt)||
+  !(challenge.verifiedAt instanceof Date)||!Number.isFinite(+challenge.verifiedAt)||challenge.verifiedAt>date||
+  !(link.expiresAt instanceof Date)||!Number.isFinite(+link.expiresAt))return null;
  const key=secret(deps,challenge.secretVersion),email=await recipient(tx,tenantId,link.responderPersonId);
  if(!email||consentRecipientHash(tenantId,email,key)!==challenge.recipientHash)return null;
- return {tenantId,invitationId:link.id,responderPersonId:link.responderPersonId,subjectPersonId:link.subjectPersonId,templateVersionId:link.templateVersionId,wordingHash:link.wordingHash,challengeId:challenge.id,mailboxVerifiedAt:challenge.verifiedAt,expiresAt:challenge.sessionExpiresAt};
+ // The current invitation can have an earlier deadline than the original session.
+ const expiresAt=new Date(Math.min(+challenge.sessionExpiresAt,+link.expiresAt));
+ if(expiresAt<=now(deps))return null;
+ return {tenantId,invitationId:link.id,responderPersonId:link.responderPersonId,subjectPersonId:link.subjectPersonId,templateVersionId:link.templateVersionId,wordingHash:link.wordingHash,challengeId:challenge.id,mailboxVerifiedAt:challenge.verifiedAt,expiresAt};
 }

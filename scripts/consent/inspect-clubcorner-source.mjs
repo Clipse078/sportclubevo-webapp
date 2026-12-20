@@ -3,17 +3,21 @@ import {registerHooks} from "node:module";
 import {pathToFileURL} from "node:url";
 import {parseClubcornerMembers, parseClubcornerPlayers} from "../../lib/clubcorner/parse-exports.ts";
 import {reconcileClubcorner} from "../../lib/clubcorner/reconcile.ts";
+import {resolveExisting,invalidClubcornerIdentityFields} from "../../lib/clubcorner/resolve-existing.ts";
+import {validClubcornerHoldText} from "../../lib/clubcorner/review-holds.ts";
 
 const hooks = registerHooks({
   resolve(specifier, context, next) {
-    if (context.parentURL?.endsWith("/lib/consent/email-code-core.ts") &&
-        specifier === "../admin/people-access/email-normalize") {
+    if ((context.parentURL?.endsWith("/lib/consent/email-code-core.ts") &&
+        specifier === "../admin/people-access/email-normalize") ||
+        (context.parentURL?.endsWith("/lib/clubcorner/contact-snapshot.ts") &&
+        ["../people/import-contacts", "../consent/email-code-core", "./upload-contract"].includes(specifier))) {
       return next(new URL(specifier + ".ts", context.parentURL).href, context);
     }
     return next(specifier, context);
   },
 });
-const {normalizedConsentEmail} = await import("../../lib/consent/email-code-core.ts");
+const {normalizedClubcornerSourceMailbox,clubcornerContactSnapshotReview,changesArchivedConsentMailbox} = await import("../../lib/clubcorner/contact-snapshot.ts");
 hooks.deregister();
 
 function validDate(value) {
@@ -38,7 +42,7 @@ function fields(record) {
 // exact source mailbox that this would change, even when no alias is present.
 function flagArchiveChange(raw, email, affected) {
   const archived = raw.normalize("NFC");
-  if (archived !== raw && normalizedConsentEmail(archived) !== email) affected.add(email);
+  if (archived !== raw && normalizedClubcornerSourceMailbox(archived) !== email) affected.add(email);
 }
 
 function countMailboxes(counts, unique) {
@@ -56,6 +60,12 @@ export function inspectSource(members, players, asOf) {
   if (!validDate(asOf) || !members.length) throw Error("Invalid input");
   const reconciled = reconcileClubcorner(members, players);
   const all = new Map(), relevant = new Map(), combined = new Map();
+  // Exactly the source-only part of identity review. Existing tenant matches,
+  // active permissions and the actual upload envelope are not available here.
+  const identityPlans = resolveExisting(members, []);
+  const heldMailboxes = new Map(), withoutSourceHoldMailboxes = new Map();
+  const holdReasons = {};
+  let heldPeople = 0;
   const bucket = () => ({people: 0, missing: 0, multiple: 0});
   const byAge = {minor: bucket(), adult: bucket(), unknown: bucket()};
   const exceptions = {withoutEmail: 0, invalidMemberFields: 0, repeatedMemberFields: 0,
@@ -64,17 +74,24 @@ export function inspectSource(members, players, asOf) {
     unicodeVariantSubjects: 0, ageRelevantUnicodeVariantSubjects: 0,
     archiveChangingSubjects: 0, archiveChangingPairs: 0, allPairsOnArchiveChangingSubjects: 0,
     additionalMatchedPlayerPairs: 0, invalidMatchedPlayerFields: 0};
-  for (const {member, playerRows} of reconciled.members) {
+  for (const [i, {member, playerRows}] of reconciled.members.entries()) {
+    const reasons = new Set();
+    const snapshotReview = clubcornerContactSnapshotReview(member, playerRows);
+    if (snapshotReview) reasons.add(snapshotReview);
+    const identity = identityPlans[i];
+    if (invalidClubcornerIdentityFields(member, playerRows[0]?.passNumber)) reasons.add("identity:invalid-identity");
+    else if (identity.action === "review") reasons.add("identity:" + identity.reason);
     const age = group(member.birthDate, asOf);
     const totals = byAge[age];
     totals.people++;
     const addresses = new Set(), candidates = new Set(), archiveChanges = new Set();
     for (const [i, raw] of fields(member).entries()) {
       if (!raw) continue;
+      if (changesArchivedConsentMailbox(raw)) reasons.add("contact-data-review");
       // Match consent delivery identity exactly: domain casing is normalized,
       // while the mailbox local part and its Unicode composition are preserved.
-      const email = normalizedConsentEmail(raw);
-      if (!email) { exceptions.invalidMemberFields++; continue; }
+      const email = normalizedClubcornerSourceMailbox(raw);
+      if (!email) { exceptions.invalidMemberFields++; reasons.add("invalid-email"); continue; }
       flagArchiveChange(raw, email, archiveChanges);
       if (addresses.has(email)) exceptions.repeatedMemberFields++;
       addresses.add(email);
@@ -94,8 +111,9 @@ export function inspectSource(members, players, asOf) {
     for (const player of playerRows) {
       for (const raw of fields(player)) {
         if (!raw) continue;
-        const email = normalizedConsentEmail(raw);
-        if (!email) exceptions.invalidMatchedPlayerFields++;
+        if (changesArchivedConsentMailbox(raw)) reasons.add("contact-data-review");
+        const email = normalizedClubcornerSourceMailbox(raw);
+        if (!email) { exceptions.invalidMatchedPlayerFields++; reasons.add("invalid-email"); }
         else {
           flagArchiveChange(raw, email, archiveChanges);
           if (!addresses.has(email)) extra.add(email);
@@ -105,6 +123,11 @@ export function inspectSource(members, players, asOf) {
     exceptions.additionalMatchedPlayerPairs += extra.size;
     const union = new Set([...addresses, ...extra]);
     countMailboxes(combined, union);
+    if (reasons.size) {
+      heldPeople++;
+      countMailboxes(heldMailboxes, union);
+      for (const reason of reasons) holdReasons[reason] = (holdReasons[reason] ?? 0) + 1;
+    } else countMailboxes(withoutSourceHoldMailboxes, union);
     if (archiveChanges.size) {
       exceptions.archiveChangingSubjects++;
       exceptions.archiveChangingPairs += archiveChanges.size;
@@ -123,6 +146,10 @@ export function inspectSource(members, players, asOf) {
   return {scope: "SOURCE_ONLY", authority: "NOT_VERIFIED", asOf, members: members.length,
     playerRows: players.length, matchedPassNumbers: reconciled.matchedPassNumbers,
     unresolvedPassNumbers: reconciled.unresolved.length, unresolved,
+    contactsOnlySourceReview: {status:"TENANT_REVIEW_REQUIRED", heldPeople, withoutSourceHold:members.length-heldPeople,
+      rowLimitsMet:members.length<=2000 && players.length<=12000,
+      sourceReferencesValid:members.every(m=>validClubcornerHoldText(m.personId)) && players.every(p=>validClubcornerHoldText(p.passNumber)),
+      holdReasons, heldMailboxes:summary(heldMailboxes), withoutSourceHoldMailboxes:summary(withoutSourceHoldMailboxes)},
     byAge, allMemberMailboxes: summary(all), combinedSourceMailboxes: summary(combined), ageRelevantMailboxes: summary(relevant), exceptions};
 }
 

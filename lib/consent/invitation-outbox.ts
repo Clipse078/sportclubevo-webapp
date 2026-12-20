@@ -55,7 +55,9 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
   await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,campaignKey:command.campaignKey,reminderOfInvitationId:command.reminderOfInvitationId??null,dedupeKey,createdByPersonId:issued.actorPersonId,preparationFingerprint:preparation?.fingerprint,preparationSize:preparation?.size,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
  }});
  }catch(error){
-  if(error&&typeof error==="object"&&"code" in error&&error.code==="P2002"){const duplicate=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(duplicate)return {deliveryId:duplicate.id,state:duplicate.state,replayed:true};}
+  // The enclosing campaign transaction is still open and may be aborted.
+  // Only standalone issuance has completed its transaction before this catch.
+  if(!preparation&&error&&typeof error==="object"&&"code" in error&&error.code==="P2002"){const duplicate=await db.consentInvitationDelivery.findUnique({where:{tenantId_dedupeKey:{tenantId:command.tenantId,dedupeKey}},select:{id:true,state:true}});if(duplicate)return {deliveryId:duplicate.id,state:duplicate.state,replayed:true};}
   throw error;
  }
  return {deliveryId,state:"PREPARED",replayed:false};
@@ -121,28 +123,61 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   try{proof=deps.checkReminderDelivery?await deps.checkReminderDelivery({tenantId,originalInvitationId:claim.reminderOfInvitationId,recipient:claim.message.to}):{status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}catch{proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}
   if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason)||
    (proof.status==="ALLOWED"&&proof.reason!=="PROVIDER_CONFIRMED"))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
-  const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
   const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
-  const releaseReminder=async(held:boolean)=>{
-   const restore=()=>deps.db.consentInvitationDelivery.updateMany({
-    where:ownership,data:{...providerMetadata,state:held?"HELD":claim.previousState,
-     attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
-   });
-   // Retry only the lease cleanup once on a confirmed rollback. Sending still requires staff action.
-   const saved=await restore().catch(error=>{
-    if(!isConsentSerializationFailure(error))throw error;
-    return restore();
-   });
-   return {state:saved.count!==1?"BUSY":held?"HELD":"WAITING"};
+  // Provider evidence is not approval. Rebind the exact reviewed queue and
+  // original invitation after that asynchronous lookup, as for initial delivery.
+  const reviewedOwnership={...ownership,invitationId:claim.invitationId,campaignKey:claim.campaignKey,
+   reviewFingerprint:claim.reviewFingerprint,reviewedByPersonId:claim.reviewedByPersonId,
+   reviewedAt:claim.reviewedAt,expiresAt:claim.expiresAt,leaseUntil:claim.leaseUntil,
+   reminderOfInvitationId:claim.reminderOfInvitationId};
+  const clearedProviderMetadata={providerCheckState:null,providerCheckReason:null,providerCheckedAt:null};
+  let providerMetadata:{providerCheckState:ConsentDeliveryCheck["status"]|null;providerCheckReason:string|null;providerCheckedAt:Date|null}=clearedProviderMetadata;
+  const releaseReminder=async(held:boolean,recordProof=true)=>{
+   let retried=false;
+   const save=async(hold:boolean,persistProof:boolean)=>{
+    const restore=()=>deps.db.consentInvitationDelivery.updateMany({
+     where:persistProof?reviewedOwnership:ownership,
+     data:{...(persistProof?providerMetadata:clearedProviderMetadata),state:hold?"HELD":claim.previousState,
+      attempts:claim.previousAttempts,firstAttemptAt:claim.previousFirstAttemptAt,leaseToken:null,leaseUntil:null},
+    });
+    // Retry only confirmed lease-cleanup rollback, at most once in this release.
+    return restore().catch(error=>{
+     if(retried||!isConsentSerializationFailure(error))throw error;
+     retried=true;return restore();
+    });
+   };
+   const saved=await save(held,recordProof);
+   if(saved.count===1)return {state:held?"HELD":"WAITING"};
+   if(!recordProof)return {state:"BUSY"};
+   // If the binding changed but this lease is still ours, hold and discard
+   // evidence for the old binding. Never overwrite a successor's lease.
+   const discarded=await save(true,false);
+   return {state:discarded.count===1?"HELD":"BUSY"};
   };
   releaseBeforeHandoff=releaseReminder;
+  // Even a failed clock after the asynchronous provider lookup is pre-handoff.
+  // Restore the prior attempt ledger and discard untimeable/stale evidence.
+  // A suppression still holds; a changed review or successor uses the same CAS.
+  let checkedAt:Date;
+  try{checkedAt=clock(deps);}catch{return releaseReminder(proof.status==="BLOCKED");}
+  if(checkedAt<claim.claimedAt)return releaseReminder(proof.status==="BLOCKED");
+  providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:checkedAt};
   if(proof.status!=="ALLOWED")return releaseReminder(proof.status==="BLOCKED");
   try{
    const fresh=await deps.authorize("ISSUE_LINK");
    if(!fresh||fresh.tenantId!==tenantId||fresh.actorPersonId!==auth.actorPersonId)throw Error("Reminder authorization changed");
    await deps.db.$transaction(async tx=>{
     const now=clock(deps);
+    const owned=await tx.consentInvitationDelivery.findFirst({where:reviewedOwnership,select:{id:true}});
+    if(!owned)throw Error("Reminder review binding changed");
+    const approval=await tx.consentCampaignAuditEvent.findFirst({where:{id:claim.approvalId,tenantId,
+     campaignKey:claim.campaignKey,kind:"APPROVED",queueFingerprint:claim.reviewFingerprint,
+     actorPersonId:claim.reviewedByPersonId,createdAt:claim.reviewedAt,validUntil:{gt:now},
+     deliveryIdsJson:{array_contains:[deliveryId]}},select:{id:true}});
+    if(!approval)throw Error("Reminder approval audit unavailable");
     const original=await requireConsentReminder(tenantId,claim.reminderOfInvitationId!,deps.reminderPolicy,tx,now,deliveryId);
+    if(original.subjectPersonId!==claim.responseScope.subjectPersonId||original.responderPersonId!==claim.responderPersonId||
+     original.templateVersionId!==claim.responseScope.templateVersionId||original.wordingHash!==claim.responseScope.wordingHash)throw Error("Reminder binding changed");
     // The renewed link and recipient can change independently during a provider lookup.
     const renewed=await tx.personConsentInvitationLink.findFirst({
      where:{tenantId,id:claim.invitationId,revokedAt:null,expiresAt:{gt:now},template:{status:"APPROVED"},
@@ -154,12 +189,13 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    },{isolationLevel:"Serializable"});
   }catch(error){
    // A rolled-back eligibility read can be retried by staff. No provider handoff occurred.
-   return releaseReminder(!isConsentSerializationFailure(error));
+   const retryable=isConsentSerializationFailure(error);
+   return releaseReminder(!retryable,retryable);
   }
   // Check ownership after all asynchronous eligibility checks, immediately before handoff.
   try{
-   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:ownership,data:providerMetadata});
-   if(recorded.count!==1)return {state:"BUSY"};
+   const recorded=await deps.db.consentInvitationDelivery.updateMany({where:reviewedOwnership,data:providerMetadata});
+   if(recorded.count!==1)return releaseReminder(true,false);
   }catch(error){
    if(!isConsentSerializationFailure(error))throw error;
    return releaseReminder(false);

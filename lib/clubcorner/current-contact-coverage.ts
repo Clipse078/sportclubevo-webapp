@@ -1,10 +1,10 @@
 import type {Prisma,PrismaClient} from "@prisma/client";
 import {createHash} from "node:crypto";
-import {normalizeImportContactSnapshot} from "../people/import-contacts";
+import {normalizeImportContactSnapshot,type PersonImportContactSnapshot} from "../people/import-contacts";
 import {normalizedConsentEmail} from "../consent/email-code-core";
 import {validateCampaignSelection} from "../consent/campaign-recipient-review";
 import {CLUBCORNER_ENTRY_LIMIT} from "./upload-contract";
-import {isClubcornerSourceReview} from "./review-holds";
+import {isClubcornerSourceReview,type ClubcornerSourceReview} from "./review-holds";
 
 type ReadyContact={subjectPersonId:string;email:string};
 type SnapshotRow={personId:string;snapshotId:string;snapshot:{id:string;personId:string;source:string;externalPersonId:string;fingerprint:string;contactJson:unknown}};
@@ -84,6 +84,12 @@ function validatedSnapshotMailboxes(source:string,ids:ReadonlySet<string>,rows:r
   try{
    const data=normalizeImportContactSnapshot(snapshot.contactJson);
    if(createHash("sha256").update(JSON.stringify(data)).digest("hex")!==snapshot.fingerprint)return null;
+   // The v1 fingerprint normalizes text to NFC. Never let normalization
+   // authenticate a raw mailbox with a different consent-delivery identity.
+   const raw=snapshot.contactJson as PersonImportContactSnapshot;
+   const mailboxChanged=(original:string,archived:string)=>original!==archived&&normalizedConsentEmail(original)!==normalizedConsentEmail(archived);
+   if(mailboxChanged(raw.emails.private,data.emails.private)||mailboxChanged(raw.emails.business,data.emails.business)||
+    data.guardians.some((guardian,index)=>mailboxChanged(raw.guardians[index].email,guardian.email)))return null;
    const contacts=addresses.get(row.personId)??new Set<string>();
    for(const value of [data.emails.private,data.emails.business,...data.guardians.map(g=>g.email)]){
     if(!value)continue;
@@ -139,7 +145,12 @@ async function readSelectedCurrentReview(tx:CurrentReviewReader,tenantId:string,
   ]);
   if(count!==manifest.snapshotCount||rows.length>count||rows.length>ids.length*maxVariants)return null;
   const selected=new Set(ids);
-  if(rows.some(row=>!selected.has(row.personId)||!row.snapshot))return null;
+  // currentContactManifest has already validated the sourceReview shape and counts.
+  // A locally recorded hold is incompatible with using that exact external
+  // identity's snapshots as reviewed routing evidence, even if all digests match.
+  // Holds on unrelated identities do not affect this selected-subject check.
+  const heldIds=new Set((run.summaryJson as unknown as {sourceReview:ClubcornerSourceReview}).sourceReview.heldPeople.map(person=>person.personId));
+  if(rows.some(row=>!selected.has(row.personId)||!row.snapshot||heldIds.has(row.snapshot.externalPersonId)))return null;
   const groups=groupBindings(rows.map(row=>({personId:row.personId,snapshotId:row.snapshotId,fingerprint:row.snapshot.fingerprint})));
   if(!groups)return null;
   const expected=new Map(manifest.subjectBindings.map(([personId,amount,digest])=>[personId,{amount,digest}]));
@@ -179,7 +190,7 @@ export async function readCurrentClubcornerContactCoverage(db:Pick<PrismaClient,
 export async function checkCurrentClubcornerSourceMailbox(tx:CurrentReviewReader,scope:{tenantId:string;subjectPersonId:string;email:string;expectedReview?:SourceReviewRef}):Promise<CurrentClubcornerSourceMailbox>{
  const {tenantId,subjectPersonId,expectedReview}=scope;
  const email=normalizedConsentEmail(scope.email);
- if(!validId(tenantId)||!validId(subjectPersonId)||!email||expectedReview&&(!validId(expectedReview.reviewRunId)||!validHash(expectedReview.subjectBindingDigest)))return unavailable;
+ if(!validId(tenantId)||!validId(subjectPersonId)||!email||expectedReview!==undefined&&(!expectedReview||!validId(expectedReview.reviewRunId)||!validHash(expectedReview.subjectBindingDigest)))return unavailable;
  const current=await readSelectedCurrentReview(tx,tenantId,[subjectPersonId]);
  if(!current)return unavailable;
  const addresses=validatedSnapshotMailboxes(current.run.source.slice(0,-6),new Set([subjectPersonId]),current.rows);

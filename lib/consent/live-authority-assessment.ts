@@ -6,10 +6,10 @@ const validHash=(value:string)=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(v
 const sameDate=(first:Date|null,second:Date)=>first instanceof Date&&second instanceof Date&&Number.isFinite(+first)&&+first===+second;
 
 export async function assessLiveConsentAuthority(tx:Pick<Prisma.TransactionClient,"personConsentAuthorityReview"|"personConsentEmailChallenge">,binding:ConsentAuthorityAssessmentBinding){
- if(!validHash(binding.policyWordingHash)||!binding.invitationId||!binding.mailboxChallengeId||
+ if(!validHash(binding.policyWordingHash)||!validHash(binding.wordingHash)||!binding.templateVersionId||!binding.invitationId||!binding.mailboxChallengeId||
   !Number.isFinite(+binding.checkedAt)||!Number.isFinite(+binding.mailboxVerifiedAt)||binding.mailboxVerifiedAt>binding.checkedAt)return held();
  const review=await tx.personConsentAuthorityReview.findFirst({
-  where:{tenantId:binding.tenantId,declaration:{tenantId:binding.tenantId,policyVersionId:binding.policyVersionId,policyWordingHash:binding.policyWordingHash,invitation:{tenantId:binding.tenantId,subjectPersonId:binding.subjectPersonId,responderPersonId:binding.responderPersonId}}},
+  where:{tenantId:binding.tenantId,declaration:{tenantId:binding.tenantId,policyVersionId:binding.policyVersionId,policyWordingHash:binding.policyWordingHash,invitation:{tenantId:binding.tenantId,subjectPersonId:binding.subjectPersonId,responderPersonId:binding.responderPersonId,templateVersionId:binding.templateVersionId,wordingHash:binding.wordingHash}}},
   orderBy:[{createdAt:"desc"},{id:"desc"}],
   select:{decision:true,resolutionJson:true,declaration:{select:{invitationId:true,mailboxChallengeId:true,mailboxVerifiedAt:true}}},
  });
