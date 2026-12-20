@@ -2,6 +2,7 @@ import {existsSync} from "node:fs";
 import {resolve} from "node:path";
 import {chromium, type Page} from "playwright";
 import {it,expect,vi} from "vitest";
+import {contrastRatio} from "../../design-system/sce-white-edition-contrast";
 
 // Use the installed browser only. Never fetch a browser or contact a deployment.
 const executablePath=[chromium.executablePath(),"/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
@@ -24,6 +25,7 @@ async function bundlePreview(){
     if(id==="\0next/image")return 'export default function Image(){throw Error("Unexpected photo in synthetic preview")}';
     if(id===entry)return `
      import "@/app/globals.css";
+     import "@/app/warm-layout.css";
      import {createElement} from "react";
      import {createRoot} from "react-dom/client";
      import {ConsentFormPreview} from "@/components/consent/ConsentFormPreview";
@@ -144,7 +146,7 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
   await page.route("**/*",route=>{
    const request=route.request();
    if(request.url()==="https://preview.invalid/"&&request.isNavigationRequest()&&request.method()==="GET")
-    return route.fulfill({contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main></main></body></html>'});
+    return route.fulfill({contentType:"text/html; charset=utf-8",body:'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div data-sce-theme="white" class="sce-light-page sce-warm-layout min-h-screen"><main class="relative z-10 min-h-screen w-full"></main></div></body></html>'});
    unexpected.push(request.resourceType());
    return route.abort();
   });
@@ -182,7 +184,28 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    await button("Auswahl ändern").click();
    expect(await choose.locator("input").isChecked()).toBe(true);
    await button("Erklärung der Berechtigung").click();
-   await page.getByLabel("Vollständiger Name").fill("S".repeat(180));
+   const name=page.getByLabel("Vollständiger Name");
+   const boundary=await name.evaluate(el=>{
+    const style=getComputedStyle(el);
+    return {border:style.borderTopColor,fill:style.backgroundColor,
+     canvas:getComputedStyle(el.closest('[data-sce-theme="white"]')!).backgroundColor};
+   });
+   const hex=(value:string)=>{
+    const channels=/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value);
+    if(!channels)throw Error("Unexpected resolved colour: "+value);
+    return "#"+channels.slice(1).map(v=>Number(v).toString(16).padStart(2,"0")).join("");
+   };
+   expect.soft(contrastRatio(hex(boundary.border),hex(boundary.fill)),width+" field boundary / fill").toBeGreaterThanOrEqual(3);
+   expect.soft(contrastRatio(hex(boundary.border),hex(boundary.canvas)),width+" field boundary / canvas").toBeGreaterThanOrEqual(3);
+   await name.focus();
+   const focus=await name.evaluate(el=>{
+    const style=getComputedStyle(el);
+    return {style:style.outlineStyle,width:parseFloat(style.outlineWidth),colour:style.outlineColor};
+   });
+   expect.soft(focus.style,width+" field focus style").toBe("solid");
+   expect.soft(focus.width,width+" field focus width").toBeGreaterThanOrEqual(2);
+   expect.soft(contrastRatio(hex(focus.colour),hex(boundary.canvas)),width+" field focus contrast").toBeGreaterThanOrEqual(3);
+   await name.fill("S".repeat(180));
    await page.getByLabel("Als gesetzliche Vertretung").check();
    await checkLayout(page,width+" declaration");
   }
