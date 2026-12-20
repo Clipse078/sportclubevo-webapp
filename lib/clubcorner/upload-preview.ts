@@ -1,3 +1,4 @@
+import {normalizePeopleAccessEmail} from "../admin/people-access/email-normalize";
 import {parseClubcornerMembers,parseClubcornerPlayers} from "./parse-exports";
 import {buildParsedClubcornerPreview} from "./preview";
 import {applyClubcornerTeamChoices} from "./review-team-choices";
@@ -76,6 +77,9 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  const nameKey=(p:{firstName:string;lastName:string})=>JSON.stringify([p.firstName,p.lastName].map(v=>v.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase()));
  const existingNames=new Set(snapshot.people.map(nameKey));
  const email=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+ // Counts only. Contact data never grants responder authority or joins subjects.
+ const mailboxUse=new Map<string,number>();
+ let withEmail=0,withMultiple=0,personAddresses=0;
  const rows=prepared.entries.map((entry,i)=>{
   const m=entry.member,proposed=identityPlans[i];
   const invalidFields=invalidClubcornerIdentityFields(m,entry.playerRows[0]?.passNumber);
@@ -117,6 +121,13 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   for(const issue of newGuardianPlan.issues.filter(g=>g.personId===m.personId))detailPlan.issues.push({area:"guardian",source:String(issue.slot),reason:issue.reason});
   if(detailPlan.issues.some(i=>i.area==="membership"))reasons.push("membership-review");
   if(detailPlan.issues.some(i=>i.area==="guardian"))reasons.push("guardian-review");
+  if(contactsOnly&&!reasons.length){
+   const addresses=new Set(contacts.map(value=>normalizePeopleAccessEmail(value.normalize("NFC"))));
+   if(addresses.size)withEmail++;
+   if(addresses.size>1)withMultiple++;
+   personAddresses+=addresses.size;
+   for(const address of addresses)mailboxUse.set(address,(mailboxUse.get(address)??0)+1);
+  }
   const existing=identity.action==="match"?people.get(identity.targetId):undefined;
   // Include the source role even when its team or exact staff function is unresolved.
   const original=directory[i];
@@ -179,7 +190,10 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  for(const id of selectedIds){const person=people.get(id);if(person)options.set(id,{id,name:person.firstName+" "+person.lastName});}
  const preview={holdReview,contactMode,roleReview:{sources:roleSources.slice(0,500),sourceCount:roleSources.length,selected:roleChoices,orgUnits:snapshot.orgUnits??[]},
   detailReview:{sources:membershipSources(members).slice(0,500),sourceCount:membershipSources(members).length,selected:detailChoices,guardianOptions:[...options.values()],guardianMatchCount:guardianMatches.length,guardianQuery},
-  summary:{...prepared.summary,unresolvedAssignments:rows.reduce((n,r)=>n+r.unresolvedAssignments.length,0),playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
+  summary:{...prepared.summary,
+  ...(contactsOnly?{contactCoverage:{withEmail,withoutEmail:includedRows.length-withEmail,withMultiple,personAddresses,
+   distinctAddresses:mailboxUse.size,sharedAddresses:[...mailboxUse.values()].filter(count=>count>1).length}}:{}),
+  unresolvedAssignments:rows.reduce((n,r)=>n+r.unresolvedAssignments.length,0),playerRows:players.length,uniquePassNumbers:new Set(players.map(p=>p.passNumber)).size,
   newPeople:rows.filter(r=>r.identity==="new").length,existingPeople:rows.filter(r=>r.identity==="existing").length,
   identityConflicts:rows.filter(r=>r.identity==="review").length,reviewPeople:rows.filter(r=>r.reasons.length).length,
   missingContact:rows.filter(r=>!r.hasContact).length},

@@ -8,6 +8,12 @@ The synthetic 724-person pair showed 132 registrations, 22 unmatched registratio
 
 Follow-up candidate on 924a0124 passed targeted synthetic tests for personal coach choices through graph construction, held peers, mixed and stale input rejection, separate league choices and guardian data. Recheck signed-in long lists, mobile selects, keyboard, and role counts on the follow-up Preview. Preserve 200 ms interaction and 300 ms warm API targets.
 
+## 20 December 2026 — Contacts-only coverage
+
+Baseline 784cefb0 showed zero role totals because assignments are intentionally omitted. The candidate shows aggregate address coverage in this mode. It uses the existing SCE email identity rule, preserving local-part case and folding domain case. No addresses are returned. The two-page regression held an uncertain identity and an unmatched pass. Two people accounted for five person/address pairs, four distinct addresses and one shared mailbox. No team, guardian, staff or membership assignment was needed.
+
+Linux Node 24.24, Papa Parse 5.5.3, local synthetic authorization and tenant snapshot. Three alternating runs per revision of all 15 pages, 724 people, 42 F2 tournament rows for 14 players, no network or SQL. All candidate pages reported 1,448 pairs, 1,086 distinct addresses and 362 shared. Target 100 ms for the local review computation. Across 45 calls median / p75 / worst went from 27.23 / 38.09 / 85.28 to 24.72 / 28.79 / 50.37 ms. First calls 66.54, 50.93, 38.09 versus 43.30, 41.95, 50.37 ms. No speedup claim. Hosted sign-in, responsive layout, physical input and overall score remain unverified.
+
 ## 18 December 2026 — Role pills and parent contact review
 
 Compared STAGE ad15fd51 with the role and email changes in this revision on Windows, headless Chromium, local React fixture, no network calls. Fifty synthetic import cards with guardian controls, seven rerenders per width. Median render times in milliseconds were 126.9 → 81.1 at 320 px, 147.6 → 75.4 at 390 px, 141.1 → 61.9 at 1440 px and 117.5 → 56.7 at 3440 px. Candidate role groups wrapped with zero horizontal overflow and 44 px selects. Baseline ran first, so these timings do not establish a speedup.

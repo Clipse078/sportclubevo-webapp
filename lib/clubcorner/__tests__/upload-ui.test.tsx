@@ -92,7 +92,9 @@ it("submits explicit membership, date and guardian choices and resets them on fi
 });
 
 it("binds people-only review to the selected files and resets the confirmation scope",async()=>{
- action.mockResolvedValue({ok:true,result:result()});
+ const reviewed=result();
+ reviewed.summary.contactCoverage={withEmail:1,withoutEmail:0,withMultiple:1,personAddresses:2,distinctAddresses:2,sharedAddresses:0};
+ action.mockResolvedValue({ok:true,result:reviewed});
  render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();
  const mode=screen.getByRole("switch",{name:"Nur Personen und Kontaktdaten"});
  fireEvent.click(mode);
@@ -100,6 +102,8 @@ it("binds people-only review to the selected files and resets the confirmation s
  await screen.findByText("Synthetic Example");
  const data=action.mock.calls[0][1] as FormData;
  expect(data.get("selection")).toBe("contacts");
+ expect(screen.getByText(/Unterschiedliche Adressen · 2/)).toBeTruthy();
+ expect(screen.queryByText(/Spieler\/innen:/)).toBeNull();
  expect(data.get("holdUnresolved")).toBe("true");
  expect(screen.queryByLabelText("Personenauswahl")).toBeNull();
  fireEvent.click(mode);

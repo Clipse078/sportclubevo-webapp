@@ -49,6 +49,22 @@ describe("authenticated Clubcorner upload preview",()=>{
   await expect(inspectClubcornerUpload("tenant-a",async()=>({...options,holdUnresolved:false}),1,dependencies())).rejects.toThrow(/hold review/);
   await expect(inspectClubcornerUpload("tenant-a",async()=>({...options,teamChoices:[{kind:"player",source:"10",teamSeasonId:"season-team"}]}),1,dependencies())).rejects.toThrow(/Stale/);
  });
+ it("counts addresses per included subject across registrations and pages without disclosing mailboxes",async()=>{
+  const members=[member("001",{11:"home@example.invalid",12:"home@EXAMPLE.invalid",13:"family@example.invalid"}),
+   ...Array.from({length:49},(_,i)=>member(String(100+i),{0:"Empty"+i,11:""})),
+   member("002",{0:"Sibling",11:"family@example.invalid"}),member("003",{0:"Uncertain",11:"held@example.invalid"})];
+  const data=files(members,[...["a","b","c"].map((label,i)=>player({10:"home@example.invalid",11:"office@example.invalid",12:"family@EXAMPLE.invalid",13:"second@example.invalid",39:String(10+i),40:"F2"+label})),
+   player({0:"Unknown",24:"777",10:"unknown@example.invalid"})]);
+  const d=dependencies({...snapshot(),people:[{id:"old",firstName:"Synthetic",lastName:"Uncertain",birthDate:"1998-02-01",imageUrl:null}]});
+  for(const page of [1,2]){
+   const preview=await previewClubcornerUpload("tenant-a",async()=>({...data,selection:"contacts",holdUnresolved:true}),page,d);
+   expect(preview.holdReview).toMatchObject({heldPeople:1,heldPlayers:1,includedPeople:51});
+   expect(preview.summary.contactCoverage).toEqual({withEmail:2,withoutEmail:49,withMultiple:1,personAddresses:5,distinctAddresses:4,sharedAddresses:1});
+   expect(JSON.stringify(preview)).not.toContain("@");
+   expect(preview.executionReady).toBe(false);
+  }
+  expect((await previewClubcornerUpload("tenant-a",async()=>data,1,d)).summary.contactCoverage).toBeUndefined();
+ });
  it("preserves ambiguous team aliases instead of picking one",async()=>{
   const s=snapshot();s.teams=[...s.teams,{...s.teams[0],id:"second-season-team",teamId:"second-team"}];
   const result=await previewClubcornerUpload("tenant-a",async()=>files([member("001",{33:"x",34:"F2"})]),1,dependencies(s));

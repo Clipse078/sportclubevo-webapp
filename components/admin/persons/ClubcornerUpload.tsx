@@ -104,8 +104,15 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   {error&&<p role="alert">{error}</p>}
   {preview&&<>
    <div className={c.metrics} role="status"><div>Personen<b>{preview.summary.members}</b></div><div>Neu<b>{preview.summary.newPeople}</b></div><div>Bestehend vorgeschlagen<b>{preview.summary.existingPeople}</b></div><div>Zu prüfen<b>{preview.summary.reviewPeople}</b></div></div>
+   {selection==="contacts"?preview.summary.contactCoverage&&<div>
+    <p><strong>Kontaktdaten der berücksichtigten Personen</strong></p>
+    <p>Mit E-Mail · {preview.summary.contactCoverage.withEmail} · Davon mit mehreren Adressen · {preview.summary.contactCoverage.withMultiple} · Ohne E-Mail · {preview.summary.contactCoverage.withoutEmail}</p>
+    <p>E-Mail-Adressen pro Person gezählt · {preview.summary.contactCoverage.personAddresses} · Unterschiedliche Adressen · {preview.summary.contactCoverage.distinctAddresses} · Davon gemeinsam genutzt · {preview.summary.contactCoverage.sharedAddresses}</p>
+    <p>Gleiche Adressen zählen pro Person nur einmal. Auch bei einem gemeinsamen Postfach braucht jede Person eine eigene Entscheidung.</p>
+   </div>:<>
    <p>Spieler/innen: {preview.summary.players} · Trainer/innen: {preview.summary.trainers} · Staff: {preview.summary.staff} · Vereinsfunktionen: {preview.summary.functionaries} · Schiedsrichter/innen: {preview.summary.referees+preview.summary.miniReferees}</p>
    <p>{preview.summary.playerRows} Spielerregistrierungen · {preview.summary.uniquePassNumbers} Passnummern · {preview.summary.missingContact} {preview.summary.missingContact===1?"Person":"Personen"} ohne gültige E-Mail</p>
+   </>}
    {preview.unresolvedPlayerCount>0&&<details><summary>{preview.unresolvedPlayerCount} Spielerregistrierungen ohne eindeutige Personenzuordnung</summary><p>Diese Registrierungen zuerst klären oder ausdrücklich zurückstellen.</p><ul>{preview.unresolvedPlayers.map(p=><li key={p.passNumber}>Passnummer {p.passNumber} · Personenzuordnung prüfen</li>)}</ul>{preview.unresolvedPlayerCount>50&&<p>Erste 50 Registrierungen</p>}</details>}
    <div className={s.notice}>{selection!=="contacts"&&<><SwitchToggle id="clubcorner-hold-unresolved" label="Offene Datensätze für später zurückstellen" checked={holdUnresolved} disabled={busy} onChange={value=>{setHoldUnresolved(value);setSelection("all");setChoicesDirty(true);setConfirmationReview(null);setApproved(false);}}/>
     <p>Personen mit offenen Prüfpunkten und nicht zugeordnete Spielerregistrierungen werden vollständig zurückgestellt. Ihre Quellenreferenzen und Gründe bleiben beim abgeschlossenen Import erhalten. Es entstehen für zurückgestellte Personen keine Profile, Zuordnungen oder Einladungen. Die Originaldateien für eine spätere Klärung aufbewahren.</p>

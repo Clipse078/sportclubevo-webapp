@@ -4,6 +4,8 @@
 
 The club manages people and teams in SCE. Import the known directory and contact data independently of assignments. Preserve private, business and parent addresses and matched player contact variants. Keep unclear identities and unmatched registrations for review. The contacts option creates no guardian relationships, memberships, team assignments, staff access, consent records or deliveries. Detailed team review uses active SCE seasons without federation configuration.
 
+Contacts-only review counts private, work and parent addresses in both files for included people. It lists counts only. The same mailbox counts once per person across repeated tournament rows. Shared mailboxes do not merge subjects or grant authority. Held identities and unmatched registrations are outside these counts. Retest the summary in a signed-in synthetic review.
+
 The next campaign must cover each distinct address per person while tracking one decision per person. Shared inboxes must preserve separate subjects. Keep the existing confirmation, authority, withdrawal and delivery checks in effect. The current responder-specific outbox cannot deliver to additional contact addresses yet. Verify this separately on synthetic data before authorizing any batch.
 
 ## 20 December 2026 — Kinderfussball tournament groups and contact drafts
