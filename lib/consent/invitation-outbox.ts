@@ -121,7 +121,6 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
   try{proof=deps.checkReminderDelivery?await deps.checkReminderDelivery({tenantId,originalInvitationId:claim.reminderOfInvitationId,recipient:claim.message.to}):{status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}catch{proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};}
   if(!["ALLOWED","BLOCKED","UNKNOWN"].includes(proof?.status)||typeof proof.reason!=="string"||!/^[A-Z_]{1,64}$/.test(proof.reason)||
    (proof.status==="ALLOWED"&&proof.reason!=="PROVIDER_CONFIRMED"))proof={status:"UNKNOWN",reason:"PROVIDER_UNAVAILABLE"};
-  const providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:clock(deps)};
   const ownership={id:deliveryId,tenantId,state:"SENDING" as const,leaseToken:claim.leaseToken};
   // Provider evidence is not approval. Rebind the exact reviewed queue and
   // original invitation after that asynchronous lookup, as for initial delivery.
@@ -130,6 +129,7 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    reviewedAt:claim.reviewedAt,expiresAt:claim.expiresAt,leaseUntil:claim.leaseUntil,
    reminderOfInvitationId:claim.reminderOfInvitationId};
   const clearedProviderMetadata={providerCheckState:null,providerCheckReason:null,providerCheckedAt:null};
+  let providerMetadata:{providerCheckState:ConsentDeliveryCheck["status"]|null;providerCheckReason:string|null;providerCheckedAt:Date|null}=clearedProviderMetadata;
   const releaseReminder=async(held:boolean,recordProof=true)=>{
    let retried=false;
    const save=async(hold:boolean,persistProof:boolean)=>{
@@ -153,6 +153,13 @@ export async function sendConsentInvitationDelivery(tenantId:string,deliveryId:s
    return {state:discarded.count===1?"HELD":"BUSY"};
   };
   releaseBeforeHandoff=releaseReminder;
+  // Even a failed clock after the asynchronous provider lookup is pre-handoff.
+  // Restore the prior attempt ledger and discard untimeable/stale evidence.
+  // A suppression still holds; a changed review or successor uses the same CAS.
+  let checkedAt:Date;
+  try{checkedAt=clock(deps);}catch{return releaseReminder(proof.status==="BLOCKED");}
+  if(checkedAt<claim.claimedAt)return releaseReminder(proof.status==="BLOCKED");
+  providerMetadata={providerCheckState:proof.status,providerCheckReason:proof.reason,providerCheckedAt:checkedAt};
   if(proof.status!=="ALLOWED")return releaseReminder(proof.status==="BLOCKED");
   try{
    const fresh=await deps.authorize("ISSUE_LINK");
