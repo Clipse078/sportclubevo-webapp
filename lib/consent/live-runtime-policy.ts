@@ -14,6 +14,15 @@ export function parseConsentRuntimeJson(source:string){
  }
  return value;
 }
+/** Require precisely one public Ed25519 SPKI, not a parser-accepted prefix with hidden trailing DER. */
+export function parseConsentSigningPublicKey(value:unknown){
+ if(typeof value!=="string"||value.length>2000)throw Error("Invalid consent public key");
+ const pem=/^-----BEGIN PUBLIC KEY-----\r?\n((?:[A-Za-z0-9+/=]+\r?\n)+)-----END PUBLIC KEY-----(?:\r?\n)?$/.exec(value);
+ if(!pem||pem[0]!==value)throw Error("Invalid consent public key");
+ const key=createPublicKey(value);
+ if(key.type!=="public"||key.asymmetricKeyType!=="ed25519"||key.export({type:"spki",format:"der"}).toString("base64")!==pem[1].replace(/\r?\n/g,""))throw Error("Invalid consent public key");
+ return key;
+}
 export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
  if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||env.VERCEL_ENV!=="production"||env.NODE_ENV!=="production"||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
  try{
@@ -36,8 +45,8 @@ export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,ten
  if(!configured||typeof configured!=="object"||Array.isArray(configured)||Object.keys(configured).length<1||Object.keys(configured).length>20)return null;
  const publicKeys:Record<string,ReturnType<typeof createPublicKey>>=Object.create(null);
  for(const [id,value] of Object.entries(configured)){
-  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id)||typeof value!=="string"||value.length>2000||!/^-----BEGIN PUBLIC KEY-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END PUBLIC KEY-----(?:\r?\n)?$/.test(value))return null;
-  const key=createPublicKey(value);if(key.asymmetricKeyType!=="ed25519")return null;publicKeys[id]=key;
+  if(!/^[A-Za-z0-9_-]{1,180}$/.test(id))return null;
+  publicKeys[id]=parseConsentSigningPublicKey(value);
  }
  const active=publicKeys[keyId];
  if(!Object.hasOwn(publicKeys,keyId)||!active||!active.export({type:"spki",format:"der"}).equals(createPublicKey(privateKey).export({type:"spki",format:"der"})))return null;
