@@ -207,6 +207,22 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    expect.soft(contrastRatio(hex(focus.colour),hex(boundary.canvas)),width+" field focus contrast").toBeGreaterThanOrEqual(3);
    await name.fill("S".repeat(180));
    await page.getByLabel("Als gesetzliche Vertretung").check();
+   const declarationSwitch=page.getByRole("switch").first();
+   const trackAndThumb=()=>declarationSwitch.evaluate(el=>({
+    track:getComputedStyle(el).backgroundColor,
+    thumb:getComputedStyle(el.querySelector("span")!).backgroundColor,
+    surface:getComputedStyle(el.closest("label")!).backgroundColor,
+   }));
+   expect(await declarationSwitch.getAttribute("aria-checked")).toBe("false");
+   const off=await trackAndThumb();
+   expect.soft(contrastRatio(hex(off.track),hex(off.thumb)),width+" unchecked track / thumb").toBeGreaterThanOrEqual(3);
+   expect.soft(contrastRatio(hex(off.track),hex(off.surface)),width+" unchecked track / row").toBeGreaterThanOrEqual(3);
+   await declarationSwitch.press("Space");
+   await expect.poll(()=>declarationSwitch.getAttribute("aria-checked")).toBe("true");
+   const on=await trackAndThumb();
+   expect.soft(contrastRatio(hex(on.track),hex(on.thumb)),width+" checked track / thumb").toBeGreaterThanOrEqual(3);
+   await declarationSwitch.press("Space");
+   await expect.poll(()=>declarationSwitch.getAttribute("aria-checked")).toBe("false");
    await checkLayout(page,width+" declaration");
   }
   await checkRecoveryLayouts(page);

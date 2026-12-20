@@ -29,8 +29,10 @@
 @media (forced-colors:none){
  :global([data-sce-theme="white"]) .textInput:enabled:not(:focus){border-color:#8190a1}
  :global([data-sce-theme="white"]) .textInput:focus-visible{outline:2px solid var(--sce-color-focus,#a3501a);outline-offset:2px}
+ /* Unchecked declaration switches must remain distinguishable from their white thumbs. */
+ :global([data-sce-theme="white"]) .declarationForm [role="switch"][aria-checked="false"]:enabled{background-color:#8190a1}
 }
-@media (forced-colors:active){.textInput:focus-visible{outline:2px solid Highlight;outline-offset:2px}}
+@media (forced-colors:active){.textInput:focus-visible,.declarationForm [role="switch"]:focus-visible{outline:2px solid Highlight;outline-offset:2px}}
 
 .receipt{padding:28px;display:grid;gap:24px;line-height:1.6}.receiptHeader .title{margin:8px 0 12px}.receiptHeader p{margin:0;font-size:14px}.receiptHeader .receiptStatus{color:var(--sce-color-status-success,#106953);font-weight:600}.receiptMeta{display:grid;gap:14px;margin:0;padding:20px;border-radius:12px;background:var(--sce-color-surface-subtle,#f8fafc)}.receiptMeta div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px}.receiptMeta dt{font-size:13px;color:var(--sce-color-text-secondary,#52647a)}.receiptMeta dd{margin:0;font-size:14px;font-weight:600}.receiptDownload{display:grid;justify-items:start;gap:10px}.receiptDownload p{margin:0;font-size:13px;color:var(--sce-color-text-secondary,#52647a)}.receiptDownload button{border-radius:12px;padding:12px 16px}.receipt .details{border-bottom:0;padding-bottom:0}
 /* Keep the download target stationary through hover, press and repeated taps. */
