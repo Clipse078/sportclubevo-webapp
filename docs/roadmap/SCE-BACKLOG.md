@@ -4,6 +4,8 @@
 
 The offline checker preserves the exact consent-delivery mailbox local part, including Unicode composition, and flags canonically equivalent variants for review instead of merging them. A synthetic CLI happy path parses both files and proves the JSON output contains counts only. No raw address or identity leaves the process.
 
+The source-only report separately counts subjects with a valid mailbox that would change under the version-one archive's NFC normalization, their distinct affected subject/address pairs, and all known pairs on those subjects. This includes single unpaired decomposed destinations and matched player contacts; no mailbox is folded or silently substituted. This is a source reconciliation hint for the #1054 contacts-only holds, not an authorization/complete import decision; other holds can still apply.
+
 Run the aggregate source check in docs/integrations/SCE-CONSENT-SOURCE-COVERAGE.md on fresh exports before acceptance. Resolve unmatched identities, absent age-relevant contacts, shared mailboxes and local-part casing variants against the source. No assignment, eligibility or authority is inferred. Provider verification, approved policies, retention ownership, signed-in acceptance and release decisions remain independent.
 
 ## 20 December 2026 — Copper White across SCE before invitations

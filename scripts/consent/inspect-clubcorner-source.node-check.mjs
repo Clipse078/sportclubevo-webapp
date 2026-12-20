@@ -108,3 +108,20 @@ test("CLI parses a synthetic export pair and emits counts without addresses", ()
     assert.doesNotMatch(result.stdout, /private@|second@|SyntheticSurname|SyntheticGiven|person-1|123456/i);
   } finally { rmSync(directory, {recursive:true, force:true}); }
 });
+
+
+test("reports every valid archive-changing source mailbox and whole affected subject, including without a second variant", () => {
+  const composed = "é@example.invalid", decomposed = "e\u0301@example.invalid";
+  const a = member("1", "2018-01-01", "", [decomposed, "same@example.invalid"]);
+  const b = member("2", "2000-01-01", "same@example.invalid");
+  const c = member("3", "2000-01-01", composed, ["é@EXAMPLE.invalid"]);
+  const p = {...b, passNumber: "123", email: decomposed, businessEmail: "e\u0301@EXAMPLE.invalid"};
+  const report = inspectSource([a,b,c], [p,p], date);
+  assert.deepEqual(report.combinedSourceMailboxes, {personAddressPairs: 5, distinct: 3, shared: 2});
+  assert.equal(report.exceptions.unicodeVariantSubjects, 0);
+  assert.equal(report.exceptions.archiveChangingSubjects, 2);
+  assert.equal(report.exceptions.archiveChangingPairs, 2);
+  assert.equal(report.exceptions.allPairsOnArchiveChangingSubjects, 4);
+  assert.equal(report.authority, "NOT_VERIFIED");
+  assert.doesNotMatch(JSON.stringify(report), /Fictional|Person[123]|é|e\\u0301|@example/i);
+});

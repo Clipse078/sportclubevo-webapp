@@ -34,6 +34,13 @@ function fields(record) {
   return [record.email, record.businessEmail, ...record.guardians.map(g => g.email)];
 }
 
+// Version-one contact snapshots NFC-normalize fields. Identify every valid
+// exact source mailbox that this would change, even when no alias is present.
+function flagArchiveChange(raw, email, affected) {
+  const archived = raw.normalize("NFC");
+  if (archived !== raw && normalizedConsentEmail(archived) !== email) affected.add(email);
+}
+
 function countMailboxes(counts, unique) {
   for (const email of unique) counts.set(email, (counts.get(email) ?? 0) + 1);
 }
@@ -55,18 +62,20 @@ export function inspectSource(members, players, asOf) {
     multipleAddresses: 0, minorsWithOnlyOwnEmail: 0, adultsWithOnlyGuardianEmail: 0,
     caseVariantSubjects: 0, ageRelevantCaseVariantSubjects: 0,
     unicodeVariantSubjects: 0, ageRelevantUnicodeVariantSubjects: 0,
+    archiveChangingSubjects: 0, archiveChangingPairs: 0, allPairsOnArchiveChangingSubjects: 0,
     additionalMatchedPlayerPairs: 0, invalidMatchedPlayerFields: 0};
   for (const {member, playerRows} of reconciled.members) {
     const age = group(member.birthDate, asOf);
     const totals = byAge[age];
     totals.people++;
-    const addresses = new Set(), candidates = new Set();
+    const addresses = new Set(), candidates = new Set(), archiveChanges = new Set();
     for (const [i, raw] of fields(member).entries()) {
       if (!raw) continue;
       // Match consent delivery identity exactly: domain casing is normalized,
       // while the mailbox local part and its Unicode composition are preserved.
       const email = normalizedConsentEmail(raw);
       if (!email) { exceptions.invalidMemberFields++; continue; }
+      flagArchiveChange(raw, email, archiveChanges);
       if (addresses.has(email)) exceptions.repeatedMemberFields++;
       addresses.add(email);
       if ((age === "minor" && i >= 2) || (age === "adult" && i < 2)) candidates.add(email);
@@ -87,12 +96,20 @@ export function inspectSource(members, players, asOf) {
         if (!raw) continue;
         const email = normalizedConsentEmail(raw);
         if (!email) exceptions.invalidMatchedPlayerFields++;
-        else if (!addresses.has(email)) extra.add(email);
+        else {
+          flagArchiveChange(raw, email, archiveChanges);
+          if (!addresses.has(email)) extra.add(email);
+        }
       }
     }
     exceptions.additionalMatchedPlayerPairs += extra.size;
     const union = new Set([...addresses, ...extra]);
     countMailboxes(combined, union);
+    if (archiveChanges.size) {
+      exceptions.archiveChangingSubjects++;
+      exceptions.archiveChangingPairs += archiveChanges.size;
+      exceptions.allPairsOnArchiveChangingSubjects += union.size;
+    }
     // Flag possible aliases for review. Never use a folded local part as a routing key.
     const variants = set => new Set([...set].map(e => e.toLowerCase())).size < set.size;
     const unicodeVariants = set => new Set([...set].map(e => e.normalize("NFC"))).size < set.size;
@@ -126,3 +143,4 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     process.exitCode = 1;
   }
 }
+
