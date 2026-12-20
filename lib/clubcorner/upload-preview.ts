@@ -10,12 +10,11 @@ import {clubcornerContactSnapshot,distinctClubcornerContactSources} from "./cont
 import {CLUBCORNER_UPLOAD_LIMIT,CLUBCORNER_ENTRY_LIMIT,clubcornerSelection} from "./upload-contract";
 import {buildClubcornerSourceReview,validClubcornerHoldText} from "./review-holds";
 export type UploadSnapshot={
- tenantId:string;apiSeasonId:number;
+ tenantId:string;
  memberships?:readonly (ExistingMembership&{personId:string})[];
  orgUnits?:readonly {id:string;name:string}[];
  guardianLinks?:readonly (ExistingGuardianLink&{childPersonId:string})[];
  teams:readonly {id:string;teamId:string;tenantId:string;displayName:string;name:string;shortName:string|null;seasonName:string}[];
- mappings:readonly {tenantId:string;provider:string;providerIsActive:boolean;teamId:string;teamSeasonId:string|null;externalTeamId:number;externalSeasonId:number;providerTeamName:string|null}[];
  people:readonly {id:string;firstName:string;lastName:string;birthDate:string;imageUrl:string|null}[];
 };
 export type ClubcornerUploadFiles={members:Uint8Array;players:Uint8Array;teamChoices?:unknown;detailChoices?:unknown;guardianQuery?:unknown;roleChoices?:unknown;contactMode?:unknown;holdUnresolved?:unknown;selection?:unknown};
@@ -34,15 +33,22 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
  if(files.contactMode!==undefined&&!["new-only","fill-empty"].includes(files.contactMode as string))throw Error("Invalid import contact mode");
  const contactMode=files.contactMode==="fill-empty"?"fill-empty" as const:"new-only" as const;
  const selection=clubcornerSelection(files.selection,files.holdUnresolved);
- const members=parseClubcornerMembers(files.members),players=parseClubcornerPlayers(files.players);
+ const contactsOnly=selection==="contacts";
+ const directory=parseClubcornerMembers(files.members),players=parseClubcornerPlayers(files.players);
+ // Keep the original contact fields for archival. A directory entry alone never
+ // grants a role, changes a squad or establishes a legal guardian relationship.
+ const members=contactsOnly?directory.map(m=>({...m,
+  player:{...m.player,active:false},trainer:{...m.trainer,active:false},staff:{...m.staff,active:false},
+  functionary:{...m.functionary,active:false},referee:{...m.referee,active:false},miniReferee:{...m.miniReferee,active:false},
+  membership:{active:false,type:"",since:""},guardians:[],
+ })):directory;
  if(!members.length||members.length>2000||players.length>12000)throw Error("Invalid Clubcorner record count");
  if(members.some(m=>!validClubcornerHoldText(m.personId))||players.some(p=>!validClubcornerHoldText(p.passNumber)))throw Error("Invalid Clubcorner source reference");
  const snapshot=await dependencies.loadSnapshot(access.tenantId);
  if(snapshot.tenantId!==access.tenantId)throw Error("Clubcorner snapshot scope mismatch");
- const teams=snapshot.teams.filter(t=>t.tenantId===access.tenantId).map(team=>{
-  const mappings=snapshot.mappings.filter(m=>m.tenantId===access.tenantId&&m.provider==="SFV"&&m.providerIsActive&&m.externalSeasonId===snapshot.apiSeasonId&&m.teamId===team.teamId&&m.teamSeasonId===team.id);
-  return {id:team.id,externalIds:mappings.map(m=>String(m.externalTeamId)),aliases:[team.name,team.shortName??"",team.displayName,...mappings.map(m=>m.providerTeamName??"")]};
- });
+ const teams=snapshot.teams.filter(t=>t.tenantId===access.tenantId).map(team=>({
+  id:team.id,externalIds:[],aliases:[team.name,team.shortName??"",team.displayName],
+ }));
  const base=buildParsedClubcornerPreview({members,players,teams,functions:[]});
  const targets=snapshot.teams.filter(t=>t.tenantId===access.tenantId).map(t=>({id:t.id,name:t.displayName+" · "+t.seasonName}));
  const prepared=applyClubcornerTeamChoices(base,files.teamChoices??[],targets);
@@ -75,7 +81,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const invalidFields=invalidClubcornerIdentityFields(m,entry.playerRows[0]?.passNumber);
   const identity=invalidFields?{action:"review" as const,reason:"invalid-identity"}:
    proposed.action==="create"&&existingNames.has(nameKey(m))?{action:"review" as const,reason:"existing-name-needs-review"}:proposed;
-  const contacts=[m.email,m.businessEmail,...m.guardians.map(g=>g.email)].filter(Boolean);
+  const contactEmails=(p:Pick<typeof m,"email"|"businessEmail"|"guardians">)=>[p.email,p.businessEmail,...p.guardians.map(g=>g.email)];
+  const contacts=[...contactEmails(directory[i]),...entry.playerRows.flatMap(contactEmails)].filter(Boolean);
   const roles=rolesFor(m);
   const unresolvedAssignments=entry.unresolved.filter(u=>u.kind!=="functionary"||!roles.choices.some(c=>c.kind==="functionary"));
   const reasons=[...unresolvedAssignments.map(u=>u.kind+":"+u.reason)];
@@ -88,7 +95,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   const functions=roles.choices.filter(c=>"functionKey" in c);
   if(teamAssignments.length+functions.length>CLUBCORNER_ENTRY_LIMIT)reasons.push("assignment-limit");
   try{
-   clubcornerContactSnapshot(m);
+   clubcornerContactSnapshot(directory[i]);
    if(entry.playerRows.length<=CLUBCORNER_ENTRY_LIMIT){
     for(const row of entry.playerRows)clubcornerContactSnapshot(row);
    }else if(distinctClubcornerContactSources(entry.playerRows).length>CLUBCORNER_ENTRY_LIMIT){
@@ -96,7 +103,7 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
    }
   }catch{reasons.push("contact-data-review");}
   if(identity.action==="review")reasons.push("identity:"+identity.reason);
-  if(!contacts.some(email))reasons.push("missing-contact");
+  if(!contactsOnly&&!contacts.some(email))reasons.push("missing-contact");
   if(contacts.some(e=>!email(e)))reasons.push("invalid-email");
   if(roles.unresolved.some(r=>r.kind==="trainer"||r.kind==="staff"))reasons.push("staff-role-review");
   if(roles.unresolved.some(r=>r.kind==="referee"||r.kind==="miniReferee"))reasons.push("referee-role-review");
@@ -112,10 +119,11 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   if(detailPlan.issues.some(i=>i.area==="guardian"))reasons.push("guardian-review");
   const existing=identity.action==="match"?people.get(identity.targetId):undefined;
   // Include the source role even when its team or exact staff function is unresolved.
+  const original=directory[i];
   const sourceRoles = [
-   m.player.active && "SPIELER", m.trainer.active && "TRAINER", m.staff.active && "STAFF",
-   m.functionary.active && "VEREINSFUNKTIONAER", m.referee.active && "SCHIEDSRICHTER",
-   m.miniReferee.active && "MINI_SR", m.membership.active && "MITGLIED",
+   original.player.active && "SPIELER", original.trainer.active && "TRAINER", original.staff.active && "STAFF",
+   original.functionary.active && "VEREINSFUNKTIONAER", original.referee.active && "SCHIEDSRICHTER",
+   original.miniReferee.active && "MINI_SR", original.membership.active && "MITGLIED",
   ].filter((role): role is string => typeof role === "string");
   return {sourceRoles,personId:m.personId,firstName:m.firstName,lastName:m.lastName,imageUrl:existing?.imageUrl??null,
    identity:identity.action==="create"?"new" as const:identity.action==="match"?"existing" as const:"review" as const,
@@ -179,7 +187,8 @@ export async function inspectClubcornerUpload(expectedTenantId:string,readFiles:
   unresolvedPlayers:prepared.unresolvedPlayers.slice(0,50),unresolvedPlayerCount:prepared.unresolvedPlayers.length,
   teamReview:prepared.teamReview,
   requiresReview:sourceReview?includedRows.length===0:prepared.unresolvedPlayers.length>0||rows.some(r=>r.reasons.length>0),executionReady:false as const};
- return {preview,source:{prepared,detailChoices,roleChoices,contactMode,sourceReview}};
+ const contactGuardians=contactsOnly?new Map(directory.map(m=>[m.personId,m.guardians] as const)):undefined;
+ return {preview,source:{prepared,detailChoices,roleChoices,contactMode,sourceReview,contactGuardians}};
 }
 /** Only this projection is safe to return from a preview action. */
 export async function previewClubcornerUpload(...args:Parameters<typeof inspectClubcornerUpload>){

@@ -4,8 +4,7 @@ type Preview=ReturnType<typeof buildParsedClubcornerPreview>;
 type Target={id:string;name:string};
 const key=(kind:string,source:string)=>JSON.stringify([kind,source]);
 const supported=(value:string):value is ClubcornerTeamChoice["kind"]=>["player","trainer","staff"].includes(value);
-// The same team label may be used by two leagues. Keep the league in the
-// review key even if the team field is blank. Never replace a matched SFV ID.
+// Include the league even when a trainer or staff team label is blank.
 function reviewSource(entry:Preview["entries"][number],issue:{kind:string;source:string}){
  const group=issue.kind==="trainer"?entry.member.trainer:issue.kind==="staff"?entry.member.staff:null;
  const league=group?.league?.trim();
@@ -13,7 +12,7 @@ function reviewSource(entry:Preview["entries"][number],issue:{kind:string;source
  return {source:JSON.stringify([issue.source,league]),label:[issue.source,league].filter(Boolean).join(" · ")};
 }
 /** Explicit review choices resolve only unresolved source labels/IDs. Canonical
- * SFV matches cannot be overwritten through this import review mechanism.
+ * External team IDs are source keys. Only an active SCE team season is a valid target.
  * No preference, external mapping, membership or permission is persisted.
  */
 export function applyClubcornerTeamChoices(preview:Preview,raw:unknown,targets:readonly Target[]){

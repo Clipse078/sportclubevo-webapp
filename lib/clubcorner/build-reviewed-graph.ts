@@ -21,7 +21,8 @@ export function buildReviewedClubcornerGraph(source:Source):ClubcornerGraphInput
    return [{kind:assignment.kind,teamSeasonId:assignment.targetId,role:choice.role}];
   });
   const functions:ClubcornerGraphEntry["functions"]=roles.choices.flatMap(choice=>"functionKey" in choice?[{kind:choice.kind,orgUnitId:choice.orgUnitId,functionKey:choice.functionKey}]:[]);
-  return {contactSources:distinctClubcornerContactSources(entry.playerRows),member:{...entry.member,membership:{...entry.member.membership,since:dates.get(entry.member.personId)??entry.member.membership.since}},
+  const archivedGuardians=source.contactGuardians?.get(entry.member.personId);
+  return {...(archivedGuardians?.length?{archivedGuardians}:{}),contactSources:distinctClubcornerContactSources(entry.playerRows),member:{...entry.member,membership:{...entry.member.membership,since:dates.get(entry.member.personId)??entry.member.membership.since}},
    passNumber:passes[0]??null,players:[...new Set(entry.assignments.filter(a=>a.kind==="player").map(a=>a.targetId))],staff,functions,
    guardianResolutions:source.detailChoices.guardians.filter(g=>g.personId===entry.member.personId).map(g=>({slot:g.slot,guardianPersonId:g.guardianPersonId}))};
  });

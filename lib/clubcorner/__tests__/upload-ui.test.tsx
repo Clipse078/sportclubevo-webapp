@@ -91,6 +91,21 @@ it("submits explicit membership, date and guardian choices and resets them on fi
  expect(JSON.parse((action.mock.calls[2][1] as FormData).get("detailChoices") as string)).toEqual({membershipTypes:[],membershipStarts:[],guardians:[]});
 });
 
+it("binds people-only review to the selected files and resets the confirmation scope",async()=>{
+ action.mockResolvedValue({ok:true,result:result()});
+ render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();
+ const mode=screen.getByRole("switch",{name:"Nur Personen und Kontaktdaten"});
+ fireEvent.click(mode);
+ fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));
+ await screen.findByText("Synthetic Example");
+ const data=action.mock.calls[0][1] as FormData;
+ expect(data.get("selection")).toBe("contacts");
+ expect(data.get("holdUnresolved")).toBe("true");
+ expect(screen.queryByLabelText("Personenauswahl")).toBeNull();
+ fireEvent.click(mode);
+ expect(screen.queryByText("Synthetic Example")).toBeNull();
+});
+
 it("reviews explicit new guardian drafts and role choices without offering an import mutation",async()=>{
  const pending=result();pending.rows[0].guardianCount=1;pending.rows[0].details.guardians=[{slot:2,guardianPersonId:"",status:"review"}];
  pending.roleReview={sources:[{kind:"trainer",source:"",affectedPeople:1}],sourceCount:1,selected:[],orgUnits:[]};
@@ -98,9 +113,12 @@ it("reviews explicit new guardian drafts and role choices without offering an im
  render(<ClubcornerUpload tenantId="tenant-a" club="Synthetic Club" onBack={()=>{}}/>);select();fireEvent.click(screen.getByRole("button",{name:"Dateien prüfen"}));await screen.findByText("Synthetic Example");
  fireEvent.change(screen.getByRole("combobox",{name:/Trainer\/in · Ohne Funktionsangabe/}),{target:{value:"ASSISTANT"}});
  fireEvent.change(screen.getByRole("combobox",{name:/Erziehungsberechtigte 2 · Synthetic Example/}),{target:{value:"__new__"}});
+ const contact=screen.getByRole("combobox",{name:/Erziehungsberechtigte 2 · Synthetic Example/}) as HTMLSelectElement;
+ expect(contact.selectedOptions[0].textContent).toBe("Neue Kontaktperson · PersonID 001 · Kontakt 2");
  fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));expect(screen.getByRole("alert").textContent).toContain("Vorname, Nachname");expect(action).toHaveBeenCalledTimes(1);
  fireEvent.change(screen.getByLabelText("Vorname · PersonID 001 · Kontakt 2"),{target:{value:"Explicit"}});
  fireEvent.change(screen.getByLabelText("Nachname · PersonID 001 · Kontakt 2"),{target:{value:"Guardian"}});
+ expect(contact.selectedOptions[0].textContent).toBe("Explicit Guardian · PersonID 001 · Kontakt 2");
  fireEvent.change(screen.getByLabelText("E-Mail (optional) · PersonID 001 · Kontakt 2"),{target:{value:"explicit@example.invalid"}});
  fireEvent.click(screen.getByRole("button",{name:"Zuordnungen prüfen"}));await waitFor(()=>expect(action).toHaveBeenCalledTimes(2));
  const payload=action.mock.calls[1][1] as FormData,choices=JSON.parse(payload.get("detailChoices") as string);

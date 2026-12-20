@@ -7,9 +7,9 @@ const csv=(headers:string[],rows:Record<number,string>[])=>new TextEncoder().enc
 const member=(id="001",extra:Record<number,string>={})=>({0:"Example",2:"Synthetic",4:id,11:"private@example.invalid",24:"01.01.2000",25:"x",27:"F2",...extra});
 const player=(extra:Record<number,string>={})=>({0:"Example",2:"Synthetic",23:"2000-01-01",24:"00042",26:"excluded-sensitive-value",39:"10",40:"F2a",...extra});
 const files=(members=[member()],players=[player()])=>({members:csv(memberHeaders,members),players:csv(playerHeaders,players)});
-const snapshot=():UploadSnapshot=>({tenantId:"tenant-a",apiSeasonId:2027,
+const snapshot=():UploadSnapshot=>({tenantId:"tenant-a",
  teams:[{id:"season-team",teamId:"team",tenantId:"tenant-a",displayName:"F2",name:"Synthetic F2",shortName:"F2",seasonName:"2026/27"}],
- mappings:[{tenantId:"tenant-a",provider:"SFV",providerIsActive:true,teamId:"team",teamSeasonId:"season-team",externalTeamId:10,externalSeasonId:2027,providerTeamName:"F2a"}],people:[]});
+ people:[]});
 const dependencies=(value=snapshot())=>({authorize:vi.fn(async()=>({tenantId:"tenant-a"})),loadSnapshot:vi.fn(async()=>value)});
 describe("authenticated Clubcorner upload preview",()=>{
  it("keeps all active source roles on unresolved records without inventing assignments",async()=>{
@@ -25,16 +25,29 @@ describe("authenticated Clubcorner upload preview",()=>{
   await expect(previewClubcornerUpload("other",read,1,{authorize:async()=>({tenantId:"tenant-a"}),loadSnapshot:load})).rejects.toThrow(/denied/);
   expect(read).not.toHaveBeenCalled();expect(load).not.toHaveBeenCalled();
  });
- it("maps only the current tenant's exact active SFV seasonal mapping",async()=>{
-  const d=dependencies();const result=await previewClubcornerUpload("tenant-a",async()=>files(),1,d);
-  expect(d.loadSnapshot).toHaveBeenCalledWith("tenant-a");expect(result.rows[0].teams).toEqual([{kind:"player",name:"F2"}]);
-  expect(result.summary).toMatchObject({members:1,playerRows:1,uniquePassNumbers:1,newPeople:1,matchedPlayers:1});expect(result.executionReady).toBe(false);
+ it("requires an explicit SCE choice even if the source team ID or its name looks familiar",async()=>{
+  const d=dependencies(),result=await previewClubcornerUpload("tenant-a",async()=>files([member()],[player({40:"F2"})]),1,d);
+  expect(d.loadSnapshot).toHaveBeenCalledWith("tenant-a");
+  expect(result.rows[0].teams).toEqual([]);
+  expect(result.summary).toMatchObject({members:1,playerRows:1,uniquePassNumbers:1,newPeople:1,matchedPlayers:1,unresolvedAssignments:1});
+  expect(result.requiresReview).toBe(true);
  });
- it("never falls back to names when an external ID has a stale foreign disabled or unlinked mapping",async()=>{
-  for(const patch of [{tenantId:"other"},{externalSeasonId:2026},{providerIsActive:false},{teamId:"other"},{teamSeasonId:null},{provider:"OTHER"}]){
-   const s=snapshot();s.mappings=[{...s.mappings[0],...patch}];const result=await previewClubcornerUpload("tenant-a",async()=>files(),1,dependencies(s));
-   expect(result.rows[0].teams).toEqual([]);expect(result.requiresReview).toBe(true);
-  }
+ it("preserves contact variants without requiring or creating roles, teams, membership or guardian links",async()=>{
+  const data=files([member("001",{12:"work@example.invalid",13:"parent@example.invalid",33:"x",34:"Unknown",47:"x"}),
+   member("002",{0:"NoEmail",11:""})],[player({10:"second@example.invalid",13:"secondparent@example.invalid"})]);
+  const options={...data,selection:"contacts",holdUnresolved:true};
+  const {preview,source}=await inspectClubcornerUpload("tenant-a",async()=>options,1,dependencies({...snapshot(),teams:[]}));
+  expect(preview.holdReview.includedPeople).toBe(2);
+  expect(preview.summary.missingContact).toBe(1);
+  expect(preview.teamReview.sources).toEqual([]);
+  expect(preview.rows[0].sourceRoles).toContain("TRAINER");
+  const {entries}=buildReviewedClubcornerGraph(source);
+  expect(entries[0]).toMatchObject({players:[],staff:[],functions:[],guardianResolutions:[],
+   member:{email:"private@example.invalid",businessEmail:"work@example.invalid",membership:{active:false},guardians:[]},
+   archivedGuardians:[{email:"parent@example.invalid"}],
+   contactSources:[{emails:{private:"second@example.invalid"},guardians:[{email:"secondparent@example.invalid"}]}]});
+  await expect(inspectClubcornerUpload("tenant-a",async()=>({...options,holdUnresolved:false}),1,dependencies())).rejects.toThrow(/hold review/);
+  await expect(inspectClubcornerUpload("tenant-a",async()=>({...options,teamChoices:[{kind:"player",source:"10",teamSeasonId:"season-team"}]}),1,dependencies())).rejects.toThrow(/Stale/);
  });
  it("preserves ambiguous team aliases instead of picking one",async()=>{
   const s=snapshot();s.teams=[...s.teams,{...s.teams[0],id:"second-season-team",teamId:"second-team"}];
@@ -66,8 +79,40 @@ describe("authenticated Clubcorner upload preview",()=>{
   expect(result.rows[0].hasContact).toBe(true);expect(result.rows[0].reasons).toContain("invalid-email");expect(result.rows[0].reasons).toContain("guardian-review");expect(result.executionReady).toBe(false);
  });
 });
+it("counts a Kinderfussball squad once per player across reviewed SFV tournament groups",async()=>{
+ const groups=["F2a","F2b","F2c"];
+ const members=Array.from({length:14},(_,i)=>member(String(i+1),{2:"Child"+i}));
+ const players=members.flatMap((_,i)=>groups.map((team,j)=>player({
+  2:"Child"+i,24:String(100+i),39:String(10+j),40:team,
+ })));
+ const data=files(members,players),s=snapshot();
+ const baseline=await previewClubcornerUpload("tenant-a",async()=>data,1,dependencies(s));
+ expect(baseline.teamReview.sources.map(({label,affectedPeople})=>[label,affectedPeople])).toEqual([
+  ["F2a (10)",14],["F2b (11)",14],["F2c (12)",14],
+ ]);
+ const choices=baseline.teamReview.sources.map(({kind,source})=>({kind,source,teamSeasonId:"season-team"}));
+ const review=(teamChoices:typeof choices)=>inspectClubcornerUpload("tenant-a",async()=>({...data,teamChoices}),1,dependencies(s));
+ const partial=await review(choices.slice(0,2));
+ expect(partial.preview.summary.unresolvedAssignments).toBe(14);
+ expect(()=>buildReviewedClubcornerGraph(partial.source)).toThrow(/Unresolved/);
+ const {preview,source}=await review(choices);
+ expect(preview.rows).toHaveLength(14);
+ expect(preview.summary.unresolvedAssignments).toBe(0);
+ for(const row of preview.rows)expect(row.teams).toEqual([{kind:"player",name:"F2"}]);
+ const {entries}=buildReviewedClubcornerGraph(source);
+ expect(entries).toHaveLength(14);
+ expect(new Set(entries.map(e=>e.passNumber)).size).toBe(14);
+ for(const entry of entries)expect(entry.players).toEqual(["season-team"]);
+ // The same club team has a different team-season ID next year.
+ s.teams=[{...s.teams[0],id:"next-f2",seasonName:"2027/28"}];
+ await expect(review(choices)).rejects.toThrow(/Invalid/);
+ const next=await review(choices.map(c=>({...c,teamSeasonId:"next-f2"})));
+ expect(next.preview.teamReview.options).toEqual([{id:"next-f2",name:"F2 · 2027/28"}]);
+ for(const entry of buildReviewedClubcornerGraph(next.source).entries)expect(entry.players).toEqual(["next-f2"]);
+});
+
 it("accepts explicit unresolved team choices and rejects foreign targets before projection",async()=>{
- const s=snapshot();s.mappings=[];const selection=[{kind:"player",source:"10",teamSeasonId:"season-team"}];
+ const s=snapshot();const selection=[{kind:"player",source:"10",teamSeasonId:"season-team"}];
  const result=await previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:selection}),1,dependencies(s));
  expect(result.rows[0].teams).toEqual([{kind:"player",name:"F2"}]);expect(result.summary.unresolvedAssignments).toBe(0);expect(result.teamReview.selected).toEqual(selection);expect(result.executionReady).toBe(false);
  await expect(previewClubcornerUpload("tenant-a",async()=>({...files(),teamChoices:[{...selection[0],teamSeasonId:"foreign"}]}),1,dependencies(s))).rejects.toThrow(/Invalid/);
@@ -101,7 +146,7 @@ it("requires explicit independent staff and organisational choices from fresh ac
  const s=snapshot();s.orgUnits=[{id:"unit",name:"Synthetic Board"}];
  const input=files([member("001",{33:"x",34:"F2",30:"x",31:"Committee",36:"x",37:"Ref"})]);
  const choices=[{kind:"trainer",source:"",role:"TRAINER"},{kind:"functionary",source:"Committee",orgUnitId:"unit",functionKey:"VORSTANDSMITGLIED"},{kind:"referee",source:"Ref",orgUnitId:"unit",functionKey:"SCHIEDSRICHTER"}];
- const result=await previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices}),1,dependencies(s));
+ const result=await previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices,teamChoices:[{kind:"player",source:"10",teamSeasonId:"season-team"}]}),1,dependencies(s));
  expect(result.rows[0].roles).toHaveLength(3);expect(result.rows[0].reasons).not.toContain("staff-role-review");expect(result.rows[0].reasons).not.toContain("referee-role-review");expect(result.rows[0].unresolvedAssignments).toEqual([]);expect(result.summary.unresolvedAssignments).toBe(0);
  s.orgUnits=[];await expect(previewClubcornerUpload("tenant-a",async()=>({...input,roleChoices:choices}),1,dependencies(s))).rejects.toThrow(/Invalid/);
 });

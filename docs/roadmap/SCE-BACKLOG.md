@@ -1,5 +1,17 @@
 # SCE product backlog
 
+## 20 December 2026 — People and contact details first
+
+The club manages people and teams in SCE. Import the known directory and contact data independently of assignments. Preserve private, business and parent addresses and matched player contact variants. Keep unclear identities and unmatched registrations for review. The contacts option creates no guardian relationships, memberships, team assignments, staff access, consent records or deliveries. Detailed team review uses active SCE seasons without federation configuration.
+
+The next campaign must cover each distinct address per person while tracking one decision per person. Shared inboxes must preserve separate subjects. Keep the existing confirmation, authority, withdrawal and delivery checks in effect. The current responder-specific outbox cannot deliver to additional contact addresses yet. Verify this separately on synthetic data before authorizing any batch.
+
+## 20 December 2026 — Kinderfussball tournament groups and contact drafts
+
+For the reviewed F2 squad, F2a, F2b and any F2c are SFV tournament groups sharing a roster. Preserve each source ID and label for review. Point the confirmed groups to the same team season and count each matched player once. Keep unknown groups unresolved. Other clubs and competitions may use suffixes differently.
+
+Signed-in isolated Preview at 4117bfe3 with four artificial people verified independent coach choices, league labels, suppressed conflicting parent hints and the second contact suggestion. Incomplete drafts blocked review. The temporary operator and database role were removed. Follow-up in #1051 replaces the raw draft key fragment with the same person ID and contact number used in the draft editor. Local Windows tests exercise 14 players across 42 tournament rows and both empty and named contact drafts. Recheck the new label on narrow and wide screens before release. Final interaction and performance scores remain unverified. No live import or sending.
+
 ## 19 December 2026 — Individual coach and parent review
 
 The role and parent email change shipped in #1050. Review multiple trainers individually because the source flag cannot distinguish a coach from an assistant. Keep unresolved choices open. Distinguish unmatched team labels by league and allow review when only the league is present. Show a consistent source name on a new parent draft without parsing it into names, linking a person, creating an account or inferring consent. Keep mailing and further production imports gated separately. Verify mixed roles, league-only teams and guardian hints on an isolated signed-in Preview before the next release.

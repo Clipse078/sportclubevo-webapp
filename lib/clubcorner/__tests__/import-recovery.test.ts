@@ -7,7 +7,7 @@ const summary={version:1,requestFingerprint:clubcornerRequestFingerprint(files),
 function setup(){const findMany=vi.fn(async()=>[{reviewDigest:digest,createdCount:3,matchedCount:0,summaryJson:summary as unknown}]);return {findMany,db:{clubcornerImportRun:{findMany}} as unknown as Parameters<typeof recoverClubcornerCommittedImport>[0]};}
 it("binds exact source bytes and choices without treating a read-only search as an import change",()=>{
  const fingerprint=clubcornerRequestFingerprint(files);expect(clubcornerRequestFingerprint({...files,guardianQuery:"Search"})).toBe(fingerprint);
- for(const patch of [{members:Uint8Array.of(3)},{players:Uint8Array.of(3)},{holdUnresolved:false},{teamChoices:[{kind:"player",source:"10",teamSeasonId:"other"}]},{detailChoices:{guardians:[]}},{roleChoices:[]},{contactMode:"fill-empty"}])expect(clubcornerRequestFingerprint({...files,...patch})).not.toBe(fingerprint);
+ for(const patch of [{members:Uint8Array.of(3)},{players:Uint8Array.of(3)},{holdUnresolved:false},{selection:"contacts"},{teamChoices:[{kind:"player",source:"10",teamSeasonId:"other"}]},{detailChoices:{guardians:[]}},{roleChoices:[]},{contactMode:"fill-empty"}])expect(clubcornerRequestFingerprint({...files,...patch})).not.toBe(fingerprint);
 });
 it("recovers only the original actor/tenant/source/digest and request fingerprint with committed counts",async()=>{
  const f=setup(),r=await recoverClubcornerCommittedImport(f.db,context,clubcornerRequestFingerprint(files),digest);
