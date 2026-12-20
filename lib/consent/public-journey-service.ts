@@ -1,7 +1,7 @@
 import {ConsentDecisionConflictError,hasOtherRepresentativeConsentObjection} from "./decision-conflict";
 import {createHash} from "node:crypto";
 import type {PrismaClient} from "@prisma/client";
-import {consentLinkTokenHash} from "./invitation-links";
+import {consentLinkTokenHash,type ConsentInvitationBinding} from "./invitation-links";
 import {issueConsentEmailChallenge,verifyConsentEmailChallenge,resolveConsentMailboxSession,readConsentMailboxSessionInTransaction,type ConsentEmailDependencies} from "./email-challenges";
 import {hasUnresolvedConsentAuthorityReview,recordConsentAuthorityDeclaration,type ConsentDeclarationDependencies} from "./declaration-service";
 import {consentDeclarationVerifier} from "./declaration-access";
@@ -34,15 +34,45 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
  const {db,mail}=config;
  function verifier(token:string){return consentDeclarationVerifier(token,sessionToken(request,config.tenantId,token),{mail,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash});}
  async function identity(tenantId:string,token:string){scope(tenantId,config);return resolveConsentMailboxSession(tenantId,token,sessionToken(request,tenantId,token),mail);}
+ // Recheck the mailbox after personalized reads. The outer public request has
+ // already been throttled; this is a bounded, read-only consistency gate.
+ type MailboxIdentity=NonNullable<Awaited<ReturnType<typeof identity>>>;
+ async function currentMailbox(tenantId:string,token:string,binding:ConsentInvitationBinding,previous?:MailboxIdentity){
+  const tokenHash=consentLinkTokenHash(token),sessionHash=consentLinkTokenHash(sessionToken(request,tenantId,token));
+  if(!tokenHash||!sessionHash)return null;
+  const current=await mail.db.$transaction(tx=>readConsentMailboxSessionInTransaction(tx,tenantId,tokenHash,sessionHash,mail),{isolationLevel:"RepeatableRead"});
+  const exact=(expected:ConsentInvitationBinding)=>current&&current.tenantId===expected.tenantId&&current.invitationId===expected.invitationId&&
+   current.subjectPersonId===expected.subjectPersonId&&current.responderPersonId===expected.responderPersonId&&
+   current.templateVersionId===expected.templateVersionId&&current.wordingHash===expected.wordingHash;
+  if(!current||!exact(binding)||previous&&(!exact(previous)||current.challengeId!==previous.challengeId||+current.mailboxVerifiedAt!==+previous.mailboxVerifiedAt))return null;
+  const checkedAt=mail.now();
+  return Number.isFinite(+checkedAt)&&current.expiresAt>checkedAt?current:null;
+ }
+ async function personalView(tenantId:string,token:string,previous?:MailboxIdentity){
+  let binding:ConsentInvitationBinding|undefined;
+  const verify=verifier(token);
+  const view=await readVerifiedConsentFormView(tenantId,token,{db,now:mail.now,verifyAuthority:async candidate=>{
+   const proof=await verify(candidate);if(proof)binding=candidate;return proof;
+  }});
+  if(!view||!binding)return {view:null,stale:false};
+  const current=await currentMailbox(tenantId,token,binding,previous),deadline=Date.parse(view.expiresAt);
+  const checkedAt=mail.now();
+  const live=current&&Number.isFinite(deadline)&&Number.isFinite(+checkedAt)&&deadline>+checkedAt&&deadline<=+current.expiresAt;
+  return {view:live?view:null,stale:!live};
+ }
  return {
   allowedOrigin:config.allowedOrigin,throttle:async(r,hash)=>{scope(config.tenantId,config);return config.throttle(r,hash);},
-  readView:async(tenantId,token)=>{scope(tenantId,config);return readVerifiedConsentFormView(tenantId,token,{db,now:mail.now,verifyAuthority:verifier(token)});},
+  readView:async(tenantId,token)=>{scope(tenantId,config);return (await personalView(tenantId,token)).view;},
   state:async(_r,tenantId,token)=>{
    const who=await identity(tenantId,token);if(!who)return {stage:"EMAIL_REQUIRED"};
-   const view=await readVerifiedConsentFormView(tenantId,token,{db,now:mail.now,verifyAuthority:verifier(token)});
+   const {view,stale}=await personalView(tenantId,token,who);
+   if(stale)return {stage:"EMAIL_REQUIRED"};
    if(view)return {stage:"CHOICES",view};
    const declaration=await db.personConsentAuthorityDeclaration.findFirst({where:{tenantId,invitationId:who.invitationId,mailboxChallengeId:who.challengeId,policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash},orderBy:[{createdAt:"desc"},{id:"desc"}],select:{outcome:true}});
-   if(declaration)return {stage:declaration.outcome==="DECLINED"?"DECLINED":"REVIEW_REQUIRED"};
+   if(declaration){
+    if(!await currentMailbox(tenantId,token,who,who))return {stage:"EMAIL_REQUIRED"};
+    return {stage:declaration.outcome==="DECLINED"?"DECLINED":"REVIEW_REQUIRED"};
+   }
    const [policy,people]=await Promise.all([
     db.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:config.policyVersionId,wordingHash:config.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}}),
     db.person.findMany({where:{tenantId,id:{in:[who.subjectPersonId,who.responderPersonId]},isActive:true},select:{id:true,displayName:true,firstName:true,lastName:true}}),
@@ -50,8 +80,10 @@ export function consentPublicJourneyDependencies(request:Request,config:ConsentP
    const subject=people.find(person=>person.id===who.subjectPersonId),responder=people.find(person=>person.id===who.responderPersonId);
    if(!policy||!subject||!responder)return {stage:"UNAVAILABLE"};
    const wording=readAuthorityPolicyWording(policy.wordingJson);if(authorityPolicyHash(wording)!==config.policyWordingHash)return {stage:"UNAVAILABLE"};
+   const current=await currentMailbox(tenantId,token,who,who);
+   if(!current)return {stage:"EMAIL_REQUIRED"};
    const name=(person:NonNullable<typeof subject>)=>person.displayName?.trim()||[person.firstName,person.lastName].join(" ");
-   return {stage:"DECLARATION",view:{sessionKey:createHash("sha256").update(JSON.stringify([who.invitationId,who.challengeId,who.expiresAt.toISOString()])).digest("hex"),expiresAt:who.expiresAt.toISOString(),subjectName:name(subject),responderName:name(responder),policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,wording}};
+   return {stage:"DECLARATION",view:{sessionKey:createHash("sha256").update(JSON.stringify([current.invitationId,current.challengeId,current.expiresAt.toISOString()])).digest("hex"),expiresAt:current.expiresAt.toISOString(),subjectName:name(subject),responderName:name(responder),policyVersionId:config.policyVersionId,policyWordingHash:config.policyWordingHash,wording}};
   },
   sendCode:async(_r,tenantId,token)=>{scope(tenantId,config);await issueConsentEmailChallenge(tenantId,token,mail);return true;},
   verifyCode:async(_r,tenantId,token,code)=>{
