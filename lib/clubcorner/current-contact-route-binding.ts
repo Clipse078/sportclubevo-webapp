@@ -14,6 +14,8 @@ export type CurrentContactRouteBinding={
 };
 const validId=(value:unknown):value is string=>typeof value==="string"&&!!value.trim()&&value.length<=180&&!/[\u0000-\u001f\u007f]/.test(value);
 const validHash=(value:unknown):value is string=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+const exactKeys=(value:object,expected:readonly string[])=>{const actual=Object.keys(value).sort();return actual.length===expected.length&&actual.every((entry,index)=>entry===expected[index]);};
+const bindingKeys=["bindingHash","recipientHash","responderPersonId","secretVersion","sourceReview","subjectPersonId","templateVersionId","tenantId","version","wordingHash"];
 function key(value:BindingKey){
  if(!value||!/^[A-Za-z0-9_-]{1,80}$/.test(value.version)||!(value.secret instanceof Uint8Array)||value.secret.byteLength<32)throw Error("Current contact route key unavailable");
  return value;
@@ -55,7 +57,7 @@ export async function verifyCurrentClubcornerContactRouteBinding(tx:RouteReader,
  const activeKey=key(bindingKey);
  if(!binding||typeof binding!=="object"||Array.isArray(binding))return false;
  const value=binding as CurrentContactRouteBinding;
- if(value.version!==1||value.secretVersion!==activeKey.version||value.tenantId!==scope.tenantId||value.subjectPersonId!==scope.subjectPersonId||value.responderPersonId!==scope.responderPersonId||value.templateVersionId!==scope.templateVersionId||value.wordingHash!==scope.wordingHash||!value.sourceReview||!validId(value.sourceReview.reviewRunId)||!validHash(value.sourceReview.subjectBindingDigest)||!validHash(value.recipientHash)||!validHash(value.bindingHash))return false;
+ if(!exactKeys(value,bindingKeys)||value.version!==1||value.secretVersion!==activeKey.version||value.tenantId!==scope.tenantId||value.subjectPersonId!==scope.subjectPersonId||value.responderPersonId!==scope.responderPersonId||value.templateVersionId!==scope.templateVersionId||value.wordingHash!==scope.wordingHash||!value.sourceReview||typeof value.sourceReview!=="object"||Array.isArray(value.sourceReview)||!exactKeys(value.sourceReview,["reviewRunId","subjectBindingDigest"])||!validId(value.sourceReview.reviewRunId)||!validHash(value.sourceReview.subjectBindingDigest)||!validHash(value.recipientHash)||!validHash(value.bindingHash))return false;
  const current=await currentContext(tx,{...scope,expectedReview:value.sourceReview});if(!current)return false;
  const email=normalizedConsentEmail(scope.email);if(!email)return false;
  const expectedRecipient=consentRecipientHash(scope.tenantId,email,activeKey.secret);
