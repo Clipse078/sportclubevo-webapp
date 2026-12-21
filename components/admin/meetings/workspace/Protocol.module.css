@@ -1,8 +1,10 @@
 .canvas {
+  color-scheme: light;
   --copper: #914214;
   --rule: #e8ded3;
   color: #14243b;
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 .toolbar, .top, .toolbar a {
   display: flex;
@@ -11,36 +13,59 @@
   font-size: .875rem;
   font-weight: 600;
 }
-.toolbar, .top { max-width: 62rem; margin: auto; padding: 1rem 0; justify-content: space-between; }
+.toolbar, .top { width: 100%; max-width: 62rem; margin-inline: auto; padding: 1rem 0; justify-content: space-between; }
+.toolbar button { margin-inline-start: auto; }
 .top { justify-content: center; color: var(--copper); }
 .toolbar a { min-height: 44px; }
 .canvas a:hover { text-decoration: underline; text-underline-offset: .22em; }
 .label, .reference { color: var(--copper); font-weight: 700; }
 .reference { display: block; font: 600 .75rem/1.7 monospace; }
 .canvas tr { break-inside: avoid; }
+/* Keep the title flexible, not the short metadata columns. The same columns
+   are used on the printed A4 page and the desktop preview. */
+.pendenzenTable { table-layout: fixed; width: 100%; }
+.pendenzenTable th:nth-child(1) { width: 38%; }
+.pendenzenTable th:nth-child(2) { width: 14%; }
+.pendenzenTable th:nth-child(3) { width: 19%; }
+.pendenzenTable th:nth-child(4) { width: 17%; }
+.pendenzenTable th:nth-child(5) { width: 12%; }
+.pendenzenTable :is(th, td) { overflow-wrap: normal; word-break: normal; }
+.pendenzenTable td:nth-child(1), .pendenzenTable td:nth-child(3) { overflow-wrap: anywhere; }
+.pendenzenTable td:nth-child(4) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .canvas th, .canvas td { vertical-align: middle; }
 .canvas [data-testid="protocol-attendance"] th:last-child,
 .canvas [data-testid="protocol-attendance"] td:last-child { width: 36%; text-align: right; }
 .canvas [data-testid="protocol-agenda-overview"] a { display: flex; gap: .6rem; align-items: baseline; }
 .canvas [data-testid="protocol-agenda-overview"] a span { min-width: 1.6rem; color: var(--copper); font-weight: 700; }
 .canvas [data-testid="protocol-agenda-overview"] svg { margin-left: auto; flex-shrink: 0; color: var(--copper); }
-.canvas h1 { font-weight: 750; line-height: 1.16; letter-spacing: -.035em; font-size: 18pt; margin-top: .4rem; }
+.canvas h1 { text-wrap: balance; font-weight: 750; line-height: 1.16; letter-spacing: -.035em; font-size: 18pt; margin-top: .4rem; }
 @media screen {
-  .toolbar { flex-wrap: wrap; }
-  .toolbar button, .canvas [data-testid="protocol-agenda-overview"] a { min-height: 44px; }
-  .canvas :is(a,button):focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
-  .canvas { --copper: var(--sce-primary, #a3501a); --rule: var(--border, #e2e5e9); background: var(--background, #fff); padding: 0 clamp(.75rem,3vw,3rem) 2rem; min-height: 100vh; }
-  .canvas > article { max-width: 62rem; border-radius: 1.4rem; border: 1px solid var(--rule); box-shadow: 0 15px 45px #42240709; padding: 0 clamp(1rem,4vw,3rem) 2rem; }
+  /* The print route does not mount the authenticated application shell. */
+  :global(html):has(.canvas), :global(body):has(.canvas) { background-color: #fff; }
+  .canvas { --copper: var(--sce-primary, #a3501a); --rule: var(--border, #e2e5e9); background: #fff; width: 100%; max-width: none; margin-inline: auto; padding: 0 clamp(.75rem,3vw,3rem) 2rem; min-height: 100svh; }
+  .canvas > article { width: 100%; max-width: 62rem; margin-inline: auto; border-radius: 1.4rem; border: 1px solid var(--rule); box-shadow: 0 15px 45px #42240709; padding: 0 clamp(1rem,4vw,3rem) 2rem; }
   .canvas header { background: var(--surface-2, #f8fafc); border-width: 0 0 1px; margin: 0 clamp(-3rem,-4vw,-1rem); padding: clamp(1.1rem,4vw,2.4rem) clamp(1rem,4vw,3rem); border-radius: 1.4rem 1.4rem 0 0; }
   .canvas header > div:first-child { align-items: center; }
   .canvas header p:first-child { font-size: 1rem; }
   .canvas h1 { font-size: clamp(1.3rem,3vw,2rem); }
   .label { font-size: .72rem; letter-spacing: .11em; }
   .canvas h2 { margin: 1.8rem 0 .9rem; font-size: 1.08rem; border: none; padding: 0; }
-  .canvas dl { border: 1px solid var(--rule); border-radius: 1rem; background: var(--surface-2); padding: 1rem 1.2rem; gap: 1rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .canvas dl { border: 1px solid var(--rule); border-radius: 1rem; background: var(--surface-2, #f8fafc); padding: 1rem 1.2rem; gap: 1rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
   .canvas dt { color: #596273; font-size: .69rem; }
   .canvas dd { margin-top: .2rem; font-weight: 600; }
   .canvas th, .canvas td { padding: .65rem .6rem; }
+  .canvas :is(h1, dd, header p:first-child) { color: #14243b; }
+  .canvas header > div > div:last-child { min-width: 0; }
+  .canvas [data-testid="protocol-approval-state"] { color: #475569; font-size: .875rem; }
+  .toolbar button, .canvas [data-testid="protocol-agenda-overview"] a { min-height: 44px; }
+  .shortcuts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding-block: .375rem; border-bottom: 1px solid var(--rule); }
+  .shortcuts a { display: inline-flex; align-items: center; min-height: 44px; gap: .5rem; color: #18304a; font-size: .875rem; font-weight: 600; }
+  .shortcuts span { color: var(--copper); font-variant-numeric: tabular-nums; }
+  .canvas section[id] { scroll-margin-top: 1.5rem; }
+  .canvas section:target > h2 { color: var(--copper); }
+  .toolbar a { color: #18304a; }
+  .toolbar a svg { color: var(--copper); flex-shrink: 0; }
+  .canvas :is(a, button):focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
   .canvas tr { border-color: var(--rule); border-bottom-width: 1px; }
   .canvas thead tr { background: #f8f5f0; }
   .status { display: inline-block; background: #f5f2ee; padding: .24rem .6rem; border-radius: 2rem; font-size: .78rem; font-weight: 600; }
@@ -51,22 +76,41 @@
   .canvas article article:target { border-color: var(--copper); }
   .canvas h3 { margin-top: 0; }
 }
-@media screen and (max-width: 720px) {
+@media screen and (max-width: 900px) {
   .canvas dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; padding: .8rem; }
   .canvas header img { max-width: 3rem; height: 3.25rem; }
   .canvas th, .canvas td { padding: .6rem .15rem; }
   .canvas [data-testid="protocol-pendenzen"] :is(table,tbody,tr,td) { display: block; }
   .canvas [data-testid="protocol-pendenzen"] thead { position: absolute; clip-path: inset(100%); }
   .canvas [data-testid="protocol-pendenzen"] tr { padding: .6rem 0; }
-  .canvas td[data-label] { display: flex; justify-content: space-between; gap: .7rem; text-align: right; padding: .18rem 0; }
-  .canvas td[data-label]::before { content: attr(data-label); color: #596273; }
+  .canvas [data-testid="protocol-pendenzen"] td[data-label] { display: flex; overflow-wrap: anywhere; justify-content: space-between; gap: .7rem; text-align: right; padding: .18rem 0; }
+  .canvas td[data-label]::before { content: attr(data-label); color: #596273; flex-shrink: 0; }
+  .pendenzenTable td:nth-child(4) { white-space: normal; }
+  .toolbar { flex-wrap: wrap; }
 }
 @media screen and (max-width: 420px) {
-  .canvas dl { grid-template-columns: minmax(0,1fr); }
+  .canvas dl > div:first-child { grid-column: 1 / -1; }
   .canvas header > div:first-child { flex-wrap: wrap; }
+  .canvas header > div:first-child > :first-child { width: 2.6rem; height: 3rem; }
+  .canvas header > div:first-child { gap: .65rem; align-items: flex-start; }
+  .canvas [data-testid="protocol-attendance"] td:last-child { width: 43%; }
+  .canvas .status { max-width: 100%; padding-inline: .375rem; }
+  .canvas [data-testid="protocol-pendenzen"] td[data-label] { flex-wrap: wrap; }
+  .shortcuts { column-gap: 1rem; }
+}
+@media screen and (max-width: 360px) {
+  .canvas dl { grid-template-columns: minmax(0,1fr); }
+  .canvas header > div > div:last-child { flex-basis: 100%; }
 }
 @media print {
+  .shortcuts { display: none; }
+  .canvas h2, .canvas h3 { break-after: avoid; }
+  .canvas thead { display: table-header-group; }
+  .canvas :is(p,li) { orphans: 3; widows: 3; }
   .toolbar, .top, .canvas svg { display: none; }
+  .canvas { background: #fff; min-height: 0; }
+  /* The global @page rule already provides the printable margins. */
+  .canvas > article { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; }
   .canvas [class*="overflow-x"] { overflow: visible; }
   .canvas dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .canvas th, .canvas td, .reference { font-size: 9pt; }

@@ -176,7 +176,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
   const detailIndex = model.agendaOverview.length > 0 ? 4 : 3;
 
   return (
-    <main className={styles.canvas} id="protokoll">
+    <main className={`${styles.canvas} sce-theme-white`} data-sce-theme="white" id="protokoll">
       <nav aria-label="Protokoll" className={styles.toolbar}>
         {meetingSlug && <a href={`/vereinsleitung/meetings/${encodeURIComponent(meetingSlug)}`}><ArrowLeft size={16} aria-hidden /> Zur Sitzung</a>}
         <ProtocolPrintButton />
@@ -230,6 +230,11 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
           </div>
         ) : null}
       </header>
+      <nav aria-label="Im Protokoll" className={styles.shortcuts}>
+        <a href="#teilnehmende">Teilnehmende <span>{model.attendanceRows.length}</span></a>
+        {model.agendaOverview.length > 0 && <a href="#traktanden">Traktanden <span>{model.agendaOverview.length}</span></a>}
+        {model.referencedPendenzen.length > 0 && <a href="#pendenzen">Pendenzen <span>{model.referencedPendenzen.length}</span></a>}
+      </nav>
 
       <section className="mt-4 print:break-inside-avoid" data-testid="protocol-metadata">
         <SectionHeading index={1} accentColor={model.tenantAccentColor}>
@@ -245,7 +250,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
         </dl>
       </section>
 
-      <section data-testid="protocol-attendance">
+      <section id="teilnehmende" data-testid="protocol-attendance">
         <SectionHeading index={2} accentColor={model.tenantAccentColor}>
           Teilnehmende · {model.attendanceRows.length}
         </SectionHeading>
@@ -254,8 +259,8 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
             <table className="w-full table-fixed border-collapse text-left text-sm">
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
-                  <th className={PROTOCOL_TH_CLASS}>Name</th>
-                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Teilnahmestatus</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Name</th>
+                  <th scope="col" className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,7 +269,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
                     <td className="py-1.5 pr-3 text-slate-900">
                       <div className="flex items-center gap-2">
                         <span className="shrink-0 print:hidden"><PersonAvatar name={row.name} imageUrl={row.imageUrl} size={28} /></span>
-                        <div>{row.name}{row.roleLabel !== PROTOCOL_NOT_RECORDED && <small className="block text-slate-600">{row.roleLabel}</small>}</div>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">{row.name}{row.roleLabel !== PROTOCOL_NOT_RECORDED && <small className="block text-slate-600">{row.roleLabel}</small>}</div>
                       </div>
                     </td>
                     <td><span className={styles.status} data-present={row.attendanceLabel === "Anwesend"}>{row.attendanceLabel}</span></td>
@@ -279,7 +284,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
       </section>
 
       {model.agendaOverview.length > 0 ? (
-        <section data-testid="protocol-agenda-overview">
+        <section id="traktanden" data-testid="protocol-agenda-overview">
           <SectionHeading index={3} accentColor={model.tenantAccentColor}>
             Traktandenübersicht
           </SectionHeading>
@@ -360,20 +365,20 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
       ) : null}
 
       {model.referencedPendenzen.length > 0 ? (
-        <section data-testid="protocol-pendenzen">
+        <section id="pendenzen" data-testid="protocol-pendenzen">
           <SectionHeading index={detailIndex + 1} accentColor={model.tenantAccentColor}>
             Pendenzenübersicht
           </SectionHeading>
           <p className="mt-1 text-xs font-medium text-slate-700">{model.pendenzenOverviewFootnote}</p>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full  border-collapse text-left text-sm">
+            <table className={`${styles.pendenzenTable} w-full border-collapse text-left text-sm`}>
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
-                  <th className={PROTOCOL_TH_CLASS}>Titel</th>
-                  <th className={PROTOCOL_TH_CLASS}>Quelle</th>
-                  <th className={PROTOCOL_TH_CLASS}>Verantwortlich</th>
-                  <th className={PROTOCOL_TH_CLASS}>Termin</th>
-                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Titel</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Quelle</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Verantwortlich</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Termin</th>
+                  <th scope="col" className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
                 </tr>
               </thead>
               <tbody>
