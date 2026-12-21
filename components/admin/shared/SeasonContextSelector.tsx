@@ -37,7 +37,7 @@ export default function SeasonContextSelector({
       className={
         isCompact
           ? "rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface-2)]/40 px-4 py-3"
-          : "rounded-[var(--radius-2xl)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-sm)]"
+          : "min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-[var(--shadow-sm)]"
       }
       data-testid="season-context-selector"
       data-variant={variant}
@@ -49,7 +49,7 @@ export default function SeasonContextSelector({
             : "flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between"
         }
       >
-        <div className={isCompact ? "min-w-0" : undefined}>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <p
             className={
               isCompact
@@ -71,7 +71,7 @@ export default function SeasonContextSelector({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1.5 sm:justify-end">
+        <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end [&>a]:inline-flex [&>a]:h-auto [&>a]:min-h-11 [&>a]:max-w-full [&>a]:items-center [&>a]:whitespace-normal [&>a]:text-center [&>a]:leading-snug [&>a]:[overflow-wrap:anywhere] [&>a:focus-visible]:outline-2 [&>a:focus-visible]:outline-offset-2 [&>a:focus-visible]:outline-[var(--sce-primary)]">
           {seasons.map((season) => {
             const isSelected = season.key === selectedSeason?.key;
 

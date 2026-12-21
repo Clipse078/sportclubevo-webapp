@@ -6,6 +6,10 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The events hub shows the total once above the four existing event sections. Season links are tested for current state, target height and URL encoding.
+
+- Match, tournament, training and other event forms share the review notice, channel grouping and responsive action row. Synthetic empty forms check separate start and end times, disabled submissions and wrapping. The empty upload view checks the file label and disabled actions. Import history and result tables still need populated visual review. No events are loaded, submitted or published.
+
 - `08b71c5df` passed the preview build after removing a duplicate accessible label that TypeScript caught in the person editor. GitHub design checks passed 487 with 2 database-dependent skips. Route and performance checks passed 44 and 24 respectively.
 
 - Team-provider mapping and organisation history now wrap long names, label selects and show keyboard focus. A native button replaces a pointer-only suggestion. The synthetic check covers unassigned teams, read-only controls and a long season option. It never requests suggestions, assigns a team or connects to a provider.
@@ -112,12 +116,12 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/dokumentation/p/[pageId]/v/[versionId]` | PageShell only | Component changes | Route review pending |
 | `/dashboard/dokumentation` | PageShell only | Component changes | Route review pending |
 | `/dashboard/dokumentation/papierkorb` | PageShell only | Component changes | Route review pending |
-| `/dashboard/events/import` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/events/matches/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/events/other/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/events` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/events/tournaments/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/events/trainings/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/events/import` | PlanningActivitiesPageFrame | Component changes | Route review pending |
+| `/dashboard/events/matches/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/events/other/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/events` | PlanningActivitiesPageFrame | Consolidated season summary and creation actions | Pending |
+| `/dashboard/events/tournaments/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/events/trainings/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/finance/actuals` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/finance/banking` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/finance/budget` | SceWorkspaceChrome | Component changes | Route review pending |

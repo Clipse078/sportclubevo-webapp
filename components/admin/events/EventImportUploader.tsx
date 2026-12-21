@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 type PreviewRow = {
   rowNumber: number;
@@ -86,6 +86,7 @@ function getMappingRows(mapping: Record<string, string | null>) {
 }
 
 export default function EventImportUploader() {
+  const fileId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
@@ -213,19 +214,17 @@ export default function EventImportUploader() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+    <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+      <div className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <p className="fca-eyebrow">Events Import</p>
-            <h3 className="fca-heading mt-2">CSV Vorschau und Import</h3>
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">CSV-Vorschau und Import</h2>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--text-2)]">
-              Smart Mapping erkennt jetzt automatisch verschiedene CSV Header aus
-              externen Exporten und ordnet sie den passenden Systemfeldern zu.
+              Prüfe vor dem Import, ob die Spalten deiner CSV-Datei den richtigen Feldern zugeordnet sind.
             </p>
           </div>
 
-          <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-4">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
               Unterstützte Varianten
             </p>
@@ -236,18 +235,19 @@ export default function EventImportUploader() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 xl:grid-cols-[1fr_auto] xl:items-end">
-          <div className="space-y-2">
-            <label className="fca-label">CSV Datei</label>
+        <div className="mt-6 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
+          <div className="min-w-0 space-y-2">
+            <label htmlFor={fileId} className="fca-label">CSV-Datei</label>
             <input
+              id={fileId}
               type="file"
               accept=".csv"
-              className="fca-input"
+              className="fca-input min-h-11 max-w-full min-w-0 py-2 file:mr-2 file:cursor-pointer file:font-semibold file:text-[var(--sce-primary)]"
               onChange={(e) => void handleFileChange(e.target.files?.[0] || null)}
             />
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal [&>button]:py-2">
             <button
               type="button"
               onClick={() => void handlePreviewReload()}
@@ -269,18 +269,18 @@ export default function EventImportUploader() {
         </div>
 
         {message ? (
-          <div className="fca-status-box fca-status-box-success mt-4">{message}</div>
+          <div role="status" className="fca-status-box fca-status-box-success mt-4">{message}</div>
         ) : null}
 
         {error ? (
-          <div className="fca-status-box fca-status-box-error mt-4">{error}</div>
+          <div role="alert" className="fca-status-box fca-status-box-error mt-4">{error}</div>
         ) : null}
       </div>
 
       {preview ? (
         <>
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
               <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
                 Aktive Saison
               </p>
@@ -289,7 +289,7 @@ export default function EventImportUploader() {
               </p>
             </div>
 
-            <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
               <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
                 Erkannte Zeilen
               </p>
@@ -298,7 +298,7 @@ export default function EventImportUploader() {
               </p>
             </div>
 
-            <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
               <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
                 Zeilen ohne Endzeit
               </p>
@@ -308,7 +308,7 @@ export default function EventImportUploader() {
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+          <div className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="fca-eyebrow">Smart Mapping</p>
@@ -320,12 +320,12 @@ export default function EventImportUploader() {
               </span>
             </div>
 
-            <div className="mt-5 overflow-hidden rounded-[24px] border border-[var(--border)]">
+            <div role="region" aria-label="Spaltenzuordnung" tabIndex={0} className="mt-5 overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border)]">
               <table className="w-full text-left">
                 <thead className="bg-[var(--surface-2)]">
-                  <tr className="border-b border-[var(--border)] text-[0.72rem] uppercase tracking-[0.18em] text-[var(--muted)]">
-                    <th className="px-4 py-3">Systemfeld</th>
-                    <th className="px-4 py-3">Erkannte CSV Spalte</th>
+                  <tr className="border-b border-[var(--border)] text-xs font-semibold text-[var(--text-2)]">
+                    <th scope="col" className="px-4 py-3">Systemfeld</th>
+                    <th scope="col" className="px-4 py-3">Erkannte CSV Spalte</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -359,7 +359,7 @@ export default function EventImportUploader() {
             </div>
           )}
 
-          <div className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+          <div className="overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)] shadow-sm">
             <div className="border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4">
               <p className="text-sm font-semibold text-[var(--foreground)]">
                 Import Vorschau
@@ -369,18 +369,18 @@ export default function EventImportUploader() {
               </p>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
+            <div role="region" aria-label="Event-Vorschau" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+              <table className="w-full min-w-[56rem] text-left">
                 <thead className="bg-[var(--surface-2)]">
-                  <tr className="border-b border-[var(--border)] text-[0.72rem] uppercase tracking-[0.18em] text-[var(--muted)]">
-                    <th className="px-4 py-3">Zeile</th>
-                    <th className="px-4 py-3">Titel</th>
-                    <th className="px-4 py-3">Typ</th>
-                    <th className="px-4 py-3">Team</th>
-                    <th className="px-4 py-3">Gegner / Organisator</th>
-                    <th className="px-4 py-3">Start</th>
-                    <th className="px-4 py-3">Ende</th>
-                    <th className="px-4 py-3">Ort</th>
+                  <tr className="border-b border-[var(--border)] text-xs font-semibold text-[var(--text-2)]">
+                    <th scope="col" className="px-4 py-3">Zeile</th>
+                    <th scope="col" className="px-4 py-3">Titel</th>
+                    <th scope="col" className="px-4 py-3">Typ</th>
+                    <th scope="col" className="px-4 py-3">Team</th>
+                    <th scope="col" className="px-4 py-3">Gegner / Organisator</th>
+                    <th scope="col" className="px-4 py-3">Start</th>
+                    <th scope="col" className="px-4 py-3">Ende</th>
+                    <th scope="col" className="px-4 py-3">Ort</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -400,7 +400,7 @@ export default function EventImportUploader() {
                       <td className="px-4 py-3">
                         <div className="text-sm font-semibold text-[var(--foreground)]">{row.title}</div>
                         {row.competitionLabel ? (
-                          <div className="mt-1 text-xs text-[var(--muted)]">{row.competitionLabel}</div>
+                          <div className="mt-1 text-xs text-[var(--text-2)]">{row.competitionLabel}</div>
                         ) : null}
                       </td>
 
@@ -412,7 +412,7 @@ export default function EventImportUploader() {
 
                       <td className="px-4 py-3 text-sm text-[var(--text-2)]">
                         <div>{row.teamName ?? "-"}</div>
-                        <div className="mt-1 text-xs text-[var(--muted)]">
+                        <div className="mt-1 text-xs text-[var(--text-2)]">
                           {row.hasTeamWarning
                             ? "Nicht in aktiver Saison gefunden"
                             : row.matchedTeamName ?? "Ohne Team"}

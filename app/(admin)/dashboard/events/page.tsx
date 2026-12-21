@@ -117,9 +117,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       ? params.season
       : fallbackSeason;
 
-  const selectedSeason =
-    availableSeasons.find((s) => s.key === selectedSeasonKey) ?? null;
-
   const submittedMessage = getSubmittedMessage(params.submitted, params.count);
 
   // Event counts for the selected season
@@ -147,7 +144,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       title="Events"
       description="Saisongeführte Eventverwaltung für Matches, Turniere, Trainings und weitere Vereinsanlässe."
       primaryAction={
-        <Link href="/dashboard/events/import" className="fca-button-secondary">
+        <Link href="/dashboard/events/import" className="fca-button-secondary min-h-11">
           <Upload className="h-4 w-4" />
           Import
         </Link>
@@ -156,153 +153,28 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     >
       {/* Feedback */}
       {submittedMessage ? (
-        <div className="fca-status-box fca-status-box-success">
+        <div role="status" className="fca-status-box fca-status-box-success">
           {submittedMessage}
         </div>
       ) : null}
 
-      {/* Architecture hero */}
-      <div className="sce-entity-hero">
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/60">
-              Events Modul
-            </p>
-            <h3
-              className="mt-1 text-2xl font-bold text-white"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              {selectedSeason?.name ?? "Saison wählen"}
-            </h3>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
-              Die WebApp ist die führende Quelle für alle Vereins-Events. Daten
-              fliessen direkt auf Website, Infoboard, Wochenplan und
-              Teamseiten.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:text-center">
-            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/55">
-                Total
-              </p>
-              <p
-                className="mt-1 text-xl font-bold text-white"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {seasonEvents.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/55">
-                Matches
-              </p>
-              <p
-                className="mt-1 text-xl font-bold text-white"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {matchCount}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/55">
-                Trainings
-              </p>
-              <p
-                className="mt-1 text-xl font-bold text-white"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {trainingCount}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-3">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/55">
-                Andere
-              </p>
-              <p
-                className="mt-1 text-xl font-bold text-white"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {tournamentCount + otherCount}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Season selector */}
       <SeasonContextSelector
-        title="Saison-Kontext"
-        description="Events werden innerhalb der gewählten Saison nach Eventtyp geführt."
+        title="Saison"
+        description={`${seasonEvents.length} Events insgesamt · ${tournamentCount + otherCount} davon Turniere und weitere Anlässe`}
         seasons={availableSeasons}
         selectedSeasonKey={selectedSeasonKey}
         basePath="/dashboard/events"
       />
 
-      {/* KPI row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Matches</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-[var(--blue)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {matchCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            {selectedSeason?.name ?? "Saison"}
-          </p>
-        </div>
-
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Turniere</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-amber-600"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {tournamentCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            {selectedSeason?.name ?? "Saison"}
-          </p>
-        </div>
-
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Trainings</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-emerald-600"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {trainingCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            {selectedSeason?.name ?? "Saison"}
-          </p>
-        </div>
-
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Weitere</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-violet-600"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {otherCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            {selectedSeason?.name ?? "Saison"}
-          </p>
-        </div>
-      </div>
-
       {/* Event type sections */}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2 [overflow-wrap:anywhere]">
         {EVENT_TYPES.map((eventType) => {
           const Icon = eventType.icon;
           const count = typeCounts[eventType.key] ?? 0;
 
           return (
             <div key={eventType.key} className="sce-detail-section">
-              <div className="sce-detail-section-header">
+              <div className="sce-detail-section-header flex-wrap gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${eventType.iconBg}`}
@@ -310,7 +182,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                     <Icon className={`h-4 w-4 ${eventType.iconColor}`} />
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-[var(--foreground)]">
                       {eventType.label}
                     </span>
@@ -320,7 +192,8 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
                 <Link
                   href={eventType.createHref}
-                  className="fca-button-primary shrink-0"
+                  aria-label={`Erstellen · ${eventType.label}`}
+                  className="fca-button-primary min-h-11 w-full shrink-0 sm:w-auto"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Erstellen
@@ -328,7 +201,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
               </div>
 
               <div className="sce-detail-section-body">
-                <p className="text-sm text-[var(--muted)]">
+                <p className="text-sm text-[var(--text-2)]">
                   {eventType.description}
                 </p>
 
@@ -338,7 +211,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                     {eventType.sources.map((source) => (
                       <span
                         key={source}
-                        className={`inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold ${eventType.badgeClass}`}
+                        className={`inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${eventType.badgeClass}`}
                       >
                         {source}
                       </span>
@@ -353,7 +226,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
       {/* Quick actions footer */}
       <div className="sce-detail-section">
-        <div className="sce-detail-section-header">
+        <div className="sce-detail-section-header flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-white">
               <Upload className="h-4 w-4 text-[var(--blue)]" />
@@ -367,7 +240,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         <div className="sce-detail-section-body">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-1.5">
-              <p className="text-sm text-[var(--muted)]">
+              <p className="text-sm text-[var(--text-2)]">
                 Events können via CSV/Excel oder ClubCorner importiert werden.
                 Nach Freigabe werden sie auf Website, Infoboard und Wochenplan
                 ausgespielt.
@@ -388,7 +261,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
             <Link
               href="/dashboard/events/import"
-              className="fca-button-secondary shrink-0"
+              className="fca-button-secondary min-h-11 shrink-0"
             >
               <Upload className="h-3.5 w-3.5" />
               Zum Import

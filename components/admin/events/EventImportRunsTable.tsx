@@ -36,11 +36,10 @@ export default async function EventImportRunsTable() {
   });
 
   return (
-    <div className="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+    <div className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="fca-eyebrow">Import Historie</p>
-          <h3 className="fca-heading mt-2">Letzte Event Imports</h3>
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Letzte Event-Importe</h2>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-[var(--text-2)]">
             Übersicht über abgeschlossene, laufende oder fehlgeschlagene Imports inklusive Dateiname und Mengen.
           </p>
@@ -52,16 +51,16 @@ export default async function EventImportRunsTable() {
           Noch keine Event-Imports vorhanden.
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-[28px] border border-[var(--border)]">
-          <table className="w-full text-left">
+        <div role="region" aria-label="Importverlauf" tabIndex={0} className="mt-6 overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] rounded-[18px] border border-[var(--border)]">
+          <table className="w-full min-w-[48rem] text-left tabular-nums [&_td]:align-top">
             <thead className="bg-[var(--surface-2)]">
-              <tr className="border-b border-[var(--border)] text-[0.72rem] uppercase tracking-[0.18em] text-[var(--muted)]">
-                <th className="px-4 py-3">Zeitpunkt</th>
-                <th className="px-4 py-3">Datei</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Erkannt</th>
-                <th className="px-4 py-3">Erstellt</th>
-                <th className="px-4 py-3">Fehler</th>
+              <tr className="border-b border-[var(--border)] text-xs font-semibold text-[var(--text-2)]">
+                <th scope="col" className="px-4 py-3">Zeitpunkt</th>
+                <th scope="col" className="px-4 py-3">Datei</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">Erkannt</th>
+                <th scope="col" className="px-4 py-3">Erstellt</th>
+                <th scope="col" className="px-4 py-3">Fehler</th>
               </tr>
             </thead>
             <tbody>
@@ -71,11 +70,11 @@ export default async function EventImportRunsTable() {
                     {formatDateTime(run.createdAt)}
                   </td>
 
-                  <td className="px-4 py-3">
+                  <td className="min-w-40 max-w-64 px-4 py-3 [overflow-wrap:anywhere]">
                     <div className="text-sm font-semibold text-[var(--foreground)]">
                       {run.fileName ?? "—"}
                     </div>
-                    <div className="mt-1 text-xs text-[var(--muted)]">
+                    <div className="mt-1 text-xs text-[var(--text-2)]">
                       Batch: {run.importBatchKey}
                     </div>
                   </td>
@@ -91,7 +90,7 @@ export default async function EventImportRunsTable() {
 
                   <td className="px-4 py-3 text-sm text-[var(--text-2)]">
                     {run.errorMessage ? (
-                      <span className="text-red-700">{run.errorMessage}</span>
+                      <span className="block min-w-36 max-w-72 text-red-700 [overflow-wrap:anywhere]">{run.errorMessage}</span>
                     ) : (
                       "—"
                     )}

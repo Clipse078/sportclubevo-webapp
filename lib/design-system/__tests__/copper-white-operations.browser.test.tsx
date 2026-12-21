@@ -1,3 +1,9 @@
+import SeasonContextSelector from "@/components/admin/shared/SeasonContextSelector";
+import EventImportUploader from "@/components/admin/events/EventImportUploader";
+import MatchEventCreateForm from "@/components/admin/events/MatchEventCreateForm";
+import OtherEventCreateForm from "@/components/admin/events/OtherEventCreateForm";
+import TournamentEventCreateForm from "@/components/admin/events/TournamentEventCreateForm";
+import TrainingEventCreateForm from "@/components/admin/events/TrainingEventCreateForm";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -115,6 +121,15 @@ function fixture() {
         <PersonForm mode="create" />
         <OrgUnitForm mode="create" />
       </section>
+      <SeasonContextSelector seasons={[{key:"26/27",name:"Saison".repeat(12)},{key:"25/26",name:"2025/26"}]}
+        selectedSeasonKey="26/27" basePath="/dashboard/events" />
+      <section aria-label="CSV-Import"><EventImportUploader /></section>
+      <section aria-label="Termine">
+        <MatchEventCreateForm />
+        <OtherEventCreateForm />
+        <TournamentEventCreateForm />
+        <TrainingEventCreateForm />
+      </section>
       <section aria-label="Zuordnungen">
         <ProviderMappingDetail teamSeason={teamSeason} currentMappings={[]} canManage />
       </section>
@@ -193,6 +208,24 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
         "Interne Notizen", "Name *", "Typ", "Übergeordnete Einheit", "Beschreibung"]) {
         expect(await admin.getByLabel(name,{exact:true}).count(), name).toBe(1);
       }
+      const season = page.getByTestId("season-option-26/27");
+      expect(await season.getAttribute("aria-current")).toBe("true");
+      expect(await season.getAttribute("href")).toBe("/dashboard/events?season=26%2F27");
+      expect(await season.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      const csv = page.getByRole("region", { name: "CSV-Import" });
+      expect(await csv.getByLabel("CSV-Datei").getAttribute("accept")).toBe(".csv");
+      expect(await csv.getByRole("button", { disabled: true }).count()).toBe(2);
+      const forms = page.getByRole("region", { name: "Termine" });
+      for (const label of ["Start", "Ende"]) {
+        expect(await forms.getByLabel(label, { exact: true }).count()).toBe(4);
+        expect(await forms.getByLabel(label + " (24 h)", { exact: true }).count()).toBe(4);
+      }
+      expect(await forms.getByRole("group", { name: "Sichtbarkeit nach Freigabe" }).count()).toBe(4);
+      const submit = forms.locator('button[type="submit"]');
+      expect(await submit.count()).toBe(4);
+      expect(await submit.evaluateAll(buttons => buttons.every(button =>
+        button.matches(":disabled") && button.getBoundingClientRect().height >= 44 &&
+        button.scrollWidth <= button.clientWidth + 1)), "event actions at " + width).toBe(true);
       const mappings = page.getByRole("region",{name:"Zuordnungen"});
       expect(await mappings.getByLabel("Anbieter",{exact:true}).inputValue()).toBe("SFV");
       expect(await mappings.getByLabel(/Wettbewerb/).count()).toBe(1);
