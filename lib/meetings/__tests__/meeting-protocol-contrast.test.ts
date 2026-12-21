@@ -58,6 +58,16 @@ describe("SCE-CD-03R4 — protocol document contrast (scoped surface)", () => {
     expect(css).toMatch(/@media print\s*\{[\s\S]*?\.shortcuts \{ display: none/);
   });
 
+  it("retains action details and shares status colours across decisions and tasks", () => {
+    const view = readSrc("components/admin/meetings/workspace/MeetingProtocolPrintView.tsx");
+    for (const field of ["action.description","action.expectedOutcome","action.ownerLabel","action.dueDateLabel","action.statusLabel","decision.statusLabel","row.statusLabel"]) {
+      expect(view).toContain(field);
+    }
+    expect(view).toContain('data-sce-status-tone={sceStatusTone(label)}');
+    expect(view).toContain('href="#massnahmen"');
+    expect(view).toContain('id="massnahmen"');
+  });
+
   it("print route layout keeps neutral document canvas", () => {
     const layout = readSrc("app/(print)/layout.tsx");
     expect(layout).toContain("bg-white");
