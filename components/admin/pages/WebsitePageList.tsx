@@ -1,4 +1,5 @@
 "use client";
+import { WebsiteContentTable, WebsiteContentRow } from "@/components/admin/pages/WebsiteContentTable";
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
@@ -120,10 +121,11 @@ export default function WebsitePageList({ canDelete = false }: WebsitePageListPr
             <button
               key={f.value}
               type="button"
+              aria-pressed={filter === f.value}
               onClick={() => setFilter(f.value)}
-              className={`rounded-md px-3 py-1.5 transition ${
+              className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                 filter === f.value
-                  ? "bg-[var(--surface)] shadow-sm text-[var(--foreground)]"
+                  ? "bg-[var(--surface)] font-semibold shadow-sm text-[var(--sce-primary)]"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
@@ -136,7 +138,7 @@ export default function WebsitePageList({ canDelete = false }: WebsitePageListPr
           type="button"
           onClick={load}
           disabled={loading}
-          className="fca-button-secondary px-2.5"
+          className="fca-button-secondary min-h-11 min-w-11 px-2.5"
           title="Aktualisieren"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -173,108 +175,66 @@ export default function WebsitePageList({ canDelete = false }: WebsitePageListPr
           }
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-              <tr>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Titel
-                </th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Status
-                </th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Veröffentlicht
-                </th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Geändert
-                </th>
-                <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Aktionen
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {pages.map((page) => (
-                <tr
-                  key={page.id}
-                  className="bg-[var(--surface)] transition hover:bg-[var(--surface-2)]"
-                >
-                  <td className="px-4 py-3">
-                    <div>
-                      <p className="line-clamp-1 font-medium text-[var(--foreground)]">
-                        {page.title}
-                      </p>
-                      <p className="text-[11px] text-[var(--muted)]">{page.slug}</p>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <WebsitePageStatusBadge status={page.status} />
-                  </td>
-                  <td className="px-4 py-3 text-[11px] text-[var(--muted)]">
-                    {formatDate(page.publishedAt)}
-                  </td>
-                  <td className="px-4 py-3 text-[11px] text-[var(--muted)]">
-                    {formatDate(page.updatedAt)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link
-                        href={`/dashboard/website/pages/${page.id}/builder`}
-                        className="sce-icon-button"
-                        title="Page Builder"
-                      >
-                        <Blocks className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        href={`/dashboard/website/pages/${page.id}/edit`}
-                        className="sce-icon-button"
-                        title="Bearbeiten"
-                      >
-                        <PenLine className="h-3.5 w-3.5" />
-                      </Link>
-                      {/* Only show publish toggle for non-review statuses */}
-                      {page.status !== "IN_REVIEW" && (
-                        <button
-                          type="button"
-                          onClick={() => handlePublish(page.id, page.status)}
-                          disabled={actionPending === page.id}
-                          className="sce-icon-button"
-                          title={
-                            page.status === "PUBLISHED" ? "Depublizieren" : "Veröffentlichen"
-                          }
-                        >
-                          {page.status === "PUBLISHED" ? (
-                            <EyeOff className="h-3.5 w-3.5" />
-                          ) : (
-                            <Eye className="h-3.5 w-3.5" />
-                          )}
-                        </button>
+        <WebsiteContentTable label="Seiten" showActions={true}>
+          {pages.map((page) => (
+            <WebsiteContentRow key={page.id} title={page.title} slug={page.slug}
+              status={<WebsitePageStatusBadge status={page.status} />}
+              published={formatDate(page.publishedAt)} updated={formatDate(page.updatedAt)}>
+                <>
+                  <Link
+                    href={`/dashboard/website/pages/${page.id}/builder`}
+                    className="sce-icon-button"
+                    title="Page Builder" aria-label={"Page Builder · " + page.title}
+                  >
+                    <Blocks className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    href={`/dashboard/website/pages/${page.id}/edit`}
+                    className="sce-icon-button"
+                    title="Bearbeiten" aria-label={"Bearbeiten · " + page.title}
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                  </Link>
+                  {/* Only show publish toggle for non-review statuses */}
+                  {page.status !== "IN_REVIEW" && (
+                    <button
+                      type="button"
+                      onClick={() => handlePublish(page.id, page.status)}
+                      disabled={actionPending === page.id}
+                      className="sce-icon-button"
+                      aria-label={(page.status === "PUBLISHED" ? "Depublizieren" : "Veröffentlichen") + " · " + page.title}
+                      title={
+                        page.status === "PUBLISHED" ? "Depublizieren" : "Veröffentlichen"
+                      }
+                    >
+                      {page.status === "PUBLISHED" ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
                       )}
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget({ id: page.id, title: page.title })}
-                          disabled={actionPending === page.id}
-                          className="sce-icon-button text-rose-500 hover:text-rose-700"
-                          title="Endgültig löschen"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget({ id: page.id, title: page.title })}
+                      disabled={actionPending === page.id}
+                      className="sce-icon-button text-rose-500 hover:text-rose-700"
+                      title="Endgültig löschen" aria-label={"Endgültig löschen · " + page.title}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </>
+            </WebsiteContentRow>
+          ))}
+        </WebsiteContentTable>
       )}
 
       {/* Footer count */}
       {!loading && total > 0 && (
         <div className="border-t border-[var(--border)] px-5 py-3">
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-sm text-[var(--text-2)]">
             {pages.length} von {total} Seiten geladen
           </p>
         </div>

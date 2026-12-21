@@ -1,4 +1,5 @@
 "use client";
+import { WebsiteContentTable, WebsiteContentRow } from "@/components/admin/pages/WebsiteContentTable";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useEffect, useCallback } from "react";
@@ -122,10 +123,11 @@ export default function NewsArticleList({ canDelete = false, readOnly = false }:
             <button
               key={f.value}
               type="button"
+              aria-pressed={filter === f.value}
               onClick={() => setFilter(f.value)}
-              className={`rounded-md px-3 py-1.5 transition ${
+              className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                 filter === f.value
-                  ? "bg-[var(--surface)] shadow-sm text-[var(--foreground)]"
+                  ? "bg-[var(--surface)] font-semibold shadow-sm text-[var(--sce-primary)]"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
@@ -138,7 +140,7 @@ export default function NewsArticleList({ canDelete = false, readOnly = false }:
           type="button"
           onClick={load}
           disabled={loading}
-          className="fca-button-secondary px-2.5"
+          className="fca-button-secondary min-h-11 min-w-11 px-2.5"
           title="Aktualisieren"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -178,107 +180,63 @@ export default function NewsArticleList({ canDelete = false, readOnly = false }:
           }
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-              <tr>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Titel
-                </th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Status
-                </th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Veröffentlicht
-                </th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                  Geändert
-                </th>
-                {!readOnly ? (
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Aktionen
-                  </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {articles.map((article) => (
-                <tr
-                  key={article.id}
-                  className="bg-[var(--surface)] transition hover:bg-[var(--surface-2)]"
-                >
-                  <td className="px-4 py-3">
-                    <div>
-                      <p className="line-clamp-1 font-medium text-[var(--foreground)]">
-                        {article.title}
-                      </p>
-                      <p className="text-[11px] text-[var(--muted)]">{article.slug}</p>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <NewsStatusBadge status={article.status} />
-                  </td>
-                  <td className="px-4 py-3 text-[11px] text-[var(--muted)]">
-                    {formatDate(article.publishedAt)}
-                  </td>
-                  <td className="px-4 py-3 text-[11px] text-[var(--muted)]">
-                    {formatDate(article.updatedAt)}
-                  </td>
-                  {!readOnly ? (
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link
-                        href={`/dashboard/website/news/${article.id}/edit`}
-                        className="sce-icon-button"
-                        title="Bearbeiten"
-                      >
-                        <PenLine className="h-3.5 w-3.5" />
-                      </Link>
-                      {/* Only show publish toggle for non-review statuses */}
-                      {article.status !== "IN_REVIEW" && (
-                        <button
-                          type="button"
-                          onClick={() => handlePublish(article.id, article.status)}
-                          disabled={actionPending === article.id}
-                          className="sce-icon-button"
-                          title={
-                            article.status === "PUBLISHED"
-                              ? "Depublizieren"
-                              : "Veröffentlichen"
-                          }
-                        >
-                          {article.status === "PUBLISHED" ? (
-                            <EyeOff className="h-3.5 w-3.5" />
-                          ) : (
-                            <Eye className="h-3.5 w-3.5" />
-                          )}
-                        </button>
+        <WebsiteContentTable label="News" showActions={!readOnly}>
+          {articles.map((article) => (
+            <WebsiteContentRow key={article.id} title={article.title} slug={article.slug}
+              status={<NewsStatusBadge status={article.status} />}
+              published={formatDate(article.publishedAt)} updated={formatDate(article.updatedAt)}>
+              {!readOnly ? (
+                <>
+                  <Link
+                    href={`/dashboard/website/news/${article.id}/edit`}
+                    className="sce-icon-button"
+                    title="Bearbeiten" aria-label={"Bearbeiten · " + article.title}
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                  </Link>
+                  {/* Only show publish toggle for non-review statuses */}
+                  {article.status !== "IN_REVIEW" && (
+                    <button
+                      type="button"
+                      onClick={() => handlePublish(article.id, article.status)}
+                      disabled={actionPending === article.id}
+                      className="sce-icon-button"
+                      aria-label={(article.status === "PUBLISHED" ? "Depublizieren" : "Veröffentlichen") + " · " + article.title}
+                      title={
+                        article.status === "PUBLISHED"
+                          ? "Depublizieren"
+                          : "Veröffentlichen"
+                      }
+                    >
+                      {article.status === "PUBLISHED" ? (
+                        <EyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
                       )}
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget({ id: article.id, title: article.title })}
-                          disabled={actionPending === article.id}
-                          className="sce-icon-button text-rose-500 hover:text-rose-700"
-                          title="Endgültig löschen"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                  ) : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget({ id: article.id, title: article.title })}
+                      disabled={actionPending === article.id}
+                      className="sce-icon-button text-rose-500 hover:text-rose-700"
+                      title="Endgültig löschen" aria-label={"Endgültig löschen · " + article.title}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </>
+              ) : null}
+            </WebsiteContentRow>
+          ))}
+        </WebsiteContentTable>
       )}
 
       {/* Footer count */}
       {!loading && total > 0 && (
         <div className="border-t border-[var(--border)] px-5 py-3">
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-sm text-[var(--text-2)]">
             {articles.length} von {total} Artikeln geladen
           </p>
         </div>

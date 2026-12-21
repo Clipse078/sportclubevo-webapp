@@ -143,7 +143,7 @@ function WorkflowActions({
       {/* Edit link — always shown */}
       <Link
         href={item.editHref}
-        className="sce-icon-button"
+        className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
         title="Bearbeiten"
       >
         <PenLine className="h-3.5 w-3.5" />
@@ -155,7 +155,7 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "submit")}
-          className="sce-icon-button text-blue-600 hover:text-blue-800"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-blue-600 hover:text-blue-800"
           title="Zur Prüfung einreichen"
         >
           <ProductDomainSceIcon name="publish" size={12} />
@@ -168,7 +168,7 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "approve")}
-          className="sce-icon-button text-emerald-600 hover:text-emerald-800"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
           title="Genehmigen & veröffentlichen"
         >
           <CheckCircle className="h-3.5 w-3.5" />
@@ -185,7 +185,7 @@ function WorkflowActions({
             if (notes === null) return; // cancelled
             onAction(item, "reject", notes);
           }}
-          className="sce-icon-button text-rose-600 hover:text-rose-800"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-rose-600 hover:text-rose-800"
           title="Ablehnen"
         >
           <XCircle className="h-3.5 w-3.5" />
@@ -199,7 +199,7 @@ function WorkflowActions({
             type="button"
             disabled={pending}
             onClick={() => onAction(item, "publish")}
-            className="sce-icon-button text-emerald-600 hover:text-emerald-800"
+            className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
             title="Veröffentlichen"
           >
             <Eye className="h-3.5 w-3.5" />
@@ -212,7 +212,7 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "unpublish")}
-          className="sce-icon-button"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
           title="Depublizieren (zurück zu Entwurf)"
         >
           <EyeOff className="h-3.5 w-3.5" />
@@ -228,7 +228,7 @@ function WorkflowActions({
             if (!window.confirm("Inhalt archivieren?")) return;
             onAction(item, "archive");
           }}
-          className="sce-icon-button text-[var(--muted)] hover:text-[var(--foreground)]"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
           title="Archivieren"
         >
           <Archive className="h-3.5 w-3.5" />
@@ -395,8 +395,9 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
               <button
                 key={t.value}
                 type="button"
+                aria-pressed={typeFilter === t.value}
                 onClick={() => setTypeFilter(t.value)}
-                className={`rounded-md px-3 py-1.5 transition ${
+                className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                   typeFilter === t.value
                     ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
                     : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -414,8 +415,9 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
                 <button
                   key={f.value}
                   type="button"
+                  aria-pressed={statusFilter === f.value}
                   onClick={() => setStatusFilter(f.value)}
-                  className={`rounded-md px-3 py-1.5 transition ${
+                  className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                     statusFilter === f.value
                       ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
                       : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -430,7 +432,8 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as FilterStatus)}
-              className="md:hidden fca-input py-1.5 px-2 text-xs"
+              aria-label="Veröffentlichungsstatus"
+              className="md:hidden fca-input min-h-11 min-w-0 max-w-full py-2 px-3 text-base"
             >
               {STATUS_FILTERS.map((f) => (
                 <option key={f.value} value={f.value}>

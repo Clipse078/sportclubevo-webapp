@@ -246,16 +246,18 @@ export default function MediaLibraryDAM() {
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="text"
+              aria-label="Medien nach Name, Alt-Text oder Beschreibung suchen"
               placeholder="Suche nach Name, Alt-Text, Beschreibung…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="fca-input w-full py-1.5 pl-8 pr-8 text-sm"
+              className="fca-input min-h-11 w-full min-w-0 py-2 pl-9 pr-12 text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                aria-label="Mediensuche zurücksetzen"
+                className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -621,7 +623,7 @@ function AssetGridCard({
 
       {/* Meta */}
       <div className="flex flex-col gap-0.5 p-2">
-        <p className="truncate text-[11px] font-medium text-[var(--foreground)]" title={asset.filename}>
+        <p className="line-clamp-2 text-xs font-semibold [overflow-wrap:anywhere] text-[var(--foreground)]" title={asset.filename}>
           {asset.filename}
         </p>
         <p className="text-[10px] text-[var(--muted)]">
@@ -629,7 +631,7 @@ function AssetGridCard({
           {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ""}
         </p>
         {asset.altText && (
-          <p className="truncate text-[10px] italic text-[var(--muted)]">{asset.altText}</p>
+          <p className="line-clamp-2 [overflow-wrap:anywhere] text-xs italic text-[var(--muted)]">{asset.altText}</p>
         )}
       </div>
     </button>
@@ -672,7 +674,7 @@ function AssetListRow({
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="truncate text-sm font-medium text-[var(--foreground)]">{asset.filename}</p>
+        <p className="[overflow-wrap:anywhere] text-sm font-semibold text-[var(--foreground)]">{asset.filename}</p>
         <p className="text-[11px] text-[var(--muted)]">
           {formatBytes(asset.sizeBytes)}
           {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ""}

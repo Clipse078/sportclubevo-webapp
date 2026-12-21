@@ -2,7 +2,7 @@
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Loader2,
@@ -32,7 +32,7 @@ type WebsitePageFormProps = {
 };
 
 const labelClass =
-  "block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  "mb-1.5 block text-sm font-semibold text-[var(--foreground)]";
 
 function toLocalDatetimeValue(date: Date | null | undefined): string {
   if (!date) return "";
@@ -53,6 +53,7 @@ export default function WebsitePageForm({
   const router = useRouter();
   const isEdit = Boolean(page);
 
+  const fieldId = useId();
   const [title, setTitle] = useState(page?.title ?? "");
   const [slug, setSlug] = useState(page?.slug ?? "");
   const [body, setBody] = useState(page?.body ?? "");
@@ -173,7 +174,7 @@ export default function WebsitePageForm({
   const isPending = (a: string) => actionPending === a;
 
   return (
-    <form onSubmit={handleSave} className="grid gap-8 lg:grid-cols-[1fr_320px]">
+    <form onSubmit={handleSave} className="grid min-w-0 gap-5 [&>div]:min-w-0 lg:gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* Left — main fields */}
       <div className="space-y-6">
         {/* Content section */}
@@ -185,24 +186,24 @@ export default function WebsitePageForm({
           </div>
           <div className="sce-detail-section-body space-y-4">
             <div>
-              <label className={labelClass}>Titel *</label>
-              <input
+              <label className={labelClass} htmlFor={fieldId + "-title"}>Titel *</label>
+              <input id={fieldId + "-title"}
                 type="text"
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
                 placeholder="Seitentitel"
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
                 required
               />
             </div>
             <div>
-              <label className={labelClass}>Slug</label>
-              <input
+              <label className={labelClass} htmlFor={fieldId + "-slug"}>Slug</label>
+              <input id={fieldId + "-slug"}
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="seiten-slug"
-                className="fca-input font-mono text-xs"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm font-mono"
               />
               <p className="mt-1 text-[10px] text-[var(--muted)]">
                 Wird automatisch aus dem Titel abgeleitet. Muss pro Tenant eindeutig sein.
@@ -210,13 +211,13 @@ export default function WebsitePageForm({
               </p>
             </div>
             <div>
-              <label className={labelClass}>Inhalt (Markdown)</label>
-              <textarea
+              <label className={labelClass} htmlFor={fieldId + "-body"}>Inhalt (Markdown)</label>
+              <textarea id={fieldId + "-body"}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Seiteninhalt in Markdown…"
                 rows={20}
-                className="fca-input resize-y font-mono text-xs leading-relaxed"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm resize-y font-mono leading-relaxed"
               />
               <p className="mt-1 text-[10px] text-[var(--muted)]">
                 Markdown wird auf der Website gerendert. Ein vollständiger Page Builder
@@ -235,23 +236,23 @@ export default function WebsitePageForm({
           </div>
           <div className="sce-detail-section-body space-y-4">
             <div>
-              <label className={labelClass}>SEO-Titel</label>
-              <input
+              <label className={labelClass} htmlFor={fieldId + "-seoTitle"}>SEO-Titel</label>
+              <input id={fieldId + "-seoTitle"}
                 type="text"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
                 placeholder="Optionaler SEO-Titel (überschreibt den Seitentitel im Browser-Tab)"
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
               />
             </div>
             <div>
-              <label className={labelClass}>Meta-Beschreibung</label>
-              <textarea
+              <label className={labelClass} htmlFor={fieldId + "-seoDescription"}>Meta-Beschreibung</label>
+              <textarea id={fieldId + "-seoDescription"}
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
                 placeholder="Kurze Beschreibung für Suchmaschinen (max. ~160 Zeichen)…"
                 rows={3}
-                className="fca-input resize-none"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm resize-none"
                 maxLength={320}
               />
             </div>
@@ -276,12 +277,12 @@ export default function WebsitePageForm({
                 </div>
               )}
               {requiresReview && status === "IN_REVIEW" && (
-                <textarea
+                <textarea aria-label="Antwort oder Änderungsanfrage"
                   value={reviewNotes}
                   onChange={(e) => setReviewNotes(e.target.value)}
                   placeholder="Feedback / Änderungsanfrage (optional)…"
                   rows={3}
-                  className="fca-input resize-none text-xs"
+                  className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm resize-none"
                 />
               )}
             </div>
@@ -452,7 +453,7 @@ export default function WebsitePageForm({
             <SceClockField withDate
               value={scheduledAtInput}
               onChange={(clockText) => setScheduledAtInput(clockText)}
-              className="fca-input text-xs"
+              className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
             />
             <p className="text-[10px] text-[var(--muted)]">
               Leer lassen für sofortige Veröffentlichung. Datum in der Zukunft setzt

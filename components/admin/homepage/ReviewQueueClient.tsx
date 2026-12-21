@@ -305,7 +305,7 @@ export function ReviewQueueClient({
       )}
 
       {/* Toolbar */}
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--muted)]">
           {loading ? "Wird geladen…" : `${queue.length} Sektion${queue.length !== 1 ? "en" : ""} in der Queue`}
         </p>
@@ -504,7 +504,7 @@ function QueueRow({
       {/* Section info */}
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium text-sm text-[var(--foreground)] truncate">
+          <p className="min-w-0 font-semibold text-sm text-[var(--foreground)] [overflow-wrap:anywhere]">
             {section.label}
           </p>
           <ApprovalBadge

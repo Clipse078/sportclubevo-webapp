@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { WebsiteContentTable, WebsiteContentRow } from "@/components/admin/pages/WebsiteContentTable";
 import BillingPanel from "@/components/admin/billing/shell/BillingPanel";
 import BillingMetricTile from "@/components/admin/billing/shell/BillingMetricTile";
 import BillingPageHeader from "@/components/admin/billing/shell/BillingPageHeader";
@@ -27,6 +28,16 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <main lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <WebsiteContentTable label="Seiten" showActions>
+        <WebsiteContentRow title={reference} slug={"beispiel".repeat(10)} status="Veröffentlicht" published="21.12.2026" updated="21.12.2026">
+          {["Builder","Bearbeiten","Veröffentlichung","Löschen"].map(action => (
+            <button key={action} type="button" aria-label={action} className="sce-icon-button">+</button>
+          ))}
+        </WebsiteContentRow>
+      </WebsiteContentTable>
+      <WebsiteContentTable label="News" showActions={false}>
+        <WebsiteContentRow title={meeting.title+" 2"} slug="test" status="In Prüfung" published="–" updated="21.12.2026" />
+      </WebsiteContentTable>
       <BillingPageHeader title={reference} size="hero" actions={<button>Rechnung prüfen</button>} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {["Offene Forderungen","Überfällig","Bezahlt diesen Monat","Gutschriften"].map(label => (
@@ -61,6 +72,12 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
     await page.addStyleTag({content:css});
     for (const width of [320,390,768,1024,1440,2560]) {
       await page.setViewportSize({width,height:900});
+      const content = page.getByRole("table",{name:"Seiten"});
+      expect(await content.getByRole("columnheader").count()).toBe(5);
+      expect(await content.getByRole("button").evaluateAll(els => els.length === 4 && els.every(el =>
+        el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))).toBe(true);
+      expect(await page.getByRole("table",{name:"News"}).getByRole("cell").count()).toBe(4);
+      expect(await content.locator("tbody tr").evaluate(el => getComputedStyle(el).display)).toBe(width < 900 ? "grid" : "table-row");
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "width "+width).toBeLessThanOrEqual(width);
       expect(await page.locator("h1, h2, dd, p, a").evaluateAll(els => els
         .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent)), "clipped at "+width).toEqual([]);

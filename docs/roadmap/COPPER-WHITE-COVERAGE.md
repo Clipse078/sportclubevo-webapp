@@ -6,7 +6,9 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Communication pass covers list filters, conversation summaries, bulk action layout, attachments, mailbox settings, templates and target group forms. The synthetic fixture renders restricted controls and unavailable attachments without requesting a file. Delivery and account settings are never exercised.
+- Website administration uses the shared tab component on 17 pages. The website and news lists use a single responsive table with a narrow card layout. The component fixture includes an action row and a read-only row. Editor label associations, media search, review and publishing are presentation changes only. No publishing operation is exercised.
+
+- Communication pass covers list filters, conversation summaries, bulk action layout, attachments, mailbox settings, templates and target group forms. The synthetic fixture renders restricted controls and unavailable attachments without requesting a file. All six widths passed on `4e892ed67` (job 156470266336). Delivery and account settings are never exercised.
 
 - Commercial billing uses shared tabs on 16 page sources. Dashboard measurements, detail fields, panels and empty states receive additional treatment. Leadership covers KPI, goals, initiative, meeting and governance cards plus sprint headers. The synthetic long-name and amount checks passed at all six widths on `1529c7d07` (design job 156469112283, 487 passed, two skipped). This covers components only.
 
@@ -218,26 +220,26 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/vereine/teams/[teamId]/edit` | FormPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/vorfaelle-disziplin` | ListPagePattern | Inventory | Pending |
 | `/dashboard/website/blocks` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/components/[id]/edit` | FormPagePattern | Inventory | Pending |
-| `/dashboard/website/components/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/website/components` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/design-system` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/editorial` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/homepage` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/media` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/navigation` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/news/[id]/edit` | PageShell only | Inventory | Pending |
+| `/dashboard/website/components/[id]/edit` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/website/components/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/website/components` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/design-system` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/editorial` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/homepage` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/media` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/navigation` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/news/[id]/edit` | PageShell only | Component changes | Route review pending |
 | `/dashboard/website/news/[id]` | Redirect | Inventory | Pending |
-| `/dashboard/website/news/new` | PageShell only | Inventory | Pending |
-| `/dashboard/website/news` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/website/pages/[id]/builder` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/website/pages/[id]/edit` | FormPagePattern | Inventory | Pending |
-| `/dashboard/website/pages/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/website/pages` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/publishing` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/review` | ListPagePattern | Inventory | Pending |
-| `/dashboard/website/settings` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/website/news/new` | PageShell only | Component changes | Route review pending |
+| `/dashboard/website/news` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/website/pages/[id]/builder` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/website/pages/[id]/edit` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/website/pages/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/website/pages` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/publishing` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/review` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/settings` | ListPagePattern, SectionCard | Component changes | Route review pending |
 | `/dashboard/wochenplan` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/workspace/audit` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/workspace/governance/break-glass` | SceWorkspaceChrome | Inventory | Pending |
