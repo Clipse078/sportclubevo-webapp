@@ -19,27 +19,25 @@ export default function BillingMetricTile({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-lg)] px-4 py-3.5",
-        "bg-[color-mix(in_srgb,var(--card)_88%,transparent)]",
-        "ring-1 ring-[color-mix(in_srgb,var(--border)_50%,transparent)]",
+        "relative min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm [overflow-wrap:anywhere]",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[0.68rem] font-medium uppercase tracking-[0.12em] text-[var(--text-2)]">
+      <div className="min-w-0">
+        <div>
+          <p className={cn("text-sm font-medium leading-5 text-[var(--text-2)]", icon && "pr-8")}>
             {label}
           </p>
-          <p className="mt-2 text-[1.35rem] font-semibold tabular-nums tracking-tight text-[var(--foreground)] sm:text-[1.75rem]">
+          <p className="mt-3 text-xl font-semibold tabular-nums tracking-tight text-[var(--foreground)] sm:text-2xl">
             {value}
           </p>
           {hint ? (
-            <p className="mt-1.5 text-xs text-[var(--text-2)] leading-snug">{hint}</p>
+            <p className="mt-1.5 text-sm leading-snug text-[var(--text-2)]">{hint}</p>
           ) : null}
         </div>
         {icon ? (
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[color-mix(in_srgb,var(--muted)_85%,var(--foreground))] opacity-70"
+            className="absolute right-4 top-4 flex h-5 w-5 items-center justify-center text-[var(--sce-primary)]"
             aria-hidden
           >
             {icon}

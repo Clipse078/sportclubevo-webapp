@@ -1,4 +1,4 @@
-import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
+import { VEREINSLEITUNG_PANEL_CLASS, VEREINSLEITUNG_SECONDARY_CHROME_LINK } from "./vereinsleitungSurfaceStyles";
 
 ﻿/**
  * TODO: Initiative contribution scoring
@@ -41,30 +41,30 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
 
   return (
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">Aufgaben</h3>
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">Aufgaben</h3>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/vereinsleitung/initiativen" className="rounded-full border border-slate-200 bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)] hover:bg-slate-50 hover:text-slate-700">Alle</Link>
+          <Link href="/vereinsleitung/initiativen" className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}>Alle</Link>
         </div>
       </div>
 
       <div className="mt-6 space-y-5">
         {hasRealData
           ? initiatives.map((ini) => (
-              <Link key={ini.id} href={`/vereinsleitung/initiativen/${ini.slug}`} className="block space-y-3">
+              <Link key={ini.id} href={`/vereinsleitung/initiativen/${ini.slug}`} className="block space-y-2.5 rounded-xl p-2 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
                     <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[12px] bg-[var(--sce-primary)]/10">
                       <TrendingUp className="h-4 w-4 text-[var(--sce-primary)]" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-[var(--foreground)]">{ini.title}</p>
+                      <p className="[overflow-wrap:anywhere] text-[14px] font-semibold text-[var(--foreground)]">{ini.title}</p>
                       {ini.owner ? <p className="mt-0.5 text-xs text-[var(--text-2)]">{ini.owner}</p> : null}
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${getStatusClass(ini.status)}`}>
+                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusClass(ini.status)}`}>
                     {DB_STATUS_LABELS[ini.status] ?? ini.status}
                   </span>
                 </div>
@@ -74,7 +74,7 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
                       <div className="h-1.5 flex-1 rounded-full bg-slate-100">
                         <div className="h-1.5 rounded-full bg-[var(--sce-primary)]" style={{ width: `${Math.min(100, ini.progress)}%` }} />
                       </div>
-                      <span className="shrink-0 text-[11px] font-semibold text-[var(--text-2)]">{ini.progress}%</span>
+                      <span className="shrink-0 text-xs font-semibold text-[var(--text-2)]">{ini.progress}%</span>
                     </div>
                   </div>
                 ) : null}

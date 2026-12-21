@@ -6,7 +6,9 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Shared tabs, documentation navigation, finance controls, notifications and season administration have a presentation pass. Fixture coverage adds the quarter selector, unread pagination and season action visibility for read-only and manage-without-delete. The finance calculations, notification updates, rollover and delete flows are outside this fixture.
+- Commercial billing uses shared tabs on 16 page sources. Dashboard measurements, detail fields, panels and empty states receive additional treatment. Leadership covers KPI, goals, initiative, meeting and governance cards plus sprint headers. The synthetic long-name and amount checks exercise components only.
+
+- Shared tabs, documentation navigation, finance controls, notifications and season administration have a presentation pass. Fixture coverage adds the quarter selector, unread pagination and season action visibility for read-only and manage-without-delete. All six widths passed on `405951c4a` with both pagination controls and the read-only season checks (job 156467678579). The finance calculations, notification updates, rollover and delete flows are outside this fixture.
 
 - Operations fixture passed on `3bd6c8d65` (job 156464642342, 486 passed, two skipped requirements runtime checks). The extended fixture adds date controls, selected personal programme filters, registration search and keyboard focus on a long applicant name. These additions passed on `edaefacfa` (job 156466098677). The full waiting list, inbox and archive require signed-in review.
 
@@ -29,22 +31,22 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/activity/event/[eventId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/activity/training-session/[sessionId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/admin/branding` | FormPagePattern | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/contracts/[contractKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/contracts/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/contracts` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/customers/[customerKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/customers/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/customers` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/invoices/[invoiceKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/invoices/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/invoices` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/operations` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/reconciliation/imports/[importKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/reconciliation` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/settings/legal-entities/[entityKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/settings/legal-entities/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/settings` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/contracts/[contractKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/contracts/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/contracts` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/customers/[customerKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/customers/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/customers` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/invoices/[invoiceKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/invoices/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/invoices` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/operations` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/reconciliation/imports/[importKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/reconciliation` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/settings/legal-entities/[entityKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/settings/legal-entities/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
+| `/dashboard/admin/commercial/billing/settings` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
 | `/dashboard/admin/communications` | Redirect | Inventory | Pending |
 | `/dashboard/admin/facilities` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/admin/integrations` | SceWorkspaceChrome | Inventory | Pending |
@@ -260,15 +262,15 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/vereinsleitung/meetings/[slug]/edit` | FormPagePattern | Inventory | Pending |
 | `/vereinsleitung/meetings/[slug]` | DetailPagePattern | Inventory | Pending |
 | `/vereinsleitung/meetings/new` | FormPagePattern | Inventory | Pending |
-| `/vereinsleitung/meetings` | ListPagePattern | Inventory | Pending |
-| `/vereinsleitung` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings` | ListPagePattern | Component changes | Route review pending |
+| `/vereinsleitung` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/prozesse/[slug]/edit` | FormPagePattern | Inventory | Pending |
 | `/vereinsleitung/prozesse/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
 | `/vereinsleitung/prozesse/new` | FormPagePattern | Inventory | Pending |
 | `/vereinsleitung/prozesse` | ListPagePattern | Inventory | Pending |
-| `/vereinsleitung/sprints/[slug]/board` | ListPagePattern | Inventory | Pending |
-| `/vereinsleitung/sprints/[slug]` | DetailPagePattern | Inventory | Pending |
-| `/vereinsleitung/sprints/[slug]/rueckblick` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/sprints/[slug]/board` | ListPagePattern | Component changes | Route review pending |
+| `/vereinsleitung/sprints/[slug]` | DetailPagePattern | Component changes | Route review pending |
+| `/vereinsleitung/sprints/[slug]/rueckblick` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints` | Redirect | Inventory | Pending |
 | `/vereinsleitung/strategie-und-ziele` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/strategie-und-ziele/strategie/neu` | Other or delegated | Inventory | Pending |

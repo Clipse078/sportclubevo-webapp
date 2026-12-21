@@ -129,7 +129,7 @@ export default function DevelopmentSprintWorkspaceHeader({
             type="button"
             onClick={primaryAction.onClick}
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-lg border border-[var(--sce-primary)] bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--sce-primary)] bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {primaryAction.label}
@@ -138,7 +138,7 @@ export default function DevelopmentSprintWorkspaceHeader({
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <p className="text-sm font-semibold text-[var(--foreground)]">
           {CD_SPRINT_WORKSPACE_COPY.phaseGoalLabel}
         </p>
         {editingGoal ? (
@@ -148,15 +148,15 @@ export default function DevelopmentSprintWorkspaceHeader({
               onChange={(e) => setGoalDraft(e.target.value)}
               rows={2}
               disabled={pending}
-              className="w-full max-w-xl rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm"
+              className="min-h-11 min-w-0 w-full max-w-xl rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-base sm:text-sm"
               placeholder={CD_SPRINT_WORKSPACE_COPY.goalPlaceholder}
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={pending}
                 onClick={saveGoal}
-                className="rounded-md bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white"
+                className="min-h-11 rounded-xl bg-[var(--sce-primary)] px-3 py-2 text-sm font-medium text-white"
               >
                 Speichern
               </button>
@@ -167,14 +167,14 @@ export default function DevelopmentSprintWorkspaceHeader({
                   setEditingGoal(false);
                   setGoalDraft(goal ?? "");
                 }}
-                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs"
+                className="min-h-11 rounded-xl border border-[var(--border)] px-3 py-2 text-sm"
               >
                 Abbrechen
               </button>
             </div>
           </div>
         ) : goal ? (
-          <p className="max-w-2xl text-sm text-[var(--text-2)]">{goal}</p>
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">{goal}</p>
         ) : (
           <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)]">
             <span>{CD_SPRINT_WORKSPACE_COPY.noGoalRecorded}</span>
@@ -182,7 +182,7 @@ export default function DevelopmentSprintWorkspaceHeader({
               <button
                 type="button"
                 onClick={() => setEditingGoal(true)}
-                className="inline-flex items-center gap-1 text-[var(--sce-primary)] hover:underline"
+                className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--sce-primary)] hover:underline"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 {CD_SPRINT_WORKSPACE_COPY.phaseGoalEditAction}
@@ -194,7 +194,7 @@ export default function DevelopmentSprintWorkspaceHeader({
           <button
             type="button"
             onClick={() => setEditingGoal(true)}
-            className="inline-flex items-center gap-1 text-xs text-[var(--sce-primary)] hover:underline"
+            className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-xs text-[var(--sce-primary)] hover:underline"
           >
             <Pencil className="h-3.5 w-3.5" />
             {CD_SPRINT_WORKSPACE_COPY.phaseGoalEditAction}
@@ -202,7 +202,7 @@ export default function DevelopmentSprintWorkspaceHeader({
         ) : null}
       </div>
 
-      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-[var(--muted)]">
         <div className="flex items-center gap-1.5">
           <Calendar className="h-3.5 w-3.5" aria-hidden />
           <span>Geplant: {period}</span>

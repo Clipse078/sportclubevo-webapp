@@ -9,12 +9,12 @@ type Props = {
 export default function BillingEmptyState({ title, description, action }: Props) {
   return (
     <div
-      className="rounded-[var(--radius-lg)] px-6 py-10 text-center ring-1 ring-dashed ring-[color-mix(in_srgb,var(--border)_60%,transparent)]"
+      className="min-w-0 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-2)] px-4 py-8 text-center [overflow-wrap:anywhere] sm:px-6"
       role="status"
     >
-      <p className="text-sm font-medium text-[var(--foreground)]">{title}</p>
+      <p className="text-base font-semibold text-[var(--foreground)]">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-2)]">{description}</p>
-      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
+      {action ? <div className="mt-5 flex min-w-0 flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   );
 }

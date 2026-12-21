@@ -56,14 +56,14 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
 
       {/* ── Stale Targets ── */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
             Stagnierende Ziele
           </h3>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">Aktiv, seit &gt;30 Tagen nicht aktualisiert</p>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">Aktiv, seit &gt;30 Tagen nicht aktualisiert</p>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${staleTargets.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
+        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${staleTargets.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
           {staleTargets.length}
         </span>
       </div>
@@ -81,18 +81,18 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
               <Link
                 key={t.id}
                 href={`/vereinsleitung/targets/${t.id}`}
-                className="block rounded-[18px] border border-slate-200/80 bg-[var(--surface-2)] px-4 py-3 shadow-[0_4px_12px_rgba(15,23,42,0.03)] transition hover:-translate-y-[1px] hover:shadow-md"
+                className="block min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 truncate text-sm font-medium text-slate-800">
+                  <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
                     {t.title}
                   </p>
-                  <span className="shrink-0 text-[11px] font-semibold text-amber-600">
+                  <span className="shrink-0 text-xs font-semibold text-amber-600">
                     {days}d
                   </span>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-medium text-[var(--muted)]">
+                  <span className="text-xs font-medium text-[var(--muted)]">
                     {CATEGORY_LABELS[t.category] ?? t.category}
                   </span>
                   {t.progress !== null ? (
@@ -103,7 +103,7 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
                           style={{ width: `${t.progress}%` }}
                         />
                       </div>
-                      <span className="text-[10px] font-semibold text-[var(--text-2)]">
+                      <span className="text-xs font-semibold text-[var(--text-2)]">
                         {t.progress}%
                       </span>
                     </div>
@@ -116,7 +116,7 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
         {staleTargets.length > 4 && (
           <Link
             href="/vereinsleitung/targets"
-            className="block pt-1 text-center text-[11px] text-[var(--sce-primary)] hover:underline"
+            className="flex min-h-11 items-center justify-center rounded-xl text-center text-sm font-semibold focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
           >
             + {staleTargets.length - 4} weitere anzeigen
           </Link>
@@ -129,12 +129,12 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
       {/* ── Template Drafts ── */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
             Vorlagen zur Prüfung
           </h3>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">Kommunikationsvorlagen in Prüfung</p>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">Kommunikationsvorlagen in Prüfung</p>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${templateDrafts.length > 0 ? "border-violet-200 bg-violet-50 text-violet-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
+        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${templateDrafts.length > 0 ? "border-violet-200 bg-violet-50 text-violet-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
           {templateDrafts.length}
         </span>
       </div>
@@ -150,10 +150,10 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
             <Link
               key={t.id}
               href={`/vereinsleitung/templates/${t.id}`}
-              className="flex items-center justify-between gap-3 rounded-[18px] border border-slate-200/80 bg-[var(--surface-2)] px-4 py-3 shadow-[0_4px_12px_rgba(15,23,42,0.03)] transition hover:-translate-y-[1px] hover:shadow-md"
+              className="flex items-center justify-between gap-3 min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
             >
-              <p className="min-w-0 truncate text-sm font-medium text-slate-800">{t.title}</p>
-              <span className="shrink-0 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700">
+              <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{t.title}</p>
+              <span className="shrink-0 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
                 {TEMPLATE_CATEGORY_LABELS[t.category] ?? t.category}
               </span>
             </Link>
@@ -162,7 +162,7 @@ export default function GovernanceStaleCard({ staleTargets, templateDrafts }: Pr
         {templateDrafts.length > 3 && (
           <Link
             href="/vereinsleitung/templates"
-            className="block pt-1 text-center text-[11px] text-[var(--sce-primary)] hover:underline"
+            className="block pt-1 text-center text-xs text-[var(--sce-primary)] hover:underline"
           >
             + {templateDrafts.length - 3} weitere anzeigen
           </Link>

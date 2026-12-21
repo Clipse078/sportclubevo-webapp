@@ -39,7 +39,7 @@ export default function SceClubDevelopmentSectionShell({
             <Link
               href={href}
               data-testid={linkTestId}
-              className="inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 text-[var(--sce-primary)] hover:underline"
+              className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 rounded-xl px-2 text-sm font-semibold [overflow-wrap:anywhere] focus-visible:outline-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 text-[var(--sce-primary)] hover:underline"
             >
               {linkLabel}
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
