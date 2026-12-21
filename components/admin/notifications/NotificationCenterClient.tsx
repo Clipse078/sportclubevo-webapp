@@ -91,7 +91,7 @@ export default function NotificationCenterClient({
             Ungelesen
           </Link>
         </nav>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal text-center" disabled={pending || totalCount === 0} onClick={() => update()}>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere] text-center" disabled={pending || totalCount === 0} onClick={() => update()}>
           Alle als gelesen markieren
         </Button>
       </div>
@@ -109,7 +109,7 @@ export default function NotificationCenterClient({
               type: item.type,
             });
             return (
-            <li key={item.id} className={cn("flex flex-col gap-2 px-4 py-4 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-start sm:justify-between", item.unread && "sce-gradient-paper")}>
+            <li key={item.id} className={cn("flex flex-col gap-2 px-4 py-4 first:rounded-t-2xl last:rounded-b-2xl lg:flex-row lg:items-start lg:justify-between", item.unread && "sce-gradient-paper")}>
               <div className="flex min-w-0 gap-3">
                 <span
                   className={cn(
@@ -138,12 +138,12 @@ export default function NotificationCenterClient({
                   <time dateTime={item.createdAt} className="mt-1 block text-xs tabular-nums text-[var(--text-2)]">{formatTimestamp(item.createdAt)}</time>
                 </div>
               </div>
-              <div className="flex shrink-0 justify-end gap-2 sm:pt-1">
+              <div className="flex max-w-full shrink-0 justify-end gap-2 lg:pt-1">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-11"
+                  className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
                   disabled={pending}
                   aria-label={(item.unread ? "Als gelesen" : "Als ungelesen") + " · " + item.title}
                   onClick={() => update({ id: item.id, read: !item.unread })}
@@ -162,7 +162,7 @@ export default function NotificationCenterClient({
           <span>
             Seite {page} von {pageCount} ({totalCount} gesamt)
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full flex-wrap gap-2 [overflow-wrap:anywhere]">
             {page > 1 ? (
               <Link
                 href={`/dashboard/notifications?view=${filter === "UNREAD" ? "unread" : "all"}&page=${page - 1}`}

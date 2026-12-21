@@ -310,6 +310,12 @@ it.skipIf(!executablePath)("keeps notification channels aligned on narrow screen
     for (const width of [320,390,768,1024,1440,2560]) {
       await page.setViewportSize({width,height:900});
       await page.evaluate(large => { document.documentElement.style.fontSize = large ? "200%" : ""; }, width === 768);
+      // Measure the settled layout after changing both viewport and root text size.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(document.getAnimations().filter(animation =>
+          animation instanceof CSSTransition).map(animation => animation.finished.catch(() => undefined)));
+      });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
       const targets = await page.locator("td label").evaluateAll(labels => labels.map(el => {
         const {x,width,height} = el.getBoundingClientRect();
@@ -319,8 +325,11 @@ it.skipIf(!executablePath)("keeps notification channels aligned on narrow screen
       expect(targets.every(el => el.width >= 44 && el.height >= 44)).toBe(true);
       expect(targets[0]!.x).toBe(targets[2]!.x);
       expect(targets[1]!.x).toBe(targets[3]!.x);
-      expect(await page.locator("table, td, th, li, nav, button").evaluateAll(nodes =>
-        nodes.every(el => el.scrollWidth <= el.clientWidth + 2))).toBe(true);
+      const overflow = await page.locator("table, td, th, li, nav, button").evaluateAll(nodes =>
+        nodes.filter(el => el.scrollWidth > el.clientWidth + 2).map(el => ({
+          tag:el.tagName, label:el.textContent?.slice(0,24), content:el.scrollWidth, available:el.clientWidth,
+        })));
+      expect.soft(overflow, "notification width " + width).toEqual([]);
     }
   } finally {
     await browser.close();
