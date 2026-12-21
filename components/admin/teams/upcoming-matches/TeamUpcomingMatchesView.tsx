@@ -18,9 +18,16 @@ export default function TeamUpcomingMatchesView({
   formatConfig,
 }: Props) {
   return (
-    <div className="space-y-5" data-testid="team-upcoming-matches-view">
-      <header className="space-y-1">
-        <h2 className="text-lg font-semibold text-[var(--foreground)]">Nächste Spiele</h2>
+    <div className="min-w-0 space-y-5" data-testid="team-upcoming-matches-view">
+      <header className="space-y-1 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Nächste Spiele</h2>
+          {matches.length > 0 && (
+            <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-sm font-semibold tabular-nums text-[var(--text-2)]">
+              {matches.length} {matches.length === 1 ? "Spiel" : "Spiele"}
+            </span>
+          )}
+        </div>
         {seasonName ? (
           <p className="text-sm text-[var(--muted)]">
             Geplante Spiele der aktuellen Saison ({seasonName}).
@@ -30,7 +37,7 @@ export default function TeamUpcomingMatchesView({
 
       {matches.length === 0 ? (
         <div
-          className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/80 px-4 py-3"
+          className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-6 text-center [overflow-wrap:anywhere]"
           data-testid="team-upcoming-matches-empty"
         >
           <p className="text-sm text-[var(--muted)]">

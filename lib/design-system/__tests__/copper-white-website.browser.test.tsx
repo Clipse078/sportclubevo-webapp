@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { InboardCard } from "@/components/infoboard/v2/InboardCard";
 import { resolve } from "node:path";
+import TeamStandingsView from "@/components/admin/teams/standings/TeamStandingsView";
 import { CmsStatCard } from "@/components/admin/cms/CmsStatCard";
 import { CmsSectionCard } from "@/components/admin/cms/CmsSectionCard";
 import { PublishingItemTable } from "@/components/admin/publishing/PublishingCenter";
@@ -274,6 +275,42 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
     expect(await page.getByTestId("mode-btn-edit").getAttribute("aria-pressed")).toBe("true");
     expect(errors).toEqual([]);
     expect(action).not.toHaveBeenCalled();
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+it.skipIf(!executablePath)("keeps the standings record, exact points and long names available through tablet widths", async () => {
+  const css = await bundleStyles();
+  const row = {
+    position:1, teamName:"Sportgemeinschaft".repeat(4), shortName:null, logoUrl:null, isCurrentTeam:true,
+    played:4, won:2, drawn:1, lost:1, goalsFor:12, goalsAgainst:7, goalDifference:5, points:6, penaltyPoints:1,
+  };
+  const html = renderToStaticMarkup(
+    <main lang="de" data-sce-theme="white" className="sce-warm-layout mx-auto max-w-5xl p-4">
+      <TeamStandingsView hasProviderMapping standings={{
+        competition:{name:"Junioren A",source:"STANDINGS"},
+        rows:[row,{...row,position:2,teamName:"FC Beispiel",isCurrentTeam:false,points:0,penaltyPoints:null,
+          won:0,drawn:0,lost:4,goalsFor:0,goalsAgainst:12,goalDifference:-12}],
+      }} />
+    </main>,
+  );
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({serviceWorkers:"block"});
+    await page.route("**/*", route => route.abort());
+    await page.setContent("<!doctype html>" + html);
+    await page.addStyleTag({content:css});
+    expect(await page.getByTestId("team-standings-points-2").innerText()).toBe("0");
+    expect(await page.getByTestId("team-standings-penalty-1").innerText()).toContain("1 Strafpkt.");
+    for (const width of [320,390,768,1024,1440,2560]) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.getByTestId("team-standings-mobile-meta-1").isVisible()).toBe(width < 1024);
+      expect(await page.locator('th[title="Siege"]').isVisible()).toBe(width >= 1024);
+      expect(await page.getByTestId("team-standings-team-1").evaluate(el => el.scrollWidth <= el.clientWidth+1)).toBe(true);
+      expect(await page.getByRole("region", {name:"Rangliste nach Team"}).evaluate(el => el.scrollWidth <= el.clientWidth+1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+    }
   } finally {
     await browser.close();
   }

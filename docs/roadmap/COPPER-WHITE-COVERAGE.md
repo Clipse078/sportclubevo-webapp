@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Team standings retain the compact record through 1023px and switch to detailed columns at 1024px. Tests include long names, a points penalty and zero points. Upcoming and completed fixture lists show counts and wrap long seasons.
+
 - Media details now take the list’s place on narrow screens. Desktop keeps the side panel. Folder selection is available through a small-screen dialog and the toolbar wraps. A read-only synthetic clip checks opening, closing and focus restoration.
 
 - The reusable content library stacks six columns on phones. Menus escape the clipped table, retain the archive rule and link directly to history in the existing editor. Synthetic interaction checks use stubbed reads only.
@@ -256,9 +258,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/teams/[teamId]/kommunikation` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/teams/[teamId]` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/teams/[teamId]/programm` | Other or delegated | Component changes | Route review pending |
-| `/dashboard/teams/[teamId]/rangliste` | Other or delegated | Component changes | Route review pending |
-| `/dashboard/teams/[teamId]/resultate` | Other or delegated | Component changes | Route review pending |
-| `/dashboard/teams/[teamId]/spiele` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/rangliste` | Other or delegated | Responsive standings and row labels | Route review pending |
+| `/dashboard/teams/[teamId]/resultate` | Other or delegated | Result count and empty state | Route review pending |
+| `/dashboard/teams/[teamId]/spiele` | Other or delegated | Upcoming match count and empty state | Route review pending |
 | `/dashboard/teams/[teamId]/teilnahmen` | SectionCard | Component changes | Route review pending |
 | `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Trainer access disclosure and role assignments | Route review pending |
 | `/dashboard/teams/new` | Redirect | Inventory | Pending |

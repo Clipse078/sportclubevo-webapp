@@ -36,6 +36,16 @@ jobs:
         run: |
           npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npm run test:design-system
+      - name: Verify team and display components with fixtures
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/copper-white-overnight'
+        run: >-
+          npx vitest run
+          components/admin/teams/results/__tests__/TeamResultsView.test.tsx
+          components/admin/teams/standings/__tests__/TeamStandingsView.test.tsx
+          components/admin/teams/upcoming-matches/__tests__/TeamUpcomingMatchesView.test.tsx
+          components/infoboard/v2/__tests__/InboardCard.test.tsx
+          components/infoboard/v2/__tests__/InboardDesignerClient.test.tsx
+          components/infoboard/v2/__tests__/InboardDetailClient.test.tsx
       - name: Save synthetic Copper White comparisons
         if: github.event_name == 'pull_request' && github.head_ref == 'design/copper-white-overnight'
         uses: actions/upload-artifact@v4
