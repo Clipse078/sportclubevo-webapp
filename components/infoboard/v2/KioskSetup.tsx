@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import Image from "next/image";
 import type { InboardRow } from "@/lib/infoboard/types";
 
@@ -65,10 +66,8 @@ export function KioskSetup({ scheduleCount, board, matches, url, onActivated, on
               `Beim Öffnen im Tagesplan sichtbar · ${scheduleCount} ${scheduleCount === 1 ? "Termin" : "Termine"}`}
           </p>}
           <button className="fca-button-secondary" onClick={onReview}>Layout prüfen</button>
-          <label className="flex items-start gap-2">
-            <input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
-            Diese Anzeige darf über die Kiosk-URL öffentlich sichtbar sein.
-          </label>
+          <SwitchToggle id="confirm-public-board" checked={confirmed} disabled={busy}
+            onChange={setConfirmed} label="Diese Anzeige darf über die Kiosk-URL öffentlich sichtbar sein." />
           <button className="fca-button-primary" disabled={!confirmed || busy} onClick={activate}>Anzeige aktivieren</button>
         </>
       ) : board.status === "ACTIVE" ? (
