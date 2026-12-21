@@ -599,7 +599,10 @@ function SceMatchRichCardContent({
 }) {
   const startAt = new Date(model.schedule.startAt);
   const kickoffLabel = model.kickoffKnown === false ? "Zeit offen" : model.schedule.allDay ? undefined : formatFixtureTime(startAt, fmtCfg);
-  const teamContextLabel = buildProgrammeMatchOrganizationalContextLabel(model);
+  // Rich cards already render the competition in its own metadata row.
+  const teamContextLabel = showCompetition
+    ? model.teamContext?.name?.trim() || undefined
+    : buildProgrammeMatchOrganizationalContextLabel(model);
   const status = model.matchLifecycle ?? model.status;
   const contextBadges = model.contextBadges ?? [];
 
@@ -613,9 +616,7 @@ function SceMatchRichCardContent({
         showTypePill
         forceCompetitionLine={showCompetition}
         showStatus={showStatus && Boolean(status?.label)}
-        teamContextLabel={
-          showCompetition || teamContextLabel ? teamContextLabel : undefined
-        }
+        teamContextLabel={teamContextLabel}
         trailingMeta={
           contextBadges.length > 0 ? <SceMatchContextBadges badges={contextBadges} /> : undefined
         }

@@ -44,5 +44,6 @@ jobs:
           path: |
             test-results/copper-white/sponsor-*.png
             test-results/copper-white/dashboard-*.png
+            test-results/copper-white/website-*.png
           retention-days: 3
           if-no-files-found: error

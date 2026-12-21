@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Website overview tests cover synthetic counts, a long label and a feature with no link for a reader. The design system preview uses the active club key from the session. A stubbed page render checks the second of two memberships and an unresolved membership. The deployed match gallery showed duplicate competition labels. Synthetic checks verify the team context, one competition line and a real zero score.
+
 - Synthetic review at `8e7cd4b33` confirmed the sponsor header spacing and one-line category at 320 and 1440px. At 768 and 1024px the dashboard gallery split shortcut labels mid-word. A 12rem minimum tile width allows the standard German shortcuts to fit. Longer tenant-specific labels can still wrap. The sample has an empty agenda, six shortcuts, no account menu and no news. Signed-in review remains open.
 
 - Account notification settings have aligned channel columns, named row headers and 44px switch labels. Tests cover clearing an empty search and checking channel values without toggling settings. Inbox filter and pagination links retain the current view.
@@ -285,22 +287,22 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/website/components/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/website/components/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/website/components` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/design-system` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/editorial` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/design-system` | ListPagePattern | Active club preview link and readable path | Route review pending |
+| `/dashboard/website/editorial` | ListPagePattern | Editorial actions | Route review pending |
 | `/dashboard/website/homepage` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/website/media` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/navigation` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/navigation` | ListPagePattern | Wrapping instructions and shortcuts | Route review pending |
 | `/dashboard/website/news/[id]/edit` | PageShell only | Component changes | Route review pending |
 | `/dashboard/website/news/[id]` | Redirect | Inventory | Pending |
 | `/dashboard/website/news/new` | PageShell only | Component changes | Route review pending |
 | `/dashboard/website/news` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/website/pages/[id]/builder` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/website` | SceWorkspaceChrome | Responsive content metrics and access labels | Route review pending |
+| `/dashboard/website/pages/[id]/builder` | DetailPagePattern | Page navigation and editing actions | Route review pending |
 | `/dashboard/website/pages/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/website/pages/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/website/pages` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/publishing` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/review` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/publishing` | ListPagePattern | Publication actions | Route review pending |
+| `/dashboard/website/review` | ListPagePattern | Responsive status counts and shortcuts | Route review pending |
 | `/dashboard/website/settings` | ListPagePattern, SectionCard | Component changes | Route review pending |
 | `/dashboard/wochenplan` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/workspace/audit` | SceWorkspaceChrome | Component changes | Route review pending |
@@ -386,7 +388,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/sce-preview/club-event-card` | ScePreviewPitchCanvas | Responsive preview insets and schedule layout | Route review pending |
 | `/sce-preview/consent` | Other or delegated | Preserve approved design | Pending |
 | `/sce-preview/date-tile` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
-| `/sce-preview/match-card` | Other or delegated | Component changes | Route review pending |
+| `/sce-preview/match-card` | Other or delegated | Match gallery and separate competition line | Route review pending |
 | `/sce-preview/matchcenter-resultate-row` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/matchcenter-spielplanung-row` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/team-next-matches` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |

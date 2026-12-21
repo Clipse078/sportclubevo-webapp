@@ -9,6 +9,7 @@ import SpieldetailsSummaryHeader from "@/components/admin/matchcenter/spieldetai
 import SpieldetailsAccessDenied from "@/components/admin/matchcenter/SpieldetailsAccessDenied";
 import ClubEventApprovalDecisionForm from "@/components/admin/veranstaltungen/ClubEventApprovalDecisionForm";
 import TournamentManualParticipantSection from "@/components/admin/tournamentcenter/TournamentManualParticipantSection";
+import MatchPreview from "@/app/sce-preview/match-card/page";
 import TrainingPreview from "@/app/sce-preview/training-card/page";
 import TournamentPreview from "@/app/sce-preview/tournament-card/page";
 import ClubEventPreview from "@/app/sce-preview/club-event-card/page";
@@ -106,7 +107,7 @@ it.skipIf(!executablePath)("keeps the activity galleries readable and gives date
   try {
     const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
     await page.route("**/*", route => route.abort());
-    const markup = renderToStaticMarkup(<><TrainingPreview /><TournamentPreview /><ClubEventPreview /></>);
+    const markup = renderToStaticMarkup(<><MatchPreview /><TrainingPreview /><TournamentPreview /><ClubEventPreview /></>);
     await page.setContent("<!doctype html>" + markup);
     await page.addStyleTag({ content: css });
     const galleries = page.locator('[data-testid^="sce-preview-"][data-testid$="-card"]');
@@ -115,6 +116,12 @@ it.skipIf(!executablePath)("keeps the activity galleries readable and gives date
       getComputedStyle(el).backgroundImage === "none" &&
       getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"
     ))).toBe(true);
+    const sample = page.getByTestId("sce-match-preview-upcomingStandard-STANDARD");
+    expect(await sample.getByTestId("sce-match-competition").innerText()).toBe("Meisterschaft");
+    expect((await sample.innerText()).match(/Meisterschaft/g)).toHaveLength(1);
+    expect(await sample.innerText()).toContain("Junioren B1");
+    expect(await page.getByTestId("sce-match-preview-actualZeroZero-STANDARD")
+      .locator('[aria-label="Ergebnis 0:0"]').count()).toBeGreaterThan(0);
     const identity = page.locator('[data-sce-training-region="identity"]').first();
     expect(await identity.textContent()).toContain("Junioren B1");
     expect(await identity.textContent()).not.toContain("KR2");

@@ -31,11 +31,11 @@ export default async function PublishingCenterPage() {
         headerActions={
           !readOnly ? (
             <>
-              <Link href="/dashboard/website/news/new" className="fca-button-secondary">
+              <Link href="/dashboard/website/news/new" className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
                 <Plus className="h-4 w-4" />
                 Neue News
               </Link>
-              <Link href="/dashboard/website/pages/new" className="fca-button-primary">
+              <Link href="/dashboard/website/pages/new" className="fca-button-primary min-h-11 max-w-full whitespace-normal text-center text-sm">
                 <Plus className="h-4 w-4" />
                 Neue Seite
               </Link>

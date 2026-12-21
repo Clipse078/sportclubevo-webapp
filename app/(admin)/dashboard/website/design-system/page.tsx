@@ -16,6 +16,9 @@ export default async function DesignSystemPage() {
   const tenantId = session.user?.activeTenantId;
   if (!tenantId) notFound();
 
+  const tenantKey = session.user?.availableTenants?.find((entry) => entry.id === tenantId)?.key;
+  const publicPath = tenantKey ? `/api/public/${encodeURIComponent(tenantKey)}/website/design-system` : null;
+
   const [resolved, raw] = await Promise.all([
     getResolvedDesignSystem(tenantId),
     getRawDesignSystem(tenantId),
@@ -38,20 +41,21 @@ export default async function DesignSystemPage() {
             CMS V4
           </span>
         }
-        headerActions={
+        headerActions={publicPath && (
           <Link
-            href="/api/public/fc-allschwil/website/design-system"
+            href={publicPath}
+            rel="noopener noreferrer"
             target="_blank"
-            className="flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors"
+            className="flex min-h-11 items-center gap-1.5 rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            Public API
+            Design-API öffnen
           </Link>
-        }
+        )}
       >
       {/* Architecture callout */}
       <div className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-5 py-4">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 [overflow-wrap:anywhere]">
           <div
             className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
             style={{ background: "rgba(var(--tenant-primary-rgb, 11,74,162), 0.1)", color: "var(--tenant-primary)" }}
@@ -67,15 +71,15 @@ export default async function DesignSystemPage() {
               Tokens werden global definiert und von Templates automatisch geerbt.
               Lokale Überschreibungen bleiben weiterhin möglich.
             </p>
-            <div className="mt-2 flex items-center gap-2 text-[11px] text-[var(--muted)]">
+            {publicPath && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--text-2)]">
               <span
                 className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono"
                 style={{ background: "rgba(11,74,162,0.08)", color: "var(--tenant-primary)" }}
               >
-                GET /api/public/fc-allschwil/website/design-system
+                GET {publicPath}
               </span>
               <span>— öffentliche Token-API</span>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

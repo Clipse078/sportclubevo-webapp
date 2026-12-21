@@ -20,11 +20,11 @@ type Props = {
 export function CmsFeatureStatusBadge({ status, showDot = true }: Props) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${CMS_STATUS_BADGE_CLASS[status]}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 max-w-full text-xs font-medium ${CMS_STATUS_BADGE_CLASS[status]}`}
     >
       {showDot && (
         <span
-          className={`h-1.5 w-1.5 rounded-full ${CMS_STATUS_DOT_CLASS[status]}`}
+          className={`h-1.5 w-1.5 shrink-0 rounded-full ${CMS_STATUS_DOT_CLASS[status]}`}
         />
       )}
       {CMS_STATUS_LABEL[status]}
