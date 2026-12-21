@@ -60,9 +60,9 @@ function MatchupSideCard({
       </p>
       <ClubCrest identity={identity} density="detail" decorative className="shrink-0" />
       <div className="min-w-0 w-full text-center">
-        <p className="truncate text-base font-semibold text-[var(--foreground)] sm:text-lg">{clubLabel}</p>
+        <p className="min-w-0 text-base font-semibold leading-snug [overflow-wrap:anywhere] text-[var(--foreground)] sm:text-lg">{clubLabel}</p>
         {teamLabel ? (
-          <p className="mt-0.5 truncate text-xs text-[var(--text-2)]">{teamLabel}</p>
+          <p className="mt-1 text-sm [overflow-wrap:anywhere] text-[var(--text-2)]">{teamLabel}</p>
         ) : null}
       </div>
       <button

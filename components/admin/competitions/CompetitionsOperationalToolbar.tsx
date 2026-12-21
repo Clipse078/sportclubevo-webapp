@@ -50,7 +50,7 @@ export default function CompetitionsOperationalToolbar({
 
   return (
     <SceDenseToolbar data-testid="competitions-operational-toolbar">
-      <div className="flex flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center">
+      <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center">
         <SceSearchField
           value={search}
           onChange={(next) => {
@@ -60,13 +60,13 @@ export default function CompetitionsOperationalToolbar({
           placeholder="Wettkampf suchen…"
           ariaLabel="Wettkampf suchen"
           testId="competitions-search"
-          shellClassName="min-w-[200px] flex-1 xl:max-w-sm"
+          shellClassName="min-w-0 flex-1 xl:max-w-sm"
         />
 
         <select
           defaultValue={initialProvider}
           onChange={(e) => updateParams({ provider: e.target.value || undefined })}
-          className="fca-select rounded-md py-2 text-sm"
+          className="fca-select min-h-11 min-w-0 max-w-full rounded-xl py-2 text-base sm:text-sm xl:w-auto"
           aria-label="Provider filtern"
           data-testid="competitions-provider-filter"
         >

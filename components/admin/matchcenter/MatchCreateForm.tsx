@@ -701,7 +701,7 @@ export default function MatchCreateForm({
             type="text"
             value={competitionLabel}
             onChange={(e) => setCompetitionLabel(e.target.value)}
-            className="fca-input h-8 text-sm"
+            className="fca-input min-h-11 min-w-0 text-base sm:text-sm"
           />
         </label>
         <label className="block space-y-2">
@@ -709,7 +709,7 @@ export default function MatchCreateForm({
           <textarea
             value={remarks}
             onChange={(e) => setRemarks(e.target.value)}
-            className="fca-input min-h-[4rem] text-sm"
+            className="fca-input min-h-[5rem] text-base sm:text-sm"
             rows={3}
           />
         </label>

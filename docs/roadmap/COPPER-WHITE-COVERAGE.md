@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Match, tournament and club event surfaces now allow long names, keep both crests uncropped in the match summary, and give timing and approval controls more space. Synthetic match tests exercise two-digit scores, own-side goal filtering and a denied state. The approval controls are rendered without interaction. No score, participant or decision is submitted.
+
 - Planning and training improvements cover plan selection, keyboard targets, event fields, season feedback and facility names. Synthetic fixtures use a long plan name, an enabled and inactive weekday, a full-width layout and a 280 px panel. They check the displayed start, end and duration without modifying bookings.
 
 - The standalone player and trainer routes pass empty arrays. They now explain the missing connection. Populated rows use synthetic examples only. Trainer and staff management is a planned module. Directory fixtures check label associations, archived identity and a disabled merge action. No upload, merge or data integration is performed.
@@ -52,8 +54,8 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/anliegen` | Redirect | Inventory | Pending |
 | `/dashboard` | SceWorkspaceChrome | Agenda and shortcuts | Pending |
 | `/dashboard/account` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/activity/event/[eventId]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/activity/training-session/[sessionId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/activity/event/[eventId]` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/activity/training-session/[sessionId]` | DetailPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/branding` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/commercial/billing/contracts/[contractKey]` | DetailPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
 | `/dashboard/admin/commercial/billing/contracts/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
@@ -117,7 +119,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/communication/zielgruppen/[id]` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/zielgruppen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/competitions` | ListPagePattern | Inventory | Pending |
+| `/dashboard/competitions` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/dev/sce-icons` | ListPagePattern | Inventory | Pending |
 | `/dashboard/dokumentation/archiv` | PageShell only | Component changes | Route review pending |
 | `/dashboard/dokumentation/p/[pageId]` | PageShell only | Component changes | Route review pending |
@@ -154,9 +156,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/infoboard/preview` | ListPagePattern | Inventory | Pending |
 | `/dashboard/kalender` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/logs` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/matchcenter/[matchId]/spieldetails` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/matchcenter/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/matchcenter/[matchId]/spieldetails` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/matchcenter/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/matchcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/mein-programm` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
@@ -188,7 +190,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/runtime` | ListPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/seasons` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/seasons/planner` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/spielbetrieb/anfragen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/spielbetrieb/anfragen` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/sponsoring/[id]` | ListPagePattern, SponsorOrganisationWorkspace | Summary and creation forms | Pending |
 | `/dashboard/sponsoring/new` | ListPagePattern, SponsorOrganisationCreateForm | Form, guidance and feedback | Pending |
 | `/dashboard/sponsoring` | ListPagePattern, SponsorDirectory | Logo sizes, responsive filters, focus | Pending |
@@ -213,8 +215,8 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/teams/provider-mapping/mapping/[mappingId]` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/teams/provider-mapping` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/teams/register` | PageShell only | Inventory | Pending |
-| `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Inventory | Pending |
-| `/dashboard/tournamentcenter/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/tournamentcenter/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/trainer-staff` | ListPagePattern | Availability and empty-state guidance | Pending |
 | `/dashboard/trainers` | ListPagePattern | Availability and empty-state guidance | Pending |
@@ -226,10 +228,10 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/users/[userId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/users/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/users` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/veranstaltungen/[eventId]/edit` | FormPagePattern | Inventory | Pending |
-| `/dashboard/veranstaltungen/[eventId]` | Redirect | Inventory | Pending |
-| `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/veranstaltungen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/veranstaltungen/[eventId]/edit` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/veranstaltungen/[eventId]` | Redirect | Component changes | Route review pending |
+| `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Component changes | Route review pending |
+| `/dashboard/veranstaltungen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/veranstaltungen` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/vereine/[clubId]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/vereine/[clubId]/merge` | FormPagePattern | Component changes | Route review pending |

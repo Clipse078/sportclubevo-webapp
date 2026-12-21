@@ -1,4 +1,4 @@
-.panel{background:white;border:1px solid var(--border);border-radius:18px;overflow:hidden;color:var(--foreground);font-size:14px}
+.panel{min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;color:var(--foreground);font-size:14px}
 .panel summary,.panel footer,.panel p,.grid button{display:flex;align-items:center;gap:12px}
 .panel summary{cursor:pointer;padding:18px 20px;font-weight:650;flex-wrap:wrap;background:var(--surface-2)}
 .panel summary:after{content:"⌄";font-size:18px}
@@ -7,7 +7,7 @@
 .panel svg{color:var(--sce-primary);flex:none}
 .panel p{margin:18px 20px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;padding:0 20px}
-.grid button{justify-content:space-between;min-height:76px;text-align:left;font-weight:600;padding:12px;border-radius:12px;border:1px solid var(--border)}
+.grid button{min-width:0;justify-content:space-between;min-height:76px;text-align:left;font-weight:600;padding:12px;border-radius:12px;border:1px solid var(--border)}
 .grid button:hover{background:var(--surface-2)}
 .grid small{display:block;color:var(--muted);font-weight:400;margin-top:3px;font-size:12px}
 .grid i{width:38px;height:22px;flex:none;border-radius:22px;background:#697585;padding:3px}
@@ -20,3 +20,5 @@
 .panel footer button:last-child{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
 .panel button:disabled{opacity:.6}
 .panel :focus-visible{outline:3px solid #255a96;outline-offset:-3px}
+
+.panel summary:focus-visible,.panel button:focus-visible{outline:2px solid var(--sce-primary);outline-offset:-3px}

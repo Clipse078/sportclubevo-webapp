@@ -5,6 +5,10 @@ import { expect, it, vi } from "vitest";
 import { DayPlannerPlanSelect } from "@/components/admin/planner/DayPlannerPlanSelect";
 import NextSeasonPlannerCard from "@/components/admin/seasons/NextSeasonPlannerCard";
 import TrainingWeekdayScheduleEditor from "@/components/admin/training/form/TrainingWeekdayScheduleEditor";
+import SpieldetailsSummaryHeader from "@/components/admin/matchcenter/spieldetails/SpieldetailsSummaryHeader";
+import SpieldetailsAccessDenied from "@/components/admin/matchcenter/SpieldetailsAccessDenied";
+import ClubEventApprovalDecisionForm from "@/components/admin/veranstaltungen/ClubEventApprovalDecisionForm";
+import TournamentManualParticipantSection from "@/components/admin/tournamentcenter/TournamentManualParticipantSection";
 import { bundleStyles } from "./copper-white-fixture-css";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -27,6 +31,18 @@ function fixture() {
         createdByUserId:null, createdAt:date, updatedAt:date, isActive:false, wochenplanPlanId:null,
       }]} />
       <NextSeasonPlannerCard />
+      <SpieldetailsSummaryHeader testId="match" brief={{
+        homeName:"Heimverein".repeat(6), awayName:"Gastverein".repeat(6),
+        homeLogoUrl:null, awayLogoUrl:null, scoreHome:12, scoreAway:10,
+        dateLabel:"21.12.2026", venueLabel:"Sportanlage".repeat(7), halfTimeLabel:"6:4",
+        competitionLabel:"Testspiel", clubSide:"HOME",
+      }} goals={[
+        { side:"HOME",minuteLabel:"17",scorer:"Alex Beispiel",jerseyNumber:8,detailLabel:null },
+        { side:"AWAY",minuteLabel:"34",scorer:"Andere Mannschaft",jerseyNumber:null,detailLabel:null },
+      ]} />
+      <SpieldetailsAccessDenied reason="NO_SFV_MAPPING" message="Kein Eintrag" backHref="/dashboard/matchcenter" />
+      <ClubEventApprovalDecisionForm revisionId="synthetic" />
+      <TournamentManualParticipantSection identities={[]} pending onAddManual={vi.fn()} onRemoveParticipant={vi.fn()} />
       {schedule("full")}
       <div style={{ maxWidth: 280 }}>{schedule("rail")}</div>
     </main>,
@@ -45,6 +61,17 @@ it.skipIf(!executablePath)("keeps day planning and training times legible in the
       await page.setViewportSize({width, height:900});
       expect(await page.getByLabel("Tagesplan-Variante").inputValue()).toBe("test");
       expect(await page.getByRole("status").innerText()).toContain("Saisoninformationen");
+      const match = page.getByTestId("match");
+      expect(await match.getByTestId("match-score").innerText()).toBe("12:10");
+      expect(await match.getByRole("listitem").count()).toBe(1);
+      expect(await match.getByRole("listitem").innerText()).toContain("Alex Beispiel");
+      expect(await match.locator("p,span").evaluateAll(els =>
+        els.every(el => el.scrollWidth <= el.clientWidth + 1)), "match labels "+width).toBe(true);
+      expect(await page.getByTestId("sfv-spieldetails-back-link").getAttribute("href")).toBe("/dashboard/matchcenter");
+      expect(await page.getByTestId("tournament-manual-participant-add").isDisabled()).toBe(true);
+      const decisions = page.getByTestId("club-event-approval-decision-form");
+      expect(await decisions.getByRole("button").count()).toBe(3);
+      expect(await decisions.getByLabel("Kommentar").inputValue()).toBe("");
       for (const prefix of ["full","rail"]) {
         const panel = page.getByTestId(prefix + "-editor");
         const active = panel.getByTestId(prefix + "-monday");
