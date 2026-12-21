@@ -43,7 +43,7 @@ export function MemberTemplateEditor({initial}:{initial:{fields:MemberTemplateFi
   <p className="text-sm">{initial.club} · Die Vorlage gilt nur für diesen Verein. Bereits vorbereitete Einladungen und frühere Antworten bleiben unverändert.</p>
   {message&&<p role="status" className="rounded-xl border p-3">{message}</p>}
   <div className={s.layout}><FamilyPreview key={preview?"review":"edit"} values={values} club={initial.club}/>
-  {!preview?<form className={s.panel} onSubmit={e=>{e.preventDefault();setMessage("");setPreview(true);e.currentTarget.parentElement?.scrollIntoView({block:"start"});}}>
+  {!preview?<form className={s.panel} onSubmit={e=>{e.preventDefault();setMessage("");setPreview(true);e.currentTarget.parentElement?.scrollIntoView?.({block:"start"});}}>
    {fields.map(([key,label,rows,maxLength])=><div key={key}>
     {key==="subject"&&<><h2 className="text-lg font-semibold">Einladungs-E-Mail</h2><p className="mb-3 text-sm">Nur Text ohne Links oder HTML. SCE ergänzt den persönlichen Link, die Gültigkeit und Hinweise automatisch.</p></>}
     {key==="title"&&<><h2 className="mt-6 text-lg font-semibold">Datenschutzerklärung</h2><p className="mb-3 text-sm">Eine gemeinsame Entscheidung für Website, soziale Medien und Druck. Keine Sponsorwerbung oder separate Namensfreigabe.</p></>}
@@ -51,8 +51,16 @@ export function MemberTemplateEditor({initial}:{initial:{fields:MemberTemplateFi
      <textarea rows={rows} required maxLength={maxLength} value={values[key]} className="mt-1 block w-full rounded-xl border border-[var(--border)] bg-white p-3 text-base font-normal text-slate-900" onChange={e=>{setSaved(false);setConfirm(false);setMessage("");setValues({...values,[key]:e.target.value});}}/>
     </label>
    </div>)}
-   <button className="rounded-xl bg-slate-900 px-5 py-3 font-semibold text-white" type="submit">Entwurf prüfen</button>
+   <button className="rounded-xl bg-slate-900 px-5 py-3 font-semibold text-white" type="submit">Vorschau anzeigen</button>
   </form>:<div className={s.panel}><h2>Entwurf prüfen</h2><p>Kontrolliere den Wortlaut und die Elternansicht vor dem Speichern.</p>{fields.map(([key,label])=><div key={key}><strong>{label}</strong><p className="whitespace-pre-wrap break-words">{values[key]}</p></div>)}
+   <fieldset disabled className="space-y-2">
+     <legend className="font-semibold">Ihre Entscheidung</legend>
+     <p className="text-sm">Vorschau · Im persönlichen Formular wählen Mitglieder oder Erziehungsberechtigte selbst.</p>
+     {["Ja, ich stimme zu.", "Nein, ich stimme nicht zu."].map(label=>
+      <label key={label} className="flex items-center gap-3 rounded-xl border p-3">
+       <input type="radio" disabled className="h-5 w-5" />{label}
+      </label>)}
+    </fieldset>
    <div className="flex flex-wrap gap-3">
     <button type="button" disabled={busy} className="rounded-xl border px-4 py-3" onClick={()=>{setConfirm(false);setPreview(false);}}>Bearbeiten</button>
     <button type="button" disabled={busy} className="rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white" onClick={()=>void save()}>Entwurf speichern</button>

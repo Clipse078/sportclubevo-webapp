@@ -24,7 +24,7 @@ export function FamilyPreview({values,club}:{values:MemberTemplateFields;club:st
   <p>Elternansicht mit Beispieldaten und Standardhinweisen · Kein Versand, keine Speicherung von Antworten.</p>
   <div className={s.tabs}>{stages.map((label,i)=><button type="button" key={label} aria-pressed={step===i} onClick={()=>go(i)}>{label}</button>)}</div>
   <div className={s.screen} tabIndex={0} role="region" aria-label="Beispiel für Eltern" key={step+"-"+reset}>
-   {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>{mail.subject}</h3>
+   {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>E-Mail · {mail.subject}</h3>
     <div>{mail.text.slice(0,mail.text.lastIndexOf("[Persönlicher Link]"))}<button type="button" onClick={()=>go(1)}>Persönlicher Link · Vorschau öffnen →</button>{mail.text.slice(mail.text.lastIndexOf("[Persönlicher Link]")+"[Persönlicher Link]".length)}</div>
    </article>}
    {step===1&&<><p>Zum Testen «Code anfordern» wählen und <strong>123456</strong> eingeben.</p><ConsentPublicFlow transport={demo}/></>}
