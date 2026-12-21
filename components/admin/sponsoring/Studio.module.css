@@ -1,0 +1,30 @@
+.wrap {color:#18324b;margin-block:1rem}
+.wrap nav,.bar,.grid article>div {display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.wrap nav {border-bottom:1px solid #dbe3eb}
+.wrap nav a {padding:.7rem .85rem;font-weight:600;font-size:.9rem}
+.wrap nav a[aria-current] {border-bottom:3px solid #994515;color:#92410c}
+.bar {padding:1rem 0}
+.bar b {margin-right:auto}
+.wrap button,.wrap select,.wrap input:not([type=checkbox]) {padding:.55rem .7rem;border:1px solid #ccd6e0;border-radius:.62rem;min-height:42px;max-width:100%;font-size:.88rem}
+.wrap button:disabled {opacity:.48}
+.wrap button:enabled:hover,.wrap button[aria-pressed=true] {border-color:#a65019}
+.split {display:grid;grid-template-columns:minmax(0,1fr) 19rem;align-items:start;gap:1rem}
+.split section,.split aside {padding:1.1rem;border:1px solid #dbe3eb;border-radius:1rem;min-width:0}
+.split section {background:#f6f8fb}
+.split h2 {font-size:1.15rem;font-weight:700}
+.split p,.grid small {font-size:.82rem;color:#4a6076;line-height:1.5}
+.empty {padding:2rem 0}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.7rem;margin-top:1rem}
+.grid[data-mobile=true] {max-width:23rem;margin-inline:auto;grid-template-columns:1fr}
+.grid article {display:grid;gap:.4rem;text-align:center;background:white;padding:.7rem;border-radius:.85rem;border:1px solid #dae3ed;min-width:0}
+.grid article[data-selected=true] {outline:2px solid #a54d15}
+.grid article>div {justify-content:center}
+.grid article>div button {width:44px}
+.grid .logo {border:none;font-size:.94rem;font-weight:650;overflow-wrap:anywhere}
+.logo span {display:grid;place-items:center;height:7rem;overflow:hidden}
+.logo img {height:4.8rem;width:70%;object-fit:contain}
+.split aside {display:grid;gap:.85rem;background:white}
+.split label {display:block;font-size:.86rem;font-weight:600;min-width:0}
+.split select,.split input:not([type=checkbox]) {display:block;margin-top:.3rem;width:100%;font-weight:400}
+.split input {accent-color:#984315}
+@media(max-width:780px){.split {grid-template-columns:100%}.split aside {grid-row:1}.bar b {width:100%}}

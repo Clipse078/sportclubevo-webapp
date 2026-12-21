@@ -27,10 +27,17 @@ export async function eventChoices(tenantId:string){
 }
 export async function displayPartners(tenantId:string,eventIds:string[],day:string){
  if(!await available()) return [];
- return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",engagements:{some:{
+ const approved=await prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",engagements:{some:{
    tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[
      {eventId:null},
      {eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}
    ]
- }}},select:{name:true},orderBy:[{name:"asc"},{id:"asc"}]});
+ }}},select:{id:true,name:true,engagements:{where:{tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[{eventId:null},{eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}]},select:{id:true}}},orderBy:[{name:"asc"},{id:"asc"}]});
+ const {current,installed}=await import("../studio/data");
+ const edition=await installed()?await current(tenantId,"board"):null;
+ if(!edition)return approved.map(({name})=>({name}));
+ return edition.items.flatMap(x=>{
+ const p=approved.find(a=>a.id===x.id);
+ return p&&(!x.deal||p.engagements.some(e=>e.id===x.deal))&&(!x.from||x.from<=day)&&(!x.to||day<=x.to)?[{name:p.name}]:[];
+ });
 }

@@ -45,13 +45,13 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         ]}
         headerActions={
           canManage ? (
-            <SceActionLink
+            <><Link className="fca-button-secondary" href="/dashboard/sponsoring/studio">Sponsoren-Studio</Link><SceActionLink
               href="/dashboard/sponsoring/new"
               variant="primary"
               data-sce-create-flow="page"
             >
               Neuer Sponsor
-            </SceActionLink>
+            </SceActionLink></>
           ) : undefined
         }
       >
