@@ -1,4 +1,7 @@
 "use server";
+import {dispatchMail} from "@/lib/consent/dispatch-mail";
+import {invitationCopy} from "@/lib/consent/invitation-copy";
+import {sendMail} from "@/lib/email/mailer";
 import {revalidatePath} from "next/cache";
 import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
 import {loadConsentCampaignRecovery} from "@/lib/consent/campaign-recovery";
@@ -84,10 +87,11 @@ async function campaignRuntime(tenantId:string){
 async function campaignAccess(){
  const tenantId=await getActiveTenantId();if(!tenantId||!await reviewAccess(tenantId))throw Error("Campaign access denied");
  const deps=createSessionConsentWriteDependencies(tenantId),actor=await deps.authorize("ISSUE_LINK");if(!actor)throw Error("Campaign access denied");
- return {tenantId,actor,deps};
+ const brand=await prisma.tenant.findUniqueOrThrow({where:{id:tenantId},select:{name:true,logoUrl:true}});
+ return {tenantId,actor,deps,brand};
 }
 function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentCampaignRuntimePolicy>>,reviewFingerprint?:string){
- return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
+ return {...access.deps,brand:access.brand,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
 }
 export async function prepareConsentCampaign(input:{firstOnly?:boolean;campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{
@@ -198,4 +202,52 @@ export async function prepareConsentReminderRound(input:{sourceCampaignKey:strin
  await prepareConsentInvitationCampaign(selected.map(row=>({tenantId:access.tenantId,campaignKey:roundKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.subjectPersonId,responderPersonId:row.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email??""})),outboxDependencies(access,config));
  return readConsentCampaignQueue(roundKey);
  }catch{return {ok:false as const};}
+}
+
+export async function queueDispatch(key:string,fingerprint:string,due:number,confirmed:boolean){
+ try{
+  if(confirmed!==true||process.env.SCE_CONSENT_DISPATCH!=="enabled"||process.env.VERCEL_ENV!=="production"||!Number.isSafeInteger(due)||due>Date.now()+900000||due<Date.now()-300000)return false;
+  const {tenantId,actor}=await campaignAccess(),config=await campaignRuntime(tenantId);
+  if(config.mode!=="LIVE"||!config.deliveryEnabled)return false;
+  const campaign=validateConsentCampaignKey(key),queue=await loadConsentCampaignQueue(tenantId,campaign,config,prisma,new Date());
+  const pending=selectReviewedCampaignDeliveryItems(queue.items);
+  if(!pending?.length||queue.fingerprint!==fingerprint||pending.some(row=>row.state!=="PREPARED"))return false;
+  const binding=await prisma.consentCampaignAuditEvent.findFirst({where:{tenantId,campaignKey:campaign,actorPersonId:actor.actorPersonId,kind:"APPROVED",queueFingerprint:fingerprint,validUntil:{gt:new Date(Math.max(Date.now(),due))}}});
+  if(!binding)return false;
+  return (await prisma.$executeRaw`INSERT INTO "ConsentDispatchJob" ("tenantId","actor","campaign","fingerprint","due") VALUES (${tenantId},${actor.actorPersonId},${campaign},${fingerprint},${new Date(due)}) ON CONFLICT DO NOTHING`)===1;
+ }catch{return false}
+}
+export async function saveDispatchOptions(days:number[],weekly:boolean,reminders:boolean){
+ try{
+  if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled"||typeof weekly!=="boolean"||typeof reminders!=="boolean"||!Array.isArray(days)||!days.length||days.length>5||days.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>365||i>0&&days[i-1]>=n))return false;
+  const {tenantId,actor}=await campaignAccess();
+  await prisma.$executeRaw`INSERT INTO "ConsentDispatchSetting" ("tenantId","actor","days","weekly","reminders") VALUES (${tenantId},${actor.actorPersonId},${days}::int[],${weekly},${reminders}) ON CONFLICT ("tenantId","actor") DO UPDATE SET "days"=EXCLUDED."days","weekly"=EXCLUDED."weekly","reminders"=EXCLUDED."reminders","nextCheck"=NOW()`;
+  return true;
+ }catch{return false}
+}
+
+
+export async function testDispatch(){
+ try{
+  const {tenantId,actor,brand}=await campaignAccess(),config=await campaignRuntime(tenantId);
+  if(config.mode!=="LIVE"||!config.deliveryEnabled||process.env.SCE_CONSENT_TEST_MAIL!=="enabled"||process.env.VERCEL_ENV!=="production")return false;
+  const person=await prisma.person.findFirst({where:{tenantId,id:actor.actorPersonId,isActive:true,user:{isActive:true}},select:{user:{select:{email:true}}}});
+  const tpl=await prisma.personConsentTemplateVersion.findFirst({where:{tenantId,id:config.templateVersionId,status:"APPROVED",wordingHash:config.templateWordingHash},select:{wordingJson:true}});
+  if(!person?.user||!tpl)return false;
+  const copy=verifyConsentTemplateVersion({tenantId,versionId:config.templateVersionId},{tenantId,versionId:config.templateVersionId,wording:tpl.wordingJson,wordingHash:config.templateWordingHash}).wording.invitation;
+  if(!copy)return false;
+  const mail=invitationCopy(copy,"[Test – kein aktiver Link]","[Beispieldatum]",false);
+  await sendMail({from:config.from,to:person.user.email,subject:"[TEST] "+mail.subject,text:mail.text,html:dispatchMail(brand.name,brand.logoUrl,config.origin,mail.text),idempotencyKey:"consent-test-"+actor.actorPersonId+"-"+Math.floor(Date.now()/60000)});
+  return true;
+ }catch{return false}
+}
+
+export async function dispatchSettings(){
+ try{
+  if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled")return null;
+  const {tenantId,actor}=await campaignAccess(),config=await campaignRuntime(tenantId);
+  if(config.mode!=="LIVE"||!config.deliveryEnabled)return null;
+  const [o]=await prisma.$queryRaw<{days:number[];weekly:boolean;reminders:boolean}[]>`SELECT "days","weekly","reminders" FROM "ConsentDispatchSetting" WHERE "tenantId"=${tenantId} AND "actor"=${actor.actorPersonId}`;
+  return {enabled:true,...(o??{days:[7,14,21],weekly:false,reminders:false})};
+ }catch{return null}
 }

@@ -1,4 +1,4 @@
-import {initialMailStates} from "@/lib/consent/initial-invitation-status";
+import {dispatchReport} from "@/lib/consent/dispatch-report";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
 import {MemberTemplateEditor} from "@/components/consent/MemberTemplateEditor";
 import {readMemberTemplate} from "./template-actions";
@@ -60,15 +60,24 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
        {personMemberships:{some:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]}}},
        {externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}}
       ]},
-      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,
+      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,createdAt:true,personMemberships:{where:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{startsAt:true},orderBy:{startsAt:"desc"},take:1},
        guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{id:true},take:1}},
       orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
     });
     const persons=profiles.map(p=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl}));
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Zurich"}).format(now);
     const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
-    const history=campaignAccess?await initialMailStates(prisma,tenant.id,persons.map(p=>p.id)):null;
-    const recipients=persons.map(p=>({...p,mail:history?.get(p.id)}));
+    const audit=campaignAccess&&(await resolveRequestAnyPermission([PERMISSIONS.CONSENT_AUDIT_VIEW],tenant.id)).kind==="granted";
+    const media=campaignAccess&&(await resolveRequestAnyPermission([PERMISSIONS.CONSENT_MEDIA_VIEW],tenant.id)).kind==="granted";
+    const history=campaignAccess?await dispatchReport(prisma,tenant.id,persons.map(p=>p.id),today):null;
+    const recipients=persons.map((p,i)=>{
+     const data=history?.get(p.id),profile=profiles[i],birth=profile.dateOfBirth?.toISOString().slice(0,10);
+     const age=!birth||birth>today?"UNKNOWN":birth>threshold?"MINOR":"ADULT";
+     const birthday=birth?String(Number(birth.slice(0,4))+18)+birth.slice(4):"";
+     const joined=(profile.personMemberships[0]?.startsAt??profile.createdAt).toISOString().slice(0,10);
+     const adulthood=age==="ADULT"&&!!data?.events.some(e=>e.at.slice(0,10)<birthday)&&!data.events.some(e=>e.kind==="Antwort"&&e.at.slice(0,10)>=birthday);
+     return {...p,mail:data?.mail,report:data?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0};
+    });
     const checks=profiles.map((p,i)=>{
      const birth=p.dateOfBirth?.toISOString().slice(0,10);
      const group=!birth||birth>today?"Geburtsdatum prüfen":birth>threshold

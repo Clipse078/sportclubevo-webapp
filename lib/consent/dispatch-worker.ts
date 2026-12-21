@@ -1,0 +1,109 @@
+import {prisma} from "@/lib/db/prisma";
+import {createEffectivePermissionResolver} from "@/lib/permissions/services/effective-permission-resolver";
+import {PERMISSIONS} from "@/lib/permissions/permissions";
+import {consentCampaignRuntimePolicy} from "./campaign-runtime-policy";
+import {readAuthorityPolicyWording,authorityPolicyHash} from "./authority-policy";
+import {verifyConsentTemplateVersion} from "./template-version";
+import {sendConsentInvitationDelivery,type ConsentOutboxDependencies} from "./invitation-outbox";
+import {loadConsentCampaignQueue} from "./campaign-queue-review";
+import {selectReviewedCampaignDeliveryItems} from "./campaign-queue-selection";
+import {checkLiveConsentReminderDelivery} from "./provider-delivery-runtime";
+import {deliverConsentInvitationWithSceMailer} from "./invitation-outbox-mailer";
+import {assessConsentReminder} from "./reminder-eligibility";
+import {reminderDue} from "./dispatch-plan";
+import {prepareConsentInvitationCampaign} from "./campaign-preparation";
+import {randomUUID} from "node:crypto";
+import {sendMail} from "../email/mailer";
+
+async function campaignRuntime(tenantId:string){
+ const config=consentCampaignRuntimePolicy(process.env,tenantId);if(!config)throw Error("Campaign configuration unavailable");
+ const [template,authority]=await Promise.all([
+  prisma.personConsentTemplateVersion.findFirst({where:{tenantId,id:config.templateVersionId,wordingHash:config.templateWordingHash,status:"APPROVED"},select:{wordingJson:true,wordingHash:true}}),
+  prisma.personConsentAuthorityPolicyVersion.findFirst({where:{tenantId,id:config.policyVersionId,wordingHash:config.policyWordingHash,status:"APPROVED"},select:{wordingJson:true}})
+ ]);
+ if(!template||!authority)throw Error("Campaign policy unavailable");
+ const wording=readAuthorityPolicyWording(authority.wordingJson);
+ if(!wording.privacyNotice||authorityPolicyHash(wording)!==config.policyWordingHash||verifyConsentTemplateVersion({tenantId,versionId:config.templateVersionId},{tenantId,versionId:config.templateVersionId,wording:template.wordingJson,wordingHash:template.wordingHash}).wording.choiceMode!=="CLUB_MEDIA")throw Error("Campaign policy unavailable");
+ return config;
+}
+
+type Owner={tenantId:string;actor:string};
+type Job=Owner&{campaign:string;fingerprint:string};
+type Options=Owner&{weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
+async function operator({tenantId,actor}:Owner){
+ const person=await prisma.person.findFirst({where:{tenantId,id:actor,isActive:true,user:{isActive:true}},select:{user:{select:{id:true,email:true}}}});
+ if(!person?.user)throw Error("Inactive operator");
+ const userId=person.user.id;
+ const active=await prisma.tenantMembership.findFirst({where:{userId,tenantId,isActive:true,tenant:{status:"ACTIVE"}},select:{id:true}});
+ if(!active)throw Error("Inactive membership");
+ const {tenant,platform}=await createEffectivePermissionResolver(prisma,{requestScoped:true}).getEffectivePermissions({userId,tenantId});
+ if(![PERMISSIONS.CONSENT_LINK_ISSUE,PERMISSIONS.PEOPLE_CONTACT_VIEW,PERMISSIONS.PEOPLE_VIEW].every(k=>tenant.includes(k)||platform.includes(k)))throw Error("Access changed");
+ return person.user;
+}
+async function dependencies(owner:Owner){
+ const user=await operator(owner),config=await campaignRuntime(owner.tenantId);
+ if(config.mode!=="LIVE"||!config.deliveryEnabled)throw Error("Disabled");
+ const brand=await prisma.tenant.findUniqueOrThrow({where:{id:owner.tenantId},select:{name:true,logoUrl:true}});
+ const deps:ConsentOutboxDependencies={brand,db:prisma,now:()=>new Date(),authorize:async op=>op==="ISSUE_LINK"&&(await operator(owner)).id===user.id?{tenantId:owner.tenantId,actorPersonId:owner.actor}:null,
+ encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:true,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,
+ checkReminderDelivery:checkLiveConsentReminderDelivery,deliver:deliverConsentInvitationWithSceMailer};
+ return {deps,config,user};
+}
+function membership(tenantId:string){
+ const now=new Date();
+ return {tenantId,isActive:true,personMemberships:{some:{tenantId,status:"ACTIVE" as const,startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]}}};
+}
+async function processGroup(job:Job){
+ const {tenantId,campaign,fingerprint}=job,{deps,config}=await dependencies(job);
+ const queue=await loadConsentCampaignQueue(tenantId,campaign,config,prisma,new Date());
+ const remaining=selectReviewedCampaignDeliveryItems(queue.items);
+ if(fingerprint!==queue.fingerprint||!remaining||remaining.some(r=>r.state!=="PREPARED"))throw Error("Review needed");
+ for(const item of remaining){
+  const link=await prisma.consentInvitationDelivery.findFirst({where:{tenantId,id:item.id,campaignKey:campaign,reviewedByPersonId:job.actor,invitation:{tenantId,subject:membership(tenantId)}},select:{id:true}});
+  if(!link)throw Error("Group changed");
+  const result=await sendConsentInvitationDelivery(tenantId,item.id,{...deps,reviewFingerprint:fingerprint});
+  if(result.state!=="SENT")throw Error("Delivery needs review");
+ }
+}
+async function followUp(setting:Options){
+ const {tenantId,actor}=setting,{deps,config,user}=await dependencies(setting);
+ const now=new Date();
+ const open=await prisma.consentInvitationDelivery.findMany({where:{tenantId,state:"SENT",reminderOfInvitationId:null,sentAt:{not:null},invitation:{tenantId,subject:membership(tenantId),templateVersionId:config.templateVersionId,revokedAt:null}},
+ select:{invitationId:true,sentAt:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,responder:{select:{email:true}}}}}});
+ const answered=new Set((await prisma.personConsentDecision.findMany({where:{tenantId},select:{personId:true},distinct:["personId"]})).map(r=>r.personId));
+ const pending=open.filter(r=>!answered.has(r.invitation.subjectPersonId));
+ if(setting.weekly&&(!setting.lastReport||now.getTime()-setting.lastReport.getTime()>=604800000)){
+  const count=new Set(pending.map(r=>r.invitation.subjectPersonId)).size;
+  const text="Medienfreigaben · "+count+" aktive Mitglieder ohne erfasste Antwort auf die aktuelle Einladung. Bitte im Versandcenter prüfen.";
+  await sendMail({to:user.email,from:config.from,subject:"Wochenbericht · Medienfreigaben",text,html:"<p>"+text+"</p>",idempotencyKey:"consent-week-"+tenantId+"-"+actor+"-"+now.toISOString().slice(0,10)});
+  await prisma.$executeRaw`UPDATE "ConsentDispatchSetting" SET "lastReport"=NOW() WHERE "tenantId"=${tenantId} AND "actor"=${actor}`;
+ }
+ if(!setting.reminders||!config.reminderPolicy||!config.reminderDeliveryEnabled)return;
+ const due:Parameters<typeof prepareConsentInvitationCampaign>[0][number][]=[];
+ const campaignKey=randomUUID();
+ for(const row of pending){
+  if(!row.sentAt||!row.invitation.responder.email||!reminderDue(row.sentAt.getTime(),now.getTime(),0,setting.days,false))continue;
+  const test=await assessConsentReminder(tenantId,row.invitationId,config.reminderPolicy,prisma,now);
+  if(!test.eligible||!reminderDue(row.sentAt.getTime(),now.getTime(),test.reminderCount??0,setting.days,false))continue;
+  due.push({tenantId,campaignKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.invitation.subjectPersonId,responderPersonId:row.invitation.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.invitation.responder.email});
+  if(due.length===25)break;
+ }
+ if(due.length)await prepareConsentInvitationCampaign(due,deps);
+}
+export async function processDispatch(){
+ if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled")return {enabled:false};
+ const start=Date.now();let completed=0,held=0;
+ await prisma.$executeRaw`UPDATE "ConsentDispatchJob" SET "state"='REVIEW' WHERE "state" IN ('RUNNING','QUEUED') AND "due"<NOW()-interval '30 minutes'`;
+ while(Date.now()-start<42000){
+  const [job]=await prisma.$queryRaw<Job[]>`UPDATE "ConsentDispatchJob" SET "state"='RUNNING' WHERE ("tenantId","campaign") IN (SELECT "tenantId","campaign" FROM "ConsentDispatchJob" WHERE "state"='QUEUED' AND "due"<=NOW() ORDER BY "due" LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`;
+  if(!job)break;
+  let status="DONE";
+  try{await processGroup(job);completed++}catch{status="REVIEW";held++}
+  await prisma.$executeRaw`UPDATE "ConsentDispatchJob" SET "state"=${status} WHERE "tenantId"=${job.tenantId} AND "campaign"=${job.campaign}`;
+ }
+ if(Date.now()-start<42000){
+  const [setting]=await prisma.$queryRaw<Options[]>`UPDATE "ConsentDispatchSetting" SET "nextCheck"=NOW()+interval '1 hour' WHERE ("tenantId","actor") IN (SELECT "tenantId","actor" FROM "ConsentDispatchSetting" WHERE ("weekly" OR "reminders") AND "nextCheck"<=NOW() ORDER BY "nextCheck" LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`;
+  if(setting)try{await followUp(setting)}catch{held++}
+ }
+ return {completed,held};
+}

@@ -2552,6 +2552,8 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+ dispatchJobs ConsentDispatchJob[]
+ dispatchSettings ConsentDispatchSetting[]
  consentCampaignAuditEvents ConsentCampaignAuditEvent[] @relation("CampaignAuditActor")
  selfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteSubject")
  reviewedSelfConsentRoutes ConsentSelfRecipientRoute[] @relation("ConsentSelfRouteReviewer")
@@ -13613,4 +13615,29 @@ model ClubInvoiceRequest {
   @@unique([tenantId,engagementId,period])
   @@unique([tenantId,invoiceId])
   @@index([tenantId,state])
+}
+
+model ConsentDispatchJob {
+ tenantId String
+ actor String
+ campaign String
+ fingerprint String
+ state String @default("QUEUED")
+ due DateTime @db.Timestamptz(6)
+ created DateTime @default(now()) @db.Timestamptz(6)
+ operator Person @relation(fields:[tenantId,actor], references:[tenantId,id], onDelete:Restrict, onUpdate:NoAction)
+ @@id([tenantId,campaign])
+ @@index([state,due], map:"ConsentDispatchDue")
+}
+
+model ConsentDispatchSetting {
+ tenantId String
+ actor String
+ days Int[]
+ weekly Boolean
+ reminders Boolean
+ nextCheck DateTime @default(now()) @db.Timestamptz(6)
+ lastReport DateTime? @db.Timestamptz(6)
+ operator Person @relation(fields:[tenantId,actor], references:[tenantId,id], onDelete:Cascade, onUpdate:NoAction)
+ @@id([tenantId,actor])
 }

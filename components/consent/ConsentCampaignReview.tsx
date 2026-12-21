@@ -1,4 +1,5 @@
 "use client";
+import {DispatchCenter,type Recipient} from "./DispatchCenter";
 import type {MailState} from "@/lib/consent/initial-invitation-status";
 import {ConsentCampaignDelivery} from "./ConsentCampaignDelivery";
 import {ConsentSelfContactReview} from "./ConsentSelfContactReview";
@@ -13,7 +14,11 @@ import s from "./ConsentForm.module.css";
 type Result=Extract<Awaited<ReturnType<typeof reviewConsentCampaignRecipients>>,{ok:true}>;
 const reasons:Record<string,string>={NO_RESPONDER:"Antwortende Person fehlt. Bitte die Importzuordnung prüfen.",INACTIVE:"Kontakt ist nicht aktiv.",AUTHORITY_REVIEW:"Vertretungsberechtigung oder Einwand zuerst klären.",EMAIL_MISSING:"E-Mail-Adresse fehlt.",EMAIL_INVALID:"E-Mail-Adresse prüfen.",EMAIL_CONFLICT:"E-Mail-Adresse und antwortende Person klären."};
 const labels:Record<MailState,string>={NEW:"Noch nicht versendet",PENDING:"Vorbereitet / läuft",CHECK:"Versand prüfen",SENT:"Versendet",ANSWERED:"Antwort vorhanden"};
-export function ConsentCampaignReview({persons,showHistory=false}:{persons:(CampaignReviewPerson&{mail?:MailState})[];showHistory?:boolean}){
+export function ConsentCampaignReview({persons,showHistory=false}:{persons:Recipient[];showHistory?:boolean}){
+ if(showHistory)return <DispatchCenter people={persons} renderBatch={rows=><Batch persons={rows} showHistory/>}/>;
+ return <Batch persons={persons}/>;
+}
+function Batch({persons,showHistory=false}:{persons:(CampaignReviewPerson&{mail?:MailState})[];showHistory?:boolean}){
  const [scope,setScope]=useState<MailState|"ALL">(showHistory?"NEW":"ALL");
  const fresh=persons.filter(p=>p.mail==="NEW");
  const [open,setOpen]=useState(false),[query,setQuery]=useState(""),[page,setPage]=useState(0),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState<Result|null>(null);
