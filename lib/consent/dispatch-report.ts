@@ -1,10 +1,11 @@
+import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import type {Prisma} from "@prisma/client";
 import {mailState} from "./initial-invitation-status";
 
 export async function dispatchReport(db:Prisma.TransactionClient,tenantId:string,ids:string[],today:string){
  const [deliveries,decisions,assignments,templates]=await Promise.all([
   db.consentInvitationDelivery.findMany({where:{tenantId,invitation:{tenantId,subjectPersonId:{in:ids}}},orderBy:{createdAt:"desc"},select:{state:true,firstAttemptAt:true,expiresAt:true,providerMessageId:true,sentAt:true,createdAt:true,reminderOfInvitationId:true,campaignKey:true,invitation:{select:{subjectPersonId:true,templateVersionId:true}}}}),
-  db.personConsentDecision.findMany({where:{tenantId,personId:{in:ids}},orderBy:[{createdAt:"desc"},{sequence:"desc"}],select:{personId:true,createdAt:true,decision:true,templateVersionId:true,requestKey:true}}),
+  db.personConsentDecision.findMany({where:{category:{in:[...CLUB_IMAGE_CATEGORIES]},tenantId,personId:{in:ids}},orderBy:[{createdAt:"desc"},{sequence:"desc"}],select:{personId:true,createdAt:true,decision:true,templateVersionId:true,requestKey:true}}),
   db.personAssignment.findMany({where:{tenantId,personId:{in:ids},team:{tenantId}},select:{personId:true,status:true,team:{select:{id:true,name:true}},season:{select:{name:true,id:true,startDate:true,endDate:true}}}}),
   db.personConsentTemplateVersion.findMany({where:{tenantId,status:"APPROVED"},select:{id:true,wordingJson:true}})
  ]);

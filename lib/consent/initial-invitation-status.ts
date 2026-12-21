@@ -1,3 +1,4 @@
+import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import type {Prisma} from "@prisma/client";
 
 export type MailState="NEW"|"SENT"|"CHECK"|"PENDING"|"ANSWERED";
@@ -14,7 +15,7 @@ export async function initialMailStates(db:Pick<Prisma.TransactionClient,"consen
  const [items,answers]=await Promise.all([
   db.consentInvitationDelivery.findMany({where:{tenantId,invitation:{tenantId,subjectPersonId:{in:ids}}},
    select:{invitation:{select:{subjectPersonId:true}},state:true,sentAt:true,firstAttemptAt:true,providerMessageId:true,expiresAt:true}}),
-  db.personConsentDecision.findMany({where:{tenantId,personId:{in:ids}},select:{personId:true},distinct:["personId"]})
+  db.personConsentDecision.findMany({where:{category:{in:[...CLUB_IMAGE_CATEGORIES]},tenantId,personId:{in:ids}},select:{personId:true},distinct:["personId"]})
  ]);
  const answered=new Set(answers.map(a=>a.personId)),groups=new Map<string,Delivery[]>(),now=Date.now();
  for(const row of items){

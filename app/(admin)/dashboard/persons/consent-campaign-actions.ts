@@ -214,14 +214,16 @@ export async function queueDispatch(key:string,fingerprint:string,due:number,con
   if(!pending?.length||queue.fingerprint!==fingerprint||pending.some(row=>row.state!=="PREPARED"))return false;
   const binding=await prisma.consentCampaignAuditEvent.findFirst({where:{tenantId,campaignKey:campaign,actorPersonId:actor.actorPersonId,kind:"APPROVED",queueFingerprint:fingerprint,validUntil:{gt:new Date(Math.max(Date.now(),due))}}});
   if(!binding)return false;
-  return (await prisma.$executeRaw`INSERT INTO "ConsentDispatchJob" ("tenantId","actor","campaign","fingerprint","due") VALUES (${tenantId},${actor.actorPersonId},${campaign},${fingerprint},${new Date(due)}) ON CONFLICT DO NOTHING`)===1;
+  const operatorId=await dispatchOperator(tenantId,actor.actorPersonId);
+  return (await prisma.$executeRaw`INSERT INTO "ConsentDispatchJob" ("tenantId","actor","operatorId","campaign","fingerprint","due") VALUES (${tenantId},${actor.actorPersonId},${operatorId},${campaign},${fingerprint},${new Date(due)}) ON CONFLICT DO NOTHING`)===1;
  }catch{return false}
 }
-export async function saveDispatchOptions(days:number[],weekly:boolean,reminders:boolean){
+export async function saveDispatchOptions(days:number[],weekly:boolean,reminders:boolean,onboarding:boolean){
  try{
-  if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled"||typeof weekly!=="boolean"||typeof reminders!=="boolean"||!Array.isArray(days)||!days.length||days.length>5||days.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>365||i>0&&days[i-1]>=n))return false;
+  if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled"||typeof onboarding!=="boolean"||typeof weekly!=="boolean"||typeof reminders!=="boolean"||!Array.isArray(days)||!days.length||days.length>5||days.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>365||i>0&&days[i-1]>=n))return false;
   const {tenantId,actor}=await campaignAccess();
-  await prisma.$executeRaw`INSERT INTO "ConsentDispatchSetting" ("tenantId","actor","days","weekly","reminders") VALUES (${tenantId},${actor.actorPersonId},${days}::int[],${weekly},${reminders}) ON CONFLICT ("tenantId","actor") DO UPDATE SET "days"=EXCLUDED."days","weekly"=EXCLUDED."weekly","reminders"=EXCLUDED."reminders","nextCheck"=NOW()`;
+  const operatorId=await dispatchOperator(tenantId,actor.actorPersonId);
+  await prisma.$executeRaw`INSERT INTO "ConsentDispatchSetting" ("tenantId","actor","operatorId","onboarding","days","weekly","reminders") VALUES (${tenantId},${actor.actorPersonId},${operatorId},${onboarding},${days}::int[],${weekly},${reminders}) ON CONFLICT ("tenantId","actor") DO UPDATE SET "operatorId"=EXCLUDED."operatorId","onboarding"=EXCLUDED."onboarding","days"=EXCLUDED."days","weekly"=EXCLUDED."weekly","reminders"=EXCLUDED."reminders","nextCheck"=NOW()`;
   return true;
  }catch{return false}
 }
@@ -247,7 +249,14 @@ export async function dispatchSettings(){
   if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled")return null;
   const {tenantId,actor}=await campaignAccess(),config=await campaignRuntime(tenantId);
   if(config.mode!=="LIVE"||!config.deliveryEnabled)return null;
-  const [o]=await prisma.$queryRaw<{days:number[];weekly:boolean;reminders:boolean}[]>`SELECT "days","weekly","reminders" FROM "ConsentDispatchSetting" WHERE "tenantId"=${tenantId} AND "actor"=${actor.actorPersonId}`;
-  return {enabled:true,...(o??{days:[7,14,21],weekly:false,reminders:false})};
+  const operatorId=await dispatchOperator(tenantId,actor.actorPersonId);
+  const [o]=await prisma.$queryRaw<{onboarding:boolean;days:number[];weekly:boolean;reminders:boolean}[]>`SELECT "onboarding","days","weekly","reminders" FROM "ConsentDispatchSetting" WHERE "tenantId"=${tenantId} AND "actor"=${actor.actorPersonId} AND "operatorId"=${operatorId}`;
+  return {enabled:true,...(o??{days:[7,14,21],onboarding:false,weekly:false,reminders:false})};
  }catch{return null}
+}
+
+async function dispatchOperator(tenantId:string,id:string){
+ const p=await prisma.person.findFirst({where:{tenantId,id,isActive:true,user:{isActive:true}},select:{userId:true}});
+ if(!p?.userId)throw Error("Account unavailable");
+ return p.userId;
 }

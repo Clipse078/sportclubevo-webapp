@@ -1,5 +1,5 @@
 CREATE TABLE "ConsentDispatchJob" (
- "tenantId" TEXT NOT NULL, "actor" TEXT NOT NULL, "campaign" TEXT NOT NULL,
+ "tenantId" TEXT NOT NULL, "actor" TEXT NOT NULL, "operatorId" TEXT NOT NULL, "campaign" TEXT NOT NULL,
  "fingerprint" TEXT NOT NULL, "state" TEXT NOT NULL DEFAULT 'QUEUED',
  "due" TIMESTAMPTZ NOT NULL, "created" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  PRIMARY KEY ("tenantId","campaign"),
@@ -7,8 +7,8 @@ CREATE TABLE "ConsentDispatchJob" (
 );
 CREATE INDEX "ConsentDispatchDue" ON "ConsentDispatchJob" ("state","due");
 CREATE TABLE "ConsentDispatchSetting" (
- "tenantId" TEXT NOT NULL, "actor" TEXT NOT NULL, "days" INTEGER[] NOT NULL,
- "weekly" BOOLEAN NOT NULL, "reminders" BOOLEAN NOT NULL, "nextCheck" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ "tenantId" TEXT NOT NULL, "actor" TEXT NOT NULL, "operatorId" TEXT NOT NULL, "days" INTEGER[] NOT NULL,
+ "onboarding" BOOLEAN NOT NULL DEFAULT false, "weekly" BOOLEAN NOT NULL, "reminders" BOOLEAN NOT NULL, "nextCheck" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  "lastReport" TIMESTAMPTZ, PRIMARY KEY ("tenantId","actor"),
  FOREIGN KEY ("tenantId","actor") REFERENCES "Person"("tenantId","id") ON DELETE CASCADE
 );

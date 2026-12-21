@@ -1,3 +1,5 @@
+import {initialMailStates} from "./initial-invitation-status";
+import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {prisma} from "@/lib/db/prisma";
 import {createEffectivePermissionResolver} from "@/lib/permissions/services/effective-permission-resolver";
 import {PERMISSIONS} from "@/lib/permissions/permissions";
@@ -27,12 +29,12 @@ async function campaignRuntime(tenantId:string){
  return config;
 }
 
-type Owner={tenantId:string;actor:string};
+type Owner={tenantId:string;actor:string;operatorId:string};
 type Job=Owner&{campaign:string;fingerprint:string};
-type Options=Owner&{weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
-async function operator({tenantId,actor}:Owner){
+type Options=Owner&{onboarding:boolean;weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
+async function operator({tenantId,actor,operatorId}:Owner){
  const person=await prisma.person.findFirst({where:{tenantId,id:actor,isActive:true,user:{isActive:true}},select:{user:{select:{id:true,email:true}}}});
- if(!person?.user)throw Error("Inactive operator");
+ if(!person?.user||person.user.id!==operatorId)throw Error("Inactive operator");
  const userId=person.user.id;
  const active=await prisma.tenantMembership.findFirst({where:{userId,tenantId,isActive:true,tenant:{status:"ACTIVE"}},select:{id:true}});
  if(!active)throw Error("Inactive membership");
@@ -70,11 +72,14 @@ async function followUp(setting:Options){
  const now=new Date();
  const open=await prisma.consentInvitationDelivery.findMany({where:{tenantId,state:"SENT",reminderOfInvitationId:null,sentAt:{not:null},invitation:{tenantId,subject:membership(tenantId),templateVersionId:config.templateVersionId,revokedAt:null}},
  select:{invitationId:true,sentAt:true,invitation:{select:{subjectPersonId:true,responderPersonId:true,responder:{select:{email:true}}}}}});
- const answered=new Set((await prisma.personConsentDecision.findMany({where:{tenantId},select:{personId:true},distinct:["personId"]})).map(r=>r.personId));
+ const answered=new Set((await prisma.personConsentDecision.findMany({where:{category:{in:[...CLUB_IMAGE_CATEGORIES]},tenantId},select:{personId:true},distinct:["personId"]})).map(r=>r.personId));
  const pending=open.filter(r=>!answered.has(r.invitation.subjectPersonId));
- if(setting.weekly&&(!setting.lastReport||now.getTime()-setting.lastReport.getTime()>=604800000)){
+ if((setting.weekly||setting.onboarding)&&(!setting.lastReport||now.getTime()-setting.lastReport.getTime()>=604800000)){
   const count=new Set(pending.map(r=>r.invitation.subjectPersonId)).size;
-  const text="Medienfreigaben · "+count+" aktive Mitglieder ohne erfasste Antwort auf die aktuelle Einladung. Bitte im Versandcenter prüfen.";
+  const members=setting.onboarding?await prisma.person.findMany({where:membership(tenantId),select:{id:true}}):[];
+  const states=await initialMailStates(prisma,tenantId,members.map(p=>p.id));
+  const fresh=[...states.values()].filter(v=>v==="NEW").length;
+  const text="Medienfreigaben · "+(setting.weekly?count+" offene Antworten. ":"")+(setting.onboarding?fresh+" aktive Mitglieder ohne bisherigen Versand. ":"")+"Bitte im Versandcenter prüfen.";
   await sendMail({to:user.email,from:config.from,subject:"Wochenbericht · Medienfreigaben",text,html:"<p>"+text+"</p>",idempotencyKey:"consent-week-"+tenantId+"-"+actor+"-"+now.toISOString().slice(0,10)});
   await prisma.$executeRaw`UPDATE "ConsentDispatchSetting" SET "lastReport"=NOW() WHERE "tenantId"=${tenantId} AND "actor"=${actor}`;
  }
@@ -102,7 +107,7 @@ export async function processDispatch(){
   await prisma.$executeRaw`UPDATE "ConsentDispatchJob" SET "state"=${status} WHERE "tenantId"=${job.tenantId} AND "campaign"=${job.campaign}`;
  }
  if(Date.now()-start<42000){
-  const [setting]=await prisma.$queryRaw<Options[]>`UPDATE "ConsentDispatchSetting" SET "nextCheck"=NOW()+interval '1 hour' WHERE ("tenantId","actor") IN (SELECT "tenantId","actor" FROM "ConsentDispatchSetting" WHERE ("weekly" OR "reminders") AND "nextCheck"<=NOW() ORDER BY "nextCheck" LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`;
+  const [setting]=await prisma.$queryRaw<Options[]>`UPDATE "ConsentDispatchSetting" SET "nextCheck"=NOW()+interval '1 hour' WHERE ("tenantId","actor") IN (SELECT "tenantId","actor" FROM "ConsentDispatchSetting" WHERE ("weekly" OR "onboarding" OR "reminders") AND "nextCheck"<=NOW() ORDER BY "nextCheck" LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *`;
   if(setting)try{await followUp(setting)}catch{held++}
  }
  return {completed,held};

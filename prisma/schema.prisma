@@ -13620,6 +13620,7 @@ model ClubInvoiceRequest {
 model ConsentDispatchJob {
  tenantId String
  actor String
+ operatorId String
  campaign String
  fingerprint String
  state String @default("QUEUED")
@@ -13633,7 +13634,9 @@ model ConsentDispatchJob {
 model ConsentDispatchSetting {
  tenantId String
  actor String
+ operatorId String
  days Int[]
+ onboarding Boolean @default(false)
  weekly Boolean
  reminders Boolean
  nextCheck DateTime @default(now()) @db.Timestamptz(6)
