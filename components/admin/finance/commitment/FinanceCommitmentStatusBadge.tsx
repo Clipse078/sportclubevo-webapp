@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {
   Ban,
   CheckCircle2,
@@ -68,6 +69,7 @@ export function FinanceCommitmentLifecycleBadge({
   const label = t(financeCommitmentLifecycleLabelKey(status));
   return (
     <Badge
+      data-sce-status-tone={sceStatusTone(label)}
       variant={financeCommitmentLifecycleBadgeVariant(status)}
       size={size}
       className={cn("max-w-full", className)}
@@ -98,6 +100,7 @@ export function FinanceCommitmentApprovalBadge({
   const label = t(financeCommitmentApprovalLabelKey(status));
   return (
     <Badge
+      data-sce-status-tone={sceStatusTone(label)}
       variant={variant}
       size={size}
       className={cn("max-w-full", className)}

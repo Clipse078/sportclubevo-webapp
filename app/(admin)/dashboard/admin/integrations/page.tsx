@@ -35,7 +35,7 @@ export default async function IntegrationsPage() {
         description="Schweizerischer Fussballverband — offizielle Spiel- und Turnierdaten"
       >
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-[var(--text-2)]">Status</span>
             {sfvStatus.allValid ? (
               <span className="inline-flex items-center rounded-full border border-[var(--sce-success-border)] bg-[var(--sce-success-light)] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--sce-success)]">
@@ -60,7 +60,7 @@ export default async function IntegrationsPage() {
           <div className="pt-1">
             <Link
               href="/dashboard/admin/integrations/sfv"
-              className="inline-flex h-9 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--text-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--text-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               Details &rarr;
             </Link>

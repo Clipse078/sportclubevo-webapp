@@ -22,12 +22,11 @@ type PlayersListProps = {
 export default function PlayersList({ players }: PlayersListProps) {
   if (players.length === 0) {
     return (
-      <AdminSurfaceCard className="p-6">
+      <AdminSurfaceCard className="p-4 sm:p-6">
         <div className="space-y-3">
-          <p className="fca-subheading">Noch keine Spieler</p>
-          <p className="text-sm leading-6 text-slate-600">
-            Die Premium Spielerliste ist vorbereitet. Als Nächstes können wir
-            echte Kaderdaten, Teamzuordnung, Fotos und Website-Toggles anbinden.
+          <p className="fca-subheading">Übersicht in Vorbereitung</p>
+          <p className="text-sm leading-6 text-[var(--text-2)]">
+            Diese Liste ist noch nicht mit den Vereinsdaten verbunden.
           </p>
         </div>
       </AdminSurfaceCard>
@@ -35,7 +34,7 @@ export default function PlayersList({ players }: PlayersListProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-3">
       {players.map((player) => (
         <AdminListItem
           key={player.id}
@@ -54,7 +53,7 @@ export default function PlayersList({ players }: PlayersListProps) {
           meta={
             <>
               {player.birthYear ? (
-                <span className="fca-pill">Jahrgang {player.birthYear}</span>
+                <span className="fca-pill min-h-6 h-auto py-1">Jahrgang {player.birthYear}</span>
               ) : null}
 
               <AdminStatusPill
@@ -63,7 +62,7 @@ export default function PlayersList({ players }: PlayersListProps) {
               />
             </>
           }
-          actions={<span className="text-sm text-slate-400">Spielerprofil folgt</span>}
+          actions={<span className="text-xs text-[var(--text-2)]">Spielerprofil folgt</span>}
         />
       ))}
     </div>

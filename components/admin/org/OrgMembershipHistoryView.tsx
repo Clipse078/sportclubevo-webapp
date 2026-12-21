@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import { useRouter, usePathname } from "next/navigation";
 import { Clock, Filter } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
@@ -70,6 +72,7 @@ export default function OrgMembershipHistoryView({
   currentStatus,
 }: Props) {
   const router = useRouter();
+  const filterId = useId();
   const pathname = usePathname();
 
   function applyFilter(key: string, value: string) {
@@ -109,14 +112,12 @@ export default function OrgMembershipHistoryView({
         </div>
         <div className="flex flex-wrap gap-3 px-5 pb-4 pt-3">
           {/* Season filter */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-              Saison
-            </label>
-            <select
+          <div className="flex min-w-0 max-w-full flex-col gap-1.5">
+            <label htmlFor={filterId + "-Saison"} className="text-sm font-medium text-[var(--foreground)]">Saison</label>
+            <select id={filterId + "-Saison"}
               value={currentSeasonId ?? ""}
               onChange={(e) => applyFilter("seasonId", e.target.value)}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--blue)]"
+              className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
             >
               <option value="">Alle Saisons</option>
               {seasons.map((s) => (
@@ -128,14 +129,12 @@ export default function OrgMembershipHistoryView({
           </div>
 
           {/* Status filter */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
-              Status
-            </label>
-            <select
+          <div className="flex min-w-0 max-w-full flex-col gap-1.5">
+            <label htmlFor={filterId + "-Status"} className="text-sm font-medium text-[var(--foreground)]">Status</label>
+            <select id={filterId + "-Status"}
               value={currentStatus ?? ""}
               onChange={(e) => applyFilter("status", e.target.value)}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--blue)]"
+              className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
             >
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>

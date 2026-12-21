@@ -16,7 +16,7 @@ export default async function TrainerStaffPage() {
       <ListPagePattern
         eyebrow="Trainer & Staff"
         title="Trainer & Staff"
-        description="Qualifikationen, Verantwortlichkeiten, Verfügbarkeit und den Staff-Lebenszykl im Verein verwalten."
+        description="Geplant sind Übersichten zu Qualifikationen, Zuständigkeiten und Verfügbarkeit."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Trainer & Staff" },
@@ -26,7 +26,7 @@ export default async function TrainerStaffPage() {
         <FutureModulePageContent
           sceIcon="coach"
           capabilities={TRAINER_STAFF_CAPABILITIES}
-          footerNote="Dieses Modul bereitet die Verwaltung von Trainer- und Staffprofilen vor — ohne Arbeitsverträge, rechtliche Workflows oder erfundene Qualifikationsdaten."
+          footerNote="Trainer- und Staffprofile können hier noch nicht bearbeitet werden."
         />
       </ListPagePattern>
     </PageShell>

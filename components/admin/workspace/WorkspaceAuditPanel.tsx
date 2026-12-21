@@ -10,6 +10,8 @@ type Props = {
   initialData: WorkspaceAuditListDto;
 };
 
+const columns = ["Zeit", "Aktion", "Ergebnis", "Akteur", "Ressource"] as const;
+
 export function WorkspaceAuditPanel({ initialData }: Props) {
   const [data, setData] = useState(initialData);
   const [loading, setLoading] = useState(false);
@@ -46,46 +48,52 @@ export function WorkspaceAuditPanel({ initialData }: Props) {
   }, []);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="overflow-x-auto rounded-md border">
-        <table className="min-w-full text-sm">
-          <thead className="bg-muted/40 text-left">
-            <tr>
-              <th className="px-3 py-2 font-medium">Zeit</th>
-              <th className="px-3 py-2 font-medium">Aktion</th>
-              <th className="px-3 py-2 font-medium">Ergebnis</th>
-              <th className="px-3 py-2 font-medium">Akteur</th>
-              <th className="px-3 py-2 font-medium">Ressource</th>
+      <div className="@container/audit min-w-0">
+        <table role="table" aria-label="Arbeitsbereich – Ereignisse" className="block w-full table-fixed text-left text-sm [overflow-wrap:anywhere] @[48rem]/audit:table">
+          <thead role="rowgroup" className="sr-only @[48rem]/audit:not-sr-only @[48rem]/audit:table-header-group">
+            <tr role="row" className="bg-[var(--surface-2)] text-[var(--text-2)]">
+              {columns.map(label => (
+                <th key={label} role="columnheader" scope="col" className="px-3 py-3 font-medium">{label}</th>
+              ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className="block space-y-3 @[48rem]/audit:table-row-group @[48rem]/audit:space-y-0">
             {data.items.map((item) => (
-              <tr key={item.id} className="border-t">
-                <td className="px-3 py-2 whitespace-nowrap">
-                  {formatWorkspaceDateTime(item.createdAt)}
-                </td>
-                <td className="px-3 py-2">{item.actionLabel}</td>
-                <td className="px-3 py-2">{item.outcome}</td>
-                <td className="px-3 py-2">
-                  {item.actorDisplayName ?? item.actorUserId ?? "—"}
-                </td>
-                <td className="px-3 py-2">
-                  {item.resourceLabel ?? item.entityId}
-                </td>
+              <tr key={item.id} role="row" className="block rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 @[48rem]/audit:table-row @[48rem]/audit:border-x-0">
+                {[
+                  formatWorkspaceDateTime(item.createdAt),
+                  item.actionLabel,
+                  item.outcome,
+                  item.actorDisplayName ?? item.actorUserId ?? "—",
+                  item.resourceLabel ?? item.entityId,
+                ].map((value, index) => (
+                  <td key={columns[index]} role="cell" className="block min-w-0 py-1.5 align-top tabular-nums [&:nth-child(2)]:font-semibold @[48rem]/audit:table-cell @[48rem]/audit:p-3">
+                    <span aria-hidden="true" className="block text-xs font-medium text-[var(--text-2)] @[48rem]/audit:hidden">
+                      {columns[index]}
+                    </span>
+                    {value}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
+        {!data.items.length && (
+          <p className="rounded-xl bg-[var(--surface-2)] p-4 text-sm text-[var(--text-2)]">
+            Keine Ereignisse vorhanden.
+          </p>
+        )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded border px-3 py-1 text-sm disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--sce-primary)] enabled:hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
           disabled={loading || !data.nextCursor}
           onClick={() => void loadPage(data.nextCursor ?? undefined)}
         >

@@ -57,7 +57,7 @@ export default function ActivateSeasonButton({
 
   if (isActive) {
     return (
-      <span className="fca-button-primary cursor-default opacity-80">
+      <span className="fca-button-primary min-h-11 cursor-default opacity-80">
         Aktiv
       </span>
     );
@@ -68,7 +68,7 @@ export default function ActivateSeasonButton({
       type="button"
       onClick={handleActivate}
       disabled={submitting}
-      className="fca-button-primary disabled:cursor-not-allowed disabled:opacity-60"
+      className="fca-button-primary min-h-11 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {submitting ? "Aktiviere..." : "Als aktiv setzen"}
     </button>

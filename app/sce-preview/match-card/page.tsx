@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import { SceMatchCardPreviewGallery } from "@/components/sporting-activity/SceMatchCardPreviewGallery";
 
 export const metadata: Metadata = {
-  title: "Match Card Preview · SCE Design System",
+  title: "Spielkarten im Vergleich · SportClubEvo",
 };
 
 export default function SceMatchCardPreviewPage() {

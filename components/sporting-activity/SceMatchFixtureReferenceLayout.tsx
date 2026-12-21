@@ -56,7 +56,7 @@ function ReferenceFixtureSide({
 }) {
   const nameClass = cn(
     sceTeamNameClassName({ density: "STANDARD", lineClamp: 2, truncate: false }),
-    "min-w-0 break-words leading-snug max-sm:w-full max-sm:text-center",
+    "min-w-0 leading-snug [overflow-wrap:anywhere] @max-[28rem]/fixture:w-full @max-[28rem]/fixture:text-center",
     SCE_ACTIVITY_PRIMARY_IDENTITY_FOREGROUND_CLASS,
   );
 
@@ -90,8 +90,8 @@ function ReferenceFixtureSide({
       data-sce-match-side={side}
       data-sce-match-region={`${side}-identity`}
       className={cn(
-        "min-w-0 max-sm:gap-1",
-        side === "home" ? "max-sm:flex-col-reverse" : "max-sm:flex-col",
+        "min-w-0 @max-[28rem]/fixture:gap-1",
+        side === "home" ? "@max-[28rem]/fixture:flex-col-reverse" : "@max-[28rem]/fixture:flex-col",
         side === "home"
           ? SCE_ACTIVITY_REFERENCE_LAYOUT.programmeFixtureSideHomeClass
           : SCE_ACTIVITY_REFERENCE_LAYOUT.programmeFixtureSideAwayClass,
@@ -151,7 +151,7 @@ export function SceMatchFixtureReferenceLayout({
 
   const fixtureBand = (
     <div
-      className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.fixtureGridClass, "max-sm:grid-cols-2 max-sm:items-start max-sm:gap-y-2")}
+      className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.fixtureGridClass, "@max-[28rem]/fixture:grid-cols-2 @max-[28rem]/fixture:items-start @max-[28rem]/fixture:gap-y-2")}
       data-testid="sce-match-fixture"
       data-sce-match-region="fixture"
       data-sce-match-programme-fixture={showDateTile ? "reference-split" : "planner-liste"}
@@ -159,7 +159,7 @@ export function SceMatchFixtureReferenceLayout({
     >
       <ReferenceFixtureSide side="home" identity={model.fixture.home} showCrests={showCrests} />
       <div
-        className="flex min-w-[3.25rem] items-center justify-center px-0.5 max-sm:col-span-2 max-sm:row-start-1 sm:min-w-[3.5rem]"
+        className="flex min-w-[3.25rem] items-center justify-center px-0.5 @max-[28rem]/fixture:col-span-2 @max-[28rem]/fixture:row-start-1 sm:min-w-[3.5rem]"
         data-sce-match-center
         data-sce-match-region="center"
       >
@@ -269,7 +269,7 @@ export function SceMatchFixtureReferenceLayout({
         titleSlot={
           <>
             <span className="sr-only">{model.typeLabel}</span>
-            <div className={SCE_ACTIVITY_REFERENCE_LAYOUT.matchupColumnClass}>{fixtureBand}</div>
+            <div className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.matchupColumnClass, "@container/fixture")}>{fixtureBand}</div>
           </>
         }
         metaSlot={
@@ -295,7 +295,7 @@ export function SceMatchFixtureReferenceLayout({
         data-sce-activity-card-layout="horizontal-full-width"
         data-sce-planner-liste-match-row
       >
-        <div className={SCE_ACTIVITY_REFERENCE_LAYOUT.matchupColumnClass}>{fixtureBand}</div>
+        <div className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.matchupColumnClass, "@container/fixture")}>{fixtureBand}</div>
         {secondaryMeta}
       </div>
     );
@@ -303,20 +303,20 @@ export function SceMatchFixtureReferenceLayout({
 
   return (
     <div
-      className={SCE_ACTIVITY_REFERENCE_LAYOUT.rootClass}
+      className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.rootClass, "flex-wrap [overflow-wrap:anywhere]")}
       data-sce-match-reference-layout
       data-sce-programme-card-contract="reference-split"
       data-sce-activity-card-layout="horizontal-full-width"
     >
       <aside
-        className={SCE_ACTIVITY_REFERENCE_LAYOUT.metaColumnClass}
+        className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.metaColumnClass, "sm:grow sm:basis-48")}
         data-sce-match-region="reference-meta"
         data-sce-activity-card-region="schedule"
       >
         {secondaryMeta}
       </aside>
 
-      <div className={SCE_ACTIVITY_REFERENCE_LAYOUT.matchupColumnClass}>{fixtureBand}</div>
+      <div className={cn(SCE_ACTIVITY_REFERENCE_LAYOUT.matchupColumnClass, "@container/fixture sm:flex-[3_1_26rem]")}>{fixtureBand}</div>
     </div>
   );
 }

@@ -59,13 +59,13 @@ export default async function PageBuilderPage({
         headerBadge={<WebsitePageStatusBadge status={page.status} />}
         headerActions={
           <>
-            <Link href={editHref} className="fca-button-secondary">
+            <Link href={editHref} className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
               <PenLine className="h-4 w-4" />
               Seite bearbeiten
             </Link>
             <Link
               href="/dashboard/website/pages"
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted)] transition hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium text-[var(--text-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] transition hover:text-[var(--foreground)]"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Alle Seiten

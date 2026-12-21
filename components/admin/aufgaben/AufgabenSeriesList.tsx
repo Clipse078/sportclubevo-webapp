@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import type { TaskSeriesManagementRow } from "@/lib/tasks/management-service";
 import { presentTaskDeadline } from "@/lib/tasks/management-deadline";
@@ -19,7 +20,7 @@ export default function AufgabenSeriesList({ rows, locale, timeZone, canManage =
         <span>Rhythmus</span>
         <span>Status</span>
         <span>Nächster Termin</span>
-        <span>Offen</span>
+        <span data-sce-status-tone={sceStatusTone("Offen")}>Offen</span>
       </div>
 
       {rows.map((row) => {
@@ -55,7 +56,7 @@ export default function AufgabenSeriesList({ rows, locale, timeZone, canManage =
               <Repeat2 className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
               {row.recurrenceLabel}
             </p>
-            <span className="text-[0.8125rem] text-[var(--text-2)]">
+            <span data-sce-status-tone={sceStatusTone(TASK_SERIES_STATUS_LABELS[row.status as keyof typeof TASK_SERIES_STATUS_LABELS] ?? row.status)} className="text-[0.8125rem] text-[var(--text-2)]">
               {TASK_SERIES_STATUS_LABELS[row.status as keyof typeof TASK_SERIES_STATUS_LABELS] ??
                 row.status}
             </span>

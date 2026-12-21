@@ -11,13 +11,14 @@ import {
 } from "@/components/sce/dense";
 
 type Props = {
+  label?: string;
   children: ReactNode;
   className?: string;
 };
 
-export default function BillingDataTableShell({ children, className }: Props) {
+export default function BillingDataTableShell({ children, className, label }: Props) {
   return (
-    <SceDataTable className={className} data-testid="billing-data-table">
+    <SceDataTable aria-label={label} className={className} data-testid="billing-data-table">
       {children}
     </SceDataTable>
   );
@@ -53,7 +54,7 @@ export function BillingDataTableCell({
   align?: "left" | "right";
 }) {
   return (
-    <SceDataTableCell className={className} align={align}>
+    <SceDataTableCell className={[align === "right" ? "whitespace-nowrap" : "max-w-[24rem] [overflow-wrap:anywhere]", className].filter(Boolean).join(" ")} align={align}>
       {children}
     </SceDataTableCell>
   );

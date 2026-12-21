@@ -1,6 +1,8 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
+import { matchesAssignment, matchesText } from "@/lib/admin/review";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { UserPlus } from "lucide-react";
@@ -50,6 +52,8 @@ type Props = {
   actorUserId?: string;
   canImpersonateTenant?: boolean;
   canInvite: boolean;
+  allowRecovery?: boolean;
+  canManagePeople?: boolean;
   canManage?: boolean;
   canGlobalDelete?: boolean;
   wizardConfig?: PeopleAccessWizardConfig;
@@ -59,17 +63,6 @@ type Props = {
 const PAGE_SIZE = 50;
 
 type StatusFilter = "all" | "active" | "deactivated" | "pending" | "not_invited" | "privileged";
-
-function formatScopeSummary(user: TenantUserItem): string {
-  const parts: string[] = [];
-  if (user.roles.length > 0) parts.push("Gesamter Verein");
-  const scoped = user.scopedRoles?.map((s) => s.orgUnitName).filter(Boolean) ?? [];
-  for (const s of scoped) {
-    if (!parts.includes(s)) parts.push(s);
-  }
-  if (parts.length === 0) return "Kein Bereich zugewiesen";
-  return parts.join(" · ");
-}
 
 function getAccessStatusLabel(
   user: TenantUserItem,
@@ -91,6 +84,8 @@ export default function TenantUsersSearchableList({
   actorUserId = currentUserId,
   canImpersonateTenant = false,
   canInvite,
+  allowRecovery = false,
+  canManagePeople = false,
   canManage = false,
   canGlobalDelete = false,
   wizardConfig,
@@ -135,52 +130,34 @@ export default function TenantUsersSearchableList({
       const allRoleIds = [...u.roles.map((r) => r.id), ...(u.scopedRoles?.map((s) => s.id) ?? [])];
       const isPrivileged = userHasPrivilegedRole(allRoleIds, privilegedRoleIds);
 
-      if (statusFilter === "active" && !isEffectivelyActive) return false;
+      if (statusFilter === "active" && (!isEffectivelyActive || u.pendingInvitation)) return false;
       if (statusFilter === "deactivated" && (isEffectivelyActive || u.pendingInvitation)) return false;
       if (statusFilter === "pending" && !u.pendingInvitation) return false;
       if (statusFilter === "not_invited") return false;
       if (statusFilter === "privileged" && !isPrivileged) return false;
 
-      if (roleFilter !== "all") {
-        const hasRole =
-          u.roles.some((r) => r.id === roleFilter) ||
-          u.scopedRoles?.some((s) => s.id === roleFilter);
-        if (!hasRole) return false;
-      }
-
-      if (scopeQ) {
-        const scopeText = formatScopeSummary(u).toLowerCase();
-        if (!scopeText.includes(scopeQ)) return false;
-      }
-
-      if (q) {
-        const matches =
-          u.name.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
-          u.roles.some((r) => r.name.toLowerCase().includes(q)) ||
-          (u.scopedRoles?.some((s) => s.name.toLowerCase().includes(q) || s.orgUnitName.toLowerCase().includes(q)) ??
-            false);
-        if (!matches) return false;
-      }
-      return true;
+      if (!matchesAssignment(u, roleFilter, scopeQ)) return false;
+      if (!q) return true;
+      return matchesText([u.name, u.email, ...u.roles.map(r => r.name),
+        ...(u.scopedRoles ?? []).map(s => s.name + " " + s.orgUnitName)].join(" "), q);
     });
   }, [initialUsers, query, statusFilter, roleFilter, scopeQuery, privilegedRoleIds]);
 
   const filteredPersons = useMemo(() => {
+    if (roleFilter !== "all" || scopeQuery.trim()) return [];
     if (statusFilter !== "all" && statusFilter !== "not_invited") return [];
     const q = query.trim().toLowerCase();
     return personsWithoutUser.filter((p) => {
       if (q) {
         const matches =
-          p.name.toLowerCase().includes(q) ||
-          (p.email ?? "").toLowerCase().includes(q);
+          matchesText(p.name + " " + (p.email ?? ""), q);
         if (!matches) return false;
       }
       return true;
     });
-  }, [personsWithoutUser, query, statusFilter]);
+  }, [personsWithoutUser, query, statusFilter, roleFilter, scopeQuery]);
 
-  const activeCount = initialUsers.filter((u) => u.membershipIsActive && u.userIsActive).length;
+  const activeCount = initialUsers.filter((u) => u.membershipIsActive && u.userIsActive && !u.pendingInvitation).length;
   const pendingCount = initialUsers.filter((u) => u.pendingInvitation).length;
   const inactiveCount = initialUsers.filter(
     (u) => !(u.membershipIsActive && u.userIsActive) && !u.pendingInvitation,
@@ -265,16 +242,17 @@ export default function TenantUsersSearchableList({
             <SceSearchField
               value={query}
               onChange={(value) => { setLimit(PAGE_SIZE); setQuery(value); }}
-              placeholder="Name oder E-Mail suchen…"
+              placeholder="Name, E-Mail oder Rolle suchen…"
               ariaLabel="Personen suchen"
               testId="people-access-search"
+              className="min-h-11"
               shellClassName="sm:col-span-2 md:col-span-1 lg:col-span-1"
             />
 
             <SceToolbarSelect
               value={statusFilter}
               onChange={(e) => { setLimit(PAGE_SIZE); setStatusFilter(e.target.value as StatusFilter); }}
-              className="lg:w-auto"
+              className="min-h-11 max-w-full lg:w-auto"
               aria-label="Status filtern"
             >
               <option value="all">Alle Status</option>
@@ -287,14 +265,15 @@ export default function TenantUsersSearchableList({
               ) : null}
             </SceToolbarSelect>
 
-            {uniqueRoles.length > 0 ? (
+            {initialUsers.length > 0 ? (
               <SceToolbarSelect
                 value={roleFilter}
                 onChange={(e) => { setLimit(PAGE_SIZE); setRoleFilter(e.target.value); }}
-                className="lg:w-auto"
-                aria-label="Funktion filtern"
+                className="min-h-11 max-w-full lg:w-auto"
+                aria-label="Rolle filtern"
               >
-                <option value="all">Alle Funktionen</option>
+                <option value="all">Alle Rollen</option>
+                <option value="none">Ohne Rollenzuweisung</option>
                 {uniqueRoles.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
@@ -308,7 +287,7 @@ export default function TenantUsersSearchableList({
               placeholder="Alle Bereiche"
               value={scopeQuery}
               onChange={(e) => { setLimit(PAGE_SIZE); setScopeQuery(e.target.value); }}
-              className="fca-input h-9 w-full min-w-0 text-sm lg:w-auto"
+              className="fca-input min-h-11 w-full min-w-0 text-sm lg:w-auto"
               aria-label="Bereich filtern"
             />
 
@@ -316,7 +295,7 @@ export default function TenantUsersSearchableList({
               <Button
                 type="button"
                 onClick={() => openWizardForPerson()}
-                className="h-9 w-full sm:col-span-2 md:col-span-3 lg:col-span-1 lg:w-auto"
+                className="min-h-11 w-full sm:col-span-2 md:col-span-3 lg:col-span-1 lg:w-auto"
                 data-sce-action-hierarchy="PRIMARY"
                 data-testid="people-access-add-person"
               >
@@ -376,7 +355,7 @@ export default function TenantUsersSearchableList({
           <div role="table" aria-label="Personen und Zugänge" className="bg-[var(--surface)]">
             <SceDenseGridHeader gridClassName={SCE_PEOPLE_ACCESS_DENSE_GRID}>
               <SceDenseGridHeaderCell>Person</SceDenseGridHeaderCell>
-              <SceDenseGridHeaderCell>Funktion</SceDenseGridHeaderCell>
+              <SceDenseGridHeaderCell>Rollen</SceDenseGridHeaderCell>
               <SceDenseGridHeaderCell>Bereich</SceDenseGridHeaderCell>
               <SceDenseGridHeaderCell>Zugriff</SceDenseGridHeaderCell>
               <SceDenseGridHeaderCell>Status</SceDenseGridHeaderCell>
@@ -416,6 +395,9 @@ export default function TenantUsersSearchableList({
                   />
                   {expanded ? (
                     <PersonAccessInlineOverview
+                      canManagePeople={canManagePeople}
+                      canRequestReset={allowRecovery && canManage && !!wizardConfig && actorUserId === currentUserId &&
+                        !userHasPrivilegedRole([...user.roles, ...(user.scopedRoles ?? [])].map(role => role.id), privilegedRoleIds)}
                       user={user}
                       currentUserId={currentUserId}
                       actorUserId={actorUserId}
@@ -440,8 +422,17 @@ export default function TenantUsersSearchableList({
                 data-testid={`people-access-person-row-${person.personId}`}
               >
                 <SceEntityIdentity
-                  primary={person.name}
-                  secondary={person.email ?? "Keine E-Mail"}
+                  primary={canManagePeople ? (
+                    <Link className="hover:underline" href={`/dashboard/persons/${encodeURIComponent(person.personId)}/edit`}>
+                      {person.name}
+                    </Link>
+                  ) : person.name}
+                  secondary={canManagePeople ? <span className="flex flex-wrap items-center gap-2">
+                    {person.email ?? "Keine E-Mail"}
+                    <Link className="text-[var(--sce-primary)] hover:underline" href={`/dashboard/persons/${encodeURIComponent(person.personId)}/edit`}>
+                      {person.email ? "Kontakt bearbeiten" : "E-Mail ergänzen"}
+                    </Link>
+                  </span> : person.email ?? "Keine E-Mail"}
                   leading={<AdminAvatar name={person.name} imageSrc={person.imageUrl} size="sm" />}
                 />
                 <div className={`hidden md:block ${SCE_DENSE_META_TEXT_CLASS}`}>—</div>

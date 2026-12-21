@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -17,10 +17,11 @@ type TeamFormProps = {
 };
 
 const fieldClass =
-  "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
-const labelClass = "block text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  "min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-base sm:text-sm text-[var(--foreground)] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
+const labelClass = "block text-sm font-semibold text-[var(--foreground)] mb-1.5";
 
 export default function TeamForm({ mode, clubId, teamId, defaultValues }: TeamFormProps) {
+  const fieldId = useId();
   const router = useRouter();
   const [name, setName] = useState(defaultValues?.name ?? "");
   const [shortName, setShortName] = useState(defaultValues?.shortName ?? "");
@@ -73,17 +74,18 @@ export default function TeamForm({ mode, clubId, teamId, defaultValues }: TeamFo
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error ? (
-        <div className="rounded-[20px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700">
           {error}
         </div>
       ) : null}
 
-      <section className="rounded-[28px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+      <section className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
         <h3 className="mb-5 text-[1.05rem] font-semibold text-[var(--foreground)]">Teamdaten</h3>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>div]:min-w-0">
           <div className="md:col-span-2">
-            <label className={labelClass}>Name *</label>
+            <label htmlFor={fieldId + "-name"} className={labelClass}>Name *</label>
             <input
+              id={fieldId + "-name"}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -93,8 +95,9 @@ export default function TeamForm({ mode, clubId, teamId, defaultValues }: TeamFo
             />
           </div>
           <div>
-            <label className={labelClass}>Kurzname</label>
+            <label htmlFor={fieldId + "-shortName"} className={labelClass}>Kurzname</label>
             <input
+              id={fieldId + "-shortName"}
               type="text"
               value={shortName}
               onChange={(e) => setShortName(e.target.value)}
@@ -103,8 +106,9 @@ export default function TeamForm({ mode, clubId, teamId, defaultValues }: TeamFo
             />
           </div>
           <div>
-            <label className={labelClass}>Alternativname</label>
+            <label htmlFor={fieldId + "-alternativeName"} className={labelClass}>Alternativname</label>
             <input
+              id={fieldId + "-alternativeName"}
               type="text"
               value={alternativeName}
               onChange={(e) => setAlternativeName(e.target.value)}
@@ -113,8 +117,9 @@ export default function TeamForm({ mode, clubId, teamId, defaultValues }: TeamFo
             />
           </div>
           <div>
-            <label className={labelClass}>Kategorie / Altersgruppe</label>
+            <label htmlFor={fieldId + "-categoryLabel"} className={labelClass}>Kategorie / Altersgruppe</label>
             <input
+              id={fieldId + "-categoryLabel"}
               type="text"
               value={categoryLabel}
               onChange={(e) => setCategoryLabel(e.target.value)}
@@ -125,7 +130,7 @@ export default function TeamForm({ mode, clubId, teamId, defaultValues }: TeamFo
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between [&>button]:h-auto [&>button]:min-h-11 [&>button]:justify-center [&>button]:whitespace-normal [&>button]:py-2">
         <button
           type="button"
           onClick={() => router.back()}

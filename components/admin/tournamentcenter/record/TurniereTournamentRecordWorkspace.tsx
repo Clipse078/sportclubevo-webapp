@@ -620,7 +620,7 @@ export default function TurniereTournamentRecordWorkspace({
           uebersicht={
         <div className={`${TURNIERE_RECORD_WORKSPACE_SURFACE_CLASS} divide-y divide-[var(--border)]/80`}>
           <TurniereRecordSection title="Übersicht" testId="turniere-record-section-overview">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0 [&_select]:min-h-11 [&_select]:min-w-0 [&_select]:max-w-full">
               <label className="block space-y-2 sm:col-span-2">
                 <span className="fca-label">Turniername</span>
                 <input
@@ -628,7 +628,7 @@ export default function TurniereTournamentRecordWorkspace({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   disabled={!isEditable || saving}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   required
                   aria-label="Turniername"
                 />
@@ -651,7 +651,7 @@ export default function TurniereTournamentRecordWorkspace({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   disabled={!isEditable || saving}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   placeholder="z. B. Turnhalle Binningen"
                 />
               </label>
@@ -663,7 +663,7 @@ export default function TurniereTournamentRecordWorkspace({
                   value={competitionLabel}
                   onChange={(e) => setCompetitionLabel(e.target.value)}
                   disabled={!isEditable || saving}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   placeholder="z. B. Hallenturnier"
                 />
               </label>
@@ -710,7 +710,7 @@ export default function TurniereTournamentRecordWorkspace({
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   disabled={!isEditable || saving}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                 />
               </label>
 
@@ -721,7 +721,7 @@ export default function TurniereTournamentRecordWorkspace({
                   value={resultLabel}
                   onChange={(e) => setResultLabel(e.target.value)}
                   disabled={!isEditable || saving}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   placeholder="z. B. 2. Platz"
                 />
               </label>
@@ -729,39 +729,40 @@ export default function TurniereTournamentRecordWorkspace({
           </TurniereRecordSection>
 
           <TurniereRecordSection title="Termin & Ablauf" testId="turniere-record-section-schedule">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-2">
-                <span className="fca-label">Start</span>
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0 [&_select]:min-h-11 [&_select]:min-w-0 [&_select]:max-w-full">
+              <fieldset className="min-w-0">
+                <legend className="fca-label mb-2">Start</legend>
                 <SceClockField withDate
                   value={startAt}
                   onChange={(clockText) => setStartAt(clockText)}
                   disabled={!isEditable || saving || reserved}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   required
                   aria-label="Start"
                 />
-              </label>
+              </fieldset>
 
-              <label className="block space-y-2">
-                <span className="fca-label">Ende</span>
+              <fieldset className="min-w-0">
+                <legend className="fca-label mb-2">Ende</legend>
                 <SceClockField withDate
                   value={endAt}
                   onChange={(clockText) => setEndAt(clockText)}
                   disabled={!isEditable || saving || (reserved && !!tournament.endAt)}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   aria-label="Ende"
                 />
-              </label>
+              </fieldset>
 
-              <label className="block space-y-2">
-                <span className="fca-label">Treffpunkt</span>
+              <fieldset className="min-w-0">
+                <legend className="fca-label mb-2">Treffpunkt</legend>
                 <SceClockField withDate
+                  aria-label="Treffpunkt"
                   value={meetingTime}
                   onChange={(clockText) => setMeetingTime(clockText)}
                   disabled={!isEditable || saving}
-                  className="fca-input"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                 />
-              </label>
+              </fieldset>
 
               <div className="sm:col-span-2">
                 <TournamentStandardDurationHint

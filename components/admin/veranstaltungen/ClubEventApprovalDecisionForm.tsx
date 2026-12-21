@@ -44,22 +44,22 @@ export default function ClubEventApprovalDecisionForm({ revisionId }: Props) {
   }
 
   return (
-    <div className="mt-3 space-y-2" data-testid="club-event-approval-decision-form">
+    <div className="mt-4 min-w-0 space-y-3" data-testid="club-event-approval-decision-form">
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-[var(--text-2)]">Kommentar</span>
+        <span className="text-sm font-semibold text-[var(--foreground)]">Kommentar</span>
         <textarea
-          className="fca-textarea min-h-[72px] w-full text-sm"
+          className="fca-textarea min-h-24 min-w-0 w-full text-base sm:text-sm"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Pflicht bei Änderungen / Ablehnung"
         />
       </label>
       {error ? (
-        <p className="text-xs text-rose-600" role="alert">
+        <p className="text-sm text-rose-800 [overflow-wrap:anywhere]" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal [&>button]:py-2">
         <Button
           type="button"
           variant="primary"

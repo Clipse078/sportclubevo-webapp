@@ -91,7 +91,7 @@ function RowMenuItem({
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{label}</span>
     </>
   );
 

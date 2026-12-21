@@ -285,7 +285,7 @@ export default function ClubDirectorySearchableList({
     <div className="w-full space-y-4" data-testid="vereine-directory-workspace">
       {archivedTotal > 0 || activeTotal > 0 ? (
         <div
-          className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1"
+          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1"
           role="tablist"
           aria-label="Vereinsstatus"
         >
@@ -293,7 +293,7 @@ export default function ClubDirectorySearchableList({
             href={buildVereineHref(false, providerFilter, teamsFilter, initialQuery)}
             role="tab"
             aria-selected={!showArchived}
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            className={`flex min-h-11 flex-wrap items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:px-4 ${
               !showArchived
                 ? "bg-[var(--surface-2)] text-[var(--foreground)] font-semibold shadow-sm"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -309,7 +309,7 @@ export default function ClubDirectorySearchableList({
             href={buildVereineHref(true, providerFilter, teamsFilter, initialQuery)}
             role="tab"
             aria-selected={showArchived}
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            className={`flex min-h-11 flex-wrap items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:px-4 ${
               showArchived
                 ? "bg-[var(--surface-2)] text-[var(--foreground)] font-semibold shadow-sm"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -317,7 +317,7 @@ export default function ClubDirectorySearchableList({
           >
             <ArchiveSceIcon className="h-4 w-4" />
             Archiviert
-            <span className="ml-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-amber-200/90">
+            <span className="ml-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-amber-900">
               {archivedTotal}
             </span>
           </Link>
@@ -328,6 +328,7 @@ export default function ClubDirectorySearchableList({
         <Search className="h-4 w-4 flex-shrink-0 text-[var(--muted)]" />
         <input
           type="text"
+          aria-label="Verein nach Name oder Kurzname suchen"
           placeholder="Verein suchen nach Name oder Kurzname…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -344,7 +345,7 @@ export default function ClubDirectorySearchableList({
               const qs = params.toString();
               router.replace(qs ? `/dashboard/vereine?${qs}` : "/dashboard/vereine");
             }}
-            className="flex-shrink-0 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
+            className="flex-shrink-0 min-h-11 px-1 text-sm font-semibold text-[var(--text-2)] hover:text-[var(--foreground)]"
           >
             Löschen
           </button>

@@ -2,7 +2,7 @@
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
@@ -56,7 +56,7 @@ type NewsArticleFormProps = {
 };
 
 const labelClass =
-  "block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  "mb-1.5 block text-sm font-semibold text-[var(--foreground)]";
 
 function toLocalDatetimeValue(date: Date | null | undefined): string {
   if (!date) return "";
@@ -75,6 +75,7 @@ export default function NewsArticleForm({
   const router = useRouter();
   const isEdit = Boolean(article);
 
+  const fieldId = useId();
   const [title, setTitle] = useState(article?.title ?? "");
   const [slug, setSlug] = useState(article?.slug ?? "");
   const [excerpt, setExcerpt] = useState(article?.excerpt ?? "");
@@ -324,7 +325,7 @@ export default function NewsArticleForm({
         }
       >
         {/* Two-column layout: main content + sidebar meta */}
-        <div className="grid gap-8 pt-2 lg:grid-cols-[1fr_320px]">
+        <div className="grid min-w-0 gap-5 [&>div]:min-w-0 lg:gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* Left — main content */}
           <div>
             <FormSection
@@ -332,37 +333,37 @@ export default function NewsArticleForm({
               description="Titel, Slug und Artikeltext des Beitrags."
             >
               <div>
-                <label className={labelClass}>Titel *</label>
-                <input
+                <label className={labelClass} htmlFor={fieldId + "-title"}>Titel *</label>
+                <input id={fieldId + "-title"}
                   type="text"
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="Artikeltitel"
-                  className="fca-input"
+                  className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
                   required
                 />
               </div>
               <div>
-                <label className={labelClass}>Slug</label>
-                <input
+                <label className={labelClass} htmlFor={fieldId + "-slug"}>Slug</label>
+                <input id={fieldId + "-slug"}
                   type="text"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="artikel-slug"
-                  className="fca-input font-mono text-xs"
+                  className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm font-mono"
                 />
                 <p className="mt-1 text-[10px] text-[var(--muted)]">
                   Wird automatisch aus dem Titel abgeleitet. Muss pro Tenant eindeutig sein.
                 </p>
               </div>
               <div>
-                <label className={labelClass}>Teaser / Kurzbeschreibung</label>
-                <textarea
+                <label className={labelClass} htmlFor={fieldId + "-excerpt"}>Teaser / Kurzbeschreibung</label>
+                <textarea id={fieldId + "-excerpt"}
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
                   placeholder="Kurze Zusammenfassung (wird in der Übersicht angezeigt)…"
                   rows={3}
-                  className="fca-input resize-none"
+                  className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm resize-none"
                 />
               </div>
               <div>
@@ -401,13 +402,13 @@ export default function NewsArticleForm({
                 )}
                 {requiresReview && status === "IN_REVIEW" && (
                   <div>
-                    <label className={labelClass}>Antwort / Änderungsanfrage</label>
-                    <textarea
+                    <label className={labelClass} htmlFor={fieldId + "-reviewNotes"}>Antwort / Änderungsanfrage</label>
+                    <textarea id={fieldId + "-reviewNotes"}
                       value={reviewNotes}
                       onChange={(e) => setReviewNotes(e.target.value)}
                       placeholder="Feedback / Änderungsanfrage (optional)…"
                       rows={3}
-                      className="fca-input resize-none text-xs"
+                      className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm resize-none"
                     />
                   </div>
                 )}
@@ -454,7 +455,7 @@ export default function NewsArticleForm({
                 <SceClockField withDate
                   value={scheduledAtInput}
                   onChange={(clockText) => setScheduledAtInput(clockText)}
-                  className="fca-input text-xs"
+                  className="fca-input min-h-11 w-full min-w-0 max-w-full text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
                 />
                 <p className="text-[10px] text-[var(--muted)]">
                   Leer lassen für sofortige Veröffentlichung. Datum in der Zukunft setzt

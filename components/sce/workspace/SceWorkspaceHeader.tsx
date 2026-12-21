@@ -38,7 +38,7 @@ export function SceWorkspaceHeader({
       <div
         className={cn(
           "flex flex-col gap-4",
-          hasActions && "lg:flex-row lg:items-start lg:justify-between",
+          hasActions && "lg:flex-row lg:flex-wrap lg:items-start lg:justify-between",
         )}
       >
         <PageHeader
@@ -46,7 +46,7 @@ export function SceWorkspaceHeader({
           title={title}
           description={description}
           badge={badge}
-          className="mb-0 flex-1"
+          className={cn("mb-0", hasActions && "flex-1 lg:basis-72")}
           descriptionTestId={descriptionTestId}
         />
         {hasActions ? (

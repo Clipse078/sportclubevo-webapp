@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -380,7 +381,7 @@ export default function NativeBillingReconciliationWorkspace({
                     <td className="py-2 pr-4">{entry.transaction.debtorName ?? "—"}</td>
                     <td className="py-2 pr-4">{entry.invoiceNumber ?? "—"}</td>
                     <td className="py-2">
-                      <div className="font-medium">{entry.matchStatusLabel}</div>
+                      <div className="font-medium"><span data-sce-status-tone={sceStatusTone(entry.matchStatusLabel)}>{entry.matchStatusLabel}</span></div>
                       {entry.matchMethodLabel ? (
                         <div className="text-xs text-muted-foreground">
                           Match: {entry.matchMethodLabel}
@@ -492,7 +493,7 @@ export default function NativeBillingReconciliationWorkspace({
                     <td className="px-4 py-3">{row.unmatchedCount}</td>
                     <td className="px-4 py-3">{row.reviewRequiredCount}</td>
                     <td className="px-4 py-3">{row.duplicateCount}</td>
-                    <td className="px-4 py-3">{importStatusLabel(row.status)}</td>
+                    <td className="px-4 py-3"><span data-sce-status-tone={sceStatusTone(importStatusLabel(row.status))}>{importStatusLabel(row.status)}</span></td>
                   </tr>
                 ))}
               </tbody>

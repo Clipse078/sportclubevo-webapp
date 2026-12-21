@@ -114,11 +114,11 @@ export default async function ProcessDetailPage({ params }: PageProps) {
           { label: pageTitle },
         ]}
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {process && canManage ? (
               <Link
                 href={`/vereinsleitung/prozesse/${slug}/edit`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-2)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--surface-2)]"
               >
                 <Edit className="h-3.5 w-3.5" />
                 Bearbeiten
@@ -126,7 +126,7 @@ export default async function ProcessDetailPage({ params }: PageProps) {
             ) : null}
             <Link
               href="/vereinsleitung/prozesse"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Zurück
@@ -183,7 +183,7 @@ export default async function ProcessDetailPage({ params }: PageProps) {
           <>
             <SectionCard title="Beschreibung">
               {process.description ? (
-                <p className="text-sm leading-relaxed text-[var(--text-2)]">{process.description}</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">{process.description}</p>
               ) : (
                 <p className="text-sm italic text-[var(--muted)]">Noch keine ausführliche Beschreibung erfasst.</p>
               )}

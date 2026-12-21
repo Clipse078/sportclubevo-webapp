@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BillingStatusBadge from "@/components/admin/billing/BillingStatusBadge";
@@ -344,7 +345,7 @@ export default function NativeBillingInvoiceDeliverySection({
                     <span className="text-muted-foreground"> · {attempt.recipientEmail}</span>
                   </div>
                   <div className="text-right">
-                    <p>{attempt.statusLabel}</p>
+                    <p><span data-sce-status-tone={sceStatusTone(attempt.statusLabel)}>{attempt.statusLabel}</span></p>
                     <p className="text-xs text-muted-foreground">
                       {formatDateTime(attempt.sentAt ?? attempt.failedAt ?? attempt.createdAt)}
                     </p>

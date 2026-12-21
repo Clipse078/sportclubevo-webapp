@@ -25,13 +25,11 @@ export default async function PlatformDashboardPage() {
         ]}
       >
       <SectionCard
-        title="Platform Workspace"
-        description="Dies ist der minimale Einstieg für Platform Super Admins ohne aktiven Verein."
+        title="Plattform verwalten"
+        description="Du arbeitest als Plattformadministrator ohne aktiven Verein."
       >
         <p className="text-sm text-[var(--text-2)]">
-          Nutze die Navigation links für Clubs, Commercial, Integrationen, Zugriff &
-          Sicherheit sowie Operations. KPI-Dashboards und erweiterte Platform-Module folgen in
-          späteren Shell-Slices.
+          Über die Navigation erreichst du Vereine, Verträge, Integrationen, Zugriffsrechte und Betrieb.
         </p>
       </SectionCard>
       {session?.user?.id && <BankRequests userId={session.user.id}/>}

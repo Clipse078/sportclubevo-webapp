@@ -159,7 +159,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
     .join(" · ");
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6" data-testid="merge-club-form">
+    <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 [overflow-wrap:anywhere] [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal" data-testid="merge-club-form">
       <SectionCard
         title="1 · Bleibender Verein"
         description="Alle Teams und Anbieter-Verknüpfungen der ausgewählten Duplikate werden auf diesen Verein übertragen."
@@ -242,7 +242,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
                   >
                     <ClubLogo logoUrl={club.logoUrl} name={club.name} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-[var(--foreground)]">
+                      <span className="block text-sm font-medium text-[var(--foreground)]">
                         {club.name}
                       </span>
                       <span className="block text-xs text-[var(--muted)]">
@@ -273,7 +273,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Check className="h-4 w-4 text-[var(--sce-success)]" aria-hidden />
-                          <span className="truncate text-sm font-semibold text-[var(--foreground)]">
+                          <span className="text-sm font-semibold text-[var(--foreground)]">
                             {detail?.name ?? id}
                           </span>
                           <Badge variant="outline" size="sm">Wird archiviert</Badge>
@@ -291,7 +291,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
                       <button
                         type="button"
                         onClick={() => removeLosingClub(id)}
-                        className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-2)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
                         aria-label="Auswahl entfernen"
                       >
                         <X className="h-4 w-4" />
@@ -321,7 +321,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
                 </p>
                 <ul className="mt-1 space-y-0.5 text-sm text-[var(--text-2)]">
                   {selectedIds.map((id) => (
-                    <li key={id} className="truncate">
+                    <li key={id} className="break-words">
                       {selectedDetails[id]?.name ?? id}
                     </li>
                   ))}
@@ -346,7 +346,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
               </ul>
             </div>
 
-            {error ? <p className="text-sm font-medium text-[var(--sce-danger)]">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm font-medium text-[var(--sce-danger)]">{error}</p> : null}
 
             {confirming ? (
               <div
@@ -361,7 +361,7 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
                   Teams und Anbieter-Verknüpfungen werden auf den bleibenden Verein übertragen. Die
                   Duplikat-Vereine werden archiviert und können wiederhergestellt werden.
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:py-2">
                   <Button
                     type="button"
                     variant="primary"
@@ -387,8 +387,8 @@ export default function MergeClubForm({ survivingClub }: MergeClubFormProps) {
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
-        <Link href={`/dashboard/vereine/${survivingClub.id}`}>
-          <Button type="button" variant="secondary">Abbrechen</Button>
+        <Link href={`/dashboard/vereine/${survivingClub.id}`} className="fca-button-secondary min-h-11">
+          Abbrechen
         </Link>
         <Button
           type="button"

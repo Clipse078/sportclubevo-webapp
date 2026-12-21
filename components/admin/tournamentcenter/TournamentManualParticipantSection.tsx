@@ -63,15 +63,16 @@ export default function TournamentManualParticipantSection({
         </div>
       ) : null}
       {showEntry ? (
-        <div className="grid gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/50 p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div className="grid min-w-0 gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/50 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <input
             type="text"
             value={manualLabel}
             onChange={(e) => setManualLabel(e.target.value)}
+            aria-label="Name des Teilnehmers"
             placeholder="z. B. unbekanntes Gastteam"
             disabled={pending}
             data-testid="tournament-participant-manual-input"
-            className="fca-input h-9"
+            className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
           />
           <button
             type="button"
@@ -84,7 +85,7 @@ export default function TournamentManualParticipantSection({
             }}
             disabled={!manualLabel.trim() || pending}
             data-testid="tournament-participant-add-manual-button"
-            className="fca-button-secondary h-9"
+            className="fca-button-secondary h-auto min-h-11 w-full max-w-full whitespace-normal py-2 sm:w-auto"
           >
             Hinzufügen
           </button>
@@ -92,7 +93,7 @@ export default function TournamentManualParticipantSection({
       ) : (
         <button
           type="button"
-          className="fca-button-secondary h-9"
+          className="fca-button-secondary h-auto min-h-11 w-full max-w-full whitespace-normal py-2 sm:w-auto"
           disabled={pending}
           onClick={() => setShowEntry(true)}
           data-testid="tournament-manual-participant-add"

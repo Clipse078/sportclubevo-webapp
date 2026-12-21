@@ -509,7 +509,7 @@ export default function CampaignComposer({
     >
       <section
         aria-labelledby="kampagne-inhalt-heading"
-        className="space-y-4 rounded-xl border border-[var(--border)] p-4 md:p-6"
+        className="space-y-4 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6"
       >
         {sectionHeading("kampagne-inhalt-heading", "Inhalt")}
         <p className="text-sm text-[var(--text-2)]">Titel und Nachricht Ihrer Kampagne.</p>
@@ -518,7 +518,7 @@ export default function CampaignComposer({
             <label className="block flex-1 text-sm">
               <span className="mb-1 block font-medium text-[var(--foreground)]">Vorlage (optional)</span>
               <select
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2"
+                className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                 value={selectedTemplateId}
                 onChange={(e) => setSelectedTemplateId(e.target.value)}
               >
@@ -551,7 +551,7 @@ export default function CampaignComposer({
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-[var(--foreground)]">Interner Name</span>
             <input
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2"
+              className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
               value={internalName}
               onChange={(e) => {
                 setInternalName(e.target.value);
@@ -572,7 +572,7 @@ export default function CampaignComposer({
             </span>
             <input
               ref={subjectInputRef}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 font-mono text-sm"
+              className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base leading-relaxed sm:text-sm"
               value={subject}
               onChange={(e) => {
                 setSubject(e.target.value);
@@ -594,7 +594,7 @@ export default function CampaignComposer({
           </span>
           <textarea
             ref={bodyTextareaRef}
-            className="min-h-[160px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 font-mono text-sm"
+            className="min-h-[160px] min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base leading-relaxed sm:text-sm"
             value={bodyText}
             onChange={(e) => {
               setBodyText(e.target.value);
@@ -613,7 +613,7 @@ export default function CampaignComposer({
 
       <section
         aria-labelledby="kampagne-empfaenger-heading"
-        className="space-y-4 rounded-xl border border-[var(--border)] p-4 md:p-6"
+        className="space-y-4 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6"
       >
         {sectionHeading("kampagne-empfaenger-heading", "Empfänger")}
         <p className="text-sm text-[var(--text-2)]">Zielgruppe der Kampagne.</p>
@@ -738,7 +738,7 @@ export default function CampaignComposer({
 
       <section
         aria-labelledby="kampagne-kanaele-heading"
-        className="space-y-3 rounded-xl border border-[var(--border)] p-4 md:p-6"
+        className="space-y-3 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6"
       >
         {sectionHeading("kampagne-kanaele-heading", "Kanäle")}
         <p className="text-sm text-[var(--text-2)]">Über welche Kanäle soll zugestellt werden?</p>
@@ -818,7 +818,7 @@ export default function CampaignComposer({
 
       <section
         aria-labelledby="kampagne-zeitpunkt-heading"
-        className="rounded-xl border border-[var(--border)] p-4 md:p-6"
+        className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6"
       >
         {sectionHeading("kampagne-zeitpunkt-heading", "Zeitpunkt")}
         <div className="mt-4">
@@ -913,12 +913,12 @@ export default function CampaignComposer({
       </section>
 
       {error ? (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap [&>button]:min-h-11 [&>button]:whitespace-normal">
         <button
           type="button"
           disabled={busy}

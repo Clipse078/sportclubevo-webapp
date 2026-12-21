@@ -252,7 +252,7 @@ export default function PlannerEntryEditForm({
 
   return (
     <div
-      className="mx-auto w-full max-w-[72rem] space-y-6 pb-10"
+      className="mx-auto min-w-0 w-full max-w-[72rem] space-y-6 pb-10 [overflow-wrap:anywhere]"
       data-testid="planner-entry-edit"
     >
       <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-start sm:justify-between">
@@ -277,7 +277,7 @@ export default function PlannerEntryEditForm({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
             href={data.backHref}
-            className="inline-flex h-9 items-center rounded-md border border-[var(--border)] px-3 text-sm font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-3 text-sm font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
           >
             Zurück
           </Link>
@@ -285,7 +285,7 @@ export default function PlannerEntryEditForm({
             <button
               type="submit"
               form="planner-entry-edit-form"
-              className="inline-flex h-9 items-center rounded-md bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white transition hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white transition hover:opacity-90"
               data-testid="planner-edit-save-header"
             >
               Änderungen speichern
@@ -355,7 +355,7 @@ export default function PlannerEntryEditForm({
                       name="title"
                       required
                       defaultValue={defaults.title}
-                      className="fca-input mt-1.5 w-full"
+                      className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                     />
                   )}
                 </PlannerFormField>
@@ -384,9 +384,10 @@ export default function PlannerEntryEditForm({
                   </ReadOnlyValue>
                 ) : (
                   <select
+                    aria-label="Team"
                     name="teamId"
                     defaultValue={defaults.teamId}
-                    className="fca-input mt-1.5 w-full"
+                    className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                   >
                     <option value="">Kein Team</option>
                     {data.teams.map((team) => (
@@ -405,9 +406,10 @@ export default function PlannerEntryEditForm({
                     <ReadOnlyValue>{defaults.opponentName || "—"}</ReadOnlyValue>
                   ) : (
                     <input
+                      aria-label="Gegner"
                       name="opponentName"
                       defaultValue={defaults.opponentName}
-                      className="fca-input mt-1.5 w-full"
+                      className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                       placeholder="Optional"
                     />
                   )}
@@ -423,9 +425,10 @@ export default function PlannerEntryEditForm({
                     </ReadOnlyValue>
                   ) : (
                     <input
+                      aria-label="Wettbewerb / Label"
                       name="competitionLabel"
                       defaultValue={defaults.competitionLabel}
-                      className="fca-input mt-1.5 w-full"
+                      className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                     />
                   )}
                 </div>
@@ -449,11 +452,12 @@ export default function PlannerEntryEditForm({
                   </ReadOnlyValue>
                 ) : (
                   <SceClockField withDate
+                    aria-label="Start"
                     name="startAt"
                     required
                     value={startAt}
                     onChange={(clockText) => setStartAt(clockText)}
-                    className="fca-input mt-1.5 w-full"
+                    className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                     data-testid="planner-edit-start-at"
                   />
                 )}
@@ -467,8 +471,9 @@ export default function PlannerEntryEditForm({
                       <SceClockField withDate
                         value={operationalEndLocal}
                         onChange={(clockText) => setOperationalEndLocal(clockText)}
-                        className="fca-input w-full"
-                        data-testid="planner-edit-operational-end-at"
+                        className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
+                        aria-label="Ende"
+                      data-testid="planner-edit-operational-end-at"
                         disabled={operationalSaving}
                       />
                     ) : (
@@ -487,7 +492,7 @@ export default function PlannerEntryEditForm({
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="inline-flex h-8 items-center rounded-md border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-3 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] disabled:opacity-50"
                           disabled={operationalSaving || !operationalEndLocal}
                           onClick={() =>
                             void saveOperationalEnd(
@@ -501,7 +506,7 @@ export default function PlannerEntryEditForm({
                         {operationalProvenance?.endSource === "SCE_OVERRIDE" ? (
                           <button
                             type="button"
-                            className="inline-flex h-8 items-center rounded-md px-3 text-xs font-medium text-[var(--sce-primary)] hover:underline disabled:opacity-50"
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-medium text-[var(--sce-primary)] hover:underline disabled:opacity-50"
                             disabled={operationalSaving}
                             onClick={() => void saveOperationalEnd(null)}
                             data-testid="planner-reset-operational-end"
@@ -524,11 +529,12 @@ export default function PlannerEntryEditForm({
                 ) : (
                   <>
                     <SceClockField withDate
+                      aria-label="Ende"
                       name="endAt"
                       value={endAt}
                       onChange={(clockText) => setEndAt(clockText)}
                       className={cn(
-                        "fca-input mt-1.5 w-full",
+                        "fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm",
                         endTimeWarning &&
                           "border-[var(--warning)] ring-1 ring-[var(--warning)]/40",
                       )}
@@ -562,9 +568,10 @@ export default function PlannerEntryEditForm({
                   <ReadOnlyValue>{defaults.location || "—"}</ReadOnlyValue>
                 ) : (
                   <input
+                    aria-label="Ort"
                     name="location"
                     defaultValue={defaults.location}
-                    className="fca-input mt-1.5 w-full"
+                    className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                   />
                 )}
               </div>
@@ -590,9 +597,10 @@ export default function PlannerEntryEditForm({
                   <ReadOnlyValue>{defaults.organizerName || "—"}</ReadOnlyValue>
                 ) : (
                   <input
+                    aria-label="Organisator"
                     name="organizerName"
                     defaultValue={defaults.organizerName}
-                    className="fca-input mt-1.5 w-full"
+                    className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm"
                     placeholder="Optional"
                   />
                 )}
@@ -613,10 +621,11 @@ export default function PlannerEntryEditForm({
                 <ReadOnlyValue>{defaults.description || "—"}</ReadOnlyValue>
               ) : (
                 <textarea
+                  aria-label="Beschreibung"
                   name="description"
                   rows={3}
                   defaultValue={defaults.description}
-                  className="fca-input mt-1.5 w-full resize-y"
+                  className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm resize-y"
                 />
               )}
             </div>
@@ -626,10 +635,11 @@ export default function PlannerEntryEditForm({
                 <ReadOnlyValue>{defaults.remarks || "—"}</ReadOnlyValue>
               ) : (
                 <textarea
+                  aria-label="Bemerkungen (intern)"
                   name="remarks"
                   rows={2}
                   defaultValue={defaults.remarks}
-                  className="fca-input mt-1.5 w-full resize-y"
+                  className="fca-input mt-1.5 w-full min-h-11 min-w-0 text-base sm:text-sm resize-y"
                 />
               )}
             </div>
@@ -642,14 +652,14 @@ export default function PlannerEntryEditForm({
               <>
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center rounded-md bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white"
                   data-testid="planner-edit-save-footer"
                 >
                   Änderungen speichern
                 </button>
                 <Link
                   href={data.backHref}
-                  className="inline-flex h-10 items-center rounded-md border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-2)]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-2)]"
                 >
                   Abbrechen
                 </Link>
@@ -661,7 +671,7 @@ export default function PlannerEntryEditForm({
             ) : (
               <Link
                 href={data.backHref}
-                className="inline-flex h-10 items-center rounded-md border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-2)]"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-2)]"
               >
                 Zurück
               </Link>

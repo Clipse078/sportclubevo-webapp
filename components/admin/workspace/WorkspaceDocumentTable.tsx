@@ -58,7 +58,12 @@ export function WorkspaceDocumentTable({
   const headerPy = density === "compact" ? "py-2" : "py-2.5";
 
   return (
-    <div className="overflow-x-auto">
+    <div
+      role="region"
+      tabIndex={0}
+      aria-label={t("tableAriaLabel")}
+      className="min-w-0 max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
+    >
       <div className="flex items-center justify-end border-b border-[var(--border)] px-4 py-1.5 sm:hidden">
         {viewOptionsSlot ?? (
           <WorkspaceListViewOptions
@@ -74,7 +79,7 @@ export function WorkspaceDocumentTable({
         data-density={density}
       >
         <thead>
-          <tr className="border-b border-[var(--border)] text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+          <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--text-2)]">
             <th className={`w-10 pl-4 pr-2 ${headerPy}`}>
               <span className="sr-only">{t("fileTypeLabel")}</span>
             </th>

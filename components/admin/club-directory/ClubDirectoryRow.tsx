@@ -18,17 +18,17 @@ export function ClubDirectoryRow({ club, showArchivedScope }: ClubDirectoryRowPr
   return (
     <Link
       href={`/dashboard/vereine/${club.id}`}
-      className="group grid grid-cols-1 gap-3 px-4 py-3.5 transition hover:bg-[var(--surface-2)] sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(0,0.9fr)_auto] sm:items-center sm:gap-4 sm:px-5"
+      className="group grid min-w-0 grid-cols-1 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)] gap-3 px-4 py-3.5 transition hover:bg-[var(--surface-2)] sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(0,0.9fr)_auto] sm:items-center sm:gap-4 sm:px-5"
       data-testid={`vereine-club-row-${club.id}`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <ClubLogo logoUrl={club.logoUrl} name={club.name} size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]">
+          <p className="text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]">
             {club.name}
           </p>
           {secondaryIdentity ? (
-            <p className="truncate text-xs text-[var(--muted)]">{secondaryIdentity}</p>
+            <p className="text-sm text-[var(--text-2)]">{secondaryIdentity}</p>
           ) : null}
         </div>
       </div>
@@ -40,7 +40,7 @@ export function ClubDirectoryRow({ club, showArchivedScope }: ClubDirectoryRowPr
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:justify-end [&>span]:max-w-full [&>span]:whitespace-normal">
         <Badge variant={club.hasProviderMapping ? "info" : "outline"} size="sm" className="font-normal">
           {club.hasProviderMapping ? "Anbieter-verknüpft" : "Manuell"}
         </Badge>

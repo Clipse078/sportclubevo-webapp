@@ -374,13 +374,13 @@ function SceTournamentScheduleRows({
 
   return (
     <div
-      className="flex min-w-0 items-center justify-between gap-3 border-t border-[var(--border)]/50 pt-2"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--border)]/50 pt-2"
       data-testid="sce-tournament-schedule"
       data-sce-tournament-region="schedule"
     >
       <span className={cn("inline-flex min-w-0 items-center gap-1.5 font-medium", scale.scheduleTextClass)}>
         <Calendar className={scale.scheduleIconClass} aria-hidden />
-        <span className="truncate">{formatFixtureDateLine(startAt, fmtCfg)}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{formatFixtureDateLine(startAt, fmtCfg)}</span>
       </span>
       <span
         className={cn(
@@ -414,7 +414,7 @@ function SceTournamentLocationRow({
       data-sce-tournament-region="location"
     >
       <MapPin className={cn(scale.locationIconClass, "mt-0.5")} aria-hidden />
-      <p className="min-w-0 line-clamp-2">{locationLine}</p>
+      <p className="min-w-0 [overflow-wrap:anywhere]">{locationLine}</p>
     </div>
   );
 }

@@ -163,7 +163,7 @@ function Skeleton({ className }: { className?: string }) {
 
 function KpiSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
       {Array.from({ length: 7 }).map((_, i) => (
         <div
           key={i}
@@ -216,13 +216,13 @@ function KpiCard({
   warning }: KpiCardProps) {
   const content = (
     <div
-      className={`rounded-xl border p-4 transition-colors ${
+      className={`h-full min-w-0 rounded-[18px] border p-4 [overflow-wrap:anywhere] transition-colors ${
         warning && count > 0
           ? "border-amber-200 bg-amber-50"
           : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--tenant-primary)]"
       }`}
     >
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
         <div
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${bgClass} ${colorClass}`}
         >
@@ -230,12 +230,12 @@ function KpiCard({
         </div>
         <span className="text-xs text-[var(--text-2)] leading-tight">{label}</span>
       </div>
-      <p className={`text-2xl font-bold ${colorClass}`}>{count}</p>
+      <p className={`text-2xl font-bold tabular-nums ${colorClass}`}>{count}</p>
     </div>
   );
 
   if (href) {
-    return <Link href={href}>{content}</Link>;
+    return <Link href={href} className="min-w-0 rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">{content}</Link>;
   }
   return content;
 }
@@ -255,7 +255,7 @@ function ReviewQueueSection({
       headerActions={
         <Link
           href="/dashboard/website/review"
-          className="fca-button-secondary text-xs"
+          className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm"
         >
           Alle ansehen
           <ArrowRight className="h-3 w-3" />
@@ -280,21 +280,21 @@ function ReviewQueueSection({
           {items.map((item) => (
             <div
               key={`${item.entityType}:${item.id}`}
-              className="flex items-start gap-3 px-5 py-3.5 hover:bg-[var(--surface-2)] transition-colors"
+              className="flex flex-wrap items-start gap-3 px-4 py-3.5 [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] transition-colors"
             >
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
                 <EntityIcon type={item.entityType} />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_min(10rem,72%)]">
                 <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                  <span className="text-sm font-medium text-[var(--foreground)] truncate max-w-xs">
+                  <span className="text-sm font-medium text-[var(--foreground)] min-w-0 [overflow-wrap:anywhere]">
                     {item.title}
                   </span>
                   <EntityChip type={item.entityType} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
                   {item.sourceLocation && (
-                    <span className="truncate">{item.sourceLocation}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{item.sourceLocation}</span>
                   )}
                   <span>·</span>
                   <span>{timeAgo(item.updatedAt)}</span>
@@ -308,14 +308,14 @@ function ReviewQueueSection({
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
                 <WorkflowBadge
                   status={item.workflowStatus}
                   label={item.workflowStatusLabel}
                 />
                 <Link
                   href={item.editUrl}
-                  className="fca-button-secondary text-xs py-1 px-2"
+                  className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm py-1 px-2"
                 >
                   <Eye className="h-3 w-3" />
                   Öffnen
@@ -360,21 +360,21 @@ function ScheduledSection({
           {items.map((item) => (
             <div
               key={`${item.entityType}:${item.id}`}
-              className="flex items-start gap-3 px-5 py-3.5 hover:bg-[var(--surface-2)] transition-colors"
+              className="flex flex-wrap items-start gap-3 px-4 py-3.5 [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] transition-colors"
             >
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
                 <CalendarDays className="h-4 w-4" />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_min(10rem,72%)]">
                 <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                  <span className="text-sm font-medium text-[var(--foreground)] truncate max-w-xs">
+                  <span className="text-sm font-medium text-[var(--foreground)] min-w-0 [overflow-wrap:anywhere]">
                     {item.title}
                   </span>
                   <EntityChip type={item.entityType} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
                   {item.sourceLocation && (
-                    <span className="truncate">{item.sourceLocation}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{item.sourceLocation}</span>
                   )}
                   <span className="text-amber-700 font-medium">
                     Geplant: {fmtDateTime(item.scheduledAt)}
@@ -386,14 +386,14 @@ function ScheduledSection({
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
                 <WorkflowBadge
                   status="SCHEDULED"
                   label="Geplant"
                 />
                 <Link
                   href={item.editUrl}
-                  className="fca-button-secondary text-xs py-1 px-2"
+                  className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm py-1 px-2"
                 >
                   <Eye className="h-3 w-3" />
                   Öffnen
@@ -425,7 +425,7 @@ function DraftSection({
       headerActions={
         <Link
           href="/dashboard/website/publishing"
-          className="fca-button-secondary text-xs"
+          className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm"
         >
           Alle in Veröffentlichungen
           <ArrowRight className="h-3 w-3" />
@@ -457,7 +457,7 @@ function DraftSection({
           {items.map((item) => (
             <div
               key={`${item.entityType}:${item.id}`}
-              className={`flex items-start gap-3 px-5 py-3.5 hover:bg-[var(--surface-2)] transition-colors ${
+              className={`flex flex-wrap items-start gap-3 px-4 py-3.5 [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] transition-colors ${
                 item.isOld ? "bg-amber-50/40" : ""
               }`}
             >
@@ -470,9 +470,9 @@ function DraftSection({
               >
                 <FileEdit className="h-4 w-4" />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_min(10rem,72%)]">
                 <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                  <span className="text-sm font-medium text-[var(--foreground)] truncate max-w-xs">
+                  <span className="text-sm font-medium text-[var(--foreground)] min-w-0 [overflow-wrap:anywhere]">
                     {item.title}
                   </span>
                   <EntityChip type={item.entityType} />
@@ -485,14 +485,14 @@ function DraftSection({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
                   {item.sourceLocation && (
-                    <span className="truncate">{item.sourceLocation}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{item.sourceLocation}</span>
                   )}
                   <span>Geändert {timeAgo(item.updatedAt)}</span>
                 </div>
               </div>
               <Link
                 href={item.editUrl}
-                className="fca-button-secondary text-xs py-1 px-2 shrink-0"
+                className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm py-1 px-2 shrink-0"
               >
                 <FileEdit className="h-3 w-3" />
                 Bearbeiten
@@ -588,7 +588,7 @@ function CalendarGroup({
             className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
           >
             <EntityIcon type={item.entityType} />
-            <span className="flex-1 text-sm text-[var(--foreground)] truncate min-w-0">
+            <span className="flex-1 text-sm text-[var(--foreground)] min-w-0 [overflow-wrap:anywhere]">
               {item.title}
             </span>
             <span className="text-xs text-amber-700 font-medium shrink-0">
@@ -596,7 +596,7 @@ function CalendarGroup({
             </span>
             <Link
               href={item.editUrl}
-              className="text-xs text-[var(--tenant-primary)] hover:underline shrink-0"
+              className="inline-flex min-h-11 items-center text-sm text-[var(--sce-primary)] hover:underline"
             >
               Öffnen
             </Link>
@@ -696,7 +696,7 @@ function HealthSection({
                         className="flex items-center gap-3 px-4 py-2.5 border-b border-[var(--border)] last:border-b-0"
                       >
                         <EntityChip type={item.entityType} />
-                        <span className="flex-1 text-sm text-[var(--foreground)] truncate min-w-0">
+                        <span className="flex-1 text-sm text-[var(--foreground)] min-w-0 [overflow-wrap:anywhere]">
                           {item.title}
                         </span>
                         <span className="text-xs text-[var(--muted)] shrink-0">
@@ -838,14 +838,14 @@ function RecentlyChangedSection({
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--surface-2)] transition-colors"
+              className="flex flex-wrap items-center gap-3 px-4 py-3 [overflow-wrap:anywhere] hover:bg-[var(--surface-2)] transition-colors"
             >
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
                 <EntityIcon type={item.entityType} />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_min(10rem,72%)]">
                 <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                  <span className="text-sm font-medium text-[var(--foreground)] truncate max-w-xs">
+                  <span className="text-sm font-medium text-[var(--foreground)] min-w-0 [overflow-wrap:anywhere]">
                     {item.title}
                   </span>
                   <EntityChip type={item.entityType} />
@@ -856,14 +856,14 @@ function RecentlyChangedSection({
                   <span>{timeAgo(item.changedAt)}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
                 <WorkflowBadge
                   status={item.publishStatus}
                   label={item.publishStatusLabel}
                 />
                 <Link
                   href={item.editUrl}
-                  className="fca-button-secondary text-xs py-1 px-2"
+                  className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm py-1 px-2"
                 >
                   <Eye className="h-3 w-3" />
                   Öffnen
@@ -931,7 +931,7 @@ export default function EditorialDashboard() {
         <button
           type="button"
           onClick={() => void loadOverview()}
-          className="mt-3 fca-button-secondary text-xs"
+          className="mt-3 fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm"
         >
           <RefreshCw className="h-3 w-3" />
           Erneut versuchen
@@ -956,7 +956,7 @@ export default function EditorialDashboard() {
             void loadHealth();
           }}
           disabled={overviewLoading}
-          className="fca-button-secondary text-xs"
+          className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-sm"
         >
           <RefreshCw className={`h-3 w-3 ${overviewLoading ? "animate-spin" : ""}`} />
           Aktualisieren
@@ -967,7 +967,7 @@ export default function EditorialDashboard() {
       {overviewLoading && !overview ? (
         <KpiSkeleton />
       ) : kpis ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
           <KpiCard
             label="Entwürfe"
             count={kpis.drafts}

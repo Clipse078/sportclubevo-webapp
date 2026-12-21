@@ -1,5 +1,6 @@
-﻿import Link from "@/components/sce/navigation/IntentLink";
-import { VEREINSLEITUNG_INNER_ROW_CLASS, VEREINSLEITUNG_MUTED_BADGE_CLASS, VEREINSLEITUNG_PANEL_CLASS } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
+import Link from "@/components/sce/navigation/IntentLink";
+import { VEREINSLEITUNG_INNER_ROW_CLASS, VEREINSLEITUNG_SECONDARY_CHROME_LINK, VEREINSLEITUNG_PANEL_CLASS } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import type { MeetingListItem } from "@/lib/meetings/queries";
@@ -20,11 +21,11 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
 
   return (
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
           Meetings
         </h3>
-        <Link href="/vereinsleitung/meetings" className={`${VEREINSLEITUNG_MUTED_BADGE_CLASS} hover:text-[var(--foreground)]`}>
+        <Link href="/vereinsleitung/meetings" className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}>
           Alle anzeigen
         </Link>
       </div>
@@ -35,15 +36,15 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
               <Link key={m.id} href={`/vereinsleitung/meetings/${m.slug}`}
                 className={VEREINSLEITUNG_INNER_ROW_CLASS}>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--foreground)]">{m.title}</p>
-                  <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-2)]">
+                  <p className="[overflow-wrap:anywhere] text-sm font-semibold text-[var(--foreground)]">{m.title}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-2)]">
                     <CalendarDays className="h-3.5 w-3.5 shrink-0" />
                     {formatSwissDate(m.meetingDate)}
                     {m.attendeeCount ? <><ProductDomainSceIcon name="people" size={12} className="h-3.5 w-3.5 shrink-0 ml-1" />{m.attendeeCount}</> : null}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-2)]">{STATUS_LABELS[m.status] ?? m.status}</span>
+                  <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[m.status] ?? m.status)} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-semibold text-[var(--text-2)]">{STATUS_LABELS[m.status] ?? m.status}</span>
                   <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
                 </div>
               </Link>

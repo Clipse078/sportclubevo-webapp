@@ -62,9 +62,9 @@ export default function EffectiveAccessViewer({ members }: Props) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:gap-6 [&>div]:min-w-0">
       <div className="sce-detail-section">
-        <div className="sce-detail-section-header">
+        <div className="sce-detail-section-header flex-wrap [overflow-wrap:anywhere]">
           <p className="text-sm font-semibold text-[var(--foreground)]">Mitglied wählen</p>
         </div>
         <div className="sce-detail-section-body space-y-3">
@@ -75,7 +75,7 @@ export default function EffectiveAccessViewer({ members }: Props) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Mitglied suchen…"
-              className="fca-input w-full pl-9"
+              className="fca-input fca-search-input min-h-11 w-full min-w-0 text-base sm:text-sm"
               aria-label="Mitglied suchen"
             />
           </div>
@@ -85,18 +85,19 @@ export default function EffectiveAccessViewer({ members }: Props) {
                 <button
                   type="button"
                   onClick={() => loadView(member.userId)}
-                  className={`flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-3 py-2 text-left transition-colors ${
+                  aria-pressed={member.userId === selectedUserId}
+                  className={`flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left motion-safe:transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)] ${
                     member.userId === selectedUserId
-                      ? "bg-[var(--blue-light)] text-[var(--blue)]"
+                      ? "bg-[var(--surface-2)] text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
                       : "hover:bg-[var(--surface-2)]"
                   }`}
                 >
                   <User className="h-3.5 w-3.5 shrink-0" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.82rem] font-medium">
+                    <span className="block text-sm font-semibold [overflow-wrap:anywhere]">
                       {member.firstName} {member.lastName}
                     </span>
-                    <span className="block truncate text-[0.7rem] text-[var(--muted)]">{member.email}</span>
+                    <span className="mt-0.5 block text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">{member.email}</span>
                   </span>
                 </button>
               </li>
@@ -123,7 +124,7 @@ export default function EffectiveAccessViewer({ members }: Props) {
         {!loading && !error && view && (
           <>
             <div className="sce-detail-section">
-              <div className="sce-detail-section-header">
+              <div className="sce-detail-section-header flex-wrap [overflow-wrap:anywhere]">
                 <p className="text-sm font-semibold text-[var(--foreground)]">
                   {view.user.firstName} {view.user.lastName}
                 </p>
@@ -178,7 +179,7 @@ export default function EffectiveAccessViewer({ members }: Props) {
             </div>
 
             <div className="sce-detail-section">
-              <div className="sce-detail-section-header">
+              <div className="sce-detail-section-header flex-wrap [overflow-wrap:anywhere]">
                 <p className="text-sm font-semibold text-[var(--foreground)]">Effektiver Zugriff</p>
               </div>
               <div className="sce-detail-section-body">
@@ -187,13 +188,13 @@ export default function EffectiveAccessViewer({ members }: Props) {
                 ) : (
                   <ul className="space-y-1.5">
                     {view.visibleNavItems.map((item) => (
-                      <li key={`visible:${item.href}`} className="flex items-center gap-2 text-[0.85rem]">
+                      <li key={`visible:${item.href}`} className="flex min-w-0 items-center gap-2 text-[0.85rem]">
                         <Check className="h-4 w-4 text-emerald-500" />
                         <span className="text-[var(--foreground)]">{item.label}</span>
                       </li>
                     ))}
                     {view.deniedNavItems.map((item) => (
-                      <li key={`denied:${item.href}`} className="flex items-center gap-2 text-[0.85rem]">
+                      <li key={`denied:${item.href}`} className="flex min-w-0 items-center gap-2 text-[0.85rem]">
                         <X className="h-4 w-4 text-[var(--muted)]" />
                         <span className="text-[var(--muted)]">{item.label}</span>
                       </li>

@@ -148,7 +148,7 @@ export default function NativeBillingInvoicesOperationsTable({
           description="Passen Sie Suche oder Filter an, um Rechnungen anzuzeigen."
         />
       ) : (
-        <BillingDataTableShell>
+        <BillingDataTableShell label="Rechnungen">
           <BillingDataTableHead>
             <tr>
               <BillingDataTableHeaderCell>Rechnung</BillingDataTableHeaderCell>

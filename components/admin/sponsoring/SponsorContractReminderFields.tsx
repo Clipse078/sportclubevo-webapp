@@ -26,7 +26,7 @@ export function SponsorContractReminderFields({
   const options = [...new Set([...PRESETS, ...monthsBefore])].sort((a, b) => a - b);
 
   return (
-    <fieldset disabled={disabled} className="mt-4 space-y-3 border-t border-[var(--border)] pt-3">
+    <fieldset disabled={disabled} className="mt-4 min-w-0 space-y-3 border-t border-[var(--border)] pt-3">
       <legend className="text-sm font-semibold">Vertragserinnerungen</legend>
       <p className="text-xs text-[var(--text-2)]">
         Vor Vertragsende per E-Mail und als Benachrichtigung. Versand nur bei aktiven Verträgen.
@@ -46,7 +46,7 @@ export function SponsorContractReminderFields({
       </div>
       <div>
         <label htmlFor={customId} className="block text-xs font-medium">Eigener Vorlauf in Monaten</label>
-        <div className="mt-1 flex items-center gap-2">
+        <div className="mt-1 flex flex-wrap items-center gap-2">
           <input
             id={customId}
             type="number"
@@ -55,11 +55,11 @@ export function SponsorContractReminderFields({
             step={1}
             value={custom}
             onChange={(event) => setCustom(event.target.value)}
-            className="w-24 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+            className="min-h-11 w-24 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           />
           <button
             type="button"
-            className="text-sm font-medium underline disabled:opacity-50"
+            className="min-h-11 text-sm font-medium underline disabled:opacity-50"
             disabled={!validCustom || options.includes(customMonth)}
             onClick={() => {
               onChange([...monthsBefore, customMonth], personIds);

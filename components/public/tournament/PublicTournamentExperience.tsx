@@ -48,10 +48,10 @@ export default function PublicTournamentExperience({
 
   return (
     <div
-      className="mx-auto min-h-screen max-w-3xl px-4 py-6 text-[var(--foreground)] sm:px-6"
+      className="mx-auto min-h-screen min-w-0 max-w-3xl [overflow-wrap:anywhere] px-4 py-6 text-[var(--foreground)] sm:px-6"
       data-testid="public-tournament-experience"
     >
-      <header className="space-y-3 border-b border-[var(--border)] pb-6">
+      <header className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
           {tenantName}
         </p>
@@ -85,13 +85,13 @@ export default function PublicTournamentExperience({
         ) : (
           <div className="space-y-4">
             {spielplan.participants.length > 0 ? (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-col flex-wrap gap-2 sm:flex-row sm:items-center">
                 <label htmlFor="public-spielplan-highlight" className="text-sm font-medium">
                   Team
                 </label>
                 <select
                   id="public-spielplan-highlight"
-                  className={cn(SCE_TOURNAMENT_SELECT_CLASS, "bg-[var(--surface)]")}
+                  className={cn(SCE_TOURNAMENT_SELECT_CLASS, "min-h-11 min-w-0 max-w-full bg-[var(--surface)]")}
                   value={highlightParticipantId ?? ""}
                   onChange={(e) => setHighlightParticipantId(e.target.value || null)}
                   data-testid="public-spielplan-team-highlight"
@@ -105,7 +105,7 @@ export default function PublicTournamentExperience({
                 </select>
                 <select
                   aria-label="Team-Spielplan"
-                  className={cn(SCE_TOURNAMENT_SELECT_CLASS, "bg-[var(--surface)]")}
+                  className={cn(SCE_TOURNAMENT_SELECT_CLASS, "min-h-11 min-w-0 max-w-full bg-[var(--surface)]")}
                   value={teamParticipantId ?? ""}
                   onChange={(e) => setTeamParticipantId(e.target.value || null)}
                   data-testid="public-spielplan-team-plan"
@@ -177,17 +177,17 @@ export default function PublicTournamentExperience({
           </h2>
           <div className="space-y-6">
             {model.groupStandings.map((group) => (
-              <div key={group.groupId} className="overflow-x-auto rounded-lg border border-[var(--border)]">
+              <div key={group.groupId} className="overflow-x-auto rounded-xl border border-[var(--border)]">
                 <p className="border-b border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm font-semibold">
                   {group.groupLabel}
                 </p>
-                <table className="w-full min-w-[320px] text-left text-sm">
+                <table aria-label={group.groupLabel} className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[var(--border)] text-xs uppercase text-[var(--muted)]">
-                      <th className="px-2 py-2">#</th>
-                      <th className="px-2 py-2">Team</th>
-                      <th className="px-2 py-2 text-right">Sp</th>
-                      <th className="px-2 py-2 text-right">Pkt</th>
+                      <th scope="col" className="w-9 px-2 py-2">#</th>
+                      <th scope="col" className="px-2 py-2">Team</th>
+                      <th scope="col" className="w-12 px-2 py-2 text-right">Sp</th>
+                      <th scope="col" className="w-12 px-2 py-2 text-right">Pkt</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -32,7 +32,7 @@ export default async function RolesPage() {
         headerActions={
           <Link
             href="/dashboard/permissions"
-            className="fca-button-secondary flex items-center gap-2"
+            className="fca-button-secondary flex h-auto min-h-11 max-w-full items-center gap-2 whitespace-normal py-2"
           >
             <KeyRound className="h-4 w-4" />
             Berechtigungen
@@ -40,7 +40,7 @@ export default async function RolesPage() {
         }
       >
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Rollen gesamt"
           value={String(roles.length)}
@@ -103,28 +103,28 @@ export default async function RolesPage() {
           <>
             {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
+              <table aria-label="Rollen" className="w-full text-sm [overflow-wrap:anywhere]">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                    <th className="px-5 py-3 text-left text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th scope="col" className="px-5 py-3 text-left text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                       Rolle
                     </th>
-                    <th className="px-5 py-3 text-left text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th scope="col" className="px-5 py-3 text-left text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                       Beschreibung
                     </th>
-                    <th className="px-5 py-3 text-right text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th scope="col" className="px-5 py-3 text-right text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                       Benutzer
                     </th>
-                    <th className="px-5 py-3 text-right text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th scope="col" className="px-5 py-3 text-right text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                       Org-Einheiten
                     </th>
-                    <th className="px-5 py-3 text-right text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th scope="col" className="px-5 py-3 text-right text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                       Berechtigungen
                     </th>
-                    <th className="px-5 py-3 text-left text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th scope="col" className="px-5 py-3 text-left text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                       Status
                     </th>
-                    <th className="px-5 py-3" />
+                    <th scope="col" className="px-5 py-3"><span className="sr-only">Aktionen</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -142,7 +142,7 @@ export default async function RolesPage() {
                             <p className="font-semibold text-[var(--foreground)]">
                               {role.name}
                             </p>
-                            <p className="text-[0.72rem] font-mono text-[var(--muted)]">
+                            <p className="font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
                               {role.key}
                             </p>
                           </div>
@@ -150,7 +150,7 @@ export default async function RolesPage() {
                       </td>
                       <td className="max-w-[280px] px-5 py-4">
                         {role.description ? (
-                          <p className="truncate text-[0.82rem] text-[var(--text-2)]">
+                          <p className="min-w-0 [overflow-wrap:anywhere] text-[0.82rem] text-[var(--text-2)]">
                             {role.description}
                           </p>
                         ) : (
@@ -229,7 +229,7 @@ export default async function RolesPage() {
                         <p className="font-semibold text-[var(--foreground)]">
                           {role.name}
                         </p>
-                        <p className="text-[0.72rem] font-mono text-[var(--muted)]">
+                        <p className="font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
                           {role.key}
                         </p>
                       </div>

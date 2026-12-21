@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SCE_FORM_CONTROL_MICRO_UX_MARKERS } from "@/lib/design-system/sce-form-control-micro-ux";
+import { EventReviewNotice, EventVisibilityFields, EventFormActions } from "./EventFormSections";
 import AdminSurfaceCard from "@/components/admin/shared/AdminSurfaceCard";
 
 type SeasonItem = {
@@ -247,18 +248,13 @@ export default function MatchEventCreateForm() {
   }
 
   return (
-    <AdminSurfaceCard className="p-6">
+    <AdminSurfaceCard className="min-w-0 p-4 sm:p-6 [overflow-wrap:anywhere]">
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="fca-section-card border border-amber-200 bg-amber-50/80 p-4">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-amber-700">
-            Prüf-Workflow
-          </p>
-          <p className="mt-2 text-sm text-amber-900">
-            Neue Matches werden zuerst zur Prüfung eingereicht. Die Veröffentlichung erfolgt erst nach Freigabe.
-          </p>
-        </div>
+        <EventReviewNotice>
+          Neue Matches werden zuerst zur Prüfung eingereicht. Die Veröffentlichung erfolgt erst nach Freigabe.
+        </EventReviewNotice>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-x-5 gap-y-4 md:grid-cols-2 [&>*]:min-w-0 [&_input]:min-h-11 [&_select]:min-h-11 [&_select]:max-w-full">
           <label className="block space-y-2">
             <span className="fca-label">Saison</span>
             <select
@@ -368,33 +364,36 @@ export default function MatchEventCreateForm() {
             />
           </label>
 
-          <label className="block space-y-2">
-            <span className="fca-label">Start</span>
+          <fieldset className="min-w-0">
+            <legend className="fca-label mb-2">Start</legend>
             <SceClockField withDate
+              aria-label="Start"
               value={startAt}
               onChange={(clockText) => setStartAt(clockText)}
               className="fca-input"
               required
             />
-          </label>
+          </fieldset>
 
-          <label className="block space-y-2">
-            <span className="fca-label">Ende</span>
+          <fieldset className="min-w-0">
+            <legend className="fca-label mb-2">Ende</legend>
             <SceClockField withDate
+              aria-label="Ende"
               value={endAt}
               onChange={(clockText) => setEndAt(clockText)}
               className="fca-input"
             />
-          </label>
+          </fieldset>
 
-          <label className="block space-y-2">
-            <span className="fca-label">Treffpunkt Zeit</span>
+          <fieldset className="min-w-0">
+            <legend className="fca-label mb-2">Treffpunkt Zeit</legend>
             <SceClockField withDate
+              aria-label="Treffpunkt Zeit"
               value={meetingTime}
               onChange={(clockText) => setMeetingTime(clockText)}
               className="fca-input"
             />
-          </label>
+          </fieldset>
 
           <div className="fca-section-card p-4">
             <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
@@ -427,23 +426,23 @@ export default function MatchEventCreateForm() {
           </label>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <EventVisibilityFields>
           <Toggle label="Website sichtbar" value={websiteVisible} onChange={setWebsiteVisible} />
           <Toggle label="Infoboard sichtbar" value={infoboardVisible} onChange={setInfoboardVisible} />
           <Toggle label="Homepage sichtbar" value={homepageVisible} onChange={setHomepageVisible} />
           <Toggle label="Wochenplan sichtbar" value={wochenplanVisible} onChange={setWochenplanVisible} />
           <Toggle label="Teamseite sichtbar" value={teamPageVisible} onChange={setTeamPageVisible} />
-        </div>
+        </EventVisibilityFields>
 
         {successMessage ? (
-          <div className="fca-status-box fca-status-box-success">{successMessage}</div>
+          <div role="status" className="fca-status-box fca-status-box-success">{successMessage}</div>
         ) : null}
 
         {error ? (
-          <div className="fca-status-box fca-status-box-error">{error}</div>
+          <div role="alert" className="fca-status-box fca-status-box-error">{error}</div>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <EventFormActions>
           <button
             type="submit"
             disabled={submitting || loadingSeasons || loadingTeams || !seasonId || !teamId}
@@ -459,7 +458,7 @@ export default function MatchEventCreateForm() {
           >
             Abbrechen
           </button>
-        </div>
+        </EventFormActions>
       </form>
     </AdminSurfaceCard>
   );

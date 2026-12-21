@@ -124,7 +124,7 @@
 
   /* A compact greeting makes the same space available to every sport. */
   [data-sce-theme="white"] .sce-dashboard-greeting {
-    padding-block: clamp(.5rem, 1.5vw, 1.25rem);
+    padding-block: clamp(.25rem, .7vw, .75rem);
   }
 
   [data-sce-theme="white"] .sce-dashboard-greeting h1 {
@@ -153,5 +153,17 @@
   .sce-warm-layout[data-sce-theme="white"] .sce-page-search:focus-within {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+}
+
+/* Scope touch targets and multiline labels to page actions. Keep nested tools compact. */
+@media screen {
+  .sce-warm-layout[data-sce-theme="white"] .sce-page-action-group > :is(button, a) {
+    min-height: 44px;
+    height: auto;
+    max-width: 100%;
+    padding-block: .5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

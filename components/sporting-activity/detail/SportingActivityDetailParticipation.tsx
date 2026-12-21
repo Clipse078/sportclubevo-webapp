@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useCallback, useState, useTransition } from "react";
 import ParticipationResponseChoiceButtons from "@/components/participation/ParticipationResponseChoiceButtons";
 import type { SportingActivityDetailParticipation } from "@/lib/sporting-activity-detail/types";
@@ -62,7 +63,7 @@ export function SportingActivityDetailParticipationBlock({
 
   if (!participation.canRespond) {
     return (
-      <p className="text-[0.875rem] text-[var(--foreground)]" data-testid="activity-detail-participation-readonly">
+      <p className="text-[0.875rem] text-[var(--foreground)]" data-sce-status-tone={sceStatusTone(readonlyStatusLabel({ ...participation, status: localStatus }))} data-testid="activity-detail-participation-readonly">
         {readonlyStatusLabel({ ...participation, status: localStatus })}
       </p>
     );

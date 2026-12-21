@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { NotificationPreferenceDto } from "@/lib/notifications/preference-service";
 
@@ -58,19 +58,22 @@ function ChannelSwitch({
 }) {
   const id = useId();
   return (
-    <SwitchThumb
-      id={id}
-      checked={checked}
-      disabled={disabled}
-      onChange={onChange}
-      aria-label={label}
-    />
+    <label htmlFor={id} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-[var(--surface-2)]">
+      <SwitchThumb
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        aria-label={label}
+      />
+    </label>
   );
 }
 
 export default function NotificationPreferencesSection({ initialPreferences }: Props) {
   const [preferences, setPreferences] = useState(initialPreferences);
   const [pending, startTransition] = useTransition();
+  const searchField = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const visible = preferences.filter(({ notificationType }) =>
     (TYPE_LABELS[notificationType] ?? notificationType).toLowerCase().includes(search.trim().toLowerCase()),
@@ -120,6 +123,7 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
 
       <div className="sce-page-search mt-4">
         <input
+          ref={searchField}
           type="search"
           aria-label="Ereignisse suchen"
           placeholder="Ereignisse suchen"
@@ -134,25 +138,34 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
         {pending ? "Wird gespeichert…" : message ?? `Ereignisse: ${visible.length} / ${preferences.length}`}
       </p>
 
-      <div className="mt-1 overflow-x-auto">
-        <table className="min-w-full text-xs sm:text-sm">
+      <div className="mt-1">
+        <table aria-label="Benachrichtigungen nach Ereignis und Kanal" className="w-full table-fixed text-sm">
+          <colgroup><col /><col className="w-14 sm:w-24" /><col className="w-14 sm:w-24" /></colgroup>
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-[var(--muted)]">
-              <th className="py-2 pr-1 sm:pr-4 font-medium">Ereignis</th>
-              <th className="py-2 px-1 sm:px-4 font-medium whitespace-nowrap">In-App</th>
-              <th className="py-2 pl-1 sm:pl-4 font-medium whitespace-nowrap">E-Mail</th>
+              <th scope="col" className="py-2 pr-1 font-medium [overflow-wrap:anywhere]">Ereignis</th>
+              <th scope="col" className="py-2 text-center font-medium text-xs sm:text-sm [overflow-wrap:anywhere]">In-App</th>
+              <th scope="col" className="py-2 text-center font-medium text-xs sm:text-sm [overflow-wrap:anywhere]">E-Mail</th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
-              <tr><td colSpan={3} className="py-4 text-center">Keine Ereignisse gefunden.</td></tr>
+              <tr>
+                <td colSpan={3} className="py-4 text-center">
+                  <p>Keine Ereignisse gefunden.</p>
+                  {search && <button type="button" className="mt-1 min-h-11 rounded-lg px-3 font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
+                    onClick={() => { setSearch(""); setMessage(null); searchField.current?.focus(); }}>
+                    Suche zurücksetzen
+                  </button>}
+                </td>
+              </tr>
             )}
             {visible.map((row) => (
               <tr key={row.notificationType} className="border-b border-[var(--border)] last:border-0">
-                <td className="py-3 pr-1 [overflow-wrap:anywhere] sm:pr-4 font-medium text-[var(--foreground)]">
+                <th scope="row" className="py-3 pr-1 text-left [overflow-wrap:anywhere] sm:pr-4 font-medium text-[var(--foreground)]">
                   {TYPE_LABELS[row.notificationType] ?? row.notificationType}
-                </td>
-                <td className="py-3 px-1 sm:px-4">
+                </th>
+                <td className="py-1 text-center">
                   <ChannelSwitch
                     checked={row.inAppEnabled}
                     disabled={pending}
@@ -162,7 +175,7 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
                     }
                   />
                 </td>
-                <td className="py-3 pl-1 sm:pl-4">
+                <td className="py-1 text-center">
                   <ChannelSwitch
                     checked={row.emailEnabled}
                     disabled={pending}

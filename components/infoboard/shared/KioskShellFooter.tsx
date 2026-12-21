@@ -157,8 +157,9 @@ export function KioskShellFooter({
           <span
             style={{
               fontSize: KIOSK_SHELL_CSS_VARS["--kiosk-shell-footer-ticker-font"],
-              letterSpacing: "0.10em",
-              color: "rgba(255,255,255,0.40)",
+              letterSpacing: "0.06em",
+              fontWeight: 600,
+              color: "rgba(255,255,255,0.82)",
               textTransform: "uppercase",
               overflow: "hidden",
               textOverflow: "ellipsis",

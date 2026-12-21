@@ -196,14 +196,16 @@ function SceTrainingIdentityBlock({
   model,
   density,
   includeTeamInSubtitle,
+  locationInRow = false,
 }: {
   model: SceTrainingPresentationModel;
   density: SceActivityPresentationDensity;
   Title?: "h2" | "p";
   includeTeamInSubtitle?: boolean;
+  locationInRow?: boolean;
 }) {
   const scale = richScale(density);
-  const locationLine = resolveLocationLine(model, density);
+  const locationLine = locationInRow ? undefined : resolveLocationLine(model, density);
   const subtitleParts = [
     includeTeamInSubtitle ? model.team?.name : undefined,
     locationLine,
@@ -263,7 +265,7 @@ function SceTrainingScheduleRows({
 
     return (
       <div
-        className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+        className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1"
         data-testid="sce-training-schedule"
         data-sce-training-region="schedule"
       >
@@ -272,7 +274,7 @@ function SceTrainingScheduleRows({
           data-testid="sce-training-schedule-weekdays"
         >
           <Calendar className={scale.scheduleIconClass} aria-hidden />
-          <span className="truncate">{weekdayLine}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{weekdayLine}</span>
         </span>
         <span
           className={cn(
@@ -298,17 +300,17 @@ function SceTrainingScheduleRows({
 
   return (
     <div
-      className="flex min-w-0 items-center justify-between gap-3"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1"
       data-testid="sce-training-schedule"
       data-sce-training-region="schedule"
     >
       <span className={cn("inline-flex min-w-0 items-center gap-1.5", scale.scheduleTextClass)}>
         <Calendar className={scale.scheduleIconClass} aria-hidden />
-        <span className="truncate">{formatFixtureDateLine(startAt, fmtCfg)}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{formatFixtureDateLine(startAt, fmtCfg)}</span>
       </span>
       <span
         className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 font-mono tabular-nums",
+          "inline-flex max-w-full items-center gap-1.5 font-mono tabular-nums",
           scale.scheduleTextClass,
         )}
         data-testid="sce-training-schedule-time"
@@ -338,7 +340,7 @@ function SceTrainingLocationRow({
       data-sce-training-region="location"
     >
       <MapPin className={cn(scale.locationIconClass, "mt-0.5")} aria-hidden />
-      <p className="min-w-0 line-clamp-2">{locationLine}</p>
+      <p className="min-w-0 [overflow-wrap:anywhere]">{locationLine}</p>
     </div>
   );
 }
@@ -364,7 +366,7 @@ function SceTrainingRichCardContent({
   return (
     <div className={cn("min-w-0", scale.contentSpaceYClass)}>
       <SceTrainingTypeHeader model={model} density={density} showStatus={showStatus} />
-      <SceTrainingIdentityBlock model={model} density={density} />
+      <SceTrainingIdentityBlock model={model} density={density} locationInRow={Boolean(locationLine)} />
       {showSchedule ? <SceTrainingScheduleRows model={model} fmtCfg={fmtCfg} density={density} /> : null}
       {locationLine ? <SceTrainingLocationRow locationLine={locationLine} density={density} /> : null}
     </div>

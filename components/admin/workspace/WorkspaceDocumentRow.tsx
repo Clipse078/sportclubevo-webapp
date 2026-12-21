@@ -126,7 +126,7 @@ export function WorkspaceDocumentRow({
           "border-t border-[var(--border)]",
           "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sce-primary)]",
           isSelected
-            ? "border-l-2 border-l-[var(--blue)] bg-[var(--blue-light)]"
+            ? "bg-[var(--surface-2)] shadow-[inset_3px_0_var(--sce-primary)]"
             : "hover:bg-[var(--surface-2)]",
         ].join(" ")}
         onClick={handleRowClick}
@@ -141,10 +141,10 @@ export function WorkspaceDocumentRow({
             <div className="min-w-0 flex-1">
               <p
                 className={[
-                  "max-w-full truncate text-sm font-medium leading-snug transition-colors duration-100",
+                  "max-w-full truncate max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere] group-focus-within:whitespace-normal group-focus-within:[overflow-wrap:anywhere] text-sm font-semibold leading-snug transition-colors duration-100",
                   isSelected
-                    ? "text-[var(--blue)]"
-                    : "text-[var(--text)] group-hover:text-[var(--blue)]",
+                    ? "text-[var(--sce-primary)]"
+                    : "text-[var(--text)] group-hover:text-[var(--sce-primary)]",
                 ].join(" ")}
                 title={displayName.length > 36 ? displayName : undefined}
               >
@@ -161,7 +161,7 @@ export function WorkspaceDocumentRow({
                   event.stopPropagation();
                   setRenameOpen(true);
                 }}
-                className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${renameAffordanceClass(isSelected)}`}
+                className={`mt-0.5 inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${renameAffordanceClass(isSelected)}`}
                 data-testid="workspace-row-rename"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden />

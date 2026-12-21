@@ -20,7 +20,7 @@ function AdminHubCard({
     <Link
       href={href}
       aria-label={linkLabel}
-      className="group flex h-full flex-col rounded-[var(--radius-lg)] border border-[var(--sce-surface-border)] bg-[var(--sce-surface-standard)] p-4 no-underline md:p-5 motion-safe:transition-[background-color,border-color,box-shadow,transform] motion-safe:duration-150 motion-safe:hover:-translate-y-px motion-safe:hover:border-[var(--border-strong)] motion-safe:hover:bg-[var(--surface-2)] motion-safe:hover:shadow-[var(--shadow-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
+      className="group flex h-full min-w-0 flex-col [overflow-wrap:anywhere] rounded-[var(--radius-lg)] border border-[var(--sce-surface-border)] bg-[var(--sce-surface-standard)] p-4 no-underline md:p-5 motion-safe:transition-[background-color,border-color,box-shadow,transform] motion-safe:duration-150 motion-safe:hover:-translate-y-px motion-safe:hover:border-[var(--border-strong)] motion-safe:hover:bg-[var(--surface-2)] motion-safe:hover:shadow-[var(--shadow-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
     >
       <h3 className="text-base font-semibold text-[var(--foreground)]">{title}</h3>
       <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[var(--text-2)]">{description}</p>
@@ -35,7 +35,7 @@ function AdminHubCard({
 export function AdminHubView({ groups }: AdminHubViewProps) {
   if (groups.length === 0) {
     return (
-      <p className="text-sm text-[var(--text-2)]">
+      <p role="status" className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center text-sm text-[var(--text-2)]">
         Für Ihr Konto sind derzeit keine Admin-Module freigeschaltet.
       </p>
     );
@@ -47,11 +47,11 @@ export function AdminHubView({ groups }: AdminHubViewProps) {
         <section key={group.id} aria-labelledby={`admin-hub-group-${group.id}`} className="space-y-3">
           <h2
             id={`admin-hub-group-${group.id}`}
-            className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]"
+            className="border-b border-[var(--border)] pb-2 text-lg font-semibold tracking-tight text-[var(--foreground)] [overflow-wrap:anywhere]"
           >
             {group.title}
           </h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid min-w-0 gap-3 md:grid-cols-2">
             {group.cards.map((card) => (
               <AdminHubCard
                 key={card.key}

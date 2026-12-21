@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -593,7 +594,7 @@ export function TaskWorkspacePanel({
   }
 
   const headerStatus = (
-    <span className={cn("shrink-0", taskStatusBadgeClass(displayStatus))}>
+    <span data-sce-status-tone={sceStatusTone(displayStatus)} className={cn("shrink-0", taskStatusBadgeClass(displayStatus))}>
       <TaskStatusLabel status={displayStatus} />
     </span>
   );
@@ -770,7 +771,7 @@ export function TaskWorkspacePanel({
                     >
                       {sub.title}
                     </button>
-                    <span className={taskStatusBadgeClass(sub.status)}>
+                    <span data-sce-status-tone={sceStatusTone(taskStatusPresentation(sub.status).label)} className={taskStatusBadgeClass(sub.status)}>
                       {taskStatusPresentation(sub.status).label}
                     </span>
                     <AssigneeAvatars assignees={sub.assignees} />
@@ -836,7 +837,7 @@ export function TaskWorkspacePanel({
         ) : capabilities.canEditStatus ? (
           <select
             className="fca-input w-full text-sm"
-            value={task.status}
+            data-sce-status-tone={sceStatusTone(task.status)} value={task.status}
             disabled={pending}
             onChange={(e) =>
               runAction(() => {
@@ -862,7 +863,7 @@ export function TaskWorkspacePanel({
               canEdit={false}
             />
           ) : (
-            <span className={taskStatusBadgeClass(task.status)}>
+            <span data-sce-status-tone={sceStatusTone(task.status)} className={taskStatusBadgeClass(task.status)}>
               <TaskStatusLabel status={task.status} />
             </span>
           )

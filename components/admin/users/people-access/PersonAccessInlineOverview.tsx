@@ -1,5 +1,7 @@
 "use client";
 
+import { AccountHelp } from "./AccountHelp";
+import { buildPersonDetailTabHref } from "@/lib/admin/users/person-detail-workspace-config";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
@@ -29,6 +31,8 @@ type Props = {
   currentUserId: string;
   actorUserId?: string;
   canImpersonateTenant?: boolean;
+  canManagePeople?: boolean;
+  canRequestReset?: boolean;
   canManage: boolean;
   canInvite: boolean;
   permissionModuleGroups?: PermissionMatrixModuleGroup[];
@@ -40,6 +44,8 @@ export default function PersonAccessInlineOverview({
   currentUserId,
   actorUserId = currentUserId,
   canImpersonateTenant = false,
+  canManagePeople = false,
+  canRequestReset = false,
   canManage,
   canInvite,
   permissionModuleGroups = [],
@@ -148,17 +154,54 @@ export default function PersonAccessInlineOverview({
       data-testid={`people-access-inline-overview-${user.userId}`}
       data-sce-people-access-flow="inline-expand"
     >
-      <SceClubDevelopmentSectionShell title="Effektiver Zugriff">
+      <SceClubDevelopmentSectionShell title="Konto und Zugriffsrechte">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <AdminStatusPill label={accountStatus.label} tone={accountStatus.tone} />
           {!accountStatus.loginActive ? (
-            <span className="text-xs text-[var(--muted)]">Aktives Konto ≠ Modulzugriff</span>
+            <span className="text-xs text-[var(--muted)]">Der Kontostatus und die Rollen bestimmen den Zugriff.</span>
           ) : null}
           {user.linkedPersonName ? (
             <span className="text-xs text-[var(--muted)]">Person: {user.linkedPersonName}</span>
           ) : null}
         </div>
 
+        {!user.isPlatformSystemIdentity && (canManage || canManagePeople || isSelf) && (
+          <AccountHelp targetId={canManage && !isSelf && actorUserId === currentUserId ? user.userId : undefined} key={user.userId + user.email} email={user.email} self={isSelf && actorUserId === currentUserId}
+            active={user.userIsActive && user.membershipIsActive} pending={!!user.pendingInvitation}
+            canRequest={canRequestReset && !isSelf}
+            contactId={canManagePeople ? user.linkedPersonId : null} />
+        )}
+        <nav
+          className="mb-4 flex flex-wrap items-center gap-2"
+          aria-label="Person Aktionen"
+        >
+          {canManage && !user.isPlatformSystemIdentity ? (
+            <>
+              <Link className="fca-button-primary text-sm" href={buildPersonDetailTabHref({ userId: user.userId, tab: "rollen-funktionen" })}>Vereinsrollen</Link>
+              <Link className="fca-button-secondary text-sm" href={buildPersonDetailTabHref({ userId: user.userId, tab: "bereiche" })}>Bereiche</Link>
+              <Link
+                href={buildPersonDetailZugriffHref(user.userId)}
+                className="fca-button-secondary text-sm"
+                data-testid="person-inline-edit-access"
+                onClick={() => onEditAccess(user.userId)}
+              >
+                Zugriff bearbeiten
+              </Link>
+              <Link
+                href={buildPersonDetailAdminHref(user.userId)}
+                className="fca-button-secondary text-sm"
+                data-testid="person-inline-detail"
+              >
+                Detailseite
+              </Link>
+            </>
+          ) : null}
+          {canImpersonateTarget ? (
+            <ImpersonateButton userId={user.userId} variant="person-detail" />
+          ) : null}
+        </nav>
+        <details className="mb-3">
+          <summary className="cursor-pointer py-2 text-sm font-medium">Vereinsentwicklung &amp; Sitzungen · Zugriff prüfen</summary>
         <div className="mb-4 rounded-lg border border-[var(--border)]/80 bg-[var(--surface-2)]/40 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
             Vereinsentwicklung & Sitzungen
@@ -180,6 +223,7 @@ export default function PersonAccessInlineOverview({
           </p>
         </div>
 
+        </details>
         <SceContextTabsBoundary
           config={quickViewTabConfig}
           tabStateMode="local"
@@ -213,33 +257,7 @@ export default function PersonAccessInlineOverview({
           />
         </SceContextTabsBoundary>
 
-        <nav
-          className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border)]/60 pt-3"
-          aria-label="Person Aktionen"
-        >
-          {canManage && !user.isPlatformSystemIdentity ? (
-            <>
-              <Link
-                href={buildPersonDetailZugriffHref(user.userId)}
-                className="fca-button-primary text-sm"
-                data-testid="person-inline-edit-access"
-                onClick={() => onEditAccess(user.userId)}
-              >
-                Zugriff bearbeiten
-              </Link>
-              <Link
-                href={buildPersonDetailAdminHref(user.userId)}
-                className="fca-button-secondary text-sm"
-                data-testid="person-inline-detail"
-              >
-                Detailseite
-              </Link>
-            </>
-          ) : null}
-          {canImpersonateTarget ? (
-            <ImpersonateButton userId={user.userId} variant="person-detail" />
-          ) : null}
-        </nav>
+
       </SceClubDevelopmentSectionShell>
     </div>
   );

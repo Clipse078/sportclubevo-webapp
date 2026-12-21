@@ -131,17 +131,17 @@ export default function SfvSpieldetailsSurface({
       ) : null}
 
       {showInitialLoading ? (
-        <p className="text-sm text-[var(--muted)]" data-testid={`${testId}-loading`}>
+        <p role="status" className="text-sm text-[var(--text-2)]" data-testid={`${testId}-loading`}>
           Spieldetails werden geladen…
         </p>
       ) : null}
 
       {loadState === "error" ? (
-        <div className="space-y-2" data-testid={`${testId}-error`} data-sfv-spieldetails-error-kind={errorKind ?? "unknown"}>
+        <div role="alert" className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-4" data-testid={`${testId}-error`} data-sfv-spieldetails-error-kind={errorKind ?? "unknown"}>
           <p className="text-sm text-[var(--foreground)]">{errorMessage}</p>
           <button
             type="button"
-            className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+            className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
             onClick={() => void load("all")}
           >
             Erneut versuchen
@@ -171,7 +171,7 @@ export default function SfvSpieldetailsSurface({
               {isRetryableSpieldetailsFailureCode(resolvedPrimaryFailure) ? (
                 <button
                   type="button"
-                  className="text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline"
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] underline-offset-2 hover:underline"
                   onClick={() => void load("all")}
                 >
                   Erneut versuchen
@@ -199,10 +199,10 @@ export default function SfvSpieldetailsSurface({
                     aria-selected={activeTab === tab.id}
                     aria-controls={`${panelId}-${tab.id}`}
                     className={cn(
-                      "min-w-0 flex-1 rounded-md px-3 py-1.5 text-sm font-medium",
+                      "min-h-11 min-w-0 flex-1 rounded-lg px-2 py-2 text-sm font-semibold [overflow-wrap:anywhere]",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
                       activeTab === tab.id
-                        ? "bg-[var(--surface-1)] text-[var(--foreground)] shadow-sm"
+                        ? "bg-[var(--surface)] text-[var(--sce-primary)] shadow-sm"
                         : "text-[var(--muted)]",
                     )}
                     onClick={() => setActiveTab(tab.id)}

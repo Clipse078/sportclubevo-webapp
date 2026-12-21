@@ -1,4 +1,35 @@
 # SCE product backlog
+## 21 December 2026 — People access · account support
+
+Expanded rows distinguish login recovery, club contact changes, club roles, scope and effective permissions. The existing public recovery endpoint accepts the displayed login email after confirmation. UI eligibility is not a new server authorization policy. Password setting remains platform-only and changes to login email remain member verified. No change to account or membership policies.
+
+Local scoped TypeScript passed. Intercepted Chromium checks covered restricted, pending, disabled, successful and throttled recovery plus cancellation. No mail was sent. Synthetic 5,000-account scope test eliminated 5,000 false positives for mixed roles, p95 8 ms for filtering alone. Verify signed-in workflows, protected identities, mail delivery and audit trail on an isolated tenant before release.
+
+## 21 December 2026 — Administration review
+
+Roles, seasons, facilities and people access. Constrain wide layouts, add searchable review filters, preserve season context and isolate assignment-level role and scope matches. Existing permission checks and mutation paths remain authoritative.
+
+Local candidate against STAGE 9ec046ad. Three review unit tests and scoped TypeScript passed. Chromium with small synthetic records and stubbed child components exercised four workflows at 390, 1440 and 2560 CSS pixels in 171–206 ms per scripted sequence. Lab only. Target below 300 ms per interaction. Authenticated layouts, representative volumes, comparative timings and release acceptance remain open. No live changes.
+
+## 21 December 2026 — Infoboard 3.0 · Guided launch
+
+First-board presets use tenant branding and persist clock/date choices. Drafts open the designer. Gerät reviews current schedule availability and host ownership before explicit activation. QR opens the public URL only and does not attest device health. Local Chromium checks with simulated API at 320/390/900/1240px covered custom title retention, draft settings, mismatched host, confirmation and QR generation. Pending isolated tenant verification, true device monitoring and physical readability. No migrations or live data changes.
+
+## 21 December 2026 — Infoboard 3.0 · First board
+
+Empty clubs with management permission start with a tenant-branded example, editable heading and theme. The new flow creates a DRAFT in one insert. Example events never enter the request. Existing boards retain their workflow. Local Chromium component checks with mocked API passed at 320, 390, 900 and 1440px for example selection, width and draft request. Verify activation and actual kiosk typography with an isolated tenant before rollout. Custom boards still use the existing detail editor.
+
+## 21 December 2026 — Infoboard 3.0 · Studio foundation
+
+Request: consolidate both club displays, simulation and editing into one workspace. Dedicated branch feature/infoboard-engine-v3 from STAGE 9ec046ad. No database migration, kiosk URL change or production release.
+
+- Shared server workspace for management and preview. Pair existing screen-1 and active Anlageplan screen-2 at one tenant-local time. Retain the authenticated preview frame and canonical kiosk presentation loaders. Existing management covers other boards.
+- Local Chromium component smoke with synthetic frames, not a deployed or physical display check. 390 / 1440 / 2560 widths, no document overflow. Pair to single, time shift, editor permission and manager return tested. First +15 click through iframe URL change 457 / 83 / 199 ms including automation. Target cached interactions under 300 ms. Mobile needs more samples. Previous UI cannot show the pair at once. Field performance, concurrent reads and manual UX score unverified.
+- Next: durable drafts, conflict-aware publication and rollback, integrated map inspector, coordinated assignment pages, active device confirmation and real 55-inch testing. Validate live and simulated clock, 0/1/6/12/30/100 rows, protected roles, two tenants and stale feeds. Separate approval for release.
+## 21 December 2026 — Copper White review
+
+Review all SCE routes against the Finance reference. Sponsor detail baseline 6/10 from desktop screenshot. Signed-in structure checked separately. Prioritise saved status, contacts and contracts above editing. Draft #1077 tracks 308 pages in COPPER-WHITE-COVERAGE.md. Synthetic phone and desktop screenshots revealed a shared header gap and a broken sponsor category. Check the fixes in Chromium and follow up with signed-in comparisons, longer tournament schedules and field performance. No release approved for this redesign.
+
 ## 20 December 2026 — Combined synthetic acceptance and live-runtime boundary
 
 Draft #1061 integration baseline `b0be0e93bb92cfbf5964acc7a65a532da1f9d2e3`: all four exact-head CI workflows passed, including 429 native import/planning checks, 205 Vitest tests, 50 composed PostgreSQL checks, additive migration and immutability checks. Receipt download in simulated CI Chromium: 15 observations across 320–5120 CSS px, 25–55 ms, median 40 ms, all below the 300 ms budget. Not hosted or field evidence.
@@ -857,3 +888,15 @@ Shortened confirmation heading, explicit saved status, labelled subject/actor/ti
 STAGE baseline `d50d605f` includes the independently integrated #1051, #1052 and #1053 changes. Archived member/player contact snapshots are not current recipient authority. A newly confirmed contacts-only import now records the exact reviewed snapshot associations without copying contact data or creating guardian, team, role or membership assignments. Exact legacy replay does not backfill proof. A later graph import without current proof or a deleted association makes coverage unavailable; do not look up historical addresses instead. The authorized campaign review compares those subject/address pairs only against existing READY routes and reports counts, not unverified addresses. Shared inboxes remain separate per subject. This does not expand READY, alter the preparation fingerprint, create links or deliver messages.
 
 The additive migration is a development candidate; it requires independent database/release approval before application outside disposable CI. Current reviewed addresses with no verified responder, subject-specific authority/mailbox verification for additional addresses, full hosted acceptance, final policy/provider/retention decisions and separate real import and mailing authorizations remain P0. No shared database, production, import or sending action was taken.
+
+## Sponsoring and club invoice requests · 21 December 2026
+- S01–07 · Existing SponsorOrganisation → SponsorEngagement → ClubInvoiceRequest → ClubInvoice. Club finance already resolves sponsor recipients. Retain a single ledger and live payment states. Sponsor managers prepare requests, Finance administrators review and issue. No automatic dispatch.
+- S08–12 · Published event selection, calendar anniversaries, bulk preparation, prefilled task links, display eligibility, annual totals. Annual requests can opt into the daily sponsor job. The Preview simulation runs without a database migration. Remaining work includes cancellation and renewal controls, task completion sync, display rendering, communications and budget comparison. Cost center is a reporting label pending integration with the accounting structure.
+- S13 · Local synthetic checks only. PostgreSQL migration, unique period, foreign key isolation and state checks passed. Three calculation tests passed. Component harness with test actions and Tailwind utilities measured no page overflow at 390, 1440 and 2560px for the open sponsor and finance forms. Provisional 7/10 for these fixtures. Full theme, signed-in persistence, performance baseline, PDF and payment reconciliation remain release gates. No shared migration or mail.
+
+
+### Admin-assisted login email · #1079
+
+People & Access initiates a verified change. Only the account owner can complete it in Mein Konto. Contact data stays separate. Preview only, no live email or account mutation.
+
+Recovery option · The admin can request one code at the new address only. Owner session and current password remain required. The stored challenge separates recovery from ordinary two-inbox changes. No schema change.

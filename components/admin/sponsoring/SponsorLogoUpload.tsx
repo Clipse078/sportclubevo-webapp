@@ -2,7 +2,7 @@
 
 import { useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ClubLogo } from "@/components/admin/club-directory/ClubLogo";
+import { SponsorMark } from "./SponsorMark";
 import { Button } from "@/components/ui/Button";
 import { ALLOWED_LOGO_UPLOAD_MIME_TYPES, validateLogoUploadFile } from "@/lib/assets/validation";
 
@@ -57,21 +57,21 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
     void upload(event.dataTransfer.files);
   }
 
-  if (!canManage) return logoUrl ? <div className="mb-4"><ClubLogo logoUrl={logoUrl} name={name} size="lg" /></div> : null;
+  if (!canManage) return <SponsorMark logoUrl={logoUrl} name={name} />;
 
   return (
-    <div className="mb-4 space-y-2">
+    <div className="min-w-0 space-y-2">
       <div
         onDrop={drop}
         onDragOver={(event) => { event.preventDefault(); setDragging(!busy.current); }}
         onDragLeave={() => setDragging(false)}
-        className={`flex flex-wrap items-center gap-4 rounded-lg border border-dashed p-4 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-[var(--border)]"}`}
+        className={`flex flex-wrap items-center gap-3 rounded-lg border p-1 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-transparent"}`}
         aria-busy={uploading}
       >
-        <ClubLogo logoUrl={logoUrl} name={name} size="lg" />
-        <div className="space-y-2">
-          <p className="text-sm text-[var(--text-2)]">Logo hier ablegen · PNG, JPEG oder WebP · max. 2 MB</p>
-          <Button type="button" onClick={() => input.current?.click()} disabled={uploading}>
+        <SponsorMark logoUrl={logoUrl} name={name} />
+        <div className="flex min-w-0 flex-1 basis-44 flex-wrap items-center gap-2">
+          <p className="min-w-0 flex-1 basis-36 text-xs leading-relaxed text-[var(--text-2)]">Logo hier ablegen · PNG, JPEG oder WebP · max. 2 MB</p>
+          <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={uploading}>
             {uploading ? "Logo wird hochgeladen…" : logoUrl ? "Logo ersetzen" : "Logo auswählen"}
           </Button>
         </div>

@@ -297,7 +297,7 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
           </button>
           {overflowOpen ? (
             <div
-              className="absolute right-0 top-full z-20 mt-1 min-w-[11rem] rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
+              className="absolute right-0 top-full z-20 mt-1 min-w-[min(11rem,80vw)] max-w-[min(22rem,80vw)] max-h-[60dvh] overflow-y-auto overscroll-contain rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-sm"
               role="menu"
             >
               {overflowTabs.map((tab) => {
@@ -305,9 +305,9 @@ export default function SceContextTabs<TTabId extends ContextTabId = ContextTabI
                 const isActive = activeTab === tab.key;
 
                 const overflowClassName = cn(
-                  "block w-full min-h-[44px] px-3 py-2 text-left text-sm font-medium transition-colors",
+                  "flex w-full min-h-[44px] items-center px-3 py-2 text-left text-sm font-medium whitespace-normal [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                   isActive
-                    ? "text-[var(--sce-primary)]"
+                    ? "bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)]"
                     : "text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
                 );
 

@@ -134,7 +134,7 @@ export default function RolePermissionEditor({
           type="button"
           onClick={handleSave}
           disabled={!isDirty || saveState === "saving" || isPending}
-          className="fca-button-primary disabled:opacity-50"
+          className="fca-button-primary min-h-11 whitespace-normal disabled:opacity-50"
         >
           {saveState === "saving" || isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -177,7 +177,7 @@ export default function RolePermissionEditor({
           <div key={module} className="sce-detail-section">
             <div className="sce-detail-section-header">
               <div className="flex items-center gap-3">
-                <label className="flex cursor-pointer items-center gap-2.5">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
                   <input
                     type="checkbox"
                     checked={allChecked}
@@ -197,11 +197,11 @@ export default function RolePermissionEditor({
               </div>
             </div>
             <div className="sce-detail-section-body">
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {permissions.map((perm) => (
                   <label
                     key={perm.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition hover:border-[var(--blue)] hover:bg-[var(--blue-light)]"
+                    className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-xl [overflow-wrap:anywhere] has-[:checked]:border-[var(--sce-primary)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--sce-primary)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition hover:border-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                   >
                     <input
                       type="checkbox"
@@ -213,7 +213,7 @@ export default function RolePermissionEditor({
                       <p className="text-[0.78rem] font-semibold leading-snug text-[var(--foreground)]">
                         {perm.name}
                       </p>
-                      <p className="mt-0.5 truncate font-mono text-[0.65rem] text-[var(--muted)]">
+                      <p className="mt-1 font-mono text-xs leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">
                         {perm.key}
                       </p>
                     </div>

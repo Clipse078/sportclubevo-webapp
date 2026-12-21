@@ -147,9 +147,9 @@ export default function NextSeasonPlannerCard() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
       {/* Season key cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>div]:min-w-0">
         <div className="sce-detail-section">
           <div className="sce-detail-section-header">
             <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export default function NextSeasonPlannerCard() {
           </div>
           <div className="sce-detail-section-body">
             <p
-              className="text-xl font-bold text-[var(--foreground)]"
+              className="text-xl font-bold tabular-nums text-[var(--foreground)]"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {loading ? (
@@ -188,7 +188,7 @@ export default function NextSeasonPlannerCard() {
           </div>
           <div className="sce-detail-section-body">
             <p
-              className="text-xl font-bold text-[var(--foreground)]"
+              className="text-xl font-bold tabular-nums text-[var(--foreground)]"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {loading ? (
@@ -203,16 +203,16 @@ export default function NextSeasonPlannerCard() {
 
       {/* Feedback messages */}
       {error ? (
-        <div className="fca-status-box fca-status-box-error">{error}</div>
+        <div role="alert" className="fca-status-box fca-status-box-error">{error}</div>
       ) : null}
 
       {message ? (
-        <div className="fca-status-box fca-status-box-success">{message}</div>
+        <div role="status" className="fca-status-box fca-status-box-success">{message}</div>
       ) : null}
 
       {/* Action / info */}
       {loading ? (
-        <div className="fca-status-box fca-status-box-muted">
+        <div role="status" className="fca-status-box fca-status-box-muted">
           Saisoninformationen werden geladen…
         </div>
       ) : nextSeasonAlreadyExists ? (
@@ -225,7 +225,7 @@ export default function NextSeasonPlannerCard() {
           type="button"
           onClick={handleCreateNextSeason}
           disabled={submitting || !nextSeasonKey}
-          className="fca-button-primary"
+          className="fca-button-primary h-auto min-h-11 w-full whitespace-normal py-2 sm:w-auto"
         >
           <Plus className="h-4 w-4" />
           {submitting ? "Erstelle…" : "Nächste Saison erstellen"}

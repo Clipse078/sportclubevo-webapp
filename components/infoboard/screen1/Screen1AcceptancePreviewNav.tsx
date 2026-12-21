@@ -29,31 +29,22 @@ export function Screen1AcceptancePreviewNav({
   active,
 }: Screen1AcceptancePreviewNavProps) {
   return (
-    <nav
-      aria-label="Preview scenarios"
-      style={{
-        position: "fixed",
-        top: 8,
-        right: 8,
-        zIndex: 9999,
-        display: "flex",
-        flexWrap: "wrap",
-        justifyContent: "flex-end",
-        gap: 8,
-        maxWidth: 360,
-        fontSize: 12,
-        opacity: 0.55,
-      }}
-    >
-      {SCENARIOS.map((scenario) => (
-        <Link
-          key={scenario.key}
-          href={scenario.href}
-          aria-current={active === scenario.key ? "page" : undefined}
-        >
-          {scenario.label}
-        </Link>
-      ))}
-    </nav>
+    <details className="fixed right-2 top-2 z-[9999] max-w-[calc(100vw-1rem)] rounded-xl border border-slate-200 bg-white text-sm text-slate-900 shadow-sm">
+      <summary className="min-h-11 cursor-pointer rounded-xl px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+        Vorschau · {SCENARIOS.find(scenario => scenario.key === active)?.label}
+      </summary>
+      <nav aria-label="Preview scenarios" className="grid max-h-[65vh] grid-cols-2 gap-1 overflow-y-auto border-t border-slate-200 p-2">
+        {SCENARIOS.map((scenario) => (
+          <Link
+            key={scenario.key}
+            href={scenario.href}
+            className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 aria-[current=page]:bg-[var(--sce-primary,#a3501a)] aria-[current=page]:text-white"
+            aria-current={active === scenario.key ? "page" : undefined}
+          >
+            {scenario.label}
+          </Link>
+        ))}
+      </nav>
+    </details>
   );
 }

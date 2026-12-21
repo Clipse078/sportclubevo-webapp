@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
@@ -317,7 +318,7 @@ export default function RegistrationsInboxTable({
                     ))}
                   </select>
                 ) : (
-                  <span
+                  <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[reg.status])}
                     className={`hidden flex-shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[0.65rem] font-semibold sm:inline-flex ${STATUS_BADGE_CLASS[reg.status]}`}
                   >
                     {STATUS_LABELS[reg.status]}

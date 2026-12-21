@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ChevronRight, Check, RefreshCw, CalendarCheck } from "lucide-react";
@@ -110,6 +111,13 @@ const labels:Record<string,string>={DIRECT:"Direkt verschoben",PENDING:"Offen",R
 function period(a:string,b:string,timeZone:string,summary:string){
   return moveLabel(localInterval(new Date(a),new Date(b),timeZone,summary.startsWith("Ganztägig · ")));
 }
+export function MovePeriods({request:r}:{request:Pick<RequestRow,"summary"|"originalStart"|"originalEnd"|"targetStart"|"targetEnd"|"timezone"|"status">}){
+  return <div className={styles.periods} aria-label="Terminvergleich" role="group">
+        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone,r.summary)}</div>
+        <div><small>{r.status==="DIRECT"?"Verschoben":r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
+      </div>;
+}
+
 export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
   const router=useRouter();
   const [rows,setRows]=useState<RequestRow[]>([]);
@@ -145,7 +153,7 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
     finally{setSaving(false)}
   }
   return <details open={expanded||undefined} onToggle={event=>{if(event.currentTarget.open)setVisible(true)}} className={styles.box}>
-    <summary>{expanded ? history ? "Bisherige Entscheidungen" : "Offene Anfragen" : "Spielbetrieb · Verschiebungsanfragen"} {loading ? "…" : !loadFailed && !history ? "· "+rows.length+(more?"+":"") : ""}</summary>
+    <summary>{expanded ? history ? "Bisherige Entscheidungen" : "Offene Anfragen" : "Spielbetrieb · Verschiebungsanfragen"} {!visible ? "" : loading ? "…" : !loadFailed && !history ? "· "+rows.length+(more?"+":"") : ""}</summary>
     <div className={styles.toolbar}>{["Offen","Verlauf","Aktualisieren"].map((label,i)=><button type="button" key={label} disabled={saving} aria-label={i===2?"Aktualisieren":undefined} aria-pressed={i<2?i===+history:undefined}
       onClick={()=>{setLoadFailed(false);setCursor("");setMore(false);setMessage("");setRows([]);setLoading(true);if(i<2)setHistory(i===1);setVersion(v=>v+1)}}>{i===2?<RefreshCw size={16} aria-hidden/>:label}</button>)}</div>
     {message||loading ? <p role="status">{message||"Anfragen werden geladen …"}</p> : !rows.length ?
@@ -155,12 +163,9 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
       </div> : null}
     {loadFailed&&<button type="button" onClick={()=>{setLoadFailed(false);setMessage("");setLoading(true);setVersion(v=>v+1)}}>Erneut versuchen</button>}
     {rows.map(r=><div key={r.id} className={styles.entry}>
-      <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
+      <div className={styles.row}><strong>{r.summary}</strong><span data-sce-status-tone={sceStatusTone(labels[r.status])} className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
       {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
-      <div className={styles.periods}>
-        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone,r.summary)}</div>
-        <div><small>{r.status==="DIRECT"?"Verschoben":r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
-      </div>
+      <MovePeriods request={r} />
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>
         <button key={d} type="button" disabled={saving||loading} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
           {d==="APPROVED"?"Prüfen & bewilligen":d==="WITHDRAWN"?"Zurückziehen":"Ablehnen"}</button>)}</div>}

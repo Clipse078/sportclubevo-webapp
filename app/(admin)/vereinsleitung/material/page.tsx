@@ -230,16 +230,16 @@ export default function MaterialPage() {
         }
       >
       {/* Demo notice */}
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-[var(--sce-warning-light)] bg-[var(--sce-warning-light)] px-4 py-3">
-        <AlertCircle className="h-4 w-4 shrink-0 text-[var(--sce-warning)] mt-0.5" />
-        <p className="text-xs text-[var(--sce-warning)] leading-relaxed">
+      <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <AlertCircle className="h-4 w-4 shrink-0 text-amber-950 mt-0.5" />
+        <p className="text-sm text-amber-950 leading-relaxed">
           <span className="font-semibold">Demo-Ansicht · In Entwicklung.</span>{" "}
           Inventar, Standorte und Zuweisungen sind Demodaten und zeigen die geplante Produktfunktionalität. Keine Datenpersistenz.
         </p>
       </div>
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 mb-8">
+      <div className="mb-8 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
         <DashboardKpiCard
           title="Positionen"
           value={String(totalItems)}
@@ -291,18 +291,18 @@ export default function MaterialPage() {
 
       {/* Main inventory table */}
       <SectionCard noPadding>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div role="region" tabIndex={0} aria-label="Materialbestand" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+          <table aria-label="Materialbestand" className="w-full text-sm tabular-nums">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] min-w-[180px]">Artikel</th>
-                <th className="hidden px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] sm:table-cell">Kategorie</th>
-                <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Status</th>
-                <th className="hidden px-4 py-2.5 text-right text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] md:table-cell">Menge</th>
-                <th className="hidden px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] lg:table-cell">Standort</th>
-                <th className="hidden px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] xl:table-cell">Verantwortlich</th>
-                <th className="hidden px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] xl:table-cell">Letzte Prüfung</th>
-                <th className="px-4 py-2.5 text-right text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
+                <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] min-w-[180px]">Artikel</th>
+                <th className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] sm:table-cell">Kategorie</th>
+                <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Status</th>
+                <th className="hidden px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] md:table-cell">Menge</th>
+                <th className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] lg:table-cell">Standort</th>
+                <th className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] xl:table-cell">Verantwortlich</th>
+                <th className="hidden px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] xl:table-cell">Letzte Prüfung</th>
+                <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
                   <span className="sr-only">Aktionen</span>
                 </th>
               </tr>
@@ -322,7 +322,7 @@ export default function MaterialPage() {
                         <div>
                           <p className="font-medium text-[var(--foreground)] text-xs leading-tight">{item.name}</p>
                           {item.assignedTo && (
-                            <p className="text-[0.65rem] text-[var(--muted)] mt-0.5">→ {item.assignedTo}</p>
+                            <p className="text-xs text-[var(--muted)] mt-0.5">→ {item.assignedTo}</p>
                           )}
                         </div>
                       </div>
@@ -332,7 +332,7 @@ export default function MaterialPage() {
                       <span className="flex items-center gap-1.5">
                         <StatusIcon className={`h-3 w-3 shrink-0 ${
                           cfg.variant === "success" ? "text-[var(--sce-success)]"
-                          : cfg.variant === "warning" ? "text-[var(--sce-warning)]"
+                          : cfg.variant === "warning" ? "text-amber-950"
                           : cfg.variant === "danger" ? "text-[var(--sce-danger)]"
                           : "text-[var(--sce-info)]"
                         }`} />
@@ -360,7 +360,7 @@ export default function MaterialPage() {
                       <button
                         type="button"
                         disabled
-                        className="rounded border border-[var(--border)] px-2 py-1 text-[0.65rem] font-medium text-[var(--muted)] cursor-not-allowed"
+                        className="rounded border border-[var(--border)] px-2 py-1 text-xs font-medium text-[var(--muted)] cursor-not-allowed"
                         title="Demnächst verfügbar"
                       >
                         Details
@@ -381,7 +381,7 @@ export default function MaterialPage() {
       {/* Category overview */}
       <div className="mt-8">
         <h2 className="mb-4 text-sm font-semibold text-[var(--foreground)]">Nach Kategorie</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))] [overflow-wrap:anywhere]">
           {categories.map((cat) => {
             const items = INVENTORY.filter((i) => i.category === cat);
             const CatIcon = getCategoryIcon(cat);
@@ -398,11 +398,11 @@ export default function MaterialPage() {
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <CatIcon className={`h-4 w-4 ${hasIssue ? "text-[var(--sce-warning)]" : "text-[var(--muted)]"}`} />
+                  <CatIcon className={`h-4 w-4 ${hasIssue ? "text-amber-950" : "text-[var(--muted)]"}`} />
                   <p className="text-[0.72rem] font-semibold text-[var(--foreground)]">{cat}</p>
                 </div>
                 <p className="text-lg font-bold text-[var(--foreground)]">{items.length}</p>
-                <p className="text-[0.68rem] text-[var(--muted)]">
+                <p className="text-xs text-[var(--muted)]">
                   {hasIssue ? "Handlungsbedarf" : "OK"}
                 </p>
               </div>
@@ -424,7 +424,7 @@ export default function MaterialPage() {
                   <p className="text-xs font-semibold text-[var(--foreground)]">{loc}</p>
                 </div>
                 <p className="text-xl font-bold text-[var(--foreground)]">{items.length}</p>
-                <p className="text-[0.68rem] text-[var(--muted)]">Positionen erfasst</p>
+                <p className="text-xs text-[var(--muted)]">Positionen erfasst</p>
               </div>
             );
           })}

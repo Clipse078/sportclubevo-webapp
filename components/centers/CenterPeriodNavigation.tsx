@@ -49,22 +49,22 @@ export function CenterPeriodNavigation({
   "data-testid-today": testIdToday,
 }: CenterPeriodNavigationProps) {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)}>
       <Link
         href={previousHref}
         aria-label="Vorheriger Zeitraum"
         data-testid={testIdPrevious ?? "center-period-previous"}
         className={cn(
-          "inline-flex h-7 w-7 items-center justify-center rounded-md",
+          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]",
           "text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
         )}
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft className="h-5 w-5" />
       </Link>
 
       <span
-        className="min-w-[10rem] text-center text-sm font-semibold text-[var(--foreground)]"
+        className="min-w-0 flex-1 basis-24 text-center text-base tabular-nums [overflow-wrap:anywhere] sm:flex-none sm:basis-auto sm:px-2 font-semibold text-[var(--foreground)]"
         data-testid={testIdLabel ?? "center-period-label"}
         aria-live="polite"
       >
@@ -76,12 +76,12 @@ export function CenterPeriodNavigation({
         aria-label="Nächster Zeitraum"
         data-testid={testIdNext ?? "center-period-next"}
         className={cn(
-          "inline-flex h-7 w-7 items-center justify-center rounded-md",
+          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]",
           "text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
         )}
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="h-5 w-5" />
       </Link>
 
       {todayHref && (
@@ -89,7 +89,7 @@ export function CenterPeriodNavigation({
           href={todayHref}
           data-testid={testIdToday ?? "center-period-today"}
           className={cn(
-            "ml-1 rounded-md border border-[var(--border)] px-2.5 py-1 text-xs font-medium",
+            "inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold",
             "text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
           )}
@@ -98,7 +98,7 @@ export function CenterPeriodNavigation({
         </Link>
       )}
 
-      {trailing && <div className="ml-auto">{trailing}</div>}
+      {trailing && <div className="ml-auto min-w-0 max-w-full">{trailing}</div>}
     </div>
   );
 }

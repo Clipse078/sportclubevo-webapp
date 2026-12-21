@@ -19,7 +19,7 @@
  *   - Accessibility: palette toggle uses accessible role
  */
 
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -526,7 +526,7 @@ describe("InboardDesignerClient — enable/disable widget", () => {
     fireEvent.click(screen.getByTestId("widget-palette-item-announcement"));
 
     // Toggle the enable/disable switch
-    const toggleSwitch = screen.getByRole("switch", { name: /Hinweisleiste/ });
+    const toggleSwitch = within(screen.getByTestId("widget-palette")).getByRole("switch", { name: /Hinweisleiste/ });
     fireEvent.click(toggleSwitch);
 
     await waitFor(() => {
@@ -541,7 +541,7 @@ describe("InboardDesignerClient — enable/disable widget", () => {
     fireEvent.click(screen.getByTestId("widget-palette-item-announcement"));
 
     // Announcement is disabled; toggle to enable
-    const toggleSwitch = screen.getByRole("switch", { name: /Hinweisleiste/ });
+    const toggleSwitch = within(screen.getByTestId("widget-palette")).getByRole("switch", { name: /Hinweisleiste/ });
     fireEvent.click(toggleSwitch);
 
     await waitFor(() => {

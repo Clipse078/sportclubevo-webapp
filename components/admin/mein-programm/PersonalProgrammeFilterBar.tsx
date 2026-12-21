@@ -58,12 +58,12 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"
+      className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3"
       data-testid="personal-programme-filters"
     >
       {teamIds.length > 1 ? (
-        <fieldset className="space-y-1">
-          <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="text-sm font-semibold text-[var(--foreground)]">
             Team
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -76,9 +76,9 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
                   aria-pressed={active}
                   data-testid={`personal-programme-team-${teamId}`}
                   className={cn(
-                    "rounded-md border px-2 py-1 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
+                    "min-h-11 min-w-0 max-w-full rounded-xl border px-3 py-2 text-sm font-medium [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                     active
-                      ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_12%,var(--surface))] text-[var(--sce-primary)]"
+                      ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
                       : "border-[var(--border)] text-[var(--text-2)]",
                   )}
                   onClick={() => toggleTeam(teamId)}
@@ -91,8 +91,8 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
         </fieldset>
       ) : null}
 
-      <fieldset className="space-y-1">
-        <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+      <fieldset className="min-w-0 space-y-2">
+        <legend className="text-sm font-semibold text-[var(--foreground)]">
           Aktivitätstyp
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -105,9 +105,9 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
                 aria-pressed={active}
                 data-testid={`personal-programme-activity-type-${kind.toLowerCase()}`}
                 className={cn(
-                  "rounded-md border px-2 py-1 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
+                  "min-h-11 min-w-0 max-w-full rounded-xl border px-3 py-2 text-sm font-medium [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                   active
-                    ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_12%,var(--surface))] text-[var(--sce-primary)]"
+                    ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
                     : "border-[var(--border)] text-[var(--text-2)]",
                 )}
                 onClick={() => toggleActivityKind(kind)}
@@ -122,7 +122,7 @@ export default function PersonalProgrammeFilterBar({ urlState, teamLabels }: Pro
       {filtersActive ? (
         <Link
           href={resetHref}
-          className="text-sm font-semibold text-[var(--sce-primary)]"
+          className="inline-flex min-h-11 items-center self-start rounded-xl px-2 text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
           data-testid="personal-programme-filter-reset"
         >
           Filter zurücksetzen

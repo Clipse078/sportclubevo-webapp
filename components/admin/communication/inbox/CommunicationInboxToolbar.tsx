@@ -60,7 +60,7 @@ export function CommunicationInboxToolbar({
             id="inbox-mailbox-select"
             value={mailbox}
             onChange={(event) => onMailboxChange(event.target.value as InboxMailboxView)}
-            className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
           >
             {INBOX_MAILBOX_NAV_ITEMS.map((item) => (
               <option key={item.id} value={item.id}>
@@ -88,7 +88,7 @@ export function CommunicationInboxToolbar({
                 className={cn(
                   "min-h-11 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
                   active
-                    ? "border-[var(--sce-primary)]/40 bg-[var(--surface-2)] text-[var(--sce-primary)]"
+                    ? "border-[var(--sce-primary)] bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)]"
                     : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]/60",
                 )}
               >
@@ -116,7 +116,7 @@ export function CommunicationInboxToolbar({
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Suchen …"
-            className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+            className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-base sm:text-sm text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
           />
         </label>
         <CommunicationInboxViewControl

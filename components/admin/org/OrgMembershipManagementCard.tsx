@@ -274,10 +274,10 @@ export default function OrgMembershipManagementCard({
             const isEditingRole = editingRoleMemberId === m.id;
 
             return (
-              <div key={m.id} className="flex items-start gap-4 px-5 py-4">
+              <div key={m.id} className="flex flex-wrap items-start gap-3 p-4 sm:px-5">
                 <AdminAvatar name={title} size="sm" />
 
-                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="min-w-0 flex-[1_1_13rem] space-y-1.5 [overflow-wrap:anywhere]">
                   {/* Name + type badge */}
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-[var(--foreground)]">
@@ -314,11 +314,11 @@ export default function OrgMembershipManagementCard({
 
                     {/* Role — inline picker or resolved display */}
                     {isEditingRole ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <select
                           value={editingRoleKey}
                           onChange={(e) => setEditingRoleKey(e.target.value)}
-                          className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-[var(--blue)]"
+                          className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--blue)]"
                         >
                           <option value="">— Keine Rolle —</option>
                           {roles.map((r) => (
@@ -331,7 +331,7 @@ export default function OrgMembershipManagementCard({
                           type="button"
                           onClick={() => handleRoleSave(m.id)}
                           disabled={roleEditSubmitting}
-                          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
                           style={{ background: "var(--tenant-primary)" }}
                         >
                           {roleEditSubmitting ? (
@@ -357,7 +357,7 @@ export default function OrgMembershipManagementCard({
                         <button
                           type="button"
                           onClick={() => startRoleEdit(m)}
-                          className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text-2)]"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text-2)]"
                           title="Rolle bearbeiten"
                         >
                           <Pencil className="h-2.5 w-2.5" />
@@ -415,7 +415,7 @@ export default function OrgMembershipManagementCard({
                   type="button"
                   onClick={() => handleRemove(m)}
                   disabled={removingId === m.id}
-                  className="mt-0.5 flex-shrink-0 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="ml-auto min-h-11 flex-shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {removingId === m.id ? "Entfernen…" : "Entfernen"}
                 </button>

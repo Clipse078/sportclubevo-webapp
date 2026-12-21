@@ -226,7 +226,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
           { label: fullName },
         ]}
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ContextualTaskCreateTriggerServer
               contextType="PERSON"
               contextId={person.id}
@@ -237,7 +237,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             {canManage ? (
               <Link
                 href={`/dashboard/persons/${person.id}/edit`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Bearbeiten
@@ -248,7 +248,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             ) : null}
             <Link
               href="/dashboard/persons"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Zurück
@@ -256,20 +256,20 @@ export default async function PersonDetailPage({ params }: PageProps) {
           </div>
         }
         summary={
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:gap-4 sm:px-5">
             <PersonHeaderPhotoAdmin
               personId={person.id}
               personName={fullName}
               initialImageUrl={person.imageUrl}
               canManage={canManage}
             />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem] [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-center gap-2">
                 {headerCapacities.map((cap) => (
                   <PersonSemanticPill key={cap} label={cap} size="sm" />
                 ))}
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-4 text-sm text-[var(--muted)]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--text-2)]">
                 {person.dateOfBirth ? (
                   <span className="flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5" />
@@ -279,7 +279,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
                 {person.email ? (
                   <a
                     href={`mailto:${person.email}`}
-                    className="flex items-center gap-1.5 hover:text-[var(--sce-primary)]"
+                    className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 underline-offset-4 hover:underline hover:text-[var(--sce-primary)]"
                   >
                     <ProductDomainSceIcon name="communication" size={12} />
                     {person.email}
@@ -288,7 +288,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
                 {person.phone ? (
                   <a
                     href={`tel:${person.phone}`}
-                    className="flex items-center gap-1.5 hover:text-[var(--sce-primary)]"
+                    className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 underline-offset-4 hover:underline hover:text-[var(--sce-primary)]"
                   >
                     <Phone className="h-3.5 w-3.5" />
                     {person.phone}

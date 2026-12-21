@@ -68,21 +68,21 @@ export function PersonalSignatureComposerField({
       </div>
       {showPreview && enabled ? (
         <section aria-labelledby={previewHeadingId} className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-2)]/60 p-3 text-sm">
-          <h3 id={previewHeadingId} className="text-xs font-semibold uppercase tracking-wide text-[var(--text-2)]">
+          <h3 id={previewHeadingId} className="text-sm font-semibold text-[var(--text-2)]">
             Vorschau mit Signatur
           </h3>
-          <p className="mt-2 whitespace-pre-wrap text-[var(--foreground)]">{preview.message || "—"}</p>
+          <p className="mt-2 whitespace-pre-wrap leading-relaxed text-[var(--foreground)] [overflow-wrap:anywhere]">{preview.message || "—"}</p>
           {preview.signature ? (
             <>
               <p className="mt-3 text-xs text-[var(--text-2)]" aria-hidden>
                 —
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-[var(--foreground)]">{preview.signature}</p>
+              <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[var(--foreground)] [overflow-wrap:anywhere]">{preview.signature}</p>
             </>
           ) : null}
         </section>
       ) : null}
-      <p className="text-[11px] text-[var(--text-2)]">
+      <p className="text-xs text-[var(--text-2)]">
         Signatur max. {MAX_PERSONAL_SIGNATURE_LENGTH} Zeichen · wird beim Senden in den Nachrichtentext übernommen.
       </p>
     </div>

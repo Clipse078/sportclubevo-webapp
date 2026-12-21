@@ -44,30 +44,31 @@ export default function VisibilityScopeSelect({
   className = "",
 }: VisibilityScopeSelectProps) {
   return (
-    <div className={`space-y-2 ${className}`}>
+    <div role="group" aria-label="Sichtbarkeit" className={`min-w-0 space-y-2 ${className}`}>
       {OPTIONS.map((opt) => {
         const Icon = opt.icon;
         const active = value === opt.value;
         return (
           <button
             key={opt.value}
+            aria-pressed={active}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`flex w-full items-start gap-3 rounded-[16px] border px-4 py-3 text-left transition ${
+            className={`flex min-h-11 w-full min-w-0 items-start gap-3 rounded-2xl border px-3 py-3 text-left [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:px-4 ${
               active
                 ? `${opt.colors} shadow-sm`
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:border-slate-300 hover:bg-[var(--surface-2)]"
             }`}
           >
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${active ? "" : "text-[var(--muted)]"}`} />
-            <div className="min-w-0">
-              <p className={`text-[13px] font-semibold ${active ? "" : "text-[var(--foreground)]"}`}>
+            <span className="min-w-0">
+              <span className={`block text-sm font-semibold ${active ? "" : "text-[var(--foreground)]"}`}>
                 {opt.label}
-              </p>
-              <p className={`mt-0.5 text-[11px] ${active ? "opacity-80" : "text-[var(--muted)]"}`}>
+              </span>
+              <span className={`mt-1 block text-xs leading-relaxed ${active ? "" : "text-[var(--text-2)]"}`}>
                 {opt.description}
-              </p>
-            </div>
+              </span>
+            </span>
             {active ? (
               <span className="ml-auto shrink-0 mt-0.5 h-4 w-4 rounded-full border-2 border-current flex items-center justify-center">
                 <span className="h-2 w-2 rounded-full bg-current" />

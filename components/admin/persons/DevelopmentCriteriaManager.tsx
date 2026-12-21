@@ -123,7 +123,7 @@ function CriterionForm({
     <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-[var(--sce-primary)] bg-[var(--sce-accent)] p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-[var(--foreground)]">
+          <label className="mb-1 block text-xs font-medium text-[var(--foreground)]">
             Name <span className="text-red-500">*</span>
           </label>
           <input
@@ -132,11 +132,11 @@ function CriterionForm({
             onChange={(e) => set("name", e.target.value)}
             required
             placeholder="z.B. Ballkontrolle"
-            className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--sce-primary)] focus:outline-none"
+            className="block min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--sce-primary)] focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-medium text-[var(--foreground)]">
+          <label className="mb-1 block text-xs font-medium text-[var(--foreground)]">
             Kategorie / Gruppe
           </label>
           <input
@@ -144,13 +144,13 @@ function CriterionForm({
             value={values.category}
             onChange={(e) => set("category", e.target.value)}
             placeholder="z.B. Technik"
-            className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--sce-primary)] focus:outline-none"
+            className="block min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--sce-primary)] focus:outline-none"
           />
         </div>
       </div>
 
       <div>
-        <label className="mb-1 block text-[11px] font-medium text-[var(--foreground)]">
+        <label className="mb-1 block text-xs font-medium text-[var(--foreground)]">
           Beschreibung
         </label>
         <textarea
@@ -163,13 +163,13 @@ function CriterionForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-[11px] font-medium text-[var(--foreground)]">
+        <label className="mb-1 block text-xs font-medium text-[var(--foreground)]">
           Bewertungsmodus
         </label>
         <select
           value={values.ratingMode}
           onChange={(e) => set("ratingMode", e.target.value as RatingMode)}
-          className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--foreground)] focus:border-[var(--sce-primary)] focus:outline-none"
+          className="block min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--foreground)] focus:border-[var(--sce-primary)] focus:outline-none"
         >
           {ALL_RATING_MODES.map((m) => (
             <option key={m} value={m}>
@@ -187,7 +187,7 @@ function CriterionForm({
           >
             <label
               htmlFor={customLabelsSwitchId}
-              className="text-[11px] font-medium text-[var(--foreground)]"
+              className="text-xs font-medium text-[var(--foreground)]"
             >
               Eigene Stufen-Bezeichnungen
             </label>
@@ -199,24 +199,24 @@ function CriterionForm({
             />
           </div>
           {values.customLabels ? (
-            <div className="grid grid-cols-5 gap-1">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
               {([1, 2, 3, 4, 5] as const).map((n) => {
                 const key = `label${n}` as keyof CriterionFormValues;
                 return (
                   <div key={n}>
-                    <span className="mb-0.5 block text-[10px] text-[var(--muted)]">Stufe {n}</span>
+                    <span className="mb-0.5 block text-xs text-[var(--muted)]">Stufe {n}</span>
                     <input
                       type="text"
                       value={String(values[key])}
                       onChange={(e) => set(key, e.target.value)}
-                      className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--foreground)] focus:border-[var(--sce-primary)] focus:outline-none"
+                      className="block min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--foreground)] focus:border-[var(--sce-primary)] focus:outline-none"
                     />
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="text-[10px] text-[var(--muted)]">
+            <p className="text-xs text-[var(--muted)]">
               Standard: {DEFAULT_QUALITATIVE_5_LABELS.map((l, i) => `${i + 1}. ${l}`).join(" · ")}
             </p>
           )}
@@ -225,10 +225,10 @@ function CriterionForm({
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
         <div
-          className="flex min-w-[12rem] flex-1 items-center justify-between gap-3"
+          className="flex min-w-0 sm:min-w-[12rem] flex-1 items-center justify-between gap-3"
           {...{ [SCE_FORM_CONTROL_MICRO_UX_MARKERS.BINARY_SETTING_ROW]: "true" }}
         >
-          <label htmlFor={teamBenchmarkSwitchId} className="text-[11px] text-[var(--foreground)]">
+          <label htmlFor={teamBenchmarkSwitchId} className="text-xs text-[var(--foreground)]">
             Team-Benchmark anzeigen
           </label>
           <SwitchThumb
@@ -239,12 +239,12 @@ function CriterionForm({
           />
         </div>
         <div
-          className="flex min-w-[12rem] flex-1 items-center justify-between gap-3"
+          className="flex min-w-0 sm:min-w-[12rem] flex-1 items-center justify-between gap-3"
           {...{ [SCE_FORM_CONTROL_MICRO_UX_MARKERS.BINARY_SETTING_ROW]: "true" }}
         >
           <label
             htmlFor={jahrgangBenchmarkSwitchId}
-            className="text-[11px] text-[var(--foreground)]"
+            className="text-xs text-[var(--foreground)]"
           >
             Jahrgang-Benchmark anzeigen
           </label>
@@ -258,10 +258,10 @@ function CriterionForm({
       </div>
 
       {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-700">{error}</p>
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>
       ) : null}
 
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={saving}>
           <X className="mr-1 h-3 w-3" />
           Abbrechen
@@ -296,10 +296,10 @@ function CriterionRow({
 }) {
   return (
     <div
-      className={`flex items-center gap-3 rounded-lg border px-4 py-3 transition ${
+      className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 [overflow-wrap:anywhere] transition ${
         criterion.isActive
           ? "border-[var(--border)] bg-[var(--surface)]"
-          : "border-[var(--border)] bg-[var(--surface-2)] opacity-60"
+          : "border-[var(--border)] bg-[var(--surface-2)]"
       }`}
     >
       <div className="flex shrink-0 flex-col gap-0.5">
@@ -307,7 +307,7 @@ function CriterionRow({
           type="button"
           onClick={onMoveUp}
           disabled={isFirst}
-          className="rounded p-0.5 text-[var(--muted)] transition hover:bg-[var(--surface-3)] disabled:opacity-30"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--surface-3)] disabled:opacity-30"
           aria-label="Nach oben"
         >
           <ChevronUp className="h-3.5 w-3.5" />
@@ -316,50 +316,50 @@ function CriterionRow({
           type="button"
           onClick={onMoveDown}
           disabled={isLast}
-          className="rounded p-0.5 text-[var(--muted)] transition hover:bg-[var(--surface-3)] disabled:opacity-30"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--surface-3)] disabled:opacity-30"
           aria-label="Nach unten"
         >
           <ChevronDown className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_8rem]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-[var(--foreground)]">{criterion.name}</span>
           {criterion.category ? (
-            <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] text-[var(--muted)]">
+            <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-xs text-[var(--muted)]">
               {criterion.category}
             </span>
           ) : null}
-          <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+          <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]">
             {MODE_LABELS[criterion.ratingMode] ?? criterion.ratingMode}
           </span>
           {criterion.showTeamBenchmark ? (
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600">
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600">
               Team ⌀
             </span>
           ) : null}
           {criterion.showJahrgangBenchmark ? (
-            <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-medium text-purple-600">
+            <span className="rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-600">
               Jahrgang ⌀
             </span>
           ) : null}
           {!criterion.isActive ? (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
               Inaktiv
             </span>
           ) : null}
         </div>
         {criterion.description ? (
-          <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">{criterion.description}</p>
+          <p className="mt-1 text-xs leading-5 text-[var(--muted)]">{criterion.description}</p>
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={onEdit}
-          className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
+          className="inline-flex size-11 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
           aria-label="Bearbeiten"
         >
           <Pencil className="h-3.5 w-3.5" />
@@ -367,10 +367,10 @@ function CriterionRow({
         <button
           type="button"
           onClick={onToggleActive}
-          className={`rounded-lg p-1.5 transition ${
+          className={`inline-flex size-11 items-center justify-center rounded-lg transition ${
             criterion.isActive
               ? "text-emerald-600 hover:bg-red-50 hover:text-red-500"
-              : "text-gray-400 hover:bg-emerald-50 hover:text-emerald-600"
+              : "text-gray-600 hover:bg-emerald-50 hover:text-emerald-600"
           }`}
           aria-label={criterion.isActive ? "Deaktivieren" : "Aktivieren"}
           title={criterion.isActive ? "Deaktivieren" : "Aktivieren"}
@@ -501,7 +501,7 @@ export default function DevelopmentCriteriaManager({ initialCriteria }: Props) {
   return (
     <div className="space-y-4">
       {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-[var(--muted)]">
           <ProductDomainSceIcon name="settings" size={16} />
           <span className="text-xs">
@@ -567,7 +567,7 @@ export default function DevelopmentCriteriaManager({ initialCriteria }: Props) {
         </div>
       )}
 
-      <p className="mt-2 text-[11px] text-[var(--muted)]">
+      <p className="mt-2 text-xs text-[var(--muted)]">
         Deaktivierte Kriterien werden bei neuen Bewertungen nicht mehr angeboten.
         Bestehende Bewertungen bleiben vollständig lesbar.
       </p>

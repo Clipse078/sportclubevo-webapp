@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -846,7 +847,7 @@ export function MeetingParticipantsSection({
                   </select>
                   </label>
                 ) : (
-                  <span className="shrink-0 text-sm text-[var(--text-2)]">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
+                  <span data-sce-status-tone={sceStatusTone(MEETING_PARTICIPANT_STATUS_LABEL[p.status])} className="shrink-0 text-sm text-[var(--text-2)]">{MEETING_PARTICIPANT_STATUS_LABEL[p.status]}</span>
                 )}
                     {showReplies && !accepted && active === "PROPOSE" && matches(p,"PROPOSE") && (
                       review === p.id ? <div className="w-full space-y-2 rounded-xl bg-[var(--sce-sand)] p-3 text-sm">

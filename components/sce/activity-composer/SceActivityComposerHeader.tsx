@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { X } from "lucide-react";
 import type { RefObject } from "react";
 import { cn } from "@/lib/cn";
@@ -48,7 +49,7 @@ export function SceActivityComposerHeader({
         <div className="flex flex-wrap items-center gap-2">
           <ActivityTypePill activityKind={identity.activityKind} label={identity.typeLabel} />
           {persistenceStatusLabel ? (
-            <span
+            <span data-sce-status-tone={sceStatusTone(persistenceStatusLabel)}
               className="text-xs font-medium uppercase tracking-wide text-[var(--text-2)]"
               data-testid="sce-activity-composer-persistence-status"
             >

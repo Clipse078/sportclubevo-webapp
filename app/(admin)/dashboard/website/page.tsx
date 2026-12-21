@@ -83,17 +83,17 @@ export default async function WebsiteCmsOverviewPage() {
           eyebrow: "Website",
           title: "CMS Übersicht",
           description:
-            "Redaktionelle Kontrolle für den Webauftritt. Inhalte erstellen, prüfen, planen und veröffentlichen.",
+            "Erstelle und prüfe Inhalte, plane Beiträge und veröffentliche sie auf der Vereinswebsite.",
           secondaryActions: (
             <>
               {canManageNews && (
-                <Link href={CMS_ROUTES.newsNew} className="fca-button-secondary">
+                <Link href={CMS_ROUTES.newsNew} className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
                   <ProductDomainSceIcon name="news" size={16} />
                   Neue News
                 </Link>
               )}
               {canManageWebsite && (
-                <Link href={CMS_ROUTES.pagesNew} className="fca-button-primary">
+                <Link href={CMS_ROUTES.pagesNew} className="fca-button-primary min-h-11 max-w-full whitespace-normal text-center text-sm">
                   <Plus className="h-4 w-4" />
                   Neue Seite
                 </Link>
@@ -105,7 +105,7 @@ export default async function WebsiteCmsOverviewPage() {
       >
       {/* ── Status alerts ─────────────────────────────────────────────────────── */}
       {hasUrgentItems && (
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+        <div className="mb-6 flex items-start gap-3 rounded-xl [overflow-wrap:anywhere] border border-amber-200 bg-amber-50 px-5 py-4">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div>
             <p className="text-sm font-semibold text-amber-800">
@@ -131,7 +131,7 @@ export default async function WebsiteCmsOverviewPage() {
       {/* ── Website enabled indicator ─────────────────────────────────────────── */}
       {canManageWebsite && (
         <div
-          className={`mb-6 flex items-center gap-3 rounded-xl border px-5 py-3 ${
+          className={`mb-6 flex flex-wrap items-center gap-3 rounded-xl border px-5 py-3 ${
             stats.websiteEnabled
               ? "border-emerald-200 bg-emerald-50"
               : "border-[var(--border)] bg-[var(--surface-2)]"
@@ -164,7 +164,7 @@ export default async function WebsiteCmsOverviewPage() {
       )}
 
       {/* ── KPI Stats ─────────────────────────────────────────────────────────── */}
-      <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
         {canManageNews && (
           <>
             <CmsStatCard
@@ -244,7 +244,7 @@ export default async function WebsiteCmsOverviewPage() {
             Direkt zu den wichtigsten CMS-Bereichen navigieren.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-0 divide-x divide-y divide-[var(--border)] sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-px bg-[var(--border)]">
           {[
             canManageNews && {
               href: CMS_ROUTES.news,
@@ -337,7 +337,7 @@ export default async function WebsiteCmsOverviewPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex flex-col items-start gap-2.5 px-5 py-4 transition-colors hover:bg-[var(--surface-2)]"
+                  className="group flex min-w-0 flex-col items-start gap-2.5 bg-[var(--surface)] px-4 py-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)] transition-colors hover:bg-[var(--surface-2)]"
                 >
                   <div
                     className="flex h-9 w-9 items-center justify-center rounded-lg"

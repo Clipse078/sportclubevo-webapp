@@ -31,9 +31,9 @@ export function FinanceCapabilityNav({ items }: FinanceCapabilityNavProps) {
             key={item.key}
             href={item.href}
             className={cn(
-              "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors",
+              "inline-flex min-h-11 max-w-full items-center rounded-xl px-3 text-sm font-medium [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
               active
-                ? "bg-[var(--surface-2)] text-[var(--foreground)]"
+                ? "bg-[var(--surface-2)] font-semibold text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
                 : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
             )}
             aria-current={active ? "page" : undefined}

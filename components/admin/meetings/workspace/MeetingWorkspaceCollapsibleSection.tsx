@@ -72,7 +72,7 @@ export default function MeetingWorkspaceCollapsibleSection({
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <button
             type="button"
-            className="flex min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2"
+            className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-2"
             aria-expanded={expanded}
             aria-controls={panelId}
             onClick={() => requestToggleSection(sectionId)}
@@ -96,7 +96,7 @@ export default function MeetingWorkspaceCollapsibleSection({
           </button>
           {!expanded && collapsedPreview ? (
             <p
-              className="pl-6 text-xs text-[var(--text-2)]"
+              className="pl-6 text-xs leading-5 [overflow-wrap:anywhere] text-[var(--text-2)]"
               data-testid={`meeting-workspace-section-preview-${sectionId}`}
             >
               {collapsedPreview}

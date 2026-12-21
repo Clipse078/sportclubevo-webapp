@@ -167,7 +167,7 @@ export default function NotificationBell() {
                 type="button"
                 disabled={saving}
                 onClick={() => void markAllRead()}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sce-primary)] hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Alle als gelesen markieren
@@ -222,10 +222,10 @@ export default function NotificationBell() {
           )}
         </div>
 
-        <div className="border-t border-[var(--border)] px-4 py-2.5">
+        <div className="border-t border-[var(--border)] px-4 py-1">
           <Link
             href="/dashboard/notifications"
-            className="text-xs font-semibold text-[var(--sce-primary)] hover:underline"
+            className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
             onClick={() => setOpen(false)}
           >
             Alle Benachrichtigungen

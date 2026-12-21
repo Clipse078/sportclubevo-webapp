@@ -41,7 +41,7 @@ export default function VeranstaltungScheduleFields({
     : null;
 
   return (
-    <div className="space-y-4 md:col-span-2" data-testid="veranstaltung-schedule-fields">
+    <div className="min-w-0 space-y-4 md:col-span-2 [&_input]:min-h-11 [&_input]:max-w-full" data-testid="veranstaltung-schedule-fields">
       {values.allDay ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <SceActivityDateInput
@@ -95,7 +95,7 @@ export default function VeranstaltungScheduleFields({
 
       <label
         htmlFor={allDaySwitchId}
-        className="flex max-w-md cursor-pointer items-center justify-between gap-4 py-0.5"
+        className="flex min-h-11 w-full max-w-md cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 focus-within:outline-2 focus-within:outline-[var(--sce-primary)]"
         data-testid="veranstaltung-all-day-row"
       >
         <span className="fca-label">{t("allDay")}</span>
@@ -109,7 +109,7 @@ export default function VeranstaltungScheduleFields({
       </label>
 
       {summaryDate ? (
-        <p className="text-sm text-[var(--muted)]" data-testid="veranstaltung-schedule-summary">
+        <p className="text-sm font-medium tabular-nums text-[var(--text-2)] [overflow-wrap:anywhere]" data-testid="veranstaltung-schedule-summary">
           {summaryDate}
           {values.allDay
             ? ` · ${t("allDaySummary")}`

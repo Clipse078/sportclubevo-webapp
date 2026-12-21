@@ -95,7 +95,7 @@ export default function VereinsleitungMeetingsList({
               <div className="pointer-events-none relative z-[1] flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1 pr-2">
                   <h3
-                    className="break-words text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
+                    className="[overflow-wrap:anywhere] text-base font-semibold text-[var(--foreground)] group-hover:text-[var(--sce-primary)]"
                     data-testid="vereinsleitung-meeting-card-title"
                   >
                     {meeting.title}
@@ -127,7 +127,7 @@ export default function VereinsleitungMeetingsList({
                     {meeting.location ? (
                       <span className="inline-flex max-w-full items-center gap-1 text-[var(--muted)]">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        <span className="truncate">{formatMeetingLocationDisplay(meeting.location)}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{formatMeetingLocationDisplay(meeting.location)}</span>
                       </span>
                     ) : null}
                   </div>
@@ -146,7 +146,7 @@ export default function VereinsleitungMeetingsList({
                     {canManage ? (
                       <Link
                         href={editHref}
-                        className="pointer-events-auto relative z-[2] inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
+                        className="pointer-events-auto relative z-[2] inline-flex min-h-11 items-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring,var(--blue))]"
                         data-testid="vereinsleitung-meeting-card-edit"
                       >
                         <Edit className="h-3.5 w-3.5" aria-hidden />

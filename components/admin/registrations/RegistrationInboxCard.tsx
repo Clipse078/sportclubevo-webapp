@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useCallback, type ComponentType } from "react";
 import {
   UserCheck,
@@ -252,7 +253,7 @@ export default function RegistrationInboxCard({
               <TypeIcon className="h-3 w-3" aria-hidden />
               <span>{typeConfig.label}</span>
             </span>
-            <span
+            <span data-sce-status-tone={sceStatusTone(statusLabel)}
               className={cn(
                 "hidden sm:inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
                 statusBadgeClass,

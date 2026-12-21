@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ParticipationResponseStatus } from "@prisma/client";
@@ -32,7 +33,7 @@ function ParticipantStatusBadge({
   return (
     <span
       className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--foreground)]"
-      data-testid={`training-session-participant-status-${status.toLowerCase()}`}
+      data-sce-status-tone={sceStatusTone(label)} data-testid={`training-session-participant-status-${status.toLowerCase()}`}
     >
       {label}
     </span>

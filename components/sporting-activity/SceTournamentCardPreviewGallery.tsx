@@ -21,16 +21,16 @@ export function SceTournamentCardPreviewGallery() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
-      <p className="text-sm text-[var(--muted)]">
+      <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Deterministic Tournament Card family preview — organiser crest, hierarchy, and density contracts
         for PO R1 visual UAT.
       </p>
 
       <section className="space-y-4" data-testid="sce-tournament-preview-tenant-real-crest">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           TENANT ORGANISER — REAL CREST
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {DENSITIES.map((density) => (
             <SceTournamentCard
               key={`tenant-${density}`}
@@ -44,7 +44,7 @@ export function SceTournamentCardPreviewGallery() {
       </section>
 
       <section className="space-y-4" data-testid="sce-tournament-preview-external-real-crest">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           EXTERNAL ORGANISER — REAL CREST
         </h2>
         <SceTournamentCard
@@ -56,7 +56,7 @@ export function SceTournamentCardPreviewGallery() {
       </section>
 
       <section className="space-y-4" data-testid="sce-tournament-preview-no-crest-fallback">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           NO CREST — FALLBACK
         </h2>
         <SceTournamentCard
@@ -68,10 +68,10 @@ export function SceTournamentCardPreviewGallery() {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           Status variants · long content · narrow MICRO
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <SceTournamentCard
             model={createSceTournamentCardFixture({
               status: buildSceActivityPresentationStatus({

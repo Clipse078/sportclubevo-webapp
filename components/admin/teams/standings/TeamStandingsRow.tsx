@@ -19,7 +19,7 @@ export default function TeamStandingsRow({ row }: Props) {
   const teamName = resolveTeamDisplayName(row);
   const penaltyNote = formatStandingsPenaltyPoints(row.penaltyPoints);
   const rowClassName = row.isCurrentTeam
-    ? "bg-[var(--surface-2)]/70"
+    ? "bg-[var(--sce-primary)]/5 shadow-[inset_3px_0_var(--sce-primary)]"
     : undefined;
 
   return (
@@ -29,22 +29,22 @@ export default function TeamStandingsRow({ row }: Props) {
       data-current-team={row.isCurrentTeam ? "true" : "false"}
       aria-current={row.isCurrentTeam ? "true" : undefined}
     >
-      <td className="w-10 px-3 py-3 text-sm tabular-nums text-[var(--text-2)]">
+      <td className="w-10 px-1.5 py-3 sm:px-3 text-sm tabular-nums text-[var(--text-2)]">
         <span className={row.isCurrentTeam ? "font-semibold text-[var(--foreground)]" : undefined}>
           {row.position}
         </span>
       </td>
 
-      <td className="min-w-0 px-3 py-3">
+      <th scope="row" className="min-w-0 px-1.5 py-3 font-normal sm:px-3 [overflow-wrap:anywhere]">
         <div className="flex min-w-0 items-start gap-2">
           <SportingTeamLogo logoUrl={row.logoUrl} size="sm" />
           <div className="min-w-0 space-y-1">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <p
                 className={
                   row.isCurrentTeam
-                    ? "truncate text-sm font-semibold text-[var(--foreground)]"
-                    : "truncate text-sm text-[var(--foreground)]"
+                    ? "min-w-0 text-sm [overflow-wrap:anywhere] font-semibold text-[var(--foreground)]"
+                    : "min-w-0 text-sm [overflow-wrap:anywhere] text-[var(--foreground)]"
                 }
                 data-testid={`team-standings-team-${row.position}`}
               >
@@ -52,7 +52,7 @@ export default function TeamStandingsRow({ row }: Props) {
               </p>
               {row.isCurrentTeam ? (
                 <span
-                  className="shrink-0 rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--text-2)]"
+                  className="max-w-full rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--text-2)]"
                   data-testid={`team-standings-current-label-${row.position}`}
                 >
                   Unser Team
@@ -60,36 +60,36 @@ export default function TeamStandingsRow({ row }: Props) {
               ) : null}
             </div>
             <p
-              className="text-xs text-[var(--muted)] md:hidden"
+              className="text-xs text-[var(--text-2)] lg:hidden"
               data-testid={`team-standings-mobile-meta-${row.position}`}
             >
-              {formatStandingsRecord(row)} ·{" "}
-              {formatStandingsGoals(row.goalsFor, row.goalsAgainst)} ·{" "}
+              <span className="sr-only">Siege, Unentschieden, Niederlagen </span>{formatStandingsRecord(row)} ·{" "}
+              <span className="sm:hidden">Tore {formatStandingsGoals(row.goalsFor, row.goalsAgainst)} · </span>
               {formatStandingsGoalDifference(row.goalDifference)}
             </p>
           </div>
         </div>
-      </td>
+      </th>
 
-      <td className="px-3 py-3 text-right text-sm tabular-nums text-[var(--text-2)]">
+      <td className="px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums text-[var(--text-2)]">
         {row.played}
       </td>
-      <td className="hidden px-3 py-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
+      <td className="hidden px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
         {row.won}
       </td>
-      <td className="hidden px-3 py-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
+      <td className="hidden px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
         {row.drawn}
       </td>
-      <td className="hidden px-3 py-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
+      <td className="hidden px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
         {row.lost}
       </td>
-      <td className="px-3 py-3 text-right text-sm tabular-nums text-[var(--text-2)]">
+      <td className="hidden sm:table-cell px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums text-[var(--text-2)]">
         {formatStandingsGoals(row.goalsFor, row.goalsAgainst)}
       </td>
-      <td className="hidden px-3 py-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
+      <td className="hidden px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums text-[var(--text-2)] lg:table-cell">
         {formatStandingsGoalDifference(row.goalDifference)}
       </td>
-      <td className="px-3 py-3 text-right text-sm tabular-nums">
+      <td className="px-1.5 py-3 sm:px-3 text-right text-sm tabular-nums">
         <div className="space-y-0.5">
           <p
             className={
@@ -103,7 +103,7 @@ export default function TeamStandingsRow({ row }: Props) {
           </p>
           {penaltyNote ? (
             <p
-              className="text-[10px] text-[var(--muted)]"
+              className="text-[11px] text-[var(--text-2)] [overflow-wrap:anywhere]"
               title={penaltyNote}
               data-testid={`team-standings-penalty-${row.position}`}
             >

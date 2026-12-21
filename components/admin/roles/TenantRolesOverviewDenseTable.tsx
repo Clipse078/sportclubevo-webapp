@@ -1,3 +1,9 @@
+"use client";
+
+import { useState } from "react";
+import { ReviewBar } from "@/components/admin/shared/AdminReview";
+import { matchesText } from "@/lib/admin/review";
+import SceToolbarSelect from "@/components/ui/SceToolbarSelect";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ArrowRight, KeyRound } from "lucide-react";
@@ -44,21 +50,47 @@ type Props = {
 };
 
 export default function TenantRolesOverviewDenseTable({ roles }: Props) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [order, setOrder] = useState("default");
+  const active = roles.filter(role => !role.isArchived);
+  const groups: Record<string, TenantRoleOverviewRow[]> = {
+    all: roles, active, archived: roles.filter(role => role.isArchived),
+    empty: active.filter(role => !role.userCount), protected: roles.filter(role => role.isSystem),
+  };
+  const results = groups[filter].filter(role => matchesText(role.name + " " + (role.description ?? ""), query));
+  if (order === "people") results.sort((a,b) => b.userCount - a.userCount);
+  if (order === "rights") results.sort((a,b) => b.permissionCount - a.permissionCount);
+  if (order === "recent") results.sort((a,b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
   return (
-    <SceDenseSurface
+    <>
+    <ReviewBar label="Rolle oder Beschreibung suchen" query={query} setQuery={setQuery}
+      filter={filter} setFilter={setFilter} count={results.length} options={[
+        ["all", "Alle Rollen", roles.length], ["active", "Aktiv", active.length],
+        ["empty", "Aktiv ohne Personen", groups.empty.length],
+        ["protected", "Geschützt", groups.protected.length], ["archived", "Archiviert", groups.archived.length],
+      ]}>
+      <SceToolbarSelect aria-label="Rollen sortieren" value={order} onChange={e => setOrder(e.target.value)}>
+        <option value="default">Standardreihenfolge</option>
+        <option value="people">Meiste Personen</option>
+        <option value="rights">Meiste Rechte</option>
+        <option value="recent">Zuletzt geändert</option>
+      </SceToolbarSelect>
+    </ReviewBar>
+    {results.length > 0 && <SceDenseSurface
       feedbackSurfaceId="roles-overview-list"
       aria-label="Rollenliste"
       data-testid="roles-dense-surface"
       className={SCE_DENSE_TABLE_PAGE_CONTAINMENT_CLASS}
     >
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <SceDataTable aria-label="Rollen">
           <SceDataTableHead>
             <tr>
               <SceDataTableHeaderCell>Rolle</SceDataTableHeaderCell>
-              <SceDataTableHeaderCell>Scope</SceDataTableHeaderCell>
-              <SceDataTableHeaderCell align="right">Benutzer</SceDataTableHeaderCell>
-              <SceDataTableHeaderCell align="right">Berechtigungen</SceDataTableHeaderCell>
+              <SceDataTableHeaderCell>Geltungsbereich</SceDataTableHeaderCell>
+              <SceDataTableHeaderCell align="right">Personen</SceDataTableHeaderCell>
+              <SceDataTableHeaderCell align="right">Rechte</SceDataTableHeaderCell>
               <SceDataTableHeaderCell>Status</SceDataTableHeaderCell>
               <SceDataTableHeaderCell>Zuletzt geändert</SceDataTableHeaderCell>
               <SceDataTableHeaderCell align="right">
@@ -67,13 +99,13 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
             </tr>
           </SceDataTableHead>
           <SceDataTableBody>
-            {roles.map((role) => (
+            {results.map((role) => (
               <SceDataTableRow key={role.id} className="group">
                 <SceDataTableCell>
-                  <SceEntityIdentity
+                  <SceEntityIdentity wrap
                     primary={role.name}
                     secondary={role.description ?? undefined}
-                    className="gap-0"
+                    className="min-w-36 max-w-sm gap-0"
                   />
                 </SceDataTableCell>
                 <SceDataTableCell>
@@ -109,9 +141,10 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
                       variant="link"
                       size="sm"
                       data-sce-action-hierarchy="TERTIARY_TEXT"
-                      className="inline-flex h-auto min-h-0 items-center gap-1 px-0 py-0 text-[0.78rem] opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      aria-label={`Details zu ${role.name}`}
+                      className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold"
                     >
-                      Details
+                      Details<span className="sr-only"> für {role.name}</span>
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                     </SceActionLink>
                   </div>
@@ -122,15 +155,15 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
         </SceDataTable>
       </div>
 
-      <SceDenseList aria-label="Rollen (Mobile)" className="md:hidden">
-        {roles.map((role) => (
+      <SceDenseList aria-label="Rollen (Mobile)" className="lg:hidden">
+        {results.map((role) => (
           <SceDenseListRow key={role.id} interactive className="flex flex-col gap-2.5">
             <div className="flex items-start justify-between gap-3">
               <Link
                 href={`/dashboard/administration/roles/${role.id}`}
-                className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]/40"
+                className="flex min-h-11 min-w-0 flex-1 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               >
-                <SceEntityIdentity primary={role.name} secondary={role.description ?? undefined} />
+                <SceEntityIdentity wrap primary={role.name} secondary={role.description ?? undefined} />
               </Link>
               <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
             </div>
@@ -156,6 +189,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
           </SceDenseListRow>
         ))}
       </SceDenseList>
-    </SceDenseSurface>
+    </SceDenseSurface>}
+    </>
   );
 }

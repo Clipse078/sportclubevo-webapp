@@ -69,7 +69,7 @@ export default function VereinsentwicklungConnectedWorkspaceNav({
   if (visibleViews.length <= 1) return null;
 
   return (
-    <div className="mb-4" data-testid="vereinsentwicklung-connected-workspace-nav">
+    <div className="mb-5 min-w-0 [&_[role=radio]]:min-h-11 [&_[role=radio]]:max-w-full [&_[role=radio]]:[overflow-wrap:anywhere] [&_[role=radiogroup]]:gap-2" data-testid="vereinsentwicklung-connected-workspace-nav">
       {pendingView ? (
         <SceInlineDiscardConfirm
           onContinueEditing={() => setPendingView(null)}
@@ -78,6 +78,7 @@ export default function VereinsentwicklungConnectedWorkspaceNav({
         />
       ) : null}
       <SceSegmentedControl
+        size="md"
         value={activeView}
         options={visibleViews.map((view) => ({
           value: view,

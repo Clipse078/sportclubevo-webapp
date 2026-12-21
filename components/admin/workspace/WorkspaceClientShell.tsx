@@ -192,14 +192,14 @@ function WorkspaceClientShellInner({
       : t("documents.countPlural", { count: docCount });
 
   const mainPanel = (
-      <section className="flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <section className="flex min-h-[520px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] px-5 py-3">
           <div className="min-w-0">
             <WorkspaceBreadcrumbs path={folderPath} />
-            <h2 className="mt-1 truncate text-base font-semibold text-[var(--text)]">{folderName}</h2>
+            <h2 className="mt-1 [overflow-wrap:anywhere] text-base font-semibold text-[var(--text)]">{folderName}</h2>
             <p className="mt-0.5 text-xs text-[var(--muted)]">{countLabel}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             {hasDocuments ? <WorkspaceListViewOptions /> : null}
             {resizableLayout ? <WorkspaceInspectorToggleButton /> : null}
           </div>
@@ -302,7 +302,7 @@ function WorkspaceClientShellInner({
               <WorkspaceFavoriteToggle resourceType="FOLDER" resourceId={folderId} />
             </div>
             <div className="flex-1 overflow-y-auto">
-            <div className="space-y-4 px-5 py-5">
+            <div className="space-y-4 p-4 [overflow-wrap:anywhere] sm:p-5">
               <WorkspaceAccessSummaryPanel
                 key={folderId}
                 resourceType="FOLDER"
@@ -318,7 +318,7 @@ function WorkspaceClientShellInner({
               />
               <dl className="space-y-4">
                 <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                     {t("folderDetails.nameLabelTitle")}
                   </dt>
                   <dd className="mt-1 text-sm font-medium text-[var(--text)]">{folderName}</dd>
@@ -329,7 +329,7 @@ function WorkspaceClientShellInner({
                 ) : null}
 
                 <div>
-                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                     {t("folderDetails.descriptionLabel")}
                   </dt>
                   <dd className="mt-1 text-sm text-[var(--text-2)]">
@@ -338,7 +338,7 @@ function WorkspaceClientShellInner({
                 </div>
 
                 <div>
-                  <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                     <CalendarClock className="h-3 w-3" aria-hidden="true" />
                     {t("folderDetails.createdLabel")}
                   </dt>
@@ -348,7 +348,7 @@ function WorkspaceClientShellInner({
                 </div>
 
                 <div>
-                  <dt className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                     <CalendarClock className="h-3 w-3" aria-hidden="true" />
                     {t("folderDetails.updatedLabel")}
                   </dt>

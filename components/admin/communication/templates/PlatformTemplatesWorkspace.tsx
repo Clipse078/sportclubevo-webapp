@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -103,7 +104,7 @@ export default function PlatformTemplatesWorkspace({ initialTemplates, canManage
               <tr key={row.id}>
                 <td className="px-4 py-3 font-medium">{row.name}</td>
                 <td className="px-4 py-3">{row.kind}</td>
-                <td className="px-4 py-3">{row.status}</td>
+                <td className="px-4 py-3"><span data-sce-status-tone={sceStatusTone(row.status)}>{row.status}</span></td>
                 <td className="px-4 py-3 text-xs text-[var(--text-2)]">
                   {new Date(row.updatedAt).toLocaleString("de-CH")}
                 </td>

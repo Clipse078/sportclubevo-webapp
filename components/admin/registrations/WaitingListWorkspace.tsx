@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { RegistrationFilter } from "./RegistrationFilter";
 import styles from "./registrationLists.module.css";
 import { RegistrationResults } from "./RegistrationResults";
@@ -468,7 +469,7 @@ export function WaitingListWorkspace({
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
                   aria-label="Alle Filter zurücksetzen"
                 >
                   <X className="h-3 w-3" aria-hidden />
@@ -520,32 +521,32 @@ export function WaitingListWorkspace({
             <table className={cn(styles.waiting,"w-full text-sm")}>
               <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     Bewerber/in
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     Typ
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     Ziel
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" aria-hidden /> Seit
                     </span>
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     Priorität
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     <span className="flex items-center gap-1">
                       <UserCheck className="h-3 w-3" aria-hidden /> Verantwortlich
                     </span>
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     Status
                   </th>
-                  <th className="px-4 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-2)]">
                     Nächster Schritt
                   </th>
                 </tr>
@@ -627,9 +628,9 @@ export function WaitingListWorkspace({
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span
+                        <span data-sce-status-tone={sceStatusTone(WAITING_LIST_STATUS_LABELS[entry.status])}
                           className={cn(
-                            "inline-flex min-h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
+                            "inline-flex min-h-6 max-w-full items-center rounded-xl border px-2 text-xs font-semibold",
                             WAITING_LIST_STATUS_COLORS[entry.status],
                           )}
                         >

@@ -12,7 +12,7 @@ import {
 function TeamSectionPicker() {
   const { activeTab, visibleTabs, navigateToTab } = useContextDetailTab<TeamCockpitTabId>();
   return (
-    <label className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-3 xl:hidden">
+    <label className="flex min-w-0 flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 focus-within:ring-2 focus-within:ring-[var(--sce-primary)] sm:flex-row sm:items-center sm:gap-3 sm:py-0 xl:hidden">
       <span className="text-sm font-medium text-[var(--text-2)]">Teambereich</span>
       <select
         value={activeTab}
@@ -20,7 +20,7 @@ function TeamSectionPicker() {
           const tab = visibleTabs.find((item) => item.key === event.target.value);
           if (tab) navigateToTab(tab.key);
         }}
-        className="min-h-12 min-w-0 flex-1 bg-transparent text-base font-semibold text-[var(--sce-primary)]"
+        className="min-h-12 w-full min-w-0 sm:flex-1 bg-transparent text-base font-semibold text-[var(--sce-primary)]"
       >
         {visibleTabs.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
       </select>

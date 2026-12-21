@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { AlertTriangle, CheckCircle2, Layers, MapPin, Pencil } from "lucide-react";
@@ -31,20 +32,20 @@ function formatShortDate(date: string, locale: string, timezone: string): string
 function StatusBadge({ status }: { status: "READY" | "OPEN" | "NOT_APPLICABLE" }) {
   if (status === "OPEN") {
     return (
-      <span className="inline-flex h-5 items-center rounded-full border border-amber-200 bg-amber-50 px-2 text-[0.65rem] font-semibold text-amber-700">
+      <span data-sce-status-tone={sceStatusTone("Offen")} className="inline-flex h-5 items-center rounded-full border border-amber-200 bg-amber-50 px-2 text-[0.65rem] font-semibold text-amber-700">
         Offen
       </span>
     );
   }
   if (status === "NOT_APPLICABLE") {
     return (
-      <span className="inline-flex h-5 items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 text-[0.65rem] font-semibold text-[var(--muted)]">
+      <span data-sce-status-tone={sceStatusTone("Abgesagt")} className="inline-flex h-5 items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 text-[0.65rem] font-semibold text-[var(--muted)]">
         Abgesagt
       </span>
     );
   }
   return (
-    <span className="inline-flex h-5 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 text-[0.65rem] font-semibold text-emerald-700">
+    <span data-sce-status-tone={sceStatusTone("Bereit")} className="inline-flex h-5 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 text-[0.65rem] font-semibold text-emerald-700">
       Bereit
     </span>
   );

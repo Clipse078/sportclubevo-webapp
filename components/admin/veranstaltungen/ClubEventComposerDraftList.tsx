@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { resolveClubEventGovernanceStatusLabel } from "@/lib/veranstaltungen/club-event-governance-status-labels";
 
@@ -32,7 +33,7 @@ export default function ClubEventComposerDraftList({ drafts }: Props) {
               data-testid={`club-event-draft-resume-${draft.id}`}
             >
               <span className="font-medium">{draft.title?.trim() || "Veranstaltung ohne Titel"}</span>
-              <span className="text-xs text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(resolveClubEventGovernanceStatusLabel(draft.lifecycleState))} className="text-xs text-[var(--text-2)]">
                 {resolveClubEventGovernanceStatusLabel(draft.lifecycleState)}
               </span>
             </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
@@ -336,7 +337,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6"
+      className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 [overflow-wrap:anywhere]"
       data-testid="club-meldung-handler-detail"
     >
       <header className="space-y-2">
@@ -350,7 +351,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
             {props.caseNumber}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
+          <span data-sce-status-tone={sceStatusTone(CLUB_MELDUNG_STATUS_LABELS[currentStatus])} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
             {CLUB_MELDUNG_STATUS_LABELS[currentStatus]}
           </span>
         </div>
@@ -530,7 +531,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
           </SceClubDevelopmentSectionShell>
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
           <div className={cn(SCE_CD_WORKSPACE_PANEL_CLASS, "space-y-3 text-sm")}>
             <h2 className="text-sm font-semibold text-[var(--foreground)]">Zuständigkeit</h2>
             <dl className="space-y-3 text-[var(--text-2)]">
@@ -631,7 +632,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
               {!props.accountableUser ? (
                 <button
                   type="button"
-                  className="sce-button-primary w-full rounded-md px-3 py-2 text-sm font-medium"
+                  className="sce-button-primary min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium"
                   disabled={pending}
                   onClick={claimSelf}
                 >
@@ -640,28 +641,28 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
               ) : null}
               <button
                 type="button"
-                className="w-full rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
                 onClick={() => togglePanel("assign")}
               >
                 Zuständigkeit ändern
               </button>
               <button
                 type="button"
-                className="w-full rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
                 onClick={() => togglePanel("status")}
               >
                 Status ändern
               </button>
               <button
                 type="button"
-                className="w-full rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
                 onClick={() => togglePanel("task")}
               >
                 Aufgabe erstellen
               </button>
               <button
                 type="button"
-                className="w-full rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
                 onClick={() => togglePanel("more")}
               >
                 Weitere Aktionen
@@ -674,7 +675,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                       <label className="block text-xs font-medium text-[var(--text-2)]">
                         Bereich
                         <select
-                          className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm"
+                          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm"
                           value={assignOrgUnitId ?? ""}
                           onChange={(event) =>
                             setAssignOrgUnitId(event.target.value || null)
@@ -695,7 +696,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                       </p>
                       <button
                         type="button"
-                        className="sce-button-primary w-full rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60"
+                        className="sce-button-primary min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-60"
                         disabled={pending}
                         onClick={submitOrgUnitOnly}
                       >
@@ -705,7 +706,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   ) : null}
                   <button
                     type="button"
-                    className="w-full text-sm text-[var(--sce-primary)] hover:underline disabled:opacity-60"
+                    className="min-h-11 w-full text-sm text-[var(--sce-primary)] hover:underline disabled:opacity-60"
                     disabled={pending}
                     onClick={claimSelf}
                   >
@@ -719,7 +720,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <label className="block text-xs font-medium text-[var(--text-2)]">
                     Status
                     <select
-                      className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                       value={currentStatus}
                       onChange={(event) =>
                         setCurrentStatus(event.target.value as ClubMeldungStatus)
@@ -736,7 +737,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                     <label className="block text-xs font-medium text-[var(--text-2)]">
                       Wartegrund
                       <textarea
-                        className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                        className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                         rows={2}
                         value={waitReason}
                         onChange={(event) => setWaitReason(event.target.value)}
@@ -747,7 +748,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                     <label className="block text-xs font-medium text-[var(--text-2)]">
                       Erledigt — Zusammenfassung
                       <textarea
-                        className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                        className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                         rows={3}
                         value={resolutionSummary}
                         onChange={(event) => setResolutionSummary(event.target.value)}
@@ -763,7 +764,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                     <label className="block text-xs font-medium text-[var(--text-2)]">
                       Wiedereröffnen — Grund
                       <textarea
-                        className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                        className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                         rows={2}
                         value={reopenReason}
                         onChange={(event) => setReopenReason(event.target.value)}
@@ -773,7 +774,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <label className="block text-xs font-medium text-[var(--text-2)]">
                     Wiedervorlage
                     <SceClockField withDate
-                      className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                       value={followUpAt}
                       onChange={(clockText) => setFollowUpAt(clockText)}
                     />
@@ -781,7 +782,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <button
                     type="button"
                     disabled={pending}
-                    className="sce-button-primary w-full rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60"
+                    className="sce-button-primary min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-60"
                     onClick={() => startTransition(() => patchStatus(currentStatus))}
                   >
                     Status speichern
@@ -794,7 +795,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <label className="block text-xs font-medium text-[var(--text-2)]">
                     Titel
                     <input
-                      className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                       value={taskTitle}
                       onChange={(event) => setTaskTitle(event.target.value)}
                     />
@@ -802,7 +803,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <label className="block text-xs font-medium text-[var(--text-2)]">
                     Beschreibung (optional)
                     <textarea
-                      className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                       rows={3}
                       value={taskDescription}
                       onChange={(event) => setTaskDescription(event.target.value)}
@@ -811,7 +812,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <button
                     type="button"
                     disabled={pending || !taskTitle.trim()}
-                    className="sce-button-primary w-full rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60"
+                    className="sce-button-primary min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-60"
                     onClick={createLinkedTask}
                   >
                     Aufgabe anlegen
@@ -838,14 +839,14 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <label className="block text-xs font-medium text-[var(--text-2)]">
                     Suche (Meldungsnummer oder Betreff)
                     <input
-                      className="mt-1 w-full rounded border border-[var(--border)] px-2 py-1.5 text-sm"
+                      className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
                       value={duplicateQuery}
                       onChange={(event) => setDuplicateQuery(event.target.value)}
                     />
                   </label>
                   <button
                     type="button"
-                    className="w-full rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
+                    className="min-h-11 w-full rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm"
                     disabled={pending || duplicateQuery.trim().length < 2}
                     onClick={searchDuplicates}
                   >
@@ -873,7 +874,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
                   <button
                     type="button"
                     disabled={pending || !selectedDuplicateId}
-                    className="sce-button-primary w-full rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60"
+                    className="sce-button-primary min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-60"
                     onClick={linkDuplicate}
                   >
                     Verknüpfen

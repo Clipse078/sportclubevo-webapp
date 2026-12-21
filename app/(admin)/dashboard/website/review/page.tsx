@@ -125,7 +125,7 @@ export default async function ReviewQueuePage() {
       >
       {/* Architecture note */}
       <div className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3 [overflow-wrap:anywhere]">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
             style={{ background: "rgba(139,92,246,0.10)", color: "#8B5CF6" }}
@@ -145,7 +145,7 @@ export default async function ReviewQueuePage() {
             </p>
             <p className="mt-1.5 text-xs text-[var(--muted)]">
               Deferred:{" "}
-              <span className="text-amber-600">
+              <span className="text-amber-800">
                 Vollständige Zuweisung · E-Mail-Benachrichtigungen ·
                 Rollenbasierte Reviewer · Vier-Augen-Policy-Engine
               </span>
@@ -156,43 +156,43 @@ export default async function ReviewQueuePage() {
 
       {/* Nav */}
       <div className="mb-4 flex flex-wrap gap-2">
-        <Link href={CMS_ROUTES.homepage} className="fca-button-secondary text-xs">
+        <Link href={CMS_ROUTES.homepage} className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
           <ArrowLeft className="h-3.5 w-3.5" />
           Homepage Builder
         </Link>
-        <Link href={CMS_ROUTES.overview} className="fca-button-secondary text-xs">
+        <Link href={CMS_ROUTES.overview} className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
           ← CMS Übersicht
         </Link>
       </div>
 
       {/* Summary counters — rendered server-side, icon refs stay in Server Component */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
         <SummaryCard
           label="In Überprüfung"
           count={inReview.length}
           icon={Clock}
-          colorClass="text-blue-600"
+          colorClass="text-blue-800"
           bgClass="bg-blue-50"
         />
         <SummaryCard
           label="Änderungen nötig"
           count={changesRequested.length}
           icon={XCircle}
-          colorClass="text-red-600"
+          colorClass="text-red-800"
           bgClass="bg-red-50"
         />
         <SummaryCard
           label="Entwürfe"
           count={drafts.length}
           icon={FileEdit}
-          colorClass="text-amber-600"
+          colorClass="text-amber-800"
           bgClass="bg-amber-50"
         />
         <SummaryCard
           label="Zuletzt freigegeben"
           count={recentlyApprovedItems.length}
           icon={CheckCircle2}
-          colorClass="text-emerald-600"
+          colorClass="text-emerald-800"
           bgClass="bg-emerald-50"
         />
       </div>
@@ -226,7 +226,7 @@ function SummaryCard({
 }) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex flex-wrap items-center gap-2 mb-2 [overflow-wrap:anywhere]">
         <div
           className={`flex h-7 w-7 items-center justify-center rounded-lg ${bgClass} ${colorClass}`}
         >
@@ -234,7 +234,7 @@ function SummaryCard({
         </div>
         <span className="text-xs text-[var(--text-2)]">{label}</span>
       </div>
-      <p className={`text-2xl font-bold ${colorClass}`}>{count}</p>
+      <p className={`text-2xl font-bold tabular-nums ${colorClass}`}>{count}</p>
     </div>
   );
 }

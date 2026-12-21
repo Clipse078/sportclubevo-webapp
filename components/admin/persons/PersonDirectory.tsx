@@ -80,7 +80,7 @@ function AssignmentTag({
   const label = assignment.team?.shortName ?? assignment.team?.name ?? assignment.orgUnit?.name ?? "";
   if (!label) return null;
   return (
-    <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-2)]">
+    <span className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 max-w-full text-xs [overflow-wrap:anywhere] font-medium text-[var(--text-2)]">
       {label}
     </span>
   );
@@ -169,38 +169,18 @@ export default function PersonDirectory({
   return (
     <div className="space-y-5">
       {/* KPI row */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Gesamt</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-[var(--foreground)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {persons.length}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">Personen</p>
-        </div>
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Aktiv</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-emerald-600"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {activeCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">aktive Einträge</p>
-        </div>
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Zugeordnet</p>
-          <p
-            className="mt-1.5 text-2xl font-bold text-[var(--blue)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            {assignedCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">mit Zuordnung</p>
-        </div>
-      </div>
+      <dl aria-label="Personenübersicht" className="grid gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:grid-cols-3 sm:gap-4 sm:p-5">
+        {[
+          ["Personen gesamt", persons.length],
+          ["Aktive Personen", activeCount],
+          ["Mit Zuordnung", assignedCount],
+        ].map(([label, count]) => (
+          <div key={label} className="flex min-w-0 items-center justify-between gap-2 sm:flex-col sm:items-start sm:justify-start sm:border-l sm:border-[var(--border)] sm:pl-5 sm:first:border-0 sm:first:pl-0">
+            <dt className="text-sm font-medium text-[var(--text-2)]">{label}</dt>
+            <dd className="text-base font-bold tabular-nums text-[var(--foreground)] sm:text-2xl">{count}</dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Search + filter row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -209,7 +189,7 @@ export default function PersonDirectory({
           <input
             type="text"
             aria-label="Personen suchen"
-            className="h-full"
+            className="h-full min-w-0"
             placeholder="Name oder E-Mail suchen…"
             value={query}
             onChange={(e) => { setLimit(BATCH_SIZE); setQuery(e.target.value); }}
@@ -219,9 +199,9 @@ export default function PersonDirectory({
             <button
               type="button"
               onClick={() => { setLimit(BATCH_SIZE); setQuery(""); }}
-              className="flex-shrink-0 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
+              className="min-h-11 flex-shrink-0 text-sm font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
             >
-              Löschen
+              Suche leeren
             </button>
           ) : null}
         </div>
@@ -238,7 +218,7 @@ export default function PersonDirectory({
           <Filter className="h-4 w-4" />
           Filter
           {hasActiveFilters ? (
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--sce-primary)] text-[9px] font-bold text-white">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sce-primary)] text-xs font-bold text-white">
               {[filterOrgUnitId, filterTeamId, filterStatus].filter(Boolean).length}
             </span>
           ) : null}
@@ -255,7 +235,7 @@ export default function PersonDirectory({
                 id={filterId + "-Organisationseinheit"}
                 value={filterOrgUnitId}
                 onChange={(e) => { setLimit(BATCH_SIZE); setFilterOrgUnitId(e.target.value); }}
-                className="fca-input"
+                className="fca-input min-h-11 min-w-0 max-w-full"
               >
                 <option value="">Alle</option>
                 {orgUnits.map((ou) => (
@@ -271,7 +251,7 @@ export default function PersonDirectory({
                 id={filterId + "-Team"}
                 value={filterTeamId}
                 onChange={(e) => { setLimit(BATCH_SIZE); setFilterTeamId(e.target.value); }}
-                className="fca-input"
+                className="fca-input min-h-11 min-w-0 max-w-full"
               >
                 <option value="">Alle</option>
                 {teams.map((t) => (
@@ -290,7 +270,7 @@ export default function PersonDirectory({
                   setLimit(BATCH_SIZE);
                   setFilterStatus(e.target.value as "" | "active" | "inactive");
                 }}
-                className="fca-input"
+                className="fca-input min-h-11 min-w-0 max-w-full"
               >
                 <option value="">Alle</option>
                 <option value="active">Aktiv</option>
@@ -390,14 +370,14 @@ export default function PersonDirectory({
             return (
               <div
                 key={person.id}
-                className={`group flex items-center gap-4 px-5 py-4 transition hover:bg-[var(--surface-2)] ${
+                className={`group flex items-center gap-2 px-3 py-4 sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)] ${
                   !isLast ? "border-b border-[var(--border)]" : ""
                 }`}
               >
                 {/* Clickable row area (navigates to detail) */}
                 <IntentLink
                   href={`/dashboard/persons/${person.id}`}
-                  className="flex min-w-0 flex-1 items-center gap-4"
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4"
                 >
                   {/* Avatar */}
                   <AdminAvatar
@@ -407,11 +387,12 @@ export default function PersonDirectory({
                   />
 
                   {/* Name + functions + teams */}
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-[var(--foreground)]">
+                      <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] text-[var(--foreground)]">
                         {person.name}
                       </span>
+                      {!person.isActive && <AdminStatusPill label="Inaktiv" tone="muted" />}
                     </div>
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
@@ -427,14 +408,14 @@ export default function PersonDirectory({
                       {orgNames.map((n) => (
                         <span
                           key={n}
-                          className="inline-flex items-center gap-1 text-[10px] text-[var(--muted)]"
+                          className="inline-flex items-center gap-1 max-w-full text-xs [overflow-wrap:anywhere] text-[var(--muted)]"
                         >
                           <ProductDomainSceIcon name="org-unit" size={12} />
                           {n}
                         </span>
                       ))}
                       {person.email && !teamTags.length && !orgNames.length ? (
-                        <span className="truncate text-[10px] text-[var(--muted)]">
+                        <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-[var(--muted)]">
                           {person.email}
                         </span>
                       ) : null}
@@ -444,10 +425,7 @@ export default function PersonDirectory({
 
                 {/* Right: status + chevron + optional ••• menu */}
                 <div className="flex flex-shrink-0 items-center gap-2">
-                  {!person.isActive ? (
-                    <AdminStatusPill label="Inaktiv" tone="muted" />
-                  ) : null}
-                  <ChevronRight className="h-4 w-4 text-[var(--muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--blue)]" />
+                  <ChevronRight className="hidden h-4 w-4 text-[var(--muted)] transition sm:block group-hover:translate-x-0.5 group-hover:text-[var(--sce-primary)] motion-reduce:transform-none" />
                     {canDelete && (
                     <div className="relative">
                       <button
@@ -456,8 +434,10 @@ export default function PersonDirectory({
                           e.stopPropagation();
                           setOpenMenuId(openMenuId === person.id ? null : person.id);
                         }}
-                        className="flex h-7 w-7 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
+                        className="flex h-11 w-11 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
                         aria-label="Mehr Optionen"
+                        aria-description={person.name}
+                        aria-expanded={openMenuId === person.id}
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>

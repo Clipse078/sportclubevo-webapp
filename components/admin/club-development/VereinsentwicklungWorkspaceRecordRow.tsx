@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -232,7 +233,7 @@ function LegacyWorkspaceRecordRow({
       {secondaryProgressSlot ? <div className="min-w-0 text-xs text-[var(--text-2)]">{secondaryProgressSlot}</div> : null}
       <div className="flex items-center gap-2 justify-self-end text-xs sm:col-span-1">
         {statusLabel ? (
-          <span className="rounded-md border border-[var(--border)] px-2 py-0.5">{statusLabel}</span>
+          <span data-sce-status-tone={sceStatusTone(statusLabel)} className="rounded-md border border-[var(--border)] px-2 py-0.5">{statusLabel}</span>
         ) : null}
         {trailing}
       </div>

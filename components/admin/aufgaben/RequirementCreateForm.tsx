@@ -43,13 +43,13 @@ export function RequirementCreateForm({
             name="title"
             required
             disabled={pending}
-            className="fca-input w-full text-sm"
+            className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
             placeholder="Trainershandbuch 2026/27 bestätigen"
             data-testid="requirement-create-title"
           />
         </SceFormField>
         <TaskDescriptionFormField name="description" disabled={pending} compact />
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-3 sm:p-4 lg:grid-cols-2 [&>*]:min-w-0">
           <SceFormField
             label="Fällig am"
             required
@@ -61,7 +61,7 @@ export function RequirementCreateForm({
               name="dueAt"
               required
               disabled={pending}
-              className="fca-input w-full text-sm"
+              className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
               data-testid="requirement-create-due"
             />
           </SceFormField>

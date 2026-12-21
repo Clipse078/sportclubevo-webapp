@@ -159,7 +159,7 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
 
   return (
     <form
-      className="mx-auto flex w-full max-w-2xl flex-col gap-4"
+      className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 [overflow-wrap:anywhere] sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         if (!pending && !uploadsBusy) submit();
@@ -172,34 +172,34 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
       ) : null}
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium text-slate-900">Betreff</span>
+        <span className="font-semibold text-[var(--foreground)]">Betreff</span>
         <input
           required
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          className="rounded-md border border-slate-200 px-3 py-2"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
           disabled={pending}
         />
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium text-slate-900">Beschreibung</span>
+        <span className="font-semibold text-[var(--foreground)]">Beschreibung</span>
         <textarea
           required
           rows={6}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="rounded-md border border-slate-200 px-3 py-2"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
           disabled={pending}
         />
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium text-slate-900">Kategorie</span>
+        <span className="font-semibold text-[var(--foreground)]">Kategorie</span>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as ClubMeldungCategory)}
-          className="rounded-md border border-slate-200 px-3 py-2"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
           disabled={pending}
         >
           {CATEGORY_OPTIONS.map(([value, label]) => (
@@ -211,11 +211,11 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium text-slate-900">Ort oder Bereichshinweis (optional)</span>
+        <span className="font-semibold text-[var(--foreground)]">Ort oder Bereichshinweis (optional)</span>
         <input
           value={locationHint}
           onChange={(e) => setLocationHint(e.target.value)}
-          className="rounded-md border border-slate-200 px-3 py-2"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
           disabled={pending}
         />
       </label>
@@ -238,12 +238,12 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
 
       {urgent ? (
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-900">Kurze Erläuterung</span>
+          <span className="font-semibold text-[var(--foreground)]">Kurze Erläuterung</span>
           <input
             required
             value={urgentNote}
             onChange={(e) => setUrgentNote(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-2"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
             disabled={pending}
           />
         </label>
@@ -252,7 +252,7 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
       <button
         type="submit"
         disabled={pending || uploadsBusy}
-        className="sce-button-primary rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60"
+        className="sce-button-primary min-h-11 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
       >
         {pending ? "Wird gesendet…" : "Anliegen melden"}
       </button>

@@ -32,4 +32,4 @@ export function sceBreadcrumbAncestorClassName(isCurrent: boolean): string {
 
 /** Mobile back row — parent context link above collapsed trail. */
 export const SCE_BREADCRUMBS_MOBILE_BACK_CLASS =
-  "mb-2 inline-flex min-w-0 max-w-full items-center gap-1 text-xs font-medium text-[var(--sce-color-text-secondary)] transition-colors hover:text-[var(--sce-color-accent-primary)] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-focus-ring-color)] sm:hidden";
+  "inline-flex min-h-11 min-w-0 max-w-[55%] items-center gap-1 text-xs font-medium text-[var(--sce-color-text-secondary)] transition-colors hover:text-[var(--sce-color-accent-primary)] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-focus-ring-color)] sm:hidden";

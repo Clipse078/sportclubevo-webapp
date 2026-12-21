@@ -21,12 +21,11 @@ type TrainersListProps = {
 export default function TrainersList({ trainers }: TrainersListProps) {
   if (trainers.length === 0) {
     return (
-      <AdminSurfaceCard className="p-6">
+      <AdminSurfaceCard className="p-4 sm:p-6">
         <div className="space-y-3">
-          <p className="fca-subheading">Noch keine Trainer</p>
-          <p className="text-sm leading-6 text-slate-600">
-            Die Premium Trainerliste ist vorbereitet. Als Nächstes können wir
-            Trainerdaten, Teamzuordnung, Rollen und Fotos anbinden.
+          <p className="fca-subheading">Übersicht in Vorbereitung</p>
+          <p className="text-sm leading-6 text-[var(--text-2)]">
+            Diese Liste ist noch nicht mit den Vereinsdaten verbunden.
           </p>
         </div>
       </AdminSurfaceCard>
@@ -34,7 +33,7 @@ export default function TrainersList({ trainers }: TrainersListProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-3">
       {trainers.map((trainer) => (
         <AdminListItem
           key={trainer.id}
@@ -53,7 +52,7 @@ export default function TrainersList({ trainers }: TrainersListProps) {
           meta={
             <>
               {trainer.functionLabel ? (
-                <span className="fca-pill">{trainer.functionLabel}</span>
+                <span className="fca-pill min-h-6 h-auto py-1">{trainer.functionLabel}</span>
               ) : null}
 
               <AdminStatusPill
@@ -62,7 +61,7 @@ export default function TrainersList({ trainers }: TrainersListProps) {
               />
             </>
           }
-          actions={<span className="text-sm text-slate-400">Trainerprofil folgt</span>}
+          actions={<span className="text-xs text-[var(--text-2)]">Trainerprofil folgt</span>}
         />
       ))}
     </div>

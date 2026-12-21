@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -107,7 +108,7 @@ function PlayerStatusBadge({ status }: { status: string }) {
   const label =
     status === "INJURED" ? "Verletzt" : status === "ABSENT" ? "Abwesend" : status;
   return (
-    <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+    <span data-sce-status-tone={sceStatusTone(label)} className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
       {label}
     </span>
   );

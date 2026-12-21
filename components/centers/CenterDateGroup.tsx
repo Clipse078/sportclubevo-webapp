@@ -28,15 +28,15 @@ export function CenterDateGroup({
 }: CenterDateGroupProps) {
   return (
     <div
-      className={cn("flex items-center gap-3 pb-2 pt-5 first:pt-0", className)}
+      className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 pb-2 pt-5 first:pt-0", className)}
       role="heading"
       aria-level={3}
     >
-      <span className="shrink-0 text-xs font-bold tracking-[0.08em] text-[var(--foreground)] uppercase">
+      <span className="min-w-0 max-w-full text-sm font-bold tracking-tight [overflow-wrap:anywhere] text-[var(--foreground)]">
         {label}
       </span>
       <span className="min-w-0 flex-1 border-t border-[var(--border)]" aria-hidden="true" />
-      <span className="shrink-0 rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.6rem] font-semibold tabular-nums text-[var(--text-2)]">
+      <span className="max-w-full [overflow-wrap:anywhere] rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--text-2)]">
         {count} {countNoun}
       </span>
     </div>

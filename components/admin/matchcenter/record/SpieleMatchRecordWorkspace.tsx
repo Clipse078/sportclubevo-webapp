@@ -282,7 +282,7 @@ export default function SpieleMatchRecordWorkspace({
           <div className="flex min-h-12 flex-col items-center justify-center px-1">
                 {headlineResult ? (
                   <div
-                    className="rounded-xl bg-stone-100 px-2 py-2 text-lg font-bold tabular-nums text-stone-700 sm:px-5 sm:text-2xl"
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-xl font-bold tabular-nums leading-none tracking-tight text-[var(--foreground)] sm:px-5 sm:text-3xl"
                     data-testid="matchcenter-detail-result"
                   >
                     {headlineResult}
@@ -291,7 +291,7 @@ export default function SpieleMatchRecordWorkspace({
               <span className={styles.kickoff}>{match.kickoffKnown===false?"vs":new Intl.DateTimeFormat("de-CH",{timeZone:timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(match.startAt)}</span>
             )}
             {match.intermediateResultLabel ? (
-              <p className="mt-1 text-xs text-[var(--muted)]" data-testid="matchcenter-detail-intermediate-result">
+              <p className="mt-2 text-xs font-medium text-[var(--text-2)]" data-testid="matchcenter-detail-intermediate-result">
                 HZ {match.intermediateResultLabel}
               </p>
             ) : null}

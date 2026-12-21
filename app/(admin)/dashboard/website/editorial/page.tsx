@@ -50,11 +50,11 @@ export default async function EditorialCenterPage() {
         contextTabs={<WebsiteWorkspaceTabs />}
         headerActions={
           <>
-            <Link href={CMS_ROUTES.review} className="fca-button-secondary text-xs">
+            <Link href={CMS_ROUTES.review} className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
               <ArrowLeft className="h-3.5 w-3.5" />
               Freigabe-Queue
             </Link>
-            <Link href={CMS_ROUTES.publishing} className="fca-button-secondary text-xs">
+            <Link href={CMS_ROUTES.publishing} className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm">
               <DashboardSceIcon className="h-3.5 w-3.5" />
               Veröffentlichungen
             </Link>

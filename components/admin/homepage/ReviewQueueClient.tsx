@@ -305,7 +305,7 @@ export function ReviewQueueClient({
       )}
 
       {/* Toolbar */}
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--muted)]">
           {loading ? "Wird geladen…" : `${queue.length} Sektion${queue.length !== 1 ? "en" : ""} in der Queue`}
         </p>
@@ -500,11 +500,11 @@ function QueueRow({
   const approvalStatus = section.approvalStatus as ApprovalStatus;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 [overflow-wrap:anywhere]">
       {/* Section info */}
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-[1_1_16rem]">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium text-sm text-[var(--foreground)] truncate">
+          <p className="min-w-0 font-semibold text-sm text-[var(--foreground)] [overflow-wrap:anywhere]">
             {section.label}
           </p>
           <ApprovalBadge
@@ -538,14 +538,15 @@ function QueueRow({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex max-w-full flex-wrap items-center gap-2">
         {showApprove && onApprove && (
           <button
             type="button"
             onClick={onApprove}
             disabled={isPending}
-            className="fca-button-primary py-1 text-xs"
+            className="fca-button-primary min-h-11 min-w-11 max-w-full whitespace-normal py-1 text-sm"
             title="Freigeben"
+            aria-label={`Freigeben · ${section.label}`}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             Freigeben
@@ -556,8 +557,9 @@ function QueueRow({
             type="button"
             onClick={onReject}
             disabled={isPending}
-            className="fca-button-secondary py-1 text-xs text-red-600 border-red-200 hover:bg-red-50"
+            className="fca-button-secondary min-h-11 min-w-11 max-w-full whitespace-normal py-1 text-sm text-red-800 border-red-200 hover:bg-red-50"
             title="Ablehnen / Änderungen anfordern"
+            aria-label={`Ablehnen / Änderungen anfordern · ${section.label}`}
           >
             <XCircle className="h-3.5 w-3.5" />
             Ablehnen
@@ -568,8 +570,9 @@ function QueueRow({
             type="button"
             onClick={onRequestReview}
             disabled={isPending}
-            className="fca-button-secondary py-1 text-xs"
+            className="fca-button-secondary min-h-11 min-w-11 max-w-full whitespace-normal py-1 text-sm"
             title="Erneut zur Überprüfung einreichen"
+            aria-label={`Erneut zur Überprüfung einreichen · ${section.label}`}
           >
             <UserCheck className="h-3.5 w-3.5" />
             Einreichen
@@ -577,8 +580,9 @@ function QueueRow({
         )}
         <Link
           href={CMS_ROUTES.homepage}
-          className="fca-button-secondary py-1 text-xs"
+          className="fca-button-secondary min-h-11 min-w-11 max-w-full whitespace-normal py-1 text-sm"
           title="Im Homepage Builder öffnen"
+            aria-label={`Im Homepage Builder öffnen · ${section.label}`}
         >
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>

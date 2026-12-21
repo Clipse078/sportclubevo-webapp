@@ -16,15 +16,15 @@ export function SportingActivityDetailPageView({
 }) {
   return (
     <div
-      className="mx-auto w-full max-w-2xl"
+      className="mx-auto min-w-0 w-full max-w-2xl [overflow-wrap:anywhere]"
       data-testid="sporting-activity-detail-page"
     >
       <div className="mb-4">
-        <Link href={backHref} className="sce-link-primary text-[0.875rem] font-medium">
+        <Link href={backHref} className="sce-link-primary inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
           ← Zurück
         </Link>
       </div>
-      <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+      <div className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
         <SportingActivityDetailContent detail={detail} fmtCfg={fmtCfg} layout="page" />
       </div>
     </div>

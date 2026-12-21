@@ -34,9 +34,9 @@ export default async function TeamTrainerteamPage({ params }: Props) {
       <TeamStaffPanel teamId={teamId} seasonId={season.id} season={season.season.name}
         rows={canManage ? rows : rows.map(row => ({ ...row, readDocuments: false, recordAttendance: false }))}
         canManage={canManage} />
-      <details className="rounded-2xl border border-[var(--border)] bg-white p-4" open={trainers > 0}>
-        <summary className="cursor-pointer py-2 text-sm font-semibold">Trainerzugänge · {trainers}</summary>
-        <p className="mb-4 text-sm text-[var(--muted)]">Aktive Trainerzugänge erlauben auch die Verwaltung von Teamdokumenten. Diese Rechte gelten unabhängig von den Staff-Rollen.</p>
+      <details className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 shadow-sm sm:px-5" open={trainers > 0}>
+        <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-base font-semibold marker:text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">Trainerzugänge · {trainers}</summary>
+        <p className="mb-4 max-w-prose text-sm leading-relaxed text-[var(--text-2)]">Aktive Trainerzugänge erlauben auch die Verwaltung von Teamdokumenten. Diese Rechte gelten unabhängig von den Staff-Rollen.</p>
         {legacy}
       </details>
     </div>

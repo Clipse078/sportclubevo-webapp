@@ -22,7 +22,7 @@ type BrandingSettingsFormProps = {
 };
 
 const labelClass =
-  "block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  "mb-1.5 block text-sm font-semibold text-[var(--foreground)]";
 
 export default function BrandingSettingsForm({
   tenantName,
@@ -121,7 +121,7 @@ export default function BrandingSettingsForm({
   const maxMb = Math.round(MAX_LOGO_FILE_SIZE_BYTES / (1024 * 1024));
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_320px] [&>div]:min-w-0">
       {/* Left — form */}
       <form onSubmit={handleSave} className="space-y-6">
         {/* Logo section */}
@@ -133,14 +133,15 @@ export default function BrandingSettingsForm({
           </div>
           <div className="sce-detail-section-body space-y-4">
             <div>
-              <label className={labelClass}>Logo-URL</label>
+              <label htmlFor="branding-logo-url" className={labelClass}>Logo-URL</label>
               <div className="flex gap-2">
                 <input
+                  id="branding-logo-url"
                   type="url"
                   value={logoUrl}
                   onChange={(e) => setLogoUrl(e.target.value)}
                   placeholder="https://... (oder über Upload setzen)"
-                  className="fca-input flex-1"
+                  className="fca-input min-h-11 min-w-0 flex-1 text-base sm:text-sm"
                 />
                 {logoUrl && (
                   <button
@@ -204,10 +205,11 @@ export default function BrandingSettingsForm({
               <div className="flex items-center gap-3">
                 <input
                   id="primary-color-picker"
+                  aria-label="Primärfarbe auswählen"
                   type="color"
                   value={isValidHexColor(primaryColor) ? primaryColor : PLATFORM_BRANDING.primaryColor}
                   onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="h-9 w-9 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-0.5"
+                  className="h-11 w-11 shrink-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border-strong)] bg-[var(--surface)] p-0.5"
                 />
                 <input
                   id="primary-color"
@@ -216,7 +218,7 @@ export default function BrandingSettingsForm({
                   onChange={(e) => setPrimaryColor(e.target.value)}
                   placeholder={PLATFORM_BRANDING.primaryColor}
                   maxLength={7}
-                  className="fca-input w-36 font-mono uppercase"
+                  className="fca-input min-h-11 min-w-0 w-36 max-w-full font-mono text-base uppercase sm:text-sm"
                 />
                 <span
                   className="inline-flex h-7 w-7 rounded-full border border-[var(--border)]"
@@ -238,10 +240,11 @@ export default function BrandingSettingsForm({
               <div className="flex items-center gap-3">
                 <input
                   id="secondary-color-picker"
+                  aria-label="Sekundärfarbe auswählen"
                   type="color"
                   value={isValidHexColor(secondaryColor) ? secondaryColor : PLATFORM_BRANDING.secondaryColor}
                   onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="h-9 w-9 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-0.5"
+                  className="h-11 w-11 shrink-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border-strong)] bg-[var(--surface)] p-0.5"
                 />
                 <input
                   id="secondary-color"
@@ -250,7 +253,7 @@ export default function BrandingSettingsForm({
                   onChange={(e) => setSecondaryColor(e.target.value)}
                   placeholder={PLATFORM_BRANDING.secondaryColor}
                   maxLength={7}
-                  className="fca-input w-36 font-mono uppercase"
+                  className="fca-input min-h-11 min-w-0 w-36 max-w-full font-mono text-base uppercase sm:text-sm"
                 />
                 <span
                   className="inline-flex h-7 w-7 rounded-full border border-[var(--border)]"

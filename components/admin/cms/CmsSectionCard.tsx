@@ -20,7 +20,7 @@ type Props = {
 
 export function CmsSectionCard({ section, accessibleFeatureKeys }: Props) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden">
+    <div className="min-w-0 rounded-[18px] [overflow-wrap:anywhere] border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden">
       {/* Section header */}
       <div className="border-b border-[var(--border)] px-5 py-4">
         <h3 className="text-sm font-semibold text-[var(--foreground)]">
@@ -37,15 +37,15 @@ export function CmsSectionCard({ section, accessibleFeatureKeys }: Props) {
           const isClickable = !!feature.href && isAccessible;
 
           const Inner = (
-            <div className="flex items-start gap-3 px-5 py-3.5">
+            <div className="flex min-w-0 w-full items-start gap-3 px-4 py-3.5">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium text-[var(--foreground)]">
                     {feature.label}
                   </span>
-                  <CmsFeatureStatusBadge status={feature.status} />
+                  {isAccessible && <CmsFeatureStatusBadge status={feature.status} />}
                   {!isAccessible && (
-                    <Lock className="h-3 w-3 text-[var(--muted)] opacity-60" />
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--text-2)]"><Lock aria-hidden className="size-3.5" />Kein Zugriff</span>
                   )}
                 </div>
                 <p className="mt-0.5 text-xs text-[var(--text-2)]">
@@ -63,7 +63,7 @@ export function CmsSectionCard({ section, accessibleFeatureKeys }: Props) {
               <li key={feature.key}>
                 <Link
                   href={feature.href}
-                  className="group flex w-full items-stretch transition-colors hover:bg-[var(--surface-2)]"
+                  className="group flex min-h-11 w-full items-stretch focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)] transition-colors hover:bg-[var(--surface-2)]"
                 >
                   {Inner}
                 </Link>
@@ -74,7 +74,7 @@ export function CmsSectionCard({ section, accessibleFeatureKeys }: Props) {
           return (
             <li
               key={feature.key}
-              className={!isAccessible ? "opacity-50" : undefined}
+              className={!isAccessible ? "bg-[var(--surface-2)]" : undefined}
             >
               {Inner}
             </li>

@@ -72,6 +72,7 @@ export type SceMatchCardProps = {
   surface?: SceMatchCardSurface;
   /** Programme Liste — richer horizontal fixture composition (still list-row surface). */
   listRowPresentation?: SceMatchListRowPresentation;
+  showResultContext?: boolean;
   /** PERSON / TEAM programme scope — opponent identity for dashboard agenda rows. */
   scopeTeamId?: string | null;
   testId?: string;
@@ -462,12 +463,14 @@ function SceMatchListRowIdentityContent({
   density,
   fmtCfg,
   listRowPresentation = "default",
+  showResultContext = false,
   scopeTeamId,
 }: {
   model: SceMatchPresentationModel;
   density: SceActivityPresentationDensity;
   fmtCfg: TenantFormatConfig;
   listRowPresentation?: SceMatchListRowPresentation;
+  showResultContext?: boolean;
   scopeTeamId?: string | null;
 }) {
   if (listRowPresentation === "dashboard-opponent") {
@@ -488,6 +491,7 @@ function SceMatchListRowIdentityContent({
       : tenantSide?.label === "Auswärts"
         ? "Auswärtsspiel"
         : tenantSide?.label;
+  const teamResult = showResultContext && listRowPresentation === "programme-fixture";
   const programmeFixture =
     listRowPresentation === "programme-fixture" ||
     listRowPresentation === "programme-personal" ||
@@ -502,9 +506,9 @@ function SceMatchListRowIdentityContent({
     lifecycle?.semantic === "warning" ||
     lifecycle?.domain === "postponed" ||
     lifecycle?.domain === "cancelled";
-  const teamContextLabel = programmeFixture
-    ? buildProgrammeMatchOrganizationalContextLabel(model)
-    : undefined;
+  const teamContextLabel = teamResult
+    ? model.teamContext?.name?.trim() || undefined
+    : programmeFixture ? buildProgrammeMatchOrganizationalContextLabel(model) : undefined;
 
   if (programmeFixture) {
     return (
@@ -515,7 +519,7 @@ function SceMatchListRowIdentityContent({
         data-sce-match-list-row-presentation={listRowPresentation}
       >
         <span className="sr-only">{model.typeLabel}</span>
-        {tenantSideAccessibleLabel ? (
+        {tenantSideAccessibleLabel && !teamResult ? (
           <span className="sr-only">{tenantSideAccessibleLabel}</span>
         ) : null}
         <SceMatchFixtureReferenceLayout
@@ -525,6 +529,21 @@ function SceMatchListRowIdentityContent({
           fixtureLabel={buildFixtureAccessibleLabel(model)}
           showStatus={showCancelledStatus}
           teamContextLabel={teamContextLabel}
+          forceCompetitionLine={teamResult}
+          trailingMeta={teamResult ? (
+            <>
+              {/* The date tile is decorative. Give readers the full local date. */}
+              <span className="sr-only" data-testid="sce-match-schedule-date">
+                {formatFixtureDateLine(new Date(model.schedule.startAt), fmtCfg)}
+              </span>
+              {!model.schedule.allDay && (
+                <span className="text-xs font-medium tabular-nums text-[var(--text-2)]" data-testid="sce-match-schedule-time">
+                  {model.kickoffKnown === false ? "Zeit offen" : formatFixtureTime(new Date(model.schedule.startAt), fmtCfg)}
+                </span>
+              )}
+              <SceMatchContextBadges badges={model.contextBadges ?? []} />
+            </>
+          ) : undefined}
           showDateTile={!externalReferenceDateTile}
           dashboardPreviewStack={dashboardPreviewStack}
         />
@@ -599,7 +618,10 @@ function SceMatchRichCardContent({
 }) {
   const startAt = new Date(model.schedule.startAt);
   const kickoffLabel = model.kickoffKnown === false ? "Zeit offen" : model.schedule.allDay ? undefined : formatFixtureTime(startAt, fmtCfg);
-  const teamContextLabel = buildProgrammeMatchOrganizationalContextLabel(model);
+  // Rich cards already render the competition in its own metadata row.
+  const teamContextLabel = showCompetition
+    ? model.teamContext?.name?.trim() || undefined
+    : buildProgrammeMatchOrganizationalContextLabel(model);
   const status = model.matchLifecycle ?? model.status;
   const contextBadges = model.contextBadges ?? [];
 
@@ -613,9 +635,7 @@ function SceMatchRichCardContent({
         showTypePill
         forceCompetitionLine={showCompetition}
         showStatus={showStatus && Boolean(status?.label)}
-        teamContextLabel={
-          showCompetition || teamContextLabel ? teamContextLabel : undefined
-        }
+        teamContextLabel={teamContextLabel}
         trailingMeta={
           contextBadges.length > 0 ? <SceMatchContextBadges badges={contextBadges} /> : undefined
         }
@@ -711,6 +731,7 @@ export function SceMatchCard({
   linkToDetail = true,
   surface = "standalone",
   listRowPresentation = "default",
+  showResultContext = false,
   scopeTeamId,
   testId = "sce-match-card",
 }: SceMatchCardProps) {
@@ -797,6 +818,7 @@ export function SceMatchCard({
         density={density}
         fmtCfg={fmtCfg}
         listRowPresentation={listRowPresentation}
+        showResultContext={showResultContext}
         scopeTeamId={scopeTeamId}
       />
     );

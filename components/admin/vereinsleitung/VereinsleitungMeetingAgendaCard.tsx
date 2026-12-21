@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {
   VEREINSLEITUNG_INNER_ROW_CLASS,
   VEREINSLEITUNG_MUTED_BADGE_CLASS,
@@ -63,7 +64,7 @@ export default function VereinsleitungMeetingAgendaCard({ isDbBacked, agendaItem
                             <Clock3 className="h-3.5 w-3.5" />{item.durationMin} Min
                           </span>
                         ) : null}
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_CLASSES[item.status]}`}>{STATUS_LABELS[item.status]}</span>
+                        <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[item.status])} className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_CLASSES[item.status]}`}>{STATUS_LABELS[item.status]}</span>
                       </div>
                     </div>
                     {item.owner ? <p className="mt-1 text-[11px] text-[var(--text-2)]">Verantwortlich: {item.owner}</p> : null}

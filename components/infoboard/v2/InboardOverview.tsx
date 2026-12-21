@@ -92,8 +92,9 @@ export function InboardOverview({
           {chips.map((chip) => (
             <button
               key={chip.id}
+              aria-pressed={statusFilter === chip.id}
               onClick={() => setStatusFilter(chip.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.75rem] font-medium transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1 text-[0.75rem] font-medium transition-colors ${
                 statusFilter === chip.id
                   ? "bg-[var(--sce-primary)] text-white"
                   : "bg-[var(--surface-3)] text-[var(--text-2)] hover:bg-[var(--border)] hover:text-[var(--foreground)]"
@@ -102,7 +103,7 @@ export function InboardOverview({
               {chip.label}
               {chip.count > 0 && (
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold leading-none ${
+                  className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums font-semibold leading-none ${
                     statusFilter === chip.id
                       ? "bg-white/20 text-white"
                       : "bg-[var(--border)] text-[var(--muted)]"
@@ -117,7 +118,7 @@ export function InboardOverview({
 
         <button
           onClick={() => setCreateOpen(true)}
-          className="fca-button-primary inline-flex items-center gap-2 shrink-0"
+          className="fca-button-primary inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           Infoboard erstellen
@@ -126,7 +127,7 @@ export function InboardOverview({
 
       {/* Grid */}
       {boards.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[var(--radius-2xl)] border border-dashed border-[var(--border)] bg-[var(--surface)] py-16">
+        <div className="flex flex-col items-center justify-center rounded-[var(--radius-2xl)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center sm:py-16">
           <ProductDomainSceIcon name="infoboard" size={20} className="h-8 w-8 text-[var(--muted)] mb-3" />
           <p className="text-sm font-medium text-[var(--foreground)]">
             Noch keine Infoboards
@@ -136,7 +137,7 @@ export function InboardOverview({
           </p>
           <button
             onClick={() => setCreateOpen(true)}
-            className="mt-4 fca-button-primary inline-flex items-center gap-2"
+            className="mt-4 fca-button-primary inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal"
           >
             <Plus className="h-3.5 w-3.5" />
             Infoboard erstellen
@@ -151,7 +152,7 @@ export function InboardOverview({
               </p>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
               {filteredBoards.map((board) => (
                 <InboardCard
                   key={board.id}
@@ -176,7 +177,7 @@ export function InboardOverview({
                 <p className="text-[0.8rem] font-medium text-[var(--text-2)] group-hover:text-[var(--foreground)] transition-colors">
                   Infoboard erstellen
                 </p>
-                <p className="text-[0.7rem] text-[var(--muted)]">
+                <p className="text-xs text-[var(--text-2)]">
                   Neue Anzeige anlegen
                 </p>
               </div>

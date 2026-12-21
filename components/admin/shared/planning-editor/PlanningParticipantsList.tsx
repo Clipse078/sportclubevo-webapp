@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useState } from "react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import MatchAvailabilityStatusBadge from "@/components/admin/matchcenter/MatchAvailabilityStatusBadge";
@@ -63,7 +64,7 @@ function ParticipantRow({
             testId={`planning-participant-status-${row.id}`}
           />
         ) : (
-          <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--foreground)]">
+          <span data-sce-status-tone={sceStatusTone(row.participationStatusLabel)} className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--foreground)]">
             {row.participationStatusLabel}
           </span>
         )

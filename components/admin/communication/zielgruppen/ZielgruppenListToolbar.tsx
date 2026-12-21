@@ -50,18 +50,18 @@ export default function ZielgruppenListToolbar({
             aria-label="Zielgruppen suchen"
             defaultValue={q}
             placeholder="Name oder Beschreibung…"
-            className="fca-input fca-search-input min-h-11 w-full"
+            className="fca-input fca-search-input min-h-11 w-full min-w-0 rounded-xl pl-12 text-base sm:text-sm"
           />
           <button
             type="submit"
             aria-label="Suche ausführen"
-            className="absolute inset-y-0 left-0 flex w-10 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--sce-primary)]"
+            className="absolute inset-y-0 left-0 flex w-11 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--sce-primary)]"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <select
-          className="fca-select min-h-11 w-full"
+          className="fca-select min-h-11 w-full min-w-0 rounded-xl text-base sm:text-sm"
           value={status}
           aria-label="Statusfilter"
           onChange={(e) => updateParams({ status: e.target.value, q: search.current?.value.trim() ?? "" })}

@@ -34,7 +34,7 @@ export function useRosterFilter<T extends Entry>(
   const statusLabel = (value: string) => options.find((opt) => opt.value === value)?.label ?? value;
   const field = "min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-white px-3 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
   const controls = members.length > 4 || filtered ? (
-    <div className="mb-2 grid min-w-0 gap-2 sm:grid-cols-[1fr_auto]">
+    <div className="mb-2 grid min-w-0 gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
       <label className="relative min-w-0">
         <Search aria-hidden className="pointer-events-none absolute left-3 top-3.5 size-4 text-[var(--muted)]" />
         <input type="search" className={field + " pl-10"} aria-label={kind + " suchen"}
@@ -48,9 +48,9 @@ export function useRosterFilter<T extends Entry>(
         ))}
       </select>
       {filtered && (
-        <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm sm:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm col-span-full">
           <span role="status">{results.length ? results.length + " von " + members.length : "Keine Treffer"}</span>
-          <button type="button" className="min-h-11 font-semibold text-[var(--sce-primary)] hover:underline"
+          <button type="button" className="min-h-11 rounded-lg font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
             onClick={() => { setQuery(""); setStatus(""); }}>Filter zurücksetzen</button>
         </div>
       )}

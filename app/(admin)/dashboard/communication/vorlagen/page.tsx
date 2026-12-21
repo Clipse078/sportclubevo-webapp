@@ -152,26 +152,26 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
         ) : (
           <>
             <div className="mb-4 md:hidden">{primaryAction}</div>
-            <div className="hidden overflow-x-auto rounded-lg border border-[var(--border)] md:block">
-              <table className="min-w-full text-left text-sm">
+            <div className="hidden overflow-x-auto rounded-xl border border-[var(--border)] xl:block">
+              <table aria-label="Vorlagen" className="w-full [overflow-wrap:anywhere] min-w-full text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Name
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Geeignet für
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Inhalt
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Status
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Verwendung
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Geändert
                     </th>
                   </tr>
@@ -194,7 +194,7 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
                         {row.applicabilityLabel}
                         <span className="sr-only"> ({vorlageKindLabel(row.kind)})</span>
                       </td>
-                      <td className="max-w-xs truncate px-4 py-3 text-[var(--text-2)]">
+                      <td className="max-w-xs px-4 py-3 [overflow-wrap:anywhere] text-[var(--text-2)]">
                         {row.contentPreview}
                       </td>
                       <td className="px-4 py-3">
@@ -215,7 +215,7 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
               </table>
             </div>
 
-            <ul className="space-y-3 md:hidden" aria-label="Vorlagen">
+            <ul className="space-y-3 [overflow-wrap:anywhere] xl:hidden" aria-label="Vorlagen">
               {rows.map((row) => (
                 <li
                   key={row.id}
@@ -223,7 +223,7 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
                 >
                   <Link
                     href={`/dashboard/communication/vorlagen/${row.id}`}
-                    className="text-base font-semibold text-[var(--foreground)]"
+                    className="inline-flex min-h-11 items-center rounded-md text-base font-semibold text-[var(--sce-primary)] focus-visible:outline-2"
                   >
                     {row.name}
                   </Link>

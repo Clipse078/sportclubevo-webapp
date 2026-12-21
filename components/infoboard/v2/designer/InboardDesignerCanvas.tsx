@@ -81,6 +81,7 @@ export type InboardDesignerCanvasProps = {
   layout: InboardLayout;
   mode: DesignerMode;
   selectedWidget: WidgetType;
+  tenantName?: string;
   theme?: InfoboardDisplayTheme | null;
   headerConfig?: {
     subtitleEnabled?: boolean;
@@ -142,6 +143,7 @@ export function InboardDesignerCanvas({
   layout,
   mode,
   selectedWidget,
+  tenantName,
   theme,
   headerConfig,
   announcement,
@@ -412,6 +414,7 @@ export function InboardDesignerCanvas({
     >
       {/* Base preview layer */}
       <InboardLivePreview
+        tenantName={tenantName}
         theme={theme}
         headerConfig={headerConfig}
         announcement={announcement}

@@ -32,23 +32,23 @@ export function CmsStatCard({
   alert = false,
 }: Props) {
   const inner = (
-    <div className="flex items-start gap-4 px-5 py-4">
+    <div className="flex h-full min-w-0 flex-wrap items-start gap-3 px-4 py-4 [overflow-wrap:anywhere]">
       <div
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
         style={{ background: iconBg, color: iconColor }}
       >
         {icon}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-[var(--text-2)] truncate">{label}</p>
+      <div className="min-w-0 flex-[1_1_7rem]">
+        <p className="text-xs font-medium text-[var(--text-2)]">{label}</p>
         <p
-          className="mt-0.5 text-2xl font-bold leading-none"
-          style={{ color: alert ? "#F59E0B" : "var(--foreground)" }}
+          className="mt-0.5 text-2xl font-bold leading-tight tabular-nums"
+          style={{ color: alert ? "#92400E" : "var(--foreground)" }}
         >
           {value}
         </p>
         {subLabel && (
-          <p className="mt-1 text-xs text-[var(--muted)] truncate">{subLabel}</p>
+          <p className="mt-1 text-xs text-[var(--muted)]">{subLabel}</p>
         )}
       </div>
     </div>
@@ -56,8 +56,8 @@ export function CmsStatCard({
 
   if (href) {
     return (
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden transition-shadow hover:shadow-md">
-        <Link href={href} className="block">
+      <div className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden transition-shadow hover:shadow-md">
+        <Link href={href} className="block h-full rounded-[18px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
           {inner}
         </Link>
       </div>
@@ -65,7 +65,7 @@ export function CmsStatCard({
   }
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden">
+    <div className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden">
       {inner}
     </div>
   );

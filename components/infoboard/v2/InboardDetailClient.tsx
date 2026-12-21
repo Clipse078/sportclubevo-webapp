@@ -21,7 +21,9 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  *   - Individual tab saves via PATCH /api/infoboards/[id]
  */
 
-import { useState } from "react";
+import { KioskSetup } from "./KioskSetup";
+import { useRef, useState } from "react";
+import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -69,19 +71,24 @@ const TABS: { id: Tab; label: string }[] = [
 // ── Component ─────────────────────────────────────────────────────────────────
 
 type InboardDetailClientProps = {
+  scheduleCount?: number | null;
+  kioskMatches?: boolean;
   board: InboardRow;
   tenantName: string;
   facilityOptions?: AnlageplanResourceOption[];
 };
 
 export function InboardDetailClient({
+  scheduleCount = null,
+  kioskMatches = false,
   board: initialBoard,
   tenantName,
   facilityOptions = [],
 }: InboardDetailClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>("uebersicht");
+  const [activeTab, setActiveTab] = useState<Tab>(initialBoard.status === "DRAFT" ? "designer" : "uebersicht");
   const [board, setBoard] = useState(initialBoard);
+  const overflowRef = useRef<HTMLButtonElement>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
@@ -129,6 +136,7 @@ export function InboardDetailClient({
   const [nameSaved, setNameSaved] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
+  const available = kioskMatches && board.status === "ACTIVE";
   const kioskUrl = infoboardKioskUrl(board.slug);
   const fullKioskUrl =
     typeof window !== "undefined" ? `${window.location.origin}${kioskUrl}` : kioskUrl;
@@ -225,7 +233,7 @@ export function InboardDetailClient({
   }
 
   return (
-    <div className="space-y-0">
+    <div className="min-w-0 space-y-0 [overflow-wrap:anywhere]">
       {/* ── Premium shell header ──────────────────────────────────────────── */}
       <div className="border-b border-[var(--border)] pb-0">
 
@@ -233,7 +241,7 @@ export function InboardDetailClient({
         <div className="mb-3">
           <Link
             href="/dashboard/infoboard"
-            className="inline-flex items-center gap-1 text-[0.78rem] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Infoboards
@@ -241,10 +249,10 @@ export function InboardDetailClient({
         </div>
 
         {/* Board identity row */}
-        <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold text-[var(--foreground)] truncate">
+              <h2 className="min-w-0 text-xl font-bold text-[var(--foreground)] [overflow-wrap:anywhere]">
                 {board.name}
               </h2>
               <span
@@ -266,53 +274,48 @@ export function InboardDetailClient({
           </div>
 
           {/* Primary actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            {!available ? (
+              <button className="fca-button-primary" onClick={() => setActiveTab("geraet")}>Gerät einrichten</button>
+            ) : <>
             <Link
               href={kioskUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"
+              className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.78rem]"
               data-testid="open-display-button"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               Display öffnen
             </Link>
 
-            {/* Overflow menu */}
-            <div className="relative">
-              <button
-                onClick={() => setOverflowOpen((v) => !v)}
-                className="inline-flex items-center justify-center h-8 w-8 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)] transition-colors"
-                aria-label="Mehr Aktionen"
-                aria-expanded={overflowOpen}
+            <div className="[&>button]:min-h-11 [&>button]:min-w-11">
+              <SceOverflowMenu
+                open={overflowOpen}
+                onOpenChange={setOverflowOpen}
+                anchorRef={overflowRef}
+                triggerLabel={`Mehr Aktionen · ${board.name}`}
+                menuLabel={`Aktionen für ${board.name}`}
+                triggerIcon={<MoreHorizontal className="size-5" aria-hidden />}
               >
-                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-              </button>
-              {overflowOpen && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setOverflowOpen(false)} />
-                  <div className="absolute right-0 top-9 z-20 min-w-[180px] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-lg py-1">
-                    <button
-                      onClick={() => { void handleCopyKioskUrl(); setOverflowOpen(false); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
-                    >
-                      <Copy className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
-                      URL kopieren
-                    </button>
-                  </div>
-                </>
-              )}
+                <SceOverflowMenuItem
+                  icon={<Copy size={16} aria-hidden />}
+                  label="URL kopieren"
+                  onSelect={() => { void handleCopyKioskUrl(); setOverflowOpen(false); }}
+                />
+              </SceOverflowMenu>
             </div>
+            </>}
           </div>
         </div>
 
         {/* Tab navigation */}
-        <nav className="-mb-px flex gap-1 sm:gap-4" aria-label="Infoboard-Navigation" data-testid="detail-tab-nav">
+        <nav className="-mb-px flex flex-wrap gap-x-3 gap-y-1 sm:gap-x-4" aria-label="Infoboard-Navigation" data-testid="detail-tab-nav">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`border-b-2 pb-2.5 px-1 text-[0.82rem] font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-11 border-b-2 px-1 py-2.5 text-sm font-medium [overflow-wrap:anywhere] transition-colors ${
                 activeTab === tab.id
                   ? "border-[var(--sce-primary)] text-[var(--sce-primary)]"
                   : "border-transparent text-[var(--text-2)] hover:text-[var(--foreground)]"
@@ -360,14 +363,14 @@ export function InboardDetailClient({
               </InfoCard>
 
               {/* Kiosk URL */}
-              <InfoCard label="Kiosk-URL">
+              {available ? <InfoCard label="Kiosk-URL">
                 <code className="block text-[0.75rem] font-mono text-[var(--foreground)] bg-[var(--surface-3)] rounded-[var(--radius-md)] px-3 py-2 break-all">
                   {fullKioskUrl}
                 </code>
-                <div className="flex gap-2 mt-2">
+                <div className="flex flex-wrap gap-2 mt-2">
                   <button
                     onClick={() => void handleCopyKioskUrl()}
-                    className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
+                    className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
                   >
                     {copying ? (
                       <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
@@ -380,7 +383,7 @@ export function InboardDetailClient({
                     href={kioskUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
+                    className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
                   >
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     Öffnen
@@ -389,18 +392,20 @@ export function InboardDetailClient({
                 <p className="text-[0.7rem] text-[var(--muted)]">
                   Slug: <code className="font-mono">{board.slug}</code> — stabile URL, ändert sich nie.
                 </p>
-              </InfoCard>
+              </InfoCard> : <button className="fca-button-secondary" onClick={() => setActiveTab("geraet")}>Gerät einrichten</button>}
             </div>
 
             {/* Name edit */}
             <InfoCard label="Anzeigename">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="text"
+                  aria-label="Anzeigename"
+                  aria-invalid={!!nameError}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   maxLength={120}
-                  className="flex-1 max-w-sm rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
+                  className="min-h-11 min-w-0 flex-[1_1_13rem] max-w-sm rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
                 />
                 <button
                   onClick={() => void handleSaveName()}
@@ -414,7 +419,7 @@ export function InboardDetailClient({
               <p className="text-[0.7rem] text-[var(--muted)]">
                 Nur der Anzeigename — die Kiosk-URL bleibt stabil.
               </p>
-              {nameError && <p className="text-[0.78rem] text-red-600">{nameError}</p>}
+              {nameError && <p role="alert" className="text-sm text-red-700">{nameError}</p>}
             </InfoCard>
           </div>
         )}
@@ -448,6 +453,17 @@ export function InboardDetailClient({
         {/* ── INHALTE ────────────────────────────────────────────────────── */}
         {activeTab === "inhalte" && (
           <div className="space-y-4 max-w-[680px]" data-testid="tab-content-inhalte">
+            {board.templateType === "ANLAGENUEBERSICHT" ? (
+              <InfoCard label="Anlageplan">
+                <p className="text-sm text-[var(--text-2)]">
+                  Im Designer legst du den Hintergrund und die Position der Spielfelder fest.
+                  Die Belegung stammt aus der Einsatzplanung.
+                </p>
+                <button type="button" className="mt-3 font-semibold text-[var(--sce-primary)]" onClick={() => setActiveTab("designer")}>
+                  Anlageplan bearbeiten
+                </button>
+              </InfoCard>
+            ) : (
             <InfoCard label="Tagesübersicht — Inhalt">
               <div className="space-y-3">
                 <ContentRow
@@ -471,16 +487,7 @@ export function InboardDetailClient({
                 separat steuerbar. Zukünftige Inhalte erscheinen automatisch.
               </p>
             </InfoCard>
-
-            <div className="rounded-[var(--radius-xl)] border border-dashed border-[var(--border)] bg-[var(--surface-3)] p-4">
-              <p className="text-[0.78rem] font-medium text-[var(--foreground)] mb-1">
-                Weitere Inhaltstypen
-              </p>
-              <p className="text-[0.75rem] text-[var(--muted)]">
-                Sportanlage-Widget mit Platzzuweisung in Vorbereitung. News, Sponsors
-                und Media-Widgets folgen in späteren Versionen.
-              </p>
-            </div>
+            )}
           </div>
         )}
 
@@ -536,7 +543,7 @@ export function InboardDetailClient({
                   <p className="text-[0.75rem] font-semibold text-[var(--foreground)]">
                     Training
                   </p>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="training-show-logos"
                       className="text-[0.78rem] text-[var(--foreground)]"
@@ -600,7 +607,7 @@ export function InboardDetailClient({
                   <p className="text-[0.75rem] font-semibold text-[var(--foreground)]">
                     Match
                   </p>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="match-show-logos"
                       className="text-[0.78rem] text-[var(--foreground)]"
@@ -664,7 +671,7 @@ export function InboardDetailClient({
                   <p className="text-[0.75rem] font-semibold text-[var(--foreground)]">
                     Turnier
                   </p>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="tournament-show-logos"
                       className="text-[0.78rem] text-[var(--foreground)]"
@@ -724,7 +731,7 @@ export function InboardDetailClient({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     onClick={() => void handleSaveAnzeige()}
                     disabled={anzeigesaving}
@@ -734,7 +741,7 @@ export function InboardDetailClient({
                     {anzeigesaving ? "Speichert…" : anzeigesaved ? "Gespeichert ✓" : "Speichern"}
                   </button>
                   {anzeigeError && (
-                    <p className="text-[0.78rem] text-red-600">{anzeigeError}</p>
+                    <p role="alert" className="text-sm text-red-700">{anzeigeError}</p>
                   )}
                 </div>
               </div>
@@ -745,14 +752,18 @@ export function InboardDetailClient({
         {/* ── GERÄT ──────────────────────────────────────────────────────── */}
         {activeTab === "geraet" && (
           <div className="space-y-4 max-w-[540px]" data-testid="tab-content-geraet">
+            <KioskSetup scheduleCount={scheduleCount} board={board} matches={kioskMatches} url={fullKioskUrl}
+              onReview={() => setActiveTab("designer")}
+              onActivated={updated => { setBoard(updated); router.refresh(); }} />
+            {available && <>
             <InfoCard label="Kiosk-URL" icon={<Wifi className="h-3.5 w-3.5" />}>
               <code className="block text-[0.82rem] font-mono text-[var(--foreground)] bg-[var(--surface-3)] rounded-[var(--radius-lg)] px-3 py-2 break-all">
                 {fullKioskUrl}
               </code>
-              <div className="flex gap-2 mt-3">
+              <div className="flex flex-wrap gap-2 mt-3">
                 <button
                   onClick={() => void handleCopyKioskUrl()}
-                  className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"
+                  className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.78rem]"
                 >
                   {copying ? (
                     <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
@@ -765,7 +776,7 @@ export function InboardDetailClient({
                   href={kioskUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"
+                  className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.78rem]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   Kiosk öffnen
@@ -793,6 +804,7 @@ export function InboardDetailClient({
                 notwendig. Die URL ist stabil — auch nach Umbenennungen des Infoboards.
               </p>
             </div>
+            </>}
           </div>
         )}
       </div>
@@ -804,7 +816,7 @@ export function InboardDetailClient({
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-0.5">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-0.5 [overflow-wrap:anywhere]">
       <span className="text-[0.72rem] text-[var(--muted)] shrink-0">{label}</span>
       <span className="text-right">{children}</span>
     </div>

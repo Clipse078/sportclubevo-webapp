@@ -91,7 +91,7 @@ function ModuleGroupCard({
                 <p className="text-sm font-semibold text-[var(--foreground)]">
                   {perm.name}
                 </p>
-                <p className="mt-0.5 font-mono text-[0.72rem] text-[var(--muted)]">
+                <p className="mt-0.5 font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
                   {perm.key}
                 </p>
               </div>
@@ -106,7 +106,7 @@ function ModuleGroupCard({
                     <Link
                       key={role.id}
                       href={`/dashboard/roles/${role.id}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[0.68rem] font-semibold text-[var(--text-2)] transition-colors hover:border-[var(--blue)] hover:bg-[var(--blue-light)] hover:text-[var(--blue)]"
+                      className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 text-xs font-semibold [overflow-wrap:anywhere] text-[var(--text-2)] transition-colors hover:border-[var(--blue)] hover:bg-[var(--blue-light)] hover:text-[var(--blue)]"
                     >
                       <ProductDomainSceIcon name="roles-access" size={20} />
                       {role.name}
@@ -147,7 +147,7 @@ export default async function PermissionsPage() {
         headerActions={
           <Link
             href="/dashboard/roles"
-            className="fca-button-secondary flex items-center gap-2"
+            className="fca-button-secondary flex h-auto min-h-11 max-w-full items-center gap-2 whitespace-normal py-2"
           >
             <ProductDomainSceIcon name="roles-access" size={16} />
             Rollen bearbeiten
@@ -155,7 +155,7 @@ export default async function PermissionsPage() {
         }
       >
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Berechtigungen"
           value={String(totalPermissions)}

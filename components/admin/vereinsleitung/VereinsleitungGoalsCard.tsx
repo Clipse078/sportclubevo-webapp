@@ -1,4 +1,4 @@
-import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
+import { VEREINSLEITUNG_PANEL_CLASS, VEREINSLEITUNG_SECONDARY_CHROME_LINK } from "./vereinsleitungSurfaceStyles";
 ﻿import Link from "@/components/sce/navigation/IntentLink";
 
 import { TrendingUp } from "lucide-react";
@@ -40,9 +40,9 @@ export default function VereinsleitungGoalsCard({ targets = [] }: Vereinsleitung
 
   return (
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
             Aktuelle Ziele
           </h3>
 
@@ -50,7 +50,7 @@ export default function VereinsleitungGoalsCard({ targets = [] }: Vereinsleitung
 
         <Link
           href="/vereinsleitung/targets"
-          className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)] transition hover:bg-slate-50 hover:text-[var(--text-2)]"
+          className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}
         >
           <span className="inline-flex items-center gap-1.5">
             <TrendingUp className="h-3.5 w-3.5" />
@@ -62,7 +62,7 @@ export default function VereinsleitungGoalsCard({ targets = [] }: Vereinsleitung
       <div className="mt-7 space-y-6">
         {!displayItems.length && <p className="text-sm text-[var(--text-2)]">Keine sichtbaren Ziele.</p>}
         {displayItems.map((item) => (
-          <Link key={item.id} href={item.href} className="block space-y-2.5 transition hover:opacity-80">
+          <Link key={item.id} href={item.href} className="block space-y-2.5 rounded-xl p-2 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold leading-6 text-[var(--foreground)]">{item.title}</p>

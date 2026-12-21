@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import type { ReactNode } from "react";
 
 type KpiAccent = "orange" | "blue" | "green" | "purple" | "tenant";
@@ -33,7 +34,7 @@ export function KpiCard({ label, value, subtext, accent = "tenant", icon }: KpiC
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[0.72rem] font-medium uppercase tracking-[0.10em] text-[var(--muted)]">
-            {label}
+            <span data-sce-status-tone={sceStatusTone(label)}>{label}</span>
           </p>
           <p className="mt-2 text-[1.9rem] font-bold leading-none tracking-tight text-[var(--foreground)]">
             {value}

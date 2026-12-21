@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import {
@@ -37,6 +38,7 @@ type OrganisationDetail = {
 };
 
 type Props = {
+  locale?: string | null;
   organisation: OrganisationDetail;
   categories: CategoryOption[];
   contracts: SponsorContractRow[];
@@ -44,12 +46,26 @@ type Props = {
 };
 
 export function SponsorOrganisationWorkspace({
+  locale,
   organisation,
   categories,
   contracts,
   canManage,
 }: Props) {
   const router = useRouter();
+  const addContact = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // The directory links straight to this form, including during client navigation.
+    function revealContact() {
+      if (window.location.hash !== "#neuer-kontakt" || !addContact.current) return;
+      addContact.current.open = true;
+      addContact.current.querySelector("input")?.focus();
+    }
+    revealContact();
+    window.addEventListener("hashchange", revealContact);
+    return () => window.removeEventListener("hashchange", revealContact);
+  }, [canManage, organisation.id]);
+  const organisationEditor = useRef<HTMLDetailsElement>(null);
   const [orgForm, setOrgForm] = useState({
     name: organisation.name,
     status: organisation.status,
@@ -70,6 +86,12 @@ export function SponsorOrganisationWorkspace({
   const [contactSaving, setContactSaving] = useState(false);
 
   const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const contactTrigger = useRef<HTMLButtonElement | null>(null);
+  const contactEditor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editingContactId) contactEditor.current?.querySelector("input")?.focus();
+    else contactTrigger.current?.focus();
+  }, [editingContactId]);
   const [editContactForm, setEditContactForm] = useState<ContactRow | null>(null);
 
   async function saveOrganisation() {
@@ -91,6 +113,10 @@ export function SponsorOrganisationWorkspace({
       if (!res.ok) {
         setOrgError(data.error ?? "Speichern fehlgeschlagen.");
         return;
+      }
+      if (organisationEditor.current) {
+        organisationEditor.current.open = false;
+        organisationEditor.current.querySelector("summary")?.focus();
       }
       router.refresh();
     } finally {
@@ -160,126 +186,162 @@ export function SponsorOrganisationWorkspace({
   }
 
   return (
-    <div className="space-y-6">
-      <SectionCard title="Organisation" description="Stammdaten des Sponsors im aktiven Vereinskontext.">
-        <div id="sponsor-logo" tabIndex={-1} className="scroll-mt-24">
-          <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+    <div className="space-y-4">
+      <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
+        <div className="grid min-w-0 items-center gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
+          <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
+            <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+          </div>
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+            {[
+              ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
+              ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
+              ["Kontakte", organisation.contacts.length],
+              ["Verträge", contracts.length],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-sm text-[var(--text-2)]">{label}</dt>
+                <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <OrganisationFields
-          fields={orgForm}
-          categories={categories}
-          canManage={canManage}
-          onChange={setOrgForm}
-        />
-        {orgError ? <p className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
-        {canManage ? (
-          <div className="mt-4">
-            <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
-              {orgSaving ? "Speichern…" : "Speichern"}
-            </Button>
+        {organisation.notes?.trim() ? (
+          <div className="mt-4 border-t border-[var(--border)] pt-4">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">
+              {organisation.notes}
+            </p>
           </div>
         ) : null}
-      </SectionCard>
-
-      <SectionCard title="Kontakte" description="Kontaktpersonen für diese Sponsor-Organisation.">
-        {organisation.contacts.length === 0 ? (
-          <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
-        ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
-            {organisation.contacts.map((contact) => (
-              <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--foreground)]">
-                    {contact.firstName} {contact.lastName}
-                    {contact.isPrimary ? (
-                      <span className="ml-2">
-                        <AdminStatusPill tone="default" label="Hauptkontakt" />
-                      </span>
-                    ) : null}
-                    {!contact.isActive ? (
-                      <span className="ml-2">
-                        <AdminStatusPill tone="muted" label="Inaktiv" />
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="text-xs text-[var(--text-2)]">
-                    {[contact.email, contact.phone].filter(Boolean).join(" · ") || "Keine Kontaktdaten"}
-                  </p>
-                </div>
-                {canManage ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setEditingContactId(contact.id);
-                      setEditContactForm({ ...contact });
-                    }}
-                  >
-                    Bearbeiten
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {canManage && editingContactId && editContactForm ? (
-          <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--foreground)]">Kontakt bearbeiten</h3>
-            <ContactFields value={editContactForm} onChange={setEditContactForm} />
-            <div className="mt-3 flex gap-2">
-              <Button type="button" size="sm" onClick={saveContactEdit} disabled={contactSaving}>
-                Speichern
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEditingContactId(null);
-                  setEditContactForm(null);
-                }}
-              >
-                Abbrechen
+        {canManage ? (
+          <details ref={organisationEditor} className="mt-4 border-t border-[var(--border)]">
+            <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">
+              Stammdaten bearbeiten
+            </summary>
+            <OrganisationFields
+              fields={orgForm}
+              categories={categories}
+              canManage={canManage}
+              onChange={setOrgForm}
+            />
+            {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
+            <div className="mt-4 flex justify-end">
+              <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
+                {orgSaving ? "Speichern…" : "Speichern"}
               </Button>
             </div>
-          </div>
+          </details>
         ) : null}
+      </section>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
+        <SectionCard title="Kontakte">
+          {organisation.contacts.length === 0 ? (
+            <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
+          ) : (
+            <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+              {organisation.contacts.map((contact) => (
+                <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <PersonAvatar name={`${contact.firstName} ${contact.lastName}`} size={28} />
+                        <span className="min-w-0">{contact.firstName} {contact.lastName}</span>
+                      </span>
+                      {contact.isPrimary ? (
+                        <span>
+                          <AdminStatusPill tone="default" label="Hauptkontakt" />
+                        </span>
+                      ) : null}
+                      {!contact.isActive ? (
+                        <span>
+                          <AdminStatusPill tone="muted" label="Inaktiv" />
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="mt-1.5 text-xs text-[var(--text-2)]">
+                      {[contact.email, contact.phone].filter(Boolean).join(" · ") || "Keine Kontaktdaten"}
+                    </p>
+                  </div>
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm" className="min-h-11"
+                      aria-label={`Bearbeiten: Kontakt ${contact.firstName} ${contact.lastName}`}
+                      onClick={(event) => {
+                        contactTrigger.current = event.currentTarget;
+                        setEditingContactId(contact.id);
+                        setEditContactForm({ ...contact });
+                      }}
+                    >
+                      Bearbeiten
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {canManage ? (
-          <div id="neuer-kontakt" tabIndex={-1} className="mt-6 scroll-mt-24 rounded-xl border border-dashed border-[var(--border)] p-4">
-            <h3 className="text-sm font-semibold text-[var(--foreground)]">Neuer Kontakt</h3>
-            <ContactFields
-              value={{
-                ...contactForm,
-                isActive: true,
-                id: "",
-              }}
-              onChange={(next) =>
-                setContactForm({
-                  firstName: next.firstName,
-                  lastName: next.lastName,
-                  email: next.email ?? "",
-                  phone: next.phone ?? "",
-                  isPrimary: next.isPrimary,
-                })
-              }
-              showPrimaryToggle
-            />
-            {contactError ? <p className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
-            <Button type="button" className="mt-3" onClick={createContact} disabled={contactSaving}>
-              {contactSaving ? "Erstellen…" : "Kontakt hinzufügen"}
-            </Button>
-          </div>
-        ) : null}
-      </SectionCard>
+          {canManage && editingContactId && editContactForm ? (
+            <div ref={contactEditor} role="group" aria-label="Kontakt bearbeiten" className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">Kontakt bearbeiten</h3>
+              <ContactFields value={editContactForm} onChange={setEditContactForm} />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" size="sm" className="min-h-11" onClick={saveContactEdit} disabled={contactSaving}>
+                  Speichern
+                </Button>
+                <Button
+                  type="button"
+                  size="sm" className="min-h-11"
+                  variant="secondary"
+                  onClick={() => {
+                    setEditingContactId(null);
+                    setEditContactForm(null);
+                  }}
+                >
+                  Abbrechen
+                </Button>
+              </div>
+            </div>
+          ) : null}
 
-      <SponsorContractsSection
-        sponsorOrganisationId={organisation.id}
-        contracts={contracts}
-        canManage={canManage}
-      />
+          {canManage ? (
+            <details ref={addContact} className="mt-4 border-t border-[var(--border)]">
+              <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Kontakt</summary>
+              <div id="neuer-kontakt" tabIndex={-1} className="scroll-mt-24">
+                <ContactFields
+                  value={{
+                    ...contactForm,
+                    isActive: true,
+                    id: "",
+                  }}
+                  onChange={(next) =>
+                    setContactForm({
+                      firstName: next.firstName,
+                      lastName: next.lastName,
+                      email: next.email ?? "",
+                      phone: next.phone ?? "",
+                      isPrimary: next.isPrimary,
+                    })
+                  }
+                  showPrimaryToggle
+                />
+                <Button type="button" className="mt-3" onClick={createContact} disabled={contactSaving}>
+                  {contactSaving ? "Erstellen…" : "Kontakt hinzufügen"}
+                </Button>
+              </div>
+            </details>
+          ) : null}
+          {contactError ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
+        </SectionCard>
+        <SponsorContractsSection
+          locale={locale}
+          sponsorOrganisationId={organisation.id}
+          contracts={contracts}
+          canManage={canManage}
+        />
+      </div>
 
       <SceActionLink href="/dashboard/sponsoring" variant="secondary">
         Zurück zur Übersicht
@@ -298,42 +360,44 @@ function ContactFields({
   showPrimaryToggle?: boolean;
 }) {
   return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+    <div className="mt-3 grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Vorname
         <input
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.firstName}
           onChange={(e) => onChange({ ...value, firstName: e.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Nachname
         <input
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.lastName}
           onChange={(e) => onChange({ ...value, lastName: e.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         E-Mail
         <input
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          inputMode="email"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.email ?? ""}
           onChange={(e) => onChange({ ...value, email: e.target.value || null })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Telefon
         <input
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          inputMode="tel"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.phone ?? ""}
           onChange={(e) => onChange({ ...value, phone: e.target.value || null })}
         />
       </label>
       {showPrimaryToggle ? (
         <label
-          className="flex items-center gap-2 text-sm text-[var(--foreground)] sm:col-span-2"
+          className="flex items-center gap-2 text-sm text-[var(--foreground)] col-span-full"
           htmlFor={`sponsor-contact-primary-${value.id}`}
         >
           <SwitchThumb
@@ -394,19 +458,19 @@ function OrganisationFields({
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Name
         <input
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.name}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, name: e.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Status
         <select
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.status}
           disabled={!canManage}
           onChange={(e) =>
@@ -417,10 +481,10 @@ function OrganisationFields({
           <option value="INACTIVE">Inaktiv</option>
         </select>
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Kategorie
         <select
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.categoryId}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, categoryId: e.target.value })}
@@ -433,10 +497,10 @@ function OrganisationFields({
           ))}
         </select>
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Notizen
         <textarea
-          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.notes}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, notes: e.target.value })}

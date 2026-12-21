@@ -35,11 +35,11 @@ type QuarterSlicerProps = {
 const SLICER_SCROLL_CLASS =
   "min-w-0 max-w-full overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:thin]";
 
-const SLICER_ROW_CLASS = "flex w-max min-w-full flex-nowrap gap-1 py-0.5";
+const SLICER_ROW_CLASS = "flex min-w-0 flex-wrap gap-2 p-1";
 
 function slicerButtonClass(selected: boolean, inRange: boolean): string {
   return cn(
-    "shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3",
+    "min-h-11 min-w-0 max-w-full flex-auto rounded-xl border px-2.5 py-2 text-sm font-medium tabular-nums [overflow-wrap:anywhere] motion-safe:transition-colors sm:px-3",
     SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
     "disabled:cursor-not-allowed disabled:opacity-50",
     selected

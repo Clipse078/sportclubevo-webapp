@@ -25,7 +25,7 @@
  *   - Create and edit use the same canonical representation.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { Button, FormSection, ValidationSummary } from "@/components/ui";
@@ -68,6 +68,7 @@ export default function PersonForm({
   const router = useRouter();
   const safeReturnTo = sanitizeInternalDashboardReturnPath(returnTo);
 
+  const fieldId = useId();
   const [firstName, setFirstName] = useState(defaultValues?.firstName ?? "");
   const [lastName, setLastName] = useState(defaultValues?.lastName ?? "");
   const [displayName, setDisplayName] = useState(defaultValues?.displayName ?? "");
@@ -248,50 +249,50 @@ export default function PersonForm({
           title="Stammdaten"
           description="Name und optionales Geburtsdatum der Person."
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>div]:min-w-0">
             <div>
-              <label className="fca-label block">Vorname *</label>
-              <input
+              <label className="fca-label block" htmlFor={fieldId + "-firstName"}>Vorname *</label>
+              <input id={fieldId + "-firstName"}
                 type="text"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 placeholder="Vorname"
                 maxLength={100}
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
                 required
               />
             </div>
             <div>
-              <label className="fca-label block">Nachname *</label>
-              <input
+              <label className="fca-label block" htmlFor={fieldId + "-lastName"}>Nachname *</label>
+              <input id={fieldId + "-lastName"}
                 type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 placeholder="Nachname"
                 maxLength={100}
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
                 required
               />
             </div>
             <div>
-              <label className="fca-label block">Anzeigename</label>
-              <input
+              <label className="fca-label block" htmlFor={fieldId + "-displayName"}>Anzeigename</label>
+              <input id={fieldId + "-displayName"}
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="z.B. Spitzname oder bevorzugter Name"
                 maxLength={150}
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
               />
             </div>
             <div>
-              <label className="fca-label block">Geburtsdatum</label>
-              <input
+              <label className="fca-label block" htmlFor={fieldId + "-dateOfBirth"}>Geburtsdatum</label>
+              <input id={fieldId + "-dateOfBirth"}
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
                 max={new Date().toISOString().slice(0, 10)}
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
               />
             </div>
           </div>
@@ -301,27 +302,27 @@ export default function PersonForm({
           title="Kontakt"
           description="E-Mail-Adresse und Telefonnummer."
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>div]:min-w-0">
             <div>
-              <label className="fca-label block">E-Mail</label>
-              <input
+              <label className="fca-label block" htmlFor={fieldId + "-email"}>E-Mail</label>
+              <input id={fieldId + "-email"}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 maxLength={200}
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
               />
             </div>
             <div>
-              <label className="fca-label block">Telefon</label>
-              <input
+              <label className="fca-label block" htmlFor={fieldId + "-phone"}>Telefon</label>
+              <input id={fieldId + "-phone"}
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+41 79 000 00 00"
                 maxLength={50}
-                className="fca-input"
+                className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
               />
             </div>
           </div>
@@ -417,14 +418,14 @@ export default function PersonForm({
                       {customFunctions.map((fn) => (
                         <span
                           key={fn}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--foreground)]"
+                          className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-3 text-sm font-medium text-[var(--foreground)]"
                         >
-                          {fn}
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{fn}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveCustomFunction(fn)}
                             aria-label={`${fn} entfernen`}
-                            className="flex h-4 w-4 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-2)] focus-visible:outline-2 transition hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -435,7 +436,7 @@ export default function PersonForm({
 
                   {/* Add new function */}
                   {customFunctions.length < MAX_CUSTOM_FUNCTIONS ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <input
                         type="text"
                         value={customFunctionInput}
@@ -443,13 +444,14 @@ export default function PersonForm({
                         onKeyDown={handleCustomFunctionKeyDown}
                         placeholder="Funktion hinzufügen…"
                         maxLength={MAX_CUSTOM_FUNCTION_LENGTH}
-                        className="fca-input flex-1 text-sm"
+                        className="fca-input min-h-11 min-w-0 flex-[1_1_13rem] text-base sm:text-sm"
                         aria-label="Neue Funktion eingeben"
                       />
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
+                        className="min-h-11"
                         onClick={handleAddCustomFunction}
                         disabled={!customFunctionInput.trim()}
                       >
@@ -478,14 +480,14 @@ export default function PersonForm({
           description="Interne Notizen, die nur für Administratoren sichtbar sind."
         >
           <div>
-            <label className="fca-label block">Interne Notizen</label>
-            <textarea
+            <label className="fca-label block" htmlFor={fieldId + "-notes"}>Interne Notizen</label>
+            <textarea id={fieldId + "-notes"}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
               placeholder="Optionale interne Notizen…"
               maxLength={1000}
-              className="fca-input resize-none"
+              className="fca-input min-w-0 w-full max-w-full resize-y text-base sm:text-sm"
             />
             <p className="mt-1 text-right text-[11px] text-[var(--muted)]">
               {notes.length}/1000

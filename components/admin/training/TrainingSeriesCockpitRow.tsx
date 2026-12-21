@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import Link from "next/link";
 import { useCallback, useRef, useState, useTransition } from "react";
@@ -434,7 +435,7 @@ export default function TrainingSeriesCockpitRow({
         className="flex min-h-5 flex-col items-start justify-center gap-0.5"
         data-testid={`training-series-cockpit-col-status-${row.rowKey}`}
       >
-        <span
+        <span data-sce-status-tone={sceStatusTone(statusLabel(row.status))}
           className={cn(
             "inline-flex h-5 items-center rounded-full border px-2 text-[0.62rem] font-semibold",
             statusBadgeClasses(row.status),

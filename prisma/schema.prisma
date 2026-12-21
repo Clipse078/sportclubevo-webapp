@@ -3187,6 +3187,7 @@ model TrainerTeamMember {
 }
 
 model Event {
+  sponsorships SponsorEngagement[]
   id           String      @id @default(cuid())
   /// Nullable since ADMIN-DELETE-SEASON-01-C1: Season deletion sets this to
   /// null rather than cascade-deleting canonical Event/Match/Tournament records.
@@ -4698,6 +4699,7 @@ model SponsorCategory {
 }
 
 model SponsorOrganisation {
+  engagements SponsorEngagement[]
   logoUrl    String?
   id         String                    @id @default(cuid())
   tenantId   String
@@ -13000,6 +13002,7 @@ model ClubInvoiceProfile {
 }
 
 model ClubInvoice {
+  requests ClubInvoiceRequest[]
   id String @id
   tenantId String
   number String
@@ -13569,4 +13572,45 @@ model ConsentCampaignAuditEvent {
  actor Person @relation("CampaignAuditActor",fields:[tenantId,actorPersonId],references:[tenantId,id],onDelete:Restrict,map:"CampaignAudit_actor_fkey")
  @@unique([tenantId,campaignKey,requestKey],map:"CampaignAudit_request_key")
  @@index([tenantId,campaignKey,createdAt,id],map:"CampaignAudit_history_idx")
+}
+
+model SponsorEngagement {
+  id String @id
+  tenantId String
+  sponsorId String
+  sponsor SponsorOrganisation @relation(fields:[sponsorId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  title String
+  eventId String?
+  event Event? @relation(fields:[eventId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  amountMinor Int
+  firstOn String
+  endOn String
+  annual Boolean
+  automatic Boolean @default(false)
+  costCenter String
+  benefit String
+  taskId String?
+  display Boolean @default(false)
+  createdBy String
+  createdAt DateTime @default(now())
+  requests ClubInvoiceRequest[]
+  @@unique([tenantId,id])
+  @@unique([tenantId,sponsorId,title,firstOn])
+}
+
+model ClubInvoiceRequest {
+  id String @id
+  tenantId String
+  engagementId String
+  engagement SponsorEngagement @relation(fields:[tenantId,engagementId],references:[tenantId,id],onDelete:Restrict,onUpdate:NoAction)
+  period String
+  state String @default("REQUESTED")
+  note String @default("")
+  invoiceId String?
+  invoice ClubInvoice? @relation(fields:[tenantId,invoiceId],references:[tenantId,id],onDelete:Restrict,onUpdate:NoAction)
+  requestedBy String
+  createdAt DateTime @default(now())
+  @@unique([tenantId,engagementId,period])
+  @@unique([tenantId,invoiceId])
+  @@index([tenantId,state])
 }

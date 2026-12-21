@@ -24,6 +24,8 @@ import {
  */
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { Dialog } from "@/components/ui/Dialog";
+import { SceOverflowMenu, SceOverflowMenuDivider, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -39,7 +41,6 @@ import {
   FileText,
   Filter,
   ChevronDown,
-  ExternalLink,
   CheckCircle2,
   Clock,
   Pencil,
@@ -229,35 +230,38 @@ export default function ReusableComponentsLibrary() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
       {/* ── Toolbar ──────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 items-center gap-2 max-w-lg">
-          <div className="relative flex-1">
+      <div className="flex flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+        <div className="flex min-w-0 w-full items-center gap-2 xl:max-w-sm">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="search"
-              placeholder="Suchen…"
+              aria-label="Komponenten durchsuchen"
+              placeholder="Komponenten suchen…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]"
+              className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]"
             />
           </div>
           <button
+            aria-label="Komponenten aktualisieren"
             onClick={() => load(search, typeFilter, statusFilter, included)}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-2)]"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 [&>div]:min-w-0 [&>div]:max-w-full">
           {/* Type filter */}
           <div className="relative">
             <select
+              aria-label="Komponententyp"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="appearance-none rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-3 pr-8 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]"
+              className="min-h-11 max-w-full appearance-none rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-3 pr-8 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]"
             >
               <option value="">Alle Typen</option>
               <optgroup label="Komponenten">
@@ -277,9 +281,10 @@ export default function ReusableComponentsLibrary() {
           {/* Status filter */}
           <div className="relative">
             <select
+              aria-label="Veröffentlichungsstatus"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="appearance-none rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-3 pr-8 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]"
+              className="min-h-11 max-w-full appearance-none rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-3 pr-8 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--tenant-primary)]"
             >
               <option value="">Alle Status</option>
               <option value="DRAFT">Entwurf</option>
@@ -290,8 +295,9 @@ export default function ReusableComponentsLibrary() {
 
           {/*d toggle */}
           <button
+            aria-pressed={included}
             onClick={() => setIncluded((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors ${
+            className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors ${
               included
                 ? "border-[var(--tenant-primary)] bg-[var(--tenant-accent)] text-[var(--tenant-primary)]"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -304,7 +310,7 @@ export default function ReusableComponentsLibrary() {
           {/* New button */}
           <a
             href={CMS_ROUTES.componentsNew}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
             style={{ background: "var(--tenant-primary)" }}
           >
             <Plus className="h-4 w-4" />
@@ -315,7 +321,7 @@ export default function ReusableComponentsLibrary() {
 
       {/* ── Error ──────────────────────────────────────────────────────────── */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
@@ -342,7 +348,7 @@ export default function ReusableComponentsLibrary() {
             </p>
             <a
               href={CMS_ROUTES.componentsNew}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white"
               style={{ background: "var(--tenant-primary)" }}
             >
               <Plus className="h-4 w-4" />
@@ -350,25 +356,25 @@ export default function ReusableComponentsLibrary() {
             </a>
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
+          <table aria-label="Wiederverwendbare Inhalte" className="block w-full text-sm lg:table lg:table-fixed">
+            <thead className="sr-only lg:not-sr-only lg:table-header-group">
               <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Komponente</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Typ</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Verwendungen</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Zuletzt geändert</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Aktionen</th>
+                <th scope="col" className="px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide w-[23%] text-[var(--muted)]">Komponente</th>
+                <th scope="col" className="px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Typ</th>
+                <th scope="col" className="px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Status</th>
+                <th scope="col" className="px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Verwendungen</th>
+                <th scope="col" className="px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Zuletzt geändert</th>
+                <th scope="col" className="px-2 py-3 text-right text-xs font-semibold uppercase tracking-wide w-44 text-[var(--muted)]">Aktionen</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody className="block lg:table-row-group divide-y divide-[var(--border)]">
               {components.map((c) => (
                 <tr
                   key={c.id}
-                  className="group hover:bg-[var(--surface-2)] transition-colors"
+                  className="group flex flex-col items-start gap-2 px-4 py-4 lg:table-row lg:p-0 hover:bg-[var(--surface-2)] transition-colors"
                 >
                   {/* Title + slug */}
-                  <td className="px-4 py-3">
+                  <td className="min-w-0 max-w-full lg:px-2 lg:py-3">
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium text-[var(--foreground)]">{c.title}</span>
                       <span className="text-xs text-[var(--muted)]">/{c.slug}</span>
@@ -384,7 +390,7 @@ export default function ReusableComponentsLibrary() {
                   </td>
 
                   {/* Type */}
-                  <td className="px-4 py-3">
+                  <td className="min-w-0 max-w-full lg:px-2 lg:py-3">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
                       <span className="text-[var(--tenant-primary)]">{TYPE_ICONS[c.type] ?? <FileText className="h-4 w-4" />}</span>
                       {getTypeLabel(c.type)}
@@ -392,7 +398,7 @@ export default function ReusableComponentsLibrary() {
                   </td>
 
                   {/* Status */}
-                  <td className="px-4 py-3">
+                  <td className="min-w-0 max-w-full lg:px-2 lg:py-3">
                     <div className="flex flex-col gap-1">
                       <PublishBadge status={c.publishStatus} />
                       <ApprovalBadge status={c.approvalStatus} />
@@ -400,16 +406,16 @@ export default function ReusableComponentsLibrary() {
                   </td>
 
                   {/* Usage count */}
-                  <td className="px-4 py-3">
+                  <td className="min-w-0 max-w-full lg:px-2 lg:py-3">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-semibold text-[var(--foreground)]">
-                      {usageCounts[c.id] ?? 0}×
+                      <span className="lg:hidden">Verwendungen</span> {usageCounts[c.id] ?? 0}×
                     </span>
                   </td>
 
                   {/* Last modified */}
-                  <td className="px-4 py-3 text-xs text-[var(--muted)]">
+                  <td className="min-w-0 max-w-full lg:px-2 lg:py-3 text-xs text-[var(--muted)]">
                     <div className="flex flex-col gap-0.5">
-                      <span>{relativeTime(c.updatedAt)}</span>
+                      <span><span className="lg:hidden">Geändert </span>{relativeTime(c.updatedAt)}</span>
                       {c.createdByUser && (
                         <span className="text-[var(--text-2)]">
                           {c.createdByUser.firstName} {c.createdByUser.lastName}
@@ -419,13 +425,13 @@ export default function ReusableComponentsLibrary() {
                   </td>
 
                   {/* Actions */}
-                  <td className="px-4 py-3">
+                  <td className="min-w-0 max-w-full lg:px-2 lg:py-3">
                     <div className="flex items-center justify-end gap-1">
                       {/* Edit */}
                       <a
                         href={`/dashboard/website/components/${c.id}/edit`}
-                        className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] transition-colors"
-                        title="Bearbeiten"
+                        className="inline-flex size-11 items-center justify-center rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] transition-colors"
+                        aria-label={`Bearbeiten · ${c.title}`} title="Bearbeiten"
                       >
                         <Pencil className="h-4 w-4" />
                       </a>
@@ -433,56 +439,15 @@ export default function ReusableComponentsLibrary() {
                       {/* Preview */}
                       <button
                         onClick={() => setPreviewComponent(c)}
-                        className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] transition-colors"
-                        title="Vorschau"
+                        className="inline-flex size-11 items-center justify-center rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] transition-colors"
+                        aria-label={`Vorschau · ${c.title}`} title="Vorschau"
                       >
                         <Eye className="h-4 w-4" />
                       </button>
 
-                      {/* More menu */}
-                      <div className="relative">
-                        <button
-                          onClick={() => setOpenMenuId(openMenuId === c.id ? null : c.id)}
-                          className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] transition-colors"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </button>
-
-                        {openMenuId === c.id && (
-                          <div className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-lg">
-                            <button
-                              onClick={() => handleDuplicate(c.id)}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                            >
-                              <Copy className="h-4 w-4 text-[var(--muted)]" />
-                              Duplizieren
-                            </button>
-                            <a
-                              href={`/dashboard/website/components/${c.id}/revisions`}
-                              className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                              onClick={() => setOpenMenuId(null)}
-                            >
-                              <History className="h-4 w-4 text-[var(--muted)]" />
-                              Versionshistorie
-                            </a>
-                            <div className="border-t border-[var(--border)]" />
-                            {!c.archivedAt ? (
-                              <button
-                                onClick={() => handleArchive(c.id)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-                              >
-                                <ArchiveSceIcon className="h-4 w-4" />
-                                Archivieren
-                              </button>
-                            ) : (
-                              <span className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--muted)] cursor-default">
-                                <ArchiveSceIcon className="h-4 w-4" />
-                                Bereits archiviert
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                      <LibraryActions entry={c} open={openMenuId === c.id}
+                        onOpenChange={open => setOpenMenuId(open ? c.id : null)}
+                        duplicate={handleDuplicate} archive={handleArchive} />
                     </div>
                   </td>
                 </tr>
@@ -494,61 +459,68 @@ export default function ReusableComponentsLibrary() {
 
       {/* ── Preview Panel ─────────────────────────────────────────────────────── */}
       {previewComponent && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setPreviewComponent(null)}>
-          <div
-            className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-2xl p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--tenant-primary)]" style={{ background: "var(--tenant-accent)" }}>
-                  {TYPE_ICONS[previewComponent.type]}
-                </span>
-                <div>
-                  <p className="font-semibold text-[var(--foreground)]">{previewComponent.title}</p>
-                  <p className="text-xs text-[var(--muted)]">{getTypeLabel(previewComponent.type)} · /{previewComponent.slug}</p>
-                </div>
-              </div>
-              <button onClick={() => setPreviewComponent(null)} className="rounded-lg p-1 text-[var(--muted)] hover:text-[var(--foreground)]">
-                <ExternalLink className="h-4 w-4" />
-              </button>
-            </div>
-
-            {previewComponent.description && (
-              <p className="text-sm text-[var(--text-2)]">{previewComponent.description}</p>
-            )}
-
-            <div className="flex items-center gap-2">
-              <PublishBadge status={previewComponent.publishStatus} />
-              <ApprovalBadge status={previewComponent.approvalStatus} />
-            </div>
-
-            {/* Config preview */}
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs text-[var(--muted)] font-mono overflow-auto max-h-40">
-              <pre>{JSON.stringify(previewComponent.config, null, 2)}</pre>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-1">
-              <button onClick={() => setPreviewComponent(null)} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--surface-2)]">
+        <Dialog open onClose={() => setPreviewComponent(null)}
+          title={previewComponent.title}
+          description={`${getTypeLabel(previewComponent.type)} · /${previewComponent.slug}`}
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setPreviewComponent(null)}
+                className="fca-button-secondary min-h-11">
                 Schliessen
               </button>
-              <a
-                href={`/dashboard/website/components/${previewComponent.id}/edit`}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white"
-                style={{ background: "var(--tenant-primary)" }}
-              >
-                <Pencil className="h-3.5 w-3.5" />
+              <a href={`/dashboard/website/components/${previewComponent.id}/edit`}
+                className="fca-button-primary inline-flex min-h-11 items-center gap-1.5">
+                <Pencil className="size-4" aria-hidden />
                 Bearbeiten
               </a>
             </div>
+          }>
+          <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
+            {previewComponent.description && (
+              <p className="text-sm text-[var(--text-2)]">{previewComponent.description}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <PublishBadge status={previewComponent.publishStatus} />
+              <ApprovalBadge status={previewComponent.approvalStatus} />
+            </div>
+            <details className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+              <summary className="cursor-pointer text-sm font-medium">Konfiguration</summary>
+              <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-[var(--text-2)]">
+                {JSON.stringify(previewComponent.config, null, 2)}
+              </pre>
+            </details>
           </div>
-        </div>
+        </Dialog>
       )}
+    </div>
+  );
+}
 
-      {/* ── Close menu on outside click ──────────────────────────────────────── */}
-      {openMenuId && (
-        <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
-      )}
+function LibraryActions({entry, open, onOpenChange, duplicate, archive}: {
+  entry: ReusableComponentAdminItem;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  duplicate: (id: string) => Promise<void>;
+  archive: (id: string) => Promise<void>;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <div className="[&>button]:min-h-11 [&>button]:min-w-11">
+      <SceOverflowMenu open={open} onOpenChange={onOpenChange} anchorRef={ref}
+        triggerIcon={<MoreHorizontal size={16} aria-hidden />}
+        triggerLabel={`Mehr Aktionen · ${entry.title}`} menuLabel={`Aktionen für ${entry.title}`}>
+        <SceOverflowMenuItem icon={<Copy size={16} />} label="Duplizieren" onSelect={() => void duplicate(entry.id)} />
+        <SceOverflowMenuItem icon={<History size={16} />} label="Versionshistorie"
+          href={`/dashboard/website/components/${entry.id}/edit?tab=history#component-details`}
+          onSelect={() => onOpenChange(false)} />
+        {!entry.archivedAt && (
+          <>
+            <SceOverflowMenuDivider />
+            <SceOverflowMenuItem icon={<ArchiveSceIcon className="size-4" />} destructive
+              label="Archivieren" onSelect={() => void archive(entry.id)} />
+          </>
+        )}
+      </SceOverflowMenu>
     </div>
   );
 }

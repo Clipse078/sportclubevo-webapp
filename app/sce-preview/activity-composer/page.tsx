@@ -5,9 +5,9 @@ import { SceActivityComposerPreviewHarness } from "@/components/sce/activity-com
 
 export default function SceActivityComposerPreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-activity-composer">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-activity-composer">
       <div className="mx-auto max-w-6xl space-y-4">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">
+        <h1 className="text-xl font-semibold leading-tight text-[var(--foreground)] [overflow-wrap:anywhere] sm:text-2xl">
           SCE Activity Composer — Foundation Preview (01B)
         </h1>
         <p className="text-sm text-[var(--text-2)]">

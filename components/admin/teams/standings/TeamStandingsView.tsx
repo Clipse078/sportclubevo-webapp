@@ -13,8 +13,8 @@ export default function TeamStandingsView({ standings, hasProviderMapping }: Pro
     : null;
 
   return (
-    <div className="space-y-5" data-testid="team-standings-view">
-      <header className="space-y-1">
+    <div className="min-w-0 space-y-5" data-testid="team-standings-view">
+      <header className="space-y-1 [overflow-wrap:anywhere]">
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Rangliste</h2>
         {competitionContext ? (
           <p
@@ -47,72 +47,73 @@ export default function TeamStandingsView({ standings, hasProviderMapping }: Pro
           className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
           data-testid="team-standings-table-wrapper"
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2" tabIndex={0} role="region" aria-label="Rangliste nach Team">
             <table
-              className="min-w-full border-collapse text-left"
+              aria-label="Rangliste"
+              className="w-full min-w-full table-fixed border-collapse text-left lg:table-auto"
               data-testid="team-standings-table"
             >
               <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]/40">
                 <tr>
                   <th
                     scope="col"
-                    className="w-10 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
-                    title="Position"
+                    className="w-10 px-1.5 py-3 text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
+                    title="Position" aria-label="Position"
                   >
                     Pos.
                   </th>
                   <th
                     scope="col"
-                    className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
+                    className="px-1.5 py-3 text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
                   >
                     Team
                   </th>
                   <th
                     scope="col"
-                    className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
-                    title="Spiele"
+                    className="w-9 sm:w-14 lg:w-auto px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
+                    title="Spiele" aria-label="Spiele"
                   >
                     Sp.
                   </th>
                   <th
                     scope="col"
-                    className="hidden px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
-                    title="Siege"
+                    className="hidden px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
+                    title="Siege" aria-label="Siege"
                   >
                     S
                   </th>
                   <th
                     scope="col"
-                    className="hidden px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
-                    title="Unentschieden"
+                    className="hidden px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
+                    title="Unentschieden" aria-label="Unentschieden"
                   >
                     U
                   </th>
                   <th
                     scope="col"
-                    className="hidden px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
-                    title="Niederlagen"
+                    className="hidden px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
+                    title="Niederlagen" aria-label="Niederlagen"
                   >
                     N
                   </th>
                   <th
                     scope="col"
-                    className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
+                    className="hidden sm:table-cell sm:w-20 lg:w-auto px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
                     title="Tore"
                   >
                     Tore
                   </th>
                   <th
                     scope="col"
-                    className="hidden px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
-                    title="Tordifferenz"
+                    className="hidden px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)] lg:table-cell"
+                    title="Tordifferenz" aria-label="Tordifferenz"
                   >
                     +/-
                   </th>
                   <th
                     scope="col"
-                    className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
-                    title="Punkte"
+                    className="w-14 sm:w-20 lg:w-auto px-1.5 py-3 text-right text-xs sm:px-3 font-semibold uppercase tracking-[0.04em] text-[var(--muted)]"
+                    title="Punkte" aria-label="Punkte"
                   >
                     Pkt.
                   </th>

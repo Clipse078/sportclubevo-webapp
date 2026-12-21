@@ -59,33 +59,33 @@ export function SectionCard({
   return (
     <div
       className={cn(
-        "rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden",
+        "min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] shadow-sm overflow-hidden",
         accent && "border-l-2",
         className,
       )}
       style={accent ? { borderLeftColor: "var(--sce-primary)" } : undefined}
     >
       {hasHeader && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3.5 sm:px-5">
+          <div className="min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
             {title && (
-              <h2 className="text-sm font-semibold text-[var(--foreground)]">
+              <h2 className="text-base font-semibold leading-snug tracking-tight text-[var(--foreground)]">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="mt-0.5 text-xs text-[var(--text-2)]">{description}</p>
+              <p className="mt-1 text-sm leading-snug text-[var(--text-2)]">{description}</p>
             )}
           </div>
           {headerActions && (
-            <div className="flex flex-shrink-0 items-center gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sce-page-action-group">
               {headerActions}
             </div>
           )}
         </div>
       )}
 
-      <div className={cn(!noPadding && "px-5 py-4", bodyClassName)}>
+      <div className={cn(!noPadding && "px-4 py-4 sm:px-5", bodyClassName)}>
         {children}
       </div>
     </div>

@@ -43,10 +43,10 @@ export default function TrainingWeekdayScheduleEditor({
   const activeRows = rows.filter((row) => row.enabled);
 
   return (
-    <div className="space-y-2" data-testid={`${testIdPrefix}-editor`} role="group" aria-label="Wiederholung und Zeiten">
+    <div className="@container/schedule min-w-0 space-y-2" data-testid={`${testIdPrefix}-editor`} role="group" aria-label="Wiederholung und Zeiten">
       <div
         className={cn(
-          "hidden gap-3 px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-[var(--muted)] sm:grid",
+          "hidden gap-3 px-3 text-xs font-semibold text-[var(--text-2)] sm:grid @max-[32rem]/schedule:hidden!",
           TRAINING_WEEKDAY_SCHEDULE_GRID_CLASS,
         )}
         aria-hidden
@@ -57,41 +57,42 @@ export default function TrainingWeekdayScheduleEditor({
         <span>Dauer</span>
       </div>
 
-      <div className="divide-y divide-[var(--border)]/70 rounded-lg border border-[var(--border)]/80">
+      <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] [&>div:first-child]:rounded-t-2xl [&>div:last-child]:rounded-b-2xl">
         {rows.map((row) => {
           const duration = row.enabled ? formatTrainingSlotDuration(row.startsAt, row.endsAt) : null;
           return (
             <div
               key={row.weekday}
               className={cn(
-                "grid grid-cols-1 gap-2 px-3 py-2.5 sm:items-center sm:gap-3",
+                "grid min-w-0 grid-cols-2 items-center gap-2 px-3 py-2.5 sm:gap-3 @max-[32rem]/schedule:grid-cols-2! [&_input]:min-h-11 [&_input]:min-w-0 [&_input]:text-base sm:[&_input]:text-sm",
                 TRAINING_WEEKDAY_SCHEDULE_GRID_CLASS,
-                row.enabled ? "bg-[var(--surface)]/40" : "bg-[var(--surface-2)]/20",
+                row.enabled ? "bg-[var(--surface)]" : "bg-[var(--surface-2)]/60",
               )}
               data-testid={`${testIdPrefix}-${row.weekday.toLowerCase()}`}
               data-active={row.enabled ? "true" : "false"}
             >
-              <div className="flex items-center gap-2">
+              <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1 @max-[32rem]/schedule:col-span-2!">
                 <button
                   type="button"
                   onClick={() => onToggle(row.weekday)}
                   aria-pressed={row.enabled}
                   aria-label={`${row.label} ${row.enabled ? "deaktivieren" : "aktivieren"}`}
                   className={cn(
-                    "flex w-9 shrink-0 items-center justify-center rounded-md px-1 py-1 text-xs font-bold tabular-nums transition-colors",
+                    "flex size-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                     row.enabled
-                      ? "bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-500/35"
-                      : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
+                      ? "bg-[var(--sce-primary)] text-white"
+                      : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:text-[var(--sce-primary)]",
                   )}
                 >
                   {SHORT_LABELS[row.weekday]}
                 </button>
-                <span className="text-sm font-medium text-[var(--foreground)] sm:hidden">{row.label}</span>
-                <span className="hidden text-sm font-medium text-[var(--foreground)] sm:inline">{row.label}</span>
+                <span className="min-w-0 text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">{row.label}</span>
               </div>
 
               {row.enabled ? (
                 <>
+                  <span aria-hidden className="text-xs font-medium text-[var(--text-2)] sm:hidden @max-[32rem]/schedule:block!">Von</span>
+                  <span aria-hidden className="text-xs font-medium text-[var(--text-2)] sm:hidden @max-[32rem]/schedule:block!">Bis</span>
                   <SceActivityTimeInput
                     label={`${row.label} Beginn`}
                     value={row.startsAt}
@@ -112,12 +113,12 @@ export default function TrainingWeekdayScheduleEditor({
                     testId={`${testIdPrefix}-${row.weekday.toLowerCase()}-end`}
                     inputClassName={TRAINING_FORM_COMPACT_TIME_INPUT_CLASS}
                   />
-                  <p className="text-xs tabular-nums text-[var(--text-2)] sm:text-right" aria-live="polite">
+                  <p className="col-span-2 text-sm font-medium tabular-nums text-[var(--text-2)] sm:col-span-1 sm:text-right @max-[32rem]/schedule:col-span-2!" aria-live="polite">
                     {duration ?? "—"}
                   </p>
                 </>
               ) : (
-                <p className="text-xs text-[var(--muted)] sm:col-span-3">Nicht aktiv — Tippen zum Hinzufügen</p>
+                <p className="col-span-2 text-xs text-[var(--text-2)] sm:col-span-3 @max-[32rem]/schedule:col-span-2!">Inaktiv · Mit dem Tageskürzel aktivieren</p>
               )}
             </div>
           );

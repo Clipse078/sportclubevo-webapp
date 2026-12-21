@@ -3,7 +3,6 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Monitor } from "lucide-react";
 
 type Props = {
   teamId: string;
@@ -30,9 +29,9 @@ function VisibilityToggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-2 sm:px-3">
+    <div className="flex min-w-0 items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-2 sm:px-3">
       <span className="hidden text-[var(--muted)] sm:inline">{icon}</span>
-      <span className="text-xs font-medium text-[var(--foreground)] sm:text-sm">{label}</span>
+      <span className="text-sm font-medium text-[var(--foreground)]">{label}</span>
       <button
         type="button"
         role="switch"
@@ -40,12 +39,12 @@ function VisibilityToggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!value)}
-        className={`relative ml-auto inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--blue)]/30 disabled:cursor-not-allowed disabled:opacity-50 ${
-          value ? "bg-emerald-500" : "bg-[var(--border-strong)]"
+        className={`relative ml-auto inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full after:absolute after:-inset-y-2.5 after:inset-x-0 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:cursor-not-allowed disabled:opacity-50 ${
+          value ? "bg-[var(--sce-success)]" : "bg-[var(--border-strong)]"
         }`}
       >
         <span
-          className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+          className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow motion-safe:transition-transform ${
             value ? "translate-x-[22px]" : "translate-x-[3px]"
           }`}
         />
@@ -124,7 +123,7 @@ export default function TeamVisibilityControls({
 
   return (
     <div className="space-y-2" data-testid="team-visibility-controls">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <VisibilityToggle
           label="Website"
           icon={<ProductDomainSceIcon name="website" size={16} />}
@@ -140,7 +139,7 @@ export default function TeamVisibilityControls({
           onChange={handleInfoboardChange}
         />
       </div>
-      {error ? <p className="text-xs font-medium text-[var(--sce-danger)]">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm [overflow-wrap:anywhere] font-medium text-[var(--sce-danger)]">{error}</p> : null}
     </div>
   );
 }

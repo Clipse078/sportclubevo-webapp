@@ -6,15 +6,15 @@ import type { SfvSpieldetailsGoalRow } from "@/lib/matchcenter/sfv-spieldetails-
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
 
 function Crest({ logoUrl, name, compact }: { logoUrl: string | null; name: string; compact?: boolean }) {
-  const size = compact ? "h-8 w-8 text-[10px]" : "h-10 w-10 text-xs";
+  const size = compact ? "size-10 text-xs sm:size-12" : "h-10 w-10 text-xs";
   if (logoUrl) {
     return (
       <Image
         src={logoUrl}
         alt=""
-        width={compact ? 32 : 40}
-        height={compact ? 32 : 40}
-        className={cn("shrink-0 rounded-full object-contain", size)}
+        width={compact ? 48 : 40}
+        height={compact ? 48 : 40}
+        className={cn("shrink-0 object-contain", size)}
         unoptimized
       />
     );
@@ -23,7 +23,7 @@ function Crest({ logoUrl, name, compact }: { logoUrl: string | null; name: strin
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-[var(--surface-1)] font-semibold text-[var(--muted)]",
+        "flex shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-2)] font-bold text-[var(--foreground)]",
         size,
       )}
     >
@@ -56,15 +56,15 @@ export default function SpieldetailsSummaryHeader({ brief, goals, className, tes
   return (
     <header
       className={cn(
-        "-mx-0.5 rounded-2xl border border-[var(--border)]/80 bg-gradient-to-b from-[var(--surface-2)]/90 to-[var(--surface-1)] px-3 py-4 shadow-sm sm:px-4 sm:py-5",
+        "min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-3 py-4 shadow-sm [overflow-wrap:anywhere] sm:px-5 sm:py-5",
         className,
       )}
       data-testid={testId}
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 sm:gap-x-4">
-        <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+        <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-2">
           <Crest logoUrl={brief.homeLogoUrl} name={brief.homeName} compact />
-          <span className="min-w-0 break-words text-left text-xs font-medium leading-snug text-[var(--foreground)] sm:text-sm">
+          <span className="min-w-0 max-w-full text-left text-sm font-semibold leading-snug text-[var(--foreground)] sm:text-base">
             {brief.homeName}
           </span>
         </div>
@@ -72,7 +72,7 @@ export default function SpieldetailsSummaryHeader({ brief, goals, className, tes
         <div className="text-center px-1" data-testid={testId ? `${testId}-score` : undefined}>
           {scoreLabel ? (
             <p
-              className="font-mono text-4xl font-bold tabular-nums leading-none tracking-tight text-[var(--foreground)] sm:text-5xl"
+              className="whitespace-nowrap rounded-xl bg-[var(--surface-2)] px-2 py-2 text-2xl font-bold tabular-nums leading-none tracking-tight text-[var(--foreground)] sm:px-4 sm:text-4xl"
               aria-label={`Resultat ${scoreLabel}`}
             >
               {scoreLabel}
@@ -82,9 +82,9 @@ export default function SpieldetailsSummaryHeader({ brief, goals, className, tes
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-2">
+        <div className="flex min-w-0 flex-col items-end gap-2 sm:flex-row-reverse sm:items-center sm:gap-2">
           <Crest logoUrl={brief.awayLogoUrl} name={brief.awayName} compact />
-          <span className="min-w-0 break-words text-right text-xs font-medium leading-snug text-[var(--foreground)] sm:text-sm">
+          <span className="min-w-0 max-w-full text-right text-sm font-semibold leading-snug text-[var(--foreground)] sm:text-base">
             {brief.awayName}
           </span>
         </div>
@@ -92,7 +92,7 @@ export default function SpieldetailsSummaryHeader({ brief, goals, className, tes
 
       {metadata ? (
         <p
-          className="mt-3 text-center text-[11px] leading-relaxed text-[var(--muted)] sm:text-xs"
+          className="mt-4 border-t border-[var(--border)] pt-3 text-center text-xs leading-relaxed text-[var(--text-2)] sm:text-sm"
           data-testid={testId ? `${testId}-meta` : undefined}
         >
           {metadata}
@@ -100,7 +100,7 @@ export default function SpieldetailsSummaryHeader({ brief, goals, className, tes
       ) : null}
 
       {ownGoals.length > 0 ? (
-        <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-[11px] text-[var(--muted)]">
+        <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-[var(--text-2)]">
           {ownGoals.map((goal, index) => (
             <li key={`scorer-${index}`} className="tabular-nums">
               <span>{goal.minuteLabel}</span> {goal.scorer}

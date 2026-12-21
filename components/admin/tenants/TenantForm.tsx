@@ -81,7 +81,7 @@ export default function TenantForm({
     }
   }
 
-  const labelClass = "block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  const labelClass = "mb-1.5 block text-sm font-semibold text-[var(--foreground)]";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -97,7 +97,7 @@ export default function TenantForm({
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="z.B. FC Allschwil"
               required
-              className="fca-input"
+              className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
             />
           </div>
 
@@ -110,7 +110,7 @@ export default function TenantForm({
                 value={key}
                 onChange={(e) => setKey(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                 placeholder="z.B. fc-allschwil"
-                className="fca-input font-mono"
+                className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm font-mono"
               />
               <p className="mt-1.5 text-[11px] text-[var(--muted)]">
                 Nur Kleinbuchstaben, Ziffern und Bindestriche. Wird automatisch aus dem Namen abgeleitet.
@@ -125,7 +125,7 @@ export default function TenantForm({
                 id="tenant-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="fca-select"
+                className="fca-select min-h-11 min-w-0 w-full text-base sm:text-sm"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -140,12 +140,12 @@ export default function TenantForm({
       </div>
 
       {error && (
-        <div className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+        <div role="alert" className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal [&>button]:py-2">
         <button
           type="submit"
           disabled={loading || !name.trim()}

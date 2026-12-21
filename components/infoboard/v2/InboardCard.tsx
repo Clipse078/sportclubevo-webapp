@@ -7,12 +7,11 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * Overview card for a single Infoboard with a live route preview.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ExternalLink,
-  Settings,
   MoreHorizontal,
   Copy,
   Trash2,
@@ -25,6 +24,7 @@ import {
   TEMPLATE_LABELS,
   infoboardKioskUrl,
 } from "@/lib/infoboard/types";
+import { SceOverflowMenu, SceOverflowMenuItem, SceOverflowMenuDivider } from "@/components/sce/actions/SceOverflowMenu";
 import { InboardRoutePreview } from "./InboardRoutePreview";
 
 type InboardCardProps = {
@@ -41,6 +41,7 @@ export function InboardCard({
   onToggleStatus,
 }: InboardCardProps) {
   const router = useRouter();
+  const menuRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
@@ -54,9 +55,9 @@ export function InboardCard({
 
   const statusBadgeClass =
     statusMeta.color === "green"
-      ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+      ? "bg-emerald-500/10 text-emerald-800 border border-emerald-500/20"
       : statusMeta.color === "amber"
-        ? "bg-amber-400/10 text-amber-600 border border-amber-400/20"
+        ? "bg-amber-400/10 text-amber-800 border border-amber-400/20"
         : "bg-[var(--surface-3)] text-[var(--muted)] border border-[var(--border)]";
 
   const statusDotClass =
@@ -78,7 +79,7 @@ export function InboardCard({
   }
 
   return (
-    <article className="relative flex flex-col rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden transition-shadow hover:shadow-md">
+    <article className="relative flex min-w-0 flex-col [overflow-wrap:anywhere] rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden transition-shadow hover:shadow-md">
       {/* Live 16:9 preview — dominant visual element */}
       {isActive ? (
         <Link
@@ -113,117 +114,77 @@ export function InboardCard({
 
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${statusBadgeClass}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${statusBadgeClass}`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${statusDotClass}`}
             />
             {statusMeta.label}
           </span>
-          <code className="text-[0.67rem] font-mono text-[var(--muted)] bg-[var(--surface-3)] px-2 py-0.5 rounded truncate max-w-full">
+          <code className="min-w-0 max-w-full rounded-lg bg-[var(--surface-2)] px-2 py-1 font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
             {kioskUrl}
           </code>
         </div>
 
-        <div className="mt-auto flex items-center gap-2 pt-1">
-          <Link
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+          {isActive && <Link
             href={kioskUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
+            className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 px-2.5 py-2 text-sm"
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
             Öffnen
-          </Link>
+          </Link>}
           <Link
             href={`/dashboard/infoboard/${board.id}`}
-            className="fca-button-primary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
+            aria-label={`Bearbeiten · ${board.name}`}
+            className="fca-button-primary inline-flex min-h-11 items-center gap-1.5 px-2.5 py-2 text-sm"
           >
             <ProductDomainSceIcon name="settings" size={12} className="h-3 w-3" />
             Bearbeiten
           </Link>
 
-          <div className="relative ml-auto">
-            <button
-              onClick={() => setMenuOpen((v) => !v)}
-              className="inline-flex items-center justify-center h-7 w-7 rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)] transition-colors"
-              aria-label="Mehr Optionen"
+          <div className="ml-auto [&>button]:min-h-11 [&>button]:min-w-11">
+            <SceOverflowMenu
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              anchorRef={menuRef}
+              triggerLabel={`Mehr Optionen · ${board.name}`}
+              menuLabel={`Aktionen für ${board.name}`}
+              triggerIcon={<MoreHorizontal className="size-5" aria-hidden />}
             >
-              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            {menuOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setMenuOpen(false)}
-                />
-                <div className="absolute right-0 top-8 z-20 min-w-[190px] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-lg py-1">
-                  <button
-                    onClick={() => {
-                      void handleCopyUrl();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
-                  >
-                    <Copy className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
-                    {copying ? "Kopiert!" : "URL kopieren"}
-                  </button>
-                  <button
-                    onClick={async () => {
+              <SceOverflowMenuItem icon={<Copy size={16} />} label={copying ? "Kopiert!" : "URL kopieren"}
+                onSelect={() => { void handleCopyUrl(); }} />
+              <SceOverflowMenuItem icon={<Copy size={16} />} label="Duplizieren"
+                onSelect={async () => {
+                  setMenuOpen(false);
+                  await onDuplicate(board.id);
+                  router.refresh();
+                }} />
+              <SceOverflowMenuDivider />
+              <SceOverflowMenuItem icon={isActive ? <PowerOff size={16} /> : <Power size={16} />}
+                label={isActive ? "Deaktivieren" : board.status === "DRAFT" ? "Freigabe prüfen" : "Aktivieren"}
+                onSelect={async () => {
+                  setMenuOpen(false);
+                  if (board.status === "DRAFT") {
+                    router.push(`/dashboard/infoboard/${board.id}`);
+                    return;
+                  }
+                  await onToggleStatus(board.id, board.status);
+                  router.refresh();
+                }} />
+              {onDelete && (
+                <>
+                  <SceOverflowMenuDivider />
+                  <SceOverflowMenuItem destructive label="Endgültig löschen" icon={<Trash2 size={16} />}
+                    onSelect={() => {
                       setMenuOpen(false);
-                      await onDuplicate(board.id);
-                      router.refresh();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
-                  >
-                    <Copy className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
-                    Duplizieren
-                  </button>
-                  <div className="my-1 border-t border-[var(--border)]" />
-                  <button
-                    onClick={async () => {
-                      setMenuOpen(false);
-                      await onToggleStatus(board.id, board.status);
-                      router.refresh();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
-                  >
-                    {board.status === "ACTIVE" ? (
-                      <>
-                        <PowerOff
-                          className="h-3.5 w-3.5 text-[var(--muted)]"
-                          aria-hidden="true"
-                        />
-                        Deaktivieren
-                      </>
-                    ) : (
-                      <>
-                        <Power
-                          className="h-3.5 w-3.5 text-[var(--muted)]"
-                          aria-hidden="true"
-                        />
-                        Aktivieren
-                      </>
-                    )}
-                  </button>
-                  {onDelete && (
-                    <>
-                      <div className="my-1 border-t border-[var(--border)]" />
-                      <button
-                        onClick={() => {
-                          setMenuOpen(false);
-                          onDelete(board.id, board.name);
-                        }}
-                        className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Endgültig löschen
-                      </button>
-                    </>
-                  )}
-                </div>
-              </>
-            )}
+                      onDelete(board.id, board.name);
+                    }} />
+                </>
+              )}
+            </SceOverflowMenu>
           </div>
         </div>
       </div>

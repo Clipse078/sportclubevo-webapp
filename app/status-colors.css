@@ -1,0 +1,49 @@
+/* Status surfaces override legacy utility and inline colours only on tagged labels.
+   Keep padding, dimensions, focus outlines and interaction states local. */
+[data-sce-status-tone="open"] {
+  --sce-status-ink: #1d4ed8;
+  --sce-status-fill: #eaf2ff;
+  --sce-status-line: #b7cffc;
+}
+[data-sce-status-tone="progress"] {
+  --sce-status-ink: #6835a6;
+  --sce-status-fill: #f2eaff;
+  --sce-status-line: #d8c2f5;
+}
+[data-sce-status-tone="waiting"] {
+  --sce-status-ink: #92400e;
+  --sce-status-fill: #fff4df;
+  --sce-status-line: #ebcb93;
+}
+[data-sce-status-tone="success"] {
+  --sce-status-ink: #166534;
+  --sce-status-fill: #e7f7ee;
+  --sce-status-line: #a8dfbc;
+}
+[data-sce-status-tone="danger"] {
+  --sce-status-ink: #b91c1c;
+  --sce-status-fill: #ffeded;
+  --sce-status-line: #f5b6b6;
+}
+[data-sce-status-tone="neutral"] {
+  --sce-status-ink: #475569;
+  --sce-status-fill: #f1f5f9;
+  --sce-status-line: #cbd5e1;
+}
+:is(span, select, div)[data-sce-status-tone] {
+  color: var(--sce-status-ink) !important;
+  background-color: var(--sce-status-fill) !important;
+  border-color: var(--sce-status-line) !important;
+}
+[data-sce-status-tone] > svg,
+[data-sce-status-tone] > span:not([data-sce-status-tone]) {
+  color: inherit !important;
+}
+[data-sce-status-tone] > span:empty[aria-hidden],
+[data-sce-status-tone] > span.rounded-full:empty {
+  background-color: currentColor !important;
+}
+select[data-sce-status-tone] option {
+  color: var(--foreground);
+  background-color: var(--surface);
+}

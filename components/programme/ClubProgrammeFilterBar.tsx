@@ -76,7 +76,7 @@ export default function ClubProgrammeFilterBar({
       data-testid="club-programme-filters"
       open={filtersActive}
     >
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 marker:content-none [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 marker:content-none [&::-webkit-details-marker]:hidden">
         <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
           Filter
         </span>
@@ -161,7 +161,7 @@ export default function ClubProgrammeFilterBar({
                   aria-pressed={active}
                   data-testid={`club-programme-activity-type-${kind.toLowerCase()}`}
                   className={cn(
-                    "rounded-md border px-2 py-1 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
+                    "inline-flex min-h-11 max-w-full items-center rounded-lg border px-3 py-1 text-sm [overflow-wrap:anywhere] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                     active
                       ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_12%,var(--surface))] text-[var(--sce-primary)]"
                       : "border-[var(--border)] text-[var(--text-2)]",

@@ -4,12 +4,12 @@
  */
 
 export const SCE_CD_SECTION_SHELL_CLASS =
-  "rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-xs)] overflow-hidden";
+  "min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-xs)] overflow-hidden";
 
 export const SCE_CD_SECTION_HEADER_CLASS =
-  "flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5";
+  "flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 sm:px-5";
 
-export const SCE_CD_SECTION_BODY_CLASS = "p-5 space-y-3";
+export const SCE_CD_SECTION_BODY_CLASS = "min-w-0 p-4 sm:p-5 space-y-3";
 
 /** Übersicht Zielboard — flush rows, no nested panel padding. */
 export const SCE_CD_SECTION_BODY_COMPACT_CLASS = "px-4 py-2";
@@ -17,13 +17,13 @@ export const SCE_CD_SECTION_BODY_COMPACT_CLASS = "px-4 py-2";
 export const SCE_CD_OVERVIEW_SECTION_STACK_CLASS = "space-y-3";
 
 export const SCE_CD_EMPTY_STATE_CLASS =
-  "rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--muted)]";
+  "min-w-0 [overflow-wrap:anywhere] rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--muted)]";
 
 export const SCE_CD_RECORD_ROW_CLASS =
-  "block rounded-lg border border-[var(--border)] px-4 py-3 transition hover:bg-[var(--surface-2)]";
+  "block min-w-0 rounded-xl border border-[var(--border)] px-3 py-3 sm:px-4 motion-safe:transition-colors focus-within:bg-[var(--surface-2)] hover:bg-[var(--surface-2)]";
 
 export const SCE_CD_WORKSPACE_PANEL_CLASS =
-  "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-xs)]";
+  "min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-xs)]";
 
 /** PO Zielboard — copper thin progress bar accent. */
 export const SCE_CD_BACKLOG_PROGRESS_ACCENT = "bg-[var(--sce-primary)]";

@@ -87,7 +87,7 @@ export function PeopleAccessDenseUserRow({
   const functionCell =
     roleChips.length > 0 ? (
       <div className="flex flex-wrap gap-1">
-        {roleChips.map((role) => (
+        {roleChips.slice(0, 2).map((role) => (
           <span
             key={role.id}
             className={cn(getRoleBadgeClass(role.key), "max-w-full truncate text-[0.6875rem] leading-tight")}
@@ -96,6 +96,7 @@ export function PeopleAccessDenseUserRow({
             {role.name}
           </span>
         ))}
+        {roleChips.length > 2 && <span className={SCE_DENSE_META_TEXT_CLASS} title={roleChips.slice(2).map(r => r.name).join(", ")}>+{roleChips.length - 2}</span>}
       </div>
     ) : user.scopedRoles && user.scopedRoles.length > 0 ? (
       <div className="flex flex-wrap gap-1">
@@ -106,7 +107,7 @@ export function PeopleAccessDenseUserRow({
         ))}
       </div>
     ) : (
-      <span className={SCE_DENSE_META_TEXT_CLASS}>Keine Funktion zugewiesen</span>
+      <span className={SCE_DENSE_META_TEXT_CLASS}>Keine Rolle zugewiesen</span>
     );
 
   return (
@@ -119,7 +120,7 @@ export function PeopleAccessDenseUserRow({
       mobileMeta={
         <>
           <div>
-            <span className="text-[var(--muted)]">Funktion</span>
+            <span className="text-[var(--muted)]">Rollen</span>
             <div className="mt-0.5">{functionCell}</div>
           </div>
           <div>
@@ -141,8 +142,9 @@ export function PeopleAccessDenseUserRow({
     >
       <SceDenseGridCell className="md:col-span-1">
         <SceEntityIdentity
+          wrap
           primary={user.name}
-          secondary={user.email}
+          secondary={expanded ? user.email : <span>{user.email} · <span className="text-[var(--sce-primary)]">Verwalten</span></span>}
           leading={<AdminAvatar name={user.name} imageSrc={user.imageUrl} size="sm" />}
           badges={identityBadges}
         />

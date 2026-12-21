@@ -15,9 +15,9 @@ const FORMAT_CONFIG = { locale: "de-CH", timezone: "Europe/Zurich" };
  */
 export default function SceTeamNextMatchesPreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-team-next-matches">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-team-next-matches">
     <div className="mx-auto max-w-7xl">
-      <p className="mb-4 text-sm text-[var(--muted)]">
+      <p className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Integration preview — same view as Team → Nächste Spiele (authenticated team cockpit).
       </p>
       <TeamUpcomingMatchesView

@@ -37,6 +37,7 @@ import type {
   MediaTagItem,
 } from "@/lib/media/types";
 import { buildFolderTree } from "@/lib/media/utils";
+import { Dialog } from "@/components/ui/Dialog";
 import MediaFolderSidebar from "@/components/admin/media/MediaFolderSidebar";
 import MediaDropZone from "@/components/admin/media/MediaDropZone";
 import MediaAssetDetailDrawer from "@/components/admin/media/MediaAssetDetailDrawer";
@@ -69,6 +70,9 @@ export default function MediaLibraryDAM() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<MediaAssetDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [folderDialog, setFolderDialog] = useState(false);
+  const detailPanel = useRef<HTMLDivElement>(null);
+  const selectedButton = useRef<HTMLElement | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -137,7 +141,19 @@ export default function MediaLibraryDAM() {
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
-  async function openDetail(asset: MediaAssetListItem) {
+  useEffect(() => {
+    if (selectedAsset && !detailLoading && window.matchMedia?.("(max-width: 1279px)").matches) {
+      detailPanel.current?.focus();
+    }
+  }, [selectedAsset?.id, detailLoading]);
+
+  function closeDetail() {
+    setSelectedAsset(null);
+    requestAnimationFrame(() => selectedButton.current?.focus());
+  }
+
+  async function openDetail(asset: MediaAssetListItem, trigger: HTMLElement) {
+    selectedButton.current = trigger;
     setDetailLoading(true);
     try {
       const res = await fetch(`/api/media/${asset.id}?archived=1`);
@@ -207,7 +223,7 @@ export default function MediaLibraryDAM() {
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border)] bg-[var(--surface)]">
+    <div className="flex min-w-0 [overflow-wrap:anywhere] xl:h-[max(38rem,calc(100dvh-8rem))] overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border)] bg-[var(--surface)]">
       {/* Left sidebar — folders */}
       {sidebarOpen && (
         <div className="hidden w-56 flex-shrink-0 flex-col border-r border-[var(--border)] lg:flex">
@@ -228,34 +244,48 @@ export default function MediaLibraryDAM() {
       )}
 
       {/* Main content area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top toolbar */}
-        <div className="flex items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-3">
+          <button type="button" aria-haspopup="dialog" className="fca-button-secondary inline-flex min-h-11 items-center gap-2 lg:hidden"
+            onClick={() => setFolderDialog(true)}>
+            <PanelRight className="size-4" aria-hidden /> Ordner
+          </button>
+          {folderDialog && (
+            <Dialog open title="Ordner" onClose={() => setFolderDialog(false)}>
+              <MediaFolderSidebar tree={folderTree} activeFolderId={activeFolderId}
+                onSelectFolder={id => { setActiveFolderId(id); setFolderDialog(false); }}
+                onFoldersChange={() => { loadFolders(); }} />
+            </Dialog>
+          )}
           {/* Sidebar toggle */}
           <button
             type="button"
             onClick={() => setSidebarOpen((o) => !o)}
-            className="hidden rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] lg:block"
+            aria-expanded={sidebarOpen}
+            className="hidden size-11 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-2)] lg:grid"
             title="Ordner ein-/ausblenden"
           >
             <PanelRight className="h-4 w-4" />
           </button>
 
           {/* Search */}
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative min-w-0 max-w-sm flex-[1_1_14rem]">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="text"
+              aria-label="Medien nach Name, Alt-Text oder Beschreibung suchen"
               placeholder="Suche nach Name, Alt-Text, Beschreibung…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="fca-input w-full py-1.5 pl-8 pr-8 text-sm"
+              className="fca-input min-h-11 w-full min-w-0 py-2 pl-9 pr-12 text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                aria-label="Mediensuche zurücksetzen"
+                className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -263,13 +293,14 @@ export default function MediaLibraryDAM() {
           </div>
 
           {/* Type filter */}
-          <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
+          <div className="inline-flex max-w-full flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
             {(["ALL", "IMAGE", "VIDEO"] as FilterType[]).map((f) => (
               <button
                 key={f}
                 type="button"
+                aria-pressed={typeFilter === f}
                 onClick={() => setTypeFilter(f)}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                className={`inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 py-1 transition ${
                   typeFilter === f
                     ? "bg-[var(--surface)] shadow-sm text-[var(--foreground)]"
                     : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -285,8 +316,9 @@ export default function MediaLibraryDAM() {
           {/* Filters toggle */}
           <button
             type="button"
+            aria-expanded={showFilters}
             onClick={() => setShowFilters((o) => !o)}
-            className={`rounded-lg border p-1.5 transition ${
+            className={`grid size-11 place-items-center rounded-lg border transition ${
               hasFilters
                 ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
                 : "border-[var(--border)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
@@ -297,18 +329,20 @@ export default function MediaLibraryDAM() {
           </button>
 
           {/* View mode */}
-          <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
+          <div className="inline-flex max-w-full flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
             <button
               type="button"
+              aria-label="Rasteransicht" aria-pressed={viewMode === "grid"}
               onClick={() => setViewMode("grid")}
-              className={`rounded-md p-1.5 transition ${viewMode === "grid" ? "bg-[var(--surface)] shadow-sm" : "text-[var(--muted)]"}`}
+              className={`grid size-11 place-items-center rounded-md transition ${viewMode === "grid" ? "bg-[var(--surface)] shadow-sm" : "text-[var(--muted)]"}`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
+              aria-label="Listenansicht" aria-pressed={viewMode === "list"}
               onClick={() => setViewMode("list")}
-              className={`rounded-md p-1.5 transition ${viewMode === "list" ? "bg-[var(--surface)] shadow-sm" : "text-[var(--muted)]"}`}
+              className={`grid size-11 place-items-center rounded-md transition ${viewMode === "list" ? "bg-[var(--surface)] shadow-sm" : "text-[var(--muted)]"}`}
             >
               <LayoutList className="h-3.5 w-3.5" />
             </button>
@@ -319,7 +353,7 @@ export default function MediaLibraryDAM() {
             type="button"
             onClick={() => loadAssets(search, typeFilter, activeFolderId, activeTagIds, showArchived)}
             disabled={loading}
-            className="rounded-lg border border-[var(--border)] p-1.5 text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)] disabled:opacity-50"
+            className="grid size-11 place-items-center rounded-lg border border-[var(--border)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)] disabled:opacity-50"
             title="Aktualisieren"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
@@ -328,8 +362,9 @@ export default function MediaLibraryDAM() {
           {/* Upload */}
           <button
             type="button"
+            aria-expanded={showUpload}
             onClick={() => setShowUpload((o) => !o)}
-            className={`fca-button-primary py-1.5 text-sm ${showUpload ? "opacity-80" : ""}`}
+            className={`fca-button-primary min-h-11 py-1.5 text-sm ${showUpload ? "opacity-80" : ""}`}
           >
             <Upload className="h-4 w-4" />
             Hochladen
@@ -347,8 +382,9 @@ export default function MediaLibraryDAM() {
                   <button
                     key={tag.id}
                     type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition ${
+                    aria-pressed={activeTagIds.includes(tag.id)}
+                  onClick={() => toggleTag(tag.id)}
+                    className={`min-h-11 rounded-full px-3 py-1 text-xs font-medium transition ${
                       activeTagIds.includes(tag.id)
                         ? "bg-[var(--tenant-primary)] text-white"
                         : "bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)] hover:border-[var(--tenant-primary)] hover:text-[var(--tenant-primary)]"
@@ -407,7 +443,7 @@ export default function MediaLibraryDAM() {
 
         {/* Breadcrumb */}
         {breadcrumb.length > 0 && (
-          <div className="flex items-center gap-1 border-b border-[var(--border)] px-4 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1 border-b border-[var(--border)] px-4 py-2 text-xs">
             <button
               type="button"
               onClick={() => setActiveFolderId(null)}
@@ -436,12 +472,12 @@ export default function MediaLibraryDAM() {
         )}
 
         {/* Asset area */}
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
           {/* Grid/list */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className={`min-w-0 flex-1 overflow-y-auto p-3 ${selectedAsset || detailLoading ? "max-xl:hidden" : ""}`}>
             {/* Error */}
             {error && (
-              <div className="mb-4 rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              <div role="alert" className="mb-4 rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                 {error}
               </div>
             )}
@@ -464,7 +500,7 @@ export default function MediaLibraryDAM() {
 
             {loading && assets.length === 0 ? (
               viewMode === "grid" ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3">
                   {Array.from({ length: 12 }).map((_, i) => (
                     <div key={i} className="aspect-video animate-pulse rounded-[var(--radius-xl)] bg-[var(--surface-2)]" />
                   ))}
@@ -505,13 +541,13 @@ export default function MediaLibraryDAM() {
                 )}
               </div>
             ) : viewMode === "grid" ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3">
                 {assets.map((asset) => (
                   <AssetGridCard
                     key={asset.id}
                     asset={asset}
                     isSelected={selectedAsset?.id === asset.id}
-                    onClick={() => openDetail(asset)}
+                    onClick={trigger => openDetail(asset, trigger)}
                   />
                 ))}
               </div>
@@ -522,7 +558,7 @@ export default function MediaLibraryDAM() {
                     key={asset.id}
                     asset={asset}
                     isSelected={selectedAsset?.id === asset.id}
-                    onClick={() => openDetail(asset)}
+                    onClick={trigger => openDetail(asset, trigger)}
                   />
                 ))}
               </div>
@@ -531,9 +567,10 @@ export default function MediaLibraryDAM() {
 
           {/* Detail drawer */}
           {(selectedAsset || detailLoading) && (
-            <div className="hidden w-80 flex-shrink-0 border-l border-[var(--border)] xl:flex xl:flex-col">
+            <div ref={detailPanel} tabIndex={-1} role="region" aria-label="Mediendetails"
+              className="flex min-w-0 w-full shrink-0 flex-col border-[var(--border)] focus-visible:outline-2 focus-visible:-outline-offset-2 xl:w-80 xl:border-l">
               {detailLoading ? (
-                <div className="flex h-full items-center justify-center">
+                <div role="status" aria-label="Details werden geladen" className="flex min-h-24 h-full items-center justify-center">
                   <RefreshCw className="h-5 w-5 animate-spin text-[var(--muted)]" />
                 </div>
               ) : selectedAsset ? (
@@ -541,7 +578,7 @@ export default function MediaLibraryDAM() {
                   asset={selectedAsset}
                   folders={folders}
                   tags={tags}
-                  onClose={() => setSelectedAsset(null)}
+                  onClose={closeDetail}
                   onUpdated={handleUpdated}
                   onArchived={handleArchived}
                   onRestored={handleRestored}
@@ -564,14 +601,15 @@ function AssetGridCard({
 }: {
   asset: MediaAssetListItem;
   isSelected: boolean;
-  onClick: () => void;
+  onClick: (trigger: HTMLElement) => void;
 }) {
   const isArchived = "status" in asset && (asset as MediaAssetListItem & { status?: string }).status === "ARCHIVED";
 
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={event => onClick(event.currentTarget)}
+      aria-label={`Details · ${asset.filename}`}
       className={`group relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] border-2 transition hover:shadow-md ${
         isSelected
           ? "border-[var(--tenant-primary)] shadow-md"
@@ -621,7 +659,7 @@ function AssetGridCard({
 
       {/* Meta */}
       <div className="flex flex-col gap-0.5 p-2">
-        <p className="truncate text-[11px] font-medium text-[var(--foreground)]" title={asset.filename}>
+        <p className="line-clamp-2 text-xs font-semibold [overflow-wrap:anywhere] text-[var(--foreground)]" title={asset.filename}>
           {asset.filename}
         </p>
         <p className="text-[10px] text-[var(--muted)]">
@@ -629,7 +667,7 @@ function AssetGridCard({
           {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ""}
         </p>
         {asset.altText && (
-          <p className="truncate text-[10px] italic text-[var(--muted)]">{asset.altText}</p>
+          <p className="line-clamp-2 [overflow-wrap:anywhere] text-xs italic text-[var(--muted)]">{asset.altText}</p>
         )}
       </div>
     </button>
@@ -645,14 +683,15 @@ function AssetListRow({
 }: {
   asset: MediaAssetListItem;
   isSelected: boolean;
-  onClick: () => void;
+  onClick: (trigger: HTMLElement) => void;
 }) {
   const isArchived = "status" in asset && (asset as MediaAssetListItem & { status?: string }).status === "ARCHIVED";
 
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={event => onClick(event.currentTarget)}
+      aria-label={`Details · ${asset.filename}`}
       className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition hover:shadow-sm ${
         isSelected
           ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5"
@@ -672,7 +711,7 @@ function AssetListRow({
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="truncate text-sm font-medium text-[var(--foreground)]">{asset.filename}</p>
+        <p className="[overflow-wrap:anywhere] text-sm font-semibold text-[var(--foreground)]">{asset.filename}</p>
         <p className="text-[11px] text-[var(--muted)]">
           {formatBytes(asset.sizeBytes)}
           {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ""}

@@ -44,7 +44,7 @@ export function WorkspaceFolderInspectorActions({
           aria-expanded={open}
           aria-label={t("folderActionsAria")}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden />
           {t("folderActionsLabel")}
@@ -58,7 +58,7 @@ export function WorkspaceFolderInspectorActions({
           <button
             type="button"
             role="menuitem"
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
             onClick={() => {
               setOpen(false);
               setPanel("rename");
@@ -70,7 +70,7 @@ export function WorkspaceFolderInspectorActions({
           <button
             type="button"
             role="menuitem"
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
+            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
             onClick={() => {
               setOpen(false);
               setPanel("move");

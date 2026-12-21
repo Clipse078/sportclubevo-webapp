@@ -233,7 +233,7 @@ export default function PersonalKalenderMonthWorkspace({
           key={filter.key}
           href={filter.href}
           className={cn(
-            "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg sm:flex-none px-2.5 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:min-h-9",
+            "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg text-center [overflow-wrap:anywhere] sm:flex-none px-2.5 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
             filter.active
               ? "bg-[var(--surface)] shadow-sm font-semibold text-[var(--sce-ink-on-sand)]"
               : "text-[var(--text-2)] hover:bg-[var(--surface-2)]",

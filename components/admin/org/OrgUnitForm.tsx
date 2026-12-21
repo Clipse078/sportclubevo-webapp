@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -54,6 +54,7 @@ export default function OrgUnitForm({
   defaultValues,
 }: OrgUnitFormProps) {
   const router = useRouter();
+  const fieldId = useId();
   const [name, setName] = useState(defaultValues?.name ?? "");
   const [key, setKey] = useState(defaultValues?.key ?? "");
   const [type, setType] = useState(defaultValues?.type ?? "DEPARTMENT");
@@ -127,11 +128,11 @@ export default function OrgUnitForm({
 
   const isComposer = layout === "composer";
   const fieldClass = isComposer
-    ? "fca-input w-full"
-    : "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
+    ? "fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
+    : "min-h-11 min-w-0 max-w-full w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-base sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
   const labelClass = isComposer
     ? "mb-1 block text-xs font-medium text-[var(--muted)]"
-    : "block text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+    : "mb-1.5 block text-sm font-semibold text-[var(--foreground)]";
 
   // Filter eligible parents (exclude self, max depth 2 for parents)
   const eligibleParents = parentOptions.filter((p) => p.id !== orgUnitId && p.level <= 1);
@@ -142,7 +143,7 @@ export default function OrgUnitForm({
         <div
           className={
             isComposer
-              ? "rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+              ? "rounded-xl border border-[var(--sce-danger-border)] bg-[var(--sce-danger-light)] px-4 py-3 text-sm text-[var(--sce-danger)]"
               : "rounded-[20px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700"
           }
           role="alert"
@@ -155,36 +156,36 @@ export default function OrgUnitForm({
         className={
           isComposer
             ? "space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-4"
-            : "rounded-[28px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]"
+            : "min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5"
         }
       >
-        {!isComposer ? <h3 className="mb-5 text-[1.05rem] font-semibold text-[var(--foreground)]">Einheit</h3> : null}
-        <div className="grid gap-4 md:grid-cols-2">
+        {!isComposer ? <h3 className="mb-4 border-b border-[var(--border)] pb-3 text-base font-semibold tracking-tight text-[var(--foreground)]">Einheit</h3> : null}
+        <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>div]:min-w-0">
           <div className="md:col-span-2">
-            <label className={labelClass}>Name *</label>
-            <input type="text" value={name} onChange={(e) => handleNameChange(e.target.value)} placeholder="z.B. Vorstand" className={fieldClass} required />
+            <label className={labelClass} htmlFor={fieldId + "-name"}>Name *</label>
+            <input id={fieldId + "-name"} type="text" value={name} onChange={(e) => handleNameChange(e.target.value)} placeholder="z.B. Vorstand" className={fieldClass} required />
           </div>
           <div>
-            <label className={labelClass}>{mode === "edit" ? "Key (unveränderlich)" : "Key (automatisch)"}</label>
-            <input
+            <label className={labelClass} htmlFor={fieldId + "-key"}>{mode === "edit" ? "Key (unveränderlich)" : "Key (automatisch)"}</label>
+            <input id={fieldId + "-key"}
               type="text"
               value={key}
               onChange={(e) => setKey(e.target.value)}
               placeholder="z.B. vorstand"
               readOnly={mode === "edit"}
               aria-readonly={mode === "edit"}
-              className={`${fieldClass} font-mono text-[13px] ${mode === "edit" ? "cursor-not-allowed bg-[var(--surface-2)] text-[var(--muted)]" : ""}`}
+              className={`${fieldClass} font-mono sm:text-sm ${mode === "edit" ? "cursor-not-allowed bg-[var(--surface-2)] text-[var(--muted)]" : ""}`}
             />
           </div>
           <div>
-            <label className={labelClass}>Typ</label>
-            <select value={type} onChange={(e) => setType(e.target.value)} className={fieldClass}>
+            <label className={labelClass} htmlFor={fieldId + "-type"}>Typ</label>
+            <select id={fieldId + "-type"} value={type} onChange={(e) => setType(e.target.value)} className={fieldClass}>
               {TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelClass}>Übergeordnete Einheit</label>
-            <select value={parentId} onChange={(e) => setParentId(e.target.value)} className={fieldClass}>
+            <label className={labelClass} htmlFor={fieldId + "-parentId"}>Übergeordnete Einheit</label>
+            <select id={fieldId + "-parentId"} value={parentId} onChange={(e) => setParentId(e.target.value)} className={fieldClass}>
               <option value="">— Keine (Haupteinheit) —</option>
               {eligibleParents.map((p) => (
                 <option key={p.id} value={p.id}>{" ".repeat(p.level * 2)}{p.name} ({p.key})</option>
@@ -193,20 +194,20 @@ export default function OrgUnitForm({
           </div>
           {mode === "edit" ? (
             <div>
-              <label className={labelClass}>Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
+              <label className={labelClass} htmlFor={fieldId + "-status"}>Status</label>
+              <select id={fieldId + "-status"} value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
                 {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
           ) : null}
           <div className="md:col-span-2">
-            <label className={labelClass}>Beschreibung</label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Optionale Beschreibung…" className={fieldClass} />
+            <label className={labelClass} htmlFor={fieldId + "-description"}>Beschreibung</label>
+            <textarea id={fieldId + "-description"} value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Optionale Beschreibung…" className={fieldClass} />
           </div>
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 [&>button]:min-h-11 [&>button]:max-w-full [&>button:focus-visible]:outline-2 [&>button:focus-visible]:outline-[var(--sce-primary)]">
         <button
           type="button"
           onClick={() => (onCancel ? onCancel() : router.back())}

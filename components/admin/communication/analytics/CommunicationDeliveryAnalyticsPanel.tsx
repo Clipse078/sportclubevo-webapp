@@ -8,9 +8,9 @@ type Props = {
 
 function CountCell({ label, value }: { label: string; value: number }) {
   return (
-    <div>
+    <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 [overflow-wrap:anywhere]">
       <dt className="text-[var(--text-2)]">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+      <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -43,9 +43,9 @@ export default function CommunicationDeliveryAnalyticsPanel({
   const { audience, channels, engagement, issues, safeguarding } = analytics;
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="mt-6 min-w-0 space-y-6 [overflow-wrap:anywhere]">
       <SectionCard title="Übersicht">
-        <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-3">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 text-sm">
           <CountCell label="Betroffene Personen (Subjekte)" value={audience.targetSubjectCount} />
           <CountCell label="Empfänger-Snapshots" value={audience.recipientSnapshotCount} />
           <CountCell label="Zustell-Identitäten" value={audience.deliveryIdentityCount} />
@@ -58,7 +58,7 @@ export default function CommunicationDeliveryAnalyticsPanel({
           {channels.inApp.applicable ? (
             <div>
               <h3 className="mb-2 text-sm font-medium">In-App</h3>
-              <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 text-sm">
                 <CountCell label="Verfügbar" value={channels.inApp.available} />
                 <CountCell label="Ungelesen" value={channels.inApp.unread} />
                 <CountCell label="Gelesen" value={channels.inApp.read} />
@@ -78,7 +78,7 @@ export default function CommunicationDeliveryAnalyticsPanel({
                 {channels.push.recipientIdentities}). Akzeptiert bedeutet Provider-Annahme, nicht
                 gelesen.
               </p>
-              <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 text-sm">
                 <CountCell label="Ausstehend" value={channels.push.outcomes.pending} />
                 <CountCell label="Wird verarbeitet" value={channels.push.outcomes.processing} />
                 <CountCell label="Gesendet" value={channels.push.outcomes.sent} />
@@ -97,7 +97,7 @@ export default function CommunicationDeliveryAnalyticsPanel({
                 „Gesendet“ = Provider-/Transport-Annahme (SMTP/API), nicht Zustellung ins Postfach
                 und keine Öffnungs- oder Lese-Analytics.
               </p>
-              <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 text-sm">
                 <CountCell label="Ausstehend" value={channels.email.pending} />
                 <CountCell label="Wird verarbeitet" value={channels.email.processing} />
                 <CountCell label="Gesendet" value={channels.email.sent} />
@@ -112,7 +112,7 @@ export default function CommunicationDeliveryAnalyticsPanel({
       </SectionCard>
 
       <SectionCard title="Engagement">
-        <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 text-sm">
           <CountCell label="Gelesen (In-App)" value={engagement.inApp.read} />
           <CountCell label="Ungelesen (In-App)" value={engagement.inApp.unread} />
           {engagement.acknowledgementRequired ? (

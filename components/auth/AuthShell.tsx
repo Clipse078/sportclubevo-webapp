@@ -28,8 +28,8 @@ function ScePlatformWordmark({
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="sce-login relative flex min-h-screen w-full">
-      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col lg:min-h-[100svh] lg:flex-row">
+    <main className="sce-login relative flex min-h-[100svh] w-full min-w-0">
+      <div className="relative z-10 mx-auto flex w-full min-w-0 max-w-[1280px] flex-col lg:min-h-[100svh] lg:flex-row">
         <div
           className={cn(
             "hidden lg:flex lg:w-1/2 flex-col",
@@ -57,13 +57,13 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col items-center justify-center px-4 py-8 sm:px-10 lg:py-16">
-          <div className="sce-auth-paper w-full max-w-[460px] rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 min-[375px]:p-6 sm:p-10 [overflow-wrap:anywhere]">
-            <div className="mb-7 lg:hidden">
+          <div className="sce-auth-paper min-w-0 w-full max-w-[460px] rounded-[var(--sce-radius-panel)] border border-[var(--border)] bg-[var(--surface)] p-5 min-[375px]:p-6 sm:p-10 [overflow-wrap:anywhere]">
+            <div className="mb-6 border-b border-[var(--border)] pb-5 lg:hidden">
               <ScePlatformWordmark height={40} className="max-w-[190px]" />
             </div>
             {children}
           </div>
-          <div className="mt-6 flex items-center justify-center gap-2.5 text-[0.8125rem] font-medium text-[var(--text-2)]">
+          <div className="mt-6 flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-sm font-medium text-[var(--text-2)]">
             Powered by
             <Image src="/images/branding/tulip-digital-logo-copper-black-tulip.png" alt="Tulip Digital"
               width={148} height={38} className="h-auto w-[9.25rem]" />
@@ -76,7 +76,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
 export function AuthTitle({ children }: { children: ReactNode }) {
   return (
-    <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-[var(--foreground)]">
+    <h1 className="text-balance text-2xl sm:text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-[var(--foreground)]">
       {children}
     </h1>
   );
@@ -84,7 +84,7 @@ export function AuthTitle({ children }: { children: ReactNode }) {
 
 export function BackToLogin() {
   return (
-    <Link className="sce-link-primary mt-4 flex min-h-11 items-center justify-center text-sm hover:underline" href="/login">
+    <Link className="sce-link-primary mt-4 flex min-h-11 items-center justify-center rounded-lg text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]" href="/login">
       Zurück zum Login
     </Link>
   );
@@ -100,7 +100,7 @@ export function PasswordInput({ fieldName, ...props }: ComponentProps<"input"> &
       <input {...props} className="sce-login-input" type={visible ? "text" : "password"} />
       <button
         type="button"
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-[var(--text-2)] hover:text-[var(--foreground)] focus-visible:outline-2"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-[var(--text-2)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
         aria-label={action}
         title={action}
         aria-controls={props.id}

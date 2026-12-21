@@ -23,6 +23,7 @@ export function CommunicationContentSurface({
     <div
       className={cn(
         SCE_SURFACE_STANDARD_PANEL,
+        "min-w-0 [overflow-wrap:anywhere]",
         padded && SCE_DENSITY_WORKSPACE_CONTENT_PADDING_CLASS,
         className,
       )}

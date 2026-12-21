@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { AttentionSceIcon } from "@/components/icons/domain-sce-icon-components";
 
@@ -44,8 +45,8 @@ function fmtDate(iso: string | null): string {
 
 function StatusBadge({ status }: { status: PublishingStatus }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${PUBLISHING_STATUS_BADGE_CLASS[status]}`}
+    <span data-sce-status-tone={sceStatusTone(PUBLISHING_STATUS_LABEL[status])}
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${PUBLISHING_STATUS_BADGE_CLASS[status]}`}
     >
       {PUBLISHING_STATUS_LABEL[status]}
     </span>
@@ -56,7 +57,7 @@ function StatusBadge({ status }: { status: PublishingStatus }) {
 
 function TypeChip({ type }: { type: PublishableContentType }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-2)]">
       {type === "news" ? (
         <ProductDomainSceIcon name="news" size={20} />
       ) : (
@@ -86,7 +87,7 @@ function StatusCards({
   onSelect: (s: FilterStatus) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
       {STATUS_ORDER.map((s) => {
         const { cardBg, countColor, borderColor } = PUBLISHING_STATUS_CARD[s];
         const isActive = activeStatus === s;
@@ -94,13 +95,14 @@ function StatusCards({
           <button
             key={s}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onSelect(isActive ? "ALL" : s)}
-            className={`rounded-[var(--radius-xl)] border p-4 text-left transition hover:shadow-sm ${cardBg} ${borderColor} ${
+            className={`rounded-[var(--radius-xl)] border p-4 text-left [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] transition hover:shadow-sm ${cardBg} ${borderColor} ${
               isActive ? "ring-2 ring-offset-1 ring-[var(--tenant-primary,theme(colors.blue.500))]" : ""
             }`}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-              {PUBLISHING_STATUS_LABEL[s]}
+            <p className="text-sm font-medium text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(PUBLISHING_STATUS_LABEL[s])}>{PUBLISHING_STATUS_LABEL[s]}</span>
             </p>
             <p className={`mt-1.5 text-2xl font-bold tabular-nums ${countColor}`}>
               {counts[s]}
@@ -139,12 +141,13 @@ function WorkflowActions({
   const { status } = item;
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex flex-wrap items-center justify-start gap-1 lg:justify-end">
       {/* Edit link — always shown */}
       <Link
         href={item.editHref}
-        className="sce-icon-button"
+        className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
         title="Bearbeiten"
+        aria-label={`Bearbeiten · ${item.title}`}
       >
         <PenLine className="h-3.5 w-3.5" />
       </Link>
@@ -155,8 +158,9 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "submit")}
-          className="sce-icon-button text-blue-600 hover:text-blue-800"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-blue-600 hover:text-blue-800"
           title="Zur Prüfung einreichen"
+          aria-label={`Zur Prüfung einreichen · ${item.title}`}
         >
           <ProductDomainSceIcon name="publish" size={12} />
         </button>
@@ -168,8 +172,9 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "approve")}
-          className="sce-icon-button text-emerald-600 hover:text-emerald-800"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
           title="Genehmigen & veröffentlichen"
+          aria-label={`Genehmigen & veröffentlichen · ${item.title}`}
         >
           <CheckCircle className="h-3.5 w-3.5" />
         </button>
@@ -185,8 +190,9 @@ function WorkflowActions({
             if (notes === null) return; // cancelled
             onAction(item, "reject", notes);
           }}
-          className="sce-icon-button text-rose-600 hover:text-rose-800"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-rose-600 hover:text-rose-800"
           title="Ablehnen"
+          aria-label={`Ablehnen · ${item.title}`}
         >
           <XCircle className="h-3.5 w-3.5" />
         </button>
@@ -199,8 +205,9 @@ function WorkflowActions({
             type="button"
             disabled={pending}
             onClick={() => onAction(item, "publish")}
-            className="sce-icon-button text-emerald-600 hover:text-emerald-800"
+            className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-emerald-600 hover:text-emerald-800"
             title="Veröffentlichen"
+            aria-label={`Veröffentlichen · ${item.title}`}
           >
             <Eye className="h-3.5 w-3.5" />
           </button>
@@ -212,8 +219,9 @@ function WorkflowActions({
           type="button"
           disabled={pending}
           onClick={() => onAction(item, "unpublish")}
-          className="sce-icon-button"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
           title="Depublizieren (zurück zu Entwurf)"
+          aria-label={`Depublizieren (zurück zu Entwurf) · ${item.title}`}
         >
           <EyeOff className="h-3.5 w-3.5" />
         </button>
@@ -228,8 +236,9 @@ function WorkflowActions({
             if (!window.confirm("Inhalt archivieren?")) return;
             onAction(item, "archive");
           }}
-          className="sce-icon-button text-[var(--muted)] hover:text-[var(--foreground)]"
+          className="sce-icon-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
           title="Archivieren"
+          aria-label={`Archivieren · ${item.title}`}
         >
           <Archive className="h-3.5 w-3.5" />
         </button>
@@ -348,19 +357,19 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
     <div className="space-y-5">
       {/* Load error banner */}
       {error && (
-        <div className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="rounded-[var(--radius-xl)] [overflow-wrap:anywhere] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
         </div>
       )}
 
       {/* Action error banner */}
       {actionError && (
-        <div className="rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div role="alert" className="rounded-[var(--radius-xl)] [overflow-wrap:anywhere] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {actionError}
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="ml-3 text-xs text-rose-500 underline hover:text-rose-700"
+            className="ml-3 min-h-11 text-sm text-rose-800 underline hover:text-rose-700"
           >
             Schliessen
           </button>
@@ -375,7 +384,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           onSelect={handleStatusCardClick}
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
           {STATUS_ORDER.map((s) => (
             <div
               key={s}
@@ -395,8 +404,9 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
               <button
                 key={t.value}
                 type="button"
+                aria-pressed={typeFilter === t.value}
                 onClick={() => setTypeFilter(t.value)}
-                className={`rounded-md px-3 py-1.5 transition ${
+                className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                   typeFilter === t.value
                     ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
                     : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -407,15 +417,16 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full items-center gap-2">
             {/* Status quick-filter pills — desktop */}
             <div className="hidden md:inline-flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5 text-xs font-medium">
               {STATUS_FILTERS.map((f) => (
                 <button
                   key={f.value}
                   type="button"
+                  aria-pressed={statusFilter === f.value}
                   onClick={() => setStatusFilter(f.value)}
-                  className={`rounded-md px-3 py-1.5 transition ${
+                  className={`min-h-11 rounded-xl px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] motion-safe:transition-colors ${
                     statusFilter === f.value
                       ? "bg-[var(--surface)] shadow-sm sce-filter-tab-active"
                       : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -430,7 +441,8 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as FilterStatus)}
-              className="md:hidden fca-input py-1.5 px-2 text-xs"
+              aria-label="Veröffentlichungsstatus"
+              className="md:hidden fca-input min-h-11 min-w-0 max-w-full py-2 px-3 text-base"
             >
               {STATUS_FILTERS.map((f) => (
                 <option key={f.value} value={f.value}>
@@ -444,7 +456,7 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
               type="button"
               onClick={load}
               disabled={loading}
-              className="fca-button-secondary px-2.5"
+              className="fca-button-secondary min-h-11 min-w-11 shrink-0 px-2.5"
               title="Aktualisieren"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -466,84 +478,16 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           <EmptyState
             icon={<AttentionSceIcon className="h-10 w-10" />}
             heading="Keine Inhalte in dieser Ansicht"
-            description="Passen Sie die Filter an oder erstellen Sie neuen Inhalt."
+            description="Ändere den Status oder wähle alle Inhaltstypen aus."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-                <tr>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Typ
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Titel
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Status
-                  </th>
-                  <th className="hidden md:table-cell px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Autor
-                  </th>
-                  <th className="hidden lg:table-cell px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Geändert
-                  </th>
-                  <th className="hidden lg:table-cell px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                    Veröff. / Geplant
-                  </th>
-                  {!readOnly ? (
-                    <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
-                      Aktionen
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {items.map((item) => (
-                  <tr
-                    key={`${item.type}-${item.id}`}
-                    className="bg-[var(--surface)] transition hover:bg-[var(--surface-2)]"
-                  >
-                    <td className="px-4 py-3">
-                      <TypeChip type={item.type} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={item.editHref} className="group">
-                        <p className="line-clamp-1 font-medium text-[var(--foreground)] group-hover:text-[var(--tenant-primary)] group-hover:underline">
-                          {item.title}
-                        </p>
-                        <p className="text-[11px] text-[var(--muted)]">{item.slug}</p>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td className="hidden md:table-cell px-4 py-3 text-[11px] text-[var(--muted)]">
-                      {item.authorDisplay ?? "–"}
-                    </td>
-                    <td className="hidden lg:table-cell px-4 py-3 text-[11px] text-[var(--muted)]">
-                      {fmtDate(item.updatedAt)}
-                    </td>
-                    <td className="hidden lg:table-cell px-4 py-3 text-[11px] text-[var(--muted)]">
-                      {fmtDate(item.publishedAt ?? item.scheduledAt)}
-                    </td>
-                    {!readOnly ? (
-                      <td className="px-4 py-3">
-                        <WorkflowActions
-                          item={item}
-                          approvedDataOnly={context?.approvedDataOnly ?? false}
-                          canManageNews={context?.canManageNews ?? false}
-                          canManagePages={context?.canManagePages ?? false}
-                          pending={actionPending === item.id}
-                          onAction={handleAction}
-                        />
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PublishingItemTable
+            items={items}
+            readOnly={readOnly}
+            context={context}
+            actionPending={actionPending}
+            handleAction={handleAction}
+          />
         )}
 
         {/* Count footer */}
@@ -555,6 +499,96 @@ export default function PublishingCenter({ readOnly = false }: PublishingCenterP
           </div>
         )}
       </SectionCard>
+    </div>
+  );
+}
+
+
+export function PublishingItemTable({ items, readOnly, context, actionPending, handleAction }: {
+  items: PublishableItem[];
+  readOnly: boolean;
+  context: PublishingOverviewResponse["context"] | undefined;
+  actionPending: string | null;
+  handleAction: WorkflowActionProps["onAction"];
+}) {
+  return (
+    <div className="min-w-0">
+      <table aria-label="Publikationsübersicht" className="block w-full text-sm lg:table lg:table-fixed">
+        <thead className="sr-only lg:not-sr-only lg:table-header-group border-b border-[var(--border)] bg-[var(--surface-2)]">
+          <tr>
+            <th scope="col" className="w-24 px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+              Typ
+            </th>
+            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+              Titel
+            </th>
+            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+              Status
+            </th>
+            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+              Autor
+            </th>
+            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+              Geändert
+            </th>
+            <th scope="col" className="px-3 py-3 text-left text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+              Veröff. / Geplant
+            </th>
+            {!readOnly ? (
+              <th scope="col" className="w-44 px-3 py-3 text-right text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
+                Aktionen
+              </th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody className="block lg:table-row-group divide-y divide-[var(--border)]">
+          {items.map((item) => (
+            <tr
+              key={`${item.type}-${item.id}`}
+              className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 bg-[var(--surface)] p-4 [overflow-wrap:anywhere] lg:table-row lg:p-0 transition hover:bg-[var(--surface-2)]"
+            >
+              <td className="block lg:table-cell lg:px-3 lg:py-3">
+                <TypeChip type={item.type} />
+              </td>
+              <td className="block min-w-0 basis-full lg:table-cell lg:px-3 lg:py-3">
+                <Link href={item.editHref} className="group block min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+                  <p className="font-semibold text-[var(--foreground)] group-hover:text-[var(--tenant-primary)] group-hover:underline">
+                    {item.title}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--text-2)]">{item.slug}</p>
+                </Link>
+              </td>
+              <td className="block lg:table-cell lg:px-3 lg:py-3">
+                <StatusBadge status={item.status} />
+              </td>
+              <td className="block min-w-0 text-xs text-[var(--text-2)] lg:table-cell lg:px-3 lg:py-3">
+                  <span className="mr-1 font-medium lg:hidden">Autor</span>
+                {item.authorDisplay ?? "–"}
+              </td>
+              <td className="block min-w-0 text-xs text-[var(--text-2)] lg:table-cell lg:px-3 lg:py-3">
+                  <span className="mr-1 font-medium lg:hidden">Geändert</span>
+                {fmtDate(item.updatedAt)}
+              </td>
+              <td className="block min-w-0 text-xs text-[var(--text-2)] lg:table-cell lg:px-3 lg:py-3">
+                  <span className="mr-1 font-medium lg:hidden">Veröffentlicht / geplant</span>
+                {fmtDate(item.publishedAt ?? item.scheduledAt)}
+              </td>
+              {!readOnly ? (
+                <td className="block min-w-0 basis-full empty:hidden lg:table-cell lg:px-3 lg:py-3">
+                  <WorkflowActions
+                    item={item}
+                    approvedDataOnly={context?.approvedDataOnly ?? false}
+                    canManageNews={context?.canManageNews ?? false}
+                    canManagePages={context?.canManagePages ?? false}
+                    pending={actionPending === item.id}
+                    onAction={handleAction}
+                  />
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

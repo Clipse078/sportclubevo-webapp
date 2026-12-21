@@ -193,7 +193,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             onClick={() => goToStep(item.id)}
             aria-current={step === item.id ? "step" : undefined}
             className={cn(
-              "rounded-full px-3 py-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
+              "min-h-11 max-w-full rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
               step === item.id
                 ? "bg-[var(--sce-primary)] text-white"
                 : "bg-[var(--surface-2)] text-[var(--text-2)]",
@@ -257,7 +257,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             ref={subjectInputRef}
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full rounded-lg border border-[var(--border)] px-3 py-2 font-mono text-sm"
+            className="min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-base leading-relaxed sm:text-sm"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="block text-sm font-medium" htmlFor="dm-body">
@@ -275,7 +275,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             rows={8}
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
-            className="w-full rounded-lg border border-[var(--border)] px-3 py-2 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+            className="min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] px-3 py-2 text-base leading-relaxed sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
           />
           <CommunicationAttachmentPicker
             disabled={busy}
@@ -284,7 +284,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             onAddFiles={addFiles}
             onRemove={removeAttachment}
           />
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2 [&>button]:min-h-11 [&>button]:whitespace-normal">
             <Button type="button" variant="secondary" onClick={() => setStep("recipients")}>
               Zurück
             </Button>
@@ -376,7 +376,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
             signatureBody={signatureBody}
             messageBody={bodyText}
           />
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2 [&>button]:min-h-11 [&>button]:whitespace-normal">
             <Button type="button" variant="secondary" onClick={() => setStep("content")}>
               Zurück
             </Button>
@@ -459,7 +459,7 @@ export default function DirectMessageComposer({ tenantId }: Props) {
               communicationKind="DIRECT_MESSAGE"
             />
           </div>
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2 [&>button]:min-h-11 [&>button]:whitespace-normal">
             <Button type="button" variant="secondary" onClick={() => setStep("options")}>
               Zurück
             </Button>

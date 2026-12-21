@@ -187,7 +187,7 @@ function ConflictBadge({
       data-testid="dayplanner-conflict-badge"
     >
       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--warning)]" aria-hidden />
-      <span className="truncate">{line}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{line}</span>
     </div>
   );
 }
@@ -213,8 +213,8 @@ function OverrideIndicator({
 
   return (
     <div className="mt-1.5 space-y-0.5" data-testid="dayplanner-override-indicator">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-600">{planName} angepasst</p>
-      <p className="text-[10px] text-[var(--muted)]">Standard: {formatStandardSummary(item, locale, timezone)}</p>
+      <p className="text-xs font-semibold text-[var(--sce-primary)] [overflow-wrap:anywhere]">{planName} angepasst</p>
+      <p className="text-xs text-[var(--text-2)]">Standard: {formatStandardSummary(item, locale, timezone)}</p>
     </div>
   );
 }
@@ -406,8 +406,8 @@ export default function DayPlannerPage({
   return (
     <div className="space-y-6">
       <SectionCard noPadding>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+          <div className="min-w-0 max-w-full">
             <p
               className={cn(
                 "text-xs font-semibold uppercase tracking-[0.14em]",
@@ -427,7 +427,7 @@ export default function DayPlannerPage({
               href={dayHref(previousParam)}
               aria-label="Vorheriger Tag"
               data-testid="dayplanner-previous-day"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
@@ -435,7 +435,7 @@ export default function DayPlannerPage({
             <Link
               href={dayHref(todayParam)}
               data-testid="dayplanner-today"
-              className="inline-flex h-9 items-center rounded-lg border border-[var(--border)] px-3.5 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3.5 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               Heute
             </Link>
@@ -444,7 +444,7 @@ export default function DayPlannerPage({
               href={dayHref(nextParam)}
               aria-label="Nächster Tag"
               data-testid="dayplanner-next-day"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ChevronRight className="h-4 w-4" />
             </Link>

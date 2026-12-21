@@ -19,6 +19,7 @@
  *   - Club membership is independent of User, TenantMembership, assignments, squads.
  */
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {MembershipMediaDecision} from "./MembershipMediaDecision";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ function formatDate(date: Date | string): string {
 function MembershipStatusBadge({ status }: { status: PersonMembershipStatus }) {
   if (status === PersonMembershipStatus.ACTIVE) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sce-accent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sce-primary)]">
+      <span data-sce-status-tone={sceStatusTone(MEMBERSHIP_STATUS_LABELS[status])} className="inline-flex items-center gap-1 rounded-full bg-[var(--sce-accent)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sce-primary)]">
         <CheckCircle2 className="h-3 w-3" />
         {MEMBERSHIP_STATUS_LABELS[status]}
       </span>
@@ -67,14 +68,14 @@ function MembershipStatusBadge({ status }: { status: PersonMembershipStatus }) {
   }
   if (status === PersonMembershipStatus.ENDED) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-3)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]">
+      <span data-sce-status-tone={sceStatusTone(MEMBERSHIP_STATUS_LABELS[status])} className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-3)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]">
         <XCircle className="h-3 w-3" />
         {MEMBERSHIP_STATUS_LABELS[status]}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-3)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-2)]">
+    <span data-sce-status-tone={sceStatusTone(MEMBERSHIP_STATUS_LABELS[status])} className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-3)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-2)]">
       <CircleDot className="h-3 w-3" />
       {MEMBERSHIP_STATUS_LABELS[status]}
     </span>

@@ -180,7 +180,7 @@ export default function TrainingSessionEditForm({
       </div>
 
       <div
-        className={TRAINING_SESSION_EDIT_DATETIME_GRID_CLASS}
+        className={cn(TRAINING_SESSION_EDIT_DATETIME_GRID_CLASS, "[&_input]:min-h-11")}
         data-testid="training-session-edit-datetime-fields"
       >
         <label className="block min-w-0 space-y-1">
@@ -202,7 +202,7 @@ export default function TrainingSessionEditForm({
             onChange={(clockText) => setStartTime(clockText)}
             disabled={!canManage || pending || submitted || saving}
             data-testid="training-session-edit-start-time"
-            className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
+            className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "min-h-11 disabled:cursor-not-allowed")}
           />
         </label>
 
@@ -213,7 +213,7 @@ export default function TrainingSessionEditForm({
             onChange={(clockText) => setEndTime(clockText)}
             disabled={!canManage || pending || submitted || saving}
             data-testid="training-session-edit-end-time"
-            className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "h-8 disabled:cursor-not-allowed")}
+            className={cn(TRAINING_FORM_COMPACT_TIME_INPUT_CLASS, "min-h-11 disabled:cursor-not-allowed")}
           />
         </label>
       </div>
@@ -239,7 +239,7 @@ export default function TrainingSessionEditForm({
             onClick={handleSave}
             disabled={pending || submitted || saving || !date || (date===effectiveDate && startTime===effectiveStartTime && endTime===effectiveEndTime)}
             data-testid="training-session-edit-save"
-            className="fca-button-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm"
+            className="fca-button-primary inline-flex h-auto min-h-11 max-w-full items-center whitespace-normal gap-1.5 px-3 py-1.5 text-sm"
           >
             {saving ? (
               <>
@@ -259,7 +259,7 @@ export default function TrainingSessionEditForm({
             onClick={handleUseSeriesDefault}
             disabled={pending || submitted || saving}
             data-testid="training-session-edit-use-default"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             {t("useSeriesDefault")}

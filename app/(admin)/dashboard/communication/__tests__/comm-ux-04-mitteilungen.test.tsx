@@ -241,7 +241,7 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getAllByRole("link", { name: "Training Dienstag" }).length).toBeGreaterThan(0);
     expect(screen.getByText("Anna Admin")).toBeInTheDocument();
-    expect(screen.getByText("42 Zustellungen")).toBeInTheDocument();
+    expect(screen.getAllByText("42 Zustellungen")).toHaveLength(2);
     expect(screen.getAllByText("Gesendet").length).toBeGreaterThan(0);
   });
 
@@ -380,10 +380,17 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     expect(screen.getByText(/Jugendschutz/)).toBeInTheDocument();
   });
 
-  it("mobile list avoids table dependency", () => {
-    const source = readRelative("app/(admin)/dashboard/communication/mitteilungen/page.tsx");
-    expect(source).toContain("md:hidden");
-    expect(source).toContain("hidden overflow-x-auto md:block");
+  it("keeps the same detail link in cards below xl and the wide table", async () => {
+    mocks.listClubCommunications.mockResolvedValue([sampleItem]);
+    render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
+    const links = screen.getAllByRole("link", { name: "Training Dienstag" });
+    const tableLink = links.find(link => link.closest("table"));
+    const cardLink = links.find(link => link.closest("ul"));
+    const href = `/dashboard/communication/mitteilungen/${sampleItem.id}`;
+    expect(tableLink).toHaveAttribute("href", href);
+    expect(cardLink).toHaveAttribute("href", href);
+    expect(tableLink?.closest("table")?.parentElement).toHaveClass("hidden", "overflow-x-auto", "xl:block");
+    expect(cardLink?.closest("ul")).toHaveClass("xl:hidden");
   });
 
   it("send route permissions align with canonical club send keys", () => {

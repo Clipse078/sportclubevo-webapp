@@ -22,9 +22,16 @@ export default function TeamResultsView({
   cockpitTeamId,
 }: Props) {
   return (
-    <div className="space-y-5" data-testid="team-results-view">
-      <header className="space-y-1">
-        <h2 className="text-lg font-semibold text-[var(--foreground)]">Resultate</h2>
+    <div className="min-w-0 space-y-5" data-testid="team-results-view">
+      <header className="space-y-1 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Resultate</h2>
+          {results.length > 0 && (
+            <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-sm font-semibold tabular-nums text-[var(--text-2)]">
+              {results.length} {results.length === 1 ? "Spiel" : "Spiele"}
+            </span>
+          )}
+        </div>
         {seasonName ? (
           <p className="text-sm text-[var(--muted)]">
             Abgeschlossene Spiele der aktuellen Saison ({seasonName}).
@@ -34,7 +41,7 @@ export default function TeamResultsView({
 
       {results.length === 0 ? (
         <div
-          className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/80 px-4 py-3"
+          className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-6 text-center [overflow-wrap:anywhere]"
           data-testid="team-results-empty"
         >
           <p className="text-sm text-[var(--muted)]">

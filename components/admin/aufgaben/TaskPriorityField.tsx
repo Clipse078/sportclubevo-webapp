@@ -41,7 +41,7 @@ export default function TaskPriorityField({
   const showAdjacentIcon = controlledValue === undefined && onValueChange === undefined;
 
   return (
-    <div className="flex items-center gap-2" data-testid={testId}>
+    <div className="flex min-w-0 flex-wrap items-center gap-2 [&>select]:min-h-11 [&>select]:min-w-0 [&>select]:max-w-full [&>select]:flex-[1_1_7rem]" data-testid={testId}>
       {showAdjacentIcon ? <TaskPriorityIconLabel priority={value} /> : null}
       <select
         {...(omitName ? {} : { name })}

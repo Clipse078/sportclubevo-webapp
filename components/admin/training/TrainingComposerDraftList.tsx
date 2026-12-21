@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { resolveTrainingGovernanceStatusLabel } from "@/lib/training/training-governance-status-labels";
 
@@ -32,7 +33,7 @@ export default function TrainingComposerDraftList({ drafts }: Props) {
               data-testid={`training-draft-resume-${draft.id}`}
             >
               <span className="font-medium">{draft.title?.trim() || "Training ohne Titel"}</span>
-              <span className="text-xs text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(resolveTrainingGovernanceStatusLabel(draft.lifecycleState))} className="text-xs text-[var(--text-2)]">
                 {resolveTrainingGovernanceStatusLabel(draft.lifecycleState)}
               </span>
             </Link>

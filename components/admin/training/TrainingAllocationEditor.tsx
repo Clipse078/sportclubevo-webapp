@@ -86,7 +86,7 @@ function WorkspaceResourceBlock({
               testId={`${testId}-semantic-icon`}
             />
             <div className="min-w-0">
-              <p className="truncate font-medium text-[var(--foreground)]">{primary.facilityResourceName}</p>
+              <p className="min-w-0 font-medium [overflow-wrap:anywhere] text-[var(--foreground)]">{primary.facilityResourceName}</p>
               <p className="text-xs text-[var(--muted)]">
                 {RESOURCE_TYPE_LABELS[primary.facilityResourceType as FacilityResourceType] ??
                   primary.facilityResourceType}
@@ -96,7 +96,7 @@ function WorkspaceResourceBlock({
           {canManage ? (
             <button
               type="button"
-              className="text-xs font-semibold text-[var(--sce-primary)] hover:underline"
+              className="min-h-11 rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] hover:underline"
               onClick={() => {
                 setPickerError(null);
                 setEditing((v) => !v);
@@ -113,7 +113,7 @@ function WorkspaceResourceBlock({
           {canManage ? (
             <button
               type="button"
-              className="ml-2 text-xs font-semibold text-[var(--sce-primary)] hover:underline"
+              className="ml-2 min-h-11 text-sm font-semibold text-[var(--sce-primary)] hover:underline"
               onClick={() => {
                 setPickerError(null);
                 setEditing(true);
@@ -131,7 +131,7 @@ function WorkspaceResourceBlock({
           {primary ? (
             <button
               type="button"
-              className="text-xs text-[var(--muted)] underline-offset-2 hover:underline"
+              className="min-h-11 text-sm text-[var(--text-2)] underline-offset-2 hover:underline"
               onClick={() => onRemove(primary.id)}
             >
               Aktuelle Zuweisung entfernen
@@ -177,7 +177,7 @@ function WorkspaceResourceBlock({
               {canManage ? (
                 <button
                   type="button"
-                  className="text-[var(--sce-danger)] hover:underline"
+                  className="min-h-11 px-2 text-[var(--sce-danger)] hover:underline"
                   onClick={() => onRemove(allocation.id)}
                 >
                   Entfernen
@@ -214,7 +214,7 @@ function OtherResourcesBlock({
       className="group rounded-lg border border-[var(--border)] px-3 py-2"
       data-testid="training-allocations-other"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-[var(--text-2)]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-[var(--text-2)]">
         <ChevronDown
           size={14}
           className="text-[var(--muted)] transition-transform group-open:rotate-180"
@@ -231,7 +231,7 @@ function OtherResourcesBlock({
                 {canManage ? (
                   <button
                     type="button"
-                    className="text-xs text-[var(--sce-danger)]"
+                    className="min-h-11 px-2 text-sm text-[var(--sce-danger)]"
                     onClick={() => onRemove(a.id)}
                   >
                     Entfernen
@@ -246,7 +246,7 @@ function OtherResourcesBlock({
             {!editing ? (
               <button
                 type="button"
-                className="text-xs font-semibold text-[var(--sce-primary)] hover:underline"
+                className="min-h-11 rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] hover:underline"
                 onClick={() => {
                   setPickerError(null);
                   setEditing(true);
@@ -427,14 +427,14 @@ export function TrainingAllocationEditor({
 
   if (resolvedLayout === "workspace") {
     return (
-      <div className="space-y-4" data-testid="training-allocation-editor">
+      <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]" data-testid="training-allocation-editor">
         {assignmentBody}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6" data-testid="training-allocation-editor">
+    <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]" data-testid="training-allocation-editor">
       <div>
         <h2 className="text-lg font-semibold text-[var(--foreground)]">Ressourcen-Zuweisung</h2>
         <p className="mt-1 text-sm text-[var(--text-2)]">

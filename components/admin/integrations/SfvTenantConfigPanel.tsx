@@ -777,7 +777,7 @@ export default function SfvTenantConfigPanel({
   // ── Render ────────────────────────────────────────────────────────────────
 
   const inputClass =
-    "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-[var(--muted)] outline-none transition focus:border-[var(--sce-primary)] focus:ring-1 focus:ring-[var(--sce-primary)] disabled:opacity-50";
+    "min-h-11 min-w-0 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base sm:text-sm text-[var(--foreground)] placeholder-[var(--muted)] outline-none transition focus:border-[var(--sce-primary)] focus:ring-1 focus:ring-[var(--sce-primary)] disabled:opacity-50";
 
   const labelClass =
     "block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
@@ -810,7 +810,7 @@ export default function SfvTenantConfigPanel({
               data-testid="input-club-id"
             />
             {errors.clubId && (
-              <p id="sfv-club-id-error" role="alert" className="mt-1 text-[11px] font-medium text-[var(--sce-danger)]" data-testid="error-club-id">
+              <p id="sfv-club-id-error" role="alert" className="mt-1 text-xs font-medium text-[var(--sce-danger)]" data-testid="error-club-id">
                 {errors.clubId}
               </p>
             )}
@@ -836,7 +836,7 @@ export default function SfvTenantConfigPanel({
               data-testid="input-season-id"
             />
             {errors.defaultSeasonId && (
-              <p id="sfv-season-id-error" role="alert" className="mt-1 text-[11px] font-medium text-[var(--sce-danger)]" data-testid="error-season-id">
+              <p id="sfv-season-id-error" role="alert" className="mt-1 text-xs font-medium text-[var(--sce-danger)]" data-testid="error-season-id">
                 {errors.defaultSeasonId}
               </p>
             )}
@@ -863,7 +863,7 @@ export default function SfvTenantConfigPanel({
               data-testid="input-org-id"
             />
             {errors.organisationId && (
-              <p id="sfv-org-id-error" role="alert" className="mt-1 text-[11px] font-medium text-[var(--sce-danger)]" data-testid="error-org-id">
+              <p id="sfv-org-id-error" role="alert" className="mt-1 text-xs font-medium text-[var(--sce-danger)]" data-testid="error-org-id">
                 {errors.organisationId}
               </p>
             )}
@@ -895,7 +895,7 @@ export default function SfvTenantConfigPanel({
               <p
                 id="sfv-spieldetails-team-error"
                 role="alert"
-                className="mt-1 text-[11px] font-medium text-[var(--sce-danger)]"
+                className="mt-1 text-xs font-medium text-[var(--sce-danger)]"
                 data-testid="error-spieldetails-team"
               >
                 {errors.spieldetailsTeamId}
@@ -972,7 +972,7 @@ export default function SfvTenantConfigPanel({
               </div>
             )}
             <div
-              className="flex justify-between gap-4 border-b border-[var(--border)] pb-2"
+              className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 [overflow-wrap:anywhere] border-b border-[var(--border)] pb-2"
               data-testid="last-team-sync"
             >
               <dt className="text-[var(--text-2)]">Letzte Teams-Synchronisierung</dt>
@@ -981,7 +981,7 @@ export default function SfvTenantConfigPanel({
               </dd>
             </div>
             <div
-              className="flex justify-between gap-4 border-b border-[var(--border)] pb-2"
+              className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 [overflow-wrap:anywhere] border-b border-[var(--border)] pb-2"
               data-testid="last-schedule-sync"
             >
               <dt className="text-[var(--text-2)]">Letzte Spielplan-Synchronisierung</dt>
@@ -990,7 +990,7 @@ export default function SfvTenantConfigPanel({
               </dd>
             </div>
             <div
-              className="flex justify-between gap-4 border-b border-[var(--border)] pb-2"
+              className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 [overflow-wrap:anywhere] border-b border-[var(--border)] pb-2"
               data-testid="last-detail-sync"
             >
               <dt className="text-[var(--text-2)]">Letzte Matchdetail-Synchronisierung</dt>
@@ -999,7 +999,7 @@ export default function SfvTenantConfigPanel({
               </dd>
             </div>
             <div
-              className="flex justify-between gap-4 border-b border-[var(--border)] pb-2"
+              className="flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-1 [overflow-wrap:anywhere] border-b border-[var(--border)] pb-2"
               data-testid="last-club-master-import"
             >
               <dt className="text-[var(--text-2)]">Letzte Vereinsverzeichnis-Synchronisierung</dt>

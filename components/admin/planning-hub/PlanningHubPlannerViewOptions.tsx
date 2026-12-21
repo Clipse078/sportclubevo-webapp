@@ -19,7 +19,7 @@ export default function PlanningHubPlannerViewOptions({ className }: PlanningHub
         ref={anchorRef}
         type="button"
         className={cn(
-          "rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)]",
+          "min-h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] font-semibold text-[var(--text-2)] hover:bg-[var(--surface-2)]",
           className,
         )}
         aria-haspopup="dialog"

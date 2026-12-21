@@ -1,7 +1,9 @@
 "use client";
+import { ReviewBar } from "@/components/admin/shared/AdminReview";
+import { matchesText } from "@/lib/admin/review";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useRef, useState, useTransition, useEffect } from "react";
+import { useId, useRef, useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -97,19 +99,20 @@ function InlineEditForm({
         if (!trimmed) return;
         startTransition(() => onSave(trimmed));
       }}
-      className="flex items-center gap-2"
+      className="flex min-w-0 flex-wrap items-center gap-2"
     >
       <input
         autoFocus
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
+        aria-label={placeholder || "Name"}
         placeholder={placeholder}
-        className="fca-input py-1.5 text-sm"
+        className="fca-input min-h-11 min-w-0 flex-[1_1_12rem] py-2 text-base sm:text-sm"
       />
       <button
         type="submit"
         disabled={pending || !draft.trim()}
-        className="fca-button-primary disabled:opacity-50"
+        className="fca-button-primary min-h-11 disabled:opacity-50"
       >
         Speichern
       </button>
@@ -137,6 +140,7 @@ function CreateResourceForm({
   onCancel: () => void;
   onRefresh: () => void;
 }) {
+  const fieldId = useId();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [type, setType] = useState<FacilityResourceType>("OTHER");
@@ -173,30 +177,33 @@ function CreateResourceForm({
       {error ? <p className="text-xs text-rose-600">{error}</p> : null}
       <div className="grid gap-2 sm:grid-cols-3">
         <div>
-          <label className="text-xs font-medium text-slate-500">Name</label>
+          <label htmlFor={fieldId + "-Name"} className="text-sm font-medium text-[var(--text-2)]">Name</label>
           <input
+            id={fieldId + "-Name"}
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="z.B. Hauptplatz A"
-            className="fca-input mt-1 w-full py-1.5 text-xs"
+            className="fca-input mt-1 min-h-11 min-w-0 w-full max-w-full py-2 text-base sm:text-sm"
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-slate-500">Code</label>
+          <label htmlFor={fieldId + "-Code"} className="text-sm font-medium text-[var(--text-2)]">Code</label>
           <input
+            id={fieldId + "-Code"}
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="z.B. STADION_A"
-            className="fca-input mt-1 w-full py-1.5 font-mono text-xs"
+            className="fca-input mt-1 min-h-11 min-w-0 w-full max-w-full py-2 font-mono text-base sm:text-sm"
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-slate-500">Typ</label>
+          <label htmlFor={fieldId + "-Typ"} className="text-sm font-medium text-[var(--text-2)]">Typ</label>
           <select
+            id={fieldId + "-Typ"}
             value={type}
             onChange={(e) => setType(e.target.value as FacilityResourceType)}
-            className="fca-input mt-1 w-full py-1.5 text-xs"
+            className="fca-input mt-1 min-h-11 min-w-0 w-full max-w-full py-2 text-base sm:text-sm"
           >
             {(Object.keys(RESOURCE_TYPE_LABELS) as FacilityResourceType[]).map((t) => (
               <option key={t} value={t}>
@@ -210,7 +217,7 @@ function CreateResourceForm({
         <button
           type="submit"
           disabled={pending || !name.trim() || !code.trim()}
-          className="fca-button-primary disabled:opacity-50"
+          className="fca-button-primary min-h-11 disabled:opacity-50"
         >
           {pending ? "Wird hinzugefügt…" : "Hinzufügen"}
         </button>
@@ -218,7 +225,7 @@ function CreateResourceForm({
           type="button"
           disabled={pending}
           onClick={onCancel}
-          className="fca-button-secondary disabled:opacity-50"
+          className="fca-button-secondary min-h-11 disabled:opacity-50"
         >
           Abbrechen
         </button>
@@ -527,7 +534,14 @@ function ResourceItem({
 
 type FacilityImpact = { resources: number; totalAllocationRefs: number; deletable?: boolean };
 
+function facilityMatches(facility: FacilityRow, query: string) {
+  const location = facility.name + " " + FACILITY_TYPE_LABELS[facility.type];
+  return matchesText(location, query) || facility.resources.some(resource =>
+    matchesText([location, resource.name, resource.code, RESOURCE_TYPE_LABELS[resource.type]].join(" "), query));
+}
+
 function FacilityCard({
+  query,
   facility,
   canManage,
   canDelete,
@@ -535,6 +549,7 @@ function FacilityCard({
   onRefresh,
   onDeleted,
 }: {
+  query: string;
   facility: FacilityRow;
   canManage: boolean;
   canDelete: boolean;
@@ -542,7 +557,9 @@ function FacilityCard({
   onRefresh: () => void;
   onDeleted: (facilityId: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [open, setOpen] = useState(true);
+  const [closedSearch, setClosedSearch] = useState("");
+  const expanded = query ? closedSearch !== query : open;
   const [editingName, setEditingName] = useState(false);
   const [addingResource, setAddingResource] = useState(false);
   const [, startTransition] = useTransition();
@@ -615,8 +632,9 @@ function FacilityCard({
       {/* Facility header */}
       <div className="flex items-center gap-2 px-3 py-2">
         <button
-          onClick={() => setExpanded((v) => !v)}
-          className="shrink-0 text-slate-400 hover:text-slate-600"
+          type="button" aria-label={facility.name + " · Ressourcen"} aria-expanded={expanded}
+          onClick={() => query ? setClosedSearch(expanded ? query : "") : setOpen(!open)}
+          className="grid h-10 w-10 shrink-0 place-items-center text-[var(--text-2)]"
         >
           {expanded ? (
             <ChevronDown className="h-4 w-4" />
@@ -675,15 +693,14 @@ function FacilityCard({
       </div>
 
       {/* Resources */}
-      {expanded ? (
-        <div className="border-t border-[var(--border)]/60 px-2 pb-2 pt-1">
+        <div hidden={!expanded} className="border-t border-[var(--border)]/60 px-2 pb-2 pt-1">
           <div className="divide-y divide-[var(--border)]/40">
             {facility.resources.length === 0 ? (
               <p className="text-sm text-slate-400">Noch keine Ressourcen konfiguriert.</p>
             ) : (
               facility.resources.map((resource) => (
+                <div key={resource.id} hidden={!facilityMatches({ ...facility, resources: [resource] }, query)}>
                 <ResourceItem
-                  key={resource.id}
                   facilityId={facility.id}
                   resource={resource}
                   canManage={canManage}
@@ -697,6 +714,7 @@ function FacilityCard({
                     });
                   }}
                 />
+                </div>
               ))
             )}
           </div>
@@ -717,7 +735,6 @@ function FacilityCard({
             )
           ) : null}
         </div>
-      ) : null}
 
       {/* Facility delete dialog */}
       {showDeleteDialog && (
@@ -798,7 +815,17 @@ export default function FacilitiesAdminPanel({
   canDelete,
 }: Props) {
   const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   const [facilities, setFacilities] = useState<FacilityRow[]>(initialFacilities);
+  const active = facilities.filter(f => f.status === "ACTIVE");
+  const groups: Record<string, FacilityRow[]> = {
+    all: facilities, active,
+    empty: active.filter(f => !f.resources.some(r => r.status === "ACTIVE")),
+    inactive: facilities.filter(f => f.status === "INACTIVE"),
+    archived: facilities.filter(f => f.status === "ARCHIVED"),
+  };
+  const visible = new Set(groups[filter].filter(f => facilityMatches(f, query)).map(f => f.id));
   const [showCreate, setShowCreate] = useState(false);
 
   // Sync local state when the server re-renders with fresh data (after router.refresh()).
@@ -833,11 +860,19 @@ export default function FacilitiesAdminPanel({
         open={showCreate}
         onClose={() => setShowCreate(false)}
         onCreated={(facility: CreateFacilityResult) => {
+          setQuery(""); setFilter("all");
           setFacilities((prev) => [...prev, { ...facility, resources: [] }]);
         }}
         onRefresh={handleRefresh}
       />
 
+      {facilities.length > 0 && <ReviewBar label="Anlage, Ressource oder Code suchen"
+        query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} count={visible.size}
+        options={[
+          ["all", "Alle Anlagen", facilities.length], ["active", "Aktiv", active.length],
+          ["empty", "Aktiv ohne aktive Ressourcen", groups.empty.length],
+          ["inactive", "Inaktiv", groups.inactive.length], ["archived", "Archiviert", groups.archived.length],
+        ]} />}
       {/* Facility list */}
       {facilities.length === 0 ? (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
@@ -846,14 +881,14 @@ export default function FacilitiesAdminPanel({
             Noch keine Anlagen konfiguriert
           </p>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Erstelle deine erste Anlage mit dem Button oben.
+            {canManage ? "Erstelle eine Anlage und füge danach buchbare Ressourcen hinzu." : "Die Vereinsadministration kann Anlagen einrichten."}
           </p>
         </div>
       ) : (
         <div className="space-y-2">
           {facilities.map((facility) => (
-            <FacilityCard
-              key={facility.id}
+            <div key={facility.id} hidden={!visible.has(facility.id)}>
+            <FacilityCard query={query.trim()}
               facility={facility}
               canManage={canManage}
               canDelete={canDelete}
@@ -861,31 +896,16 @@ export default function FacilitiesAdminPanel({
               onRefresh={handleRefresh}
               onDeleted={(fid) => setFacilities((prev) => prev.filter((f) => f.id !== fid))}
             />
+            </div>
           ))}
         </div>
       )}
 
-      {/* Info banner */}
-      <div className="rounded-2xl border border-blue-100 bg-[var(--blue-light)] p-4">
-        <p className="text-sm font-semibold text-[var(--blue)]">Wie funktioniert das?</p>
-        <ul className="mt-2 space-y-1.5 text-sm text-slate-600">
-          <li>
-            <span className="font-medium">Anlagen</span> sind physische Standorte (Spielfeld,
-            Garderobenblock, Halle).
-          </li>
-          <li>
-            <span className="font-medium">Ressourcen</span> sind buchbare Einheiten mit einem
-            stabilen Code (z.B. <code className="font-mono text-xs">STADION_A</code>).
-          </li>
-          <li>
-            Infoboard und Wochenplanung zeigen automatisch die hier konfigurierten Bezeichnungen.
-          </li>
-          <li>
-            Bestehende Codes werden als Fallback auf die FCA-Standardbezeichnungen aufgelöst,
-            wenn keine Ressource konfiguriert ist.
-          </li>
-        </ul>
-      </div>
+      <details className="rounded-xl border border-[var(--border)] p-4 text-sm">
+        <summary className="cursor-pointer font-semibold">Anlagen und Ressourcen erklärt</summary>
+        <p className="mt-2">Eine Anlage ist ein Standort, zum Beispiel eine Halle. Eine Ressource ist eine buchbare Einheit wie ein Feld oder eine Garderobe. Ihr Code bleibt bei einer Umbenennung gleich.</p>
+        <p className="mt-2">Die Wochenplanung und das Infoboard verwenden die hier gepflegten Namen.</p>
+      </details>
     </div>
   );
 }

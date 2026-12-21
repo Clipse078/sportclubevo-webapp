@@ -142,10 +142,10 @@ export default function OrgUnitBuilderWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
           <ClubCrest identity={club} density="board" decorative />
-          <span className="truncate">{club.displayName}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{club.displayName}</span>
         </div>}
         <div
-          className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
+          className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
           role="tablist"
           aria-label="Organisationsansicht"
         >

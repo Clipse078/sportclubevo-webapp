@@ -85,7 +85,7 @@ describe("InboardCard — INFOBOARD-OVERVIEW-01", () => {
     expect(screen.getByText("Aktiv")).toBeTruthy();
     expect(screen.getByText("/infoboard/screen-1")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Öffnen" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Bearbeiten" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Bearbeiten · Tagesübersicht" })).toBeTruthy();
   });
 
   it("uses the canonical route for Anlagenübersicht boards", () => {

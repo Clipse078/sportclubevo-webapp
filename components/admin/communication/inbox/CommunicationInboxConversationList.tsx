@@ -220,7 +220,7 @@ export function CommunicationInboxConversationList({
                         <PersonAvatar name={conversation.participantLabel} size={densityAvatar} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                           <span
                             className={cn(
                               "min-w-0 [overflow-wrap:anywhere] text-sm text-[var(--foreground)]",
@@ -236,7 +236,7 @@ export function CommunicationInboxConversationList({
                             ) : null}
                           </span>
                           <time
-                            className="shrink-0 text-[11px] tabular-nums text-[var(--text-2)]"
+                            className="shrink-0 text-xs tabular-nums text-[var(--text-2)]"
                             dateTime={conversation.lastMessageAt}
                           >
                             {formatConversationTimestamp(conversation.lastMessageAt)}
@@ -244,7 +244,7 @@ export function CommunicationInboxConversationList({
                         </div>
                         <p
                           className={cn(
-                            "mt-0.5 truncate text-xs",
+                            "mt-0.5 line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere]",
                             conversation.unread
                               ? "font-medium text-[var(--foreground)]"
                               : "text-[var(--text-2)]",
@@ -263,7 +263,7 @@ export function CommunicationInboxConversationList({
                           </p>
                         ) : null}
                         <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[var(--text-2)]">
-                          <span className="truncate">{assignment}</span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{assignment}</span>
                           {conversation.unread ? (
                             <span
                               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sce-primary)]"

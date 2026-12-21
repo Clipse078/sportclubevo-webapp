@@ -103,7 +103,7 @@ export default function PlannerEntryCreateForm({
 
   const primary = (
     <SceFeatureCard title="Stammdaten" testId="planner-create-stammdaten">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <div className="md:col-span-2">
           <label className="fca-label" htmlFor="planner-title">
             Titel
@@ -113,19 +113,19 @@ export default function PlannerEntryCreateForm({
             name="title"
             required
             defaultValue={defaults?.title ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
             placeholder="Zum Beispiel Training E4"
           />
         </div>
 
         <div>
-          <label className="fca-label">Saison</label>
-          <input
+          <label className="fca-label" htmlFor="planner-season">Saison</label>
+          <input id="planner-season"
             value={
               data.seasons.find((season) => season.key === data.selectedSeasonKey)?.name ?? ""
             }
             readOnly
-            className="fca-input mt-2 w-full cursor-default bg-[var(--surface-2)]/60 text-[var(--text-2)]"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm cursor-default bg-[var(--surface-2)]/60 text-[var(--text-2)]"
           />
         </div>
 
@@ -137,7 +137,7 @@ export default function PlannerEntryCreateForm({
             id="planner-source"
             name="source"
             defaultValue={defaults?.source ?? "MANUAL"}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
           >
             {SOURCE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -155,7 +155,7 @@ export default function PlannerEntryCreateForm({
             id="planner-team"
             name="teamId"
             defaultValue={defaults?.teamId ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
           >
             <option value="">Kein Team</option>
             {data.teams.map((team) => (
@@ -174,7 +174,7 @@ export default function PlannerEntryCreateForm({
             id="planner-location"
             name="location"
             defaultValue={defaults?.location ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
             placeholder="Zum Beispiel Hauptplatz"
           />
         </div>
@@ -184,11 +184,11 @@ export default function PlannerEntryCreateForm({
             Start
           </label>
           <SceClockField
-            id="planner-start" withDate
+            id="planner-start" withDate aria-label="Start"
             name="startAt"
             required
             defaultValue={defaults?.startAt ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
           />
         </div>
 
@@ -197,10 +197,10 @@ export default function PlannerEntryCreateForm({
             Ende
           </label>
           <SceClockField
-            id="planner-end" withDate
+            id="planner-end" withDate aria-label="Ende"
             name="endAt"
             defaultValue={defaults?.endAt ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
           />
         </div>
 
@@ -212,7 +212,7 @@ export default function PlannerEntryCreateForm({
             id="planner-opponent"
             name="opponentName"
             defaultValue={defaults?.opponentName ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
             placeholder="Optional"
           />
         </div>
@@ -225,7 +225,7 @@ export default function PlannerEntryCreateForm({
             id="planner-organizer"
             name="organizerName"
             defaultValue={defaults?.organizerName ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
             placeholder="Optional"
           />
         </div>
@@ -238,7 +238,7 @@ export default function PlannerEntryCreateForm({
             id="planner-competition"
             name="competitionLabel"
             defaultValue={defaults?.competitionLabel ?? ""}
-            className="fca-input mt-2 w-full"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm"
             placeholder="Zum Beispiel BRACK.CH PlayMore"
           />
         </div>
@@ -252,7 +252,7 @@ export default function PlannerEntryCreateForm({
             name="description"
             rows={4}
             defaultValue={defaults?.description ?? ""}
-            className="fca-input mt-2 w-full min-h-[6rem] py-3"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm min-h-[6rem] py-3"
             placeholder="Optionale Beschreibung"
           />
         </div>
@@ -266,7 +266,7 @@ export default function PlannerEntryCreateForm({
             name="remarks"
             rows={3}
             defaultValue={defaults?.remarks ?? ""}
-            className="fca-input mt-2 w-full min-h-[5rem] py-3"
+            className="fca-input mt-2 min-h-11 min-w-0 w-full text-base sm:text-sm min-h-[5rem] py-3"
             placeholder="Interne Bemerkungen"
           />
         </div>
@@ -295,7 +295,7 @@ export default function PlannerEntryCreateForm({
           <Button type="submit" variant="primary">
             {mode === "edit" ? "Änderungen speichern" : "Planner-Eintrag erstellen"}
           </Button>
-          <Link href={data.backHref} className="fca-button-secondary inline-flex h-10 items-center px-4">
+          <Link href={data.backHref} className="fca-button-secondary inline-flex min-h-11 items-center px-4">
             Abbrechen
           </Link>
           {mode === "edit" && data.eventId ? (
@@ -325,7 +325,7 @@ export default function PlannerEntryCreateForm({
                   data.eventId,
                 )}
                 className={cn(
-                  "rounded-full border px-4 py-2 text-sm font-medium transition",
+                  "inline-flex min-h-11 items-center rounded-xl border px-4 py-2 text-sm font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
                   isSelected
                     ? "border-[var(--sce-primary)]/40 bg-[var(--sce-primary)]/10 font-semibold text-[var(--sce-primary)]"
                     : "border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",

@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import type { ArticleStatus } from "@/lib/news/admin-queries";
 
 const STATUS_STYLES: Record<ArticleStatus, { label: string; className: string }> = {
@@ -30,7 +31,7 @@ type NewsStatusBadgeProps = {
 export default function NewsStatusBadge({ status }: NewsStatusBadgeProps) {
   const { label, className } = STATUS_STYLES[status] ?? STATUS_STYLES.DRAFT;
   return (
-    <span
+    <span data-sce-status-tone={sceStatusTone(label)}
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${className}`}
     >
       {label}

@@ -26,27 +26,27 @@ export default async function DashboardRuntimePage() {
       >
       <SectionCard title="Deployment" description="Aktive Konfiguration und Build-Informationen">
         <dl className="space-y-3 text-sm">
-          <div className="flex justify-between border-b border-[var(--border)] pb-3">
+          <div className="grid min-w-0 gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4 border-b border-[var(--border)] pb-3">
             <dt className="font-medium text-[var(--text-2)]">Environment</dt>
             <dd className="font-semibold text-[var(--foreground)]">{deployment.environment}</dd>
           </div>
-          <div className="flex justify-between border-b border-[var(--border)] pb-3">
+          <div className="grid min-w-0 gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4 border-b border-[var(--border)] pb-3">
             <dt className="font-medium text-[var(--text-2)]">Vercel Env</dt>
-            <dd className="font-mono text-xs text-[var(--muted)]">{deployment.vercelEnv ?? "not set"}</dd>
+            <dd className="min-w-0 font-mono text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">{deployment.vercelEnv ?? "not set"}</dd>
           </div>
-          <div className="flex justify-between border-b border-[var(--border)] pb-3">
+          <div className="grid min-w-0 gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4 border-b border-[var(--border)] pb-3">
             <dt className="font-medium text-[var(--text-2)]">Commit</dt>
-            <dd className="font-mono text-xs text-[var(--muted)]">{deployment.commitSha ?? "not available"}</dd>
+            <dd className="min-w-0 font-mono text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">{deployment.commitSha ?? "not available"}</dd>
           </div>
-          <div className="flex justify-between">
+          <div className="grid min-w-0 gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
             <dt className="font-medium text-[var(--text-2)]">Deployment ID</dt>
-            <dd className="font-mono text-xs text-[var(--muted)]">{deployment.deploymentId ?? "not available"}</dd>
+            <dd className="min-w-0 font-mono text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">{deployment.deploymentId ?? "not available"}</dd>
           </div>
         </dl>
       </SectionCard>
 
       <SectionCard title="Runtime Status" description="Systemgesundheit und Konfigurationsstatus">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div
             className={
               runtime.ok

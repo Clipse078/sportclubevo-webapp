@@ -21,7 +21,7 @@ export function PersonalDayAgenda({
   const active = days[current];
   const visible = index === null ? groups : groups.filter(group => group.dayKey === active.key);
   const next = days.findIndex((day, i) => i > current && groups.some(group => group.dayKey === day.key && group.items.length));
-  const arrow = "inline-flex size-9 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] disabled:opacity-30";
+  const arrow = "inline-flex size-11 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-30";
 
   const month = index === null ? calendarMonth : active.key.slice(0, 7);
   const calendarHref = buildMeinProgrammKalenderOpenHref(month, index === null ? undefined : active.key);
@@ -35,23 +35,23 @@ export function PersonalDayAgenda({
       testId="personal-dashboard-programme-section"
     >
       <div className="min-w-0" data-testid="personal-day-agenda" data-sce-section-readiness={groups.length ? "ready" : "empty"}>
-        <div className="mb-3 flex items-center justify-between gap-1">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
           <div className="flex items-center gap-1">
             <button type="button" className={arrow} disabled={!current} onClick={() => select(current - 1)} aria-label={t("previousDay")}>
               <ChevronLeft size={16} aria-hidden />
             </button>
-            <button type="button" className="min-h-9 px-1 text-sm font-semibold" onClick={() => select(0)}>
+            <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-semibold" onClick={() => select(0)}>
               {t("groupToday")}
             </button>
             <button type="button" className={arrow} disabled={current === days.length - 1} onClick={() => select(current + 1)} aria-label={t("nextDay")}>
               <ChevronRight size={16} aria-hidden />
             </button>
           </div>
-          <button type="button" className="sce-link-primary min-h-9 text-xs font-medium" aria-pressed={index === null} onClick={() => select(index === null ? 0 : null)}>
+          <button type="button" className="sce-link-primary min-h-11 rounded-lg text-sm font-medium" aria-pressed={index === null} onClick={() => select(index === null ? 0 : null)}>
             {t("viewAll")}
           </button>
         </div>
-        <div className="grid grid-cols-7 gap-1 border-b border-[var(--border)] pb-4">
+        <div className="grid grid-cols-7 gap-0.5 sm:gap-1 border-b border-[var(--border)] pb-4">
           {days.slice(start, start + 7).map((day, i) => {
             const count = groups.find(group => group.dayKey === day.key)?.items.length ?? 0;
             return (
@@ -69,11 +69,32 @@ export function PersonalDayAgenda({
                 aria-current={day === days[0] ? "date" : undefined}
                 aria-pressed={index === start + i}
                 onClick={() => select(start + i)}
-                className="flex min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] items-center gap-1 rounded-xl py-2 text-xs hover:bg-[var(--surface-2)] aria-pressed:bg-[var(--foreground)] aria-pressed:text-[var(--background)]"
+                onKeyDown={event => {
+                  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                  const position = start + i;
+                  let target: number;
+                  switch (event.key) {
+                    case "ArrowLeft": target = Math.max(0, position - 1); break;
+                    case "ArrowRight": target = Math.min(days.length - 1, position + 1); break;
+                    case "Home": target = 0; break;
+                    case "End": target = days.length - 1; break;
+                    default: return;
+                  }
+                  event.preventDefault();
+                  if (index === target) {
+                    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(
+                      '[aria-pressed="true"]',
+                    )?.focus();
+                    return;
+                  }
+                  focusNext.current = true;
+                  select(target);
+                }}
+                className="flex min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] items-center gap-1 rounded-xl py-2 text-xs hover:bg-[var(--surface-2)] aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white aria-pressed:hover:bg-[var(--sce-primary)] focus-visible:outline-offset-2"
               >
                 <span>{day.weekday}</span>
                 <span className="text-base font-semibold tabular-nums">{Number(day.key.slice(-2))}</span>
-                <span aria-hidden className={count ? "size-1 rounded-full bg-[var(--sce-primary)]" : "size-1"} />
+                <span aria-hidden className={count ? "size-1 rounded-full bg-current" : "size-1"} />
               </button>
             );
           })}

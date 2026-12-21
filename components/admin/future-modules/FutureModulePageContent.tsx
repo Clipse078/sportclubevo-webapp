@@ -35,7 +35,7 @@ export function FutureModulePageContent({
             <LegacyModuleIcon className="h-4 w-4" />
           ) : null}
         </span>
-        <p className="text-xs leading-5 text-[var(--text-2)]">
+        <p className="min-w-0 text-sm leading-6 [overflow-wrap:anywhere] text-[var(--text-2)]">
           <span className="font-semibold text-[var(--foreground)]">Modul in Vorbereitung.</span>{" "}
           Die Bereiche zeigen die geplante Produktarchitektur. Es werden keine operativen Daten
           erfasst oder Workflows ausgeführt.
@@ -52,7 +52,7 @@ export function FutureModulePageContent({
 
       {supplementaryContent}
 
-      {footerNote ? <p className="mt-6 text-xs text-[var(--muted)]">{footerNote}</p> : null}
+      {footerNote ? <p className="mt-6 text-sm leading-6 text-[var(--muted)]">{footerNote}</p> : null}
     </>
   );
 }

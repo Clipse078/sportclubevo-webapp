@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { Clock, MapPin } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -91,7 +92,7 @@ function MeetingDashboardPreviewListRow({
         showExceptionalStatus && model.status?.label ? (
           <div data-testid="sce-meeting-status">
             <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--text-2)]">
-              {model.status.label}
+              <span data-sce-status-tone={sceStatusTone(model.status.label)}>{model.status.label}</span>
             </p>
           </div>
         ) : null
@@ -166,7 +167,7 @@ function MeetingOperationalListRow({
       {showExceptionalStatus && model.status?.label ? (
         <div className="sm:col-span-full" data-testid="sce-meeting-status">
           <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--text-2)]">
-            {model.status.label}
+            <span data-sce-status-tone={sceStatusTone(model.status.label)}>{model.status.label}</span>
           </p>
         </div>
       ) : null}

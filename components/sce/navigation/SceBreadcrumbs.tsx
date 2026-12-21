@@ -69,7 +69,7 @@ export function SceBreadcrumbs({
 
           if (showCollapsedPrefix) {
             return (
-              <li key={`${index}-ellipsis`} className="flex items-center gap-1">
+              <li key={`${index}-ellipsis`} className="flex min-w-0 max-w-full items-center gap-1">
                 {item.href ? (
                   <Link href={item.href} className={SCE_BREADCRUMBS_LINK_CLASS} title={item.label}>
                     {item.label}
@@ -86,7 +86,6 @@ export function SceBreadcrumbs({
                 >
                   …
                 </span>
-                <BreadcrumbSeparator />
               </li>
             );
           }
@@ -116,7 +115,10 @@ export function SceBreadcrumbs({
         })}
       </ol>
 
-      <p className="truncate text-xs font-medium text-[var(--sce-color-text-primary)] sm:hidden">
+      {parentItem?.href ? (
+        <ChevronRight className={cn(SCE_BREADCRUMBS_SEPARATOR_CLASS, "sm:hidden")} aria-hidden />
+      ) : null}
+      <p aria-current="page" title={currentItem.label} className="min-w-0 truncate text-xs font-medium text-[var(--sce-color-text-primary)] sm:hidden">
         <span className="sr-only">{ariaLabel}: </span>
         {currentItem.label}
       </p>

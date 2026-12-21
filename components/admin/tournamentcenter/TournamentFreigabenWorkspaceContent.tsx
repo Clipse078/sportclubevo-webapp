@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import TournamentApprovalDecisionForm from "@/components/admin/tournamentcenter/TournamentApprovalDecisionForm";
 import { resolveTournamentGovernanceStatusLabel } from "@/lib/tournaments/tournament-governance-status-labels";
 import type { TournamentComposerDraftPayload } from "@/lib/tournaments/composer/tournament-composer-draft-types";
@@ -57,7 +58,7 @@ export default function TournamentFreigabenWorkspaceContent({ access, pending, c
                   {resolveTournamentComposerTitleForResume(payload.title)}
                 </p>
               </div>
-              <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(resolveTournamentGovernanceStatusLabel(revision.lifecycleState))} className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
                 {resolveTournamentGovernanceStatusLabel(revision.lifecycleState)}
               </span>
             </div>

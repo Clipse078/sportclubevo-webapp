@@ -21,17 +21,16 @@ export default function BillingPanel({
   return (
     <section
       className={cn(
-        "rounded-[var(--radius-lg)] bg-[color-mix(in_srgb,var(--card)_92%,transparent)]",
-        "ring-1 ring-[color-mix(in_srgb,var(--border)_55%,transparent)]",
-        padding === "default" && "p-5 sm:p-6",
+        "min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm",
+        padding === "default" && "p-4 sm:p-5",
         className,
       )}
     >
       {title || actions ? (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className={cn("flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] [overflow-wrap:anywhere]", padding === "none" ? "p-4 sm:p-5" : "mb-4 pb-4")}>
           <div className="min-w-0">
             {title ? (
-              <h2 className="text-sm font-semibold tracking-tight text-[var(--foreground)]">
+              <h2 className="text-base font-semibold tracking-tight text-[var(--foreground)]">
                 {title}
               </h2>
             ) : null}
@@ -39,7 +38,7 @@ export default function BillingPanel({
               <p className="mt-1 text-sm text-[var(--text-2)]">{description}</p>
             ) : null}
           </div>
-          {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+          {actions ? <div className="flex min-w-0 max-w-full flex-wrap gap-2">{actions}</div> : null}
         </div>
       ) : null}
       {children}

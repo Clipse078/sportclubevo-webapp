@@ -18,7 +18,7 @@ export default function ProgrammeViewSwitcher({ basePath, urlState }: Props) {
     <div
       role="tablist"
       aria-label="Programm Ansicht"
-      className="inline-flex rounded-lg border border-[var(--border)] p-0.5"
+      className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] p-0.5"
       data-testid="programme-view-switcher"
     >
       <Link
@@ -27,7 +27,7 @@ export default function ProgrammeViewSwitcher({ basePath, urlState }: Props) {
         aria-selected={urlState.view === "liste"}
         data-testid="programme-view-liste"
         className={cn(
-          "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
+          "inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
           urlState.view === "liste"
             ? "bg-[var(--sce-primary)] text-white"
             : "text-[var(--text-2)] hover:text-[var(--foreground)]",
@@ -41,7 +41,7 @@ export default function ProgrammeViewSwitcher({ basePath, urlState }: Props) {
         aria-selected={urlState.view === "kalender"}
         data-testid="programme-view-kalender"
         className={cn(
-          "rounded-md px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
+          "inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
           urlState.view === "kalender"
             ? "bg-[var(--sce-primary)] text-white"
             : "text-[var(--text-2)] hover:text-[var(--foreground)]",

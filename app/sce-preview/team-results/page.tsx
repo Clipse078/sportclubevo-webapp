@@ -29,9 +29,9 @@ export default function SceTeamResultsPreviewPage() {
   ];
 
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-team-results">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-team-results">
     <div className="mx-auto max-w-3xl">
-      <p className="mb-4 text-sm text-[var(--muted)]">
+      <p className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Integration preview — Team → Resultate (COMPACT `SceMatchCard` per row).
       </p>
       <TeamResultsView

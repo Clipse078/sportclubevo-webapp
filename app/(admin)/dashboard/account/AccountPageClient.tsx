@@ -212,7 +212,7 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
           <div>
             <label
               htmlFor="current-password"
-              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+              className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
             >
               Aktuelles Passwort
             </label>
@@ -242,7 +242,7 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
           <div>
             <label
               htmlFor="new-password"
-              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+              className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
             >
               Neues Passwort{" "}
               <span className="font-normal text-[var(--muted)]">(min. 12 Zeichen)</span>
@@ -274,7 +274,7 @@ function PasswordChangeForm({ startOpen }: { startOpen: boolean }) {
           <div>
             <label
               htmlFor="confirm-password"
-              className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+              className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
             >
               Neues Passwort bestätigen
             </label>
@@ -403,17 +403,17 @@ export default function AccountPageClient({
   ];
 
   return (
-    <div data-sce-account className="mx-auto grid w-full grid-cols-1 max-w-4xl items-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
-      <nav aria-label="Kontoeinstellungen" className="grid min-w-0 grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm lg:grid-cols-1 lg:p-2">
+    <div data-sce-account className="[&_h2]:normal-case! [&_h2]:not-italic! [&_button]:min-h-11 mx-auto grid min-w-0 w-full grid-cols-1 max-w-4xl [overflow-wrap:anywhere] items-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
+      <nav aria-label="Kontoeinstellungen" className="grid min-w-0 grid-cols-1 min-[380px]:grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm lg:grid-cols-1 lg:p-2">
         {areas.map(({ label, Icon }) => (
-          <button key={label} type="button" aria-pressed={area === label} onClick={() => { if (area !== label) { setEmailOpen(false); setPasswordOpen(false); setArea(label); } }}
-            className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-medium sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ${area === label ? "bg-[var(--sce-sand)] text-[var(--sce-ink-on-sand)] font-semibold" : "text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
+          <button key={label} type="button" aria-controls={`konto-${label}`} aria-pressed={area === label} onClick={() => { if (area !== label) { setEmailOpen(false); setPasswordOpen(false); setArea(label); } }}
+            className={`flex min-w-0 min-h-11 flex-row min-[380px]:flex-col items-center justify-start min-[380px]:justify-center gap-2 rounded-xl [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] px-3 min-[380px]:px-1 py-2 text-sm min-[380px]:text-[13px] font-medium sm:flex-row sm:gap-2 sm:text-sm lg:justify-start lg:px-3 ${area === label ? "bg-[var(--sce-sand)] text-[var(--sce-ink-on-sand)] font-semibold" : "text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
             <Icon size={17} aria-hidden />{label}
           </button>
         ))}
       </nav>
       <div className="min-w-0">
-        <div hidden={area !== "Profil"} className="space-y-5">
+        <div id="konto-Profil" hidden={area !== "Profil"} className="space-y-5">
           <Card>
             {linkedPerson ? (
               <ProfilePhoto key={linkedPerson.id} initialUrl={linkedPerson.imageUrl}
@@ -445,7 +445,7 @@ export default function AccountPageClient({
                   <div>
                     <label
                       htmlFor="account-firstName"
-                      className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+                      className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
                     >
                       Vorname
                     </label>
@@ -467,7 +467,7 @@ export default function AccountPageClient({
                   <div>
                     <label
                       htmlFor="account-lastName"
-                      className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+                      className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
                     >
                       Nachname
                     </label>
@@ -488,7 +488,7 @@ export default function AccountPageClient({
                   <div>
                     <label
                       htmlFor="account-phone"
-                      className="mb-1.5 block text-xs font-medium text-[var(--foreground)]"
+                      className="mb-1.5 block text-sm font-medium text-[var(--foreground)]"
                     >
                       Telefonnummer{" "}
                       <span className="font-normal text-[var(--muted)]">(optional)</span>
@@ -538,13 +538,13 @@ export default function AccountPageClient({
             </form>
           </Card>
         </div>
-        <div hidden={area !== "Sicherheit"} className="space-y-5">
+        <div id="konto-Sicherheit" hidden={area !== "Sicherheit"} className="space-y-5">
           <Card title="Anmeldung"><LoginEmail email={user.email} open={emailOpen} onOpenChange={setEmailOpen} /></Card>
           {area === "Sicherheit" && (
             <Card title="Sicherheit"><PasswordChangeForm startOpen={passwordOpen} /></Card>
           )}
         </div>
-        <div hidden={area !== "Mitteilungen"} className="space-y-5">
+        <div id="konto-Mitteilungen" hidden={area !== "Mitteilungen"} className="space-y-5">
           {tenantName && <ReadOnlyField icon={OrgUnitSceIcon} label="Aktueller Verein" value={tenantName} />}
           {communicationPreferences.length > 0 && (
             <CommunicationPreferencesSection initialPreferences={communicationPreferences} />

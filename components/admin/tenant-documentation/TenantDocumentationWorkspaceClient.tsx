@@ -99,9 +99,9 @@ function TreeNodes({
               href={`/dashboard/dokumentation/p/${node.id}`}
               prefetch={false}
               aria-current={node.id === activePageId ? "page" : undefined}
-              className={`flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-2 py-1 text-sm [overflow-wrap:anywhere] ${
+              className={`flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-2 py-1 text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] ${
                 node.id === activePageId
-                  ? "bg-orange-50 font-medium text-orange-800"
+                  ? "bg-[var(--surface)] font-semibold text-[var(--sce-primary)] shadow-sm ring-1 ring-inset ring-[var(--border)]"
                   : "text-[var(--sce-color-text-secondary)] hover:bg-[var(--sce-color-surface-hover)]"
               }`}
             >
@@ -112,7 +112,7 @@ function TreeNodes({
                 type="button"
                 title="Unterseite erstellen"
                 aria-label={"Unterseite erstellen für " + node.title}
-                className="grid size-11 shrink-0 place-items-center rounded-lg text-xs text-[var(--muted)] hover:bg-[var(--surface-2)]"
+                className="grid size-11 shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-xs text-[var(--muted)] hover:bg-[var(--surface-2)]"
                 onClick={event => onCreateChild(node.id, event.currentTarget)}
               >
                 <Plus size={16} aria-hidden />
@@ -294,7 +294,7 @@ function DocumentationPage(props: Props) {
           <input type="search" value={searchQuery} onChange={event => search(event.target.value)}
             onKeyDown={event => { if (event.key === "Escape") search(""); }}
             aria-label="Seiten suchen" placeholder="Seiten suchen"
-            className="mb-3 min-h-11 w-full rounded-xl border border-[var(--border)] bg-white px-3 text-base" />
+            className="mb-3 min-h-11 min-w-0 w-full focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] rounded-xl border border-[var(--border)] bg-white px-3 text-base" />
           {searching ? (
             <div className="text-sm">
               <p role="status" className="mb-2 text-xs text-[var(--muted)]">
@@ -303,7 +303,7 @@ function DocumentationPage(props: Props) {
               </p>
               {searchHits.map(hit => (
                 <Link key={hit.pageId} prefetch={false} href={"/dashboard/dokumentation/p/" + encodeURIComponent(hit.pageId)}
-                  onClick={() => search("")} className="block min-h-11 rounded-lg p-2 hover:bg-white [overflow-wrap:anywhere]">
+                  onClick={() => search("")} className="mb-1 block min-h-11 rounded-xl p-2 hover:bg-white focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] [overflow-wrap:anywhere]">
                   <strong>{hit.title}</strong>
                   {hit.snippet && hit.snippet !== hit.title && <span className="line-clamp-2 text-xs text-[var(--muted)]">{hit.snippet}</span>}
                 </Link>
@@ -323,13 +323,13 @@ function DocumentationPage(props: Props) {
       </aside>
 
       <main className={TENANT_DOCUMENTATION_MAIN_CANVAS_CLASS}>
-        <header className="mb-4 [overflow-wrap:anywhere]">
-          <nav className="mb-1 text-xs text-[var(--sce-color-text-muted)]">
+        <header className="mb-5 border-b border-[var(--border)] pb-4 [overflow-wrap:anywhere]">
+          <nav aria-label="Seitenpfad" className="mb-2 text-sm text-[var(--sce-color-text-muted)]">
             {props.breadcrumb.join(" › ")}
           </nav>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1
-              className="text-2xl font-semibold tracking-tight text-[var(--sce-color-text-primary)]"
+              className="min-w-0 text-2xl font-bold tracking-tight text-[var(--sce-color-text-primary)] lg:text-3xl"
               data-testid="workspace-page-title"
             >
               {props.pageTitle}

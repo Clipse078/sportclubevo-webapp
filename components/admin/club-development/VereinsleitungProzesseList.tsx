@@ -55,23 +55,25 @@ export default function VereinsleitungProzesseList({ processes }: Vereinsleitung
   }, [processes, query, statusFilter]);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-md flex-1">
+        <div className="relative min-w-0 max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             type="search"
+            aria-label="Prozesse durchsuchen"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Prozesse durchsuchen…"
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm"
+            className="w-full min-h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-base sm:text-sm"
             data-testid="process-list-search"
           />
         </div>
         <select
+          aria-label="Prozessstatus"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+          className="min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base sm:text-sm"
           data-testid="process-status-filter"
         >
           <option value="ALL">Alle Status</option>
@@ -82,19 +84,19 @@ export default function VereinsleitungProzesseList({ processes }: Vereinsleitung
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">Keine Prozesse entsprechen den Filtern.</p>
+        <p role="status" className="rounded-2xl border border-dashed border-[var(--border)] p-5 text-center text-sm text-[var(--text-2)]">Keine Prozesse entsprechen den Filtern.</p>
       ) : (
         <div className="space-y-3">
           {filtered.map((process) => (
             <div
               key={process.id}
-              className="relative rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-[1px] hover:shadow-md"
+              className="relative min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm focus-within:border-[var(--sce-primary)] sm:p-5"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     <Workflow className="h-4 w-4 text-[var(--sce-primary)]" />
-                    <h3 className="text-sm font-semibold text-[var(--foreground)]">{process.title}</h3>
+                    <h3 className="min-w-0 text-base font-semibold text-[var(--foreground)]">{process.title}</h3>
                     <Badge variant={STATUS_VARIANTS[process.status]} size="sm">
                       {STATUS_LABELS[process.status]}
                     </Badge>
@@ -106,7 +108,7 @@ export default function VereinsleitungProzesseList({ processes }: Vereinsleitung
                     ) : null}
                   </div>
                   {process.summary ? (
-                    <p className="text-xs text-[var(--text-2)] leading-relaxed">{process.summary}</p>
+                    <p className="text-sm text-[var(--text-2)] leading-relaxed">{process.summary}</p>
                   ) : null}
                   {process.owner ? (
                     <p className="mt-2 text-xs text-[var(--muted)]">Verantwortlich: {process.owner}</p>
@@ -115,14 +117,16 @@ export default function VereinsleitungProzesseList({ processes }: Vereinsleitung
                 <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/vereinsleitung/prozesse/${process.slug}/edit`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
+                    className="inline-flex size-11 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-2)]"
                     title="Bearbeiten"
+                    aria-label={`Bearbeiten · ${process.title}`}
                   >
                     <Edit className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     href={`/vereinsleitung/prozesse/${process.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--sce-primary)]"
+                    aria-label={`Öffnen · ${process.title}`}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                   >
                     Öffnen <ChevronRight className="h-3.5 w-3.5" />
                   </Link>

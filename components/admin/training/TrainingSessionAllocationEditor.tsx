@@ -179,7 +179,7 @@ function GroupSection({
                   onClick={handleUseSeriesDefault}
                   disabled={resetting}
                   data-testid={`training-session-allocations-${testIdSuffix}-use-default`}
-                  className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[0.65rem] font-medium text-[var(--text-2)] transition hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 py-1 text-sm font-medium text-[var(--text-2)] transition hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {resetting ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />}
                   {useSeriesDefaultLabel}
@@ -236,8 +236,8 @@ function OverrideRemoveRow({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <li className="flex items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)]/80 px-2 py-1.5 text-xs">
-      <span className="truncate text-[var(--foreground)]">{allocation.facilityResourceName}</span>
+    <li className="flex items-center justify-between gap-2 rounded-xl border [&>button]:min-h-11 [&>button]:min-w-11 border-[var(--border)] bg-[var(--surface-2)]/80 px-2 py-1.5 text-xs">
+      <span className="min-w-0 text-[var(--foreground)] [overflow-wrap:anywhere]">{allocation.facilityResourceName}</span>
       <button
         type="button"
         onClick={() => {
@@ -383,7 +383,7 @@ export function TrainingSessionAllocationEditor({
   });
 
   return (
-    <div className="space-y-3" data-testid="training-session-allocation-editor">
+    <div className="min-w-0 space-y-3 [overflow-wrap:anywhere]" data-testid="training-session-allocation-editor">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold tracking-tight text-[var(--foreground)]">{t("resourcesHeading")}</h2>
       </div>

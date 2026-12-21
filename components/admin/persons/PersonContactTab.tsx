@@ -1,6 +1,7 @@
 "use client";
 import {ImportedGuardianSuggestions} from "./ImportedGuardianSuggestions";
 import {PersonImportedContacts} from "./PersonImportedContacts";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -118,7 +119,7 @@ function ContactField({
       <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)] text-[var(--muted)]">
         {icon}
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
           {label}
         </p>
@@ -126,7 +127,7 @@ function ContactField({
           href ? (
             <a
               href={href}
-              className="mt-0.5 text-sm font-medium text-[var(--sce-primary)] hover:underline"
+              className="inline-flex min-h-11 max-w-full items-center text-sm font-medium text-[var(--sce-primary)] underline-offset-4 hover:underline focus-visible:outline-2"
             >
               {value}
             </a>
@@ -170,8 +171,8 @@ function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-3 flex items-center justify-between">
-      <h3 className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h3 className="min-w-0 text-base font-semibold leading-snug text-[var(--foreground)] [overflow-wrap:anywhere]">
         {title}
       </h3>
       {action}
@@ -263,7 +264,7 @@ function GuardianAddSheet({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-2)]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:bg-[var(--surface-2)]"
             aria-label="Schliessen"
           >
             <X className="h-4 w-4" />
@@ -440,7 +441,7 @@ function GuardianEditSheet({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-2)]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:bg-[var(--surface-2)]"
             aria-label="Schliessen"
           >
             <X className="h-4 w-4" />
@@ -632,14 +633,11 @@ function GuardianRow({
   const typeLabel = GUARDIAN_LABELS[relationship.relationshipType];
 
   return (
-    <div className="flex items-start gap-3 py-3">
-      {/* Avatar */}
-      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-gradient-to-br from-white to-slate-100 text-[0.65rem] font-bold uppercase tracking-wide text-[var(--sce-primary)]">
-        {name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}
-      </div>
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 py-3 [overflow-wrap:anywhere]">
+      <PersonAvatar name={name} imageUrl={g.imageUrl} size={40} />
 
       {/* Info */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_min(13rem,65%)]">
         <div className="flex flex-wrap items-center gap-1.5">
           <Link
             href={`/dashboard/persons/${g.id}`}
@@ -648,21 +646,21 @@ function GuardianRow({
             {name}
           </Link>
           {relationship.isPrimary && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
               <Star className="h-2.5 w-2.5" />
               Primär
             </span>
           )}
-          <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+          <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]">
             {typeLabel}
           </span>
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
           {g.phone && (
             <a
               href={`tel:${g.phone}`}
-              className="flex items-center gap-1 text-xs text-[var(--sce-primary)] hover:underline"
+              className="inline-flex max-w-full min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
             >
               <Phone className="h-3 w-3" />
               {g.phone}
@@ -671,10 +669,10 @@ function GuardianRow({
           {g.email && (
             <a
               href={`mailto:${g.email}`}
-              className="flex items-center gap-1 truncate text-xs text-[var(--muted)] hover:text-[var(--sce-primary)] hover:underline"
+              className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 text-sm text-[var(--sce-primary)] underline-offset-4 hover:underline focus-visible:outline-2"
             >
               <ProductDomainSceIcon name="communication" size={12} />
-              <span className="truncate">{g.email}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{g.email}</span>
             </a>
           )}
         </div>
@@ -687,10 +685,11 @@ function GuardianRow({
       </div>
 
       {/* Actions */}
-      <div className="flex flex-shrink-0 items-center gap-1">
+      <div className="ml-auto flex flex-wrap items-center gap-1">
         <Link
           href={`/dashboard/persons/${g.id}`}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+          aria-label={`Person öffnen · ${name}`}
           title="Person öffnen"
         >
           <ExternalLink className="h-3.5 w-3.5" />
@@ -700,7 +699,8 @@ function GuardianRow({
             <button
               type="button"
               onClick={() => onEdit(relationship)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              aria-label={`Bearbeiten · ${name}`}
               title="Bearbeiten"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -708,7 +708,8 @@ function GuardianRow({
             <button
               type="button"
               onClick={() => onRemove(relationship)}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-rose-50 hover:text-rose-600"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] transition hover:bg-rose-50 hover:text-rose-600"
+              aria-label={`Verknüpfung entfernen · ${name}`}
               title="Verknüpfung entfernen"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -811,7 +812,7 @@ function EmergencyContactSheet({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-2)]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:bg-[var(--surface-2)]"
             aria-label="Schliessen"
           >
             <X className="h-4 w-4" />
@@ -819,7 +820,7 @@ function EmergencyContactSheet({
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--muted)]">
                 Vorname <span className="text-rose-500">*</span>
@@ -1044,29 +1045,29 @@ function EmergencyContactRow({
   onDelete: (c: EmergencyContact) => void;
 }) {
   return (
-    <div className="flex items-start gap-3 py-3">
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 py-3 [overflow-wrap:anywhere]">
       {/* Priority badge */}
       <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-[11px] font-bold text-[var(--muted)]">
         {contact.priority + 1}
       </div>
 
       {/* Info */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_min(13rem,65%)]">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm font-semibold text-[var(--foreground)]">
             {contact.firstName} {contact.lastName}
           </span>
           {contact.relationship && (
-            <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+            <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]">
               {contact.relationship}
             </span>
           )}
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
           <a
             href={`tel:${contact.phone}`}
-            className="flex items-center gap-1 text-sm font-medium text-[var(--sce-primary)] hover:underline"
+            className="inline-flex max-w-full min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
           >
             <Phone className="h-3.5 w-3.5" />
             {contact.phone}
@@ -1074,10 +1075,10 @@ function EmergencyContactRow({
           {contact.email && (
             <a
               href={`mailto:${contact.email}`}
-              className="flex items-center gap-1 truncate text-xs text-[var(--muted)] hover:text-[var(--sce-primary)] hover:underline"
+              className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 text-sm text-[var(--sce-primary)] underline-offset-4 hover:underline focus-visible:outline-2"
             >
               <ProductDomainSceIcon name="communication" size={12} />
-              <span className="truncate">{contact.email}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{contact.email}</span>
             </a>
           )}
         </div>
@@ -1091,11 +1092,12 @@ function EmergencyContactRow({
 
       {/* Actions */}
       {canManage && (
-        <div className="flex flex-shrink-0 items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={() => onEdit(contact)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+            aria-label={`Bearbeiten · ${contact.firstName} ${contact.lastName}`}
             title="Bearbeiten"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -1103,7 +1105,8 @@ function EmergencyContactRow({
           <button
             type="button"
             onClick={() => onDelete(contact)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-rose-50 hover:text-rose-600"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] transition hover:bg-rose-50 hover:text-rose-600"
+            aria-label={`Löschen · ${contact.firstName} ${contact.lastName}`}
             title="Löschen"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -1254,7 +1257,7 @@ function GuardiansSection({
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <Plus className="h-3.5 w-3.5" />
               Hinzufügen
@@ -1409,7 +1412,7 @@ function EmergencyContactsSection({
             <button
               type="button"
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[var(--sce-primary)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-primary)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <Plus className="h-3.5 w-3.5" />
               Hinzufügen
@@ -1523,7 +1526,7 @@ export default function PersonContactTab({
       {/* ── Adresse ───────────────────────────────────────────────────── */}
       {hasAddress ? (
         <div>
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+          <h3 className="mb-3 min-w-0 text-base font-semibold leading-snug text-[var(--foreground)] [overflow-wrap:anywhere]">
             Adresse
           </h3>
           <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4">

@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
 import { Receivables } from "./Receivables";
@@ -1052,12 +1053,12 @@ export function InvoiceWorkspace({
               }}
             />
             <div className={styles.card}>
-              <div className={styles.bar}>
+              <div className={`${styles.bar} ${styles.invoiceFilters}`}>
                 <label className={styles.person}>
                   <Search size={17} />
                   <input
                     type="search"
-                    placeholder="Suchen …"
+                    placeholder="Name, Lauf oder Referenz"
                     title="Name, Lauf oder Referenz"
                     aria-label="Rechnungen suchen"
                     value={query}
@@ -1133,8 +1134,8 @@ export function InvoiceWorkspace({
               )}
               {chosen.length > 0 && (
                 <div className={styles.note}>
-                  <h2>
-                    {chosen.length} ausgewählt · {money(sum(chosen))}
+                  <h2 className={styles.selectionTotal} aria-live="polite" aria-atomic="true">
+                    <span>{chosen.length} ausgewählt</span><span>{money(sum(chosen))}</span>
                   </h2>
                   {operation ? (
                     <>
@@ -1214,7 +1215,7 @@ export function InvoiceWorkspace({
                     <strong>{money(r.amountMinor)}</strong>
                     <small>Fällig {dateLabel(r.dueOn)}</small>
                   </div>
-                  <span data-state={state(r, day)}>{state(r, day)}</span>
+                  <span data-sce-status-tone={sceStatusTone(state(r, day))} data-state={state(r, day)}>{state(r, day)}</span>
                   <a
                     href={"/dashboard/finance/invoices/" + r.id}
                     target="_blank"

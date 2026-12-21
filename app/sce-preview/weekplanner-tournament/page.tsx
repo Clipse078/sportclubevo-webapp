@@ -8,9 +8,9 @@ const PREVIEW_TOURNAMENT = createSceWeekplannerTournamentTenantPreviewItem();
 
 export default function SceWeekplannerTournamentPreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-weekplanner-tournament">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-weekplanner-tournament">
       <div className="mx-auto max-w-md space-y-6">
-        <p className="text-sm text-[var(--muted)]">
+        <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
           Wochenplaner tournament identity — COMPACT and MICRO densities.
         </p>
         <WeekplannerTournamentIdentityCard

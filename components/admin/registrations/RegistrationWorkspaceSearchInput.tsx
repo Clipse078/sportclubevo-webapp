@@ -24,7 +24,7 @@ export function RegistrationWorkspaceSearchInput({
   return (
     <div className={className ?? "relative min-w-0 basis-full sm:min-w-[200px] sm:flex-1"}>
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
         aria-hidden
       />
       <input
@@ -32,7 +32,7 @@ export function RegistrationWorkspaceSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="fca-input fca-search-input h-11 w-full text-base sm:h-9 sm:text-xs"
+        className="fca-input fca-search-input min-h-11 min-w-0 w-full rounded-xl text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
         aria-label={ariaLabel}
       />
     </div>

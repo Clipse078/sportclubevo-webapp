@@ -60,7 +60,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
             </div>
             <div>
               <h3 className="text-2xl font-bold tracking-tight text-[var(--blue)]">{role.name}</h3>
-              <p className="mt-1 font-mono text-[0.78rem] text-[var(--muted)]">{role.key}</p>
+              <p className="mt-1 font-mono text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">{role.key}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +82,7 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">
         <div className="space-y-6">
           <div className="sce-detail-section">
             <div className="sce-detail-section-header">
@@ -132,10 +132,10 @@ export default async function TenantRoleDetailPage({ params }: PageProps) {
                   {role.assignedUsers.map((user) => (
                     <div key={user.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--foreground)]">
+                        <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
                           {user.firstName} {user.lastName}
                         </p>
-                        <p className="truncate text-[0.75rem] text-[var(--muted)]">{user.email}</p>
+                        <p className="min-w-0 [overflow-wrap:anywhere] text-[0.75rem] text-[var(--muted)]">{user.email}</p>
                       </div>
                       {user.membershipIsActive ? (
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-label="Aktives Mitglied" />

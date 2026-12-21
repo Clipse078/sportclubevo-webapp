@@ -79,11 +79,11 @@ export default function UserForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <label className="space-y-2">
           <span className="fca-label">Vorname</span>
           <input
-            className="fca-input"
+            className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
             value={firstName}
             onChange={(event) => setFirstName(event.target.value)}
             required
@@ -93,7 +93,7 @@ export default function UserForm({
         <label className="space-y-2">
           <span className="fca-label">Nachname</span>
           <input
-            className="fca-input"
+            className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
             value={lastName}
             onChange={(event) => setLastName(event.target.value)}
             required
@@ -105,7 +105,7 @@ export default function UserForm({
         <span className="fca-label">E-Mail</span>
         <input
           type="email"
-          className="fca-input"
+          className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
@@ -117,7 +117,7 @@ export default function UserForm({
           <span className="fca-label">Temporäres Passwort</span>
           <input
             type="password"
-            className="fca-input"
+            className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
@@ -141,10 +141,10 @@ export default function UserForm({
       )}
 
       {error ? (
-        <div className="fca-status-box fca-status-box-error">{error}</div>
+        <div role="alert" className="fca-status-box fca-status-box-error">{error}</div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal [&>button]:py-2">
         <button
           type="submit"
           disabled={submitting}

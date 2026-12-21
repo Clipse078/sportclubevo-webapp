@@ -83,7 +83,7 @@ function ZielNeuClientInner({
           data-testid="ziel-neu-locked-strategie"
         >
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Strategie</p>
-          <p className="mt-1 text-sm font-medium text-[var(--foreground)]">{lockedClubStrategy.title}</p>
+          <p className="mt-1 text-sm font-medium [overflow-wrap:anywhere] text-[var(--foreground)]">{lockedClubStrategy.title}</p>
         </section>
       );
     }
@@ -92,7 +92,7 @@ function ZielNeuClientInner({
       <label className="block text-sm">
         <span className="mb-1 block text-xs text-[var(--muted)]">Strategie (Schwerpunkt)</span>
         <select
-          className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
           value={selectedStrategyId}
           onChange={(e) => setSelectedStrategyId(e.target.value)}
           data-testid="ziel-neu-strategie-picker"
@@ -126,7 +126,7 @@ function ZielNeuClientInner({
             ? "Ziel anlegen und mit der gewählten Strategie verknüpfen."
             : "Strategisches Ziel mit messbaren Kennzahlen erfassen.",
           secondaryActions: (
-            <button type="button" className="fca-button-secondary text-sm" onClick={navigateBack}>
+            <button type="button" className="fca-button-secondary min-h-11 text-sm" onClick={navigateBack}>
               Zurück
             </button>
           ),

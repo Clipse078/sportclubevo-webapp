@@ -14,9 +14,9 @@ const FORMAT_CONFIG = { locale: "de-CH", timezone: "Europe/Zurich" };
 
 export default function SceTeamOverviewMatchesPreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-team-overview-matches">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-team-overview-matches">
     <div className="mx-auto max-w-4xl">
-      <p className="mb-4 text-sm text-[var(--muted)]">
+      <p className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Integration preview — Team → Übersicht Nächstes Spiel / Letztes Resultat (COMPACT).
       </p>
       <TeamSportingSnapshot

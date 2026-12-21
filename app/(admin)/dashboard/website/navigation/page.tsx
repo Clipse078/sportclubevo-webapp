@@ -37,7 +37,7 @@ export default async function NavigationManagementPage() {
       >
       {/* Architecture note */}
       <div className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3 [overflow-wrap:anywhere]">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
             style={{ background: "rgba(14,165,233,0.10)", color: "#0EA5E9" }}
@@ -60,7 +60,7 @@ export default async function NavigationManagementPage() {
             </p>
             <p className="mt-1.5 text-xs text-[var(--muted)]">
               Deferred:{" "}
-              <span className="text-amber-600">
+              <span className="text-amber-800">
                 Drag-and-Drop · Visueller Menü-Editor · Mega-Menü · Rollenbasierte Sichtbarkeit · SEO
               </span>
             </p>
@@ -72,7 +72,7 @@ export default async function NavigationManagementPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
           href={CMS_ROUTES.overview}
-          className="fca-button-secondary text-xs"
+          className="fca-button-secondary min-h-11 max-w-full whitespace-normal text-center text-sm"
         >
           ← CMS Übersicht
         </Link>

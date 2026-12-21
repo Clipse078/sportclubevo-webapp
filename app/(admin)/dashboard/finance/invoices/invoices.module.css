@@ -49,7 +49,7 @@
 .row a {
   border: 1px solid var(--edge);
   border-radius: 11px;
-  min-height: 42px;
+  min-height: 44px;
   background: var(--surface);
   font-size: 13px;
   justify-content: center;
@@ -610,7 +610,9 @@
 .age i i{background:linear-gradient(90deg,#994214,#d68148)}
 .age button:nth-child(n+3) i i{background:#a53e30}
 .root .age button:disabled{opacity:1;color:var(--muted);background:var(--surface-2)}
-.root :is(button,select,a,input):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.root .selectionTotal {display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;background:var(--surface-2);font-variant-numeric:tabular-nums}
+.selectionTotal span:last-child {font-size:1.25rem;font-weight:700}
+.root :is(button,select,a,input,summary):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .root .drop{min-height:84px;background:linear-gradient(120deg,var(--surface-2),var(--surface));text-align:center}
 .root .drop:hover{border-style:solid}
 .root .scroll{overscroll-behavior:contain}
@@ -683,4 +685,10 @@
   .root input:not([type="checkbox"]), .root select { font-size:16px; }
   .review { row-gap:0; }
   .reviewSearch label { max-width:100%; }
+}
+
+@media (max-width: 540px) {
+  .card > .bar.invoiceFilters {display:grid;grid-template-columns:minmax(0,1fr)}
+  .card > .bar.invoiceFilters > .person {display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0}
+  .card > .bar.invoiceFilters select {max-width:100%;width:100%;min-height:44px}
 }

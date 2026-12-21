@@ -314,11 +314,11 @@ export default function TeamsOverviewGrid({
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[75rem] space-y-5" data-testid="teams-overview-grid">
-      <div className="sce-gradient-paper space-y-3 rounded-2xl border border-[var(--border)] p-3 sm:p-5">
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
           {club && <div className="flex min-w-0 items-center gap-2 font-semibold">
             <ClubCrest identity={club} density="board" decorative />
-            <span className="truncate">{club.displayName}</span>
+            <span className="min-w-0 text-lg [overflow-wrap:anywhere]">{club.displayName}</span>
           </div>}
           <span role="status" className="sce-count-badge">
             {grouped.reduce((sum, group) => sum + group.teams.length, 0)} von {teams.length} Teams
@@ -330,8 +330,8 @@ export default function TeamsOverviewGrid({
             <TeamSeasonPicker seasons={seasons} selected={selectedSeasonKey} />
           </div>}
         </div>
-        <div className="grid min-w-0 gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
-          <div className="sce-page-search min-h-11 min-w-0 sm:col-span-3 lg:col-span-1">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+          <div className="sce-page-search min-h-11 min-w-0 sm:col-span-3 xl:col-span-1">
             <Search aria-hidden size={16} />
             <input type="search" aria-label="Teams suchen" placeholder="Team, Kürzel, Wettbewerb" value={query} onChange={e => setQuery(e.target.value)} />
           </div>
@@ -427,11 +427,11 @@ export default function TeamsOverviewGrid({
                         <p className="mt-1 text-xs font-medium text-[var(--sce-primary)]">Ohne Saisonzuordnung</p>
                       )}
                       {contextLine ? (
-                        <p className="mt-0.5 text-xs text-[var(--muted)]">
+                        <p className="mt-1 text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">
                           {contextLine}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 [overflow-wrap:anywhere] text-xs font-medium text-[var(--text-2)]">
+                      <p className="mt-1 [overflow-wrap:anywhere] text-sm font-medium text-[var(--text-2)]">
                         {team.competition
                           ? team.competition.name
                           : "Kein Wettbewerb"}
@@ -447,7 +447,7 @@ export default function TeamsOverviewGrid({
                       providerMapping={team.providerMapping}
                     />
                     <ChevronRight
-                      className="h-4 w-4 shrink-0 text-[var(--muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--blue)]"
+                      className="h-4 w-4 shrink-0 text-[var(--muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--sce-primary)] motion-reduce:transform-none"
                       aria-hidden
                     />
                   </div>

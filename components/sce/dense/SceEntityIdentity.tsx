@@ -5,6 +5,8 @@ import { SCE_DENSE_META_TEXT_CLASS } from "@/lib/design-system/sce-dense-ui-micr
 export type SceEntityIdentityProps = {
   primary: ReactNode;
   secondary?: ReactNode;
+  /** Wrap important names where truncation would hide the distinction between records. */
+  wrap?: boolean;
   leading?: ReactNode;
   badges?: ReactNode;
   className?: string;
@@ -18,6 +20,7 @@ export function SceEntityIdentity({
   primary,
   secondary,
   leading,
+  wrap = false,
   badges,
   className,
   "data-testid": testId = "sce-entity-identity",
@@ -27,13 +30,13 @@ export function SceEntityIdentity({
       {leading ? <div className="shrink-0">{leading}</div> : null}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="truncate text-sm font-semibold leading-snug text-[var(--foreground)]">
+          <span className={cn("min-w-0 text-sm font-semibold leading-snug text-[var(--foreground)]", wrap ? "[overflow-wrap:anywhere]" : "truncate")}>
             {primary}
           </span>
           {badges}
         </div>
         {secondary ? (
-          <p className={cn("mt-0.5 truncate", SCE_DENSE_META_TEXT_CLASS)}>{secondary}</p>
+          <p className={cn("mt-0.5", wrap ? "[overflow-wrap:anywhere]" : "truncate", SCE_DENSE_META_TEXT_CLASS)}>{secondary}</p>
         ) : null}
       </div>
     </div>

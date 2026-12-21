@@ -17,17 +17,17 @@ export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCe
   const sectionContext = toPersonalDashboardSectionContext(props);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6" data-testid="club-dashboard-command-center">
+    <div className="flex min-w-0 flex-col gap-4" data-testid="club-dashboard-command-center">
       <SceHotfixLogin01DashboardClientMarks />
       {/* Resolve optional rows together so a disappearing placeholder never moves the programme. */}
       <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="workspace" />}>
         <div
-          className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6"
+          className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-4"
           data-sce-authorized-ms={dashboardPhase()}
           data-testid="personal-dashboard-workspace"
           data-sce-dashboard-layout="personal-day"
         >
-          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
+          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4">
             <div className="order-2 min-w-0 xl:order-none">
               <ClubDashboardProgrammeSectionAsync {...props} sectionContext={sectionContext} />
             </div>
@@ -35,11 +35,11 @@ export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCe
               <ClubDashboardTasksSectionAsync {...props} sectionContext={sectionContext} />
             </div>
           </div>
-          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
+          <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4">
             <div className="order-1 min-w-0 empty:hidden xl:order-none">
               <ClubDashboardAttentionSectionAsync {...props} sectionContext={sectionContext} />
             </div>
-            <div className="order-4 min-w-0 space-y-6 xl:order-none">
+            <div className="order-4 min-w-0 space-y-4 xl:order-none">
               <ClubDashboardQuickAccessSectionAsync {...props} sectionContext={sectionContext} />
             </div>
           </div>

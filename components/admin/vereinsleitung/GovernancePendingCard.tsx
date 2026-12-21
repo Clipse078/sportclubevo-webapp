@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
 import type { ReactNode } from "react";
 
@@ -64,16 +65,16 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
     <section className={VEREINSLEITUNG_PANEL_CLASS}>
 
       {/* ── Pending Approvals ── */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
             Ausstehende Genehmigungen
           </h3>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
             Elemente in Stufe &ldquo;Zur Prüfung&rdquo;
           </p>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${pendingApprovals.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
+        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${pendingApprovals.length > 0 ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
           {pendingApprovals.length}
         </span>
       </div>
@@ -91,17 +92,17 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
               <Link
                 key={`${item.module}-${item.id}`}
                 href={item.href}
-                className="flex items-center justify-between gap-3 rounded-[18px] border border-slate-200/80 bg-[var(--surface-2)] px-4 py-3 shadow-[0_4px_12px_rgba(15,23,42,0.03)] transition hover:-translate-y-[1px] hover:shadow-md"
+                className="flex items-center justify-between gap-3 min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                  <span data-sce-status-tone={sceStatusTone(badge.label)} className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>
                     {badge.label}
                   </span>
-                  <span className="truncate text-sm font-medium text-slate-800">
+                  <span className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
                     {item.title}
                   </span>
                 </div>
-                <span className="shrink-0 text-[11px] text-[var(--muted)]">
+                <span className="shrink-0 text-xs text-[var(--muted)]">
                   {relativeAge(item.updatedAt)}
                 </span>
               </Link>
@@ -109,7 +110,7 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
           })
         )}
         {pendingApprovals.length > 6 && (
-          <p className="pt-1 text-center text-[11px] text-[var(--muted)]">
+          <p className="pt-1 text-center text-xs text-[var(--muted)]">
             + {pendingApprovals.length - 6} weitere
           </p>
         )}
@@ -121,14 +122,14 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
       {/* ── Overdue Actions ── */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-[1.08rem] font-semibold text-[var(--foreground)]">
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
             Überfällige Massnahmen
           </h3>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
             Offene Meeting-Aktionen mit abgelaufenem Datum
           </p>
         </div>
-        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${overdueActions.length > 0 ? "border-rose-200 bg-rose-50 text-rose-600" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
+        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${overdueActions.length > 0 ? "border-rose-200 bg-rose-50 text-rose-600" : "border-slate-200 bg-slate-50 text-[var(--text-2)]"}`}>
           {overdueActions.length}
         </span>
       </div>
@@ -144,23 +145,23 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
             <Link
               key={action.id}
               href={`/vereinsleitung/meetings/${action.meetingSlug}`}
-              className="flex items-center justify-between gap-3 rounded-[18px] border border-slate-200/80 bg-[var(--surface-2)] px-4 py-3 shadow-[0_4px_12px_rgba(15,23,42,0.03)] transition hover:-translate-y-[1px] hover:shadow-md"
+              className="flex items-center justify-between gap-3 min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-800">{action.title}</p>
-                <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
+                <p className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{action.title}</p>
+                <p className="mt-0.5 [overflow-wrap:anywhere] text-xs text-[var(--muted)]">
                   {action.meetingTitle}
                   {action.owner ? ` · ${action.owner}` : ""}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600">
+              <span className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600">
                 {formatDate(action.dueDate)}
               </span>
             </Link>
           ))
         )}
         {overdueActions.length > 5 && (
-          <p className="pt-1 text-center text-[11px] text-[var(--muted)]">
+          <p className="pt-1 text-center text-xs text-[var(--muted)]">
             + {overdueActions.length - 5} weitere
           </p>
         )}

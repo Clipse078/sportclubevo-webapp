@@ -270,7 +270,7 @@ function TaskTableRow({
           dataSceOverviewCol={unifiedTaskLayout ? "referenz" : undefined}
         />
         <div
-          className="min-w-0"
+          className={cn("min-w-0", rowStyles.taskTitle)}
           data-sce-overview-col={unifiedTaskLayout ? "titel" : undefined}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
@@ -489,7 +489,7 @@ export default function VereinsentwicklungConnectedTaskTable({
   };
 
   return (
-    <div className={cn("space-y-0", showHandleColumn && unifiedTaskLayout && rowStyles.planning)} data-testid={testId}>
+    <div className={cn("space-y-0", showHandleColumn && unifiedTaskLayout && rowStyles.planning, !showHandleColumn && unifiedTaskLayout && rowStyles.tasks)} data-testid={testId}>
       <div
         className={cn(
           "hidden gap-3 border-b border-[var(--border)]/60 px-0 pb-2 text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)] sm:grid",
@@ -511,7 +511,7 @@ export default function VereinsentwicklungConnectedTaskTable({
         <span>{VEREINSENTWICKLUNG_CONNECTED_TASK_TABLE_COLUMNS.status}</span>
         {unifiedTaskLayout ? (
           <>
-            <span aria-hidden />
+            <span aria-hidden data-sce-overview-col="progress" />
             <span>{VEREINSENTWICKLUNG_CONNECTED_TASK_TABLE_COLUMNS.verantwortlich}</span>
           </>
         ) : (

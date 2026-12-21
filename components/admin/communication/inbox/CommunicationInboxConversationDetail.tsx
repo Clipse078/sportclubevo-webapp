@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -242,7 +243,7 @@ export function CommunicationInboxConversationDetailPane({
                   {detail.subject?.trim() || "(Kein Betreff)"}
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--text-2)]">
-                  <span>
+                  <span data-sce-status-tone={sceStatusTone(INBOX_CONVERSATION_STATUS_LABEL[detail.status] ?? detail.status)}>
                     {INBOX_CONVERSATION_STATUS_LABEL[detail.status] ?? detail.status}
                   </span>
                   <span aria-hidden>·</span>

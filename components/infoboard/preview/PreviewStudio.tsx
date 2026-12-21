@@ -1,11 +1,12 @@
 "use client";
 
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SCE_FORM_CONTROL_MICRO_UX_MARKERS } from "@/lib/design-system/sce-form-control-micro-ux";
-import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { remember, studioFrames, studioView, type StudioView } from "@/lib/infoboard/studio-engine";
+import styles from "./Studio.module.css";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   formatPreviewMoment,
   parseInfoboardPreviewMoment,
@@ -21,6 +22,10 @@ import type { InfoboardDisplayTheme } from "@/lib/publishing/infoboard/display-t
 import { cn } from "@/lib/cn";
 
 type PreviewStudioProps = {
+  management?: ReactNode;
+  paired?: boolean;
+  initialView?: string;
+  startLive?: boolean;
   initialScreen: InfoboardPreviewScreen;
   initialDate: string;
   initialTime: string;
@@ -43,6 +48,10 @@ const STUDIO_SOURCE = "infoboard-preview-studio";
 const FRAME_SOURCE = "infoboard-preview-frame";
 
 export function PreviewStudio({
+  management,
+  paired = false,
+  initialView,
+  startLive = false,
   initialScreen,
   initialDate,
   initialTime,
@@ -52,11 +61,16 @@ export function PreviewStudio({
   initialStudio,
   canManageStudio = false,
 }: PreviewStudioProps) {
-  const router = useRouter();
+
   const autoRotateSwitchId = useId();
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [isPending, startTransition] = useTransition();
-  const [screen, setScreen] = useState(initialScreen);
+  const [view, setView] = useState(() => studioView(initialView, paired, initialScreen));
+  const screen = view === "2" ? "2" : "1";
+  const [managing, setManaging] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [live, setLive] = useState(startLive);
+  const [past, setPast] = useState<Screen1StudioConfig[]>([]);
+  const [future, setFuture] = useState<Screen1StudioConfig[]>([]);
   const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState(initialTime);
   const [displayTheme, setDisplayTheme] =
@@ -82,9 +96,31 @@ export function PreviewStudio({
     );
   };
 
+  const [saved, setSaved] = useState(studio);
+  const dirty = saved !== studio;
   useEffect(() => {
-    if (initialStudio != null) setStudio(initialStudio);
-  }, [initialStudio]);
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  useEffect(() => {
+    if (!live || managing) return;
+    function tick() {
+      if (document.hidden) return;
+      const next = formatPreviewMoment(new Date(), timeZone);
+      setDate(next.date);
+      setTime(next.time);
+    }
+    tick();
+    const timer = window.setInterval(tick, 15000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [live, managing, timeZone]);
 
   useEffect(() => {
     setDisplayTheme(initialDisplayTheme);
@@ -146,43 +182,54 @@ export function PreviewStudio({
   }
 
   function handleStudioChange(nextStudio: Screen1StudioConfig) {
+    setPast(remember(past, studio));
+    setFuture([]);
     setStudio(nextStudio);
     pushStudioToFrame(nextStudio);
   }
 
-  function updateUrl(
-    nextScreen: InfoboardPreviewScreen,
-    nextDate: string,
-    nextTime: string,
-    nextDisplayTheme: InfoboardDisplayTheme = displayTheme,
-  ) {
-    const query = new URLSearchParams({
-      screen: nextScreen,
-      date: nextDate,
-      time: nextTime,
-      displayTheme: nextDisplayTheme,
-    });
-    startTransition(() => {
-      router.replace(`/dashboard/infoboard/preview?${query.toString()}`, {
-        scroll: false,
-      });
-    });
+  function restore(redo: boolean) {
+    const stack = redo ? future : past;
+    const next = stack.at(-1);
+    if (!next) return;
+    setPast(redo ? remember(past, studio) : past.slice(0, -1));
+    setFuture(redo ? future.slice(0, -1) : remember(future, studio));
+    setStudio(next);
+    pushStudioToFrame(next);
   }
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("screen", view);
+    url.searchParams.set("displayTheme", displayTheme);
+    if (live) {
+      url.searchParams.delete("date");
+      url.searchParams.delete("time");
+    } else {
+      url.searchParams.set("date", date);
+      url.searchParams.set("time", time);
+    }
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+  }, [view, date, time, displayTheme, live]);
 
   function selectDisplayTheme(nextTheme: InfoboardDisplayTheme) {
     if (nextTheme === displayTheme) return;
     setDisplayTheme(nextTheme);
-    updateUrl(screen, date, time, nextTheme);
+
   }
 
   function applyMoment(nextDate: string, nextTime: string) {
+    if (!nextDate || !nextTime) return;
+    const parsed = parseInfoboardPreviewMoment({ date: nextDate, time: nextTime }, timeZone);
+    if (parsed.date !== nextDate || parsed.time !== nextTime) return;
+    setLive(false);
     setDate(nextDate);
     setTime(nextTime);
     setPage(0);
     setPageCount(1);
     setSelectedCardKey(null);
     selectedCardKeyRef.current = null;
-    updateUrl(screen, nextDate, nextTime);
+
   }
 
   function shiftMinutes(minutes: number) {
@@ -198,15 +245,13 @@ export function PreviewStudio({
   function resetToNow() {
     const next = formatPreviewMoment(new Date(), timeZone);
     applyMoment(next.date, next.time);
+    setLive(true);
   }
 
-  function selectScreen(nextScreen: InfoboardPreviewScreen) {
-    setScreen(nextScreen);
-    setPage(0);
-    setPageCount(1);
-    setSelectedCardKey(null);
-    selectedCardKeyRef.current = null;
-    updateUrl(nextScreen, date, time);
+  function selectScreen(next: StudioView) {
+    setView(next);
+    setEditing(false);
+    if (next === "2") updateSelectedCardKey(null);
   }
 
   function requestPage(nextPage: number) {
@@ -217,24 +262,44 @@ export function PreviewStudio({
     );
   }
 
-  const frameQuery = new URLSearchParams({
-    screen,
-    date,
-    time,
-    auto: autoRotate ? "1" : "0",
-    displayTheme,
-  });
-
+  const frames = studioFrames(view, date, time, displayTheme, autoRotate);
+  const showEditor = editing && screen === "1" && screen1BoardId != null && canManageStudio;
   return (
-    <section className="space-y-4" aria-busy={isPending}>
-      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
-        <div className="grid gap-1 text-xs font-medium text-[var(--muted)]">
-          Darstellung
+    <section className={styles.studio}>
+      <div className={styles.toolbar}>
+        <div className={styles.tabs} role="group" aria-label="Ansicht">
+          {([...(paired ? ["both"] : []), "1", "2"] as StudioView[]).map(id => (
+            <button key={id} type="button" aria-pressed={!managing && view === id}
+              onClick={() => { setManaging(false); selectScreen(id); }}>
+              {id === "both" ? "Beide Anzeigen" : id === "1" ? "Tagesplan" : paired ? "Anlageplan" : "Anzeige 2"}
+            </button>
+          ))}
+        </div>
+        <div className={styles.actions}>
+          {dirty && <span role="status">Ungespeichert</span>}
+          {canManageStudio && screen1BoardId && !managing && screen === "1" && (
+            <button type="button" aria-expanded={editing} onClick={() => {
+              if (!editing) { setView("1"); setLive(false); }
+              setEditing(!editing);
+            }}>{editing ? "Schliessen" : "Tagesplan bearbeiten"}</button>
+          )}
+          {management && <button type="button" aria-pressed={managing} onClick={() => setManaging(!managing)}>
+            {managing ? "Zum Studio" : "Anzeigen verwalten"}
+          </button>}
+        </div>
+      </div>
+      {managing ? management : <>
+      <div className={styles.moment}>
+        <button type="button" aria-pressed={live} onClick={() => live ? setLive(false) : resetToNow()}>
+          {live ? "Jetzt · Zeit anhalten" : "Simulation · Zurück zu jetzt"}
+        </button>
+        {screen === "1" && <div className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+          Tagesplan
           <div
             role="radiogroup"
             aria-label="Darstellung"
             data-testid="preview-display-theme"
-            className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] p-1"
+            className="inline-flex max-w-full flex-wrap items-center rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1"
           >
             {DISPLAY_THEME_OPTIONS.map((option) => {
               const isActive = option.value === displayTheme;
@@ -247,7 +312,7 @@ export function PreviewStudio({
                   data-testid={`preview-display-theme-${option.value.toLowerCase()}`}
                   onClick={() => selectDisplayTheme(option.value)}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                     isActive
                       ? "bg-[var(--sce-primary)] text-white shadow-sm"
                       : "text-[var(--muted)] hover:text-[var(--foreground)]",
@@ -258,41 +323,26 @@ export function PreviewStudio({
               );
             })}
           </div>
-        </div>
+        </div>}
 
-        <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
-          Screen
-          <select
-            aria-label="Screen"
-            value={screen}
-            onChange={(event) =>
-              selectScreen(event.target.value === "2" ? "2" : "1")
-            }
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm font-medium text-[var(--foreground)]"
-          >
-            <option value="1">Screen 1</option>
-            <option value="2">Screen 2</option>
-          </select>
-        </label>
-
-        <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+        <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-[var(--muted)]">
           Datum
           <input
             aria-label="Datum"
             type="date"
             value={date}
             onChange={(event) => applyMoment(event.target.value, time)}
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
           />
         </label>
 
-        <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+        <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-[var(--muted)]">
           Zeit
           <SceClockField
             aria-label="Zeit"
             value={time}
             onChange={(clockText) => applyMoment(date, clockText)}
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
           />
         </label>
 
@@ -307,47 +357,49 @@ export function PreviewStudio({
               key={minutes}
               type="button"
               onClick={() => shiftMinutes(Number(minutes))}
-              className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+              className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
             >
               {label}
             </button>
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={resetToNow}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--sce-primary)] px-3 text-xs font-semibold text-white hover:opacity-90"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Jetzt
-        </button>
+
 
         <span className="ml-auto pb-2 text-xs text-[var(--muted)]">
           {timeZone}
         </span>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-950 shadow-xl">
-          <div className="aspect-video w-full">
-            <iframe
-              ref={frameRef}
-              key={frameQuery.toString()}
-              src={`/infoboard/preview-frame?${frameQuery.toString()}`}
-              title={`Infoboard Vorschau Screen ${screen}`}
-              className="h-full w-full border-0"
-              onLoad={() => {
-                setPage(0);
-                setPageCount(1);
-                pushStudioToFrame(studio);
-              }}
-            />
-          </div>
+      <div className={showEditor ? styles.edit : styles.viewer}>
+        <div className={frames.length === 2 ? styles.pair : styles.single}>
+          {frames.map(frame => (
+            <div key={frame.screen} className={styles.board}>
+              <iframe
+                ref={frame.screen === "1" ? frameRef : undefined}
+                key={frame.src}
+                src={frame.src}
+                title={frame.screen === "1" ? "Vorschau Tagesplan" : paired ? "Vorschau Anlageplan" : "Vorschau Anzeige 2"}
+                onLoad={() => {
+                  if (frame.screen === "1") pushStudioToFrame(studio);
+                }}
+              />
+              <div className={styles.caption}>
+                <strong>{frame.screen === "1" ? "01 · Tagesplan" : paired ? "02 · Anlageplan" : "02 · Anzeige"}</strong>
+                {paired && <button type="button" onClick={() => selectScreen(view === "both" ? frame.screen : "both")}>
+                  {view === "both" ? "Vergrössern" : "Beide anzeigen"}
+                </button>}
+              </div>
+            </div>
+          ))}
         </div>
-
-        {screen === "1" && screen1BoardId != null && canManageStudio && (
+        {showEditor && screen1BoardId && <div className={styles.inspector}>
+          <div className={styles.actions}>
+            <button type="button" disabled={!past.length} onClick={() => restore(false)}>Rückgängig</button>
+            <button type="button" disabled={!future.length} onClick={() => restore(true)}>Wiederholen</button>
+          </div>
           <Screen1Studio
+            onSaved={setSaved}
             boardId={screen1BoardId}
             initialStudio={studio}
             pages={studioPages}
@@ -355,35 +407,35 @@ export function PreviewStudio({
             onSelectKey={updateSelectedCardKey}
             onStudioChange={handleStudioChange}
           />
-        )}
+        </div>}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
+      {screen === "1" && pageCount > 1 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5">
         <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Vorherige Seite"
-            disabled={screen !== "1" || pageCount <= 1}
+            disabled={pageCount <= 1}
             onClick={() => requestPage((page - 1 + pageCount) % pageCount)}
-            className="sce-icon-button disabled:cursor-not-allowed disabled:opacity-35"
+            className="sce-icon-button min-h-11 min-w-11 disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="min-w-28 text-center text-sm font-semibold text-[var(--foreground)]">
+          <span className="min-w-0 text-center text-sm font-semibold text-[var(--foreground)]">
             Seite {page + 1} von {pageCount}
           </span>
           <button
             type="button"
             aria-label="Nächste Seite"
-            disabled={screen !== "1" || pageCount <= 1}
+            disabled={pageCount <= 1}
             onClick={() => requestPage((page + 1) % pageCount)}
-            className="sce-icon-button disabled:cursor-not-allowed disabled:opacity-35"
+            className="sce-icon-button min-h-11 min-w-11 disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-medium text-[var(--muted)]">
             {pageCount} {pageCount === 1 ? "Seite" : "Seiten"}
           </span>
@@ -400,13 +452,14 @@ export function PreviewStudio({
             <SwitchThumb
               id={autoRotateSwitchId}
               checked={autoRotate}
-              disabled={screen !== "1" || pageCount <= 1}
+              disabled={pageCount <= 1}
               onChange={setAutoRotate}
               aria-label="Auto-Rotation"
             />
           </div>
         </div>
-      </div>
+      </div>}
+      </>}
     </section>
   );
 }

@@ -84,7 +84,7 @@ export default function CommunicationMailboxSettingsForm({ initialMailboxes }: P
   return (
     <div className="space-y-8">
       <section className={cn(SCE_SURFACE_STANDARD_PANEL, "p-4")}>
-        <h2 className="text-sm font-semibold">Postfach hinzufügen</h2>
+        <h2 className="text-base font-semibold tracking-tight">Postfach hinzufügen</h2>
         <p className="mt-1 text-xs text-[var(--text-2)]">
           Zugangsdaten werden verschlüsselt gespeichert und nie erneut im Browser angezeigt.
         </p>
@@ -97,34 +97,34 @@ export default function CommunicationMailboxSettingsForm({ initialMailboxes }: P
               ["imapUsername", "Benutzername"],
             ] as const
           ).map(([key, label]) => (
-            <label key={key} className="text-xs font-medium text-[var(--text-2)]">
+            <label key={key} className="min-w-0 text-sm font-medium text-[var(--foreground)]">
               {label}
               <input
-                className="mt-1 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+                className="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
                 value={form[key]}
                 onChange={(event) => setForm((prev) => ({ ...prev, [key]: event.target.value }))}
               />
             </label>
           ))}
-          <label className="text-xs font-medium text-[var(--text-2)]">
+          <label className="min-w-0 text-sm font-medium text-[var(--foreground)]">
             Port
             <input
               type="number"
-              className="mt-1 w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+              className="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
               value={form.imapPort}
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, imapPort: Number(event.target.value) || 993 }))
               }
             />
           </label>
-          <label htmlFor="mailbox-credential" className="text-xs font-medium text-[var(--text-2)]">
+          <label htmlFor="mailbox-credential" className="min-w-0 text-sm font-medium text-[var(--foreground)]">
             Passwort / App-Passwort
             <div className="relative mt-1">
               <input
                 id="mailbox-credential"
                 type={showCredential ? "text" : "password"}
                 autoComplete="new-password"
-                className="w-full rounded-lg border border-[var(--border)] px-3 py-2 pr-9 text-sm"
+                className="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] px-3 py-2 pr-12 text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
                 value={form.credential}
                 onChange={(event) => setForm((prev) => ({ ...prev, credential: event.target.value }))}
                 data-testid="mailbox-credential-input"
@@ -132,7 +132,7 @@ export default function CommunicationMailboxSettingsForm({ initialMailboxes }: P
               <button
                 type="button"
                 onClick={() => setShowCredential((visible) => !visible)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] text-[var(--muted)] hover:text-[var(--foreground)]"
                 aria-label={showCredential ? "Passwort verbergen" : "Passwort anzeigen"}
                 aria-pressed={showCredential}
                 data-testid="mailbox-credential-visibility-toggle"
@@ -154,8 +154,8 @@ export default function CommunicationMailboxSettingsForm({ initialMailboxes }: P
       </section>
 
       <section className={cn(SCE_SURFACE_STANDARD_PANEL, "p-4")}>
-        <h2 className="text-sm font-semibold">Konfigurierte Postfächer</h2>
-        <ul className="mt-3 divide-y divide-[var(--border)]">
+        <h2 className="text-base font-semibold tracking-tight">Konfigurierte Postfächer</h2>
+        <ul className="mt-3 divide-y divide-[var(--border)] [overflow-wrap:anywhere]">
           {mailboxes.map((mailbox) => (
             <li key={mailbox.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>

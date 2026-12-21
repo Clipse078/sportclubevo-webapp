@@ -99,7 +99,7 @@ function LinkTypeBadge({ linkType }: { linkType: string }) {
   const isExternal = linkType === NAV_LINK_TYPE.EXTERNAL;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
+      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium ${
         isExternal
           ? "border-amber-200 bg-amber-50 text-amber-700"
           : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-2)]"
@@ -402,13 +402,13 @@ function NavItemRow({
         {/* Label + meta */}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-[var(--foreground)] truncate">
+            <span className="min-w-0 text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
               {item.label}
             </span>
             <LinkTypeBadge linkType={item.linkType} />
             <VisibilityBadge isVisible={item.isVisible} />
             {item.target === NAV_TARGET.BLANK && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] text-[var(--muted)]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-xs text-[var(--muted)]">
                 <ExternalLink className="h-2.5 w-2.5" />
                 Neuer Tab
               </span>
@@ -1023,7 +1023,7 @@ export default function NavigationManager({ canDelete = false }: NavigationManag
           <ProductDomainSceIcon name="website" size={16} className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
           <p className="text-xs text-[var(--text-2)]">
             Sichtbare Navigationselemente sind abrufbar unter:{" "}
-            <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-[10px]">
+            <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-xs">
               GET /api/public/[tenant]/website/navigation
             </code>
           </p>

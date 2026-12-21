@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
@@ -20,9 +21,9 @@ type CenterSummaryStripProps = {
 };
 
 const TONE_CLASSES: Record<NonNullable<CenterSummaryMetric["tone"]>, string> = {
-  default: "text-[var(--blue)]",
-  amber: "text-amber-600",
-  emerald: "text-emerald-600",
+  default: "text-[var(--foreground)]",
+  amber: "text-amber-800",
+  emerald: "text-emerald-800",
   muted: "text-[var(--text-2)]",
 };
 
@@ -40,7 +41,7 @@ export function CenterSummaryStrip({ metrics, className }: CenterSummaryStripPro
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2",
         className,
       )}
       role="region"
@@ -61,25 +62,25 @@ export function CenterSummaryStrip({ metrics, className }: CenterSummaryStripPro
             </span>
             <span
               className={cn(
-                "ml-1.5 text-xs font-medium",
+                "ml-2 min-w-0 [overflow-wrap:anywhere] text-sm font-medium",
                 metric.active ? "text-[var(--foreground)]" : "text-[var(--text-2)]",
               )}
             >
-              {metric.label}
+              <span data-sce-status-tone={sceStatusTone(metric.label)}>{metric.label}</span>
             </span>
           </>
         );
 
         const sharedClass = cn(
-          "inline-flex items-baseline rounded-md px-1 py-0.5 transition",
-          metric.href && "hover:bg-[var(--surface-2)] cursor-pointer",
-          metric.active && "bg-[var(--surface-2)]",
+          "inline-flex min-h-11 min-w-0 max-w-full items-center rounded-xl px-2 py-1 motion-safe:transition-colors",
+          metric.href && "hover:bg-[var(--surface-2)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
+          metric.active && "bg-[var(--surface-2)] ring-1 ring-inset ring-[var(--sce-primary)]",
         );
 
         return (
-          <div key={metric.key} className="flex items-center gap-3">
+          <div key={metric.key} className="flex min-w-0 max-w-full items-center gap-2">
             {idx > 0 && (
-              <span className="h-4 w-px bg-[var(--border)]" aria-hidden="true" />
+              <span className="hidden h-4 w-px sm:block bg-[var(--border)]" aria-hidden="true" />
             )}
             {metric.href ? (
               <Link

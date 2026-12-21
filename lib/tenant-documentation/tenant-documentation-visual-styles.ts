@@ -26,7 +26,7 @@ export const TENANT_DOCUMENTATION_MANAGE_PAGE_CLASS =
   "mx-auto w-full max-w-3xl flex-1 bg-white px-4 py-6 text-slate-900 sm:px-6 lg:px-10";
 
 export const TENANT_DOCUMENTATION_SECONDARY_BUTTON_CLASS =
-  "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium !text-slate-900 hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex min-h-11 max-w-full items-center justify-center rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold !text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50";
 
 export const TENANT_DOCUMENTATION_LIST_PANEL_CLASS =
-  "divide-y divide-[var(--sce-color-border-standard)] rounded-lg border border-[var(--sce-color-border-standard)] bg-white";
+  "divide-y divide-[var(--sce-color-border-standard)] rounded-2xl border border-[var(--sce-color-border-standard)] bg-white shadow-sm [overflow-wrap:anywhere]";

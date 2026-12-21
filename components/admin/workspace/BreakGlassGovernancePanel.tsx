@@ -134,14 +134,14 @@ export function BreakGlassGovernancePanel() {
   }
 
   return (
-    <div className="space-y-6 rounded-lg border border-amber-500/40 bg-amber-500/5 p-6">
+    <div className="min-w-0 space-y-5 rounded-2xl border border-amber-500/40 bg-amber-50 p-4 [overflow-wrap:anywhere] sm:p-6">
       <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" aria-hidden />
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" aria-hidden />
         <div>
           <h2 className="text-lg font-semibold text-amber-950">
             Ausserordentlicher Workspace-Zugriff (Break-Glass)
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm leading-6 text-amber-950">
             Nur für dokumentierte Governance-Fälle. Temporärer, auditierter
             Lesezugriff auf eine explizit angegebene Ressourcen-ID — kein
             Ersatz für normale Berechtigungen und keine dauerhafte Admin-Rolle.
@@ -150,11 +150,11 @@ export function BreakGlassGovernancePanel() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Lade Sitzungsstatus…</p>
+        <p className="text-sm leading-6 text-amber-950">Lade Sitzungsstatus…</p>
       ) : active ? (
         <div className="space-y-3 rounded-md border border-amber-600/30 bg-background p-4">
           <p className="font-medium text-amber-900">Aktive Ausnahmesitzung</p>
-          <ul className="text-sm text-muted-foreground space-y-1">
+          <ul className="text-sm leading-6 text-amber-950 space-y-1">
             <li>
               <span className="font-medium text-foreground">Umfang:</span>{" "}
               {active.scopeType}
@@ -182,13 +182,13 @@ export function BreakGlassGovernancePanel() {
         </div>
       ) : (
         <form className="space-y-4" onSubmit={(e) => void handleActivate(e)}>
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2">
             <label htmlFor="bg-scope" className="text-sm font-medium">
               Umfangstyp
             </label>
             <select
               id="bg-scope"
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
               value={scopeType}
               onChange={(e) =>
                 setScopeType(e.target.value as "DOCUMENT" | "FOLDER_SUBTREE")
@@ -198,40 +198,40 @@ export function BreakGlassGovernancePanel() {
               <option value="FOLDER_SUBTREE">Ordner-Unterbaum (ID)</option>
             </select>
           </div>
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2">
             <label htmlFor="bg-resource" className="text-sm font-medium">
               Kanoniche Ressourcen-ID
             </label>
             <input
               id="bg-resource"
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
               value={resourceId}
               onChange={(e) => setResourceId(e.target.value)}
               placeholder="Aus Governance-/Support-Vorgang"
               required
             />
           </div>
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2">
             <label htmlFor="bg-reason" className="text-sm font-medium">
               Begründung (Pflicht)
             </label>
             <textarea
               id="bg-reason"
-              className="min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="min-h-24 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-sm"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
               required
             />
           </div>
-          <div className="grid gap-2 max-w-xs">
+          <div className="grid min-w-0 grid-cols-1 gap-2 max-w-xs">
             <label htmlFor="bg-ttl" className="text-sm font-medium">
               Dauer (Minuten, {WORKSPACE_BREAK_GLASS_MIN_TTL_MINUTES}–
               {WORKSPACE_BREAK_GLASS_MAX_TTL_MINUTES})
             </label>
             <input
               id="bg-ttl"
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
               type="number"
               min={WORKSPACE_BREAK_GLASS_MIN_TTL_MINUTES}
               max={WORKSPACE_BREAK_GLASS_MAX_TTL_MINUTES}

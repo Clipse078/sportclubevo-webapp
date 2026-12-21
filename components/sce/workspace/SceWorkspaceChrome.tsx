@@ -46,6 +46,7 @@ export function SceWorkspaceChrome({
         id="sce-workspace-main"
         data-sce-page-shell
         className={cn(
+          "min-w-0",
           density === "dense" ? "space-y-4" : "space-y-6",
           contentClassName,
         )}

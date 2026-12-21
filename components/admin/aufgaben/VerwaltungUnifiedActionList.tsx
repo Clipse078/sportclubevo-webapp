@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import type { VerwaltungUnifiedRow } from "@/lib/aufgaben/verwaltung-unified-presentation";
 import { cn } from "@/lib/cn";
@@ -55,26 +56,26 @@ export default function VerwaltungUnifiedActionList({
 
   return (
     <div
-      className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]"
+      className="overflow-hidden rounded-[18px] shadow-sm border border-[var(--border)] bg-[var(--surface)]"
       data-testid="verwaltung-unified-list"
     >
       <ul className="divide-y divide-[var(--border)]/70">
         {rows.map((row) => (
-          <li key={`${row.kind}-${row.id}`} className="px-3 py-2.5 hover:bg-[var(--surface-2)]/30">
+          <li key={`${row.kind}-${row.id}`} className="relative px-4 py-3 hover:bg-[var(--surface-2)] focus-within:bg-[var(--surface-2)]">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 flex-1 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                 <div className="flex flex-wrap items-center gap-2">
                   {typeChip(row)}
                   <Link
                     href={row.href}
-                    className="truncate font-medium text-[var(--foreground)] hover:text-[var(--link)]"
+                    className="min-w-0 text-sm font-semibold after:absolute after:inset-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] text-[var(--foreground)] hover:text-[var(--link)]"
                     data-testid={`verwaltung-unified-row-${row.kind.toLowerCase()}-${row.id}`}
                   >
                     {row.title}
                   </Link>
                 </div>
                 <p className="text-xs text-[var(--text-2)]">
-                  <span className="text-[var(--muted)]">{row.statusLabel}</span>
+                  <span data-sce-status-tone={sceStatusTone(row.statusLabel)} className="font-medium text-[var(--text-2)]">{row.statusLabel}</span>
                   {row.metaPrimary ? (
                     <>
                       <span aria-hidden="true"> · </span>
