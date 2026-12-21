@@ -86,6 +86,7 @@ export default async function InfoboardAdminPage({ searchParams }: {
       >
         {firstBoard ? (
           <FirstBoard key={tenantContext.id} club={tenantContext.name}
+            logo={tenantContext.logoUrl} color={tenantContext.primaryColor}
             sport={tenantContext.sportCategory} light={tenantContext.infoboardDisplayTheme === "LIGHT"} />
         ) : tenantContext.timezone ? (
           <StudioWorkspace

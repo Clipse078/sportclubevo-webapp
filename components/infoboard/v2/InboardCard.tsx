@@ -126,7 +126,7 @@ export function InboardCard({
         </div>
 
         <div className="mt-auto flex items-center gap-2 pt-1">
-          <Link
+          {isActive && <Link
             href={kioskUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -134,7 +134,7 @@ export function InboardCard({
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
             Öffnen
-          </Link>
+          </Link>}
           <Link
             href={`/dashboard/infoboard/${board.id}`}
             className="fca-button-primary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
@@ -183,6 +183,10 @@ export function InboardCard({
                   <button
                     onClick={async () => {
                       setMenuOpen(false);
+                      if (board.status === "DRAFT") {
+                        router.push(`/dashboard/infoboard/${board.id}`);
+                        return;
+                      }
                       await onToggleStatus(board.id, board.status);
                       router.refresh();
                     }}
@@ -202,7 +206,7 @@ export function InboardCard({
                           className="h-3.5 w-3.5 text-[var(--muted)]"
                           aria-hidden="true"
                         />
-                        Aktivieren
+                        {board.status === "DRAFT" ? "Freigabe prüfen" : "Aktivieren"}
                       </>
                     )}
                   </button>

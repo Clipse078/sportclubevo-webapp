@@ -90,6 +90,8 @@ export async function POST(req: NextRequest) {
     name: trimmedName,
     slug,
     ...(draft ? { draftSettings: {
+      showTime: request.showTime !== false,
+      showDate: request.showDate !== false,
       subtitle: String(request.subtitle).trim(),
       theme: request.theme === "LIGHT" ? "LIGHT" as const : "DARK" as const,
     } } : {}),

@@ -107,6 +107,8 @@ export async function createInfoboard(
       slug: uniqueSlug,
       ...(input.draftSettings ? {
         status: "DRAFT" as const,
+        headerShowTime: input.draftSettings.showTime,
+        headerShowDate: input.draftSettings.showDate,
         headerSubtitleText: input.draftSettings.subtitle,
         displayTheme: input.draftSettings.theme,
       } : {}),

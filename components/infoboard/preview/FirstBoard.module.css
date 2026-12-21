@@ -24,3 +24,14 @@
 .panel :focus-visible { outline:2px solid var(--sce-primary); outline-offset:3px; }
 .panel button:disabled { opacity:.55; cursor:default; }
 @media(max-width:850px) { .shell { grid-template-columns:minmax(0,1fr); } }
+
+.screen header strong { flex:1; }
+.screen header img,.screen header b { width:5cqw; height:5cqw; object-fit:contain; border-radius:1cqw; background:white; padding:.4cqw; color:#112843; display:grid; place-items:center; font-size:2cqw; }
+.screen header span { font-size:2.5cqw; }
+.screen .line { height:.55cqw; width:12cqw; margin-top:2cqw; background:var(--sce-primary); border-radius:1cqw; }
+.screen .line + h2 { margin:2cqw 0; }
+.panel .presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.presets button { font-size:.75rem; padding:6px 3px; }
+.mini { display:block; background:#112843; color:white; padding:4px 6px; border-radius:7px; margin:0 2px 5px; text-align:right; font-size:9px; }
+.mini::after { content:""; display:block; margin:4px 0; height:8px; border-block:2px solid #adc8e5; }
+.panel button:hover:not(:disabled) { border-color:var(--sce-primary); filter:brightness(.96); }

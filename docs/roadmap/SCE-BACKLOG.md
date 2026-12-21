@@ -1,4 +1,8 @@
 # SCE product backlog
+## 21 December 2026 — Infoboard 3.0 · Guided launch
+
+First-board presets use tenant branding and persist clock/date choices. Drafts open the designer. Gerät reviews current schedule availability and host ownership before explicit activation. QR opens the public URL only and does not attest device health. Local Chromium checks with simulated API at 320/390/900/1240px covered custom title retention, draft settings, mismatched host, confirmation and QR generation. Pending isolated tenant verification, true device monitoring and physical readability. No migrations or live data changes.
+
 ## 21 December 2026 — Infoboard 3.0 · First board
 
 Empty clubs with management permission start with a tenant-branded example, editable heading and theme. The new flow creates a DRAFT in one insert. Example events never enter the request. Existing boards retain their workflow. Local Chromium component checks with mocked API passed at 320, 390, 900 and 1440px for example selection, width and draft request. Verify activation and actual kiosk typography with an isolated tenant before rollout. Custom boards still use the existing detail editor.

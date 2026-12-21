@@ -21,6 +21,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  *   - Individual tab saves via PATCH /api/infoboards/[id]
  */
 
+import { KioskSetup } from "./KioskSetup";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -69,18 +70,22 @@ const TABS: { id: Tab; label: string }[] = [
 // ── Component ─────────────────────────────────────────────────────────────────
 
 type InboardDetailClientProps = {
+  scheduleCount?: number | null;
+  kioskMatches?: boolean;
   board: InboardRow;
   tenantName: string;
   facilityOptions?: AnlageplanResourceOption[];
 };
 
 export function InboardDetailClient({
+  scheduleCount = null,
+  kioskMatches = false,
   board: initialBoard,
   tenantName,
   facilityOptions = [],
 }: InboardDetailClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>("uebersicht");
+  const [activeTab, setActiveTab] = useState<Tab>(initialBoard.status === "DRAFT" ? "designer" : "uebersicht");
   const [board, setBoard] = useState(initialBoard);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -129,6 +134,7 @@ export function InboardDetailClient({
   const [nameSaved, setNameSaved] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
+  const available = kioskMatches && board.status === "ACTIVE";
   const kioskUrl = infoboardKioskUrl(board.slug);
   const fullKioskUrl =
     typeof window !== "undefined" ? `${window.location.origin}${kioskUrl}` : kioskUrl;
@@ -267,6 +273,9 @@ export function InboardDetailClient({
 
           {/* Primary actions */}
           <div className="flex items-center gap-2 shrink-0">
+            {!available ? (
+              <button className="fca-button-primary" onClick={() => setActiveTab("geraet")}>Gerät einrichten</button>
+            ) : <>
             <Link
               href={kioskUrl}
               target="_blank"
@@ -303,6 +312,7 @@ export function InboardDetailClient({
                 </>
               )}
             </div>
+            </>}
           </div>
         </div>
 
@@ -360,7 +370,7 @@ export function InboardDetailClient({
               </InfoCard>
 
               {/* Kiosk URL */}
-              <InfoCard label="Kiosk-URL">
+              {available ? <InfoCard label="Kiosk-URL">
                 <code className="block text-[0.75rem] font-mono text-[var(--foreground)] bg-[var(--surface-3)] rounded-[var(--radius-md)] px-3 py-2 break-all">
                   {fullKioskUrl}
                 </code>
@@ -389,7 +399,7 @@ export function InboardDetailClient({
                 <p className="text-[0.7rem] text-[var(--muted)]">
                   Slug: <code className="font-mono">{board.slug}</code> — stabile URL, ändert sich nie.
                 </p>
-              </InfoCard>
+              </InfoCard> : <button className="fca-button-secondary" onClick={() => setActiveTab("geraet")}>Gerät einrichten</button>}
             </div>
 
             {/* Name edit */}
@@ -747,6 +757,10 @@ export function InboardDetailClient({
         {/* ── GERÄT ──────────────────────────────────────────────────────── */}
         {activeTab === "geraet" && (
           <div className="space-y-4 max-w-[540px]" data-testid="tab-content-geraet">
+            <KioskSetup scheduleCount={scheduleCount} board={board} matches={kioskMatches} url={fullKioskUrl}
+              onReview={() => setActiveTab("designer")}
+              onActivated={updated => { setBoard(updated); router.refresh(); }} />
+            {available && <>
             <InfoCard label="Kiosk-URL" icon={<Wifi className="h-3.5 w-3.5" />}>
               <code className="block text-[0.82rem] font-mono text-[var(--foreground)] bg-[var(--surface-3)] rounded-[var(--radius-lg)] px-3 py-2 break-all">
                 {fullKioskUrl}
@@ -795,6 +809,7 @@ export function InboardDetailClient({
                 notwendig. Die URL ist stabil — auch nach Umbenennungen des Infoboards.
               </p>
             </div>
+            </>}
           </div>
         )}
       </div>
