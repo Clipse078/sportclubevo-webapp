@@ -2701,6 +2701,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/public/sponsor-studio/[tenant]/[channel]/route.ts",
+    "urlPattern": "/api/public/sponsor-studio/[tenant]/[channel]",
+    "audience": "PUBLIC_API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/public/v1/website/news/[slug]/route.ts",
     "urlPattern": "/api/public/v1/website/news/[slug]",
     "audience": "PUBLIC_API"
