@@ -442,7 +442,6 @@ export default function PersonForm({
                         value={customFunctionInput}
                         onChange={(e) => setCustomFunctionInput(e.target.value)}
                         onKeyDown={handleCustomFunctionKeyDown}
-                        aria-label="Weitere Funktion"
                         placeholder="Funktion hinzufügen…"
                         maxLength={MAX_CUSTOM_FUNCTION_LENGTH}
                         className="fca-input min-h-11 min-w-0 flex-1 text-base sm:text-sm"
