@@ -67,7 +67,7 @@ export default function VerwaltungUnifiedActionList({
                   {typeChip(row)}
                   <Link
                     href={row.href}
-                    className="min-w-0 text-sm font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--sce-primary)] text-[var(--foreground)] hover:text-[var(--link)]"
+                    className="min-w-0 text-sm font-semibold after:absolute after:inset-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] text-[var(--foreground)] hover:text-[var(--link)]"
                     data-testid={`verwaltung-unified-row-${row.kind.toLowerCase()}-${row.id}`}
                   >
                     {row.title}

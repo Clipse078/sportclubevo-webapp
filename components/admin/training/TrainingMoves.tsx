@@ -110,6 +110,13 @@ const labels:Record<string,string>={DIRECT:"Direkt verschoben",PENDING:"Offen",R
 function period(a:string,b:string,timeZone:string,summary:string){
   return moveLabel(localInterval(new Date(a),new Date(b),timeZone,summary.startsWith("Ganztägig · ")));
 }
+export function MovePeriods({request:r}:{request:Pick<RequestRow,"summary"|"originalStart"|"originalEnd"|"targetStart"|"targetEnd"|"timezone"|"status">}){
+  return <div className={styles.periods} aria-label="Terminvergleich" role="group">
+        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone,r.summary)}</div>
+        <div><small>{r.status==="DIRECT"?"Verschoben":r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
+      </div>;
+}
+
 export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
   const router=useRouter();
   const [rows,setRows]=useState<RequestRow[]>([]);
@@ -157,10 +164,7 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
     {rows.map(r=><div key={r.id} className={styles.entry}>
       <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
       {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
-      <div className={styles.periods}>
-        <div><small>Bisher</small>{period(r.originalStart,r.originalEnd,r.timezone,r.summary)}</div>
-        <div><small>{r.status==="DIRECT"?"Verschoben":r.status==="APPROVED"?"Bewilligt":"Vorgeschlagen"}</small>{period(r.targetStart,r.targetEnd,r.timezone,r.summary)}</div>
-      </div>
+      <MovePeriods request={r} />
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>
         <button key={d} type="button" disabled={saving||loading} className={d==="APPROVED"?styles.primary:undefined} onClick={()=>void decide(r.id,d)}>
           {d==="APPROVED"?"Prüfen & bewilligen":d==="WITHDRAWN"?"Zurückziehen":"Ablehnen"}</button>)}</div>}

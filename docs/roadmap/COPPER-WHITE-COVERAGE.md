@@ -4,6 +4,25 @@ Baseline STAGE `9ec046ad0`. Inventory from the complete Git tree of `651b2c3a6`.
 
 The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and signed-in sponsor structure are baseline evidence only. Changes to shared controls do not count as route verification. Preserve tenant artwork, permissions, published consent wording, and disclosure scope. Release requires separate approval.
 
+## Review checkpoint · 21 December 2026
+
+Michael gave provisional visual acceptance for the work shown through `312b3da6`. The reviewed examples used synthetic data. This checkpoint does not grant release, import or email approval.
+
+### Follow-up for eight modules
+
+| Area | Change to review | Manual check |
+| --- | --- | --- |
+| Aufgaben | Full titles and a larger clickable row | Tab to a long task and open its detail. |
+| Vereinsentwicklung | Wrapping navigation and active subsection | Switch from strategy to backlog and phases on a phone. |
+| Finanzen | Invoice filters and selection total | Compare count and CHF total with selected rows. Change filters without sending. |
+| Spielbetrieb | Original and proposed times | Check both times and the status with a read-only example. |
+| Trainingscenter | Result count, reset and weekly planner links | Filter to zero results, reset and open the planner. |
+| Turniere | Time filters, grouped counts and empty state | Compare reader and editor views with populated months. |
+| Administration | User counters and labelled search | Search by role and check the active and inactive states. |
+| Einstellungen | Profile, security and notification navigation | Switch account areas at mobile widths and verify the matching panel. |
+
+The browser fixtures use static rendering with external requests blocked. They cover selected states and control sizes. Signed-in data, submissions and performance still need separate review. The approved finance overview stays unchanged.
+
 ## Evidence and targets
 
 - At 320 px the sponsor’s parent link and current page ran together. Mobile breadcrumbs now separate the two labels and give the back link a larger tap area. Sponsor contacts show initials alongside names. Contract dates use the tenant format for display and keep the original ISO days in forms and time attributes.

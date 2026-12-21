@@ -686,3 +686,9 @@
   .review { row-gap:0; }
   .reviewSearch label { max-width:100%; }
 }
+
+@media (max-width: 540px) {
+  .card > .bar.invoiceFilters {display:grid;grid-template-columns:minmax(0,1fr)}
+  .card > .bar.invoiceFilters > .person {display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0}
+  .card > .bar.invoiceFilters select {max-width:100%;width:100%;min-height:44px}
+}

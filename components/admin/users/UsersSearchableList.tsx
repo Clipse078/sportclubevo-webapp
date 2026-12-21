@@ -63,7 +63,7 @@ export default function UsersSearchableList({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
-        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 [overflow-wrap:anywhere] p-2 sm:p-4")}>
+        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 rounded-2xl border border-[var(--border)] [overflow-wrap:anywhere] p-2 sm:p-4")}>
           <p className="text-xs font-semibold text-[var(--text-2)] sm:text-sm">Benutzer</p>
           <p
             className="mt-1.5 text-xl sm:text-2xl tabular-nums font-bold text-[var(--foreground)]"
@@ -73,7 +73,7 @@ export default function UsersSearchableList({
           </p>
           <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">Total</p>
         </div>
-        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 [overflow-wrap:anywhere] p-2 sm:p-4")}>
+        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 rounded-2xl border border-[var(--border)] [overflow-wrap:anywhere] p-2 sm:p-4")}>
           <p className="text-xs font-semibold text-[var(--text-2)] sm:text-sm">Aktiv</p>
           <p
             className="mt-1.5 text-xl sm:text-2xl tabular-nums font-bold text-emerald-600"
@@ -83,7 +83,7 @@ export default function UsersSearchableList({
           </p>
           <p className="mt-1 hidden text-xs text-[var(--muted)] sm:block">aktive Konten</p>
         </div>
-        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 [overflow-wrap:anywhere] p-2 sm:p-4")}>
+        <div className={cn(SCE_KPI_CARD_SURFACE, "min-w-0 rounded-2xl border border-[var(--border)] [overflow-wrap:anywhere] p-2 sm:p-4")}>
           <p className="text-xs font-semibold text-[var(--text-2)] sm:text-sm">Mit Rollen</p>
           <p
             className="mt-1.5 text-xl sm:text-2xl tabular-nums font-bold text-[var(--blue)]"
@@ -100,9 +100,10 @@ export default function UsersSearchableList({
           <SceSearchField
             value={query}
             onChange={setQuery}
-            placeholder="Benutzer suchen nach Name, E-Mail oder Rolle…"
-            aria-label="Benutzer suchen"
-            className="min-w-0 flex-1"
+            placeholder="Name, E-Mail oder Rolle"
+            ariaLabel="Benutzer suchen"
+            shellClassName="min-w-0 flex-1"
+            className="min-h-11 min-w-0"
           />
         </SceDenseToolbar>
 
@@ -136,7 +137,7 @@ export default function UsersSearchableList({
                 <SceDenseListRow key={user.id} interactive>
                   <Link
                     href={`/dashboard/users/${user.id}`}
-                    className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex min-w-0 flex-col items-start gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:flex-row sm:items-center sm:justify-between"
                   >
                     <SceEntityIdentity
                       leading={<AdminAvatar name={user.name} size="sm" />}
@@ -155,7 +156,7 @@ export default function UsersSearchableList({
                             </span>
                           ))}
                           {user.roles.length === 0 ? (
-                            <span className="sce-role-badge sce-role-badge-member opacity-50">
+                            <span className="sce-role-badge sce-role-badge-member text-[var(--text-2)]!">
                               Keine Rolle
                             </span>
                           ) : null}

@@ -300,7 +300,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
             <span className="mx-1.5 text-[var(--border-strong)]">›</span>
             <span className="text-[var(--text-2)]">Turniere</span>
           </p>
-          <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
               <TurniereManagementPageTitle />
               <p className="text-sm text-[var(--text-2)]" data-testid="turniere-header-subtitle">
@@ -318,7 +318,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
 
       <nav
         aria-label="Turniere-Bereiche"
-        className="flex flex-wrap items-stretch gap-x-3 gap-y-1 sm:gap-x-5 border-b border-[var(--border)]/70"
+        className="flex flex-wrap items-stretch gap-x-2 gap-y-1 sm:gap-x-5 border-b border-[var(--border)]/70"
         data-testid="turniere-domain-tabs"
       >
         {domainTabs.map((tab) => {
@@ -341,14 +341,14 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
           );
         })}
         <span
-          className="inline-flex min-h-11 items-center cursor-not-allowed border-b-2 border-transparent py-2 text-sm font-medium text-[var(--text-2)]"
+          className="hidden sm:inline-flex min-h-11 items-center cursor-not-allowed border-b-2 border-transparent py-2 text-sm font-medium text-[var(--text-2)]"
           aria-disabled="true"
           data-testid="turniere-tab-kalender-disabled"
         >
           Kalender
         </span>
         <span
-          className="inline-flex min-h-11 items-center cursor-not-allowed border-b-2 border-transparent py-2 text-sm font-medium text-[var(--text-2)]"
+          className="hidden sm:inline-flex min-h-11 items-center cursor-not-allowed border-b-2 border-transparent py-2 text-sm font-medium text-[var(--text-2)]"
           aria-disabled="true"
           data-testid="turniere-tab-statistiken-disabled"
         >
@@ -377,7 +377,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
               <EmptyState
                 icon={<TournamentSceIcon className="h-8 w-8" />}
                 heading="Noch keine Turniere"
-                description="Erstellen Sie das erste Turnier für Ihren Verein."
+                description={canCreate ? "Erstellen Sie das erste Turnier für Ihren Verein." : "Für diesen Zeitraum sind keine Turniere eingetragen."}
                 action={canCreate && activityCreateTrigger ? activityCreateTrigger : undefined}
               />
             </div>

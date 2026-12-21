@@ -168,7 +168,7 @@ export default function TrainingManagementWorkspace({
       <div className={PLANNING_WORKSPACE_MAIN_RAIL_GRID}>
         <div className="min-w-0 space-y-4">
           <SceDenseToolbar
-            className="rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]/40 py-3"
+            className="rounded-xl border border-[var(--sce-surface-border)] bg-[var(--sce-surface-dense)]/40 py-3 [&_input]:min-h-11 [&_button]:min-h-11"
             data-testid="training-operational-toolbar"
           >
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

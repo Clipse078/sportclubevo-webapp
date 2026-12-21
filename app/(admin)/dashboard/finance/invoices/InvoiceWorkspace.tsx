@@ -1052,7 +1052,7 @@ export function InvoiceWorkspace({
               }}
             />
             <div className={styles.card}>
-              <div className={styles.bar}>
+              <div className={`${styles.bar} ${styles.invoiceFilters}`}>
                 <label className={styles.person}>
                   <Search size={17} />
                   <input
