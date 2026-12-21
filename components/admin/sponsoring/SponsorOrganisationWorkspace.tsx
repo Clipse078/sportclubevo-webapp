@@ -82,6 +82,12 @@ export function SponsorOrganisationWorkspace({
   const [contactSaving, setContactSaving] = useState(false);
 
   const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const contactTrigger = useRef<HTMLButtonElement | null>(null);
+  const contactEditor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editingContactId) contactEditor.current?.querySelector("input")?.focus();
+    else contactTrigger.current?.focus();
+  }, [editingContactId]);
   const [editContactForm, setEditContactForm] = useState<ContactRow | null>(null);
 
   async function saveOrganisation() {
@@ -238,8 +244,10 @@ export function SponsorOrganisationWorkspace({
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
-                      onClick={() => {
+                      size="sm" className="min-h-11"
+                      aria-label={`Bearbeiten: Kontakt ${contact.firstName} ${contact.lastName}`}
+                      onClick={(event) => {
+                        contactTrigger.current = event.currentTarget;
                         setEditingContactId(contact.id);
                         setEditContactForm({ ...contact });
                       }}
@@ -253,16 +261,16 @@ export function SponsorOrganisationWorkspace({
           )}
 
           {canManage && editingContactId && editContactForm ? (
-            <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+            <div ref={contactEditor} role="group" aria-label="Kontakt bearbeiten" className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
               <h3 className="text-sm font-semibold text-[var(--foreground)]">Kontakt bearbeiten</h3>
               <ContactFields value={editContactForm} onChange={setEditContactForm} />
-              <div className="mt-3 flex gap-2">
-                <Button type="button" size="sm" onClick={saveContactEdit} disabled={contactSaving}>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" size="sm" className="min-h-11" onClick={saveContactEdit} disabled={contactSaving}>
                   Speichern
                 </Button>
                 <Button
                   type="button"
-                  size="sm"
+                  size="sm" className="min-h-11"
                   variant="secondary"
                   onClick={() => {
                     setEditingContactId(null);
@@ -277,7 +285,7 @@ export function SponsorOrganisationWorkspace({
 
           {canManage ? (
             <details ref={addContact} className="mt-4 border-t border-[var(--border)]">
-              <summary className="cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Kontakt</summary>
+              <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Kontakt</summary>
               <div id="neuer-kontakt" tabIndex={-1} className="scroll-mt-24">
                 <ContactFields
                   value={{
@@ -332,7 +340,7 @@ function ContactFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Vorname
         <input
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.firstName}
           onChange={(e) => onChange({ ...value, firstName: e.target.value })}
         />
@@ -340,7 +348,7 @@ function ContactFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Nachname
         <input
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.lastName}
           onChange={(e) => onChange({ ...value, lastName: e.target.value })}
         />
@@ -348,7 +356,8 @@ function ContactFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         E-Mail
         <input
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          inputMode="email"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.email ?? ""}
           onChange={(e) => onChange({ ...value, email: e.target.value || null })}
         />
@@ -356,7 +365,8 @@ function ContactFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Telefon
         <input
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          inputMode="tel"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.phone ?? ""}
           onChange={(e) => onChange({ ...value, phone: e.target.value || null })}
         />
@@ -427,7 +437,7 @@ function OrganisationFields({
       <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Name
         <input
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.name}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, name: e.target.value })}
@@ -436,7 +446,7 @@ function OrganisationFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Status
         <select
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.status}
           disabled={!canManage}
           onChange={(e) =>
@@ -450,7 +460,7 @@ function OrganisationFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Kategorie
         <select
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.categoryId}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, categoryId: e.target.value })}
@@ -466,7 +476,7 @@ function OrganisationFields({
       <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Notizen
         <textarea
-          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={fields.notes}
           disabled={!canManage}
           onChange={(e) => onChange({ ...fields, notes: e.target.value })}

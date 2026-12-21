@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/page";
 import { SponsorContractReminderFields } from "./SponsorContractReminderFields";
@@ -46,6 +46,12 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const contractTrigger = useRef<HTMLButtonElement | null>(null);
+  const contractEditor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editingId) contractEditor.current?.querySelector("select")?.focus();
+    else contractTrigger.current?.focus();
+  }, [editingId]);
   const [editForm, setEditForm] = useState<SponsorContractRow | null>(null);
   const [createForm, setCreateForm] = useState({
     status: "DRAFT" as SponsorContractRow["status"],
@@ -135,7 +141,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
         <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
           {contracts.map((contract) => (
             <li key={contract.id} id={`sponsor-contract-${contract.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-sm font-semibold text-[var(--foreground)]">
                   {contract.startDate}
                   {contract.endDate ? ` – ${contract.endDate}` : " – offen"}
@@ -156,8 +162,10 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
                 <Button
                   type="button"
                   variant="secondary"
-                  size="sm"
-                  onClick={() => {
+                  size="sm" className="min-h-11"
+                  aria-label={`Bearbeiten: Vertrag ab ${contract.startDate}`}
+                  onClick={(event) => {
+                    contractTrigger.current = event.currentTarget;
                     setError(null);
                     setEditingId(contract.id);
                     setEditForm({ ...contract });
@@ -172,7 +180,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
       )}
 
       {canManage && editingId && editForm ? (
-        <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+        <div ref={contractEditor} role="group" aria-label="Vertrag bearbeiten" className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
           <h3 className="text-sm font-semibold text-[var(--foreground)]">Vertrag bearbeiten</h3>
           <ContractFields value={editForm} onChange={setEditForm} />
           {editForm.endDate ? (
@@ -190,13 +198,13 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
             <p className="mt-3 text-xs text-[var(--text-2)]">Für Vertragserinnerungen ein Enddatum angeben.</p>
           )}
           {error ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{error}</p> : null}
-          <div className="mt-3 flex gap-2">
-            <Button type="button" size="sm" onClick={saveEdit} disabled={saving}>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" size="sm" className="min-h-11" onClick={saveEdit} disabled={saving}>
               Speichern
             </Button>
             <Button
               type="button"
-              size="sm"
+              size="sm" className="min-h-11"
               variant="secondary"
               onClick={() => {
                 setEditingId(null);
@@ -211,7 +219,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
 
       {canManage ? (
         <details className="mt-4 border-t border-[var(--border)]">
-          <summary className="cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Vertrag</summary>
+          <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Vertrag</summary>
           <ContractFields
             value={{
               id: "",
@@ -256,7 +264,7 @@ function ContractFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Status
         <select
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.status}
           onChange={(event) =>
             onChange({ ...value, status: event.target.value as SponsorContractRow["status"] })
@@ -273,7 +281,7 @@ function ContractFields({
         Startdatum
         <input
           type="date"
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.startDate}
           onChange={(event) => onChange({ ...value, startDate: event.target.value })}
         />
@@ -282,7 +290,7 @@ function ContractFields({
         Enddatum (optional)
         <input
           type="date"
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.endDate ?? ""}
           onChange={(event) =>
             onChange({ ...value, endDate: event.target.value.trim() ? event.target.value : null })
@@ -295,7 +303,7 @@ function ContractFields({
           type="number"
           min={0}
           step={1}
-          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.cancellationNoticeDays ?? ""}
           onChange={(event) =>
             onChange({
@@ -310,7 +318,7 @@ function ContractFields({
       <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Interne Notizen (optional)
         <textarea
-          className="mt-1 min-h-[4rem] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-[4rem] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
           value={value.internalNotes ?? ""}
           onChange={(event) =>
             onChange({ ...value, internalNotes: event.target.value.trim() ? event.target.value : null })
