@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The reusable content library stacks six columns on phones. Menus escape the clipped table, retain the archive rule and link directly to history in the existing editor. Synthetic interaction checks use stubbed reads only.
+
 - The static designer sample did not mount its preview scaler or load kiosk CSS modules. A browser fixture now mounts the designer with a fictional club and checks the header, mode switches and inner frame dimensions across six widths. The public kiosk and its data are unchanged.
 
 - Display management uses a stacked designer on phones, a full settings row on tablets and three columns on wide screens. Draft-only fixtures exercise the layout and the conditional action menu. Website cards show one access status for locked features.
@@ -290,9 +292,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/vereine/teams/[teamId]/edit` | FormPagePattern, SectionCard | Component changes | Route review pending |
 | `/dashboard/vorfaelle-disziplin` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/website/blocks` | ListPagePattern | Responsive detail and reference layouts | Route review pending |
-| `/dashboard/website/components/[id]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/website/components/new` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/website/components` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/components/[id]/edit` | FormPagePattern | History navigation and responsive actions | Route review pending |
+| `/dashboard/website/components/new` | FormPagePattern | Shared editor layout and errors | Route review pending |
+| `/dashboard/website/components` | ListPagePattern | Adaptive list, filters and action menu | Route review pending |
 | `/dashboard/website/design-system` | ListPagePattern | Active club preview link and readable path | Route review pending |
 | `/dashboard/website/editorial` | ListPagePattern | Editorial actions | Route review pending |
 | `/dashboard/website/homepage` | ListPagePattern | Component changes | Route review pending |

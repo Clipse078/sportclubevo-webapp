@@ -116,11 +116,13 @@ type EditorMode = "create" | "edit";
 
 type ReusableComponentEditorProps = {
   mode: EditorMode;
+  initialTab?: "config" | "history";
   initialData?: ReusableComponentAdminItem;
 };
 
 export default function ReusableComponentEditor({
   mode,
+  initialTab = "config",
   initialData }: ReusableComponentEditorProps) {
   const router = useRouter();
 
@@ -142,7 +144,7 @@ export default function ReusableComponentEditor({
   const [component, setComponent] = useState<ReusableComponentAdminItem | null>(
     initialData ?? null,
   );
-  const [activeTab, setActiveTab] = useState<"config" | "history" | "usage">("config");
+  const [activeTab, setActiveTab] = useState<"config" | "history" | "usage">(initialTab);
   const [usages, setUsages] = useState<Array<{ id: string; label: string; href?: string; entityType: string }>>([]);
   const [revisions, setRevisions] = useState<Array<{ id: string; versionNumber: number; changeNote: string | null; createdAt: Date; createdByUser?: { firstName: string; lastName: string } | null }>>([]);
 
@@ -299,7 +301,7 @@ export default function ReusableComponentEditor({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
         <a
           href="/dashboard/website/components"
           className="flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
@@ -315,8 +317,8 @@ export default function ReusableComponentEditor({
         )}
       </div>
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4 [overflow-wrap:anywhere]">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           {(selectedType || component?.type) && (
             <span
               className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
@@ -337,7 +339,7 @@ export default function ReusableComponentEditor({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {component && <StatusChip publishStatus={component.publishStatus} />}
 
           {component && (
@@ -345,7 +347,7 @@ export default function ReusableComponentEditor({
               <button
                 onClick={handleUnpublish}
                 disabled={publishing}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)] disabled:opacity-50"
               >
                 {publishing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <EyeOff className="h-3.5 w-3.5" />}
                 Zurückziehen
@@ -354,7 +356,7 @@ export default function ReusableComponentEditor({
               <button
                 onClick={handlePublish}
                 disabled={publishing}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
                 style={{ background: "var(--tenant-primary)" }}
               >
                 {publishing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <ProductDomainSceIcon name="website" size={12} />}
@@ -366,7 +368,7 @@ export default function ReusableComponentEditor({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
             style={{ background: saving ? "var(--muted)" : "var(--tenant-primary)" }}
           >
             {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -377,20 +379,20 @@ export default function ReusableComponentEditor({
 
       {/* Save feedback */}
       {saveError && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
           {saveError}
         </div>
       )}
       {saveSuccess && mode === "edit" && (
-        <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        <div role="status" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
           <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
           Gespeichert.
         </div>
       )}
 
       {/* Main grid */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-5 [overflow-wrap:anywhere] lg:grid-cols-3">
         {/* Left: form */}
         <div className="lg:col-span-2 space-y-5">
           {/* Type selector (create mode) */}
@@ -479,14 +481,15 @@ export default function ReusableComponentEditor({
 
         {/* Right: tabs panel */}
         {mode === "edit" && component && (
-          <div className="space-y-4">
+          <div id="component-details" className="min-w-0 scroll-mt-24 space-y-4">
             {/* Tab buttons */}
-            <div className="flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 gap-1">
+            <div role="group" aria-label="Komponentendetails" className="flex flex-wrap rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 gap-1">
               {(["config", "history", "usage"] as const).map((tab) => (
                 <button
                   key={tab}
+                  aria-pressed={activeTab === tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+                  className={`min-h-11 flex-auto rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
                     activeTab === tab
                       ? "bg-[var(--tenant-primary)] text-white"
                       : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -499,7 +502,7 @@ export default function ReusableComponentEditor({
 
             {activeTab === "config" && (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 text-sm">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <History className="h-4 w-4 text-[var(--muted)]" />
                   <span className="text-[var(--muted)]">Erstellt:</span>
                   <span className="text-[var(--foreground)]">
@@ -507,7 +510,7 @@ export default function ReusableComponentEditor({
                   </span>
                 </div>
                 {component.createdByUser && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <ProductDomainSceIcon name="people" size={16} className="h-4 w-4 text-[var(--muted)]" />
                     <span className="text-[var(--muted)]">Von:</span>
                     <span className="text-[var(--foreground)]">
@@ -516,7 +519,7 @@ export default function ReusableComponentEditor({
                   </div>
                 )}
                 {component.publishedAt && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <ProductDomainSceIcon name="website" size={16} className="h-4 w-4 text-[var(--muted)]" />
                     <span className="text-[var(--muted)]">Veröffentlicht:</span>
                     <span className="text-[var(--foreground)]">
@@ -535,7 +538,7 @@ export default function ReusableComponentEditor({
                 ) : (
                   <ul className="space-y-2">
                     {revisions.map((rev) => (
-                      <li key={rev.id} className="flex items-start justify-between gap-2">
+                      <li key={rev.id} className="flex flex-wrap items-start justify-between gap-2 [&>div]:basis-36">
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-[var(--foreground)]">
                             Version {rev.versionNumber}
@@ -547,8 +550,9 @@ export default function ReusableComponentEditor({
                           </p>
                         </div>
                         <button
+                          aria-label={`Version ${rev.versionNumber} wiederherstellen`}
                           onClick={() => handleRestore(rev.id)}
-                          className="text-xs text-[var(--tenant-primary)] hover:underline flex-shrink-0"
+                          className="min-h-11 text-sm text-[var(--tenant-primary)] hover:underline flex-shrink-0"
                         >
                           Wiederherstellen
                         </button>

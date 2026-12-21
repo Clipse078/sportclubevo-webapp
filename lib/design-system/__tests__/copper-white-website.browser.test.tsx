@@ -181,7 +181,13 @@ async function designerBundle() {
     configFile:false, envFile:false, publicDir:false, logLevel:"error",
     resolve:{alias:{"@":resolve(".")}},
     esbuild:{jsx:"automatic"},
-    define:{"process.env.NODE_ENV":JSON.stringify("production")},
+    // No Node runtime or host paths are exposed to the synthetic browser.
+    define:{
+      __dirname:JSON.stringify("/synthetic"),
+      __filename:JSON.stringify("/synthetic/display.js"),
+      "process.env":JSON.stringify({NODE_ENV:"production"}),
+      "process.env.NODE_ENV":JSON.stringify("production"),
+    },
     plugins:[{
       name:"synthetic-display",
       resolveId(id) { if (id === entry) return entry; },
@@ -226,7 +232,7 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
     await page.route("**/*", route => route.abort());
     await page.setContent("<!doctype html>" + html);
     const errors: string[] = [];
-    page.on("pageerror", error => errors.push(error.message));
+    page.on("pageerror", error => errors.push((error.stack || error.message).slice(0,520)));
     await page.addStyleTag({content:css + "\n" + designer.css});
     await page.addScriptTag({content:designer.js});
     await page.getByTestId("mode-btn-preview").waitFor({timeout:5000}).catch(() => {

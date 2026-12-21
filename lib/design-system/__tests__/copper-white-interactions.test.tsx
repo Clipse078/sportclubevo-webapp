@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { useRef, useState } from "react";
+import ReusableComponentsLibrary from "@/components/admin/reusable-components/ReusableComponentsLibrary";
 import { InboardCard } from "@/components/infoboard/v2/InboardCard";
 import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { SceDataTable, SceDataTableBody, SceDataTableCell } from "@/components/sce/dense/SceDataTable";
@@ -343,4 +344,34 @@ it("keeps display deletion conditional and returns focus without changing the di
   await user.keyboard("{Escape}");
   expect(document.activeElement).toBe(trigger);
   expect(action).not.toHaveBeenCalled();
+});
+
+it("offers history for each component and excludes archive for archived content", async () => {
+  const user = userEvent.setup();
+  const entry = {
+    id:"a", type:"RICH_TEXT", title:"Vereinstext", slug:"verein", updatedAt:"2026-12-12T08:00:00Z",
+    publishStatus:"DRAFT", approvalStatus:"DRAFT", config:{}, archivedAt:null,
+  };
+  const get = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method && init.method !== "GET") throw Error("Unexpected write");
+    if (url.startsWith("/api/reusable-components/usage-counts?")) return Response.json({counts:{a:1,b:0}});
+    if (url === "/api/reusable-components?") return Response.json({
+      components:[entry, {...entry, id:"b", title:"Alte Fassung", slug:"alt", archivedAt:entry.updatedAt}],
+    });
+    throw Error("Unexpected request");
+  });
+  vi.stubGlobal("fetch", get);
+  render(<ReusableComponentsLibrary />);
+  const first = await screen.findByRole("button", {name:"Mehr Aktionen · Vereinstext"});
+  await user.click(first);
+  const history = await screen.findByRole("menuitem", {name:"Versionshistorie"});
+  expect(history.getAttribute("href")).toBe("/dashboard/website/components/a/edit?tab=history#component-details");
+  expect(screen.getByRole("menuitem", {name:"Archivieren"})).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(first);
+  await user.click(screen.getByRole("button", {name:"Mehr Aktionen · Alte Fassung"}));
+  expect(await screen.findByRole("menuitem", {name:"Versionshistorie"})).toBeTruthy();
+  expect(screen.queryByRole("menuitem", {name:"Archivieren"})).toBeNull();
+  await user.keyboard("{Escape}");
+  expect(get.mock.calls.every(([,init]) => !init?.method || init.method === "GET")).toBe(true);
 });

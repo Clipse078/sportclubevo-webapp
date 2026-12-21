@@ -7,9 +7,9 @@ import { PageShell } from "@/components/ui/page";
 import { FormPagePattern } from "@/components/ui/patterns";
 import { WebsiteWorkspaceTabs } from "@/components/admin/cms/WebsiteWorkspaceTabs";
 
-type PageProps = { params: Promise<{ id: string }> };
+type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string | string[] }> };
 
-export default async function EditReusableComponentPage({ params }: PageProps) {
+export default async function EditReusableComponentPage({ params, searchParams }: PageProps) {
   const session = await requireAnyPermission([PERMISSIONS.WEBSITE_MANAGE]);
 
   const tenantId = session.user?.activeTenantId;
@@ -18,6 +18,7 @@ export default async function EditReusableComponentPage({ params }: PageProps) {
   const { id } = await params;
   const component = await getReusableComponent(tenantId, id);
   if (!component) notFound();
+  const showHistory = (await searchParams)?.tab === "history";
 
   return (
     <PageShell fullWidth>
@@ -33,7 +34,7 @@ export default async function EditReusableComponentPage({ params }: PageProps) {
         ]}
         contextTabs={<WebsiteWorkspaceTabs />}
       >
-        <ReusableComponentEditor mode="edit" initialData={component} />
+        <ReusableComponentEditor mode="edit" initialData={component} initialTab={showHistory ? "history" : "config"} />
       </FormPagePattern>
     </PageShell>
   );
