@@ -75,7 +75,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_CLASS: Record<string, string> = {
   SCHEDULED: "bg-blue-500/20 text-blue-200 border-blue-400/30",
   LIVE: "bg-emerald-500/30 text-emerald-200 border-emerald-400/30",
-  COMPLETED: "bg-white/10 text-white/50 border-white/20",
+  COMPLETED: "bg-white/10 text-white/75 border-white/20",
   POSTPONED: "bg-amber-500/20 text-amber-200 border-amber-400/30",
 };
 
@@ -193,7 +193,7 @@ function InfoboardHeader({
   return (
     <header className="flex items-center justify-between border-b border-white/10 px-8 py-5">
       <div>
-        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/40">
+        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/75">
           FC Allschwil
         </p>
         <h1
@@ -205,9 +205,9 @@ function InfoboardHeader({
       </div>
       <div className="flex flex-col items-end gap-1">
         <Clock24 className="text-4xl font-bold tabular-nums text-white" />
-        <p className="text-[0.75rem] text-white/50">{today}</p>
+        <p className="text-[0.75rem] text-white/75">{today}</p>
         {lastRefresh && (
-          <p className="text-[0.6rem] text-white/25 flex items-center gap-1">
+          <p className="text-xs text-white/75 flex items-center gap-1">
             <RefreshCw className="h-2 w-2" />
             {lastRefresh.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}
           </p>
@@ -303,7 +303,7 @@ function ScheduleScreen({
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <RefreshCw className="h-8 w-8 animate-spin text-white/30" />
+        <RefreshCw className="h-8 w-8 animate-spin text-white/75" />
       </div>
     );
   }
@@ -320,8 +320,8 @@ function ScheduleScreen({
   if (groups.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-        <CalendarDays className="h-16 w-16 text-white/20" />
-        <p className="text-xl font-semibold text-white/40">
+        <CalendarDays className="h-16 w-16 text-white/75" />
+        <p className="text-xl font-semibold text-white/75">
           Keine Events in den nächsten 14 Tagen
         </p>
       </div>
@@ -346,7 +346,7 @@ function ScheduleScreen({
           {/* Day header */}
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-white/10" />
-            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white/40">
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white/75">
               {group.label}
             </p>
             <div className="h-px flex-1 bg-white/10" />
@@ -356,7 +356,7 @@ function ScheduleScreen({
           {group.events.map((ev) => {
             const Icon = TYPE_ICONS[ev.type] ?? CalendarDays;
             const statusClass =
-              STATUS_CLASS[ev.status] ?? "bg-white/10 text-white/50 border-white/20";
+              STATUS_CLASS[ev.status] ?? "bg-white/10 text-white/75 border-white/20";
 
             return (
               <div
@@ -373,7 +373,7 @@ function ScheduleScreen({
                         {ev.title}
                       </p>
                       {ev.teamName ? (
-                        <p className="text-[0.7rem] text-white/50">{ev.teamName}</p>
+                        <p className="text-[0.7rem] text-white/75">{ev.teamName}</p>
                       ) : null}
                     </div>
                   </div>
@@ -384,12 +384,12 @@ function ScheduleScreen({
                   </span>
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap gap-3 text-[0.72rem] text-white/50">
+                <div className="mt-2.5 flex flex-wrap gap-3 text-[0.72rem] text-white/75">
                   <span className="flex items-center gap-1 font-semibold text-white/80">
                     <Clock className="h-3 w-3" />
                     {formatTime(ev.startAt)}
                     {ev.meetingTime ? (
-                      <span className="text-white/40">
+                      <span className="text-white/75">
                         &nbsp;(Treff {formatTime(ev.meetingTime)})
                       </span>
                     ) : null}
@@ -428,7 +428,7 @@ function ScheduleScreen({
                   <AllocationBadges event={ev} />
                 </div>
 
-                <p className="mt-1.5 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-white/25">
+                <p className="mt-1.5 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-white/75">
                   {TYPE_LABELS[ev.type] ?? ev.type}
                 </p>
               </div>
@@ -453,7 +453,7 @@ function NavigationScreen({
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <RefreshCw className="h-8 w-8 animate-spin text-white/30" />
+        <RefreshCw className="h-8 w-8 animate-spin text-white/75" />
       </div>
     );
   }
@@ -488,7 +488,7 @@ function NavigationScreen({
               </div>
               <div>
                 <p className="text-sm font-bold text-white">{f.title}</p>
-                <p className="text-[0.68rem] text-white/40">{f.desc}</p>
+                <p className="text-xs text-white/80">{f.desc}</p>
               </div>
             </div>
           </div>
@@ -498,14 +498,14 @@ function NavigationScreen({
       {/* Dressing room orientation */}
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-white/10 bg-white/5 px-5 py-4">
-          <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white/40">
+          <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white/75">
             Garderoben Eingang (E)
           </p>
           <div className="grid grid-cols-4 gap-2">
             {["E1", "E2", "E3", "E4"].map((code) => (
               <div
                 key={code}
-                className="flex items-center justify-center rounded-lg border border-white/10 bg-white/5 py-2 text-sm font-bold text-white/70"
+                className="flex min-h-11 items-center justify-center rounded-lg border border-white/20 bg-white/5 py-2 text-sm font-bold text-white/70"
               >
                 {code}
               </div>
@@ -513,14 +513,14 @@ function NavigationScreen({
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/5 px-5 py-4">
-          <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white/40">
+          <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white/75">
             Garderoben Obergeschoss (O)
           </p>
           <div className="grid grid-cols-4 gap-2">
             {["O1", "O2", "O3", "O4"].map((code) => (
               <div
                 key={code}
-                className="flex items-center justify-center rounded-lg border border-white/10 bg-white/5 py-2 text-sm font-bold text-white/70"
+                className="flex min-h-11 items-center justify-center rounded-lg border border-white/20 bg-white/5 py-2 text-sm font-bold text-white/70"
               >
                 {code}
               </div>
@@ -532,7 +532,7 @@ function NavigationScreen({
       {/* Current / next events with allocation */}
       {allocationEvents.length > 0 ? (
         <div>
-          <p className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white/40">
+          <p className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-white/75">
             Heute & Morgen — Feldzuteilung
           </p>
           <div className="grid gap-3 md:grid-cols-2">
@@ -554,17 +554,17 @@ function NavigationScreen({
                         <p className="truncate text-sm font-semibold text-white">
                           {ev.title}
                         </p>
-                        <span className="shrink-0 text-[0.68rem] font-semibold tabular-nums text-white/50">
+                        <span className="shrink-0 text-[0.68rem] font-semibold tabular-nums text-white/75">
                           {formatTime(ev.startAt)}
                         </span>
                       </div>
                       {ev.teamName && (
-                        <p className="text-[0.68rem] text-white/40">{ev.teamName}</p>
+                        <p className="text-xs text-white/80">{ev.teamName}</p>
                       )}
                       <div className="mt-2 flex flex-wrap gap-2 text-[0.72rem]">
                         <AllocationBadges event={ev} />
                         {isMatch && ev.opponentName && (
-                          <span className="text-white/50">
+                          <span className="text-white/75">
                             vs. {ev.opponentName}
                           </span>
                         )}
@@ -579,7 +579,7 @@ function NavigationScreen({
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <LayoutGrid className="h-12 w-12 text-white/15" />
-          <p className="text-sm font-semibold text-white/30">
+          <p className="text-sm font-semibold text-white/75">
             Keine Feldzuteilungen für heute & morgen
           </p>
         </div>
@@ -597,7 +597,7 @@ function SponsorScreen() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-10">
-      <p className="text-center text-[0.7rem] font-semibold uppercase tracking-[0.25em] text-white/30">
+      <p className="text-center text-[0.7rem] font-semibold uppercase tracking-[0.25em] text-white/75">
         Unsere Sponsoren & Partner
       </p>
 
@@ -630,7 +630,7 @@ function SponsorScreen() {
             >
               <p className="text-lg font-bold text-white/80">{s.name}</p>
               {s.tagline && (
-                <p className="mt-0.5 text-xs text-white/40">{s.tagline}</p>
+                <p className="mt-0.5 text-xs text-white/75">{s.tagline}</p>
               )}
             </div>
           ))}
@@ -651,7 +651,7 @@ function SponsorScreen() {
         </div>
       )}
 
-      <p className="text-center text-[0.6rem] text-white/20">
+      <p className="text-center text-[0.6rem] text-white/75">
         Business Club FC Allschwil · Sponsoring-Anfragen: info@fc-allschwil.ch
       </p>
     </div>
@@ -760,7 +760,7 @@ export default function InfoboardDisplay() {
       </main>
 
       <footer className="flex items-center justify-between border-t border-white/10 px-8 py-3">
-        <p className="text-[0.65rem] text-white/25">sportclubevo.ch · Infoboard</p>
+        <p className="text-xs text-white/75">sportclubevo.ch · Infoboard</p>
         <ScreenDots screens={SCREEN_SEQUENCE} active={activeScreen} />
       </footer>
     </div>

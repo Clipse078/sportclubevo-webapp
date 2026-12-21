@@ -10,6 +10,7 @@ import VereinsentwicklungFullPageCreatePanel from "@/components/admin/club-devel
 import SceTournamentSpielplanDocument from "@/components/sce/tournament/SceTournamentSpielplanDocument";
 import SceTournamentTeamSpielplanDocument from "@/components/sce/tournament/SceTournamentTeamSpielplanDocument";
 import type { TournamentSpielplanViewModel } from "@/lib/tournaments/spielplan/types";
+import { Screen1AcceptancePreviewNav } from "@/components/infoboard/screen1/Screen1AcceptancePreviewNav";
 import ClubMeldungenWorkspace from "@/components/admin/club-meldungen/ClubMeldungenWorkspace";
 import { WorkspaceAuditPanel } from "@/components/admin/workspace/WorkspaceAuditPanel";
 import { FutureCapabilityCard } from "@/components/admin/future-modules/FutureCapabilityCard";
@@ -69,6 +70,7 @@ function fixture() {
             opponentLabel:reference,roundTitle:null,result:{scoreSideA:12,scoreSideB:10},scoreLabel:"12:10"},
         ],
       }} />
+      <Screen1AcceptancePreviewNav active="dense" />
       <VereinsleitungKpisPage />
       <div style={{maxWidth:280}}>
         <VereinsentwicklungFullPageCreatePanel panelTitle="Neues Ziel" panelDomId="example"
@@ -239,6 +241,17 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       } finally {
         await page.emulateMedia({media:"screen"});
       }
+      const scenarios = page.getByRole("navigation", {name:"Preview scenarios"});
+      const toggle = page.locator("summary").filter({hasText:"Vorschau · G Dense"});
+      expect(await scenarios.isVisible()).toBe(false);
+      await toggle.click();
+      expect(await scenarios.getByRole("link").count()).toBe(7);
+      expect(await scenarios.locator("a[aria-current=page]").innerText()).toBe("G Dense");
+      expect(await scenarios.getByRole("link").evaluateAll(links => links.every(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.left >= 0 && rect.right <= window.innerWidth && rect.height >= 44;
+      }))).toBe(true);
+      await toggle.click();
       const cases = page.getByTestId("cases");
       expect(await cases.locator("a[aria-current=page]").innerText()).toBe("Ohne Zuständigkeit");
       expect(await cases.locator("li a").getAttribute("href")).toBe("/tenant/example/cockpit/meldungen/synthetic");

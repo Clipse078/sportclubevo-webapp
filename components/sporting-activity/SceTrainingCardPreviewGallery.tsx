@@ -14,14 +14,14 @@ const DENSITIES: SceActivityPresentationDensity[] = ["HERO", "STANDARD", "COMPAC
 export function SceTrainingCardPreviewGallery() {
   return (
     <div className="mx-auto max-w-4xl space-y-10">
-      <p className="text-sm text-[var(--muted)]">
+      <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Deterministic Training Card family preview — session and recurring definition fixtures.
       </p>
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           Session
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {DENSITIES.map((density) => (
             <SceTrainingCard
               key={`session-${density}`}
@@ -34,10 +34,10 @@ export function SceTrainingCardPreviewGallery() {
         </div>
       </section>
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           Recurring definition
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {DENSITIES.map((density) => (
             <SceTrainingCard
               key={`recurring-${density}`}

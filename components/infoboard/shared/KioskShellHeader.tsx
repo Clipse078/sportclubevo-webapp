@@ -96,7 +96,7 @@ const HEADER_THEME = {
     subtitleBorder: "1px solid rgba(99, 135, 175, 0.16)",
     mutedText: "#6E87A0",
     clubName: "#ffffff",
-    facilityLine: "rgba(255,255,255,0.45)",
+    facilityLine: "rgba(255,255,255,0.80)",
     zoneBorder: "1px solid rgba(148, 163, 184, 0.28)",
     dateFallback: "rgba(255,255,255,0.55)",
     accentBorder: "#e87722",
@@ -304,8 +304,9 @@ export function KioskShellHeader({
             {facilityLine && (
               <span
                 style={{
-                  fontSize: "14px",
-                  letterSpacing: "0.18em",
+                  fontSize: "16px",
+                  fontWeight: 600,
+                  letterSpacing: "0.08em",
                   color: palette.facilityLine,
                   textTransform: "uppercase",
                   whiteSpace: "nowrap",
@@ -343,6 +344,8 @@ export function KioskShellHeader({
                 letterSpacing: "0.04em",
                 textTransform: "none",
                 color: palette.inlineWelcome,
+                overflowWrap: "anywhere",
+                textWrap: "balance",
                 whiteSpace: shellTheme === "light" ? "normal" : "nowrap",
                 overflow: "visible",
                 textOverflow: "clip",

@@ -34,7 +34,7 @@ export function SceMatchCardPreviewGallery() {
       className="px-4 py-8 text-[var(--foreground)] sm:px-6"
       testId="sce-match-card-preview-gallery"
     >
-      <header className="mx-auto mb-8 max-w-5xl space-y-2">
+      <header className="mx-auto mb-6 max-w-5xl space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 [overflow-wrap:anywhere] sm:p-6">
         <h1 className="text-2xl font-semibold tracking-tight">SCE Match Card — 01D / R7 Preview</h1>
         <p className="text-sm text-[var(--text-2)]">
           Deterministische Fixtures · keine Datenbank · PO Visual UAT
@@ -50,7 +50,7 @@ export function SceMatchCardPreviewGallery() {
               <div className="grid gap-4 lg:grid-cols-2">
                 {DENSITIES.map((density) => (
                   <div key={density} className="min-w-0 space-y-1">
-                    <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                       {density}
                     </p>
                     <SceMatchCard

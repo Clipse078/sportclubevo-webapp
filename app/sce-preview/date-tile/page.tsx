@@ -13,16 +13,16 @@ const SAMPLES = [
 
 export default function SceDateTilePreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-date-tile">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-date-tile">
       <h1 className="mb-4 text-lg font-semibold text-[var(--foreground)]">SceDateTile — DS2 DATE-01</h1>
-      <div className="flex flex-wrap items-start gap-6">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
         {SAMPLES.map((sample) => (
-          <div key={sample.label} className="flex flex-col items-center gap-2">
+          <div key={sample.label} className="flex flex-col items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
             <SceDateTile value={sample.value} fmtCfg={FMT} testId={`preview-date-tile-${sample.label}`} />
             <span className="text-xs text-[var(--muted)]">{sample.label}</span>
           </div>
         ))}
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <SceDateTile
             value={new Date("2026-11-17T12:00:00.000Z")}
             fmtCfg={FMT}

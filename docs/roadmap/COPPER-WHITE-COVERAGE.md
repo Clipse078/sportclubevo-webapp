@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Infoboard work is restricted to shared shell readability, the legacy display and preview navigation. Fixed venue geometry, theme selection, logos, rotation and custom announcements are preserved. Preview galleries have more readable annotations and compact gutters. These are source passes only. Physical venue displays, authenticated previews and device screenshots still need verification.
+
 - Tournament and meeting print views keep separate paper styling. Screen controls, long team names and agenda metadata adapt to narrower widths. The public standings and finance publication layouts retain their original data sources and sharing rules. No private links are used. Physical pagination and live device checks remain open.
 
 - Leadership layouts now identify the fixed KPI figures as examples, give strategy errors dark text on a light surface, and wrap meeting controls and template subjects. Material remains a demo. The synthetic strategy failure uses a long reference and a narrow panel. No targets, templates, meetings or inventory are written.
@@ -332,43 +334,43 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/tournaments/[tournamentId]/spielplan/print/master` | Other or delegated | Component changes | Route review pending |
 | `/tournaments/[tournamentId]/spielplan/print/team/[participantId]` | Other or delegated | Component changes | Route review pending |
 | `/vereinsleitung/meetings/[slug]/protokoll` | Other or delegated | Component changes | Route review pending |
-| `/infoboard/[slug]` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard` | Other or delegated | Inventory | Pending |
-| `/infoboard/preview-frame` | Other or delegated | Inventory | Pending |
-| `/infoboard/preview/screen-1-1event` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/preview/screen-1-2events` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/preview/screen-1-theme-check` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/preview/screen-1` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/preview/screen-2` | Other or delegated | Inventory | Pending |
-| `/infoboard/screen-1-preview` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/dense` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/richer-match` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/simple-match` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/small-tournament` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/teamname` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/tournament` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-1/preview/wednesday-2026-08-26` | InfoboardScreen1 | Inventory | Pending |
-| `/infoboard/screen-2-preview` | Other or delegated | Inventory | Pending |
-| `/infoboard/screen-2` | Other or delegated | Inventory | Pending |
+| `/infoboard/[slug]` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard` | Other or delegated | Component changes | Route review pending |
+| `/infoboard/preview-frame` | Other or delegated | Component changes | Route review pending |
+| `/infoboard/preview/screen-1-1event` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/preview/screen-1-2events` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/preview/screen-1-theme-check` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/preview/screen-1` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/preview/screen-2` | Other or delegated | Component changes | Route review pending |
+| `/infoboard/screen-1-preview` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/dense` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/richer-match` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/simple-match` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/small-tournament` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/teamname` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/tournament` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-1/preview/wednesday-2026-08-26` | InfoboardScreen1 | Component changes | Route review pending |
+| `/infoboard/screen-2-preview` | Other or delegated | Component changes | Route review pending |
+| `/infoboard/screen-2` | Other or delegated | Component changes | Route review pending |
 | `/` | Redirect | Inventory | Pending |
 | `/public/[tenant]/turniere/[tournamentId]` | Other or delegated | Component changes | Route review pending |
 | `/public/consent/[tenantId]` | Other or delegated | Preserve approved design | Pending |
-| `/sce-preview/activity-composer/page-mode` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/activity-composer` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/club-event-card` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/activity-composer/page-mode` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/activity-composer` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/club-event-card` | ScePreviewPitchCanvas | Component changes | Route review pending |
 | `/sce-preview/consent` | Other or delegated | Preserve approved design | Pending |
-| `/sce-preview/date-tile` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/match-card` | Other or delegated | Inventory | Pending |
-| `/sce-preview/matchcenter-resultate-row` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/matchcenter-spielplanung-row` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/team-next-matches` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/team-overview-matches` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/team-results` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/tournament-card` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/training-card` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/weekplanner-match` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/weekplanner-tournament` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/sce-preview/weekplanner-training` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/date-tile` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/match-card` | Other or delegated | Component changes | Route review pending |
+| `/sce-preview/matchcenter-resultate-row` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/matchcenter-spielplanung-row` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/team-next-matches` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/team-overview-matches` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/team-results` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/tournament-card` | ScePreviewPitchCanvas | Component changes | Route review pending |
+| `/sce-preview/training-card` | ScePreviewPitchCanvas | Component changes | Route review pending |
+| `/sce-preview/weekplanner-match` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/weekplanner-tournament` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
+| `/sce-preview/weekplanner-training` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/share/finance/publication/[token]` | Other or delegated | Component changes | Route review pending |

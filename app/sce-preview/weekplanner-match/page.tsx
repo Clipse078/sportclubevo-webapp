@@ -39,9 +39,9 @@ const PREVIEW_MATCH: WeekplannerMatchItem = {
 
 export default function SceWeekplannerMatchPreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-weekplanner-match">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-weekplanner-match">
       <div className="mx-auto max-w-md">
-        <p className="mb-4 text-sm text-[var(--muted)]">
+        <p className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
           Integration preview — Wochenplaner Match identity (`WeekplannerMatchIdentityCard`).
         </p>
         <WeekplannerMatchIdentityCard item={PREVIEW_MATCH} timezone="Europe/Zurich" />

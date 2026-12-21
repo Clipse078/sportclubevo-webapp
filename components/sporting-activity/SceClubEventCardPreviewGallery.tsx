@@ -20,16 +20,16 @@ export function SceClubEventCardPreviewGallery() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
-      <p className="text-sm text-[var(--muted)]">
+      <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Deterministic Club Event Card family preview — VERANSTALTUNG hierarchy, all-day semantics,
         and density contracts for PO visual UAT.
       </p>
 
       <section className="space-y-4" data-testid="sce-club-event-preview-timed">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           TIMED CLUB EVENT
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {DENSITIES.map((density) => (
             <SceClubEventCard
               key={`timed-${density}`}
@@ -43,14 +43,14 @@ export function SceClubEventCardPreviewGallery() {
       </section>
 
       <section className="space-y-4" data-testid="sce-club-event-preview-all-day">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           ALL-DAY CLUB EVENT
         </h2>
         <SceClubEventCard model={allDay} density="STANDARD" fmtCfg={FMT} linkToDetail={false} />
       </section>
 
       <section className="space-y-4" data-testid="sce-club-event-preview-long-title">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           LONG TITLE
         </h2>
         <SceClubEventCard
@@ -62,7 +62,7 @@ export function SceClubEventCardPreviewGallery() {
       </section>
 
       <section className="space-y-4" data-testid="sce-club-event-preview-missing-organiser">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           MISSING ORGANISER
         </h2>
         <SceClubEventCard
@@ -74,7 +74,7 @@ export function SceClubEventCardPreviewGallery() {
       </section>
 
       <section className="space-y-4" data-testid="sce-club-event-preview-missing-location">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+        <h2 className="text-base font-semibold leading-snug text-[var(--foreground)]">
           MISSING LOCATION
         </h2>
         <SceClubEventCard

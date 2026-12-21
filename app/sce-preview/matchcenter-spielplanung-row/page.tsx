@@ -22,9 +22,9 @@ export default function SceMatchcenterRowPreviewPage() {
   const assessment = assessMatchOperationalState(match);
 
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-matchcenter-row">
+    <ScePreviewPitchCanvas className="px-3 py-4 sm:p-6" testId="sce-preview-matchcenter-row">
     <div className="mx-auto max-w-5xl">
-      <p className="mb-4 text-sm text-[var(--muted)]">
+      <p className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--text-2)] [overflow-wrap:anywhere]">
         Integration preview — Matchcenter Spielplanung (bounded canonical card + operational panel).
       </p>
       <SpieleManagementMatchRow
