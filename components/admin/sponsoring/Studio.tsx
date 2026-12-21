@@ -1,13 +1,13 @@
 "use client";
 import {SwitchThumb} from "@/components/ui/SwitchToggle";
 import {useState,useRef} from "react";
-import {channels,tiers,rearrange,byTier,visible,safeUrl,type Slot,type Channel,type Partner} from "@/lib/sponsoring/studio/model";
+import {supportsChannel,channels,tiers,rearrange,byTier,visible,safeUrl,type Slot,type Channel,type Partner} from "@/lib/sponsoring/studio/model";
 import {saveEdition} from "@/lib/sponsoring/studio/save";
 import css from "./Studio.module.css";
 
-type Props={channel:Channel;focus?:string;day:string;ready:boolean;live:number;people:Partner[];
+type Props={tenantKey:string;channel:Channel;focus?:string;day:string;ready:boolean;live:number;people:Partner[];
  history:{version:number;items:Slot[];label:string}[];stats:{partner:string;views:number;clicks:number}[]};
-export default function Studio({channel,focus,people,history,live,day,ready,stats}:Props){
+export default function Studio({tenantKey,channel,focus,people,history,live,day,ready,stats}:Props){
  const [past,setPast]=useState<Slot[][]>([]);
  const [rows,set]=useState<Slot[]>(history[0]?.items??[]);
  const [id,select]=useState(focus||rows[0]?.id||people[0]?.id||"");
@@ -56,7 +56,7 @@ export default function Studio({channel,focus,people,history,live,day,ready,stat
  }catch{notify("Verbindung prüfen und erneut versuchen.");}finally{wait(false);}
  }
  return <div className={css.wrap}>
- <nav aria-label="Platzierung">{Object.entries(channels).map(([key,title])=><a key={key} aria-current={key===channel?"page":undefined}
+ <nav aria-label="Platzierung">{Object.entries(channels).filter(([key])=>supportsChannel(tenantKey,key)).map(([key,title])=><a key={key} aria-current={key===channel?"page":undefined}
  onClick={e=>{if(past.length&&!confirm("Ungespeicherte Änderungen verwerfen?"))e.preventDefault();}}
  href={"?view=studio&channel="+key+"&sponsor="+encodeURIComponent(id)}>{title}</a>)}</nav>
  <div className={css.bar}>

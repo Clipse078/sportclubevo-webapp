@@ -78,7 +78,6 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           categories={categories}
           canManage={access.authorization.canManageSponsorData}
         />
-        {deals && <Link className="fca-button-secondary my-3" href={"/dashboard/sponsoring?view=studio&sponsor="+encodeURIComponent(id)}>Sichtbarkeit · Website & Infoboard</Link>}
         {deals && <EngagementDesk canCampaign={canCampaign} deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationInternalComments
           tenantSlug={access.tenant.key}

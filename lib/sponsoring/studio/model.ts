@@ -35,3 +35,7 @@ export function visible(x:Slot,p:Partner|undefined,day:string){
  if(!p||p.id!==x.id||(x.from&&x.from>day)||(x.to&&x.to<day))return false;
  return !x.deal||p.engagements.some(d=>d.id===x.deal&&d.firstOn<=day&&day<=d.endOn);
 }
+
+export function supportsChannel(key:string,c:string){
+ return !c.endsWith("-2027")||key==="fc-allschwil";
+}

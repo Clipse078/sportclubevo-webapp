@@ -3,7 +3,7 @@ import {z} from "zod";
 import {prisma} from "@/lib/db/prisma";
 import {requireSponsorApiManage} from "@/lib/sponsoring/sponsor-api-access";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
-import {channel,placements,safeUrl} from "./model";
+import {supportsChannel,channel,placements,safeUrl} from "./model";
 import {partners} from "./data";
 
 export async function saveEdition(input:unknown){
@@ -15,6 +15,8 @@ export async function saveEdition(input:unknown){
  const parsed=z.object({channel,items:placements,version:z.number().int().nonnegative(),mode:z.enum(["draft","now","schedule"]),at:z.string().datetime().nullable()}).safeParse(input);
  if(!parsed.success)return "Bitte Links, Zeiträume und Hauptsponsor prüfen.";
  const {channel:c,items,version,mode,at}=parsed.data;
+ if(!supportsChannel(access.ctx.tenantKey,c))return "Platzierung nicht verfügbar.";
+ if(c!=="board"&&mode!=="draft"&&!await prisma.tenant.count({where:{id:tenant,status:"ACTIVE",websiteEnabled:true}}))return "Die Vereinswebsite ist deaktiviert.";
  const live=mode==="draft"?null:mode==="now"?new Date():at?new Date(at):null;
  if(mode==="schedule"&&(!live||live.getTime()<=Date.now()))return "Bitte einen Zeitpunkt in der Zukunft wählen.";
  const lookup=new Map((await partners(tenant,items.map(x=>x.id))).map(p=>[p.id,p]));

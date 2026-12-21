@@ -191,6 +191,7 @@ export function SponsorOrganisationWorkspace({
         <div className="grid min-w-0 items-center gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
           <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+            {canManage && <SceActionLink variant="secondary" href={"/dashboard/sponsoring?view=studio&sponsor="+encodeURIComponent(organisation.id)}>Sichtbarkeit · Website & Infoboard</SceActionLink>}
           </div>
           <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
             {[

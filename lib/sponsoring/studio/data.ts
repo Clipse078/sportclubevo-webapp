@@ -1,7 +1,7 @@
 import "server-only";
 import {prisma} from "@/lib/db/prisma";
 import {today} from "@/lib/finance/invoicing/model";
-import {safeUrl,visible,type Channel,type Slot} from "./model";
+import {supportsChannel,safeUrl,visible,type Channel,type Slot} from "./model";
 
 export async function installed(){
  const [row]=await prisma.$queryRaw<{ready:boolean}[]>`SELECT to_regclass('public."SponsorEdition"') IS NOT NULL AS ready`;
@@ -18,8 +18,8 @@ export async function current(tenant:string,c:Channel){
  return row;
 }
 export async function published(key:string,c:Channel){
- if(c==="board")return null;
- const tenant=await prisma.tenant.findFirst({where:{key,status:"ACTIVE"},select:{id:true}});
+ if(c==="board"||!supportsChannel(key,c))return null;
+ const tenant=await prisma.tenant.findFirst({where:{key,status:"ACTIVE",websiteEnabled:true},select:{id:true}});
  if(!tenant)return null;
  const row=await current(tenant.id,c);
  if(!row)return null;
