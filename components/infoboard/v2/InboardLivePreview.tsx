@@ -104,7 +104,10 @@ export function InboardLivePreview({
       data-testid="infoboard-live-preview"
     >
       <div
+        data-kiosk-viewport-canvas="true"
         style={{
+          containerName: "physical-infoboard",
+          containerType: "size",
           position: "absolute",
           top: 0,
           left: 0,

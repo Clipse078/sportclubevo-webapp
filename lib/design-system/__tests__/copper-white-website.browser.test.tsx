@@ -262,7 +262,9 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
         const frame = document.querySelector('[data-testid="infoboard-live-preview"]');
         const inner = frame?.firstElementChild?.getBoundingClientRect();
         if (!frame || !inner) return false;
-        return Math.abs(frame.clientWidth - inner.width) <= 2 && Math.abs(frame.clientHeight - inner.height) <= 2;
+        const screen = frame.querySelector('[data-testid="infoboard-screen1-root"]')?.getBoundingClientRect();
+        return !!screen && Math.abs(frame.clientWidth - inner.width) <= 2 && Math.abs(frame.clientHeight - inner.height) <= 2
+          && Math.abs(screen.width - inner.width) <= 2 && Math.abs(screen.height - inner.height) <= 2;
       }, undefined, {timeout:3000});
       expect(await page.locator("article h3, article code").evaluateAll(nodes =>
         nodes.every(node => node.scrollWidth <= node.clientWidth + 2))).toBe(true);

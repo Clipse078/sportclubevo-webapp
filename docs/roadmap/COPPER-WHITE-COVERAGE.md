@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Mounted designer screenshots showed the screen using the browser height inside its 1920 × 1080 preview. The preview now uses the existing physical display container rules. The six-width check measures the screen itself against the scaled frame. No public kiosk markup or feeds changed.
+
 - Campaigns and notices retain delivery counts, schedule context and status hints below desktop widths. Templates and audience lists adapt earlier, while detail metrics wrap by available space. Tests use mocked services without delivery.
 
 - Team standings retain the compact record through 1023px and switch to detailed columns at 1024px. Tests include long names, a points penalty and zero points. Upcoming and completed fixture lists show counts and wrap long seasons.
