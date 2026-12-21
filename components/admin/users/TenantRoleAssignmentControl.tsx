@@ -105,7 +105,7 @@ export default function TenantRoleAssignmentControl({
           return (
             <li
               key={role.id}
-              className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-2.5"
+              className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-xl focus-within:outline-2 focus-within:outline-[var(--sce-primary)] border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-2.5"
             >
               <div className="flex min-w-0 items-center gap-2">
                 {role.isSystem ? (
@@ -117,7 +117,7 @@ export default function TenantRoleAssignmentControl({
                 ) : (
                   <Shield className="h-3.5 w-3.5 flex-shrink-0 text-[var(--muted)]" />
                 )}
-                <label htmlFor={canManage ? switchId : undefined} className="text-sm font-medium text-[var(--foreground)]">
+                <label htmlFor={canManage ? switchId : undefined} className="min-w-0 text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">
                   {role.name}
                 </label>
               </div>
@@ -133,7 +133,7 @@ export default function TenantRoleAssignmentControl({
                 <span
                   role="img"
                   aria-label={checked ? "Aktiv" : "Inaktiv"}
-                  className={`text-xs font-semibold ${checked ? "text-[var(--sce-primary)]" : "text-[var(--muted)]"}`}
+                  className={`shrink-0 text-xs font-semibold ${checked ? "text-[var(--sce-primary)]" : "text-[var(--muted)]"}`}
                 >
                   {checked ? "Aktiv" : "Inaktiv"}
                 </span>
@@ -164,7 +164,7 @@ export default function TenantRoleAssignmentControl({
           type="button"
           onClick={save}
           disabled={!isDirty || isPending}
-          className="fca-button-primary inline-flex items-center gap-1.5 disabled:opacity-40"
+          className="fca-button-primary inline-flex h-auto min-h-11 max-w-full items-center gap-1.5 whitespace-normal py-2 disabled:opacity-40"
         >
           <Save className="h-3.5 w-3.5" />
           {isPending ? "Speichern…" : "Änderungen speichern"}

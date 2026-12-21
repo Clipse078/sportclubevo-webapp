@@ -125,14 +125,14 @@ export default function AuditLogsTable() {
           <SceDataTableBody>
             {logs.map((log) => (
               <SceDataTableRow key={log.id}>
-                <SceDataTableCell className="text-[var(--text-2)]">
+                <SceDataTableCell className="tabular-nums text-[var(--text-2)]">
                   {formatDateTime(log.createdAt)}
                 </SceDataTableCell>
                 <SceDataTableCell>
-                  <div className="font-medium text-[var(--foreground)]">
+                  <div className="font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                     {log.actorName ?? "System"}
                   </div>
-                  <div className="text-xs text-[var(--muted)]">{log.actorEmail ?? "—"}</div>
+                  <div className="mt-0.5 text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">{log.actorEmail ?? "—"}</div>
                 </SceDataTableCell>
                 <SceDataTableCell className="text-[var(--text-2)]">{log.moduleKey}</SceDataTableCell>
                 <SceDataTableCell className="font-semibold text-[var(--foreground)]">
@@ -140,7 +140,7 @@ export default function AuditLogsTable() {
                 </SceDataTableCell>
                 <SceDataTableCell>
                   <div className="text-[var(--foreground)]">{log.entityType}</div>
-                  <div className="text-xs text-[var(--muted)]">{log.entityId}</div>
+                  <div className="mt-0.5 text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">{log.entityId}</div>
                 </SceDataTableCell>
               </SceDataTableRow>
             ))}

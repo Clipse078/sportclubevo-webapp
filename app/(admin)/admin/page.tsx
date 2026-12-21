@@ -117,7 +117,7 @@ function QuickLinkItem({
   return (
     <Link
       href={href}
-      className="group flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors duration-120 hover:bg-[var(--surface-2)]"
+      className="group flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-xl px-3 py-2.5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] transition-colors duration-120 hover:bg-[var(--surface-2)]"
     >
       <span className="text-sm text-[var(--text-2)] group-hover:text-[var(--foreground)]">
         {label}
@@ -218,7 +218,7 @@ export default async function AdminPage() {
         }
       >
       {/* ── KPI Strip ────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Org-Einheiten"
           value={String(data.orgUnitCount)}
@@ -250,7 +250,7 @@ export default async function AdminPage() {
       </div>
 
       {/* ── Main grid ────────────────────────────────────────────────── */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] [&>*]:min-w-0">
 
         {/* Left column */}
         <div className="space-y-6">
@@ -300,7 +300,7 @@ export default async function AdminPage() {
                   {data.allSeasons.slice(0, 4).map((season: SeasonOption) => (
                     <div
                       key={season.id}
-                      className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-[var(--surface-2)]"
+                      className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-xl px-3 py-2.5 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] transition-colors hover:bg-[var(--surface-2)]"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <div
@@ -311,7 +311,7 @@ export default async function AdminPage() {
                               : "var(--border-strong)",
                           }}
                         />
-                        <p className="truncate text-sm font-medium text-[var(--foreground)]">
+                        <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
                           {season.name}
                         </p>
                       </div>

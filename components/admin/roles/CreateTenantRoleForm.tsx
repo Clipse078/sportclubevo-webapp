@@ -148,7 +148,7 @@ export default function CreateTenantRoleForm({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="fca-input mt-1 w-full"
+                    className="fca-input mt-1 min-h-11 w-full text-base sm:text-sm"
                     placeholder="z. B. Platzkoordinator"
                     maxLength={120}
                   />
@@ -162,7 +162,7 @@ export default function CreateTenantRoleForm({
                     id="role-description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="fca-input mt-1 w-full"
+                    className="fca-input mt-1 min-h-11 w-full text-base sm:text-sm"
                     rows={3}
                     placeholder="Kurze Beschreibung, wofür diese Rolle gedacht ist."
                   />
@@ -180,7 +180,7 @@ export default function CreateTenantRoleForm({
                 <button
                   type="button"
                   onClick={goToPermissions}
-                  className="fca-button-primary"
+                  className="fca-button-primary min-h-11 max-w-full whitespace-normal"
                 >
                   Weiter zu Berechtigungen
                   <ArrowRight className="h-4 w-4" />
@@ -192,9 +192,9 @@ export default function CreateTenantRoleForm({
           {step === 1 && (
             <SectionCard title="Berechtigungen">
               {undelegatableSelectedKeys.length > 0 ? (
-                <div className="mb-4 flex items-start gap-3 rounded-[var(--radius-xl)] border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                  <p className="text-[12px] font-medium text-amber-200">
+                <div className="mb-4 flex items-start gap-3 rounded-[var(--radius-xl)] border border-amber-200 bg-amber-50 px-4 py-3">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                  <p className="text-sm font-medium text-amber-950">
                     Sie besitzen folgende ausgewählte Berechtigungen derzeit nicht und können
                     sie nicht delegieren: {undelegatableSelectedKeys.join(", ")}
                   </p>
@@ -206,11 +206,11 @@ export default function CreateTenantRoleForm({
                 onChange={setSelectedKeys}
               />
 
-              <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
                 <button
                   type="button"
                   onClick={() => setStep(0)}
-                  className="fca-button-secondary"
+                  className="fca-button-secondary min-h-11 max-w-full whitespace-normal"
                 >
                   Zurück
                 </button>
@@ -220,7 +220,7 @@ export default function CreateTenantRoleForm({
                     setError(null);
                     setStep(2);
                   }}
-                  className="fca-button-primary"
+                  className="fca-button-primary min-h-11 max-w-full whitespace-normal"
                 >
                   Weiter zur Überprüfung
                   <ArrowRight className="h-4 w-4" />
@@ -267,9 +267,9 @@ export default function CreateTenantRoleForm({
                 </div>
 
                 {undelegatableSelectedKeys.length > 0 ? (
-                  <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                    <p className="text-[12px] font-medium text-amber-200">
+                  <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-amber-200 bg-amber-50 px-4 py-3">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                    <p className="text-sm font-medium text-amber-950">
                       Fehlende Berechtigungen für die Delegation:{" "}
                       {undelegatableSelectedKeys.join(", ")}
                     </p>
@@ -277,17 +277,17 @@ export default function CreateTenantRoleForm({
                 ) : null}
 
                 {error ? (
-                  <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-rose-500/30 bg-rose-500/10 px-4 py-3">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-                    <p className="text-[12px] font-medium text-rose-300">{error}</p>
+                  <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+                    <p role="alert" className="text-sm font-medium text-rose-900 [overflow-wrap:anywhere]">{error}</p>
                   </div>
                 ) : null}
 
-                <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="fca-button-secondary"
+                    className="fca-button-secondary min-h-11 max-w-full whitespace-normal"
                     disabled={submitting}
                   >
                     Zurück
@@ -296,7 +296,7 @@ export default function CreateTenantRoleForm({
                     type="button"
                     onClick={handleSubmit}
                     disabled={submitting || undelegatableSelectedKeys.length > 0}
-                    className="fca-button-primary disabled:opacity-50"
+                    className="fca-button-primary min-h-11 max-w-full whitespace-normal disabled:opacity-50"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -309,9 +309,9 @@ export default function CreateTenantRoleForm({
           )}
 
           {error && step !== 2 ? (
-            <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-rose-500/30 bg-rose-500/10 px-4 py-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-              <p className="text-[12px] font-medium text-rose-300">{error}</p>
+            <div className="flex items-start gap-3 rounded-[var(--radius-xl)] border border-rose-200 bg-rose-50 px-4 py-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+              <p role="alert" className="text-sm font-medium text-rose-900 [overflow-wrap:anywhere]">{error}</p>
             </div>
           ) : null}
         </div>
@@ -342,7 +342,7 @@ function AccessSummaryList({ sections, dangerousCount }: AccessSummaryProps) {
   return (
     <div className="mt-3 space-y-4">
       {dangerousCount > 0 ? (
-        <p className="text-xs font-medium text-amber-400">
+        <p className="text-xs font-medium text-amber-800">
           {dangerousCount} erweiterte Berechtigung{dangerousCount === 1 ? "" : "en"} mit dauerhaftem
           Löschen
         </p>

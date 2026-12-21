@@ -79,7 +79,7 @@ export default async function RoleDetailPage({ params }: PageProps) {
         }
       >
       {/* KPI row */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
         <div className="sce-kpi-card p-5">
           <p className="text-[0.72rem] font-semibold uppercase tracking-[0.10em] text-[var(--muted)]">
             Benutzer
@@ -116,7 +116,7 @@ export default async function RoleDetailPage({ params }: PageProps) {
       </div>
 
       {/* Main grid */}
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">
         {/* Left: Users + Permissions */}
         <div className="space-y-6">
 
@@ -187,10 +187,10 @@ export default async function RoleDetailPage({ params }: PageProps) {
                           {user.lastName.charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[var(--foreground)]">
+                          <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
                             {user.firstName} {user.lastName}
                           </p>
-                          <p className="truncate text-[0.75rem] text-[var(--muted)]">
+                          <p className="min-w-0 [overflow-wrap:anywhere] text-[0.75rem] text-[var(--muted)]">
                             {user.email}
                           </p>
                         </div>
@@ -272,7 +272,7 @@ export default async function RoleDetailPage({ params }: PageProps) {
                           <ProductDomainSceIcon name="org-unit" size={12} className="h-3.5 w-3.5 text-[var(--muted)]" />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[var(--foreground)]">
+                          <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">
                             {unit.name}
                           </p>
                           <p className="truncate font-mono text-[0.68rem] text-[var(--muted)]">

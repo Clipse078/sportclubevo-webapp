@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Administration now wraps long role keys, member labels and runtime identifiers. Role warnings are dark on light backgrounds. Synthetic role views compare management and read-only controls without changing assignments. Tenant and account creation forms are rendered empty and never submitted. Facility, SFV, audit and governance pages still require a signed-in check.
+
 - The communications pass includes responsive delivery details, schedule fields, sender and signature settings, and composer actions. Static mock data checks all six delivery columns, the guardian indicator and a planned time. No invitation, schedule, provider or outbound request is created.
 
 - Match, tournament and club event surfaces now allow long names, keep both crests uncropped in the match summary, and give timing and approval controls more space. Synthetic match tests exercise two-digit scores, own-side goal filtering and a denied state. The approval controls are rendered without interaction. No score, participant or decision is submitted.
@@ -52,7 +54,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 
 | URL pattern | Source | Work | Signed-in or hosted candidate |
 |---|---|---|---|
-| `/admin` | ListPagePattern | Inventory | Pending |
+| `/admin` | ListPagePattern | Responsive administration layout and guidance | Pending |
 | `/anliegen` | Redirect | Inventory | Pending |
 | `/dashboard` | SceWorkspaceChrome | Agenda and shortcuts | Pending |
 | `/dashboard/account` | SceWorkspaceChrome | Component changes | Route review pending |
@@ -76,22 +78,22 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/admin/commercial/billing/settings/legal-entities/new` | FormPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
 | `/dashboard/admin/commercial/billing/settings` | ListPagePattern, BillingWorkspaceTabs | Component changes | Route review pending |
 | `/dashboard/admin/communications` | Redirect | Inventory | Pending |
-| `/dashboard/admin/facilities` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/admin/integrations` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/admin/integrations/sfv` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/facilities` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/admin/integrations` | SceWorkspaceChrome | Responsive administration layout and guidance | Pending |
+| `/dashboard/admin/integrations/sfv` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/admin` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/admin/people-access/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/people-access/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/people-access` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/admin/tenants/[tenantSlug]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/admin/tenants/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/tenants/[tenantSlug]` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/admin/tenants/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/tenants` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/admin/users/[userId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/admin/users/[userId]` | DetailPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/users/new` | Redirect | Inventory | Pending |
 | `/dashboard/admin/users` | Redirect | Inventory | Pending |
-| `/dashboard/administration/roles/[id]` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles/[id]` | Other or delegated | Responsive administration layout and guidance | Pending |
 | `/dashboard/administration/roles/assignments` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/administration/roles/effective-access` | Other or delegated | Component changes | Route review pending |
-| `/dashboard/administration/roles/new` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles/new` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/administration/roles` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/anliegen-meldungen` | Redirect | Inventory | Pending |
 | `/dashboard/aufgaben/[taskId]` (overlay) | Other or delegated | Component changes | Route review pending |
@@ -157,7 +159,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/infoboard` | ListPagePattern | Inventory | Pending |
 | `/dashboard/infoboard/preview` | ListPagePattern | Inventory | Pending |
 | `/dashboard/kalender` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/logs` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/logs` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Component changes | Route review pending |
 | `/dashboard/matchcenter/[matchId]/spieldetails` | DetailPagePattern | Component changes | Route review pending |
 | `/dashboard/matchcenter/new` | FormPagePattern | Component changes | Route review pending |
@@ -170,7 +172,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/org-units/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units` | ListPagePattern | Inventory | Pending |
-| `/dashboard/permissions` | ListPagePattern | Inventory | Pending |
+| `/dashboard/permissions` | ListPagePattern | Responsive administration layout and guidance | Pending |
 | `/dashboard/persons/[id]/edit` | PageShell only | Component changes | Route review pending |
 | `/dashboard/persons/[id]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/persons/new` | PageShell only | Component changes | Route review pending |
@@ -181,15 +183,15 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/planner/new` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/planner` | Redirect | Inventory | Pending |
 | `/dashboard/planner/week` | PlanningActivitiesPageFrame | Component changes | Route review pending |
-| `/dashboard/platform` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/platform` | ListPagePattern, SectionCard | Responsive administration layout and guidance | Pending |
 | `/dashboard/players` | ListPagePattern | Availability and empty-state guidance | Pending |
 | `/dashboard/programm` | ListPagePattern | Inventory | Pending |
 | `/dashboard/registrations/archiv` | Redirect | Inventory | Pending |
 | `/dashboard/registrations` | Redirect | Inventory | Pending |
 | `/dashboard/registrations/warteliste` | Redirect | Inventory | Pending |
-| `/dashboard/roles/[id]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/roles` | ListPagePattern | Inventory | Pending |
-| `/dashboard/runtime` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/roles/[id]` | DetailPagePattern | Responsive administration layout and guidance | Pending |
+| `/dashboard/roles` | ListPagePattern | Responsive administration layout and guidance | Pending |
+| `/dashboard/runtime` | ListPagePattern, SectionCard | Responsive administration layout and guidance | Pending |
 | `/dashboard/seasons` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/seasons/planner` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/spielbetrieb/anfragen` | SceWorkspaceChrome | Component changes | Route review pending |
@@ -227,8 +229,8 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/training/series/[seriesId]/allocations` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/training/series/[seriesId]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/training/sessions/[sessionId]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/users/[userId]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/users/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/users/[userId]` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/users/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/users` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/veranstaltungen/[eventId]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/veranstaltungen/[eventId]` | Redirect | Inventory | Pending |

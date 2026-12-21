@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useRef, useState, useTransition, useEffect } from "react";
+import { useId, useRef, useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -97,19 +97,20 @@ function InlineEditForm({
         if (!trimmed) return;
         startTransition(() => onSave(trimmed));
       }}
-      className="flex items-center gap-2"
+      className="flex min-w-0 flex-wrap items-center gap-2"
     >
       <input
         autoFocus
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
+        aria-label={placeholder || "Name"}
         placeholder={placeholder}
-        className="fca-input py-1.5 text-sm"
+        className="fca-input min-h-11 min-w-0 flex-[1_1_12rem] py-2 text-base sm:text-sm"
       />
       <button
         type="submit"
         disabled={pending || !draft.trim()}
-        className="fca-button-primary disabled:opacity-50"
+        className="fca-button-primary min-h-11 disabled:opacity-50"
       >
         Speichern
       </button>
@@ -137,6 +138,7 @@ function CreateResourceForm({
   onCancel: () => void;
   onRefresh: () => void;
 }) {
+  const fieldId = useId();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [type, setType] = useState<FacilityResourceType>("OTHER");
@@ -173,30 +175,33 @@ function CreateResourceForm({
       {error ? <p className="text-xs text-rose-600">{error}</p> : null}
       <div className="grid gap-2 sm:grid-cols-3">
         <div>
-          <label className="text-xs font-medium text-slate-500">Name</label>
+          <label htmlFor={fieldId + "-Name"} className="text-sm font-medium text-[var(--text-2)]">Name</label>
           <input
+            id={fieldId + "-Name"}
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="z.B. Hauptplatz A"
-            className="fca-input mt-1 w-full py-1.5 text-xs"
+            className="fca-input mt-1 min-h-11 min-w-0 w-full max-w-full py-2 text-base sm:text-sm"
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-slate-500">Code</label>
+          <label htmlFor={fieldId + "-Code"} className="text-sm font-medium text-[var(--text-2)]">Code</label>
           <input
+            id={fieldId + "-Code"}
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="z.B. STADION_A"
-            className="fca-input mt-1 w-full py-1.5 font-mono text-xs"
+            className="fca-input mt-1 min-h-11 min-w-0 w-full max-w-full py-2 font-mono text-base sm:text-sm"
           />
         </div>
         <div>
-          <label className="text-xs font-medium text-slate-500">Typ</label>
+          <label htmlFor={fieldId + "-Typ"} className="text-sm font-medium text-[var(--text-2)]">Typ</label>
           <select
+            id={fieldId + "-Typ"}
             value={type}
             onChange={(e) => setType(e.target.value as FacilityResourceType)}
-            className="fca-input mt-1 w-full py-1.5 text-xs"
+            className="fca-input mt-1 min-h-11 min-w-0 w-full max-w-full py-2 text-base sm:text-sm"
           >
             {(Object.keys(RESOURCE_TYPE_LABELS) as FacilityResourceType[]).map((t) => (
               <option key={t} value={t}>
@@ -210,7 +215,7 @@ function CreateResourceForm({
         <button
           type="submit"
           disabled={pending || !name.trim() || !code.trim()}
-          className="fca-button-primary disabled:opacity-50"
+          className="fca-button-primary min-h-11 disabled:opacity-50"
         >
           {pending ? "Wird hinzugefügt…" : "Hinzufügen"}
         </button>
@@ -218,7 +223,7 @@ function CreateResourceForm({
           type="button"
           disabled={pending}
           onClick={onCancel}
-          className="fca-button-secondary disabled:opacity-50"
+          className="fca-button-secondary min-h-11 disabled:opacity-50"
         >
           Abbrechen
         </button>

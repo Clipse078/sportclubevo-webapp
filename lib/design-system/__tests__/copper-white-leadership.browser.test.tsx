@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import CommunicationDeliveryDetailTable from "@/components/admin/communication/analytics/CommunicationDeliveryDetailTable";
 import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
+import TenantRoleAssignmentControl from "@/components/admin/users/TenantRoleAssignmentControl";
+import TenantForm from "@/components/admin/tenants/TenantForm";
+import UserForm from "@/components/admin/users/UserForm";
 import TemplateForm from "@/components/admin/templates/TemplateForm";
 import VisibilityScopeSelect from "@/components/admin/shared/VisibilityScopeSelect";
 import VereinsleitungProzesseList from "@/components/admin/club-development/VereinsleitungProzesseList";
@@ -45,6 +48,16 @@ function fixture() {
         inAppEngagement:null,pushStatus:null,emailStatus:null,emailSkipOrFailureReason:"Hinweis".repeat(10),
         pollResponded:false,requestClaimed:false,
       }]} />
+      <section aria-label="Vereinsverwaltung">
+        <TenantForm mode="create" />
+        <UserForm mode="create" />
+        {[true,false].map(manage => (
+          <div key={String(manage)} data-testid={manage ? "role-edit" : "role-read"} style={{maxWidth:280}}>
+            <TenantRoleAssignmentControl userId="demo" canManage={manage} initialRoleIds={["demo"]}
+              availableRoles={[{id:"demo",name:"Beispielrolle".repeat(7),isSystem:false}]} />
+          </div>
+        ))}
+      </section>
       <section aria-label="Vorlageneditor">
         <TemplateForm mode="create" defaultValues={{ title:reference, bodyMarkdown:reference, subject:reference }} />
       </section>
@@ -129,6 +142,19 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       expect(await page.getByRole("radio", {name:"Planen"}).isChecked()).toBe(true);
       expect(await page.getByRole("radio", {name:"Jetzt senden"}).isChecked()).toBe(false);
       expect(await page.getByLabel("Geplant für (Vereinszeit) (24 h)").inputValue()).toBe("17:45");
+      const access = page.getByRole("region", {name:"Vereinsverwaltung"});
+      expect(await access.getByLabel("Key (URL-Slug)").inputValue()).toBe("");
+      expect(await access.getByRole("button",{name:"Tenant erstellen"}).isDisabled()).toBe(true);
+      expect(await access.getByLabel("Temporäres Passwort").getAttribute("type")).toBe("password");
+      const roleEdit = page.getByTestId("role-edit");
+      expect(await roleEdit.getByRole("switch", {checked:true}).count()).toBe(1);
+      expect(await roleEdit.getByRole("button", {name:"Änderungen speichern"}).isDisabled()).toBe(true);
+      const roleRead = page.getByTestId("role-read");
+      expect(await roleRead.getByRole("img", {name:"Aktiv"}).count()).toBe(1);
+      expect(await roleRead.locator("button,input,select").count()).toBe(0);
+      for (const mode of [roleRead,roleEdit]) {
+        expect(await mode.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      }
       const editor = page.getByRole("region", {name:"Vorlageneditor"});
       for (const label of ["Titel *", "Betreff *", "Kategorie", "Modul-Kontext", "Inhalt (Markdown)"]) {
         expect(await editor.getByLabel(label, {exact:true}).count(), label).toBe(1);

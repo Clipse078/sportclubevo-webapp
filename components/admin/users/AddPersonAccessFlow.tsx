@@ -190,7 +190,7 @@ export default function AddPersonAccessFlow({
                     id="linked-person"
                     value={linkedPersonId}
                     onChange={(e) => setLinkedPersonId(e.target.value)}
-                    className="fca-input w-full"
+                    className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   >
                     <option value="">Neue Person anlegen</option>
                     {personsWithoutUser.map((p) => (
@@ -203,7 +203,7 @@ export default function AddPersonAccessFlow({
                 </div>
               ) : null}
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
                 <div>
                   <label htmlFor="add-firstName" className="mb-1 block text-xs font-medium text-[var(--foreground)]">
                     Vorname
@@ -215,7 +215,7 @@ export default function AddPersonAccessFlow({
                     disabled={Boolean(linkedPersonId)}
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="fca-input w-full"
+                    className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -229,7 +229,7 @@ export default function AddPersonAccessFlow({
                     disabled={Boolean(linkedPersonId)}
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="fca-input w-full"
+                    className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   />
                 </div>
               </div>
@@ -245,7 +245,7 @@ export default function AddPersonAccessFlow({
                   disabled={Boolean(linkedPersonId)}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="fca-input w-full"
+                  className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                   placeholder="anna@example.com"
                 />
               </div>
@@ -280,7 +280,7 @@ export default function AddPersonAccessFlow({
 
               {availableOrgUnits.length > 0 && scopedEligibleRoles.length > 0 ? (
                 <div className="space-y-3 border-t border-[var(--border)] pt-5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-[var(--foreground)]">Bereichszuständigkeiten</p>
                     <button
                       type="button"
@@ -299,7 +299,7 @@ export default function AddPersonAccessFlow({
                           next[idx] = { ...next[idx], roleId: e.target.value };
                           setScopedDrafts(next);
                         }}
-                        className="fca-input w-full text-sm"
+                        className="fca-input min-h-11 min-w-0 w-full max-w-full text-base sm:text-sm"
                         aria-label="Rolle"
                       >
                         {scopedEligibleRoles.map((r) => (
@@ -313,7 +313,7 @@ export default function AddPersonAccessFlow({
                           next[idx] = { ...next[idx], orgUnitId: e.target.value };
                           setScopedDrafts(next);
                         }}
-                        className="fca-input w-full text-sm"
+                        className="fca-input min-h-11 min-w-0 w-full max-w-full text-base sm:text-sm"
                         aria-label="Bereich"
                       >
                         {availableOrgUnits.map((u) => (
@@ -332,7 +332,7 @@ export default function AddPersonAccessFlow({
                             };
                             setScopedDrafts(next);
                           }}
-                          className="fca-input w-full text-sm"
+                          className="fca-input min-h-11 min-w-0 w-full max-w-full text-base sm:text-sm"
                           aria-label="Geltungsbereich"
                         >
                           <option value="THIS_ORG_UNIT">Nur dieser Bereich</option>
@@ -441,7 +441,7 @@ export default function AddPersonAccessFlow({
                   type="button"
                   onClick={() => submit(true)}
                   disabled={pending || !email.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--blue,#2563EB)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 transition"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 transition"
                 >
                   <ProductDomainSceIcon name="communication" size={12} />
                   {pending ? "Wird gesendet…" : "Einladung senden"}
