@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The static designer sample did not mount its preview scaler or load kiosk CSS modules. A browser fixture now mounts the designer with a fictional club and checks the header, mode switches and inner frame dimensions across six widths. The public kiosk and its data are unchanged.
+
 - Display management uses a stacked designer on phones, a full settings row on tablets and three columns on wide screens. Draft-only fixtures exercise the layout and the conditional action menu. Website cards show one access status for locked features.
 
 - The publishing queue uses stacked entries below 1024px with visible author and dates. A synthetic rendering compares read-only and news-only access across six widths, including long URLs, an article awaiting approval and one homepage review. No publishing actions run.

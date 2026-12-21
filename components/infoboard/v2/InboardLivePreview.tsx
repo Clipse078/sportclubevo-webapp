@@ -17,7 +17,7 @@
  *   - A ResizeObserver keeps the scale factor current.
  */
 
-import { useRef, useEffect, useState } from "react";
+import { useMemo, useRef, useEffect, useState } from "react";
 import { InfoboardScreen1 } from "@/components/infoboard/screen1/InfoboardScreen1";
 import {
   PREVIEW_FIXTURE,
@@ -29,6 +29,7 @@ import type { InfoboardDisplayTheme } from "@/lib/publishing/infoboard/display-t
 import type { Screen1PresentationConfig } from "@/lib/infoboard/screen1-logo-settings";
 
 export type InboardLivePreviewProps = {
+  tenantName?: string;
   theme?: InfoboardDisplayTheme | null;
   headerConfig?: {
     subtitleEnabled?: boolean;
@@ -50,12 +51,17 @@ export type InboardLivePreviewProps = {
 const PREVIEW_WIDTH = 1920;
 
 export function InboardLivePreview({
+  tenantName,
   theme,
   headerConfig,
   announcement,
   presentation,
   className = "",
 }: InboardLivePreviewProps) {
+  // The board header belongs to the current club. Keep all example events synthetic.
+  const feed = useMemo(() => tenantName?.trim()
+    ? { ...PREVIEW_FIXTURE, tenant: { ...PREVIEW_FIXTURE.tenant, name: tenantName.trim() } }
+    : PREVIEW_FIXTURE, [tenantName]);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
@@ -109,7 +115,7 @@ export function InboardLivePreview({
         }}
       >
         <InfoboardScreen1
-          feed={PREVIEW_FIXTURE}
+          feed={feed}
           announcement={announcementPresentation}
           eventPresentation={PREVIEW_TARGET_TOURNAMENT_EXTENSIONS}
           currentTimeIso={PREVIEW_CURRENT_TIME_ISO}

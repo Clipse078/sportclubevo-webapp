@@ -553,6 +553,7 @@ export function InboardDesignerClient({
         {/* ── CENTER: Canvas (dominant) ──────────────────────────────────── */}
         <div className="space-y-1.5 min-w-0" data-testid="inboard-preview-area">
           <InboardDesignerCanvas
+            tenantName={tenantName}
             layout={layout}
             mode={mode}
             selectedWidget={selectedWidget}

@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { InboardCard } from "@/components/infoboard/v2/InboardCard";
-import { InboardDesignerClient } from "@/components/infoboard/v2/designer/InboardDesignerClient";
+import { resolve } from "node:path";
 import { CmsStatCard } from "@/components/admin/cms/CmsStatCard";
 import { CmsSectionCard } from "@/components/admin/cms/CmsSectionCard";
 import { PublishingItemTable } from "@/components/admin/publishing/PublishingCenter";
@@ -173,15 +173,51 @@ const BOARD = {
   updatedAt: new Date("2026-08-01"),
 };
 
+// Mount the real designer so ResizeObserver, CSS modules and edit/preview switches run.
+async function designerBundle() {
+  const { build } = await import("vite");
+  const entry = resolve("synthetic-display.tsx");
+  const result = await build({
+    configFile:false, envFile:false, publicDir:false, logLevel:"error",
+    resolve:{alias:{"@":resolve(".")}},
+    esbuild:{jsx:"automatic"},
+    define:{"process.env.NODE_ENV":JSON.stringify("production")},
+    plugins:[{
+      name:"synthetic-display",
+      resolveId(id) { if (id === entry) return entry; },
+      load(id) {
+        if (id === entry) return `
+          import {createRoot} from "react-dom/client";
+          import {InboardDesignerClient} from "@/components/infoboard/v2/designer/InboardDesignerClient";
+          const root = document.getElementById("display-root");
+          createRoot(root).render(<InboardDesignerClient board={${JSON.stringify(BOARD)}}
+            tenantName="Beispielverein" onBoardChange={() => {throw Error("Unexpected save")}} />);
+        `;
+      },
+    }],
+    build:{
+      write:false, cssCodeSplit:false,
+      rollupOptions:{input:entry,output:{format:"iife",inlineDynamicImports:true}},
+    },
+  });
+  const output = Array.isArray(result) ? result[0] : result;
+  if (!("output" in output)) throw Error("No display output");
+  const style = output.output.find(file => file.fileName.endsWith(".css"));
+  const script = output.output.find(file => file.type === "chunk" && file.isEntry);
+  if (style?.type !== "asset" || script?.type !== "chunk") throw Error("Missing display assets");
+  return {css:typeof style.source === "string" ? style.source : new TextDecoder().decode(style.source), js:script.code};
+}
+
 it.skipIf(!executablePath)("fits a draft display and the designer without opening a real kiosk", async () => {
   const css = await bundleStyles();
+  const designer = await designerBundle();
   const action = vi.fn();
   const html = renderToStaticMarkup(
     <main className="sce-warm-layout mx-auto max-w-7xl space-y-5 p-4" lang="de" data-sce-theme="white">
       <div className="max-w-sm">
         <InboardCard board={BOARD} onDuplicate={action} onToggleStatus={action} />
       </div>
-      <InboardDesignerClient board={BOARD} tenantName="Beispielverein" onBoardChange={action} />
+      <div id="display-root" />
     </main>,
   );
   const browser = await chromium.launch({executablePath});
@@ -189,7 +225,17 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
     const page = await browser.newPage({serviceWorkers:"block"});
     await page.route("**/*", route => route.abort());
     await page.setContent("<!doctype html>" + html);
-    await page.addStyleTag({content:css});
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addStyleTag({content:css + "\n" + designer.css});
+    await page.addScriptTag({content:designer.js});
+    await page.getByTestId("mode-btn-preview").waitFor({timeout:5000}).catch(() => {
+      throw Error(errors.join(", ") || "Designer did not mount");
+    });
+    const preview = page.getByTestId("infoboard-live-preview");
+    expect((await preview.innerText()).toLowerCase()).toContain("beispielverein");
+    await page.getByTestId("mode-btn-preview").click();
+    expect(await page.getByTestId("mode-btn-preview").getAttribute("aria-pressed")).toBe("true");
     expect(await page.locator("iframe").count()).toBe(0);
     expect(await page.getByTestId("inboard-inactive-preview").isVisible()).toBe(true);
     for (const width of [320,390,768,1024,1440,2560]) {
@@ -205,6 +251,12 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
       if (width < 1280) expect(settings.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
       else expect(settings.x).toBeGreaterThanOrEqual(canvas.x + canvas.width - 1);
       expect(canvas.width).toBeGreaterThan(250);
+      await page.waitForFunction(() => {
+        const frame = document.querySelector('[data-testid="infoboard-live-preview"]');
+        const inner = frame?.firstElementChild?.getBoundingClientRect();
+        if (!frame || !inner) return false;
+        return Math.abs(frame.clientWidth - inner.width) <= 2 && Math.abs(frame.clientHeight - inner.height) <= 2;
+      }, undefined, {timeout:3000});
       expect(await page.locator("article h3, article code").evaluateAll(nodes =>
         nodes.every(node => node.scrollWidth <= node.clientWidth + 2))).toBe(true);
       if ([320,1440].includes(width) && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
@@ -212,6 +264,9 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
         await page.screenshot({path:"test-results/copper-white/inboard-" + width + ".png", fullPage:true});
       }
     }
+    await page.getByTestId("mode-btn-edit").click();
+    expect(await page.getByTestId("mode-btn-edit").getAttribute("aria-pressed")).toBe("true");
+    expect(errors).toEqual([]);
     expect(action).not.toHaveBeenCalled();
   } finally {
     await browser.close();
