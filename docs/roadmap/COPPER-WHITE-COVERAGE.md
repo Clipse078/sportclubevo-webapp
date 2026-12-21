@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Display management uses a stacked designer on phones, a full settings row on tablets and three columns on wide screens. Draft-only fixtures exercise the layout and the conditional action menu. Website cards show one access status for locked features.
+
 - The publishing queue uses stacked entries below 1024px with visible author and dates. A synthetic rendering compares read-only and news-only access across six widths, including long URLs, an article awaiting approval and one homepage review. No publishing actions run.
 
 - Website overview tests cover synthetic counts, a long label and a feature with no link for a reader. The design system preview uses the active club key from the session. A stubbed page render checks the second of two memberships and an unresolved membership. The deployed match gallery showed duplicate competition labels. Synthetic checks verify the team context, one competition line and a real zero score.
@@ -195,9 +197,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/finance/structure` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/formulare-freigaben` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/helfereinsaetze` | ListPagePattern, SectionCard | Component changes | Route review pending |
-| `/dashboard/infoboard/[id]` | DetailPagePattern | Component changes | Route review pending |
-| `/dashboard/infoboard` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/infoboard/preview` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/infoboard/[id]` | DetailPagePattern | Responsive designer, focus and errors | Route review pending |
+| `/dashboard/infoboard` | ListPagePattern | Display controls and device links | Route review pending |
+| `/dashboard/infoboard/preview` | ListPagePattern | Preview guidance | Route review pending |
 | `/dashboard/kalender` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/logs` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Component changes | Route review pending |

@@ -2,6 +2,8 @@ import { existsSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { InboardCard } from "@/components/infoboard/v2/InboardCard";
+import { InboardDesignerClient } from "@/components/infoboard/v2/designer/InboardDesignerClient";
 import { CmsStatCard } from "@/components/admin/cms/CmsStatCard";
 import { CmsSectionCard } from "@/components/admin/cms/CmsSectionCard";
 import { PublishingItemTable } from "@/components/admin/publishing/PublishingCenter";
@@ -70,6 +72,7 @@ it.skipIf(!executablePath)("keeps website counts, long labels and locked feature
     expect(await page.locator('a[href="#locked"]').count()).toBe(0);
     expect(await page.getByText("Kein Zugriff").isVisible()).toBe(true);
     expect(await page.getByRole("link").count()).toBe(4);
+    expect(await page.getByText("Verfügbar", {exact:true}).count()).toBe(1);
     for (const width of [320,390,768,1024,1440,2560]) {
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -140,6 +143,76 @@ it.skipIf(!executablePath)("shows dates, long titles and only the permitted edit
       }
     }
     expect(handleAction).not.toHaveBeenCalled();
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+const BOARD = {
+  id: "board-1",
+  tenantId: "synthetic",
+  name: "LangerNameLangerNameLangerNameLangerNameLangerNameLangerName",
+  slug: "synthetic-display-slug-0123456789",
+  status: "DRAFT" as const,
+  templateType: "TAGESUEBERSICHT",
+  displayTheme: "DARK",
+  headerSubtitleEnabled: true,
+  headerSubtitleText: null,
+  headerShowTime: true,
+  headerShowDate: true,
+  headerShowWeather: false,
+  announcementEnabled: false,
+  announcementText: null,
+  announcementBgColor: null,
+  announcementTextColor: null,
+  layoutJson: null,
+  anlageplanBackgroundUrl: null,
+  anlageplanJson: null,
+  sortOrder: 0,
+  createdAt: new Date("2026-08-01"),
+  updatedAt: new Date("2026-08-01"),
+};
+
+it.skipIf(!executablePath)("fits a draft display and the designer without opening a real kiosk", async () => {
+  const css = await bundleStyles();
+  const action = vi.fn();
+  const html = renderToStaticMarkup(
+    <main className="sce-warm-layout mx-auto max-w-7xl space-y-5 p-4" lang="de" data-sce-theme="white">
+      <div className="max-w-sm">
+        <InboardCard board={BOARD} onDuplicate={action} onToggleStatus={action} />
+      </div>
+      <InboardDesignerClient board={BOARD} tenantName="Beispielverein" onBoardChange={action} />
+    </main>,
+  );
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({serviceWorkers:"block"});
+    await page.route("**/*", route => route.abort());
+    await page.setContent("<!doctype html>" + html);
+    await page.addStyleTag({content:css});
+    expect(await page.locator("iframe").count()).toBe(0);
+    expect(await page.getByTestId("inboard-inactive-preview").isVisible()).toBe(true);
+    for (const width of [320,390,768,1024,1440,2560]) {
+      await page.setViewportSize({width,height:900});
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), "display width " + width)
+        .toBeLessThanOrEqual(width+1);
+      const palette = await page.getByTestId("widget-palette").boundingBox();
+      const canvas = await page.getByTestId("inboard-preview-area").boundingBox();
+      const settings = await page.getByTestId("widget-settings-panel").boundingBox();
+      if (!palette || !canvas || !settings) throw Error("Missing designer region");
+      if (width < 1024) expect(canvas.y).toBeGreaterThanOrEqual(palette.y + palette.height - 1);
+      else expect(canvas.x).toBeGreaterThanOrEqual(palette.x + palette.width - 1);
+      if (width < 1280) expect(settings.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
+      else expect(settings.x).toBeGreaterThanOrEqual(canvas.x + canvas.width - 1);
+      expect(canvas.width).toBeGreaterThan(250);
+      expect(await page.locator("article h3, article code").evaluateAll(nodes =>
+        nodes.every(node => node.scrollWidth <= node.clientWidth + 2))).toBe(true);
+      if ([320,1440].includes(width) && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+        mkdirSync("test-results/copper-white", {recursive:true});
+        await page.screenshot({path:"test-results/copper-white/inboard-" + width + ".png", fullPage:true});
+      }
+    }
+    expect(action).not.toHaveBeenCalled();
   } finally {
     await browser.close();
   }

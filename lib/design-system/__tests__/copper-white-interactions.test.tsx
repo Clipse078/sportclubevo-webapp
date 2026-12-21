@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { useRef, useState } from "react";
+import { InboardCard } from "@/components/infoboard/v2/InboardCard";
 import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { SceDataTable, SceDataTableBody, SceDataTableCell } from "@/components/sce/dense/SceDataTable";
 import { SceDataTableRow } from "@/components/sce/dense/SceDataTableRow";
@@ -315,4 +316,31 @@ it("keeps unread inbox context on both pagination links", () => {
   expect(pages.getByRole("link", {name:"Zurück"})).toHaveAttribute("href", "/dashboard/notifications?view=unread&page=1");
   expect(pages.getByRole("link", {name:"Weiter"})).toHaveAttribute("href", "/dashboard/notifications?view=unread&page=3");
   expect(screen.getByRole("link", {name:"Spielplan"})).toHaveAttribute("href", "/dashboard/aufgaben");
+});
+
+it("keeps display deletion conditional and returns focus without changing the display", async () => {
+  const user = userEvent.setup();
+  const action = vi.fn();
+  const board = {
+    tenantId:"synthetic", headerSubtitleEnabled:true, announcementEnabled:false,
+    anlageplanJson:null, anlageplanBackgroundUrl:null,
+    id:"draft", name:"Beispielanzeige", slug:"anzeige", status:"DRAFT" as const,
+    templateType:"TAGESUEBERSICHT", displayTheme:"DARK", sortOrder:0,
+    createdAt:new Date(0), updatedAt:new Date(0),
+  };
+  const props = {board, onDuplicate:action, onToggleStatus:action};
+  const view = render(<InboardCard {...props} />);
+  const trigger = screen.getByRole("button", {name:"Mehr Optionen · Beispielanzeige"});
+  await user.click(trigger);
+  expect(await screen.findByRole("menuitem", {name:"URL kopieren"})).toBeTruthy();
+  expect(screen.queryByRole("menuitem", {name:"Endgültig löschen"})).toBeNull();
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(trigger);
+  view.rerender(<InboardCard {...props} onDelete={action} />);
+  await user.keyboard("{ArrowUp}");
+  const last = await screen.findByRole("menuitem", {name:"Endgültig löschen"});
+  expect(document.activeElement).toBe(last);
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(trigger);
+  expect(action).not.toHaveBeenCalled();
 });

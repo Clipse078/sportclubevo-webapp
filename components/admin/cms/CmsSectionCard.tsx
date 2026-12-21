@@ -43,7 +43,7 @@ export function CmsSectionCard({ section, accessibleFeatureKeys }: Props) {
                   <span className="text-sm font-medium text-[var(--foreground)]">
                     {feature.label}
                   </span>
-                  <CmsFeatureStatusBadge status={feature.status} />
+                  {isAccessible && <CmsFeatureStatusBadge status={feature.status} />}
                   {!isAccessible && (
                     <span className="inline-flex items-center gap-1 text-xs text-[var(--text-2)]"><Lock aria-hidden className="size-3.5" />Kein Zugriff</span>
                   )}

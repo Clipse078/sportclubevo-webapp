@@ -58,7 +58,7 @@ export default async function InfoboardAdminPage() {
       <ListPagePattern
         eyebrow="Spielbetrieb"
         title="Infoboards"
-        description="Verwalte alle Infoboards, deren Inhalte, Layouts und Geräte."
+        description="Prüfe die Vorschau und verwalte Inhalte, Layout und Geräte je Infoboard."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Infoboards" },

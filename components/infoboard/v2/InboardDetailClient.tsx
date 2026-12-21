@@ -21,7 +21,8 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  *   - Individual tab saves via PATCH /api/infoboards/[id]
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -82,6 +83,7 @@ export function InboardDetailClient({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("uebersicht");
   const [board, setBoard] = useState(initialBoard);
+  const overflowRef = useRef<HTMLButtonElement>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [copying, setCopying] = useState(false);
 
@@ -225,7 +227,7 @@ export function InboardDetailClient({
   }
 
   return (
-    <div className="space-y-0">
+    <div className="min-w-0 space-y-0 [overflow-wrap:anywhere]">
       {/* ── Premium shell header ──────────────────────────────────────────── */}
       <div className="border-b border-[var(--border)] pb-0">
 
@@ -271,37 +273,28 @@ export function InboardDetailClient({
               href={kioskUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"
+              className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.78rem]"
               data-testid="open-display-button"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               Display öffnen
             </Link>
 
-            {/* Overflow menu */}
-            <div className="relative">
-              <button
-                onClick={() => setOverflowOpen((v) => !v)}
-                className="inline-flex items-center justify-center h-11 w-11 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)] transition-colors"
-                aria-label="Mehr Aktionen"
-                aria-expanded={overflowOpen}
+            <div className="[&>button]:min-h-11 [&>button]:min-w-11">
+              <SceOverflowMenu
+                open={overflowOpen}
+                onOpenChange={setOverflowOpen}
+                anchorRef={overflowRef}
+                triggerLabel={`Mehr Aktionen · ${board.name}`}
+                menuLabel={`Aktionen für ${board.name}`}
+                triggerIcon={<MoreHorizontal className="size-5" aria-hidden />}
               >
-                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-              </button>
-              {overflowOpen && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setOverflowOpen(false)} />
-                  <div className="absolute right-0 top-9 z-20 min-w-[180px] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-lg py-1">
-                    <button
-                      onClick={() => { void handleCopyKioskUrl(); setOverflowOpen(false); }}
-                      className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
-                    >
-                      <Copy className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
-                      URL kopieren
-                    </button>
-                  </div>
-                </>
-              )}
+                <SceOverflowMenuItem
+                  icon={<Copy size={16} aria-hidden />}
+                  label="URL kopieren"
+                  onSelect={() => { void handleCopyKioskUrl(); setOverflowOpen(false); }}
+                />
+              </SceOverflowMenu>
             </div>
           </div>
         </div>
@@ -367,7 +360,7 @@ export function InboardDetailClient({
                 <div className="flex flex-wrap gap-2 mt-2">
                   <button
                     onClick={() => void handleCopyKioskUrl()}
-                    className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
+                    className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
                   >
                     {copying ? (
                       <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
@@ -380,7 +373,7 @@ export function InboardDetailClient({
                     href={kioskUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
+                    className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
                   >
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     Öffnen
@@ -397,10 +390,12 @@ export function InboardDetailClient({
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="text"
+                  aria-label="Anzeigename"
+                  aria-invalid={!!nameError}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   maxLength={120}
-                  className="flex-1 max-w-sm rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
+                  className="min-h-11 min-w-0 flex-[1_1_13rem] max-w-sm rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
                 />
                 <button
                   onClick={() => void handleSaveName()}
@@ -414,7 +409,7 @@ export function InboardDetailClient({
               <p className="text-[0.7rem] text-[var(--muted)]">
                 Nur der Anzeigename — die Kiosk-URL bleibt stabil.
               </p>
-              {nameError && <p className="text-[0.78rem] text-red-600">{nameError}</p>}
+              {nameError && <p role="alert" className="text-sm text-red-700">{nameError}</p>}
             </InfoCard>
           </div>
         )}
@@ -734,7 +729,7 @@ export function InboardDetailClient({
                     {anzeigesaving ? "Speichert…" : anzeigesaved ? "Gespeichert ✓" : "Speichern"}
                   </button>
                   {anzeigeError && (
-                    <p className="text-[0.78rem] text-red-600">{anzeigeError}</p>
+                    <p role="alert" className="text-sm text-red-700">{anzeigeError}</p>
                   )}
                 </div>
               </div>
@@ -752,7 +747,7 @@ export function InboardDetailClient({
               <div className="flex flex-wrap gap-2 mt-3">
                 <button
                   onClick={() => void handleCopyKioskUrl()}
-                  className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"
+                  className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.78rem]"
                 >
                   {copying ? (
                     <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
@@ -765,7 +760,7 @@ export function InboardDetailClient({
                   href={kioskUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"
+                  className="fca-button-secondary inline-flex min-h-11 items-center gap-1.5 text-[0.78rem]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   Kiosk öffnen
@@ -804,7 +799,7 @@ export function InboardDetailClient({
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-0.5">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-0.5 [overflow-wrap:anywhere]">
       <span className="text-[0.72rem] text-[var(--muted)] shrink-0">{label}</span>
       <span className="text-right">{children}</span>
     </div>

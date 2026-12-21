@@ -307,11 +307,11 @@ export function InboardDesignerClient({
         </div>
 
         {/* Right side: mode toggle + reset + save */}
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
 
           {/* Edit / Preview mode toggle */}
           <div
-            className="inline-flex rounded-[var(--radius-md)] border border-[var(--border)] overflow-hidden"
+            className="inline-flex max-w-full flex-wrap rounded-[var(--radius-md)] border border-[var(--border)] overflow-hidden"
             role="group"
             aria-label="Anzeigemodus"
           >
@@ -319,7 +319,7 @@ export function InboardDesignerClient({
               onClick={() => setMode("edit")}
               aria-pressed={mode === "edit"}
               aria-label="Bearbeiten-Modus"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.75rem] font-medium transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-[0.75rem] font-medium transition-colors ${
                 mode === "edit"
                   ? "bg-[var(--sce-primary)] text-white"
                   : "bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
@@ -333,7 +333,7 @@ export function InboardDesignerClient({
               onClick={() => setMode("preview")}
               aria-pressed={mode === "preview"}
               aria-label="Vorschau-Modus"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.75rem] font-medium transition-colors border-l border-[var(--border)] ${
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-[0.75rem] font-medium transition-colors border-l border-[var(--border)] ${
                 mode === "preview"
                   ? "bg-[var(--sce-primary)] text-white"
                   : "bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
@@ -350,7 +350,7 @@ export function InboardDesignerClient({
             <button
               onClick={() => setConfirmingReset(true)}
               aria-label="Layout auf Standard zurücksetzen"
-              className="inline-flex items-center gap-1.5 text-[0.75rem] rounded-[var(--radius-md)] px-3 py-1.5 font-medium border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-3)] transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm rounded-[var(--radius-md)] px-3 py-1.5 font-medium border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-3)] transition-colors"
               data-testid="layout-reset-button"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -358,7 +358,7 @@ export function InboardDesignerClient({
             </button>
           ) : (
             <div
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-amber-300/60 bg-amber-50 px-2 py-1"
+              className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-md)] border border-amber-300/60 bg-amber-50 px-2 py-1"
               role="group"
               aria-label="Reset bestätigen"
             >
@@ -366,19 +366,19 @@ export function InboardDesignerClient({
                 className="h-3.5 w-3.5 text-amber-600 shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-[0.72rem] text-amber-700">
+              <span className="text-xs text-amber-700">
                 Zurücksetzen?
               </span>
               <button
                 onClick={handleConfirmReset}
-                className="text-[0.72rem] font-semibold text-amber-700 underline hover:no-underline"
+                className="text-xs font-semibold text-amber-700 underline hover:no-underline"
                 data-testid="layout-reset-confirm"
               >
                 Ja
               </button>
               <button
                 onClick={() => setConfirmingReset(false)}
-                className="text-[0.72rem] text-[var(--muted)] hover:text-[var(--foreground)]"
+                className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
                 data-testid="layout-reset-cancel"
               >
                 Abbrechen
@@ -391,7 +391,7 @@ export function InboardDesignerClient({
             onClick={() => void handleSave()}
             disabled={saving || !dirty}
             aria-label="Änderungen speichern"
-            className={`inline-flex items-center gap-1.5 text-[0.78rem] rounded-[var(--radius-md)] px-3 py-1.5 font-medium transition-colors disabled:opacity-40 ${
+            className={`inline-flex min-h-11 items-center gap-1.5 text-[0.78rem] rounded-[var(--radius-md)] px-3 py-1.5 font-medium transition-colors disabled:opacity-40 ${
               dirty && !saving
                 ? "fca-button-primary ring-2 ring-[var(--sce-primary)]/30 ring-offset-1"
                 : "fca-button-primary"
@@ -425,7 +425,7 @@ export function InboardDesignerClient({
       )}
 
       {/* ── 3-panel Designer workspace ─────────────────────────────────── */}
-      <div className="grid grid-cols-[210px_1fr_300px] gap-4 items-start">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 [overflow-wrap:anywhere] lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_18.75rem]">
 
         {/* ── LEFT: Widget palette ──────────────────────────────────────── */}
         <aside
@@ -449,7 +449,7 @@ export function InboardDesignerClient({
                 <li key={type}>
                   <button
                     onClick={() => setSelectedWidget(type)}
-                    className={`w-full flex items-start gap-2.5 px-3 py-2.5 text-left transition-all ${
+                    className={`w-full min-h-11 flex items-start gap-2.5 px-3 py-2.5 text-left transition-all ${
                       isSelected
                         ? "bg-[var(--sce-primary)]/10 border-l-[3px] border-[var(--sce-primary)] shadow-[inset_0_0_0_1px_var(--sce-primary-light,rgba(var(--sce-primary-rgb,59,130,246),0.15))]"
                         : "border-l-[3px] border-transparent hover:bg-[var(--surface-3)] hover:border-[var(--border)]"
@@ -468,7 +468,7 @@ export function InboardDesignerClient({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`text-[0.8rem] font-semibold truncate transition-colors ${
+                          className={`text-[0.8rem] font-semibold [overflow-wrap:anywhere] transition-colors ${
                             isSelected
                               ? "text-[var(--sce-primary)]"
                               : "text-[var(--foreground)]"
@@ -482,7 +482,7 @@ export function InboardDesignerClient({
                           </span>
                         )}
                       </div>
-                      <p className="text-[0.67rem] text-[var(--muted)] mt-0.5 leading-snug line-clamp-2">
+                      <p className="text-xs text-[var(--text-2)] mt-0.5 leading-snug">
                         {WIDGET_DESCRIPTIONS[type]}
                       </p>
                     </div>
@@ -529,7 +529,7 @@ export function InboardDesignerClient({
                     </button>
                     <label
                       htmlFor={toggleId}
-                      className={`text-[0.72rem] select-none ${
+                      className={`text-xs select-none ${
                         isLocked
                           ? "cursor-not-allowed text-[var(--muted)]"
                           : "cursor-pointer text-[var(--foreground)]"
@@ -551,7 +551,7 @@ export function InboardDesignerClient({
         </aside>
 
         {/* ── CENTER: Canvas (dominant) ──────────────────────────────────── */}
-        <div className="space-y-1.5 min-w-0">
+        <div className="space-y-1.5 min-w-0" data-testid="inboard-preview-area">
           <InboardDesignerCanvas
             layout={layout}
             mode={mode}
@@ -573,7 +573,7 @@ export function InboardDesignerClient({
 
         {/* ── RIGHT: Widget settings ────────────────────────────────────── */}
         <aside
-          className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
+          className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden min-w-0 lg:col-span-full xl:col-span-1"
           aria-label="Widget-Einstellungen"
           data-testid="widget-settings-panel"
         >
@@ -590,7 +590,7 @@ export function InboardDesignerClient({
             </p>
           </div>
 
-          <div className="p-4 overflow-y-auto max-h-[calc(100vh-320px)]">
+          <div className="p-4 xl:max-h-[max(20rem,calc(100dvh-20rem))] xl:overflow-y-auto">
             {selectedWidget === "HEADER" && (
               <HeaderWidgetPanel
                 settings={

@@ -103,7 +103,7 @@ export function InboardOverview({
               {chip.label}
               {chip.count > 0 && (
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold leading-none ${
+                  className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums font-semibold leading-none ${
                     statusFilter === chip.id
                       ? "bg-white/20 text-white"
                       : "bg-[var(--border)] text-[var(--muted)]"
@@ -118,7 +118,7 @@ export function InboardOverview({
 
         <button
           onClick={() => setCreateOpen(true)}
-          className="fca-button-primary inline-flex items-center gap-2 shrink-0"
+          className="fca-button-primary inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
           Infoboard erstellen
@@ -137,7 +137,7 @@ export function InboardOverview({
           </p>
           <button
             onClick={() => setCreateOpen(true)}
-            className="mt-4 fca-button-primary inline-flex items-center gap-2"
+            className="mt-4 fca-button-primary inline-flex min-h-11 max-w-full items-center gap-2 whitespace-normal"
           >
             <Plus className="h-3.5 w-3.5" />
             Infoboard erstellen
@@ -177,7 +177,7 @@ export function InboardOverview({
                 <p className="text-[0.8rem] font-medium text-[var(--text-2)] group-hover:text-[var(--foreground)] transition-colors">
                   Infoboard erstellen
                 </p>
-                <p className="text-[0.7rem] text-[var(--muted)]">
+                <p className="text-xs text-[var(--text-2)]">
                   Neue Anzeige anlegen
                 </p>
               </div>

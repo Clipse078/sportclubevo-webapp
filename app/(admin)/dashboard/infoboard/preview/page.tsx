@@ -47,7 +47,7 @@ export default async function InfoboardPreviewPage({ searchParams }: PageProps) 
       <ListPagePattern
         eyebrow="Infoboard"
         title="Vorschau"
-        description="Prüfe geplante Infoboard-Zustände mit echten Mandantendaten."
+        description="Wähle Bildschirm, Datum und Uhrzeit. Die Vorschau zeigt die Daten deines Vereins."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Infoboards", href: "/dashboard/infoboard" },
