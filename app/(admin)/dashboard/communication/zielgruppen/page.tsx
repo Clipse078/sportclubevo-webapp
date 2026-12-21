@@ -113,30 +113,30 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
             <div className="mb-4 md:hidden">
               {primaryAction}
             </div>
-            <div className="hidden overflow-x-auto rounded-lg border border-[var(--border)] md:block">
-              <table className="min-w-full text-left text-sm">
+            <div className="hidden overflow-x-auto rounded-xl border border-[var(--border)] xl:block">
+              <table aria-label="Zielgruppen" className="w-full [overflow-wrap:anywhere] min-w-full text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3" scope="col">
                       Name
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3" scope="col">
                       Regeln
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3" scope="col">
                       Zusammenfassung
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3" scope="col">
                       Verwendung
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3" scope="col">
                       Status
                     </th>
-                    <th className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3" scope="col">
                       Geändert
                     </th>
                     {canManage ? (
-                      <th className="px-4 py-3" scope="col">
+                      <th scope="col" className="px-4 py-3" scope="col">
                         Aktionen
                       </th>
                     ) : null}
@@ -191,12 +191,12 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
               </table>
             </div>
 
-            <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] md:hidden">
+            <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] [overflow-wrap:anywhere] xl:hidden">
               {rows.map((tg) => (
                 <Link
                   key={tg.id}
                   href={`/dashboard/communication/zielgruppen/${tg.id}`}
-                  className="group flex flex-col gap-2 px-4 py-4 transition hover:bg-[var(--surface-2)]"
+                  className="group flex min-w-0 flex-col gap-2 px-4 py-4 transition hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2"
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)]">
@@ -216,18 +216,18 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
                           {tg.description}
                         </p>
                       ) : null}
-                      <p className="mt-1 line-clamp-2 text-[11px] text-[var(--muted)]">
+                      <p className="mt-1 line-clamp-2 text-xs text-[var(--text-2)]">
                         {tg.humanSummary}
                       </p>
                       {tg.usageReferenceCount > 0 ? (
-                        <p className="mt-1 text-[10px] text-[var(--muted)]">
+                        <p className="mt-1 text-xs text-[var(--text-2)]">
                           In {tg.usageReferenceCount} Kontext
                           {tg.usageReferenceCount === 1 ? "" : "en"} verwendet
                         </p>
                       ) : null}
                     </div>
                   </div>
-                  <p className="text-[11px] text-[var(--muted)]">
+                  <p className="text-xs text-[var(--text-2)]">
                     Geändert {formatZielgruppenListTimestamp(tg.updatedAt)}
                   </p>
                 </Link>

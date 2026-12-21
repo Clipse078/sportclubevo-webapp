@@ -43,7 +43,8 @@ export default function TeamResultRow({
           fmtCfg={formatConfig}
           linkToDetail={false}
           surface="list-row"
-          listRowPresentation="team-result"
+          listRowPresentation="programme-fixture"
+          showResultContext
           className={LIST_ROW_CARD_CLASS}
           testId={`team-result-sce-match-${result.eventId}`}
         />

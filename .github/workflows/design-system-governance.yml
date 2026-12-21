@@ -46,6 +46,12 @@ jobs:
           components/infoboard/v2/__tests__/InboardCard.test.tsx
           components/infoboard/v2/__tests__/InboardDesignerClient.test.tsx
           components/infoboard/v2/__tests__/InboardDetailClient.test.tsx
+      - name: Check campaign and notice screens with mocked services
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/copper-white-overnight'
+        run: >-
+          npx vitest run
+          'app/(admin)/dashboard/communication/__tests__/comm-ux-04-mitteilungen.test.tsx'
+          'app/(admin)/dashboard/communication/__tests__/comm-ux-05-kampagnen.test.tsx'
       - name: Save synthetic Copper White comparisons
         if: github.event_name == 'pull_request' && github.head_ref == 'design/copper-white-overnight'
         uses: actions/upload-artifact@v4

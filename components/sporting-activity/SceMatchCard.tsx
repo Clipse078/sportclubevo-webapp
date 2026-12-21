@@ -57,7 +57,6 @@ export type SceMatchCardSurface = "team-summary" | "standalone" | "detail-embed"
 export type SceMatchListRowPresentation =
   | "default"
   | "programme-fixture"
-  | "team-result"
   | "programme-personal"
   | typeof SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW
   | "dashboard-opponent";
@@ -73,6 +72,7 @@ export type SceMatchCardProps = {
   surface?: SceMatchCardSurface;
   /** Programme Liste — richer horizontal fixture composition (still list-row surface). */
   listRowPresentation?: SceMatchListRowPresentation;
+  showResultContext?: boolean;
   /** PERSON / TEAM programme scope — opponent identity for dashboard agenda rows. */
   scopeTeamId?: string | null;
   testId?: string;
@@ -463,12 +463,14 @@ function SceMatchListRowIdentityContent({
   density,
   fmtCfg,
   listRowPresentation = "default",
+  showResultContext = false,
   scopeTeamId,
 }: {
   model: SceMatchPresentationModel;
   density: SceActivityPresentationDensity;
   fmtCfg: TenantFormatConfig;
   listRowPresentation?: SceMatchListRowPresentation;
+  showResultContext?: boolean;
   scopeTeamId?: string | null;
 }) {
   if (listRowPresentation === "dashboard-opponent") {
@@ -489,9 +491,9 @@ function SceMatchListRowIdentityContent({
       : tenantSide?.label === "Auswärts"
         ? "Auswärtsspiel"
         : tenantSide?.label;
-  const teamResult = listRowPresentation === "team-result";
+  const teamResult = showResultContext && listRowPresentation === "programme-fixture";
   const programmeFixture =
-    teamResult || listRowPresentation === "programme-fixture" ||
+    listRowPresentation === "programme-fixture" ||
     listRowPresentation === "programme-personal" ||
     listRowPresentation === SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW;
   const externalReferenceDateTile =
@@ -729,6 +731,7 @@ export function SceMatchCard({
   linkToDetail = true,
   surface = "standalone",
   listRowPresentation = "default",
+  showResultContext = false,
   scopeTeamId,
   testId = "sce-match-card",
 }: SceMatchCardProps) {
@@ -815,6 +818,7 @@ export function SceMatchCard({
         density={density}
         fmtCfg={fmtCfg}
         listRowPresentation={listRowPresentation}
+        showResultContext={showResultContext}
         scopeTeamId={scopeTeamId}
       />
     );

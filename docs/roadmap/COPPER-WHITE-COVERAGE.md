@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Campaigns and notices retain delivery counts, schedule context and status hints below desktop widths. Templates and audience lists adapt earlier, while detail metrics wrap by available space. Tests use mocked services without delivery.
+
 - Team standings retain the compact record through 1023px and switch to detailed columns at 1024px. Tests include long names, a points penalty and zero points. Upcoming and completed fixture lists show counts and wrap long seasons.
 
 - Media details now take the list’s place on narrow screens. Desktop keeps the side panel. Folder selection is available through a small-screen dialog and the toolbar wraps. A read-only synthetic clip checks opening, closing and focus restoration.
@@ -159,20 +161,20 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/communication/inbox/new` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/inbox` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/inbox/settings` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/communication/kampagnen/[id]` | DetailPagePattern, SectionCard | Component changes | Route review pending |
+| `/dashboard/communication/kampagnen/[id]` | DetailPagePattern, SectionCard | Responsive delivery figures | Route review pending |
 | `/dashboard/communication/kampagnen/new` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/communication/kampagnen` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/communication/mitteilungen/[id]` | DetailPagePattern, SectionCard | Component changes | Route review pending |
+| `/dashboard/communication/kampagnen` | SceWorkspaceChrome | Mobile delivery counts and status | Route review pending |
+| `/dashboard/communication/mitteilungen/[id]` | DetailPagePattern, SectionCard | Responsive delivery figures | Route review pending |
 | `/dashboard/communication/mitteilungen/new` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/communication/mitteilungen` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/mitteilungen` | SceWorkspaceChrome | Mobile delivery counts and status | Route review pending |
 | `/dashboard/communication` | SceWorkspaceChrome, CommunicationHubView | Hub headings, inbox and action alignment | Pending |
 | `/dashboard/communication/personal-signature` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/vorlagen/[id]` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/vorlagen/new` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/communication/vorlagen` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/vorlagen` | SceWorkspaceChrome | List layout and long labels | Route review pending |
 | `/dashboard/communication/zielgruppen/[id]` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/zielgruppen/new` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | List layout and long labels | Route review pending |
 | `/dashboard/competitions` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/dev/sce-icons` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/dokumentation/archiv` | PageShell only | Component changes | Route review pending |

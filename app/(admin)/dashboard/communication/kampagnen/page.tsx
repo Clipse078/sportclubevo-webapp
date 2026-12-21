@@ -124,17 +124,17 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
                 composerBootstrap={composerBootstrap}
               />
             </Suspense>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="min-w-full divide-y divide-[var(--border)] text-sm">
+            <div className="hidden overflow-x-auto xl:block">
+              <table aria-label="Kampagnen" className="w-full [overflow-wrap:anywhere] min-w-full divide-y divide-[var(--border)] text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-2)]">
                   <tr>
-                    <th className="px-4 py-3">Titel / Betreff</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="hidden px-4 py-3 lg:table-cell">Zielgruppe</th>
-                    <th className="hidden px-4 py-3 md:table-cell">Kanäle</th>
-                    <th className="hidden px-4 py-3 lg:table-cell">{timeColumnLabel}</th>
-                    <th className="hidden px-4 py-3 xl:table-cell">Erstellt von</th>
-                    <th className="hidden px-4 py-3 xl:table-cell">Ergebnis</th>
+                    <th scope="col" className="px-4 py-3">Titel / Betreff</th>
+                    <th scope="col" className="px-4 py-3">Status</th>
+                    <th scope="col" className="hidden px-4 py-3 lg:table-cell">Zielgruppe</th>
+                    <th scope="col" className="hidden px-4 py-3 md:table-cell">Kanäle</th>
+                    <th scope="col" className="hidden px-4 py-3 lg:table-cell">{timeColumnLabel}</th>
+                    <th scope="col" className="hidden px-4 py-3 xl:table-cell">Erstellt von</th>
+                    <th scope="col" className="hidden px-4 py-3 xl:table-cell">Ergebnis</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -149,7 +149,7 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
                         <td className="px-4 py-3">
                           <Link
                             href={`/dashboard/communication/kampagnen/${item.id}`}
-                            className="font-medium text-[var(--sce-primary)] hover:underline"
+                            className="inline-flex min-h-11 items-center rounded-md font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
                           >
                             {title}
                           </Link>
@@ -192,7 +192,7 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
                 </tbody>
               </table>
             </div>
-            <ul className="divide-y divide-[var(--border)] md:hidden">
+            <ul className="divide-y divide-[var(--border)] [overflow-wrap:anywhere] xl:hidden">
               {items.map((item) => {
                 const displayStatus = resolveKampagnenDisplayStatus({
                   status: item.status,
@@ -203,11 +203,11 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
                   <li key={item.id} className="py-3">
                     <Link
                       href={`/dashboard/communication/kampagnen/${item.id}`}
-                      className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                      className="block rounded-lg p-2 hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3 [&>div:first-child]:min-w-0 [&>div:first-child]:flex-[1_1_15rem]">
                         <div>
-                          <span className="font-medium text-[var(--sce-primary)]">{title}</span>
+                          <span className="inline-flex min-h-11 items-center rounded-md font-semibold text-[var(--sce-primary)] focus-visible:outline-2">{title}</span>
                           <p className="mt-1 text-xs text-[var(--text-2)]">
                             {item.audienceSummary} · {item.channelSummary}
                           </p>
@@ -216,7 +216,15 @@ export default async function CampaignListPage({ searchParams }: PageProps) {
                             {formatKampagnenListTimestamp(item)}
                           </p>
                         </div>
+                        <div className="flex max-w-full flex-wrap items-center gap-2">
                         <AdminStatusPill label={displayStatus.label} tone={displayStatus.tone} />
+                        {displayStatus.srHint && <span className="sr-only">{displayStatus.srHint}</span>}
+                        {item.deliverySnapshotCount != null && (
+                          <span className="text-xs tabular-nums text-[var(--text-2)]">
+                            {item.deliverySnapshotCount} {item.deliverySnapshotCount === 1 ? "Zustellung" : "Zustellungen"}
+                          </span>
+                        )}
+                      </div>
                       </div>
                     </Link>
                   </li>

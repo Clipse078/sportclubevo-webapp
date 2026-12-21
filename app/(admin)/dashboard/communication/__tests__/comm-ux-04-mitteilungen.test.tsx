@@ -241,7 +241,7 @@ describe("SCE-COMM-UX-04 Mitteilungen redesign", () => {
     render(await ClubMitteilungenPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getAllByRole("link", { name: "Training Dienstag" }).length).toBeGreaterThan(0);
     expect(screen.getByText("Anna Admin")).toBeInTheDocument();
-    expect(screen.getByText("42 Zustellungen")).toBeInTheDocument();
+    expect(screen.getAllByText("42 Zustellungen")).toHaveLength(2);
     expect(screen.getAllByText("Gesendet").length).toBeGreaterThan(0);
   });
 

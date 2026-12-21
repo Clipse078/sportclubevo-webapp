@@ -258,7 +258,7 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getAllByRole("link", { name: "Mitgliederinfo Frühjahr" }).length).toBeGreaterThan(0);
     expect(screen.getByText("Anna Admin")).toBeInTheDocument();
-    expect(screen.getByText("120 Zustellungen")).toBeInTheDocument();
+    expect(screen.getAllByText("120 Zustellungen")).toHaveLength(2);
     expect(screen.getByText("In-App, Push, E-Mail")).toBeInTheDocument();
   });
 
