@@ -13637,6 +13637,7 @@ model ConsentDispatchSetting {
  actor String
  operatorId String
  days Int[]
+ onboardingSince DateTime? @db.Timestamptz(6)
  automaticReminders Boolean @default(false)
  onboarding Boolean @default(false)
  weekly Boolean

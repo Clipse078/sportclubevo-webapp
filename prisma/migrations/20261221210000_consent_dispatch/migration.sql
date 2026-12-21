@@ -8,7 +8,7 @@ CREATE TABLE "ConsentDispatchJob" (
 CREATE INDEX "ConsentDispatchDue" ON "ConsentDispatchJob" ("state","due");
 CREATE TABLE "ConsentDispatchSetting" (
  "tenantId" TEXT NOT NULL, "actor" TEXT NOT NULL, "operatorId" TEXT NOT NULL, "days" INTEGER[] NOT NULL,
- "automaticReminders" BOOLEAN NOT NULL DEFAULT false, "onboarding" BOOLEAN NOT NULL DEFAULT false, "weekly" BOOLEAN NOT NULL, "reminders" BOOLEAN NOT NULL, "nextCheck" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ "onboardingSince" TIMESTAMPTZ, "automaticReminders" BOOLEAN NOT NULL DEFAULT false, "onboarding" BOOLEAN NOT NULL DEFAULT false, "weekly" BOOLEAN NOT NULL, "reminders" BOOLEAN NOT NULL, "nextCheck" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
  "lastReport" TIMESTAMPTZ, PRIMARY KEY ("tenantId","actor"),
  FOREIGN KEY ("tenantId","actor") REFERENCES "Person"("tenantId","id") ON DELETE CASCADE
 );

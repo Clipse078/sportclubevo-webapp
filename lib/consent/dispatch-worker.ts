@@ -33,7 +33,7 @@ async function campaignRuntime(tenantId:string){
 
 type Owner={tenantId:string;actor:string;operatorId:string};
 type Job=Owner&{campaign:string;fingerprint:string;selection?:string[]};
-type Options=Owner&{automaticReminders:boolean;onboarding:boolean;weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
+type Options=Owner&{onboardingSince:Date|null;automaticReminders:boolean;onboarding:boolean;weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
 async function operator({tenantId,actor,operatorId}:Owner){
  const person=await prisma.person.findFirst({where:{tenantId,id:actor,isActive:true,user:{isActive:true}},select:{user:{select:{id:true,email:true}}}});
  if(!person?.user||person.user.id!==operatorId)throw Error("Inactive operator");
@@ -100,6 +100,20 @@ async function followUp(setting:Options){
   const text="Medienfreigaben · "+(setting.weekly?count+" offene Antworten. ":"")+(setting.onboarding?fresh+" aktive Mitglieder ohne bisherigen Versand. ":"")+"Bitte im Versandcenter prüfen.";
   await sendMail({to:user.email,from:config.from,subject:"Wochenbericht · Medienfreigaben",text,html:"<p>"+text+"</p>",idempotencyKey:"consent-week-"+tenantId+"-"+actor+"-"+now.toISOString().slice(0,10)});
   await prisma.$executeRaw`UPDATE "ConsentDispatchSetting" SET "lastReport"=NOW() WHERE "tenantId"=${tenantId} AND "actor"=${actor}`;
+ }
+ if(setting.onboarding&&setting.onboardingSince){
+  const activeMembership=membership(tenantId);
+  const entrants=await prisma.person.findMany({where:{...activeMembership,dateOfBirth:{not:null},personMemberships:{some:{...activeMembership.personMemberships.some,startsAt:{gte:setting.onboardingSince,lte:now}}}},select:{id:true},orderBy:{id:"asc"}});
+  const states=await initialMailStates(prisma,tenantId,entrants.map(p=>p.id));
+  const ids=entrants.filter(p=>states.get(p.id)==="NEW").slice(0,10).map(p=>p.id);
+  const review=ids.length?await reviewRecipients(tenantId,ids):null;
+  if(review&&review.ready>0&&review.ready<=25&&review.templateVersionId===config.templateVersionId&&review.wordingHash===config.templateWordingHash){
+   const campaignKey=randomUUID();
+   await prepareConsentInvitationCampaign(review.rows.filter(r=>r.state==="READY").map(r=>{
+    if(!r.email||!r.responder)throw Error("Invalid contact");
+    return {tenantId,campaignKey,subjectPersonId:r.subject.id,responderPersonId:r.responder.id,expectedEmail:r.email,origin:config.origin,from:config.from,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash};
+   }),deps,true);
+  }
  }
  if(!setting.reminders||!config.reminderPolicy||!config.reminderDeliveryEnabled)return;
  const due:Parameters<typeof prepareConsentInvitationCampaign>[0][number][]=[];

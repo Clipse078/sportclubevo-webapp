@@ -4,7 +4,7 @@ import {useRouter} from "next/navigation";
 import type {DispatchData} from "@/lib/consent/dispatch-report";
 import type {CampaignReviewPerson} from "@/lib/consent/campaign-recipient-review";
 import {runBatches} from "@/lib/consent/dispatch-plan";
-import {reviewConsentCampaignRecipients,prepareConsentCampaign,approveConsentCampaign,scheduleFirstGroup,myDispatchJobs,queueDispatch,dispatchSettings,testDispatch,saveDispatchOptions} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
+import {reviewConsentCampaignRecipients,prepareConsentCampaign,approveConsentCampaign,checkDeliveryStatus,scheduleFirstGroup,myDispatchJobs,queueDispatch,dispatchSettings,testDispatch,saveDispatchOptions} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import s from "./MemberPrivacy.module.css";
 
@@ -14,7 +14,7 @@ const tabs=["Versand","Rückmeldungen","Eintritte","Automatik"];
 const status:Record<string,string>={GRANTED:"Zugestimmt",DENIED:"Abgelehnt",WITHDRAWN:"Widerrufen",ANSWERED:"Beantwortet",NEW:"Noch nicht versendet",SENT:"Versendet",PENDING:"In Vorbereitung",CHECK:"Prüfen",PREPARED:"Vorbereitet",CANCELLED:"Abgebrochen",EXPIRED:"Abgelaufen",HELD:"Zurückgestellt",SENDING:"Versand läuft",UNCERTAIN:"Ungeklärt"};
 export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBatch:(rows:Recipient[])=>ReactNode}){
  const [tab,view]=useState(0),[team,setTeam]=useState(""),[season,setSeason]=useState(""),[age,setAge]=useState(""),[since,setSince]=useState(""),[scope,setScope]=useState(""),[query,search]=useState(""),[limit,more]=useState(30);
- const [live,watch]=useState(false),router=useRouter();
+ const [feedback,tell]=useState(""),[live,watch]=useState(false),router=useRouter();
  useEffect(()=>{if(!live)return;const id=setInterval(()=>{if(!document.hidden)router.refresh()},60000);return()=>clearInterval(id)},[live,router]);
  const teams=new Map<string,string>(),seasons=new Map<string,string>();
  for(const p of people)for(const a of p.report?.memberships??[]){if(a.seasonId)seasons.set(a.seasonId,a.season);if(a.id&&(season?a.seasonId===season:a.current))teams.set(a.id,a.name)}
@@ -38,7 +38,9 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
   <div className={s.stats}>{groups.map(([key,label,test])=><button type="button" key={key} aria-pressed={scope===key} onClick={()=>{setScope(key);more(30);if(key==="fail"||key==="renew")view(1)}}><strong>{list.filter(test).length}</strong>{label}</button>)}</div>
   {tab===0?<><Bulk key={filter} people={fresh}/><details><summary>Einzelauswahl, Versandprüfung und bisherige Vorbereitungen</summary><div key={filter}>{renderBatch(rows)}</div></details></>:<>
   <p>{tab===2?"Eintritt gemäss aktiver Mitgliedschaft, sonst Erfassungsdatum. Bei Volljährigkeit und Versionswechsel zuerst prüfen.":"Die Saison filtert Teamzuordnungen. Antworten bleiben saisonübergreifend erhalten. Versand bestätigt keinen Posteingang."}</p>
+  <p role="status">{feedback}</p>
   {rows.slice(0,limit).map(p=><details key={p.id}><summary><strong>{p.name}</strong> · {tab===2?p.joined+" · ":""}{status[p.report?.answer||p.mail||""]||"Prüfen"}{p.adulthood?" · Volljährigkeit prüfen":""}{p.report?.renewal?" · Version prüfen":""}</summary>
+  {p.mail==="SENT"&&<button type="button" onClick={async()=>tell(p.name+" · "+(await checkDeliveryStatus(p.id)?"Zustellstatus aktualisiert.":"Keine neue Bestätigung verfügbar."))}>Zustellung prüfen</button>}
   {p.report?.failure&&<p role="status">Zustellung ungeklärt oder blockiert · {p.report.reason??"Versand prüfen"}. Kontakt bei der Person korrigieren und danach einzeln prüfen. Kein automatischer Neuversand.</p>}
   {(p.report?.renewal||p.adulthood)&&<p>Bisherige Version {p.report?.version?.slice(0,8)??"–"} · aktuell {p.report?.currentVersion?.slice(0,8)??"Freigabe prüfen"}. Bisherige Entscheidung bleibt erhalten.</p>}
   {p.report?.renewal&&p.report.answer==="GRANTED"&&<details><summary>Neue Erklärung einzeln prüfen</summary>{renderBatch([p])}</details>}
@@ -126,8 +128,8 @@ function Options(){
  const [days,setDays]=useState("7, 14, 21"),[onboarding,setOnboarding]=useState(false),[weekly,setWeekly]=useState(false),[automatic,setAutomatic]=useState(false),[reminders,setReminders]=useState(false),[msg,set]=useState("");
  const [available,enable]=useState(false);
  useEffect(()=>{let active=true;void dispatchSettings().then(o=>{if(!active)return;if(!o?.enabled){set("Automatik deaktiviert.");return}setDays(o.days.join(", "));setOnboarding(o.onboarding);setWeekly(o.weekly);setAutomatic(o.automaticReminders);setReminders(o.reminders);enable(true)});return()=>{active=false}},[]);
- return <div className={s.panel}><h2>Persönliche Aufgaben</h2><button type="button" onClick={async()=>set(await testDispatch()?"Test versendet.":"Test nur im Live-System mit Versandberechtigung möglich.")}>Test an meine Login-Adresse senden</button><p>Neue Eintritte werden beim Öffnen abgeglichen. Nur offene Einladungen ohne Antwort sind für Erinnerungen zulässig.</p>
- <SwitchToggle id="dispatch-onboarding" checked={onboarding} onChange={setOnboarding} label="Wöchentlich auf Mitglieder ohne Erstversand hinweisen"/>
+ return <div className={s.panel}><h2>Persönliche Aufgaben</h2><button type="button" onClick={async()=>set(await testDispatch()?"Test versendet.":"Test nur im Live-System mit Versandberechtigung möglich.")}>Test an meine Login-Adresse senden</button><p>Die Aufnahmeautomatik erstellt Entwürfe für neue Eintritte ab Aktivierung. Der Erstversand braucht eine Freigabe. Nur offene Einladungen ohne Antwort sind für Erinnerungen zulässig.</p>
+ <SwitchToggle id="dispatch-onboarding" checked={onboarding} onChange={setOnboarding} label="Neue Mitglieder stündlich zur Prüfung vorbereiten und wöchentlich melden"/>
  <SwitchToggle id="dispatch-weekly" checked={weekly} onChange={setWeekly} label="Wochenbericht an meine Login-Adresse"/>
  <SwitchToggle id="dispatch-reminders" checked={reminders} onChange={setReminders} label="Erinnerungsvorschläge automatisch vorbereiten"/>
  {reminders&&<SwitchToggle id="dispatch-auto" checked={automatic} onChange={setAutomatic} label="Automatisch nach 7, 14 und 21 Tagen senden"/>}

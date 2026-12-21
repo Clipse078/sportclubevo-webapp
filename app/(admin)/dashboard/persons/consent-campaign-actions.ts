@@ -209,7 +209,7 @@ export async function saveDispatchOptions(days:number[],weekly:boolean,reminders
   if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled"||typeof automaticReminders!=="boolean"||automaticReminders&&(!reminders||JSON.stringify(days)!=="[7,14,21]")||typeof onboarding!=="boolean"||typeof weekly!=="boolean"||typeof reminders!=="boolean"||!Array.isArray(days)||!days.length||days.length>5||days.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>365||i>0&&days[i-1]>=n))return false;
   const {tenantId,actor}=await campaignAccess();
   const operatorId=await dispatchOperator(tenantId,actor.actorPersonId);
-  await prisma.$executeRaw`INSERT INTO "ConsentDispatchSetting" ("tenantId","actor","operatorId","automaticReminders","onboarding","days","weekly","reminders") VALUES (${tenantId},${actor.actorPersonId},${operatorId},${automaticReminders},${onboarding},${days}::int[],${weekly},${reminders}) ON CONFLICT ("tenantId","actor") DO UPDATE SET "operatorId"=EXCLUDED."operatorId","automaticReminders"=EXCLUDED."automaticReminders","onboarding"=EXCLUDED."onboarding","days"=EXCLUDED."days","weekly"=EXCLUDED."weekly","reminders"=EXCLUDED."reminders","nextCheck"=NOW()`;
+  await prisma.$executeRaw`INSERT INTO "ConsentDispatchSetting" ("tenantId","actor","operatorId","onboardingSince","automaticReminders","onboarding","days","weekly","reminders") VALUES (${tenantId},${actor.actorPersonId},${operatorId},CASE WHEN ${onboarding} THEN NOW() END,${automaticReminders},${onboarding},${days}::int[],${weekly},${reminders}) ON CONFLICT ("tenantId","actor") DO UPDATE SET "onboardingSince"=CASE WHEN EXCLUDED."onboarding" THEN COALESCE("ConsentDispatchSetting"."onboardingSince",NOW()) END,"operatorId"=EXCLUDED."operatorId","automaticReminders"=EXCLUDED."automaticReminders","onboarding"=EXCLUDED."onboarding","days"=EXCLUDED."days","weekly"=EXCLUDED."weekly","reminders"=EXCLUDED."reminders","nextCheck"=NOW()`;
   return true;
  }catch{return false}
 }
@@ -266,4 +266,18 @@ export async function myDispatchJobs(cancel?:string){
   if(cancel)await prisma.$executeRaw`UPDATE "ConsentDispatchJob" SET "state"='CANCELLED' WHERE "tenantId"=${tenantId} AND "actor"=${actor.actorPersonId} AND "operatorId"=${operatorId} AND "campaign"=${validateConsentCampaignKey(cancel)} AND "state"='QUEUED'`;
   return await prisma.$queryRaw<{campaign:string;due:Date;state:string}[]>`SELECT "campaign","due","state" FROM "ConsentDispatchJob" WHERE "tenantId"=${tenantId} AND "actor"=${actor.actorPersonId} AND "operatorId"=${operatorId} AND "state" IN ('QUEUED','RUNNING','REVIEW') ORDER BY "due"`;
  }catch{return []}
+}
+
+export async function checkDeliveryStatus(id:string){
+ try{
+  const {tenantId}=await campaignAccess();
+  if(process.env.VERCEL_ENV!=="production"||typeof id!=="string"||!id)return false;
+  const row=await prisma.consentInvitationDelivery.findFirst({where:{tenantId,state:"SENT",invitation:{tenantId,subjectPersonId:id}},orderBy:{sentAt:"desc"},select:{id:true,providerCheckedAt:true,invitationId:true,reminderOfInvitationId:true,invitation:{select:{responder:{select:{email:true}}}}}});
+  if(!row?.invitation.responder.email||row.providerCheckedAt&&Date.now()-row.providerCheckedAt.getTime()<60000)return false;
+  const proof=await checkLiveConsentReminderDelivery({tenantId,originalInvitationId:row.reminderOfInvitationId??row.invitationId,recipient:row.invitation.responder.email});
+  if(proof.status==="UNKNOWN")return false;
+  await prisma.consentInvitationDelivery.updateMany({where:{tenantId,id:row.id,state:"SENT",providerCheckedAt:row.providerCheckedAt},data:{providerCheckedAt:new Date(),providerCheckState:proof.status,providerCheckReason:proof.reason}});
+  revalidatePath("/dashboard/mitglieder");
+  return true;
+ }catch{return false}
 }
