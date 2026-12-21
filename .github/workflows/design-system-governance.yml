@@ -36,3 +36,13 @@ jobs:
         run: |
           npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npm run test:design-system
+      - name: Save synthetic Copper White comparisons
+        if: github.event_name == 'pull_request' && github.head_ref == 'design/copper-white-overnight'
+        uses: actions/upload-artifact@v4
+        with:
+          name: copper-white-synthetic
+          path: |
+            test-results/copper-white/sponsor-*.png
+            test-results/copper-white/dashboard-*.png
+          retention-days: 3
+          if-no-files-found: error

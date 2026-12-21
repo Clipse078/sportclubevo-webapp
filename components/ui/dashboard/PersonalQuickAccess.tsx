@@ -54,7 +54,7 @@ export function PersonalQuickAccess({
       type="button"
       variant="secondary"
       size="sm"
-      className="min-h-10 px-3 text-sm"
+      className="min-h-11 px-3 text-sm"
       onClick={() => setCustomizeOpen(true)}
       data-testid="personal-quick-access-customize"
     >
@@ -70,7 +70,7 @@ export function PersonalQuickAccess({
       bodyClassName="p-3 sm:p-5"
     >
       <div
-        className={cn("grid gap-2 min-[380px]:grid-cols-2", className)}
+        className={cn("grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]", className)}
         aria-label={t("sectionAria")}
       >
         {navigationItems.map((item) => {

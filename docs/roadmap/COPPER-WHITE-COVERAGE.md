@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The sponsor view now puts contacts and contracts together immediately below saved details. Readers see notes without disabled fields. Manager editing opens inline. The browser fixture checks the one- and two-column arrangements, toggles all three disclosures and checks the saved name. The dashboard date picker supports arrows and Home/End across the visible week. Keyboard tests cover both limits and the selected day.
+
 - The deployed training, tournament and club-event galleries showed dark headings on a dark image. Training venue details appeared twice. The preview shell now uses a white background and rich cards wrap dates and times. The synthetic browser test checks the three gallery pages at six widths. This does not verify authenticated planning data.
 
 - Named tables expose a focusable horizontal scroll region. Billing labels identify customers, contracts and invoices. Document names wrap on small screens and when focused. The competition action labels identify the specific competition. Synthetic table and grid tests check that selecting a nested button does not also open its row.

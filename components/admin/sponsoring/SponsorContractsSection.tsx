@@ -140,7 +140,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
       ) : (
         <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
           {contracts.map((contract) => (
-            <li key={contract.id} id={`sponsor-contract-${contract.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={contract.id} id={`sponsor-contract-${contract.id}`} className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-sm font-semibold text-[var(--foreground)]">
                   {contract.startDate}
@@ -260,8 +260,8 @@ function ContractFields({
   onChange: (value: SponsorContractRow) => void;
 }) {
   return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+    <div className="mt-3 grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Status
         <select
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
@@ -277,7 +277,7 @@ function ContractFields({
           ))}
         </select>
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Startdatum
         <input
           type="date"
@@ -286,7 +286,7 @@ function ContractFields({
           onChange={(event) => onChange({ ...value, startDate: event.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Enddatum (optional)
         <input
           type="date"
@@ -297,7 +297,7 @@ function ContractFields({
           }
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Kündigungsfrist (Tage, optional)
         <input
           type="number"
@@ -315,7 +315,7 @@ function ContractFields({
           }
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)] col-span-full">
         Interne Notizen (optional)
         <textarea
           className="mt-1 min-h-[4rem] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"

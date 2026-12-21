@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -17,6 +17,8 @@ import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SCE_MATCH_CARD_PREVIEW_MODELS } from "@/components/sporting-activity/__fixtures__/sce-match-card-fixtures";
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/page/SectionCard";
+import { PersonalQuickAccess } from "@/components/ui/dashboard/PersonalQuickAccess";
+import { PersonalDashboardCockpitGreeting } from "@/components/ui/dashboard/PersonalDashboardCockpitGreeting";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import { bundleStyles } from "./copper-white-fixture-css";
 
@@ -86,6 +88,15 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
     for (const width of [320, 390, 768, 1024, 1440, 2560]) {
       await page.setViewportSize({width, height: 900});
       expect(await page.locator("[data-agenda-date]").count()).toBe(7);
+      const records = page.getByTestId("sponsor-records");
+      const columns = await records.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+      expect(columns, "record columns " + width).toBe(width >= 1024 ? 2 : 1);
+      const edit = page.getByText("Stammdaten bearbeiten", {exact:true});
+      const name = page.locator('section[aria-label="Organisation"] input:not([type=file])').first();
+      expect(await name.isVisible()).toBe(false);
+      await edit.press("Enter");
+      expect(await name.inputValue()).toBe(organisation.name);
+      expect(await name.isVisible()).toBe(true);
       const contact = page.getByText("Neuer Kontakt", {exact:true});
       const contract = page.getByText("Neuer Vertrag", {exact:true});
       for (const summary of [contact, contract]) {
@@ -103,6 +114,7 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
           .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)
           .map(el => el.tagName + "." + el.className));
       expect.soft(overflow, "layout at " + width).toEqual([]);
+      await edit.press("Space");
       await contact.press("Space");
       await contract.press("Space");
       expect(await page.locator("details[open]").count()).toBe(0);
@@ -181,6 +193,64 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
           if (!sidebar || !content) throw Error("Missing detail content");
           if (width < 1024) expect(sidebar.y).toBeGreaterThan(content.y);
           else expect(sidebar.x).toBeGreaterThan(content.x);
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+it.skipIf(!executablePath)("compares sponsor records and dashboard sections at mobile, desktop and ultrawide widths", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({ executablePath });
+  const links = ["Wochenplan", "Trainings", "Spiele", "Aufgaben", "Vereinsprogramm", "Anmeldungen"]
+    .map((label, i) => ({ key: "example-" + i, label, kind: "navigate" as const, href: "#item-" + i }));
+  const examples = {
+    sponsor: <>
+      <SceWorkspaceHeader title="Beispiel AG" />
+      <SponsorOrganisationWorkspace
+        organisation={{ ...organisation, category: { id: "a", name: "Hauptsponsor" },
+          contacts: [{ ...organisation.contacts[0]!, email: "kontakt@example.invalid" }] }}
+        categories={[{id: "a", name: "Hauptsponsor"}]}
+        contracts={[{ id: "one", startDate: "2026-07-01", endDate: "2027-06-30", status: "ACTIVE",
+          cancellationNoticeDays: 90, internalNotes: null }]} canManage />
+    </>,
+    dashboard: <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
+      <PersonalDashboardCockpitGreeting greeting="Guten Morgen, Alex" highlightName="Alex"
+        contextLine="Montag, 21. Dezember 2026 · Beispielverein" account={{initials:"AB"}} />
+      <div data-testid="personal-dashboard-workspace" className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <PersonalDayAgenda days={days} groups={[]} timeLabelById={{}} />
+        <PersonalQuickAccess initialItems={links} initialActiveKeys={links.map(link => link.key)}
+          customizeCatalog={links} maxPins={8} />
+      </div>
+    </NextIntlClientProvider>,
+  };
+  try {
+    const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
+    await page.route("**/*", route => route.abort());
+    for (const [name, example] of Object.entries(examples)) {
+      const html = renderToStaticMarkup(
+        <main lang="de" data-sce-theme="white" className="sce-warm-layout space-y-6"
+          style={{maxWidth:1180, margin:"auto", padding:16}}>{example}</main>,
+      );
+      await page.setContent("<!doctype html>" + html);
+      await page.addStyleTag({content:css});
+      for (const width of [320,390,768,1024,1440,2560]) {
+        await page.setViewportSize({width, height:900});
+        const clipped = await page.locator("main, section, a, summary, button, dl, dd, li").evaluateAll(nodes =>
+          nodes.filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 2)
+            .map(el => el.tagName + " " + el.textContent?.slice(0, 24)));
+        expect.soft(clipped, name + " at " + width).toEqual([]);
+        if (name === "dashboard") {
+          expect(await page.locator('a[href^="#item-"]').count()).toBe(6);
+        } else {
+          const records = await page.getByTestId("sponsor-records").boundingBox();
+          expect(records!.y).toBeLessThan(650);
+        }
+        if (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+          mkdirSync("test-results/copper-white", {recursive:true});
+          await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }
       }
     }

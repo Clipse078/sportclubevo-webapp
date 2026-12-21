@@ -33,7 +33,7 @@ function sponsor(canManage: boolean) {
   return <SponsorOrganisationWorkspace canManage={canManage} categories={[]}
     organisation={{
       id:"example", name:"Beispiel AG", logoUrl:null, category:null, categoryId:null,
-      notes:null, status:"ACTIVE", contacts:[{
+      notes:"Synthetische Notiz", status:"ACTIVE", contacts:[{
         id:"contact", firstName:"Alex", lastName:"Beispiel", email:null, phone:null,
         isActive:true, isPrimary:false,
       }],
@@ -45,6 +45,9 @@ function sponsor(canManage: boolean) {
 it("opens the directory shortcut only for a manager and focuses the empty contact field", () => {
   window.history.replaceState(null, "", "#neuer-kontakt");
   const {unmount} = render(sponsor(false));
+  expect(screen.getByText("Synthetische Notiz")).toBeVisible();
+  expect(screen.queryByText("Stammdaten bearbeiten")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByText("Neuer Kontakt")).toBeNull();
   expect(screen.queryByText("Neuer Vertrag")).toBeNull();
   expect(screen.queryByRole("button", {name:/Bearbeiten/})).toBeNull();
@@ -176,4 +179,26 @@ it("keeps grid buttons separate from row selection", async () => {
   await user.keyboard("{Enter}");
   expect(action).toHaveBeenCalledTimes(1);
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it("moves focus across the agenda window without changing the meaning of today", async () => {
+  const user = userEvent.setup();
+  const days = Array.from({ length: 14 }, (_, i) => ({
+    key: "2026-12-" + (10 + i), weekday: "Mo", label: "Tag " + i,
+  }));
+  render(<NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
+    <PersonalDayAgenda days={days} groups={[]} timeLabelById={{}} />
+  </NextIntlClientProvider>);
+  const day = (i: number) => screen.getByRole("button", { name: "Tag " + i + " · 0" });
+  day(6).focus();
+  await user.keyboard("{ArrowRight}");
+  expect(day(7)).toHaveFocus();
+  expect(day(7)).toHaveAttribute("aria-pressed", "true");
+  await user.keyboard("{End}{ArrowRight}");
+  expect(day(13)).toHaveFocus();
+  await user.keyboard("{ArrowLeft}");
+  expect(day(12)).toHaveFocus();
+  await user.keyboard("{Home}{ArrowLeft}");
+  expect(day(0)).toHaveFocus();
+  expect(day(0)).toHaveAttribute("aria-current", "date");
 });

@@ -62,6 +62,7 @@ export function SponsorOrganisationWorkspace({
     window.addEventListener("hashchange", revealContact);
     return () => window.removeEventListener("hashchange", revealContact);
   }, [canManage, organisation.id]);
+  const organisationEditor = useRef<HTMLDetailsElement>(null);
   const [orgForm, setOrgForm] = useState({
     name: organisation.name,
     status: organisation.status,
@@ -109,6 +110,10 @@ export function SponsorOrganisationWorkspace({
       if (!res.ok) {
         setOrgError(data.error ?? "Speichern fehlgeschlagen.");
         return;
+      }
+      if (organisationEditor.current) {
+        organisationEditor.current.open = false;
+        organisationEditor.current.querySelector("summary")?.focus();
       }
       router.refresh();
     } finally {
@@ -179,42 +184,54 @@ export function SponsorOrganisationWorkspace({
 
   return (
     <div className="space-y-4">
-      <div className="grid min-w-0 items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
-        <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
-          <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+      <section aria-label="Organisation" className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5">
+        <div className="grid min-w-0 items-center gap-4 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-6">
+          <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
+            <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
+          </div>
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-2 gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+            {[
+              ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
+              ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
+              ["Kontakte", organisation.contacts.length],
+              ["Verträge", contracts.length],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-sm text-[var(--text-2)]">{label}</dt>
+                <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-2 gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
-          {[
-            ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
-            ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
-            ["Kontakte", organisation.contacts.length],
-            ["Verträge", contracts.length],
-          ].map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <dt className="text-sm text-[var(--text-2)]">{label}</dt>
-              <dd className="mt-1 text-base font-semibold tabular-nums text-[var(--foreground)] [overflow-wrap:anywhere]">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <SectionCard title="Organisation">
-          <OrganisationFields
-            fields={orgForm}
-            categories={categories}
-            canManage={canManage}
-            onChange={setOrgForm}
-          />
-          {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
-          {canManage ? (
+        {organisation.notes?.trim() ? (
+          <div className="mt-4 border-t border-[var(--border)] pt-4">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Notizen</h2>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">
+              {organisation.notes}
+            </p>
+          </div>
+        ) : null}
+        {canManage ? (
+          <details ref={organisationEditor} className="mt-4 border-t border-[var(--border)]">
+            <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">
+              Stammdaten bearbeiten
+            </summary>
+            <OrganisationFields
+              fields={orgForm}
+              categories={categories}
+              canManage={canManage}
+              onChange={setOrgForm}
+            />
+            {orgError ? <p role="alert" className="mt-3 text-sm text-[var(--sce-danger)]">{orgError}</p> : null}
             <div className="mt-4 flex justify-end">
               <Button type="button" onClick={saveOrganisation} disabled={orgSaving}>
                 {orgSaving ? "Speichern…" : "Speichern"}
               </Button>
             </div>
-          ) : null}
-        </SectionCard>
-
+          </details>
+        ) : null}
+      </section>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2" data-testid="sponsor-records">
         <SectionCard title="Kontakte">
           {organisation.contacts.length === 0 ? (
             <p className="text-sm text-[var(--text-2)]">Noch keine Kontakte erfasst.</p>
@@ -312,12 +329,12 @@ export function SponsorOrganisationWorkspace({
           ) : null}
           {contactError ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
         </SectionCard>
+        <SponsorContractsSection
+          sponsorOrganisationId={organisation.id}
+          contracts={contracts}
+          canManage={canManage}
+        />
       </div>
-      <SponsorContractsSection
-        sponsorOrganisationId={organisation.id}
-        contracts={contracts}
-        canManage={canManage}
-      />
 
       <SceActionLink href="/dashboard/sponsoring" variant="secondary">
         Zurück zur Übersicht
@@ -336,8 +353,8 @@ function ContactFields({
   showPrimaryToggle?: boolean;
 }) {
   return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+    <div className="mt-3 grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Vorname
         <input
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
@@ -345,7 +362,7 @@ function ContactFields({
           onChange={(e) => onChange({ ...value, firstName: e.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Nachname
         <input
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
@@ -353,7 +370,7 @@ function ContactFields({
           onChange={(e) => onChange({ ...value, lastName: e.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         E-Mail
         <input
           inputMode="email"
@@ -362,7 +379,7 @@ function ContactFields({
           onChange={(e) => onChange({ ...value, email: e.target.value || null })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Telefon
         <input
           inputMode="tel"
@@ -373,7 +390,7 @@ function ContactFields({
       </label>
       {showPrimaryToggle ? (
         <label
-          className="flex items-center gap-2 text-sm text-[var(--foreground)] sm:col-span-2 lg:col-span-1 2xl:col-span-2"
+          className="flex items-center gap-2 text-sm text-[var(--foreground)] col-span-full"
           htmlFor={`sponsor-contact-primary-${value.id}`}
         >
           <SwitchThumb
@@ -434,7 +451,7 @@ function OrganisationFields({
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Name
         <input
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
@@ -443,7 +460,7 @@ function OrganisationFields({
           onChange={(e) => onChange({ ...fields, name: e.target.value })}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Status
         <select
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
@@ -457,7 +474,7 @@ function OrganisationFields({
           <option value="INACTIVE">Inaktiv</option>
         </select>
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)]">
         Kategorie
         <select
           className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
@@ -473,7 +490,7 @@ function OrganisationFields({
           ))}
         </select>
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)] sm:col-span-2">
+      <label className="block min-w-0 text-xs font-medium text-[var(--text-2)] sm:col-span-2">
         Notizen
         <textarea
           className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-base sm:text-sm"
