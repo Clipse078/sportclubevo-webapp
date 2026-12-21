@@ -41,3 +41,22 @@
     text-overflow: clip;
   }
 }
+
+/* Task rows have no progress metric. Share the same tracks with the header. */
+@media (min-width: 640px) {
+  .tasks :is([data-sce-record-header], [data-sce-overview-unified-grid="true"]) {
+    grid-template-columns: 5.75rem minmax(0, 1.2fr) minmax(0, 1fr) 5.75rem clamp(7.25rem, 13vw, 10rem) 2rem;
+    column-gap: .75rem;
+  }
+  .tasks [data-sce-overview-col="progress"] {
+    display: none;
+  }
+  .tasks:has([data-sce-record-header]):not(:has([data-sce-overview-col="referenz"]:not([aria-hidden])))
+    :is([data-sce-record-header], [data-sce-overview-unified-grid="true"]) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 5.75rem clamp(7.25rem, 13vw, 10rem) 2rem;
+  }
+  .tasks:not(:has([data-sce-overview-col="referenz"]:not([aria-hidden]))) [data-sce-record-header] > :first-child,
+  .tasks:not(:has([data-sce-overview-col="referenz"]:not([aria-hidden]))) [data-sce-overview-col="referenz"] {
+    display: none;
+  }
+}
