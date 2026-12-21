@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Operations pass covers shared search, planning navigation, requirements filters and deadlines, team visibility, roles and account names. The operations fixture uses static components and a read-only team. It does not exercise authenticated navigation, persistence or permissions on the server.
+
 - Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination, workspace actions, sponsor creation and the communication hub. The 320 px inactive-person case overflowed on `0092b550b`. The status now wraps with the name and leaves the menu its own touch target. Rerun passed on `b25b4c25e` at all six widths (design job 156444522674, 485 passed, 2 skipped). Performance and route governance also passed. Hosted candidate requires Vercel sign-in. No writes or network requests from the fixture.
 - Use 9.5/10 as the UX goal. Performance remains unverified pending comparable baseline and candidate measurements. Targets include LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 and cached navigation ≤ 300 ms. Test realistic data, mobile touch, keyboard, empty and error states and role restrictions before marking reviewed.
 - Inventory means no independent acceptance. Public consent retains the previously approved tenant design.
@@ -56,7 +58,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/administration/roles/assignments` | Other or delegated | Inventory | Pending |
 | `/dashboard/administration/roles/effective-access` | Other or delegated | Inventory | Pending |
 | `/dashboard/administration/roles/new` | Other or delegated | Inventory | Pending |
-| `/dashboard/administration/roles` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/anliegen-meldungen` | Redirect | Inventory | Pending |
 | `/dashboard/aufgaben/[taskId]` (overlay) | Other or delegated | Inventory | Pending |
 | `/dashboard/aufgaben/[taskId]` | Other or delegated | Inventory | Pending |
@@ -64,7 +66,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/aufgaben/anforderungen/[requirementId]` | Other or delegated | Inventory | Pending |
 | `/dashboard/aufgaben/anforderungen/neu` | Other or delegated | Inventory | Pending |
 | `/dashboard/aufgaben/neu` | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/aufgaben/serien/[seriesId]` | Other or delegated | Inventory | Pending |
 | `/dashboard/aufgaben/serien/neu` | Other or delegated | Inventory | Pending |
 | `/dashboard/communication/email-sender` | SceWorkspaceChrome | Inventory | Pending |
@@ -163,18 +165,18 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/target-groups/[id]` | Redirect | Inventory | Pending |
 | `/dashboard/target-groups/new` | Redirect | Inventory | Pending |
 | `/dashboard/target-groups` | Redirect | Inventory | Pending |
-| `/dashboard/teams/[teamId]/administration` | SectionCard | Inventory | Pending |
-| `/dashboard/teams/[teamId]/anwesenheit` | SectionCard | Inventory | Pending |
-| `/dashboard/teams/[teamId]/dokumente` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/kader` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/kommunikation` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/programm` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/rangliste` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/resultate` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/spiele` | Other or delegated | Inventory | Pending |
-| `/dashboard/teams/[teamId]/teilnahmen` | SectionCard | Inventory | Pending |
-| `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/administration` | SectionCard | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/anwesenheit` | SectionCard | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/dokumente` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/kader` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/kommunikation` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/programm` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/rangliste` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/resultate` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/spiele` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/teilnahmen` | SectionCard | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/teams/new` | Redirect | Inventory | Pending |
 | `/dashboard/teams` | ListPagePattern, TeamsOverviewGrid | Club name and responsive search controls | Pending |
 | `/dashboard/teams/provider-mapping/[teamSeasonId]` | ListPagePattern | Inventory | Pending |
@@ -193,7 +195,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/training/sessions/[sessionId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/users/[userId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/users/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/users` | ListPagePattern | Inventory | Pending |
+| `/dashboard/users` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/veranstaltungen/[eventId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/veranstaltungen/[eventId]` | Redirect | Inventory | Pending |
 | `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Inventory | Pending |
@@ -228,7 +230,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/website/publishing` | ListPagePattern | Inventory | Pending |
 | `/dashboard/website/review` | ListPagePattern | Inventory | Pending |
 | `/dashboard/website/settings` | ListPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/wochenplan` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/wochenplan` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/workspace/audit` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/workspace/governance/break-glass` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/workspace` | SceWorkspaceChrome | Inventory | Pending |

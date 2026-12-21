@@ -141,6 +141,7 @@ export function PeopleAccessDenseUserRow({
     >
       <SceDenseGridCell className="md:col-span-1">
         <SceEntityIdentity
+          wrap
           primary={user.name}
           secondary={user.email}
           leading={<AdminAvatar name={user.name} imageSrc={user.imageUrl} size="sm" />}

@@ -268,13 +268,14 @@ export default function TenantUsersSearchableList({
               placeholder="Name oder E-Mail suchen…"
               ariaLabel="Personen suchen"
               testId="people-access-search"
+              className="min-h-11"
               shellClassName="sm:col-span-2 md:col-span-1 lg:col-span-1"
             />
 
             <SceToolbarSelect
               value={statusFilter}
               onChange={(e) => { setLimit(PAGE_SIZE); setStatusFilter(e.target.value as StatusFilter); }}
-              className="lg:w-auto"
+              className="min-h-11 max-w-full lg:w-auto"
               aria-label="Status filtern"
             >
               <option value="all">Alle Status</option>
@@ -291,7 +292,7 @@ export default function TenantUsersSearchableList({
               <SceToolbarSelect
                 value={roleFilter}
                 onChange={(e) => { setLimit(PAGE_SIZE); setRoleFilter(e.target.value); }}
-                className="lg:w-auto"
+                className="min-h-11 max-w-full lg:w-auto"
                 aria-label="Funktion filtern"
               >
                 <option value="all">Alle Funktionen</option>
@@ -308,7 +309,7 @@ export default function TenantUsersSearchableList({
               placeholder="Alle Bereiche"
               value={scopeQuery}
               onChange={(e) => { setLimit(PAGE_SIZE); setScopeQuery(e.target.value); }}
-              className="fca-input h-9 w-full min-w-0 text-sm lg:w-auto"
+              className="fca-input min-h-11 w-full min-w-0 text-sm lg:w-auto"
               aria-label="Bereich filtern"
             />
 
@@ -316,7 +317,7 @@ export default function TenantUsersSearchableList({
               <Button
                 type="button"
                 onClick={() => openWizardForPerson()}
-                className="h-9 w-full sm:col-span-2 md:col-span-3 lg:col-span-1 lg:w-auto"
+                className="min-h-11 w-full sm:col-span-2 md:col-span-3 lg:col-span-1 lg:w-auto"
                 data-sce-action-hierarchy="PRIMARY"
                 data-testid="people-access-add-person"
               >

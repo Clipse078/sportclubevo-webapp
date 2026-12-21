@@ -51,7 +51,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
       data-testid="roles-dense-surface"
       className={SCE_DENSE_TABLE_PAGE_CONTAINMENT_CLASS}
     >
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <SceDataTable aria-label="Rollen">
           <SceDataTableHead>
             <tr>
@@ -70,10 +70,10 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
             {roles.map((role) => (
               <SceDataTableRow key={role.id} className="group">
                 <SceDataTableCell>
-                  <SceEntityIdentity
+                  <SceEntityIdentity wrap
                     primary={role.name}
                     secondary={role.description ?? undefined}
-                    className="gap-0"
+                    className="min-w-36 max-w-sm gap-0"
                   />
                 </SceDataTableCell>
                 <SceDataTableCell>
@@ -109,7 +109,8 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
                       variant="link"
                       size="sm"
                       data-sce-action-hierarchy="TERTIARY_TEXT"
-                      className="inline-flex h-auto min-h-0 items-center gap-1 px-0 py-0 text-[0.78rem] opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      aria-label={`Details zu ${role.name}`}
+                      className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold"
                     >
                       Details
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -122,15 +123,15 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
         </SceDataTable>
       </div>
 
-      <SceDenseList aria-label="Rollen (Mobile)" className="md:hidden">
+      <SceDenseList aria-label="Rollen (Mobile)" className="lg:hidden">
         {roles.map((role) => (
           <SceDenseListRow key={role.id} interactive className="flex flex-col gap-2.5">
             <div className="flex items-start justify-between gap-3">
               <Link
                 href={`/dashboard/administration/roles/${role.id}`}
-                className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]/40"
+                className="flex min-h-11 min-w-0 flex-1 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               >
-                <SceEntityIdentity primary={role.name} secondary={role.description ?? undefined} />
+                <SceEntityIdentity wrap primary={role.name} secondary={role.description ?? undefined} />
               </Link>
               <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
             </div>

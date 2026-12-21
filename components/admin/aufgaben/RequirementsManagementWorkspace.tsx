@@ -60,7 +60,7 @@ export default function RequirementsManagementWorkspace({
 
   return (
     <div className="space-y-4" data-testid="requirements-management-workspace">
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4" data-testid="requirements-kpi-row">
+      <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm shadow-sm sm:grid-cols-4" data-testid="requirements-kpi-row">
         {[
           { label: "Aktiv", value: summary.active },
           { label: "Offen", value: summary.openRecipients },
@@ -69,10 +69,10 @@ export default function RequirementsManagementWorkspace({
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+            className="min-w-0 [overflow-wrap:anywhere] sm:border-l sm:border-[var(--border)] sm:pl-4 sm:first:border-0 sm:first:pl-0"
           >
-            <dt className="text-xs text-[var(--muted)]">{kpi.label}</dt>
-            <dd className="text-lg font-semibold tabular-nums text-[var(--foreground)]">{kpi.value}</dd>
+            <dt className="text-sm font-medium text-[var(--text-2)]">{kpi.label}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-[var(--foreground)]">{kpi.value}</dd>
           </div>
         ))}
       </dl>
@@ -99,9 +99,9 @@ export default function RequirementsManagementWorkspace({
       ) : null}
 
       {!loadError && items.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           <table className="w-full text-left text-sm" data-testid="requirements-list">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]/40 text-xs uppercase tracking-wide text-[var(--muted)]">
+            <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-sm text-[var(--muted)]">
               <tr>
                 <th className="px-3 py-2 font-medium">Titel</th>
                 <th className="hidden px-3 py-2 font-medium md:table-cell">Status</th>
@@ -131,12 +131,12 @@ export default function RequirementsManagementWorkspace({
                 return (
                   <tr
                     key={req.id}
-                    className="border-b border-[var(--border)]/70 last:border-0 hover:bg-[var(--surface-2)]/30"
+                    className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-2)] focus-within:bg-[var(--surface-2)]"
                   >
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-3 [overflow-wrap:anywhere]">
                       <Link
                         href={requirementDetailHref(req.id)}
-                        className="font-medium text-[var(--foreground)] hover:text-[var(--link)]"
+                        className="rounded-sm font-semibold text-[var(--foreground)] hover:text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
                         data-testid={`requirement-row-${req.id}`}
                       >
                         {req.title}
@@ -144,19 +144,26 @@ export default function RequirementsManagementWorkspace({
                       {item.creatorLabel ? (
                         <p className="mt-0.5 text-xs text-[var(--muted)]">{item.creatorLabel}</p>
                       ) : null}
+                      <div className="mt-1 space-y-1 text-xs text-[var(--text-2)] lg:hidden">
+                        <p className="md:hidden">
+                          {REQUIREMENT_STATUS_LABELS[req.status]}
+                          {req.status !== "DRAFT" && item.isOverdue ? (
+                            <span className="ml-2 font-semibold text-[var(--sce-danger)]">Überfällig</span>
+                          ) : null}
+                        </p>
+                        {req.status !== "DRAFT" && (
+                          <p>{confirmationAggregate ?? compactProgress ?? progress}</p>
+                        )}
+                      </div>
                     </td>
                     <td className="hidden px-3 py-2.5 md:table-cell">
                       <span className="inline-flex rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-2)]">
                         {confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status]}
                       </span>
                       {req.status !== "DRAFT" && item.isOverdue ? (
-                        <span className="ml-2 text-xs text-amber-700">Überfällig</span>
+                        <span className="ml-2 text-xs font-semibold text-[var(--sce-danger)]">Überfällig</span>
                       ) : null}
-                      {req.status === "DRAFT" ? (
-                        <span className="ml-2 text-xs text-[var(--muted)]">
-                          {REQUIREMENT_STATUS_LABELS[req.status]}
-                        </span>
-                      ) : null}
+
                     </td>
                     <td className="hidden px-3 py-2.5 lg:table-cell">
                       <div className="space-y-1">
@@ -182,8 +189,8 @@ export default function RequirementsManagementWorkspace({
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-[var(--text-2)]">
-                      Fällig {formatDue(req.dueAt, locale, timeZone)}
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-[var(--text-2)]">
+                      {formatDue(req.dueAt, locale, timeZone)}
                     </td>
                   </tr>
                 );
@@ -194,7 +201,7 @@ export default function RequirementsManagementWorkspace({
       ) : null}
 
       {pageCount > 1 ? (
-        <nav className="flex items-center justify-between text-sm" aria-label="Seiten">
+        <nav className="flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Seiten">
           <span className="text-[var(--muted)]">
             {totalCount} Anforderung{totalCount === 1 ? "" : "en"}
           </span>
@@ -202,7 +209,7 @@ export default function RequirementsManagementWorkspace({
             {page > 1 ? (
               <Link
                 href={buildRequirementManagementHref(basePath, query, { page: page - 1 })}
-                className="rounded border border-[var(--border)] px-2 py-1 hover:bg-[var(--surface-2)]"
+                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 font-medium hover:bg-[var(--surface-2)]"
               >
                 Zurück
               </Link>
@@ -210,7 +217,7 @@ export default function RequirementsManagementWorkspace({
             {page < pageCount ? (
               <Link
                 href={buildRequirementManagementHref(basePath, query, { page: page + 1 })}
-                className="rounded border border-[var(--border)] px-2 py-1 hover:bg-[var(--surface-2)]"
+                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 font-medium hover:bg-[var(--surface-2)]"
               >
                 Weiter
               </Link>

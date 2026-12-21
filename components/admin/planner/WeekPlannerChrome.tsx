@@ -156,30 +156,30 @@ export default function WeekPlannerChrome({
     const openCount = (activeDay ? activeDay.items : listeFilteredWeek.days.flatMap(d=>d.items))
       .filter(item=>listOperationalRowStatus(item)!=="ready").length;
     const selectStyle = "min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold sm:max-w-44";
-    const navStyle = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-[var(--surface-2)]";
+    const navStyle = "inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]";
     const viewStyle = "min-h-11 rounded-lg px-3 text-xs font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white";
     return <div className="space-y-2" data-testid="weekplanner-management-chrome">
       <div data-testid="planning-hub-command-surface" className="space-y-2">
         <div data-testid="weekplanner-primary-planning-bar" className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-sm lg:flex-nowrap">
           <Link href={weekHref(weekNav.previousParam,resolvedUrlState)} className={navStyle} aria-label="Vorherige Woche" data-testid="weekplanner-previous-week" prefetch={false} scroll={false}><ChevronLeft size={18}/></Link>
           <strong className="mr-2 text-sm" data-testid="weekplanner-range-label" title={weekNav.rangeLabel}>{week.weekNumberLabel}</strong>
-          <Link href={buildPlanningHubHref(resolvedUrlState,{week:todayParam,day:daily.today})} onClick={()=>daily.choose(daily.today)} prefetch={false} scroll={false} data-testid="weekplanner-today" className="min-h-11 rounded-xl border border-[var(--border)] px-3 py-3 text-xs font-semibold">Heute</Link>
-          <div className="order-last grid basis-full grid-cols-7 gap-0.5 lg:order-none lg:flex-1 lg:gap-2" role="group" aria-label="Tagesplanung">
+          <Link href={buildPlanningHubHref(resolvedUrlState,{week:todayParam,day:daily.today})} onClick={()=>daily.choose(daily.today)} prefetch={false} scroll={false} data-testid="weekplanner-today" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 text-sm font-semibold text-[var(--sce-primary)]">Heute</Link>
+          <div className="@container order-last grid min-w-0 basis-full grid-cols-7 gap-0.5 lg:order-none lg:flex-1 lg:gap-2" role="group" aria-label="Tagesplanung">
             {listeFilteredWeek.days.map(d=>{
               const date = new Date(d.dayKey+"T12:00:00Z");
               return <button key={d.dayKey} type="button" onClick={()=>daily.choose(d.dayKey)}
                 aria-current={d.dayKey===daily.today?"date":undefined} aria-pressed={activeDay===d}
-                aria-label={formatListOperationalDayHeading(d.dayKey,"de-CH","UTC")+" · "+d.items.length+" Aktivitäten"}
-                className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] py-1 text-xs hover:border-[var(--sce-primary)] aria-pressed:border-transparent aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white sm:text-sm">
+                aria-label={formatListOperationalDayHeading(d.dayKey,"de-CH","UTC")+" · "+d.items.length+(d.items.length===1?" Aktivität":" Aktivitäten")}
+                className="min-h-11 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border)] py-1 text-xs hover:border-[var(--sce-primary)] aria-pressed:border-transparent aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white sm:text-sm">
                 <strong>{shortDay.format(date).replace(".","")} <span className="block min-[440px]:inline">{date.getUTCDate()}</span></strong>
-                <span className="block text-[11px]">{d.items.length || "–"}<span className="hidden sm:inline">{d.items.length===1?" Aktivität":d.items.length?" Aktivitäten":""}</span></span>
+                <span className="block text-xs tabular-nums">{d.items.length || "–"}<span className="hidden @[46rem]:inline">{d.items.length===1?" Aktivität":d.items.length?" Aktivitäten":""}</span></span>
               </button>;
             })}
           </div>
           <Link href={weekHref(weekNav.nextParam,resolvedUrlState)} className={navStyle+" ml-auto"} aria-label="Nächste Woche" data-testid="weekplanner-next-week" prefetch={false} scroll={false}><ChevronRight size={18}/></Link>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-testid="planning-hub-toolbar">
-          <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:flex sm:w-auto sm:gap-2">
+          <div className="grid w-full grid-cols-2 gap-1 min-[420px]:grid-cols-3 sm:flex sm:w-auto sm:flex-wrap sm:gap-2">
             <select className={selectStyle} aria-label="Team" value={urlState.team??""} onChange={e=>router.push(buildPlanningHubHref(resolvedUrlState,{team:e.target.value||null}),{scroll:false})}>
               <option value="">Alle Teams</option>{teamOptions.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
