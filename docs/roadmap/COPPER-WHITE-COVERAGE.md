@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Operations fixture passed on `3bd6c8d65` (job 156464642342, 486 passed, two skipped requirements runtime checks). The extended fixture adds date controls, selected personal programme filters, registration search and keyboard focus on a long applicant name. The full waiting list, inbox and archive require signed-in review.
+
 - Operations pass covers shared search, planning navigation, requirements filters and deadlines, team visibility, roles and account names. The operations fixture uses static components and a read-only team. It does not exercise authenticated navigation, persistence or permissions on the server.
 
 - Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination, workspace actions, sponsor creation and the communication hub. The 320 px inactive-person case overflowed on `0092b550b`. The status now wraps with the name and leaves the menu its own touch target. Rerun passed on `b25b4c25e` at all six widths (design job 156444522674, 485 passed, 2 skipped). Performance and route governance also passed. Hosted candidate requires Vercel sign-in. No writes or network requests from the fixture.
@@ -127,8 +129,8 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/matchcenter/[matchId]/spieldetails` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/matchcenter/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/matchcenter` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/mein-programm` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/matchcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
+| `/dashboard/mein-programm` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
 | `/dashboard/notifications` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/org-units/[id]/edit` | FormPagePattern | Inventory | Pending |
@@ -185,11 +187,11 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/teams/register` | PageShell only | Inventory | Pending |
 | `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/tournamentcenter/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/trainer-staff` | ListPagePattern | Inventory | Pending |
 | `/dashboard/trainers` | ListPagePattern | Inventory | Pending |
 | `/dashboard/training/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/training` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/training` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/training/series/[seriesId]/allocations` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/training/series/[seriesId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/training/sessions/[sessionId]/edit` | FormPagePattern | Inventory | Pending |
@@ -200,7 +202,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/veranstaltungen/[eventId]` | Redirect | Inventory | Pending |
 | `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/veranstaltungen/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/veranstaltungen` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/veranstaltungen` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/vereine/[clubId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/vereine/[clubId]/merge` | FormPagePattern | Inventory | Pending |
 | `/dashboard/vereine/[clubId]` | DetailPagePattern, SectionCard | Inventory | Pending |
@@ -240,9 +242,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/tenant/[tenantSlug]/cockpit/meldungen/[meldungId]` | DetailPagePattern, SceWorkspaceChrome | Inventory | Pending |
 | `/tenant/[tenantSlug]/cockpit/meldungen` | ListPagePattern | Inventory | Pending |
 | `/tenant/[tenantSlug]/cockpit/registrations/[registrationId]` | DetailPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations/archiv` | ListPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations` | ListPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | ListPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/registrations/archiv` | ListPagePattern | Component changes | Route review pending |
+| `/tenant/[tenantSlug]/cockpit/registrations` | ListPagePattern | Component changes | Route review pending |
+| `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/club-entwicklung` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/finanzen` | Redirect | Inventory | Pending |
 | `/vereinsleitung/finanzen/rechnungen` | Redirect | Inventory | Pending |

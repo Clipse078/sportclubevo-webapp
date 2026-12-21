@@ -20,7 +20,7 @@ type Props = {
 
 function MetadataPill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex h-5 items-center rounded-full border border-slate-200 bg-slate-50 px-2 text-[0.65rem] font-semibold text-slate-600">
+    <span className="inline-flex min-h-6 max-w-full items-center rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--text-2)] [overflow-wrap:anywhere]">
       {children}
     </span>
   );
@@ -55,7 +55,7 @@ function RegistrationApplicantMetadataInline({
   if (parts.length === 0) return null;
 
   return (
-    <p className={cn("truncate text-[0.72rem] text-[var(--muted)]", className)} title={parts.join(" · ")}>
+    <p className={cn("text-xs text-[var(--text-2)] [overflow-wrap:anywhere]", className)} title={parts.join(" · ")}>
       {parts.join(" · ")}
     </p>
   );
@@ -114,16 +114,16 @@ export function RegistrationApplicantIdentity({
   const linkedPerson = !!personId;
 
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[0.65rem] font-bold uppercase text-[var(--blue)]">
+    <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
+      <div aria-hidden="true" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-xs font-bold uppercase text-[var(--foreground)]">
         {initials}
       </div>
       <div className="min-w-0">
-        <p className="font-semibold text-[var(--foreground)]">
+        <p className="font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
           {onOpen ? (
             <button type="button" data-open-applicant
               aria-label={`Details öffnen für ${firstName} ${lastName}`}
-              className="max-w-full rounded text-left [overflow-wrap:anywhere] hover:underline focus-visible:outline-2"
+              className="min-h-11 max-w-full rounded-md text-left [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               onClick={event => { event.stopPropagation(); onOpen(event.currentTarget); }}>
               {firstName} {lastName}
             </button>
@@ -148,9 +148,9 @@ export function RegistrationApplicantIdentity({
         )}
         {showClubManagementState ? (
           linkedPerson ? (
-            <p className="mt-0.5 text-[0.68rem] font-medium text-emerald-700">In Vereinsverwaltung</p>
+            <p className="mt-0.5 text-xs font-medium text-emerald-700">In Vereinsverwaltung</p>
           ) : (
-            <p className="mt-0.5 text-[0.68rem] font-medium text-violet-600">
+            <p className="mt-0.5 text-xs font-medium text-violet-600">
               Noch nicht in der Vereinsverwaltung
             </p>
           )

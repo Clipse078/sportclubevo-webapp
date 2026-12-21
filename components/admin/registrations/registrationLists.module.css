@@ -62,7 +62,12 @@
   .filters > div > button svg { display: none; }
 }
 
-.waiting td, .inbox td { overflow-wrap: anywhere; }
+.waiting td, .inbox td, .waiting th, .inbox th { overflow-wrap: anywhere; }
+.waiting tbody tr:focus-within, .inbox tbody tr:focus-within {
+  box-shadow: inset 3px 0 var(--sce-primary);
+  background-color: var(--surface-2);
+}
+.filters > div > button, .filters > div > select { min-height: 2.75rem; }
 
 /* Keep compact values intact. Names and destinations can take multiple lines. */
 @container (width > 65rem) {
@@ -105,7 +110,7 @@
   .waiting td:nth-child(4)::before, .waiting td:nth-child(5)::before, .waiting td:nth-child(6)::before {
     display: block;
     color: var(--muted);
-    font-size: .6875rem;
+    font-size: .75rem;
     margin-bottom: .125rem;
   }
   .waiting td:nth-child(4)::before { content: "Auf der Liste seit"; }

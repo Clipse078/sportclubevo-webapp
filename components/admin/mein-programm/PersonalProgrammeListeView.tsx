@@ -86,7 +86,7 @@ export default function PersonalProgrammeListeView({
           >
             <h2
               id={`mein-programm-day-${group.dayKey}`}
-              className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]"
+              className="mb-3 border-b border-[var(--border)] pb-2 text-base font-semibold tracking-tight text-[var(--foreground)]"
             >
               {label}
             </h2>

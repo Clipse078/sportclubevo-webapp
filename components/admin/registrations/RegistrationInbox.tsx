@@ -11,7 +11,7 @@ import { RegistrationResults } from "./RegistrationResults";
  * KPI summary → compact filter toolbar → dense table rows.
  */
 
-import { useMemo, useState, useCallback, useRef } from "react";
+import { useId, useMemo, useState, useCallback, useRef } from "react";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
 import {
   UserCheck2,
@@ -187,6 +187,7 @@ export default function RegistrationInbox({
   const [recommendedTeamFilter, setRecommendedTeamFilter] = useState("");
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [kpiFilter, setKpiFilter] = useState<InboxKpiFilterKey | null>(null);
+  const filterId = useId();
   const moreFiltersRef = useRef<HTMLDivElement>(null);
 
   const statusGroups = workspaceMode === "archive" ? ARCHIVE_STATUS_GROUPS : INBOX_STATUS_GROUPS;
@@ -547,7 +548,7 @@ export default function RegistrationInbox({
               type="button"
               onClick={() => setMoreFiltersOpen((v) => !v)}
               className={cn(
-                "inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
                 toggleFilters.size > 0 || ageGroupFilter || recommendedTeamFilter
                   ? "border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/10 text-[var(--tenant-primary)]"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)] hover:bg-[var(--surface-2)]",
@@ -573,12 +574,12 @@ export default function RegistrationInbox({
               </p>
               <div className="space-y-1.5">
                 {(Object.keys(secondaryFilterLabels) as ToggleFilterKey[]).map((key) => (
-                  <label key={key} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-[var(--surface-2)]">
+                  <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[var(--surface-2)]">
                     <input
                       type="checkbox"
                       checked={toggleFilters.has(key)}
                       onChange={() => toggleFilter(key)}
-                      className="rounded border-[var(--border)]"
+                      className="h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)]"
                     />
                     <span className="text-xs text-[var(--foreground)]">{secondaryFilterLabels[key]}</span>
                   </label>
@@ -587,13 +588,14 @@ export default function RegistrationInbox({
 
               {ageGroupOptions.length > 0 ? (
                 <div className="mt-3">
-                  <label className="mb-1 block text-[0.68rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  <label htmlFor={filterId + "-ageGroupFilter"} className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                     Altersgruppe
                   </label>
                   <select
+                    id={filterId + "-ageGroupFilter"}
                     value={ageGroupFilter}
                     onChange={(e) => setAgeGroupFilter(e.target.value)}
-                    className="fca-select h-8 w-full text-xs"
+                    className="fca-select min-h-11 w-full text-base sm:text-sm"
                   >
                     <option value="">Alle</option>
                     {ageGroupOptions.map((g) => (
@@ -607,13 +609,14 @@ export default function RegistrationInbox({
 
               {recommendedTeamOptions.length > 0 ? (
                 <div className="mt-3">
-                  <label className="mb-1 block text-[0.68rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                  <label htmlFor={filterId + "-recommendedTeamFilter"} className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                     Empfohlenes Team
                   </label>
                   <select
+                    id={filterId + "-recommendedTeamFilter"}
                     value={recommendedTeamFilter}
                     onChange={(e) => setRecommendedTeamFilter(e.target.value)}
-                    className="fca-select h-8 w-full text-xs"
+                    className="fca-select min-h-11 w-full text-base sm:text-sm"
                   >
                     <option value="">Alle</option>
                     {recommendedTeamOptions.map((t) => (
@@ -633,7 +636,7 @@ export default function RegistrationInbox({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
             >
               <X className="h-3 w-3" aria-hidden />
               Zurücksetzen
@@ -677,22 +680,22 @@ export default function RegistrationInbox({
             <table className={cn(styles.inbox,"w-full table-fixed text-sm")}>
               <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <tr>
-                  <th className="w-[min(28%,14rem)] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">
+                  <th className="w-[min(28%,14rem)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-2)] sm:px-4">
                     Bewerber/in
                   </th>
-                  <th className="hidden w-[10%] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] lg:table-cell lg:px-4">
+                  <th className="hidden w-[10%] px-3 py-2 text-left text-xs font-semibold text-[var(--text-2)] lg:table-cell lg:px-4">
                     Typ
                   </th>
-                  <th className="hidden w-[14%] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] md:table-cell lg:px-4">
+                  <th className="hidden w-[14%] px-3 py-2 text-left text-xs font-semibold text-[var(--text-2)] md:table-cell lg:px-4">
                     Ziel / Empfehlung
                   </th>
-                  <th className="hidden w-[12%] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] xl:table-cell lg:px-4">
+                  <th className="hidden w-[12%] px-3 py-2 text-left text-xs font-semibold text-[var(--text-2)] xl:table-cell lg:px-4">
                     Verantwortlich
                   </th>
-                  <th className="w-[min(18%,7rem)] px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">
+                  <th className="w-[min(18%,7rem)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-2)] sm:px-4">
                     Status
                   </th>
-                  <th className="px-3 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--muted)] sm:px-4">
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-[var(--text-2)] sm:px-4">
                     {isArchive ? "Letzte Änderung" : "Nächster Schritt"}
                   </th>
                 </tr>
@@ -736,13 +739,13 @@ export default function RegistrationInbox({
                         ) : null}
                       </td>
                       <td className="hidden px-3 py-2.5 lg:table-cell lg:px-4 lg:py-3">
-                        <p className="truncate text-xs text-[var(--text-2)]" title={registrationLabel}>
+                        <p className="[overflow-wrap:anywhere] text-xs text-[var(--text-2)]" title={registrationLabel}>
                           {registrationLabel}
                         </p>
                       </td>
                       <td className="hidden px-3 py-2.5 md:table-cell lg:px-4 lg:py-3">
                         <p
-                          className="truncate text-xs font-medium text-[var(--foreground)]"
+                          className="[overflow-wrap:anywhere] text-xs font-medium text-[var(--foreground)]"
                           title={team}
                         >
                           {team}
@@ -763,7 +766,7 @@ export default function RegistrationInbox({
                       <td className="px-3 py-2.5 sm:px-4 sm:py-3">
                         <span
                           className={cn(
-                            "inline-flex max-w-full items-center truncate rounded-md border px-1.5 py-0.5 text-[0.62rem] font-semibold",
+                            "inline-flex max-w-full items-center whitespace-normal rounded-lg border px-2 py-1 text-xs [overflow-wrap:anywhere] font-semibold",
                             STATUS_BADGE_CLASS[registration.status],
                           )}
                           title={STATUS_LABELS[registration.status]}
