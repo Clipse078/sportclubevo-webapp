@@ -22,9 +22,12 @@ export function SceDataTable({
 }: SceDataTableProps) {
   return (
     <div
+      role={ariaLabel ? "region" : undefined}
+      aria-label={ariaLabel}
+      tabIndex={ariaLabel ? 0 : undefined}
       data-sce-data-table-shell="true"
       data-testid={`${testId}-shell`}
-      className={cn(SCE_DENSE_DATA_TABLE_SHELL_CLASS, className)}
+      className={cn(SCE_DENSE_DATA_TABLE_SHELL_CLASS, "min-w-0 max-w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]", className)}
     >
       <table
         data-sce-data-table="true"

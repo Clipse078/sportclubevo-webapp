@@ -4,6 +4,14 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { SCE_DENSE_DATA_TABLE_ROW_CLASS } from "@/lib/design-system/sce-dense-ui-micro-ux";
 
+/** Keep button presses, links and portalled menu clicks independent of the parent row. */
+export function isRowAction(row: HTMLElement, target: EventTarget) {
+  if (!(target instanceof Element) || !row.contains(target)) return true;
+  return Boolean(target.closest(
+    "a,button,select,input,textarea,label,[role=button],[role=link],[data-sce-row-action]",
+  ));
+}
+
 export type SceDataTableRowProps = {
   children: ReactNode;
   className?: string;
@@ -18,9 +26,8 @@ export function SceDataTableRow({ children, className, onClick }: SceDataTableRo
   const interactive = Boolean(onClick);
 
   function onKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {
-    if (!onClick) return;
+    if (!onClick || event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
-      if ((event.target as HTMLElement).closest("[data-sce-row-action]")) return;
       event.preventDefault();
       onClick?.();
     }
@@ -29,11 +36,11 @@ export function SceDataTableRow({ children, className, onClick }: SceDataTableRo
   return (
     <tr
       data-sce-data-table-row="true"
-      className={cn(SCE_DENSE_DATA_TABLE_ROW_CLASS, interactive && "cursor-pointer", className)}
+      className={cn(SCE_DENSE_DATA_TABLE_ROW_CLASS, interactive && "cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]", className)}
       onClick={
         interactive
           ? (event) => {
-              if ((event.target as HTMLElement).closest("[data-sce-row-action]")) return;
+              if (isRowAction(event.currentTarget, event.target)) return;
               onClick?.();
             }
           : undefined

@@ -121,11 +121,12 @@ export default function CompetitionsTable({ competitions, canManage = false, can
                   <CompetitionSceIcon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
                   <div className="min-w-0">
                     <SceEntityIdentity
+                      wrap
                       primary={competition.shortName ?? competition.officialName}
                       secondary={
                         competition.shortName ? competition.officialName : undefined
                       }
-                      className="gap-0"
+                      className="min-w-40 max-w-72 gap-0"
                     />
                     <div className="mt-1 flex flex-wrap gap-1">
                       <Badge size="sm">
@@ -173,7 +174,7 @@ export default function CompetitionsTable({ competitions, canManage = false, can
                   <div className="flex items-center justify-end gap-0.5" data-sce-row-action="true">
                     <SceIconButton
                       title="Bearbeiten"
-                      aria-label="Bearbeiten"
+                      aria-label={`Bearbeiten · ${competition.officialName}`}
                       onClick={() => setEditTarget(competition)}
                       variant="ghost"
                       size="sm"
@@ -183,7 +184,7 @@ export default function CompetitionsTable({ competitions, canManage = false, can
                       <>
                         <SceIconButton
                           title="Wiederherstellen"
-                          aria-label="Wiederherstellen"
+                          aria-label={`Wiederherstellen · ${competition.officialName}`}
                           disabled={actionLoading === competition.id}
                           onClick={() => handleRestore(competition.id)}
                           variant="ghost"
@@ -200,7 +201,7 @@ export default function CompetitionsTable({ competitions, canManage = false, can
                     ) : (
                       <SceIconButton
                         title="Archivieren"
-                        aria-label="Archivieren"
+                        aria-label={`Archivieren · ${competition.officialName}`}
                         disabled={actionLoading === competition.id}
                         onClick={() => handleArchive(competition.id)}
                         variant="ghost"

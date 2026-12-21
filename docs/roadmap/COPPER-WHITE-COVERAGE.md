@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Named tables expose a focusable horizontal scroll region. Billing labels identify customers, contracts and invoices. Document names wrap on small screens and when focused. The competition action labels identify the specific competition. Synthetic table and grid tests check that selecting a nested button does not also open its row.
+
 - Shared overflow menus wrap action labels, including tenant user actions, and limit scroll height to the available space. A synthetic keyboard test checks arrow entry, skipping disabled actions, Home, End and Escape focus restoration without selecting an action.
 
 - List, form, detail and section actions wrap long labels on small screens. A 768 × 360 example also checks that the form footer stays in document flow when screen height is limited and resumes sticky positioning at normal height. This is limited to direct actions in these groups.

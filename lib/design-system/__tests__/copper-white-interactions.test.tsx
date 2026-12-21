@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { useRef, useState } from "react";
 import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
+import { SceDataTable, SceDataTableBody, SceDataTableCell } from "@/components/sce/dense/SceDataTable";
+import { SceDataTableRow } from "@/components/sce/dense/SceDataTableRow";
+import { SceDenseGridRow } from "@/components/sce/dense/SceDenseGridRow";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -124,4 +127,53 @@ it("navigates overflow actions without activating them and restores focus on Esc
   expect(screen.queryByRole("menu")).toBeNull();
   expect(document.activeElement).toBe(trigger);
   expect(action).not.toHaveBeenCalled();
+});
+
+it("keeps keyboard and pointer actions inside a table row independent of opening the row", async () => {
+  const open = vi.fn();
+  const edit = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <SceDataTable aria-label="Beispieldaten">
+      <SceDataTableBody>
+        <SceDataTableRow onClick={open}>
+          <SceDataTableCell>Beispiel AG</SceDataTableCell>
+          <SceDataTableCell>
+            <button type="button" onClick={edit}>Bearbeiten</button>
+          </SceDataTableCell>
+        </SceDataTableRow>
+      </SceDataTableBody>
+    </SceDataTable>,
+  );
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("region", { name: "Beispieldaten" }));
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("row"));
+  await user.keyboard("{Enter}");
+  expect(open).toHaveBeenCalledTimes(1);
+  await user.tab();
+  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: "Bearbeiten" }));
+  expect(edit).toHaveBeenCalledTimes(2);
+  expect(open).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByText("Beispiel AG"));
+  expect(open).toHaveBeenCalledTimes(2);
+});
+
+it("keeps grid buttons separate from row selection", async () => {
+  const open = vi.fn();
+  const action = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <SceDenseGridRow gridClassName="md:grid-cols-2" onActivate={open} activateLabel="Details">
+      <span>Beispiel</span>
+      <button type="button" onClick={action}>Bearbeiten</button>
+    </SceDenseGridRow>,
+  );
+  await user.tab();
+  await user.keyboard("{Enter}");
+  await user.tab();
+  await user.keyboard("{Enter}");
+  expect(action).toHaveBeenCalledTimes(1);
+  expect(open).toHaveBeenCalledTimes(1);
 });

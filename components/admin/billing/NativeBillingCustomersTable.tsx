@@ -57,7 +57,7 @@ export default function NativeBillingCustomersTable({ rows, canManage = false }:
   }
 
   return (
-    <BillingDataTableShell>
+    <BillingDataTableShell label="Kunden">
       <BillingDataTableHead>
         <tr>
           <BillingDataTableHeaderCell>Kunde</BillingDataTableHeaderCell>

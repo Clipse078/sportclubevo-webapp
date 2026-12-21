@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode, KeyboardEvent } from "react";
+import { isRowAction } from "./SceDataTableRow";
 import { cn } from "@/lib/cn";
 import {
   SCE_DENSE_CELL_X_CLASS,
@@ -40,9 +41,8 @@ export function SceDenseGridRow({
   "data-testid": testId,
 }: SceDenseGridRowProps) {
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!onActivate || disabled) return;
+    if (!onActivate || disabled || event.currentTarget !== event.target) return;
     if (event.key === "Enter" || event.key === " ") {
-      if ((event.target as HTMLElement).closest("[data-sce-row-action]")) return;
       event.preventDefault();
       onActivate();
     }
@@ -59,7 +59,7 @@ export function SceDenseGridRow({
       onClick={
         onActivate && !disabled
           ? (event) => {
-              if ((event.target as HTMLElement).closest("[data-sce-row-action]")) return;
+              if (isRowAction(event.currentTarget, event.target)) return;
               onActivate();
             }
           : undefined

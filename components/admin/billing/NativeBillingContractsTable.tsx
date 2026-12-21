@@ -49,7 +49,7 @@ export default function NativeBillingContractsTable({ rows }: Props) {
   }
 
   return (
-    <BillingDataTableShell>
+    <BillingDataTableShell label="Verträge">
       <BillingDataTableHead>
         <tr>
           <BillingDataTableHeaderCell>Vertrag</BillingDataTableHeaderCell>
