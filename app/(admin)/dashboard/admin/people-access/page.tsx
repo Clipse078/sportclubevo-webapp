@@ -124,16 +124,17 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
   });
   if (!tenant) notFound();
 
-  const [users, personsWithoutUser, roles, orgUnits, privilegedRoleIds, permissionModuleGroups] =
+  const [users, personsWithoutUser, roles, orgUnits, privilegedResult, permissionModuleGroups] =
     await Promise.all([
     getTenantUsersListData(tenantId).catch(() => []),
     getTenantPersonsWithoutUser(tenantId).catch(() => []),
     getTenantRolesOverview(tenantId).catch(() => []),
     getOrgUnitsForTenant(tenantId).catch(() => []),
-    getPrivilegedTenantRoleIds(tenantId).catch(() => []),
+    getPrivilegedTenantRoleIds(tenantId).catch(() => null),
     getTenantPermissionCatalog().catch(() => []),
   ]);
 
+  const privilegedRoleIds = privilegedResult ?? [];
   const wizardConfig = {
     availableRoles: roles
       .filter((r) => !r.isArchived)
@@ -169,6 +170,8 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
           actorUserId={actorUserId}
           canImpersonateTenant={canImpersonateTenant}
           canInvite={canInvite}
+          allowRecovery={privilegedResult !== null && !session.user.isImpersonating && hasPermission(session, PERMISSIONS.USERS_MANAGE)}
+          canManagePeople={hasPermission(session, PERMISSIONS.PEOPLE_MANAGE)}
           canManage={canManage}
           canGlobalDelete={canGlobalDelete}
           wizardConfig={wizardConfig}

@@ -2,6 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { matchesAssignment, matchesText } from "@/lib/admin/review";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { UserPlus } from "lucide-react";
@@ -51,6 +52,8 @@ type Props = {
   actorUserId?: string;
   canImpersonateTenant?: boolean;
   canInvite: boolean;
+  allowRecovery?: boolean;
+  canManagePeople?: boolean;
   canManage?: boolean;
   canGlobalDelete?: boolean;
   wizardConfig?: PeopleAccessWizardConfig;
@@ -81,6 +84,8 @@ export default function TenantUsersSearchableList({
   actorUserId = currentUserId,
   canImpersonateTenant = false,
   canInvite,
+  allowRecovery = false,
+  canManagePeople = false,
   canManage = false,
   canGlobalDelete = false,
   wizardConfig,
@@ -349,7 +354,7 @@ export default function TenantUsersSearchableList({
           <div role="table" aria-label="Personen und Zugänge" className="bg-[var(--surface)]">
             <SceDenseGridHeader gridClassName={SCE_PEOPLE_ACCESS_DENSE_GRID}>
               <SceDenseGridHeaderCell>Person</SceDenseGridHeaderCell>
-              <SceDenseGridHeaderCell>Funktion</SceDenseGridHeaderCell>
+              <SceDenseGridHeaderCell>Rollen</SceDenseGridHeaderCell>
               <SceDenseGridHeaderCell>Bereich</SceDenseGridHeaderCell>
               <SceDenseGridHeaderCell>Zugriff</SceDenseGridHeaderCell>
               <SceDenseGridHeaderCell>Status</SceDenseGridHeaderCell>
@@ -389,6 +394,9 @@ export default function TenantUsersSearchableList({
                   />
                   {expanded ? (
                     <PersonAccessInlineOverview
+                      canManagePeople={canManagePeople}
+                      canRequestReset={allowRecovery && canManage && !!wizardConfig && actorUserId === currentUserId &&
+                        !userHasPrivilegedRole([...user.roles, ...(user.scopedRoles ?? [])].map(role => role.id), privilegedRoleIds)}
                       user={user}
                       currentUserId={currentUserId}
                       actorUserId={actorUserId}
@@ -413,8 +421,17 @@ export default function TenantUsersSearchableList({
                 data-testid={`people-access-person-row-${person.personId}`}
               >
                 <SceEntityIdentity
-                  primary={person.name}
-                  secondary={person.email ?? "Keine E-Mail"}
+                  primary={canManagePeople ? (
+                    <Link className="hover:underline" href={`/dashboard/persons/${encodeURIComponent(person.personId)}/edit`}>
+                      {person.name}
+                    </Link>
+                  ) : person.name}
+                  secondary={canManagePeople ? <span className="flex flex-wrap items-center gap-2">
+                    {person.email ?? "Keine E-Mail"}
+                    <Link className="text-[var(--sce-primary)] hover:underline" href={`/dashboard/persons/${encodeURIComponent(person.personId)}/edit`}>
+                      {person.email ? "Kontakt bearbeiten" : "E-Mail ergänzen"}
+                    </Link>
+                  </span> : person.email ?? "Keine E-Mail"}
                   leading={<AdminAvatar name={person.name} imageSrc={person.imageUrl} size="sm" />}
                 />
                 <div className={`hidden md:block ${SCE_DENSE_META_TEXT_CLASS}`}>—</div>

@@ -1,4 +1,10 @@
 # SCE product backlog
+## 21 December 2026 — People access · account support
+
+Expanded rows distinguish login recovery, club contact changes, club roles, scope and effective permissions. The existing public recovery endpoint accepts the displayed login email after confirmation. UI eligibility is not a new server authorization policy. Password setting remains platform-only and changes to login email remain member verified. No change to account or membership policies.
+
+Local scoped TypeScript passed. Intercepted Chromium checks covered restricted, pending, disabled, successful and throttled recovery plus cancellation. No mail was sent. Synthetic 5,000-account scope test eliminated 5,000 false positives for mixed roles, p95 8 ms for filtering alone. Verify signed-in workflows, protected identities, mail delivery and audit trail on an isolated tenant before release.
+
 ## 21 December 2026 — Administration review
 
 Roles, seasons, facilities and people access. Constrain wide layouts, add searchable review filters, preserve season context and isolate assignment-level role and scope matches. Existing permission checks and mutation paths remain authoritative.
