@@ -33,9 +33,9 @@ export function MitteilungenListToolbar({ canSend, composerBootstrap }: Props) {
   }
 
   return (
-    <div className="mb-4 flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-        <label className="relative block flex-1">
+    <div className="mb-4 flex flex-col gap-3 border-b border-[var(--border)] pb-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <label className="relative block min-w-0 flex-1 sm:basis-56">
           <span className="sr-only">Mitteilungen suchen</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
@@ -45,7 +45,7 @@ export function MitteilungenListToolbar({ canSend, composerBootstrap }: Props) {
             type="search"
             defaultValue={q}
             placeholder="Titel oder Inhalt…"
-            className="fca-input w-full pl-9"
+            className="fca-input fca-search-input min-h-11 w-full min-w-0 rounded-xl text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:text-sm"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 updateParams({ q: (e.target as HTMLInputElement).value });
@@ -55,7 +55,7 @@ export function MitteilungenListToolbar({ canSend, composerBootstrap }: Props) {
           />
         </label>
         <select
-          className="fca-select sm:w-44"
+          className="fca-select min-h-11 w-full min-w-0 rounded-xl text-base focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] sm:w-44 sm:text-sm"
           value={status}
           aria-label="Statusfilter"
           onChange={(e) => updateParams({ status: e.target.value })}
@@ -70,7 +70,7 @@ export function MitteilungenListToolbar({ canSend, composerBootstrap }: Props) {
       {canSend && composerBootstrap ? (
         <MitteilungCreateTrigger
           {...composerBootstrap}
-          className="fca-button-primary inline-flex shrink-0 items-center justify-center"
+          className="fca-button-primary inline-flex min-h-11 max-w-full items-center justify-center"
         />
       ) : null}
     </div>

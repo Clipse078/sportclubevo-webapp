@@ -70,7 +70,7 @@ const STATUS_OPTIONS = [
 ] as const;
 
 const labelClass =
-  "block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  "mb-1.5 block text-sm font-medium text-[var(--foreground)]";
 
 const KIND_OPTIONS = PLATFORM_COMMUNICATION_TEMPLATE_KINDS.map((kind) => ({
   value: kind,
@@ -365,7 +365,7 @@ export default function VorlageManagementForm({
               <li key={s.id}>
                 <button
                   type="button"
-                  className={`rounded-full px-3 py-1 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
+                  className={`min-h-11 max-w-full rounded-xl px-3 py-2 text-sm font-medium [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] ${
                     active
                       ? "bg-[var(--sce-primary)] text-white"
                       : done
@@ -399,7 +399,7 @@ export default function VorlageManagementForm({
                 onChange={(e) => setName(e.target.value)}
                 required
                 disabled={readOnly}
-                className="fca-input"
+                className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
                 aria-invalid={Boolean(error && !name.trim())}
               />
             </div>
@@ -413,7 +413,7 @@ export default function VorlageManagementForm({
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   disabled={readOnly}
-                  className="fca-select"
+                  className="fca-select min-h-11 min-w-0 w-full text-base sm:text-sm"
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -432,7 +432,7 @@ export default function VorlageManagementForm({
                   value={kind}
                   onChange={(e) => setKind(e.target.value)}
                   disabled={readOnly}
-                  className="fca-select"
+                  className="fca-select min-h-11 min-w-0 w-full text-base sm:text-sm"
                   aria-describedby="vl-kind-hint"
                 >
                   {KIND_OPTIONS.map((opt) => (
@@ -481,7 +481,7 @@ export default function VorlageManagementForm({
                 value={internalName}
                 onChange={(e) => setInternalName(e.target.value)}
                 disabled={readOnly}
-                className="fca-input"
+                className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
               />
             </div>
           ) : null}
@@ -539,7 +539,7 @@ export default function VorlageManagementForm({
           <fieldset className="space-y-3">
             <legend className={labelClass}>Standard-Zielgruppe</legend>
             <div className="flex flex-col gap-2">
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                 <input
                   type="radio"
                   name="audienceMode"
@@ -549,7 +549,7 @@ export default function VorlageManagementForm({
                 />
                 Ganzer Verein
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                 <input
                   type="radio"
                   name="audienceMode"
@@ -560,7 +560,7 @@ export default function VorlageManagementForm({
                 Gespeicherte Zielgruppen
               </label>
               {isCampaign && sponsorOrganisations.length > 0 ? (
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                   <input
                     type="radio"
                     name="audienceMode"
@@ -575,7 +575,7 @@ export default function VorlageManagementForm({
             {audienceMode === "TARGET_GROUPS" ? (
               <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] p-3">
                 {targetGroups.map((tg) => (
-                  <label key={tg.id} className="flex items-center gap-2 text-sm">
+                  <label key={tg.id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                     <input
                       type="checkbox"
                       checked={selectedGroupIdsSet.has(tg.id)}
@@ -597,7 +597,7 @@ export default function VorlageManagementForm({
             {isCampaign && audienceMode === "SPONSORS" ? (
               <div className="space-y-2">
                 <select
-                  className="fca-select"
+                  className="fca-select min-h-11 min-w-0 w-full text-base sm:text-sm"
                   value={sponsorMode}
                   onChange={(e) => setSponsorMode(e.target.value as "ALL_ACTIVE" | "SELECTED")}
                   disabled={readOnly}
@@ -609,7 +609,7 @@ export default function VorlageManagementForm({
                 {sponsorMode === "SELECTED" ? (
                   <div className="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] p-3">
                     {sponsorOrganisations.map((org) => (
-                      <label key={org.id} className="flex items-center gap-2 text-sm">
+                      <label key={org.id} className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                         <input
                           type="checkbox"
                           checked={selectedSponsorOrgIdsSet.has(org.id)}
@@ -634,7 +634,7 @@ export default function VorlageManagementForm({
             <p className="text-xs text-[var(--text-2)]">{VORLAGEN_CHANNEL_DEFAULTS_NOTICE}</p>
             <p className="text-xs text-[var(--text-2)]">{VORLAGEN_SCHEDULING_BOUNDARY_NOTICE}</p>
             <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                 <input
                   type="checkbox"
                   checked={inAppEnabled}
@@ -643,7 +643,7 @@ export default function VorlageManagementForm({
                 />
                 In-App
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                 <input
                   type="checkbox"
                   checked={pushEnabled}
@@ -652,7 +652,7 @@ export default function VorlageManagementForm({
                 />
                 Push
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 min-w-0 items-center gap-2 text-sm [overflow-wrap:anywhere]">
                 <input
                   type="checkbox"
                   checked={emailEnabled}

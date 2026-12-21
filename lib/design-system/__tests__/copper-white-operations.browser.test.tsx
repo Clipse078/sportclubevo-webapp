@@ -18,12 +18,15 @@ import { parseMeinProgrammUrlState } from "@/lib/personal-agenda/mein-programm-u
 import AufgabenManagementPagination from "@/components/admin/aufgaben/AufgabenManagementPagination";
 import TrainingManagementPagination from "@/components/admin/training/TrainingManagementPagination";
 import { SceDensePagination } from "@/components/sce/dense/SceDensePagination";
+import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
+import { CommunicationInboxBulkToolbar } from "@/components/admin/communication/inbox/CommunicationInboxBulkToolbar";
+import VorlagenListToolbar from "@/components/admin/communication/vorlagen/VorlagenListToolbar";
 import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
 import SeasonRowCard from "@/components/admin/seasons/SeasonRowCard";
 import { FinanceQuarterPeriodSlicer } from "@/components/admin/finance/FinanceMeasurementPeriodSlicer";
 import { bundleStyles } from "./copper-white-fixture-css";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 vi.mock("@/app/(admin)/dashboard/seasons/actions", () => ({
   deleteSeasonAction:vi.fn(), updateSeasonDetailsAction:vi.fn(),
@@ -76,6 +79,16 @@ function fixture() {
       <AufgabenManagementPagination {...pages} />
       <TrainingManagementPagination {...pages} />
       <SceDensePagination page={1} pageCount={3} pageSize={25} totalItems={75} onPageChange={vi.fn()} />
+      <section aria-label="Kommunikation">
+        <VorlagenListToolbar canManage={false} />
+        <CommunicationInboxBulkToolbar mailbox="INBOX" canManage={false} selectedCount={2} busy
+          onArchive={vi.fn()} onRestoreToInbox={vi.fn()} onTrash={vi.fn()} onRestoreFromTrash={vi.fn()}
+          onMarkRead={vi.fn()} onMarkUnread={vi.fn()} onStar={vi.fn()} onUnstar={vi.fn()} onClearSelection={vi.fn()} />
+        <CommunicationAttachmentList attachments={[
+          {id:"blocked", filename:"Dokument".repeat(10)+".txt", contentType:"text/plain", sizeBytes:100, downloadAvailable:false},
+          {id:"example", filename:"Beispiel.txt", contentType:"text/plain", sizeBytes:200, downloadAvailable:true, previewAvailable:false},
+        ]} />
+      </section>
       <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={51}
         items={[{id:"notice", category:"REQUIREMENT", type:"REQUIREMENT_OVERDUE", unread:true, entityId:null,
           entityType:null, title:"Rückmeldung".repeat(8), body:"Beispiel", readAt:null, createdAt:"2026-12-21T08:00:00Z", href:"/example"}]} />
@@ -129,6 +142,14 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
           el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))).toBe(true);
       }
       expect(await page.getByRole("button", {name:"Vorherige Seite",exact:true}).isDisabled()).toBe(true);
+      const comms = page.getByRole("region",{name:"Kommunikation"});
+      expect(await comms.getByRole("link", {name:"Neue Vorlage"}).count()).toBe(0);
+      expect(await comms.getByRole("button",{name:"Archivieren"}).count()).toBe(0);
+      expect(await comms.getByRole("button",{name:"Papierkorb"}).count()).toBe(0);
+      expect(await comms.getByRole("button",{name:"Als gelesen", exact:true}).isDisabled()).toBe(true);
+      expect(await comms.getByRole("searchbox",{name:"Vorlagen suchen"}).evaluate(el => el.clientHeight)).toBeGreaterThanOrEqual(42);
+      expect(await comms.getByRole("link").count()).toBe(1);
+      expect(await comms.getByRole("link").getAttribute("href")).toBe("/api/communication/attachments/example/download");
       const pager = page.getByRole("navigation", {name:"Benachrichtigungsseiten"});
       expect(await pager.getByRole("link", {name:"Weiter"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=3");
       expect(await pager.getByRole("link", {name:"Zurück"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=1");

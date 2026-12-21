@@ -6,7 +6,9 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Commercial billing uses shared tabs on 16 page sources. Dashboard measurements, detail fields, panels and empty states receive additional treatment. Leadership covers KPI, goals, initiative, meeting and governance cards plus sprint headers. The synthetic long-name and amount checks exercise components only.
+- Communication pass covers list filters, conversation summaries, bulk action layout, attachments, mailbox settings, templates and target group forms. The synthetic fixture renders restricted controls and unavailable attachments without requesting a file. Delivery and account settings are never exercised.
+
+- Commercial billing uses shared tabs on 16 page sources. Dashboard measurements, detail fields, panels and empty states receive additional treatment. Leadership covers KPI, goals, initiative, meeting and governance cards plus sprint headers. The synthetic long-name and amount checks passed at all six widths on `1529c7d07` (design job 156469112283, 487 passed, two skipped). This covers components only.
 
 - Shared tabs, documentation navigation, finance controls, notifications and season administration have a presentation pass. Fixture coverage adds the quarter selector, unread pagination and season action visibility for read-only and manage-without-delete. All six widths passed on `405951c4a` with both pagination controls and the read-only season checks (job 156467678579). The finance calculations, notification updates, rollover and delete flows are outside this fixture.
 
@@ -77,22 +79,22 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/aufgaben/serien/neu` | Other or delegated | Inventory | Pending |
 | `/dashboard/communication/email-sender` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/communication/inbox/new` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/inbox` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/inbox/settings` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/inbox` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/inbox/settings` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/communication/kampagnen/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/communication/kampagnen/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/communication/kampagnen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/kampagnen` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/mitteilungen/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/communication/mitteilungen/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/communication/mitteilungen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/mitteilungen` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication` | SceWorkspaceChrome, CommunicationHubView | Hub headings, inbox and action alignment | Pending |
 | `/dashboard/communication/personal-signature` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/vorlagen/[id]` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/vorlagen/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/communication/vorlagen` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/zielgruppen/[id]` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/zielgruppen/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/vorlagen/[id]` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/vorlagen/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/communication/vorlagen` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/zielgruppen/[id]` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/zielgruppen/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/competitions` | ListPagePattern | Inventory | Pending |
 | `/dashboard/dev/sce-icons` | ListPagePattern | Inventory | Pending |
 | `/dashboard/dokumentation/archiv` | PageShell only | Component changes | Route review pending |

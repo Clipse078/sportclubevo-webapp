@@ -239,7 +239,7 @@ export default function ZielgruppeManagementForm({
               placeholder="z.B. Vereinsleitung & Trainer"
               required
               disabled={readOnly}
-              className="fca-input text-base"
+              className="fca-input min-h-11 min-w-0 w-full text-base"
             />
           </div>
           {mode === "edit" ? (
@@ -252,7 +252,7 @@ export default function ZielgruppeManagementForm({
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 disabled={readOnly}
-                className="fca-select"
+                className="fca-select min-h-11 min-w-0 w-full text-base sm:text-sm"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -276,7 +276,7 @@ export default function ZielgruppeManagementForm({
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={readOnly}
                 placeholder="Kurz notieren, wofür die Gruppe gedacht ist"
-                className="fca-input"
+                className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
               />
             </div>
           )}
@@ -292,7 +292,7 @@ export default function ZielgruppeManagementForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={readOnly}
-              className="fca-input"
+              className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
             />
           </div>
         ) : null}
