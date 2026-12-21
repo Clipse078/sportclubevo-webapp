@@ -13586,6 +13586,7 @@ model SponsorEngagement {
   firstOn String
   endOn String
   annual Boolean
+  automatic Boolean @default(false)
   costCenter String
   benefit String
   taskId String?

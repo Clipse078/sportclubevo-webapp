@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { today } from "@/lib/finance/invoicing/model";
@@ -48,6 +49,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           { label: organisation.name },
         ]}
       >
+        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring/abrechnung-demo">Abrechnung mit Beispieldaten testen</Link>}
         {deals && <EngagementDesk deals={deals} sponsorId={id} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationWorkspace
           contracts={contracts}

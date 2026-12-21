@@ -10,7 +10,7 @@ import {changeDeal} from "@/lib/sponsoring/engagements/actions";
 import {schedule,totals,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
 import {dateLabel,money,type Debtor} from "@/lib/finance/invoicing/model";
 
-type Props={deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
+type Props={simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
  events?:{id:string;title:string}[]; debtors?:Debtor[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
@@ -24,24 +24,24 @@ function Create({events,submit}:{events:Props["events"];submit:(data:unknown)=>v
  <summary className="cursor-pointer font-semibold text-[var(--sce-color-accent-primary)]">+ Engagement hinzufügen</summary>
  <form className="mt-4 space-y-4" onSubmit={e=>{
  e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));
- submit({...data,action:"add",eventId:data.eventId||null,annual:data.interval==="year",display:data.visibility==="board"});
+ submit({...data,action:"add",eventId:data.eventId||null,annual:data.interval!=="once",automatic:data.interval==="auto",display:data.visibility==="board"});
  }}>
  <div className={fields}>
  <label>Bezeichnung<Input name="title" required maxLength={70} placeholder="z. B. Vereinssponsoring"/></label>
  <label>Zuordnung<Select name="eventId"><option value="">Verein</option>{events?.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</Select></label>
  <label>Kostenstelle<Input required name="costCenter" maxLength={50}/></label>
  <label>Betrag pro Rechnung · CHF<Input name="amount" inputMode="decimal" required placeholder="750.00"/></label>
- <label>Abrechnung<Select name="interval"><option value="once">Einmalig</option><option value="year">Jährlich</option></Select></label>
+ <label>Abrechnung<Select name="interval"><option value="once">Einmalig</option><option value="year">Jährlich · manuell anfordern</option><option value="auto">Jährlich · automatisch anfordern</option></Select></label>
  <label>Erste Rechnungsanforderung<Input name="firstOn" type="date" required/></label>
  <label>Vertragsende inkl.<Input name="endOn" type="date" required/></label>
  <label>Gegenleistung<Input name="benefit" maxLength={180} placeholder="z. B. Bandenwerbung"/></label>
  <label>Infoboard<Select name="visibility"><option value="off">Keine Freigabe</option><option value="board">Für die Anzeige freigeben</option></Select></label>
- </div><p>Pro Fälligkeit entsteht ein Vorschlag. Erst nach deiner Anforderung prüft Finanzen die Rechnung.</p>
+ </div><p>Pro Fälligkeit entsteht ein Vorschlag. Bei automatischer Anforderung erhält Finanzen alle fälligen Perioden, auch rückwirkend. Der Rechnungsversand bleibt manuell.</p>
  <button className={primary}>Engagement speichern</button></form>
  </details>;
 }
 
-function Review({entry,debtor,day,submit}:{entry:Entry;debtor?:Debtor;day:string;submit:(data:unknown)=>void}){
+function Review({simulate,entry,debtor,day,submit}:{simulate?:boolean;entry:Entry;debtor?:Debtor;day:string;submit:(data:unknown)=>void}){
  const [action,set]=useState("QUESTION");
  const due=new Date(day);due.setUTCDate(due.getUTCDate()+30);
  return <form className="space-y-3 border-t border-[var(--border)] py-3" onSubmit={e=>{
@@ -61,12 +61,12 @@ function Review({entry,debtor,day,submit}:{entry:Entry;debtor?:Debtor;day:string
  <label>Fällig am<Input name="dueOn" type="date" min={day} required defaultValue={due.toISOString().slice(0,10)}/></label>
  <label>MWST inkl.<Select name="rate" required defaultValue=""><option disabled value="">Bitte wählen</option>
  <option value="none">Keine</option><option value="81">8.1 %</option><option value="26">2.6 %</option><option value="38">3.8 %</option></Select></label>
- </div><p>Für {debtor.name} werden {money(entry.amount)} verbindlich fakturiert. Der Versand erfolgt separat in der Rechnungsverwaltung.</p></>:
+ </div><p>Für {debtor.name} {simulate?"simulieren wir":"erstellen wir"} eine Rechnung über {money(entry.amount)}. Der Versand erfolgt separat in der Rechnungsverwaltung.</p></>:
  <p role="alert">Debitor fehlt. Bitte Kundenregister und Sponsoring-Leserecht prüfen.</p>}
- <button className={primary} disabled={action==="issue"&&!debtor}>{action==="issue"?"Rechnung verbindlich erstellen":action==="QUESTION"?"Rückfrage senden":"Anfrage ablehnen"}</button>
+ <button className={primary} disabled={action==="issue"&&!debtor}>{action==="issue"?(simulate?"Rechnung simulieren":"Rechnung verbindlich erstellen"):action==="QUESTION"?"Rückfrage senden":"Anfrage ablehnen"}</button>
  </form>;
 }
-export function EngagementDesk({deals,day,sponsorId,manage,finance,events,debtors}:Props){
+export function EngagementDesk({simulate,deals,day,sponsorId,manage,finance,events,debtors}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
@@ -83,9 +83,9 @@ export function EngagementDesk({deals,day,sponsorId,manage,finance,events,debtor
  const submit=(data:unknown)=>start(async()=>{
    setFeedback("");
    try{
-     const result=await changeDeal({...data as object,sponsorId});
+     const result=await (simulate??changeDeal)({...data as object,sponsorId});
      if(result.error){setFeedback(result.error);return;}
-     setFeedback("Gespeichert. Die Übersicht wird aktualisiert.");choose([]);reset(v=>v+1);router.refresh();
+     setFeedback("Gespeichert. Die Übersicht wird aktualisiert.");choose([]);reset(v=>v+1);if(!simulate)router.refresh();
    }catch{setFeedback("Verbindung unterbrochen. Vor dem nächsten Versuch bitte neu laden.");}
  });
  const request=(items:Entry[],note="")=>submit({action:"request",items:items.map(r=>({id:r.d.id,period:r.period})),note});
@@ -114,7 +114,7 @@ export function EngagementDesk({deals,day,sponsorId,manage,finance,events,debtor
  <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]">
  {!sponsorId&&(finance?<strong>{r.d.sponsor.name}</strong>:<Link className="font-semibold" href={"/dashboard/sponsoring/"+r.d.sponsorId}>{r.d.sponsor.name}</Link>)}
  <div className={sponsorId?"font-semibold":""}>{r.d.title} · {r.d.event?.title??(r.d.eventId?"Anlass":"Verein")}</div>
- <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter} · Ende {dateLabel(r.d.endOn)}</div>
+ <div className="text-xs text-[var(--muted)]">{dateLabel(r.period)} · {r.d.automatic?"Jährlich · automatisch":r.d.annual?"Jährlich":"Einmalig"} · {r.d.costCenter} · Ende {dateLabel(r.d.endOn)}</div>
  </div>
  <strong className="tabular-nums">{money(r.amount)}</strong><Status status={r.status}/>
  {r.invoice&&<span className="text-xs">{r.invoice.number} · {r.invoice.sentAt?"Versendet":"Ohne Versand"} · Fällig {dateLabel(r.invoice.dueOn)}</span>}
@@ -123,10 +123,10 @@ export function EngagementDesk({deals,day,sponsorId,manage,finance,events,debtor
  {r.request?.note&&<p className="mt-2 break-words">{r.request.note}</p>}
  {manage&&r.status==="Rückfrage"&&<form className="mt-2 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();request([r],String(new FormData(e.currentTarget).get("reply")))}}><Input name="reply" aria-label="Antwort" maxLength={300} required/><button className={secondary}>Antwort an Finanzen</button></form>}
  {finance&&r.status==="Angefordert"&&<details className="mt-2"><summary className="cursor-pointer font-semibold">Anfrage prüfen</summary>
- <Review entry={r} day={day} debtor={debtors?.find(d=>d.key==="sponsor:"+r.d.sponsorId)} submit={submit}/></details>}
+ <Review simulate={!!simulate} entry={r} day={day} debtor={debtors?.find(d=>d.key==="sponsor:"+r.d.sponsorId)} submit={submit}/></details>}
  {sponsorId&&<div className="mt-2 flex flex-wrap gap-3 text-xs">
  {r.d.display&&<span>Infoboard freigegeben</span>}
- {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&<Link className="underline" href={"/dashboard/aufgaben/neu?title="+encodeURIComponent(r.d.sponsor.name+" · "+r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
+ {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={"/dashboard/aufgaben/neu?title="+encodeURIComponent(r.d.sponsor.name+" · "+r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
  </div>}
  </div>)}
  {rows.length>limit&&<button className={secondary} onClick={()=>more(limit+30)}>Weitere anzeigen</button>}

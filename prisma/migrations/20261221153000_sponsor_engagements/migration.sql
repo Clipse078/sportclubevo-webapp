@@ -1,7 +1,7 @@
 CREATE TABLE "SponsorEngagement" (
  id text PRIMARY KEY, "tenantId" text NOT NULL, "sponsorId" text NOT NULL,
  title text NOT NULL, "eventId" text, "amountMinor" integer NOT NULL CHECK ("amountMinor" BETWEEN 1 AND 99999999),
- "firstOn" text NOT NULL, "endOn" text NOT NULL, annual boolean NOT NULL,
+ "firstOn" text NOT NULL, "endOn" text NOT NULL, annual boolean NOT NULL, automatic boolean NOT NULL DEFAULT false,
  "costCenter" text NOT NULL, benefit text NOT NULL, "taskId" text, display boolean NOT NULL DEFAULT false,
  "createdBy" text NOT NULL, "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
  UNIQUE ("tenantId",id), UNIQUE ("tenantId","sponsorId",title,"firstOn"),

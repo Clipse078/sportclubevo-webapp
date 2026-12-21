@@ -1,5 +1,5 @@
 export type Deal = {
- id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; firstOn:string; endOn:string;
+ id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string;
  costCenter:string; benefit:string; display:boolean; eventId:string|null;
  sponsor:{name:string;status:string}; event:{title:string}|null;
  requests:{id:string;period:string;state:string;note:string;invoice:{

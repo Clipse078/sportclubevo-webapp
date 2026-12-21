@@ -13,7 +13,7 @@ export async function readDeals(tenantId:string,sponsorId?:string,finance=false)
  const rows=await prisma.sponsorEngagement.findMany({
    where:{tenantId,sponsorId,sponsor:{tenantId},...(finance?{requests:{some:{tenantId}}}:{})},
    orderBy:{firstOn:"desc"},
-   select:{id:true,title:true,amountMinor:true,annual:true,firstOn:true,endOn:true,sponsorId:true,
+   select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,sponsorId:true,
     costCenter:true,benefit:true,display:true,eventId:true,sponsor:{select:{name:true,status:true}},
     event:{select:{tenantId:true,title:true,reviewStage:true,websiteVisible:true}},
     requests:{where:{tenantId},select:{id:true,period:true,state:true,note:true,

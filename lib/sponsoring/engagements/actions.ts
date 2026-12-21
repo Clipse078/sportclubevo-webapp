@@ -1,4 +1,5 @@
 "use server";
+import {randomUUID} from "node:crypto";
 import {z} from "zod";
 import {auth} from "@/auth";
 import {prisma} from "@/lib/db/prisma";
@@ -15,7 +16,7 @@ const id=z.string().min(1).max(128);
 const text=z.string().trim().min(1);
 const input=z.discriminatedUnion("action",[
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
- firstOn:z.string().date(),endOn:z.string().date(),annual:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
+ firstOn:z.string().date(),endOn:z.string().date(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
  benefit:z.string().trim().max(180),display:z.boolean()}),
  z.object({action:z.literal("request"),items:z.array(z.object({id,period:z.string().date()})).min(1).max(100),note:z.string().trim().max(300)}),
  z.object({action:z.literal("review"),id,state:z.enum(["QUESTION","REJECTED"]),note:text.max(300)}),
@@ -40,8 +41,8 @@ export async function changeDeal(raw:unknown){
      if(!await prisma.sponsorOrganisation.findFirst({where:{tenantId,id:d.sponsorId,status:"ACTIVE"},select:{id:true}})) return {error:"Sponsor nicht aktiv."};
      if(d.eventId&&!await prisma.event.findFirst({where:{tenantId,id:d.eventId,...publicEvents},select:{id:true}})) return {error:"Anlass nicht verfügbar."};
      await prisma.$transaction(async tx=>{
-       const row=await tx.sponsorEngagement.create({data:{tenantId,createdBy:actorUserId,sponsorId:d.sponsorId,title:d.title,
-       amountMinor:d.amount,firstOn:d.firstOn,endOn:d.endOn,annual:d.annual,eventId:d.eventId,benefit:d.benefit,display:d.display,costCenter:d.costCenter}});
+       const row=await tx.sponsorEngagement.create({data:{id:randomUUID(),tenantId,createdBy:actorUserId,sponsorId:d.sponsorId,title:d.title,
+       amountMinor:d.amount,firstOn:d.firstOn,endOn:d.endOn,annual:d.annual,automatic:d.annual&&d.automatic,eventId:d.eventId,benefit:d.benefit,display:d.display,costCenter:d.costCenter}});
        await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:row.id,action:"engagement.created"});
      });
    }else{
@@ -54,7 +55,7 @@ export async function changeDeal(raw:unknown){
          const key={tenantId,engagementId:item.id,period:item.period};
          const existing=await tx.clubInvoiceRequest.findUnique({where:{tenantId_engagementId_period:key}});
          const row=existing?await tx.clubInvoiceRequest.update({where:{id:existing.id,tenantId,state:"QUESTION"},data:{state:"REQUESTED",note:d.note,requestedBy:actorUserId}}):
-           await tx.clubInvoiceRequest.create({data:{...key,requestedBy:actorUserId,note:d.note}});
+           await tx.clubInvoiceRequest.create({data:{id:randomUUID(),...key,requestedBy:actorUserId,note:d.note}});
          await writeAuditRecord(tx,{...audit,entityType:"ClubInvoiceRequest",entityId:row.id,action:"invoice.requested",metadataJson:{note:d.note}});
        }
      },{timeout:30000});
