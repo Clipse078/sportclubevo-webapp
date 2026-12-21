@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 import { ArrowLeft, ArrowDown, ArrowUp } from "lucide-react";
 import ProtocolPrintButton from "./ProtocolPrintButton";
@@ -83,7 +84,7 @@ function DecisionBlock({ decision }: { decision: MeetingProtocolDocumentDecision
         </FieldBlock>
       ) : null}
       <p className="mt-1.5 text-xs text-slate-600">
-        Status: {decision.statusLabel}
+        Status: <ProtocolStatus label={decision.statusLabel} />
         {decision.ownerLabel ? ` · Verantwortlich: ${decision.ownerLabel}` : ""}
       </p>
       {decision.approvalRequired ? (
@@ -108,28 +109,38 @@ function DecisionBlock({ decision }: { decision: MeetingProtocolDocumentDecision
   );
 }
 
+function ProtocolStatus({ label }: { label: string }) {
+  return <span className={styles.badge} data-sce-status-tone={sceStatusTone(label)}>{label}</span>;
+}
+
+function hasDeadline(action: MeetingProtocolDocumentAction) {
+  return Boolean(action.dueDateLabel?.trim() && action.dueDateLabel !== PROTOCOL_NOT_RECORDED);
+}
+
 function ActionBlock({ action }: { action: MeetingProtocolDocumentAction }) {
   return (
-    <div
-      className="mt-2 border-l-2 border-slate-300 pl-3 print:break-inside-avoid"
-      data-testid={`protocol-action-${action.id}`}
-    >
-      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-600">Massnahme · {pendenzReference("MASSNAHME", action.id)}</p>
-      <p className="mt-0.5 font-medium text-slate-900">{action.title}</p>
-      {action.description ? (
-        <FieldBlock label="Beschreibung">
-          <MeetingProtocolBodyText text={action.description} />
-        </FieldBlock>
-      ) : null}
-      {action.expectedOutcome ? (
-        <FieldBlock label="Erwartetes Ergebnis / Ziel">
-          <MeetingProtocolBodyText text={action.expectedOutcome} />
-        </FieldBlock>
-      ) : null}
-      <p className="mt-1 text-xs text-slate-600">
-        Verantwortlich: {action.ownerLabel ?? PROTOCOL_NOT_RECORDED} · Termin:{" "}
-        {action.dueDateLabel ?? PROTOCOL_NOT_RECORDED} · Status: {action.statusLabel}
-      </p>
+    <div className={styles.action} data-testid={`protocol-action-${action.id}`}>
+      <div className={styles.subject}>
+        <span className={styles.reference}>Massnahme · {pendenzReference("MASSNAHME", action.id)}</span>
+        <p>{action.title}</p>
+      </div>
+      <div className={styles.owner}>
+        <span className={styles.caption}>Verantwortlich</span>
+        {action.ownerLabel || PROTOCOL_NOT_RECORDED}
+      </div>
+      <div className={styles.deadline}>
+        <span className={styles.caption}>Termin</span>
+        {hasDeadline(action) ? action.dueDateLabel : <span className={styles.undated}>Ohne Termin</span>}
+      </div>
+      <div className={styles.state}>
+        <span className="sr-only">Status </span><ProtocolStatus label={action.statusLabel} />
+      </div>
+      {(action.description || action.expectedOutcome) && (
+        <div className={styles.notes}>
+          {action.description && <FieldBlock label="Beschreibung"><MeetingProtocolBodyText text={action.description} /></FieldBlock>}
+          {action.expectedOutcome && <FieldBlock label="Erwartetes Ergebnis / Ziel"><MeetingProtocolBodyText text={action.expectedOutcome} /></FieldBlock>}
+        </div>
+      )}
     </div>
   );
 }
@@ -173,10 +184,13 @@ function ProtocolClosingSections({ model }: { model: MeetingProtocolDocumentMode
 
 export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) {
   const showApproval = !model.draftBanner && model.showHeaderApprovalState;
+  const actions = model.unlinkedActions;
+  const openCount = actions.filter(action => sceStatusTone(action.statusLabel) === "open").length;
+  const undatedCount = actions.filter(action => !hasDeadline(action) && ["open", "progress", "waiting"].includes(sceStatusTone(action.statusLabel) ?? "")).length;
   const detailIndex = model.agendaOverview.length > 0 ? 4 : 3;
 
   return (
-    <main className={styles.canvas} id="protokoll">
+    <main className={`${styles.canvas} sce-theme-white`} data-sce-theme="white" id="protokoll">
       <nav aria-label="Protokoll" className={styles.toolbar}>
         {meetingSlug && <a href={`/vereinsleitung/meetings/${encodeURIComponent(meetingSlug)}`}><ArrowLeft size={16} aria-hidden /> Zur Sitzung</a>}
         <ProtocolPrintButton />
@@ -230,6 +244,12 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
           </div>
         ) : null}
       </header>
+      <nav aria-label="Im Protokoll" className={styles.shortcuts}>
+        <a href="#teilnehmende">Teilnehmende <span>{model.attendanceRows.length}</span></a>
+        {model.agendaOverview.length > 0 && <a href="#traktanden">Traktanden <span>{model.agendaOverview.length}</span></a>}
+        {actions.length > 0 && <a href="#massnahmen">Weitere Massnahmen <span>{actions.length}</span></a>}
+        {model.referencedPendenzen.length > 0 && <a href="#pendenzen">Pendenzen <span>{model.referencedPendenzen.length}</span></a>}
+      </nav>
 
       <section className="mt-4 print:break-inside-avoid" data-testid="protocol-metadata">
         <SectionHeading index={1} accentColor={model.tenantAccentColor}>
@@ -245,7 +265,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
         </dl>
       </section>
 
-      <section data-testid="protocol-attendance">
+      <section id="teilnehmende" data-testid="protocol-attendance">
         <SectionHeading index={2} accentColor={model.tenantAccentColor}>
           Teilnehmende · {model.attendanceRows.length}
         </SectionHeading>
@@ -254,8 +274,8 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
             <table className="w-full table-fixed border-collapse text-left text-sm">
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
-                  <th className={PROTOCOL_TH_CLASS}>Name</th>
-                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Teilnahmestatus</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Name</th>
+                  <th scope="col" className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,7 +284,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
                     <td className="py-1.5 pr-3 text-slate-900">
                       <div className="flex items-center gap-2">
                         <span className="shrink-0 print:hidden"><PersonAvatar name={row.name} imageUrl={row.imageUrl} size={28} /></span>
-                        <div>{row.name}{row.roleLabel !== PROTOCOL_NOT_RECORDED && <small className="block text-slate-600">{row.roleLabel}</small>}</div>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">{row.name}{row.roleLabel !== PROTOCOL_NOT_RECORDED && <small className="block text-slate-600">{row.roleLabel}</small>}</div>
                       </div>
                     </td>
                     <td><span className={styles.status} data-present={row.attendanceLabel === "Anwesend"}>{row.attendanceLabel}</span></td>
@@ -279,7 +299,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
       </section>
 
       {model.agendaOverview.length > 0 ? (
-        <section data-testid="protocol-agenda-overview">
+        <section id="traktanden" data-testid="protocol-agenda-overview">
           <SectionHeading index={3} accentColor={model.tenantAccentColor}>
             Traktandenübersicht
           </SectionHeading>
@@ -351,29 +371,34 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
       ) : null}
 
       {model.unlinkedActions.length > 0 ? (
-        <section data-testid="protocol-unlinked-actions">
+        <section id="massnahmen" data-testid="protocol-unlinked-actions">
           <SectionHeading accentColor={model.tenantAccentColor}>Weitere Massnahmen</SectionHeading>
-          {model.unlinkedActions.map((action) => (
-            <ActionBlock key={action.id} action={action} />
-          ))}
+          <div className={styles.summary}>
+            <span>{actions.length} insgesamt</span>
+            <span data-sce-status-tone="open">{openCount} offen</span>
+            {undatedCount > 0 && <span data-sce-status-tone="waiting">{undatedCount} ohne Termin</span>}
+          </div>
+          <div className={styles.actionList}>
+            {actions.map(action => <ActionBlock key={action.id} action={action} />)}
+          </div>
         </section>
       ) : null}
 
       {model.referencedPendenzen.length > 0 ? (
-        <section data-testid="protocol-pendenzen">
+        <section id="pendenzen" data-testid="protocol-pendenzen">
           <SectionHeading index={detailIndex + 1} accentColor={model.tenantAccentColor}>
             Pendenzenübersicht
           </SectionHeading>
           <p className="mt-1 text-xs font-medium text-slate-700">{model.pendenzenOverviewFootnote}</p>
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full  border-collapse text-left text-sm">
+            <table className={`${styles.pendenzenTable} w-full border-collapse text-left text-sm`}>
               <thead className="print:table-header-group">
                 <tr className={PROTOCOL_TABLE_HEAD_CLASS}>
-                  <th className={PROTOCOL_TH_CLASS}>Titel</th>
-                  <th className={PROTOCOL_TH_CLASS}>Quelle</th>
-                  <th className={PROTOCOL_TH_CLASS}>Verantwortlich</th>
-                  <th className={PROTOCOL_TH_CLASS}>Termin</th>
-                  <th className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Titel</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Quelle</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Verantwortlich</th>
+                  <th scope="col" className={PROTOCOL_TH_CLASS}>Termin</th>
+                  <th scope="col" className={`${PROTOCOL_TH_CLASS} pr-0`}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -389,7 +414,7 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
                     <td className="py-1.5 pr-3 align-top text-slate-800" data-label="Quelle">{row.sourceTypeLabel}</td>
                     <td className="py-1.5 pr-3 align-top text-slate-800" data-label="Verantwortlich">{row.ownerLabel}</td>
                     <td className="py-1.5 pr-3 align-top text-slate-800" data-label="Termin">{row.dueDateLabel}</td>
-                    <td className="py-1.5 align-top text-slate-800" data-label="Status">{row.statusLabel}</td>
+                    <td className="py-1.5 align-top text-slate-800" data-label="Status"><ProtocolStatus label={row.statusLabel} /></td>
                   </tr>
                 ))}
               </tbody>
