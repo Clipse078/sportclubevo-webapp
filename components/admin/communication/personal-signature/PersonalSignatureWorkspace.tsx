@@ -145,7 +145,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
             <p className="mt-3 text-xs text-[var(--text-2)]" aria-hidden>
               —
             </p>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--foreground)]">{preview.signature}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere] text-[var(--foreground)]">{preview.signature}</p>
           </>
         ) : (
           <p className="mt-3 text-sm text-[var(--text-2)]">Noch keine Signatur hinterlegt.</p>
@@ -153,7 +153,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
       </section>
 
       {error ? (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900" role="alert">
           {error}
         </p>
       ) : null}
@@ -163,7 +163,7 @@ export default function PersonalSignatureWorkspace({ initialPreference }: Props)
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap [&>button]:min-h-11 [&>button]:whitespace-normal">
         <button
           type="button"
           disabled={busy || editorPending || lengthInvalid}

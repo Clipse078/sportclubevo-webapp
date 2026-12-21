@@ -148,7 +148,7 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
             : "Der Versand ist derzeit nicht vollständig bereit; unten sehen Sie den effektiv vorgesehenen Absender."}
         </p>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2 [&>*]:min-w-0 [&_input]:min-h-11">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <p className={labelClass}>Aktiv verwendet</p>
             <p className="font-semibold text-[var(--foreground)]">{effectiveSender.displayName}</p>
@@ -241,7 +241,7 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
           </SceFormField>
 
           <div className="flex justify-end border-t border-[var(--border)] pt-4">
-            <button type="submit" disabled={saving} className="fca-button-primary">
+            <button type="submit" disabled={saving} className="fca-button-primary h-auto min-h-11 max-w-full whitespace-normal py-2">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               {saving ? "Speichern…" : "Absender speichern"}
             </button>
@@ -257,7 +257,7 @@ export default function EmailSenderWorkspace({ initialModel }: Props) {
         <h2 id="email-sender-replyto-heading" className="text-base font-semibold text-[var(--foreground)]">
           Reply-To
         </h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2 [&>*]:min-w-0 [&_input]:min-h-11">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex items-center gap-2 text-[var(--muted)]">
               <Mail className="h-4 w-4" aria-hidden />

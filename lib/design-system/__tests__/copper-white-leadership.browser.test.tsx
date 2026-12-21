@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import CommunicationDeliveryDetailTable from "@/components/admin/communication/analytics/CommunicationDeliveryDetailTable";
+import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
 import TemplateForm from "@/components/admin/templates/TemplateForm";
 import VisibilityScopeSelect from "@/components/admin/shared/VisibilityScopeSelect";
 import VereinsleitungProzesseList from "@/components/admin/club-development/VereinsleitungProzesseList";
@@ -35,6 +37,14 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <CommunicationScheduleFields tenantTimezone="Europe/Zurich" scheduledAtLocal="2026-12-21T17:45"
+        scheduleEnabled onScheduledAtLocalChange={vi.fn()} onScheduleEnabledChange={vi.fn()} />
+      <CommunicationDeliveryDetailTable rows={[{
+        snapshotId:"sample",subjectLabel:"Sam Beispiel",deliveryIdentityLabel:"Kontakt".repeat(12),
+        viaGuardianSubstitution:true,safeguardingReasonCode:null,recipientKind:"GUARDIAN",
+        inAppEngagement:null,pushStatus:null,emailStatus:null,emailSkipOrFailureReason:"Hinweis".repeat(10),
+        pollResponded:false,requestClaimed:false,
+      }]} />
       <section aria-label="Vorlageneditor">
         <TemplateForm mode="create" defaultValues={{ title:reference, bodyMarkdown:reference, subject:reference }} />
       </section>
@@ -111,6 +121,14 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       const show = shell.getByRole("button",{name:"Passwort anzeigen"});
       expect(await show.evaluate(el => el.clientWidth >= 44 && el.clientHeight >= 44)).toBe(true);
       expect(await shell.getByRole("link").getAttribute("href")).toBe("/login");
+      const delivery = page.getByRole("table", {name:"Zustellübersicht"});
+      expect(await delivery.getByRole("cell").count()).toBe(6);
+      expect(await delivery.getByRole("columnheader").count()).toBe(6);
+      expect(await delivery.getByText("(Jugendschutz)").isVisible()).toBe(true);
+      expect(await delivery.locator("tbody tr").evaluate(el => getComputedStyle(el).display)).toBe(width < 1024 ? "block" : "table-row");
+      expect(await page.getByRole("radio", {name:"Planen"}).isChecked()).toBe(true);
+      expect(await page.getByRole("radio", {name:"Jetzt senden"}).isChecked()).toBe(false);
+      expect(await page.getByLabel("Geplant für (Vereinszeit) (24 h)").inputValue()).toBe("17:45");
       const editor = page.getByRole("region", {name:"Vorlageneditor"});
       for (const label of ["Titel *", "Betreff *", "Kategorie", "Modul-Kontext", "Inhalt (Markdown)"]) {
         expect(await editor.getByLabel(label, {exact:true}).count(), label).toBe(1);

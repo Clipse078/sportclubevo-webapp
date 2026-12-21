@@ -343,7 +343,7 @@ export default function ClubCommunicationComposer({
       onSubmit={(e) => e.preventDefault()}
       aria-label="Mitteilung erstellen"
     >
-      <section aria-labelledby="mitteilung-inhalt-heading" className="space-y-4 rounded-xl border border-[var(--border)] p-4 md:p-6">
+      <section aria-labelledby="mitteilung-inhalt-heading" className="space-y-4 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-inhalt-heading", "Inhalt")}
         <p className="text-sm text-[var(--text-2)]">Was möchten Sie mitteilen?</p>
         {compatibleTemplates.length > 0 ? (
@@ -351,7 +351,7 @@ export default function ClubCommunicationComposer({
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-[var(--foreground)]">Vorlage (optional)</span>
               <select
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2"
+                className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                 value={selectedTemplateId}
                 onChange={(e) => setSelectedTemplateId(e.target.value)}
                 aria-label="Vorlage auswählen"
@@ -386,7 +386,7 @@ export default function ClubCommunicationComposer({
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-[var(--foreground)]">Art</span>
             <select
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2"
+              className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
               value={kind}
               onChange={(e) => {
                 setKind(e.target.value as typeof kind);
@@ -411,7 +411,7 @@ export default function ClubCommunicationComposer({
             </span>
             <input
               ref={subjectInputRef}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 font-mono text-sm"
+              className="min-h-11 min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base leading-relaxed sm:text-sm"
               value={subject}
               onChange={(e) => {
                 setSubject(e.target.value);
@@ -435,7 +435,7 @@ export default function ClubCommunicationComposer({
           <textarea
             ref={bodyTextareaRef}
             aria-label="Nachricht"
-            className="min-h-[160px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 font-mono text-sm"
+            className="min-h-[160px] min-w-0 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base leading-relaxed sm:text-sm"
             value={bodyText}
             onChange={(e) => {
               setBodyText(e.target.value);
@@ -464,7 +464,7 @@ export default function ClubCommunicationComposer({
         ) : null}
       </section>
 
-      <section aria-labelledby="mitteilung-empfaenger-heading" className="space-y-4 rounded-xl border border-[var(--border)] p-4 md:p-6">
+      <section aria-labelledby="mitteilung-empfaenger-heading" className="space-y-4 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-empfaenger-heading", "Empfänger")}
         <p className="text-sm text-[var(--text-2)]">An wen soll die Mitteilung gehen?</p>
         <CommunicationAudienceSelector
@@ -488,7 +488,7 @@ export default function ClubCommunicationComposer({
         <p className="text-xs text-[var(--text-2)]">{MITTEILUNG_SAFEGUARDING_NOTICE}</p>
       </section>
 
-      <section aria-labelledby="mitteilung-kanaele-heading" className="space-y-3 rounded-xl border border-[var(--border)] p-4 md:p-6">
+      <section aria-labelledby="mitteilung-kanaele-heading" className="space-y-3 min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-kanaele-heading", "Kanäle")}
         <p className="text-sm text-[var(--text-2)]">Über welche Kanäle wird zugestellt?</p>
         <ul className="space-y-2 text-sm">
@@ -519,7 +519,7 @@ export default function ClubCommunicationComposer({
         />
       </section>
 
-      <section aria-labelledby="mitteilung-zeitpunkt-heading" className="rounded-xl border border-[var(--border)] p-4 md:p-6">
+      <section aria-labelledby="mitteilung-zeitpunkt-heading" className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 md:p-6">
         {sectionHeading("mitteilung-zeitpunkt-heading", "Zeitpunkt")}
         <div className="mt-4">
           <CommunicationScheduleFields
@@ -615,12 +615,12 @@ export default function ClubCommunicationComposer({
       </section>
 
       {error ? (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap [&>button]:min-h-11 [&>button]:whitespace-normal">
         <button
           type="button"
           disabled={busy}

@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The communications pass includes responsive delivery details, schedule fields, sender and signature settings, and composer actions. Static mock data checks all six delivery columns, the guardian indicator and a planned time. No invitation, schedule, provider or outbound request is created.
+
 - Match, tournament and club event surfaces now allow long names, keep both crests uncropped in the match summary, and give timing and approval controls more space. Synthetic match tests exercise two-digit scores, own-side goal filtering and a denied state. The approval controls are rendered without interaction. No score, participant or decision is submitted.
 
 - Planning and training improvements cover plan selection, keyboard targets, event fields, season feedback and facility names. Synthetic fixtures use a long plan name, an enabled and inactive weekday, a full-width layout and a 280 px panel. They check the displayed start, end and duration without modifying bookings.
@@ -101,18 +103,18 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/aufgaben` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/aufgaben/serien/[seriesId]` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/aufgaben/serien/neu` | Other or delegated | Component changes | Route review pending |
-| `/dashboard/communication/email-sender` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/communication/inbox/new` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/email-sender` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/communication/inbox/new` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/inbox` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/inbox/settings` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/communication/kampagnen/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/communication/kampagnen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/kampagnen/[id]` | DetailPagePattern, SectionCard | Component changes | Route review pending |
+| `/dashboard/communication/kampagnen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/communication/kampagnen` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/communication/mitteilungen/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/communication/mitteilungen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/mitteilungen/[id]` | DetailPagePattern, SectionCard | Component changes | Route review pending |
+| `/dashboard/communication/mitteilungen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/communication/mitteilungen` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication` | SceWorkspaceChrome, CommunicationHubView | Hub headings, inbox and action alignment | Pending |
-| `/dashboard/communication/personal-signature` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/personal-signature` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/vorlagen/[id]` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/communication/vorlagen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/communication/vorlagen` | SceWorkspaceChrome | Component changes | Route review pending |
@@ -229,7 +231,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/users/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/users` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/veranstaltungen/[eventId]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/veranstaltungen/[eventId]` | Redirect | Component changes | Route review pending |
+| `/dashboard/veranstaltungen/[eventId]` | Redirect | Inventory | Pending |
 | `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/veranstaltungen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/veranstaltungen` | PlanningActivitiesPageFrame | Component changes | Route review pending |
