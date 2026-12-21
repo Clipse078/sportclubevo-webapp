@@ -8,7 +8,7 @@ import Studio from "@/components/admin/sponsoring/Studio";
 import {today} from "@/lib/finance/invoicing/model";
 import {PageShell} from "@/components/ui/page";
 
-export const dynamic="force-dynamic";
+
 export default async function Page({searchParams}:{searchParams:Promise<{channel?:string;sponsor?:string}>}){
  const a=await requireSponsorRouteAccess();
  if(!a.authorization.canManageSponsorData)notFound();

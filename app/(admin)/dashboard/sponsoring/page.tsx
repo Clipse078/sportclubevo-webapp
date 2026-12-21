@@ -16,7 +16,11 @@ import { listSponsorOrganisationsForTenant } from "@/lib/sponsoring/sponsor-orga
 
 export const dynamic = "force-dynamic";
 
-export default async function SponsoringPage(props:{searchParams?:Promise<{demo?:string}>}={}) {
+export default async function SponsoringPage(props:{searchParams?:Promise<{demo?:string;view?:string;channel?:string;sponsor?:string}>}={}) {
+  if((await props.searchParams)?.view==="studio"){
+    const StudioPage=(await import("@/components/admin/sponsoring/StudioPage")).default;
+    return <StudioPage searchParams={props.searchParams!}/>;
+  }
   const access = await requireSponsorRouteAccess();
   if (process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && (await props.searchParams)?.demo==="abrechnung") {
     return <PageShell><ListPagePattern title="Sponsoring · Testablauf" breadcrumbs={[{label:"Sponsoring",href:"/dashboard/sponsoring"},{label:"Simulation"}]}>
@@ -45,7 +49,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         ]}
         headerActions={
           canManage ? (
-            <><Link className="fca-button-secondary" href="/dashboard/sponsoring/studio">Sponsoren-Studio</Link><SceActionLink
+            <><Link className="fca-button-secondary" href="/dashboard/sponsoring?view=studio">Sponsoren-Studio</Link><SceActionLink
               href="/dashboard/sponsoring/new"
               variant="primary"
               data-sce-create-flow="page"

@@ -1,4 +1,5 @@
 "use client";
+import {SwitchThumb} from "@/components/ui/SwitchToggle";
 import {useState,useRef} from "react";
 import {channels,tiers,rearrange,byTier,visible,safeUrl,type Slot,type Channel,type Partner} from "@/lib/sponsoring/studio/model";
 import {saveEdition} from "@/lib/sponsoring/studio/save";
@@ -57,7 +58,7 @@ export default function Studio({channel,focus,people,history,live,day,ready,stat
  return <div className={css.wrap}>
  <nav aria-label="Platzierung">{Object.entries(channels).map(([key,title])=><a key={key} aria-current={key===channel?"page":undefined}
  onClick={e=>{if(past.length&&!confirm("Ungespeicherte Änderungen verwerfen?"))e.preventDefault();}}
- href={"?channel="+key+"&sponsor="+encodeURIComponent(id)}>{title}</a>)}</nav>
+ href={"?view=studio&channel="+key+"&sponsor="+encodeURIComponent(id)}>{title}</a>)}</nav>
  <div className={css.bar}>
  <b>{live?"Live · V"+live:"Noch keine Studio-Version live"}</b>
  <button disabled={!past.length} onClick={()=>{set(past[past.length-1]);setPast(past.slice(0,-1));notify("");}}>Rückgängig</button>
@@ -89,9 +90,9 @@ export default function Studio({channel,focus,people,history,live,day,ready,stat
  </article>})}</div></section>
  <aside><h2>Platzierung</h2>
  <label>Sponsor<select value={id} onChange={e=>select(e.target.value)}>{people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
- <label><input type="checkbox" checked={!!row} disabled={!person&&!row} onChange={()=>change(row?rows.filter(r=>r.id!==id):[...rows,{id,locked:false,tier:"Partner",scale:100,url:"",deal:"",from:"",to:""}])}/> {board?"Im Infoboard anzeigen":"Auf Website anzeigen"}</label>
+ <label><SwitchThumb id="show-placement" checked={!!row} disabled={!person&&!row} onChange={()=>change(row?rows.filter(r=>r.id!==id):[...rows,{id,locked:false,tier:"Partner",scale:100,url:"",deal:"",from:"",to:""}])}/> {board?"Im Infoboard anzeigen":"Auf Website anzeigen"}</label>
  {row&&<>
- <label><input type="checkbox" checked={row.locked} onChange={()=>patch({locked:!row.locked})}/> Position fixieren</label>
+ <label><SwitchThumb id="pin-placement" checked={row.locked} onChange={()=>patch({locked:!row.locked})}/> Position fixieren</label>
  <label>Stufe<select value={row.tier} onChange={e=>patch({tier:e.target.value as Slot["tier"]})}>{tiers.map(t=><option key={t}>{t}</option>)}</select></label>
  {!board?<><label>Zieladresse<input type="url" placeholder="https://" value={row.url} onChange={e=>patch({url:e.target.value})}/></label>
  {(!safeUrl(row.url)||!safeUrl(person?.logoUrl??""))&&<p>Zum Veröffentlichen sind eine HTTPS-Adresse und ein öffentliches Logo erforderlich.</p>}

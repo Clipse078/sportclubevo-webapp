@@ -5,9 +5,9 @@
 .wrap nav a[aria-current] {border-bottom:3px solid #994515;color:#92410c}
 .bar {padding:1rem 0}
 .bar b {margin-right:auto}
-.wrap button,.wrap select,.wrap input:not([type=checkbox]) {padding:.55rem .7rem;border:1px solid #ccd6e0;border-radius:.62rem;min-height:42px;max-width:100%;font-size:.88rem}
-.wrap button:disabled {opacity:.48}
-.wrap button:enabled:hover,.wrap button[aria-pressed=true] {border-color:#a65019}
+.wrap button:not([role=switch]),.wrap select,.wrap input:not([type=checkbox]) {padding:.55rem .7rem;border:1px solid #ccd6e0;border-radius:.62rem;min-height:42px;max-width:100%;font-size:.88rem}
+.wrap button:not([role=switch]):disabled {opacity:.48}
+.wrap button:not([role=switch]):enabled:hover,.wrap button:not([role=switch])[aria-pressed=true] {border-color:#a65019}
 .split {display:grid;grid-template-columns:minmax(0,1fr) 19rem;align-items:start;gap:1rem}
 .split section,.split aside {padding:1.1rem;border:1px solid #dbe3eb;border-radius:1rem;min-width:0}
 .split section {background:#f6f8fb}
