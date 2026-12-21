@@ -103,7 +103,7 @@ export default function TenantRolesOverviewDenseTable({ roles }: Props) {
               <SceDataTableRow key={role.id} className="group">
                 <SceDataTableCell>
                   <SceEntityIdentity wrap
-                    primary={<Link className="hover:underline" href={`/dashboard/administration/roles/${role.id}`}>{role.name}</Link>}
+                    primary={role.name}
                     secondary={role.description ?? undefined}
                     className="min-w-36 max-w-sm gap-0"
                   />
