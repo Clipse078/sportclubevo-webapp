@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { useCallback, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/cn";
 import {
   SCE_OVERFLOW_MENU_ITEM_CLASS,
@@ -25,6 +25,12 @@ export type SceOverflowMenuProps = {
   floatingLayer?: SceFloatingLayer;
 };
 
+function enabledActions(menu: HTMLElement) {
+  return Array.from(menu.querySelectorAll<HTMLElement>(
+    'button:not(:disabled), a[href], [role="menuitem"]:not(:disabled)',
+  )).filter((item) => !item.closest('[aria-disabled="true"], [hidden], [inert]'));
+}
+
 export function SceOverflowMenu({
   open,
   onOpenChange,
@@ -36,6 +42,14 @@ export function SceOverflowMenu({
   className,
   floatingLayer = "app",
 }: SceOverflowMenuProps) {
+  const startAtEnd = useRef(false);
+  const focusOnMount = useCallback((menu: HTMLDivElement | null) => {
+    if (!menu) return;
+    const items = enabledActions(menu);
+    items[startAtEnd.current ? items.length - 1 : 0]?.focus({ preventScroll: true });
+    if (startAtEnd.current && menu.parentElement) menu.parentElement.scrollTop = menu.scrollHeight;
+  }, []);
+
   return (
     <>
       <SceIconButton
@@ -45,7 +59,15 @@ export function SceOverflowMenu({
         aria-expanded={open}
         icon={triggerIcon}
         className={cn(SCE_OVERFLOW_MENU_TRIGGER_CLASS, "h-8 w-8")}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          event.stopPropagation();
+          startAtEnd.current = event.key === "ArrowUp";
+          onOpenChange(true);
+        }}
         onClick={(event) => {
+          startAtEnd.current = false;
           event.preventDefault();
           event.stopPropagation();
           onOpenChange(!open);
@@ -58,14 +80,36 @@ export function SceOverflowMenu({
         anchorRef={anchorRef}
         placement="bottom-end"
         matchAnchorWidth={false}
-        constrainHeight={false}
-        clipOverflow={false}
+        maxHeight={480}
         role="dialog"
         floatingLayer={floatingLayer}
         className={cn(SCE_OVERFLOW_MENU_SURFACE_CLASS, className)}
         data-sce-overflow-menu-surface
       >
-        <div role="menu" aria-label={menuLabel}>
+        <div
+          role="menu"
+          aria-label={menuLabel}
+          ref={focusOnMount}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              onOpenChange(false);
+              anchorRef.current?.focus();
+              return;
+            }
+            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+            const items = enabledActions(event.currentTarget);
+            if (!items.length) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const current = items.indexOf(document.activeElement as HTMLElement);
+            const offset = event.key === "ArrowDown" ? 1 : -1;
+            const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+              : (current + offset + items.length) % items.length;
+            items[next].focus();
+          }}
+        >
           {children}
         </div>
       </PopoverContent>
@@ -109,7 +153,7 @@ export function SceOverflowMenuItem({
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{label}</span>
     </>
   );
 

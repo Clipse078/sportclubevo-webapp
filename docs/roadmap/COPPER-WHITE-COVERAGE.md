@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Shared overflow menus wrap action labels, including tenant user actions, and limit scroll height to the available space. A synthetic keyboard test checks arrow entry, skipping disabled actions, Home, End and Escape focus restoration without selecting an action.
+
 - List, form, detail and section actions wrap long labels on small screens. A 768 × 360 example also checks that the form footer stays in document flow when screen height is limited and resumes sticky positioning at normal height. This is limited to direct actions in these groups.
 
 - Sponsor contact and contract edit buttons identify their record. Focus moves to the chosen editor and returns to the triggering button when editing closes. React tests mount synthetic manager and reader views, follow the new-contact fragment, cancel edits and select the next agenda day by keyboard. The network stub rejects every fetch. These tests exercise component state without signing in or submitting forms.

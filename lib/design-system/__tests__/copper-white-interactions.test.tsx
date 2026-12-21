@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { useRef, useState } from "react";
+import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -86,4 +88,40 @@ it("keeps today and the selected date distinct after keyboard navigation", async
   expect(today).toHaveAttribute("aria-pressed", "false");
   expect(screen.getByRole("button",{name:"Tag 1 · 0"})).toHaveAttribute("aria-pressed","true");
   expect(screen.getByTestId("personal-programme-empty")).toBeVisible();
+});
+
+it("navigates overflow actions without activating them and restores focus on Escape", async () => {
+  const action = vi.fn();
+  function Row() {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLButtonElement>(null);
+    return (
+      <SceOverflowMenu open={open} onOpenChange={setOpen} anchorRef={ref}
+        triggerLabel="Aktionen" triggerIcon="…" menuLabel="Vereinsaktionen">
+        <SceOverflowMenuItem label="Ansehen" icon="A" onSelect={action} />
+        <button type="button" role="menuitem" disabled>Gesperrt</button>
+        <SceOverflowMenuItem label="Bearbeiten" icon="B" onSelect={action} />
+      </SceOverflowMenu>
+    );
+  }
+  const user = userEvent.setup();
+  render(<Row />);
+  const trigger = screen.getByRole("button", { name: "Aktionen" });
+  trigger.focus();
+  await user.keyboard("{ArrowUp}");
+  const last = await screen.findByRole("menuitem", { name: "Bearbeiten" });
+  const first = screen.getByRole("menuitem", { name: "Ansehen" });
+  expect(document.activeElement).toBe(last);
+  await user.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(first);
+  await user.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(last);
+  await user.keyboard("{Home}");
+  expect(document.activeElement).toBe(first);
+  await user.keyboard("{End}");
+  expect(document.activeElement).toBe(last);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(action).not.toHaveBeenCalled();
 });
