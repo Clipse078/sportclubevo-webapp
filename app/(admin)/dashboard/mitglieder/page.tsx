@@ -47,7 +47,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       description="Vorlage für Einladungen und die digitale Medienfreigabe"
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Vorlage"}]}
       headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zur Kontaktprüfung</Link>}>
-      <MemberTemplateEditor key={initial.revision} initial={initial}/>
+      <MemberTemplateEditor key={initial.revision} initial={initial} logoUrl={await getTenantClubCrestUrlCached(tenant.id)}/>
     </ListPagePattern></PageShell>;
   }
   if((await searchParams).datenschutz==="1"){

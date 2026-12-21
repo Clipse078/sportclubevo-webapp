@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import {buildClubIdentity} from "@/lib/sporting-activity-design/club-identity";
 import {useState} from "react";
 import {ConsentPublicFlow} from "./ConsentPublicFlow";
 import {ConsentDeclaration} from "./ConsentDeclaration";
@@ -11,7 +13,10 @@ import s from "./MemberPrivacy.module.css";
 
 const expiresAt="2099-01-01T00:00:00Z";
 const stages=["E-Mail","Code","Berechtigung","Medienfreigabe"];
-export function FamilyPreview({values,club}:{values:MemberTemplateFields;club:string}){
+export function FamilyPreview({values,club,logoUrl}:{logoUrl?:string|null;values:MemberTemplateFields;club:string}){
+ const identity=buildClubIdentity({displayName:club,logoUrl});
+ const [failed,setFailed]=useState<string|null>(null);
+ const crest=identity.logoUrl;
  const [step,go]=useState(0),[reset,setReset]=useState(0);
  const mail=invitationCopy(values,"[Persönlicher Link]","[Ablaufdatum]",false);
  const [demo]=useState<ConsentPublicFlowTransport>(()=>({
@@ -24,6 +29,12 @@ export function FamilyPreview({values,club}:{values:MemberTemplateFields;club:st
   <p>Elternansicht mit Beispieldaten und Standardhinweisen · Kein Versand, keine Speicherung von Antworten.</p>
   <div className={s.tabs}>{stages.map((label,i)=><button type="button" key={label} aria-pressed={step===i} onClick={()=>go(i)}>{label}</button>)}</div>
   <div className={s.screen} tabIndex={0} role="region" aria-label="Beispiel für Eltern" key={step+"-"+reset}>
+   <header className={s.brand}>
+    <span aria-hidden="true">{crest&&failed!==crest
+      ? <Image src={crest} width={72} height={72} alt="" unoptimized onError={()=>setFailed(crest)}/>
+      : identity.fallbackIdentity.label}</span>
+    <strong>{identity.displayName}</strong>
+   </header>
    {!step&&<article className={s.mail}><small>An · alex@example.org</small><h3>E-Mail · {mail.subject}</h3>
     <div>{mail.text.slice(0,mail.text.lastIndexOf("[Persönlicher Link]"))}<button type="button" onClick={()=>go(1)}>Persönlicher Link · Vorschau öffnen →</button>{mail.text.slice(mail.text.lastIndexOf("[Persönlicher Link]")+"[Persönlicher Link]".length)}</div>
    </article>}

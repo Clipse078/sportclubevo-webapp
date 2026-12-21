@@ -13,7 +13,7 @@ const fields:[keyof MemberTemplateFields,string,number,number][]=[
  ["controller","Verantwortliche Stelle und Kontakt",2,2000],["privacyNotice","Datenschutz",5,12000],
  ["withdrawalInstructions","Änderung und Widerruf",4,6000]
 ];
-export function MemberTemplateEditor({initial}:{initial:{fields:MemberTemplateFields;revision:string;saved:boolean;club:string;canApprove?:boolean}}){
+export function MemberTemplateEditor({initial,logoUrl}:{logoUrl?:string|null;initial:{fields:MemberTemplateFields;revision:string;saved:boolean;club:string;canApprove?:boolean}}){
  const [values,setValues]=useState(initial.fields),[revision,setRevision]=useState(initial.revision);
  const [preview,setPreview]=useState(false),[busy,setBusy]=useState(false);
  const [message,setMessage]=useState(initial.saved?"Gespeicherter Entwurf":"");
@@ -42,7 +42,7 @@ export function MemberTemplateEditor({initial}:{initial:{fields:MemberTemplateFi
  return <div className="space-y-4 pb-8">
   <p className="text-sm">{initial.club} · Die Vorlage gilt nur für diesen Verein. Bereits vorbereitete Einladungen und frühere Antworten bleiben unverändert.</p>
   {message&&<p role="status" className="rounded-xl border p-3">{message}</p>}
-  <div className={s.layout}><FamilyPreview key={preview?"review":"edit"} values={values} club={initial.club}/>
+  <div className={s.layout}><FamilyPreview key={preview?"review":"edit"} values={values} club={initial.club} logoUrl={logoUrl}/>
   {!preview?<form className={s.panel} onSubmit={e=>{e.preventDefault();setMessage("");setPreview(true);e.currentTarget.parentElement?.scrollIntoView?.({block:"start"});}}>
    {fields.map(([key,label,rows,maxLength])=><div key={key}>
     {key==="subject"&&<><h2 className="text-lg font-semibold">Einladungs-E-Mail</h2><p className="mb-3 text-sm">Nur Text ohne Links oder HTML. SCE ergänzt den persönlichen Link, die Gültigkeit und Hinweise automatisch.</p></>}
