@@ -4,7 +4,7 @@ import {useRouter} from "next/navigation";
 import type {DispatchData} from "@/lib/consent/dispatch-report";
 import type {CampaignReviewPerson} from "@/lib/consent/campaign-recipient-review";
 import {runBatches} from "@/lib/consent/dispatch-plan";
-import {reviewConsentCampaignRecipients,prepareConsentCampaign,approveConsentCampaign,queueDispatch,dispatchSettings,testDispatch,saveDispatchOptions} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
+import {reviewConsentCampaignRecipients,prepareConsentCampaign,approveConsentCampaign,scheduleFirstGroup,myDispatchJobs,queueDispatch,dispatchSettings,testDispatch,saveDispatchOptions} from "@/app/(admin)/dashboard/persons/consent-campaign-actions";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import s from "./MemberPrivacy.module.css";
 
@@ -20,14 +20,14 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
  for(const p of people)for(const a of p.report?.memberships??[]){if(a.seasonId)seasons.set(a.seasonId,a.season);if(a.id&&(season?a.seasonId===season:a.current))teams.set(a.id,a.name)}
  const list=people.filter(p=>(!age||p.age===age)&&(!since||!!p.joined&&p.joined>=since)&&(!season&&!team||p.report?.memberships.some(m=>(season?season===m.seasonId:m.current)&&(!team||m.id===team)))&&p.name.toLowerCase().includes(query.trim().toLowerCase()));
  const groups:[string,string,(p:Recipient)=>boolean][]=[
- ["","Alle",()=>true],["new","Nicht versendet",p=>p.mail==="NEW"],["open","Ohne Antwort",p=>p.mail==="SENT"&&!p.report?.answer],["done","Beantwortet",p=>!!p.report?.answer],["check","Klärung",p=>!!(p.adulthood||p.report?.renewal||p.mail==="CHECK"||p.age==="UNKNOWN")],["import","Nur Import",p=>!p.member]];
+ ["","Alle",()=>true],["new","Nicht versendet",p=>p.mail==="NEW"],["open","Ohne Antwort",p=>p.mail==="SENT"&&!p.report?.answer&&!p.report?.failure],["done","Beantwortet",p=>!!p.report?.answer],["check","Klärung",p=>!!(p.adulthood||p.report?.renewal||p.mail==="CHECK"||p.age==="UNKNOWN")],["fail","Zustellung prüfen",p=>!!p.report?.failure],["renew","Erneuerung",p=>!!(p.report?.renewal||p.adulthood)],["import","Nur Import",p=>!p.member]];
  const rows=list.filter(groups.find(g=>g[0]===scope)![2]);
  const fresh=rows.filter(p=>p.member&&p.mail==="NEW"&&!p.adulthood&&p.age!=="UNKNOWN");
  const filter=JSON.stringify([team,season,age,since,scope,query]);
  return <section className={s.panel}>
   <div className={s.tools}><h2>Versandcenter</h2><button type="button" aria-pressed={live} onClick={()=>watch(!live)}>Aktualisierung · {live?"jede Minute":"aus"}</button></div>
   <div className={s.tabs}>{tabs.map((t,i)=><button key={t} type="button" aria-pressed={tab===i} onClick={()=>view(i)}>{t}</button>)}</div>
-  {tab===3?<Options/>:<>
+  {tab===3?<><Options/><Jobs/></>:<>
   <div className={s.tools}>
    <input type="search" aria-label="Name filtern" placeholder="Name suchen" value={query} onChange={e=>search(e.target.value)}/>
    <select aria-label="Saison" value={season} onChange={e=>{setSeason(e.target.value);setTeam("")}}><option value="">Alle Personen</option>{Array.from(seasons,([id,label])=><option key={id} value={id}>{label}</option>)}</select>
@@ -35,10 +35,13 @@ export function DispatchCenter({people,renderBatch}:{people:Recipient[];renderBa
    <select aria-label="Alter" value={age} onChange={e=>setAge(e.target.value)}><option value="">Alle Altersgruppen</option><option value="ADULT">Erwachsene</option><option value="MINOR">Minderjährige</option><option value="UNKNOWN">Alter prüfen</option></select>
    <label>Eintritt ab <input type="date" value={since} onChange={e=>setSince(e.target.value)}/></label>
   </div>
-  <div className={s.stats}>{groups.map(([key,label,test])=><button type="button" key={key} aria-pressed={scope===key} onClick={()=>setScope(key)}><strong>{list.filter(test).length}</strong>{label}</button>)}</div>
+  <div className={s.stats}>{groups.map(([key,label,test])=><button type="button" key={key} aria-pressed={scope===key} onClick={()=>{setScope(key);more(30);if(key==="fail"||key==="renew")view(1)}}><strong>{list.filter(test).length}</strong>{label}</button>)}</div>
   {tab===0?<><Bulk key={filter} people={fresh}/><details><summary>Einzelauswahl, Versandprüfung und bisherige Vorbereitungen</summary><div key={filter}>{renderBatch(rows)}</div></details></>:<>
   <p>{tab===2?"Eintritt gemäss aktiver Mitgliedschaft, sonst Erfassungsdatum. Bei Volljährigkeit und Versionswechsel zuerst prüfen.":"Die Saison filtert Teamzuordnungen. Antworten bleiben saisonübergreifend erhalten. Versand bestätigt keinen Posteingang."}</p>
   {rows.slice(0,limit).map(p=><details key={p.id}><summary><strong>{p.name}</strong> · {tab===2?p.joined+" · ":""}{status[p.report?.answer||p.mail||""]||"Prüfen"}{p.adulthood?" · Volljährigkeit prüfen":""}{p.report?.renewal?" · Version prüfen":""}</summary>
+  {p.report?.failure&&<p role="status">Zustellung ungeklärt oder blockiert · {p.report.reason??"Versand prüfen"}. Kontakt bei der Person korrigieren und danach einzeln prüfen. Kein automatischer Neuversand.</p>}
+  {(p.report?.renewal||p.adulthood)&&<p>Bisherige Version {p.report?.version?.slice(0,8)??"–"} · aktuell {p.report?.currentVersion?.slice(0,8)??"Freigabe prüfen"}. Bisherige Entscheidung bleibt erhalten.</p>}
+  {p.report?.renewal&&p.report.answer==="GRANTED"&&<details><summary>Neue Erklärung einzeln prüfen</summary>{renderBatch([p])}</details>}
   <p>{p.report?.memberships.map(m=>m.name+" "+m.season).join(" · ")}</p>
   {p.report?.events.map((e,i)=><p key={i}>{new Date(e.at).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})} · {e.kind} · {status[e.value]??e.value} · Version {e.version.slice(0,8)} {e.key?" · "+e.key.slice(0,8):""}</p>)}
   <a className="underline" href={"/dashboard/persons/"+encodeURIComponent(p.id)}>Person öffnen</a></details>)}
@@ -90,15 +93,17 @@ function Bulk({people}:{people:Recipient[]}){
   if(!confirmed)return;
   if(!(await dispatchSettings())?.enabled){notice("Hintergrundversand deaktiviert. Keine Freigabe erteilt.");return}
   const due=when?new Date(when).getTime():Date.now();
-  if(!Number.isFinite(due)||due>Date.now()+15*60000||due<Date.now()-60000){notice("Bitte einen Zeitpunkt innerhalb der nächsten 15 Minuten wählen.");return}
+  if(!Number.isFinite(due)||(when&&due<=Date.now())){notice("Bitte einen Zeitpunkt in der Zukunft wählen.");return}
   let count=0;
-  for(const p of prepared){
+  const groups=prepared.length?prepared:plans;
+  for(const p of groups){
    if(stop.current)break;
+   if(!prepared.length){if(!when||!await scheduleFirstGroup(p.selection,p.key,p.fingerprint,due,true))break;count++;continue}
    const approved=await approveConsentCampaign({campaignKey:p.key,expectedFingerprint:p.fingerprint,requestKey:crypto.randomUUID(),confirmed:true});
    if(!approved.ok||!approved.sendingEnabled||!await queueDispatch(p.key,p.fingerprint,due,true))break;
    count++;
   }
-  notice(count+" von "+prepared.length+" Gruppen eingeplant. "+(count<prepared.length?"Versandkonfiguration und Freigaben prüfen.":"Versandstand unter Rückmeldungen verfolgen."));
+  notice(count+" von "+groups.length+" Gruppen eingeplant. "+(count<groups.length?"Versandkonfiguration und Freigaben prüfen.":"Versandstand unter Rückmeldungen verfolgen."));
   setPrepared([]);setPlans([]);
  }
  return <div className={s.panel}>
@@ -108,21 +113,33 @@ function Bulk({people}:{people:Recipient[]}){
   {busy&&<button type="button" onClick={()=>{stop.current=true}}>Nach dieser Gruppe stoppen</button>}</div>
   <p role="status">{message}</p>
   {plans.length>0&&<><details><summary>{plans.reduce((n,p)=>n+p.contacts.length,0)} Einladungen · Empfänger prüfen</summary>{plans.map(p=><p key={p.key} className="whitespace-pre-line">{p.contacts.join("\n")}</p>)}</details>
-   {!prepared.length?<button type="button" disabled={busy} onClick={()=>work(prepare)}>Alle geprüften Gruppen vorbereiten</button>:<>
-   <label>Optionaler Start innerhalb von 15 Minuten (Ortszeit) <input type="datetime-local" disabled={busy} value={when} onChange={e=>{setWhen(e.target.value);confirm(false)}}/></label>
+   {!prepared.length&&<button type="button" disabled={busy||!!when} onClick={()=>work(prepare)}>Alle geprüften Gruppen vorbereiten</button>}
+   {!prepared.length&&
+   <label>Später versenden (Ortszeit) <input type="datetime-local" disabled={busy} value={when} onChange={e=>{setWhen(e.target.value);confirm(false)}}/></label>}
+   {(prepared.length>0||when)&&<>
    <SwitchToggle id="dispatch-confirmed" checked={confirmed} disabled={busy} onChange={confirm} label="Ich habe die Empfänger und Vorlage geprüft und gebe den Versand frei."/>
-   <button disabled={!confirmed||busy} type="button" onClick={()=>work(schedule)}>Versand freigeben und einplanen</button></>}
+   <button disabled={!confirmed||busy} type="button" onClick={()=>work(schedule)}>{prepared.length?"Jetzt freigeben":"Termin verbindlich freigeben"}</button></>}
   </>}
  </div>
 }
 function Options(){
- const [days,setDays]=useState("7, 14, 21"),[onboarding,setOnboarding]=useState(false),[weekly,setWeekly]=useState(false),[reminders,setReminders]=useState(false),[msg,set]=useState("");
+ const [days,setDays]=useState("7, 14, 21"),[onboarding,setOnboarding]=useState(false),[weekly,setWeekly]=useState(false),[automatic,setAutomatic]=useState(false),[reminders,setReminders]=useState(false),[msg,set]=useState("");
  const [available,enable]=useState(false);
- useEffect(()=>{let active=true;void dispatchSettings().then(o=>{if(!active)return;if(!o?.enabled){set("Automatik deaktiviert.");return}setDays(o.days.join(", "));setOnboarding(o.onboarding);setWeekly(o.weekly);setReminders(o.reminders);enable(true)});return()=>{active=false}},[]);
- return <div className={s.panel}><h2>Persönliche Aufgaben</h2><button type="button" onClick={async()=>set(await testDispatch()?"Test versendet.":"Test deaktiviert oder keine freigegebene Vorlage.")}>Freigegebene E-Mail an mich testen</button><p>Neue Eintritte werden beim Öffnen abgeglichen. Automatische Erinnerungen bereiten ausschliesslich offene Fälle zur Freigabe vor.</p>
+ useEffect(()=>{let active=true;void dispatchSettings().then(o=>{if(!active)return;if(!o?.enabled){set("Automatik deaktiviert.");return}setDays(o.days.join(", "));setOnboarding(o.onboarding);setWeekly(o.weekly);setAutomatic(o.automaticReminders);setReminders(o.reminders);enable(true)});return()=>{active=false}},[]);
+ return <div className={s.panel}><h2>Persönliche Aufgaben</h2><button type="button" onClick={async()=>set(await testDispatch()?"Test versendet.":"Test nur im Live-System mit Versandberechtigung möglich.")}>Test an meine Login-Adresse senden</button><p>Neue Eintritte werden beim Öffnen abgeglichen. Nur offene Einladungen ohne Antwort sind für Erinnerungen zulässig.</p>
  <SwitchToggle id="dispatch-onboarding" checked={onboarding} onChange={setOnboarding} label="Wöchentlich auf Mitglieder ohne Erstversand hinweisen"/>
  <SwitchToggle id="dispatch-weekly" checked={weekly} onChange={setWeekly} label="Wochenbericht an meine Login-Adresse"/>
  <SwitchToggle id="dispatch-reminders" checked={reminders} onChange={setReminders} label="Erinnerungsvorschläge automatisch vorbereiten"/>
- <label className="block">Tage nach Erstversand <input value={days} onChange={e=>setDays(e.target.value)}/></label>
- <button type="button" disabled={!available} onClick={async()=>set(await saveDispatchOptions(days.split(",").map(Number),weekly,reminders,onboarding)?"Gespeichert":"Nicht gespeichert. Konfiguration und Intervalle prüfen.")}>Einstellungen speichern</button><p role="status">{msg}</p></div>
+ {reminders&&<SwitchToggle id="dispatch-auto" checked={automatic} onChange={setAutomatic} label="Automatisch nach 7, 14 und 21 Tagen senden"/>}
+ <label className="block">Tage nach Erstversand <input disabled={automatic&&reminders} value={automatic&&reminders?"7, 14, 21":days} onChange={e=>setDays(e.target.value)}/></label>
+ <button type="button" disabled={!available} onClick={async()=>set(await saveDispatchOptions(automatic&&reminders?[7,14,21]:days.split(",").map(Number),weekly,reminders,onboarding,automatic&&reminders)?"Gespeichert":"Nicht gespeichert. Konfiguration und Intervalle prüfen.")}>Einstellungen speichern</button><p role="status">{msg}</p></div>
+}
+
+function Jobs(){
+ const [jobs,update]=useState<Awaited<ReturnType<typeof myDispatchJobs>>>([]);
+ useEffect(()=>{void myDispatchJobs().then(update)},[]);
+ return <section className={s.panel}><h2>Meine Versandtermine</h2>
+ {!jobs.length&&<p>Keine aktiven Termine sichtbar.</p>}
+ {jobs.map(j=><div key={j.campaign} className={s.tools}>{new Date(j.due).toLocaleString("de-CH")} · {j.campaign.slice(0,8)} · {j.state==="QUEUED"?"Geplant":j.state==="RUNNING"?"Läuft":"Prüfen"}
+ {j.state==="QUEUED"&&<button type="button" onClick={async()=>update(await myDispatchJobs(j.campaign))}>Termin stornieren</button>}</div>)}</section>
 }

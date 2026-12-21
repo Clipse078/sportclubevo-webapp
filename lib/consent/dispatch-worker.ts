@@ -1,3 +1,5 @@
+import {reviewRecipients} from "./dispatch-review";
+import {approveConsentInvitationCampaign} from "./campaign-approval";
 import {initialMailStates} from "./initial-invitation-status";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {prisma} from "@/lib/db/prisma";
@@ -30,8 +32,8 @@ async function campaignRuntime(tenantId:string){
 }
 
 type Owner={tenantId:string;actor:string;operatorId:string};
-type Job=Owner&{campaign:string;fingerprint:string};
-type Options=Owner&{onboarding:boolean;weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
+type Job=Owner&{campaign:string;fingerprint:string;selection?:string[]};
+type Options=Owner&{automaticReminders:boolean;onboarding:boolean;weekly:boolean;days:number[];reminders:boolean;lastReport:Date|null};
 async function operator({tenantId,actor,operatorId}:Owner){
  const person=await prisma.person.findFirst({where:{tenantId,id:actor,isActive:true,user:{isActive:true}},select:{user:{select:{id:true,email:true}}}});
  if(!person?.user||person.user.id!==operatorId)throw Error("Inactive operator");
@@ -57,6 +59,16 @@ function membership(tenantId:string){
 }
 async function processGroup(job:Job){
  const {tenantId,campaign,fingerprint}=job,{deps,config}=await dependencies(job);
+ if(job.selection?.length){
+  const review=await reviewRecipients(tenantId,job.selection);
+  if(!review||review.fingerprint!==fingerprint||review.templateVersionId!==config.templateVersionId||review.wordingHash!==config.templateWordingHash)throw Error("Review changed");
+  const commands=review.rows.filter(r=>r.state==="READY").map(r=>{
+   if(!r.email||!r.responder)throw Error("Contact missing");
+   return {tenantId,campaignKey:campaign,subjectPersonId:r.subject.id,responderPersonId:r.responder.id,expectedEmail:r.email,origin:config.origin,from:config.from,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash};
+  });
+  await prepareConsentInvitationCampaign(commands,deps,true);
+  return approveAndRun(job,campaign);
+ }
  const queue=await loadConsentCampaignQueue(tenantId,campaign,config,prisma,new Date());
  const remaining=selectReviewedCampaignDeliveryItems(queue.items);
  if(fingerprint!==queue.fingerprint||!remaining||remaining.some(r=>r.state!=="PREPARED"))throw Error("Review needed");
@@ -66,6 +78,12 @@ async function processGroup(job:Job){
   const result=await sendConsentInvitationDelivery(tenantId,item.id,{...deps,reviewFingerprint:fingerprint});
   if(result.state!=="SENT")throw Error("Delivery needs review");
  }
+}
+async function approveAndRun(owner:Owner,campaign:string):Promise<void>{
+ const {deps,config}=await dependencies(owner);
+ const queue=await loadConsentCampaignQueue(owner.tenantId,campaign,config,prisma,new Date());
+ await approveConsentInvitationCampaign({tenantId:owner.tenantId,campaignKey:campaign,expectedFingerprint:queue.fingerprint,requestKey:randomUUID()},config,{...deps,db:prisma});
+ await processGroup({...owner,campaign,selection:[],fingerprint:queue.fingerprint});
 }
 async function followUp(setting:Options){
  const {tenantId,actor}=setting,{deps,config,user}=await dependencies(setting);
@@ -93,7 +111,13 @@ async function followUp(setting:Options){
   due.push({tenantId,campaignKey,reminderOfInvitationId:row.invitationId,subjectPersonId:row.invitation.subjectPersonId,responderPersonId:row.invitation.responderPersonId,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.invitation.responder.email});
   if(due.length===25)break;
  }
- if(due.length)await prepareConsentInvitationCampaign(due,deps);
+ if(due.length){
+  await prepareConsentInvitationCampaign(due,deps);
+  if(setting.automaticReminders&&JSON.stringify(setting.days)==="[7,14,21]"){
+   const [enabled]=await prisma.$queryRaw<{active:boolean}[]>`SELECT "automaticReminders" AND "reminders" AS active FROM "ConsentDispatchSetting" WHERE "tenantId"=${tenantId} AND "actor"=${actor} AND "operatorId"=${setting.operatorId}`;
+   if(enabled?.active)await approveAndRun(setting,campaignKey);
+  }
+ }
 }
 export async function processDispatch(){
  if(process.env.VERCEL_ENV!=="production"||process.env.SCE_CONSENT_DISPATCH!=="enabled")return {enabled:false};

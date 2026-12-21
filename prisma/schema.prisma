@@ -13622,6 +13622,7 @@ model ConsentDispatchJob {
  actor String
  operatorId String
  campaign String
+ selection String[] @default([])
  fingerprint String
  state String @default("QUEUED")
  due DateTime @db.Timestamptz(6)
@@ -13636,6 +13637,7 @@ model ConsentDispatchSetting {
  actor String
  operatorId String
  days Int[]
+ automaticReminders Boolean @default(false)
  onboarding Boolean @default(false)
  weekly Boolean
  reminders Boolean
