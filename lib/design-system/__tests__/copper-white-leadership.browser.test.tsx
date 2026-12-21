@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { WorkspaceAuditPanel } from "@/components/admin/workspace/WorkspaceAuditPanel";
+import { FutureCapabilityCard } from "@/components/admin/future-modules/FutureCapabilityCard";
 import CommunicationDeliveryDetailTable from "@/components/admin/communication/analytics/CommunicationDeliveryDetailTable";
 import CommunicationScheduleFields from "@/components/admin/communication/scheduling/CommunicationScheduleFields";
 import TenantRoleAssignmentControl from "@/components/admin/users/TenantRoleAssignmentControl";
@@ -40,6 +42,14 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <FutureCapabilityCard title={"Vereinsanmeldungen".repeat(5)} description="Synthetisches Beispiel" />
+      <WorkspaceAuditPanel initialData={{pageSize:50,nextCursor:null,items:[{
+        id:"example", action:"WORKSPACE_FOLDER_CREATED", actionLabel:"Ordner erstellt",
+        outcome:"SUCCESS", entityType:"FOLDER", entityId:"folder-" + reference,
+        workspaceDocumentVersionId:null, documentId:null, folderId:"fictional",
+        actorDisplayName:null, actorUserId:"actor-" + reference, resourceLabel:null,
+        createdAt:"2026-12-21T12:00:00Z", reason:null,
+      }]}} />
       <CommunicationScheduleFields tenantTimezone="Europe/Zurich" scheduledAtLocal="2026-12-21T17:45"
         scheduleEnabled onScheduledAtLocalChange={vi.fn()} onScheduleEnabledChange={vi.fn()} />
       <CommunicationDeliveryDetailTable rows={[{
@@ -146,6 +156,15 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       expect(await access.getByLabel("Key (URL-Slug)").inputValue()).toBe("");
       expect(await access.getByRole("button",{name:"Tenant erstellen"}).isDisabled()).toBe(true);
       expect(await access.getByLabel("Temporäres Passwort").getAttribute("type")).toBe("password");
+      const audit = page.getByRole("table", {name:"Arbeitsbereich – Ereignisse"});
+      expect(await audit.getByRole("columnheader").count()).toBe(5);
+      const cells = audit.getByRole("cell");
+      expect(await cells.count()).toBe(5);
+      expect(await cells.nth(3).textContent()).toContain("actor-" + reference);
+      expect(await cells.nth(4).textContent()).toContain("folder-" + reference);
+      expect(await cells.evaluateAll(els => els.every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+      expect(await cells.first().evaluate(el => getComputedStyle(el).display)).toBe(width < 800 ? "block" : "table-cell");
+      expect(await page.getByRole("button", {name:"Ältere Ereignisse"}).isDisabled()).toBe(true);
       const roleEdit = page.getByTestId("role-edit");
       expect(await roleEdit.getByRole("switch", {checked:true}).count()).toBe(1);
       expect(await roleEdit.getByRole("button", {name:"Änderungen speichern"}).isDisabled()).toBe(true);

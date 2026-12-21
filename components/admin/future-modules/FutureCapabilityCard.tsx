@@ -23,14 +23,14 @@ export function FutureCapabilityCard({
   return (
     <article
       className={cn(
-        "flex h-full flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-xs)]",
+        "flex h-full min-w-0 flex-col overflow-hidden rounded-2xl [overflow-wrap:anywhere] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-xs)]",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] p-4">
         <div className="flex min-w-0 items-center gap-3">
           <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-[var(--muted)]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-[var(--sce-primary)]"
             aria-hidden="true"
           >
             {sceIcon ? (
@@ -46,9 +46,9 @@ export function FutureCapabilityCard({
         </Badge>
       </div>
 
-      <div className="flex flex-1 flex-col px-5 py-4">
+      <div className="flex flex-1 flex-col p-4">
         <p className="text-sm leading-6 text-[var(--text-2)]">{description}</p>
-        <p className="mt-auto pt-4 text-[0.7rem] font-medium text-[var(--muted)]">
+        <p className="mt-auto pt-4 text-xs font-medium text-[var(--muted)]">
           Strukturell vorbereitet · Noch ohne operative Workflows
         </p>
       </div>
