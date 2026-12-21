@@ -375,7 +375,7 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
   it("keeps the same detail link in cards below xl and the wide table", async () => {
     mocks.listCampaigns.mockResolvedValue([sampleCampaign]);
     render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
-    const links = screen.getAllByRole("link", { name: "Mitgliederinfo Frühjahr" });
+    const links = screen.getAllByRole("link", { name: /^Mitgliederinfo Frühjahr(?:\s|$)/ });
     const tableLink = links.find(link => link.closest("table"));
     const cardLink = links.find(link => link.closest("ul"));
     const href = `/dashboard/communication/kampagnen/${sampleCampaign.id}`;
