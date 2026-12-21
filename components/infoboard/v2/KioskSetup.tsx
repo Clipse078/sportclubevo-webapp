@@ -63,7 +63,7 @@ export function KioskSetup({ scheduleCount, board, matches, url, onActivated, on
             {scheduleCount == null ? "Terminprüfung nicht verfügbar. Prüfe die Vereinsplanung." :
               scheduleCount === 0 ? "Aktuell keine sichtbaren Termine. Prüfe in der Planung die Zeiten und die Freigabe für das Infoboard." :
               `Beim Öffnen im Tagesplan sichtbar · ${scheduleCount} ${scheduleCount === 1 ? "Termin" : "Termine"}`}
-          </p>
+          </p>}
           <button className="fca-button-secondary" onClick={onReview}>Layout prüfen</button>
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />
