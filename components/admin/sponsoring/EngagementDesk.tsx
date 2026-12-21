@@ -11,7 +11,7 @@ import {schedule,totals,type Deal,type Entry} from "@/lib/sponsoring/engagements
 import {dateLabel,money,type Debtor} from "@/lib/finance/invoicing/model";
 
 type Props={simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
- events?:{id:string;title:string}[]; debtors?:Debtor[]};
+ contact?:string; events?:{id:string;title:string}[]; debtors?:Debtor[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
 const fields="grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
@@ -66,7 +66,7 @@ function Review({simulate,entry,debtor,day,submit}:{simulate?:boolean;entry:Entr
  <button className={primary} disabled={action==="issue"&&!debtor}>{action==="issue"?(simulate?"Rechnung simulieren":"Rechnung verbindlich erstellen"):action==="QUESTION"?"Rückfrage senden":"Anfrage ablehnen"}</button>
  </form>;
 }
-export function EngagementDesk({simulate,deals,day,sponsorId,manage,finance,events,debtors}:Props){
+export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,finance,events,debtors}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
@@ -125,6 +125,8 @@ export function EngagementDesk({simulate,deals,day,sponsorId,manage,finance,even
  {finance&&r.status==="Angefordert"&&<details className="mt-2"><summary className="cursor-pointer font-semibold">Anfrage prüfen</summary>
  <Review simulate={!!simulate} entry={r} day={day} debtor={debtors?.find(d=>d.key==="sponsor:"+r.d.sponsorId)} submit={submit}/></details>}
  {sponsorId&&<div className="mt-2 flex flex-wrap gap-3 text-xs">
+ {r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000&&<strong>Verlängerung prüfen</strong>}
+ {manage&&contact&&!simulate&&<a className="underline" href={"mailto:"+encodeURIComponent(contact)+"?subject="+encodeURIComponent(r.d.title+" · "+r.period)}>E-Mail vorbereiten</a>}
  {r.d.display&&<span>Infoboard freigegeben</span>}
  {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={"/dashboard/aufgaben/neu?title="+encodeURIComponent(r.d.sponsor.name+" · "+r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
  </div>}

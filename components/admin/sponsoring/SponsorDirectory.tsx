@@ -14,6 +14,7 @@ type Sponsor = {
   logoUrl: string | null;
   category: string | null;
   contacts: number;
+  billing?:string;
 };
 
 export function SponsorDirectory({ sponsors, canManage }: { sponsors: Sponsor[]; canManage: boolean }) {
@@ -83,6 +84,7 @@ const SponsorRow = memo(function SponsorRow({ sponsor, canManage, needsLogo, laz
       <ClubLogo logoUrl={sponsor.logoUrl} name={sponsor.name} size="lg" decorative loading={lazyLogo ? "lazy" : undefined} />
       <span className={styles.identity}>
         <strong>{sponsor.name}</strong>
+        {sponsor.billing && <span>{sponsor.billing}</span>}
         {(sponsor.category || !needsContact) && <span>
           {sponsor.category}
           {sponsor.category && !needsContact && " · "}

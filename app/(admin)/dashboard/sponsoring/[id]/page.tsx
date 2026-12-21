@@ -49,8 +49,8 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           { label: organisation.name },
         ]}
       >
-        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring/abrechnung-demo">Abrechnung mit Beispieldaten testen</Link>}
-        {deals && <EngagementDesk deals={deals} sponsorId={id} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
+        {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
+        {deals && <EngagementDesk deals={deals} sponsorId={id} contact={organisation.contacts.find(c=>c.isPrimary&&c.isActive)?.email??undefined} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationWorkspace
           contracts={contracts}
           organisation={{
