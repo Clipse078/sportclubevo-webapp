@@ -270,7 +270,7 @@ function TaskTableRow({
           dataSceOverviewCol={unifiedTaskLayout ? "referenz" : undefined}
         />
         <div
-          className="min-w-0"
+          className={cn("min-w-0", rowStyles.taskTitle)}
           data-sce-overview-col={unifiedTaskLayout ? "titel" : undefined}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}

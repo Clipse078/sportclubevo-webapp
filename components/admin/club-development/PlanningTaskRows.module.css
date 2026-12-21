@@ -33,3 +33,11 @@
   .planning [data-sce-overview-col="kontext"][data-empty],
   .planning [data-sce-overview-col="referenz"][aria-hidden="true"] { display:none; }
 }
+
+@media (max-width: 48rem) {
+  .taskTitle [title] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+}

@@ -152,7 +152,7 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
     finally{setSaving(false)}
   }
   return <details open={expanded||undefined} onToggle={event=>{if(event.currentTarget.open)setVisible(true)}} className={styles.box}>
-    <summary>{expanded ? history ? "Bisherige Entscheidungen" : "Offene Anfragen" : "Spielbetrieb · Verschiebungsanfragen"} {loading ? "…" : !loadFailed && !history ? "· "+rows.length+(more?"+":"") : ""}</summary>
+    <summary>{expanded ? history ? "Bisherige Entscheidungen" : "Offene Anfragen" : "Spielbetrieb · Verschiebungsanfragen"} {!visible ? "" : loading ? "…" : !loadFailed && !history ? "· "+rows.length+(more?"+":"") : ""}</summary>
     <div className={styles.toolbar}>{["Offen","Verlauf","Aktualisieren"].map((label,i)=><button type="button" key={label} disabled={saving} aria-label={i===2?"Aktualisieren":undefined} aria-pressed={i<2?i===+history:undefined}
       onClick={()=>{setLoadFailed(false);setCursor("");setMore(false);setMessage("");setRows([]);setLoading(true);if(i<2)setHistory(i===1);setVersion(v=>v+1)}}>{i===2?<RefreshCw size={16} aria-hidden/>:label}</button>)}</div>
     {message||loading ? <p role="status">{message||"Anfragen werden geladen …"}</p> : !rows.length ?
