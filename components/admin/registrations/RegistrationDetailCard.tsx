@@ -139,7 +139,7 @@ function DataField({
   breakAll?: boolean;
 }) {
   return (
-    <div className="sce-data-field">
+    <div className="sce-data-field min-w-0">
       <span className="sce-data-label">{label}</span>
       {value ? (
         href ? (
@@ -193,7 +193,7 @@ function ConsentField({
 }) {
   const state = value === true ? "true" : value === false ? "false" : "unknown";
   return (
-    <div className="sce-data-field">
+    <div className="sce-data-field min-w-0">
       <span className="sce-data-label">{label}</span>
       <span className="flex items-center gap-1.5">
         <span
@@ -260,7 +260,7 @@ export default function RegistrationDetailCard({
   const addressLines = formatCompactAddressLines(fields.address);
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className="min-w-0 space-y-4 [overflow-wrap:anywhere] sm:space-y-5">
       {/* ── Page header ────────────────────────────────────────────────────── */}
       <div className="rounded-[var(--radius-2xl)] border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-sm)]">
         <div className="relative flex items-start gap-2.5 p-3.5 sm:gap-4 sm:px-6 sm:py-5">
@@ -282,11 +282,11 @@ export default function RegistrationDetailCard({
               >
                 {STATUS_LABELS[registration.status]}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[0.68rem] font-semibold text-slate-600">
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
                 {typeLabel}
               </span>
               {sourceInfo && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[0.68rem] font-semibold text-indigo-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
                   {SourceIcon ? <SourceIcon className="h-3 w-3" aria-hidden /> : null}
                   {sourceInfo.label}
                 </span>
@@ -365,7 +365,7 @@ export default function RegistrationDetailCard({
                 </p>
               </div>
             </div>
-            <div className="sce-detail-section-body grid gap-5 sm:grid-cols-2">
+            <div className="sce-detail-section-body grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <DataField label="Vorname" value={fields.player.firstName} />
               <DataField label="Nachname" value={fields.player.lastName} />
               <DataField label="Geschlecht" value={genderDisplayLabel} />
@@ -379,7 +379,7 @@ export default function RegistrationDetailCard({
               />
               <DataField label="Nationalität" value={fields.player.nationality} />
               {routingSuggestion ? (
-                <div className="sce-data-field">
+                <div className="sce-data-field min-w-0">
                   <span className="sce-data-label">Routing-Vorschlag</span>
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--blue)]">
                     <ProductDomainSceIcon name="facility" size={12} />
@@ -428,7 +428,7 @@ export default function RegistrationDetailCard({
                 </p>
               </div>
             </div>
-            <div className="sce-detail-section-body grid gap-5 sm:grid-cols-2">
+            <div className="sce-detail-section-body grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <DataField
                 label="E-Mail"
                 value={fields.contact.email}
@@ -456,7 +456,7 @@ export default function RegistrationDetailCard({
                 </p>
               </div>
             </div>
-            <div className="sce-detail-section-body grid gap-5 sm:grid-cols-2">
+            <div className="sce-detail-section-body grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <DataField label="Name" value={fields.parent?.name ?? null} />
               <DataField
                 label="E-Mail"
@@ -484,7 +484,7 @@ export default function RegistrationDetailCard({
                 </p>
               </div>
             </div>
-            <div className="sce-detail-section-body grid gap-5 sm:grid-cols-2">
+            <div className="sce-detail-section-body grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <DataField label="Gewünschtes Team" value={fields.football?.requestedTeam ?? null} />
               <DataField label="Gewünschte Altersgruppe" value={fields.football?.requestedAgeGroup ?? null} />
               <DataField label="Bevorzugtes Training" value={fields.football?.preferredTraining ?? null} />
@@ -508,7 +508,7 @@ export default function RegistrationDetailCard({
               <div className="sce-detail-section-body space-y-4">
                 {registration.type !== "PROBETRAINING" ? (
                   <>
-                    <div className="sce-data-field">
+                    <div className="sce-data-field min-w-0">
                       <span className="sce-data-label">Nachricht</span>
                       {fields.additional.message ? (
                         <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)]">
@@ -521,7 +521,7 @@ export default function RegistrationDetailCard({
                     <DataField label="Bemerkungen" value={fields.additional.remarks} />
                   </>
                 ) : null}
-                <div className="sce-data-field">
+                <div className="sce-data-field min-w-0">
                   <span className="sce-data-label">Notizen von der Website</span>
                   {fields.additional.additionalRawData.length > 0 ? (
                     <div className="mt-1 grid gap-2">
@@ -611,7 +611,7 @@ export default function RegistrationDetailCard({
               </div>
             </div>
             <div className="sce-detail-section-body space-y-4">
-              <div className="sce-data-field">
+              <div className="sce-data-field min-w-0">
                 <span className="sce-data-label">Registrierungs-ID</span>
                 <code className="font-mono text-[0.72rem] text-[var(--muted)]">
                   {fields.technical.internalId}
@@ -619,7 +619,7 @@ export default function RegistrationDetailCard({
               </div>
               {/* Goal 2/4 (REGISTRATION-01D): exact registration timestamp —
                   date and time, always visible, never just relative time. */}
-              <div className="sce-data-field">
+              <div className="sce-data-field min-w-0">
                 <span className="sce-data-label">Eingegangen</span>
                 <span className="sce-data-value flex items-center gap-1.5 tabular-nums">
                   <Calendar className="h-3.5 w-3.5 text-[var(--muted)]" />
@@ -630,7 +630,7 @@ export default function RegistrationDetailCard({
                   {formatTime(registration.submittedAt, cfg)}
                 </span>
               </div>
-              <div className="sce-data-field">
+              <div className="sce-data-field min-w-0">
                 <span className="sce-data-label">Zuletzt geändert</span>
                 <span className="sce-data-value">
                   {formatDate(registration.updatedAt, cfg)}
@@ -643,7 +643,7 @@ export default function RegistrationDetailCard({
                   value={fields.technical.websiteVersion}
                 />
               )}
-              <div className="sce-data-field">
+              <div className="sce-data-field min-w-0">
                 <span className="sce-data-label">Mandant</span>
                 <span className="sce-data-value flex items-center gap-1.5">
                   <ProductDomainSceIcon name="org-unit" size={12} className="h-3.5 w-3.5 text-[var(--muted)]" />
@@ -651,7 +651,7 @@ export default function RegistrationDetailCard({
                 </span>
               </div>
               {fields.duplicate.referenceId && (
-                <div className="sce-data-field">
+                <div className="sce-data-field min-w-0">
                   <span className="sce-data-label">Duplikat-Referenz</span>
                   <Link
                     href={`/tenant/${tenantSlug}/cockpit/registrations/${fields.duplicate.referenceId}`}

@@ -57,22 +57,22 @@ export default async function TenantAnliegenHomePage({ params }: Props) {
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
           <Link
             href={`/tenant/${tenantSlug}/anliegen/melden`}
-            className="sce-button-primary inline-flex w-fit rounded-md px-4 py-2 text-sm font-medium"
+            className="sce-button-primary inline-flex min-h-11 w-fit max-w-full items-center rounded-xl px-4 py-2 text-sm font-medium"
           >
             Anliegen melden
           </Link>
           {items.length === 0 ? (
-            <p className="sce-type-body text-slate-600">Noch keine eigenen Meldungen.</p>
+            <p className="sce-type-body rounded-2xl border border-dashed border-[var(--border)] p-6 text-center text-[var(--text-2)]">Noch keine eigenen Meldungen.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white">
+            <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl [overflow-wrap:anywhere] border border-[var(--border)] bg-[var(--surface)]">
               {items.map((item) => (
                 <li key={item.id}>
                   <Link
                     href={`/tenant/${tenantSlug}/anliegen/${item.id}`}
-                    className="block px-4 py-3 hover:bg-slate-50"
+                    className="block px-4 py-4 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
                   >
-                    <span className="font-mono text-xs text-slate-500">{item.caseNumber}</span>
-                    <p className="sce-type-section-title font-medium text-slate-900">{item.subject}</p>
+                    <span className="font-mono text-xs text-[var(--text-2)]">{item.caseNumber}</span>
+                    <p className="sce-type-section-title mt-1 font-semibold text-[var(--foreground)]">{item.subject}</p>
                   </Link>
                 </li>
               ))}

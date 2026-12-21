@@ -88,7 +88,7 @@ export default function ClubMeldungDetailPanel({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6" data-testid="club-meldung-detail">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 [overflow-wrap:anywhere]" data-testid="club-meldung-detail">
       {createdBanner ? (
         <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Meldung {caseNumber} wurde aufgenommen. Der Verein bearbeitet sie so bald wie möglich.
@@ -107,14 +107,14 @@ export default function ClubMeldungDetailPanel({
       </header>
 
       <SceClubDevelopmentSectionShell title="Deine Meldung">
-        <p className="whitespace-pre-wrap text-sm text-[var(--foreground)]">{description}</p>
+        <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--foreground)]">{description}</p>
         {attachments.length > 0 ? (
           <ul className="mt-4 space-y-2 border-t border-[var(--border)] pt-4">
             {attachments.map((attachment) => (
               <li key={attachment.id}>
                 <Link
                   href={`/api/tenants/${tenantSlug}/meldungen/attachments/${attachment.id}/download`}
-                  className="text-sm text-[var(--sce-primary)] hover:underline"
+                  className="inline-flex min-h-11 max-w-full items-center text-sm text-[var(--sce-primary)] underline underline-offset-4"
                 >
                   {attachment.originalFilename}
                 </Link>
@@ -158,7 +158,7 @@ export default function ClubMeldungDetailPanel({
         <button
           type="button"
           disabled={pending || !reply.trim()}
-          className="sce-button-primary mt-3 rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60"
+          className="sce-button-primary mt-3 min-h-11 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
           onClick={sendMessage}
         >
           Senden

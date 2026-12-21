@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Tenant reports show long case titles and responsibility labels alongside readable urgency and status. Reporter and handler controls use larger targets. A synthetic unassigned case checks the active filter, target URL and both labels. No case is created or opened.
+
 - Dashboard follow-up covers team registration, development criteria, organisation controls, icon reference, website blocks, person header, and Infoboard management. The screen player, member consent panel and action handlers are outside this change. Individual visual checks remain open.
 
 - Workspace audit entries use five labelled fields when space is tight and a table on wider screens. Folder names and exceptional access details wrap. Planned modules, personal calendar and programme filters have responsive headings or larger controls. Audit fixtures use invented events only. No access request or export is made.
@@ -274,12 +276,12 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/workspace/audit` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/workspace/governance/break-glass` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/workspace` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/tenant/[tenantSlug]/anliegen/[meldungId]` | DetailPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/anliegen/melden` | FormPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/anliegen` | ListPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/meldungen/[meldungId]` | DetailPagePattern, SceWorkspaceChrome | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/meldungen` | ListPagePattern | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations/[registrationId]` | DetailPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/anliegen/[meldungId]` | DetailPagePattern | Component changes | Route review pending |
+| `/tenant/[tenantSlug]/anliegen/melden` | FormPagePattern | Component changes | Route review pending |
+| `/tenant/[tenantSlug]/anliegen` | ListPagePattern | Reporter list and empty state | Route review pending |
+| `/tenant/[tenantSlug]/cockpit/meldungen/[meldungId]` | DetailPagePattern, SceWorkspaceChrome | Component changes | Route review pending |
+| `/tenant/[tenantSlug]/cockpit/meldungen` | ListPagePattern | Component changes | Route review pending |
+| `/tenant/[tenantSlug]/cockpit/registrations/[registrationId]` | DetailPagePattern | Component changes | Route review pending |
 | `/tenant/[tenantSlug]/cockpit/registrations/archiv` | ListPagePattern | Component changes | Route review pending |
 | `/tenant/[tenantSlug]/cockpit/registrations` | ListPagePattern | Component changes | Route review pending |
 | `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | ListPagePattern | Component changes | Route review pending |

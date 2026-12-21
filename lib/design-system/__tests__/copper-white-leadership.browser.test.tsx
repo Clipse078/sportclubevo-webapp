@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import DevelopmentCriteriaManager from "@/components/admin/persons/DevelopmentCriteriaManager";
 import WizardStepIndicator from "@/components/admin/teams/registration/WizardStepIndicator";
 import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
+import ClubMeldungenWorkspace from "@/components/admin/club-meldungen/ClubMeldungenWorkspace";
 import { WorkspaceAuditPanel } from "@/components/admin/workspace/WorkspaceAuditPanel";
 import { FutureCapabilityCard } from "@/components/admin/future-modules/FutureCapabilityCard";
 import CommunicationDeliveryDetailTable from "@/components/admin/communication/analytics/CommunicationDeliveryDetailTable";
@@ -45,6 +46,14 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <section data-testid="cases">
+        <ClubMeldungenWorkspace tenantSlug="example" baseHref="/tenant/example/cockpit/meldungen"
+          view="unassigned" emptyLabel="Leer" items={[{
+            id:"synthetic", caseNumber:"EX-123", subject:"Trainingsmaterial".repeat(6), status:"IN_PROGRESS",
+            urgent:true, followUpAt:null, lastActivityAt:"2026-12-21T12:00:00Z",
+            orgUnit:{id:"example", name:reference}, accountableUser:null,
+          }]} />
+      </section>
       <section data-testid="criteria">
         <DevelopmentCriteriaManager initialCriteria={[{
           id:"example", name:reference, description:"Beobachtung".repeat(10), category:"Sport",
@@ -172,6 +181,11 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       expect(await access.getByLabel("Key (URL-Slug)").inputValue()).toBe("");
       expect(await access.getByRole("button",{name:"Tenant erstellen"}).isDisabled()).toBe(true);
       expect(await access.getByLabel("Temporäres Passwort").getAttribute("type")).toBe("password");
+      const cases = page.getByTestId("cases");
+      expect(await cases.locator("a[aria-current=page]").innerText()).toBe("Ohne Zuständigkeit");
+      expect(await cases.locator("li a").getAttribute("href")).toBe("/tenant/example/cockpit/meldungen/synthetic");
+      expect(await cases.getByText("Dringend", {exact:true}).isVisible()).toBe(true);
+      expect(await cases.getByText("In Bearbeitung", {exact:true}).isVisible()).toBe(true);
       const criteria = page.getByTestId("criteria");
       for (const name of ["Nach oben","Nach unten","Bearbeiten","Aktivieren"]) {
         const control = criteria.getByRole("button", {name, exact:true});
