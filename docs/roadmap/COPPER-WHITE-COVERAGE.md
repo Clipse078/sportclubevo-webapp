@@ -6,6 +6,10 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- `08b71c5df` passed the preview build after removing a duplicate accessible label that TypeScript caught in the person editor. GitHub design checks passed 487 with 2 database-dependent skips. Route and performance checks passed 44 and 24 respectively.
+
+- Team-provider mapping and organisation history now wrap long names, label selects and show keyboard focus. A native button replaces a pointer-only suggestion. The synthetic check covers unassigned teams, read-only controls and a long season option. It never requests suggestions, assigns a team or connects to a provider.
+
 - Sign-in and recovery use the same responsive shell. An isolated, blank password field checks the reveal target, default masking and return link. Authentication, reset and delivery handlers are excluded. The admin hub, account labels and branding preview also receive a presentation pass. A synthetic club colour checks tenant branding. Image requests are blocked.
 
 - Member and organisation editors now associate visible labels with native inputs. Administration checks use long synthetic member and tenant names and restrict the tenant table to read-only actions. The six-width render passed on `c7b99b90c` (job 156472682739). Server permissions and form submissions remain outside the fixture.
@@ -146,7 +150,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
 | `/dashboard/notifications` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/org-units/[id]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/org-units/[id]/history` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/org-units/[id]/history` | DetailPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/org-units/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units` | ListPagePattern | Inventory | Pending |
@@ -193,9 +197,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/teams/new` | Redirect | Inventory | Pending |
 | `/dashboard/teams` | ListPagePattern, TeamsOverviewGrid | Club name and responsive search controls | Pending |
-| `/dashboard/teams/provider-mapping/[teamSeasonId]` | ListPagePattern | Inventory | Pending |
-| `/dashboard/teams/provider-mapping/mapping/[mappingId]` | ListPagePattern | Inventory | Pending |
-| `/dashboard/teams/provider-mapping` | ListPagePattern | Inventory | Pending |
+| `/dashboard/teams/provider-mapping/[teamSeasonId]` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/teams/provider-mapping/mapping/[mappingId]` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/teams/provider-mapping` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/teams/register` | PageShell only | Inventory | Pending |
 | `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/tournamentcenter/new` | FormPagePattern | Inventory | Pending |

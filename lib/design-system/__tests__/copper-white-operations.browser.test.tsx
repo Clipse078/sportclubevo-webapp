@@ -21,6 +21,8 @@ import { SceDensePagination } from "@/components/sce/dense/SceDensePagination";
 import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
 import { CommunicationInboxBulkToolbar } from "@/components/admin/communication/inbox/CommunicationInboxBulkToolbar";
 import VorlagenListToolbar from "@/components/admin/communication/vorlagen/VorlagenListToolbar";
+import ProviderMappingDetail from "@/components/admin/teams/provider-mapping/ProviderMappingDetail";
+import OrgMembershipHistoryView from "@/components/admin/org/OrgMembershipHistoryView";
 import PersonForm from "@/components/admin/persons/PersonForm";
 import OrgUnitForm from "@/components/admin/org/OrgUnitForm";
 import TenantList from "@/components/admin/tenants/TenantList";
@@ -31,7 +33,7 @@ import SeasonRowCard from "@/components/admin/seasons/SeasonRowCard";
 import { FinanceQuarterPeriodSlicer } from "@/components/admin/finance/FinanceMeasurementPeriodSlicer";
 import { bundleStyles } from "./copper-white-fixture-css";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => '/dashboard/org-units/sample/history', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 vi.mock("@/app/(admin)/dashboard/seasons/actions", () => ({
   deleteSeasonAction:vi.fn(), updateSeasonDetailsAction:vi.fn(),
@@ -60,6 +62,12 @@ const pages = {
 const sampleMember = {
   userId:"synthetic", firstName:"Sam", lastName:"Beispiel".repeat(8),
   email:"verein".repeat(8)+"@example.invalid", roleIds:[],
+};
+
+const teamSeason = {
+  id:"season",teamName:"Musterteam".repeat(8),displayName:"Beispiel".repeat(7),shortName:null,
+  status:"ACTIVE",participationType:"LEAGUE",ageGroup:null,genderGroup:null,seasonId:"one",
+  seasonName:"2026/27",competitions:[],
 };
 
 function fixture() {
@@ -106,6 +114,16 @@ function fixture() {
         <EffectiveAccessViewer members={[sampleMember]} />
         <PersonForm mode="create" />
         <OrgUnitForm mode="create" />
+      </section>
+      <section aria-label="Zuordnungen">
+        <ProviderMappingDetail teamSeason={teamSeason} currentMappings={[]} canManage />
+      </section>
+      <section aria-label="Nur Ansicht">
+        <ProviderMappingDetail teamSeason={teamSeason} currentMappings={[]} canManage={false} />
+      </section>
+      <section aria-label="Verlauf">
+        <OrgMembershipHistoryView orgUnitId="unit" seasons={[{id:"one",name:"Saison".repeat(12),key:"2026/27",isActive:true}]}
+          currentSeasonId="one" history={[]} />
       </section>
       <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={51}
         items={[{id:"notice", category:"REQUIREMENT", type:"REQUIREMENT_OVERDUE", unread:true, entityId:null,
@@ -175,6 +193,13 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
         "Interne Notizen", "Name *", "Typ", "Übergeordnete Einheit", "Beschreibung"]) {
         expect(await admin.getByLabel(name,{exact:true}).count(), name).toBe(1);
       }
+      const mappings = page.getByRole("region",{name:"Zuordnungen"});
+      expect(await mappings.getByLabel("Anbieter",{exact:true}).inputValue()).toBe("SFV");
+      expect(await mappings.getByLabel(/Wettbewerb/).count()).toBe(1);
+      expect(await page.getByRole("region",{name:"Nur Ansicht"}).getByRole("combobox").count()).toBe(0);
+      const history = page.getByRole("region",{name:"Verlauf"});
+      expect(await history.getByLabel("Saison",{exact:true}).inputValue()).toBe("one");
+      expect(await history.getByLabel("Status",{exact:true}).count()).toBe(1);
       const pager = page.getByRole("navigation", {name:"Benachrichtigungsseiten"});
       expect(await pager.getByRole("link", {name:"Weiter"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=3");
       expect(await pager.getByRole("link", {name:"Zurück"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=1");

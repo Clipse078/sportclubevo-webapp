@@ -140,13 +140,13 @@ export default function ProviderMappingWorkspace({
             placeholder="Team oder Anbieter-Team suchen…"
             ariaLabel="Team oder Anbieter-Team suchen"
             testId="provider-mapping-search"
-            className="min-w-0 flex-1 lg:max-w-sm"
+            className="min-h-11 min-w-0 flex-1 lg:max-w-sm"
           />
 
           <select
             value={currentProvider ?? ""}
             onChange={(e) => updateParam("provider", e.target.value || undefined)}
-            className="fca-select rounded-md py-2 text-sm"
+            className="fca-select min-h-11 min-w-0 max-w-full rounded-xl py-2 text-base sm:text-sm"
             aria-label="Anbieter filtern"
             data-testid="provider-mapping-provider-filter"
           >
@@ -157,7 +157,7 @@ export default function ProviderMappingWorkspace({
           <select
             value={currentMappingSource ?? ""}
             onChange={(e) => updateParam("mappingSource", e.target.value || undefined)}
-            className="fca-select rounded-md py-2 text-sm"
+            className="fca-select min-h-11 min-w-0 max-w-full rounded-xl py-2 text-base sm:text-sm"
             aria-label="Quelle filtern"
             data-testid="provider-mapping-source-filter"
           >
@@ -197,7 +197,7 @@ export default function ProviderMappingWorkspace({
             {mappings.map((m) => (
               <SceDataTableRow key={m.id} className="group">
                 <SceDataTableCell>
-                  <SceEntityIdentity
+                  <SceEntityIdentity wrap
                     primary={m.teamSeasonDisplayName ?? m.teamName}
                     secondary={m.teamName !== (m.teamSeasonDisplayName ?? m.teamName) ? m.teamName : undefined}
                     className="gap-0"
@@ -210,7 +210,7 @@ export default function ProviderMappingWorkspace({
                   <span className="font-mono text-xs font-medium text-[var(--text-2)]">{m.provider}</span>
                 </SceDataTableCell>
                 <SceDataTableCell>
-                  <SceEntityIdentity
+                  <SceEntityIdentity wrap
                     primary={m.providerTeamName ?? `ID ${m.externalTeamId}`}
                     secondary={
                       [
@@ -254,7 +254,7 @@ export default function ProviderMappingWorkspace({
                         variant="link"
                         size="sm"
                         data-sce-action-hierarchy="TERTIARY_TEXT"
-                        className="inline-flex h-auto min-h-0 items-center gap-1 px-2 py-1 text-[0.78rem] opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
                         title="Zuordnung bearbeiten"
                       >
                         <Edit2 className="h-3.5 w-3.5" aria-hidden />
@@ -289,7 +289,7 @@ export default function ProviderMappingWorkspace({
       <SceDenseList aria-label="Anbieter-Zuordnungen (Mobile)" className="md:hidden">
         {mappings.map((m) => (
           <SceDenseListRow key={m.id} className="flex flex-col gap-2.5">
-            <SceEntityIdentity
+            <SceEntityIdentity wrap
               primary={m.teamSeasonDisplayName ?? m.teamName}
               secondary={m.mappingCompetitionName ?? undefined}
             />

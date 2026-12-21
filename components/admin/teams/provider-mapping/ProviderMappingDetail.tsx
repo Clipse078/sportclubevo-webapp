@@ -19,7 +19,7 @@
  * German UI. Provider-neutral.
  */
 
-import { useState, useCallback } from "react";
+import { useId, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Link2, Unlink, RotateCcw, CheckCircle2, AlertCircle, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import type { ProviderMappingDto, MappingSuggestion } from "@/lib/provider-mapping/types";
@@ -90,6 +90,7 @@ export default function ProviderMappingDetail({
   focusMappingId,
 }: Props) {
   const router = useRouter();
+  const filterId = useId();
 
   // Workflow state
   const [showWorkflow, setShowWorkflow] = useState(
@@ -234,7 +235,7 @@ export default function ProviderMappingDetail({
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
       {/* Success message */}
       {saveSuccess && (
         <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
@@ -245,8 +246,8 @@ export default function ProviderMappingDetail({
 
       {/* Current mappings */}
       <SectionCard>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-gray-900">Aktuelle Zuordnungen</h3>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-[var(--foreground)]">Aktuelle Zuordnungen</h3>
           {canManage && (
             <button
               onClick={() => {
@@ -256,7 +257,7 @@ export default function ProviderMappingDetail({
                 setPendingMapping(null);
                 setSaveError(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[var(--sce-primary)] hover:text-[var(--sce-primary-hover)] hover:bg-[var(--sce-primary-light)] border border-blue-200 rounded-md transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm font-medium text-[var(--sce-primary)] hover:text-[var(--sce-primary-hover)] hover:bg-[var(--sce-primary-light)] border border-blue-200 rounded-md transition-colors"
             >
               <Link2 className="w-3.5 h-3.5" />
               Neue Zuordnung
@@ -265,7 +266,7 @@ export default function ProviderMappingDetail({
         </div>
 
         {currentMappings.length === 0 ? (
-          <div className="text-center py-8 text-gray-400">
+          <div className="text-center py-8 text-[var(--text-2)]">
             <Unlink className="w-8 h-8 mx-auto mb-2" />
             <p className="text-sm">Noch keine Anbieter-Zuordnung vorhanden.</p>
           </div>
@@ -298,42 +299,42 @@ export default function ProviderMappingDetail({
       {/* Mapping workflow */}
       {showWorkflow && (
         <SectionCard>
-          <h3 className="font-semibold text-gray-900 mb-4">
+          <h3 className="font-semibold text-[var(--foreground)] mb-4">
             {replacing ? "Zuordnung ersetzen" : "Neue Zuordnung erstellen"}
           </h3>
 
           {/* Provider + Competition selectors */}
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="mb-4 grid min-w-0 gap-4 sm:grid-cols-2 [&>div]:min-w-0">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor={filterId + "-selectedProvider"} className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                 Anbieter
               </label>
-              <select
+              <select id={filterId + "-selectedProvider"}
                 value={selectedProvider}
                 onChange={(e) => {
                   setSelectedProvider(e.target.value);
                   setSuggestions(null);
                   setPendingMapping(null);
                 }}
-                className="w-full py-2 px-3 text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-[var(--sce-color-focus)] focus:border-[var(--sce-primary)] outline-none bg-white"
+                className="min-h-11 min-w-0 w-full max-w-full py-2 px-3 text-base sm:text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-[var(--sce-color-focus)] focus:border-[var(--sce-primary)] outline-none bg-white"
               >
                 <option value="SFV">SFV (Schweizerischer Fussballverband)</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor={filterId + "-selectedCompetitionId"} className="mb-1 block text-sm font-semibold text-[var(--foreground)]">
                 Wettbewerb (Kontext)
-                <span className="ml-1 text-xs text-gray-400 font-normal">— schränkt die Suche ein</span>
+                <span className="ml-1 text-xs text-[var(--text-2)] font-normal">— schränkt die Suche ein</span>
               </label>
-              <select
+              <select id={filterId + "-selectedCompetitionId"}
                 value={selectedCompetitionId}
                 onChange={(e) => {
                   setSelectedCompetitionId(e.target.value);
                   setSuggestions(null);
                   setPendingMapping(null);
                 }}
-                className="w-full py-2 px-3 text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-[var(--sce-color-focus)] focus:border-[var(--sce-primary)] outline-none bg-white"
+                className="min-h-11 min-w-0 w-full max-w-full py-2 px-3 text-base sm:text-sm border border-[var(--border)] rounded-md focus:ring-2 focus:ring-[var(--sce-color-focus)] focus:border-[var(--sce-primary)] outline-none bg-white"
               >
                 <option value="">Kein Wettbewerb gewählt</option>
                 {activeCompetitions.map((c) => (
@@ -375,7 +376,7 @@ export default function ProviderMappingDetail({
           {/* Suggestions list */}
           {suggestions !== null && (
             <div className="mt-4">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">
+              <h4 className="text-sm font-medium text-[var(--text-2)] mb-3">
                 {suggestions.length === 0
                   ? "Keine Vorschläge gefunden."
                   : `${suggestions.length} Vorschläge`}
@@ -387,30 +388,30 @@ export default function ProviderMappingDetail({
                   const isSelected =
                     pendingMapping?.providerTeam.externalTeamId === s.providerTeam.externalTeamId;
                   return (
-                    <div
+                    <button type="button" aria-pressed={isSelected}
                       key={s.providerTeam.externalTeamId}
                       onClick={() => setPendingMapping(isSelected ? null : s)}
-                      className={`cursor-pointer border rounded-lg p-4 transition-all ${
+                      className={`block w-full min-w-0 cursor-pointer rounded-xl border p-4 text-left [overflow-wrap:anywhere] motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] ${
                         isSelected
                           ? "border-[var(--sce-primary)] bg-[var(--sce-primary-light)] ring-2 ring-[var(--sce-primary)]/20"
                           : `${cfg?.colorClass ?? "border-gray-200 bg-white"} hover:border-[var(--sce-primary)]`
                       }`}
                     >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <div className="font-medium text-gray-900 text-sm">
+                      <span className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                        <span className="block min-w-0">
+                          <span className="block font-medium text-[var(--foreground)] text-sm">
                             {s.providerTeam.name}
-                          </div>
+                          </span>
                           {s.providerTeam.leagueName && (
-                            <div className="text-xs text-gray-500 mt-0.5">
+                            <span className="block text-xs text-[var(--text-2)] mt-0.5">
                               {s.providerTeam.leagueName}
-                            </div>
+                            </span>
                           )}
-                          <div className="text-xs text-gray-400 mt-0.5">
+                          <span className="block text-xs text-[var(--text-2)] mt-0.5">
                             Team-ID: {s.providerTeam.externalTeamId}
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-1 flex-shrink-0 ml-4">
+                          </span>
+                        </span>
+                        <span className="flex flex-col items-end gap-1 max-w-full">
                           {cfg && (
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border ${cfg.colorClass}`}
@@ -419,30 +420,30 @@ export default function ProviderMappingDetail({
                               {cfg.label}
                             </span>
                           )}
-                          <span className="text-xs text-gray-400">Score: {s.score}</span>
-                        </div>
-                      </div>
+                          <span className="text-xs text-[var(--text-2)]">Score: {s.score}</span>
+                        </span>
+                      </span>
 
                       {/* Reasons */}
                       {s.reasons.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <span className="mt-2 flex flex-wrap gap-1">
                           {s.reasons.map((r, i) => (
                             <span
                               key={i}
-                              className="text-xs text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded"
+                              className="text-xs text-[var(--text-2)] bg-gray-100 px-1.5 py-0.5 rounded"
                             >
                               {r}
                             </span>
                           ))}
-                        </div>
+                        </span>
                       )}
 
                       {isSelected && (
-                        <div className="mt-2 text-xs text-[var(--sce-primary)] font-medium">
+                        <span className="block mt-2 text-xs text-[var(--sce-primary)] font-medium">
                           ✓ Ausgewählt — unten bestätigen
-                        </div>
+                        </span>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -451,11 +452,11 @@ export default function ProviderMappingDetail({
 
           {/* Confirmation panel */}
           {pendingMapping && (
-            <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm font-medium text-blue-900 mb-2">
+            <div className="mt-4 rounded-xl border border-[var(--sce-primary)] bg-[var(--surface-2)] p-4">
+              <p className="text-sm font-medium text-[var(--foreground)] mb-2">
                 Zuordnung bestätigen
               </p>
-              <p className="text-sm text-blue-700 mb-3">
+              <p className="text-sm text-[var(--text-2)] mb-3">
                 <strong>{teamSeason.displayName}</strong> wird dem Anbieter-Team{" "}
                 <strong>{pendingMapping.providerTeam.name}</strong> (
                 {selectedProvider}, ID {pendingMapping.providerTeam.externalTeamId}) zugeordnet.
@@ -466,7 +467,7 @@ export default function ProviderMappingDetail({
                   {saveError}
                 </div>
               )}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => saveMapping(pendingMapping)}
                   disabled={saving}
@@ -484,7 +485,7 @@ export default function ProviderMappingDetail({
                     setPendingMapping(null);
                     setSaveError(null);
                   }}
-                  className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 border border-[var(--border)] rounded-md hover:bg-gray-50 transition-colors"
+                  className="px-4 py-2 text-sm text-[var(--text-2)] hover:text-gray-800 border border-[var(--border)] rounded-md hover:bg-gray-50 transition-colors"
                 >
                   Abbrechen
                 </button>
@@ -496,8 +497,8 @@ export default function ProviderMappingDetail({
 
       {/* TeamSeason metadata */}
       <SectionCard>
-        <h3 className="font-semibold text-gray-900 mb-3">TeamSeason-Informationen</h3>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+        <h3 className="font-semibold text-[var(--foreground)] mb-3">TeamSeason-Informationen</h3>
+        <div className="grid gap-x-6 gap-y-2 md:grid-cols-2 text-sm">
           <InfoRow label="Team" value={teamSeason.teamName} />
           <InfoRow label="Saison" value={teamSeason.seasonName} />
           <InfoRow label="Anzeigename" value={teamSeason.displayName} />
@@ -509,7 +510,7 @@ export default function ProviderMappingDetail({
 
         {activeCompetitions.length > 0 && (
           <div className="mt-4">
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+            <p className="text-xs font-medium text-[var(--text-2)] uppercase tracking-wider mb-2">
               Wettbewerbe
             </p>
             <div className="flex flex-wrap gap-2">
@@ -519,7 +520,7 @@ export default function ProviderMappingDetail({
                   className={`inline-flex items-center px-2 py-1 rounded text-xs border ${
                     c.isPrimary
                       ? "bg-blue-50 border-blue-200 text-blue-700"
-                      : "bg-gray-50 border-gray-200 text-gray-600"
+                      : "bg-gray-50 border-gray-200 text-[var(--text-2)]"
                   }`}
                 >
                   {c.officialName}
@@ -540,9 +541,9 @@ export default function ProviderMappingDetail({
 
 function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex gap-2">
-      <span className="text-gray-500 w-32 flex-shrink-0">{label}:</span>
-      <span className="text-gray-900">{value ?? "—"}</span>
+    <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-2 [&>span]:min-w-0 [&>span]:max-w-full [&>span]:[overflow-wrap:anywhere]">
+      <span className="text-[var(--text-2)] w-32 flex-shrink-0">{label}:</span>
+      <span className="text-[var(--foreground)]">{value ?? "—"}</span>
     </div>
   );
 }
@@ -579,11 +580,11 @@ function CurrentMappingCard({
             {mapping.provider}
           </span>
           <div>
-            <div className="font-medium text-gray-900 text-sm">
+            <div className="font-medium text-[var(--foreground)] text-sm">
               {mapping.providerTeamName ?? `Team ID ${mapping.externalTeamId}`}
             </div>
             {mapping.providerLeagueName && (
-              <div className="text-xs text-gray-500">{mapping.providerLeagueName}</div>
+              <div className="text-xs text-[var(--text-2)]">{mapping.providerLeagueName}</div>
             )}
           </div>
         </div>
@@ -601,7 +602,7 @@ function CurrentMappingCard({
             className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
               mapping.mappingSource === "MANUAL"
                 ? "bg-blue-100 text-blue-700 border-blue-200"
-                : "bg-gray-100 text-gray-600 border-gray-200"
+                : "bg-gray-100 text-[var(--text-2)] border-gray-200"
             }`}
           >
             {mapping.mappingSource === "MANUAL" ? "Manuell" : "Sync"}
@@ -619,7 +620,7 @@ function CurrentMappingCard({
           {/* Expand metadata */}
           <button
             onClick={onToggleExpand}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-[var(--text-2)] hover:text-[var(--text-2)] transition-colors"
             title="Metadaten anzeigen"
           >
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -659,10 +660,10 @@ function CurrentMappingCard({
       {/* Expanded metadata */}
       {isExpanded && (
         <div className="border-t border-gray-100 bg-gray-50 px-4 py-3">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+          <p className="text-xs font-medium text-[var(--text-2)] uppercase tracking-wider mb-2">
             Anbieter-Metadaten
           </p>
-          <div className="grid grid-cols-3 gap-x-8 gap-y-1.5 text-xs">
+          <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-xs">
             <MetaRow label="Team-ID" value={String(mapping.externalTeamId)} />
             <MetaRow label="Saison-ID" value={String(mapping.externalSeasonId)} />
             <MetaRow label="Anbieter-Name" value={mapping.providerTeamName} />
@@ -689,9 +690,9 @@ function CurrentMappingCard({
 
 function MetaRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex gap-2">
-      <span className="text-gray-400 w-36 flex-shrink-0">{label}:</span>
-      <span className="text-gray-700 font-mono">{value ?? "—"}</span>
+    <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-2 [&>span]:min-w-0 [&>span]:max-w-full [&>span]:[overflow-wrap:anywhere]">
+      <span className="text-[var(--text-2)] w-36 flex-shrink-0">{label}:</span>
+      <span className="text-[var(--text-2)] font-mono">{value ?? "—"}</span>
     </div>
   );
 }

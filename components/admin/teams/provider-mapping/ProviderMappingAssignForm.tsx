@@ -101,37 +101,37 @@ export default function ProviderMappingAssignForm({
   }, [selectedTeamSeasonId, mapping, router]);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
       {/* Provider team details */}
       <SectionCard title="Anbieter-Team">
-        <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+        <div className="grid min-w-0 gap-4 text-sm min-[400px]:grid-cols-2 md:grid-cols-3">
           <div>
-            <p className="text-xs font-medium text-[var(--muted)] uppercase tracking-wider">Anbieter</p>
+            <p className="text-sm font-medium text-[var(--text-2)]">Anbieter</p>
             <p className="mt-1 font-mono font-medium text-[var(--foreground)]">{mapping.provider}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-[var(--muted)] uppercase tracking-wider">Team-Name (Anbieter)</p>
+            <p className="text-sm font-medium text-[var(--text-2)]">Team-Name (Anbieter)</p>
             <p className="mt-1 font-medium text-[var(--foreground)]">
               {mapping.providerTeamName ?? <span className="text-[var(--muted)]">—</span>}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-[var(--muted)] uppercase tracking-wider">Externe Team-ID</p>
+            <p className="text-sm font-medium text-[var(--text-2)]">Externe Team-ID</p>
             <p className="mt-1 font-mono text-[var(--foreground)]">{mapping.externalTeamId}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-[var(--muted)] uppercase tracking-wider">Externe Saison-ID</p>
+            <p className="text-sm font-medium text-[var(--text-2)]">Externe Saison-ID</p>
             <p className="mt-1 font-mono text-[var(--foreground)]">{mapping.externalSeasonId}</p>
           </div>
           {mapping.providerLeagueName && (
             <div>
-              <p className="text-xs font-medium text-[var(--muted)] uppercase tracking-wider">Liga (Anbieter)</p>
+              <p className="text-sm font-medium text-[var(--text-2)]">Liga (Anbieter)</p>
               <p className="mt-1 text-[var(--foreground)]">{mapping.providerLeagueName}</p>
             </div>
           )}
           {mapping.mappingCompetitionName && (
             <div>
-              <p className="text-xs font-medium text-[var(--muted)] uppercase tracking-wider">Wettbewerb (Kontext)</p>
+              <p className="text-sm font-medium text-[var(--text-2)]">Wettbewerb (Kontext)</p>
               <p className="mt-1 text-[var(--foreground)]">{mapping.mappingCompetitionName}</p>
             </div>
           )}
@@ -159,10 +159,11 @@ export default function ProviderMappingAssignForm({
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
               <input
                 type="text"
-                placeholder="TeamSaison suchen…"
+                aria-label="Team und Saison suchen"
+                  placeholder="TeamSaison suchen…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] py-2 pl-8 pr-3 text-sm outline-none focus:border-[var(--blue)] focus:ring-2 focus:ring-[var(--blue)]/20"
+                className="min-h-11 min-w-0 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-base sm:text-sm outline-none focus:border-[var(--blue)] focus:ring-2 focus:ring-[var(--blue)]/20"
               />
             </div>
 
@@ -176,7 +177,7 @@ export default function ProviderMappingAssignForm({
                 {filteredSeasons.map((ts) => (
                   <label
                     key={ts.id}
-                    className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-[var(--surface-2)] transition-colors"
+                    className="flex min-w-0 min-h-11 cursor-pointer items-center gap-3 px-4 py-3 has-[:checked]:bg-[var(--surface-2)] has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-[var(--sce-primary)] focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[var(--sce-primary)] hover:bg-[var(--surface-2)] transition-colors"
                   >
                     <input
                       type="radio"
@@ -188,7 +189,7 @@ export default function ProviderMappingAssignForm({
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm text-[var(--foreground)] truncate">
+                        <span className="min-w-0 text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
                           {ts.displayName}
                         </span>
                         {ts.status !== "ACTIVE" && (
@@ -197,7 +198,7 @@ export default function ProviderMappingAssignForm({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[var(--muted)] truncate">
+                      <p className="text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
                         {ts.teamName} · {ts.seasonName}
                       </p>
                     </div>
