@@ -237,14 +237,15 @@ export default function MediaAssetDetailDrawer({
   const isArchived = asset.status === "ARCHIVED";
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-w-0 flex-col [overflow-wrap:anywhere] xl:h-full">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
         <span className="font-semibold text-sm text-[var(--foreground)]">Details</span>
         <button
           type="button"
+          aria-label="Mediendetails schliessen"
           onClick={onClose}
-          className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)]"
+          className="grid size-11 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface-2)]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -279,7 +280,7 @@ export default function MediaAssetDetailDrawer({
 
       {/* File info */}
       <div className="border-b border-[var(--border)] px-5 py-3 text-xs text-[var(--muted)]">
-        <p className="truncate font-medium text-[var(--foreground)]" title={asset.filename}>
+        <p className="font-medium text-[var(--foreground)]" title={asset.filename}>
           {asset.filename}
         </p>
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
@@ -293,13 +294,14 @@ export default function MediaAssetDetailDrawer({
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-[var(--border)]">
+      <div className="flex flex-wrap border-b border-[var(--border)]">
         {(["meta", "usage"] as const).map((tab) => (
           <button
             key={tab}
             type="button"
+            aria-pressed={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`flex-1 py-2 text-xs font-medium transition ${
+            className={`min-h-11 flex-auto py-2 text-xs font-medium transition ${
               activeTab === tab
                 ? "border-b-2 border-[var(--tenant-primary)] text-[var(--tenant-primary)]"
                 : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -319,7 +321,7 @@ export default function MediaAssetDetailDrawer({
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-w-0 xl:flex-1 xl:overflow-y-auto">
         {activeTab === "meta" && (
           <div className="space-y-3 px-5 py-4">
             {saveError && (
@@ -428,7 +430,7 @@ export default function MediaAssetDetailDrawer({
                   onChange={(e) => setNewTagName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleCreateTag(); } }}
                   placeholder="Neuer Tag…"
-                  className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-[11px] text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-[var(--tenant-primary)]"
+                  className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-[11px] text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-[var(--tenant-primary)]"
                 />
                 <button
                   type="button"

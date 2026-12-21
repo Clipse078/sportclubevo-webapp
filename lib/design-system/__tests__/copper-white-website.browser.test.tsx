@@ -180,13 +180,13 @@ async function designerBundle() {
   const result = await build({
     configFile:false, envFile:false, publicDir:false, logLevel:"error",
     resolve:{alias:{"@":resolve(".")}},
-    esbuild:{jsx:"automatic"},
+    esbuild:{jsx:"automatic",jsxDev:false},
     // No Node runtime or host paths are exposed to the synthetic browser.
     define:{
       __dirname:JSON.stringify("/synthetic"),
       __filename:JSON.stringify("/synthetic/display.js"),
-      "process.env":JSON.stringify({NODE_ENV:"production"}),
-      "process.env.NODE_ENV":JSON.stringify("production"),
+      "process.env":JSON.stringify({NODE_ENV:"development"}),
+      "process.env.NODE_ENV":JSON.stringify("development"),
     },
     plugins:[{
       name:"synthetic-display",

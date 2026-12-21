@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { useRef, useState } from "react";
+import MediaLibraryDAM from "@/components/admin/media/MediaLibraryDAM";
 import ReusableComponentsLibrary from "@/components/admin/reusable-components/ReusableComponentsLibrary";
 import { InboardCard } from "@/components/infoboard/v2/InboardCard";
 import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
@@ -373,5 +374,33 @@ it("offers history for each component and excludes archive for archived content"
   expect(await screen.findByRole("menuitem", {name:"Versionshistorie"})).toBeTruthy();
   expect(screen.queryByRole("menuitem", {name:"Archivieren"})).toBeNull();
   await user.keyboard("{Escape}");
+  expect(get.mock.calls.every(([,init]) => !init?.method || init.method === "GET")).toBe(true);
+});
+
+it("opens media details from a list and returns focus to the same file with read-only fixtures", async () => {
+  const user = userEvent.setup();
+  const asset = {
+    id:"synthetic", filename:"Testclip.mp4", type:"VIDEO", status:"ACTIVE",
+    mimeType:"video/mp4", tags:[], sizeBytes:100, createdAt:"2026-12-12T08:00:00Z",
+  };
+  const get = vi.fn(async (url:string, init?: RequestInit) => {
+    if (init?.method && init.method !== "GET") throw Error("Unexpected write");
+    if (url === "/api/media/folders") return Response.json({folders:[]});
+    if (url === "/api/media/tags") return Response.json({tags:[]});
+    if (url === "/api/media?limit=200") return Response.json({assets:[asset],meta:{total:1}});
+    if (url === "/api/media/synthetic?archived=1") return Response.json({asset});
+    throw Error("Unexpected request");
+  });
+  vi.stubGlobal("fetch", get);
+  vi.stubGlobal("matchMedia", () => ({matches:true}));
+  render(<MediaLibraryDAM />);
+  await user.click(screen.getByRole("button", {name:"Listenansicht"}));
+  const file = await screen.findByRole("button", {name:"Details · Testclip.mp4"}, {timeout:3000});
+  await user.click(file);
+  const close = await screen.findByRole("button", {name:"Mediendetails schliessen"});
+  expect(document.activeElement).toBe(screen.getByRole("region", {name:"Mediendetails"}));
+  await user.click(close);
+  await vi.waitFor(() => expect(document.activeElement).toBe(file));
+  expect(screen.queryByRole("region", {name:"Mediendetails"})).toBeNull();
   expect(get.mock.calls.every(([,init]) => !init?.method || init.method === "GET")).toBe(true);
 });

@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Media details now take the list’s place on narrow screens. Desktop keeps the side panel. Folder selection is available through a small-screen dialog and the toolbar wraps. A read-only synthetic clip checks opening, closing and focus restoration.
+
 - The reusable content library stacks six columns on phones. Menus escape the clipped table, retain the archive rule and link directly to history in the existing editor. Synthetic interaction checks use stubbed reads only.
 
 - The static designer sample did not mount its preview scaler or load kiosk CSS modules. A browser fixture now mounts the designer with a fictional club and checks the header, mode switches and inner frame dimensions across six widths. The public kiosk and its data are unchanged.
@@ -298,7 +300,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/website/design-system` | ListPagePattern | Active club preview link and readable path | Route review pending |
 | `/dashboard/website/editorial` | ListPagePattern | Editorial actions | Route review pending |
 | `/dashboard/website/homepage` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/media` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/website/media` | ListPagePattern | Responsive media details, folders and toolbar | Route review pending |
 | `/dashboard/website/navigation` | ListPagePattern | Wrapping instructions and shortcuts | Route review pending |
 | `/dashboard/website/news/[id]/edit` | PageShell only | Component changes | Route review pending |
 | `/dashboard/website/news/[id]` | Redirect | Inventory | Pending |

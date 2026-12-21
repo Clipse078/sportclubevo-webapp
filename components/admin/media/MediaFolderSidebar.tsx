@@ -202,8 +202,12 @@ function FolderTreeNode({
         {/* Expand toggle */}
         <button
           type="button"
+          disabled={!hasChildren}
+          aria-hidden={!hasChildren}
+          aria-label={`Unterordner · ${node.name}`}
+          aria-expanded={hasChildren ? open : undefined}
           onClick={() => setOpen((o) => !o)}
-          className={`flex-shrink-0 rounded p-1 ${isActive ? "hover:bg-[var(--surface)]/20" : "hover:bg-[var(--surface-3,var(--surface-2))]"}`}
+          className={`grid size-10 shrink-0 place-items-center rounded p-1 ${isActive ? "hover:bg-[var(--surface)]/20" : "hover:bg-[var(--surface-3,var(--surface-2))]"}`}
         >
           {hasChildren ? (
             open ? (
@@ -230,7 +234,7 @@ function FolderTreeNode({
           <button
             type="button"
             onClick={() => onSelectFolder(node.id)}
-            className="flex flex-1 items-center gap-1.5 overflow-hidden py-1.5 text-sm"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 overflow-hidden py-1.5 text-sm"
           >
             <ProductDomainSceIcon name="documents" size={12} className="h-3.5 w-3.5 flex-shrink-0" />
             <span className="truncate">{node.name}</span>
@@ -246,8 +250,10 @@ function FolderTreeNode({
         <div className="relative flex-shrink-0">
           <button
             type="button"
+            aria-expanded={menuOpen}
+            aria-label={`Ordneraktionen · ${node.name}`}
             onClick={(e) => { e.stopPropagation(); setMenuOpen((o) => !o); }}
-            className={`rounded p-1 opacity-0 group-hover:opacity-100 ${
+            className={`grid size-11 place-items-center rounded p-1 ${
               isActive ? "hover:bg-[var(--surface)]/20" : "hover:bg-[var(--surface-2)]"
             }`}
           >
@@ -261,14 +267,14 @@ function FolderTreeNode({
               <button
                 type="button"
                 onClick={() => { setMenuOpen(false); setRenaming(true); setRenameName(node.name); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+                className="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--surface-2)]"
               >
                 <Pencil className="h-3 w-3" /> Umbenennen
               </button>
               <button
                 type="button"
                 onClick={handleDelete}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50"
+                className="flex min-h-11 w-full items-center gap-2 px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50"
               >
                 <Trash2 className="h-3 w-3" /> Löschen
               </button>
