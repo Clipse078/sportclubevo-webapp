@@ -1,4 +1,11 @@
 # SCE product backlog
+## 21 December 2026 — Infoboard 3.0 · Studio foundation
+
+Request: consolidate both club displays, simulation and editing into one workspace. Dedicated branch feature/infoboard-engine-v3 from STAGE 9ec046ad. No database migration, kiosk URL change or production release.
+
+- Shared server workspace for management and preview. Pair existing screen-1 and active Anlageplan screen-2 at one tenant-local time. Retain the authenticated preview frame and canonical kiosk presentation loaders. Existing management covers other boards.
+- Local Chromium component smoke with synthetic frames, not a deployed or physical display check. 390 / 1440 / 2560 widths, no document overflow. Pair to single, time shift, editor permission and manager return tested. First +15 click through iframe URL change 457 / 83 / 199 ms including automation. Target cached interactions under 300 ms. Mobile needs more samples. Previous UI cannot show the pair at once. Field performance, concurrent reads and manual UX score unverified.
+- Next: durable drafts, conflict-aware publication and rollback, integrated map inspector, coordinated assignment pages, active device confirmation and real 55-inch testing. Validate live and simulated clock, 0/1/6/12/30/100 rows, protected roles, two tenants and stale feeds. Separate approval for release.
 ## 20 December 2026 — Combined synthetic acceptance and live-runtime boundary
 
 Draft #1061 integration baseline `b0be0e93bb92cfbf5964acc7a65a532da1f9d2e3`: all four exact-head CI workflows passed, including 429 native import/planning checks, 205 Vitest tests, 50 composed PostgreSQL checks, additive migration and immutability checks. Receipt download in simulated CI Chromium: 15 observations across 320–5120 CSS px, 25–55 ms, median 40 ms, all below the 300 ms budget. Not hosted or field evidence.

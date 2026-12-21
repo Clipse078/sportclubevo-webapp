@@ -28,7 +28,12 @@ import { ListPagePattern } from "@/components/ui/patterns";
 import { listInfoboards, countInfoboards } from "@/lib/infoboard/queries";
 import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
 
-export default async function InfoboardAdminPage() {
+import { StudioWorkspace } from "@/components/infoboard/preview/StudioWorkspace";
+import { sessionCanWriteInfoboard } from "@/lib/permissions/content-view-access";
+
+export default async function InfoboardAdminPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await requireAnyPermission([...INFOBOARD_READ_PERMISSIONS]);
 
   const canManageInfoboard = INFOBOARD_WRITE_PERMISSIONS.some((permission) =>
@@ -53,17 +58,7 @@ export default async function InfoboardAdminPage() {
     countInfoboards(tenantContext.id),
   ]);
 
-  return (
-    <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow="Spielbetrieb"
-        title="Infoboards"
-        description="Verwalte alle Infoboards, deren Inhalte, Layouts und Geräte."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Infoboards" },
-        ]}
-      >
+  const manager = (
         <InboardOverview
           boards={boards}
           totalCount={counts.total}
@@ -72,6 +67,27 @@ export default async function InfoboardAdminPage() {
           disabledCount={counts.disabled}
           canDelete={canDelete}
         />
+  );
+
+  return (
+    <PageShell fullWidth>
+      <ListPagePattern
+        eyebrow="Veröffentlichen"
+        title="Infoboards"
+        description="Prüfe das Programm und verwalte die Anzeigen deines Vereins."
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Infoboards" },
+        ]}
+      >
+        {tenantContext.timezone ? (
+          <StudioWorkspace
+            searchParams={searchParams}
+            tenant={{ ...tenantContext, timezone: tenantContext.timezone }}
+            canManageStudio={sessionCanWriteInfoboard(session)}
+            management={manager}
+          />
+        ) : manager}
       </ListPagePattern>
     </PageShell>
   );

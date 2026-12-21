@@ -448,6 +448,17 @@ export function InboardDetailClient({
         {/* ── INHALTE ────────────────────────────────────────────────────── */}
         {activeTab === "inhalte" && (
           <div className="space-y-4 max-w-[680px]" data-testid="tab-content-inhalte">
+            {board.templateType === "ANLAGENUEBERSICHT" ? (
+              <InfoCard label="Anlageplan">
+                <p className="text-sm text-[var(--text-2)]">
+                  Im Designer legst du den Hintergrund und die Position der Spielfelder fest.
+                  Die Belegung stammt aus der Einsatzplanung.
+                </p>
+                <button type="button" className="mt-3 font-semibold text-[var(--sce-primary)]" onClick={() => setActiveTab("designer")}>
+                  Anlageplan bearbeiten
+                </button>
+              </InfoCard>
+            ) : (
             <InfoCard label="Tagesübersicht — Inhalt">
               <div className="space-y-3">
                 <ContentRow
@@ -471,16 +482,7 @@ export function InboardDetailClient({
                 separat steuerbar. Zukünftige Inhalte erscheinen automatisch.
               </p>
             </InfoCard>
-
-            <div className="rounded-[var(--radius-xl)] border border-dashed border-[var(--border)] bg-[var(--surface-3)] p-4">
-              <p className="text-[0.78rem] font-medium text-[var(--foreground)] mb-1">
-                Weitere Inhaltstypen
-              </p>
-              <p className="text-[0.75rem] text-[var(--muted)]">
-                Sportanlage-Widget mit Platzzuweisung in Vorbereitung. News, Sponsors
-                und Media-Widgets folgen in späteren Versionen.
-              </p>
-            </div>
+            )}
           </div>
         )}
 

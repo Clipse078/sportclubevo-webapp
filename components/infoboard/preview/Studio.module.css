@@ -1,0 +1,37 @@
+.studio { display:grid; gap:16px; min-width:0; grid-template-columns:minmax(0,1fr); container-type:inline-size; }
+.toolbar,.actions,.tabs,.moment,.caption { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.toolbar,.caption { justify-content:space-between; }
+.tabs { padding:4px; border-radius:14px; background:var(--surface-2); gap:2px; }
+.tabs button,.actions button,.caption button,.moment > button {
+  border:1px solid var(--border); border-radius:10px; min-height:44px; padding:8px 14px; cursor:pointer;
+  color:var(--foreground); background:var(--surface); font-size:.875rem; font-weight:600;
+}
+.tabs button { background:transparent; border-color:transparent; color:var(--text-2); }
+.tabs button[aria-pressed=true],.actions button[aria-pressed=true] { background:var(--surface); color:var(--sce-primary); border-color:var(--border); }
+.studio button:hover:not(:disabled) { border-color:var(--sce-primary); }
+.studio button:disabled { opacity:.55; cursor:default; }
+.studio button:focus-visible { outline:2px solid var(--sce-primary); outline-offset:2px; }
+.actions span { color:var(--text-2); font-size:.8125rem; }
+.moment { padding:12px; border:1px solid var(--border); border-radius:16px; align-items:end; background:var(--surface); }
+.moment > button { color:var(--sce-primary); }
+.moment button,.moment input { min-height:40px; }
+.pair,.edit { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-items:start; }
+.board,.viewer,.single,.inspector { min-width:0; }
+.board iframe { display:block; width:100%; aspect-ratio:16/9; height:auto; border:none; border-radius:14px; background:var(--surface-2); }
+.caption { padding:8px 0; font-size:.875rem; }
+.caption button { font-size:.8125rem; }
+.inspector { display:grid; gap:8px; }
+.inspector aside { max-height:70vh; }
+@container (min-width: 920px) {
+  .pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .edit { grid-template-columns:minmax(0,1fr) 310px; }
+}
+@container (max-width: 520px) {
+  .tabs { width:100%; }
+  .tabs button { flex:1; padding:6px; font-size:.8125rem; }
+  .actions button { font-size:.8125rem; padding:8px; }
+  .moment > * { max-width:100%; }
+  .moment label { min-width:0; flex:1 1 125px; }
+  .moment input { max-width:100%; }
+  .moment button { min-height:44px; }
+}
