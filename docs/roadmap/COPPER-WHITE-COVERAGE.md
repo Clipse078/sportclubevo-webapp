@@ -6,7 +6,9 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Operations fixture passed on `3bd6c8d65` (job 156464642342, 486 passed, two skipped requirements runtime checks). The extended fixture adds date controls, selected personal programme filters, registration search and keyboard focus on a long applicant name. The full waiting list, inbox and archive require signed-in review.
+- Shared tabs, documentation navigation, finance controls, notifications and season administration have a presentation pass. Fixture coverage adds the quarter selector, unread pagination and season action visibility for read-only and manage-without-delete. The finance calculations, notification updates, rollover and delete flows are outside this fixture.
+
+- Operations fixture passed on `3bd6c8d65` (job 156464642342, 486 passed, two skipped requirements runtime checks). The extended fixture adds date controls, selected personal programme filters, registration search and keyboard focus on a long applicant name. These additions passed on `edaefacfa` (job 156466098677). The full waiting list, inbox and archive require signed-in review.
 
 - Operations pass covers shared search, planning navigation, requirements filters and deadlines, team visibility, roles and account names. The operations fixture uses static components and a read-only team. It does not exercise authenticated navigation, persistence or permissions on the server.
 
@@ -91,34 +93,34 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/competitions` | ListPagePattern | Inventory | Pending |
 | `/dashboard/dev/sce-icons` | ListPagePattern | Inventory | Pending |
-| `/dashboard/dokumentation/archiv` | PageShell only | Inventory | Pending |
-| `/dashboard/dokumentation/p/[pageId]` | PageShell only | Inventory | Pending |
-| `/dashboard/dokumentation/p/[pageId]/v/[versionId]` | PageShell only | Inventory | Pending |
-| `/dashboard/dokumentation` | PageShell only | Inventory | Pending |
-| `/dashboard/dokumentation/papierkorb` | PageShell only | Inventory | Pending |
+| `/dashboard/dokumentation/archiv` | PageShell only | Component changes | Route review pending |
+| `/dashboard/dokumentation/p/[pageId]` | PageShell only | Component changes | Route review pending |
+| `/dashboard/dokumentation/p/[pageId]/v/[versionId]` | PageShell only | Component changes | Route review pending |
+| `/dashboard/dokumentation` | PageShell only | Component changes | Route review pending |
+| `/dashboard/dokumentation/papierkorb` | PageShell only | Component changes | Route review pending |
 | `/dashboard/events/import` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/events/matches/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/events/other/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/events` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/events/tournaments/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/events/trainings/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/finance/actuals` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/banking` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/budget` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/commitments/approvals` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/commitments` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/forecast` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/forecast/scenarios/[scenarioId]` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/forecast/scenarios` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/forecast/timing` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/actuals` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/banking` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/budget` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/commitments/approvals` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/commitments` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/forecast` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/forecast/scenarios/[scenarioId]` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/forecast/scenarios` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/forecast/timing` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/finance/income_statement` | Redirect | Inventory | Pending |
-| `/dashboard/finance/invoices` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/planning` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/publishing` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/reports` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/settings` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/finance/structure` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/invoices` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/planning` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/publishing` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/reports` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/settings` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/finance/structure` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/formulare-freigaben` | ListPagePattern | Inventory | Pending |
 | `/dashboard/helfereinsaetze` | ListPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/infoboard/[id]` | DetailPagePattern | Inventory | Pending |
@@ -132,7 +134,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/matchcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/mein-programm` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
-| `/dashboard/notifications` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/notifications` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/org-units/[id]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/org-units/[id]/history` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
@@ -158,7 +160,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/roles/[id]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/roles` | ListPagePattern | Inventory | Pending |
 | `/dashboard/runtime` | ListPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/seasons` | ListPagePattern | Inventory | Pending |
+| `/dashboard/seasons` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/seasons/planner` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/spielbetrieb/anfragen` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/sponsoring/[id]` | ListPagePattern, SponsorOrganisationWorkspace | Summary and creation forms | Pending |

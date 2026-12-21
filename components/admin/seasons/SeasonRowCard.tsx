@@ -89,14 +89,14 @@ export default function SeasonRowCard({
 
   return (
     <div className="sce-detail-section">
-      <div className="sce-detail-section-header">
+      <div className="sce-detail-section-header flex-wrap">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-2)]">
             <CalendarDays className="h-4 w-4 text-[var(--blue)]" />
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[var(--foreground)]">{name}</span>
-            <code className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0 text-[0.65rem] font-mono text-[var(--muted)]">
+            <span className="min-w-0 text-base font-semibold tracking-tight text-[var(--foreground)] [overflow-wrap:anywhere]">{name}</span>
+            <code className="rounded border border-[var(--border)] bg-[var(--surface-2)] max-w-full px-2 py-0.5 text-xs font-mono text-[var(--text-2)] [overflow-wrap:anywhere]">
               {seasonKey}
             </code>
             <AdminStatusPill label={currentStatusLabel} tone={statusTone(currentStatus)} />
@@ -104,12 +104,13 @@ export default function SeasonRowCard({
         </div>
 
         {canManage ? (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <ActivateSeasonButton seasonId={id} seasonName={name} isActive={isActive} />
             <button
               type="button"
+              aria-expanded={isEditing}
               onClick={() => setIsEditing((prev) => !prev)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)]"
             >
               {isEditing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
               {isEditing ? "Abbrechen" : "Bearbeiten"}
@@ -118,7 +119,7 @@ export default function SeasonRowCard({
               <button
                 type="button"
                 onClick={() => setDeleteDialogOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--sce-danger-border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--sce-danger)] transition hover:bg-[var(--sce-danger-light)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--sce-danger-border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--sce-danger)] transition hover:bg-[var(--sce-danger-light)]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Löschen
@@ -132,14 +133,14 @@ export default function SeasonRowCard({
         {isEditing ? (
           <form
             action={updateSeasonDetailsAction}
-            className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
+            className="grid min-w-0 gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] [&>div]:min-w-0"
           >
             <input type="hidden" name="seasonId" value={id} />
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--muted)]" htmlFor={`name-${id}`}>
                 Name
               </label>
-              <input id={`name-${id}`} name="name" defaultValue={name} className="fca-input w-full" required />
+              <input id={`name-${id}`} name="name" defaultValue={name} className="fca-input min-h-11 min-w-0 w-full max-w-full" required />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--muted)]" htmlFor={`start-${id}`}>
@@ -150,7 +151,7 @@ export default function SeasonRowCard({
                 name="startDate"
                 type="date"
                 defaultValue={toDateInputValue(startDate)}
-                className="fca-input w-full"
+                className="fca-input min-h-11 min-w-0 w-full max-w-full"
                 required
               />
             </div>
@@ -163,7 +164,7 @@ export default function SeasonRowCard({
                 name="endDate"
                 type="date"
                 defaultValue={toDateInputValue(endDate)}
-                className="fca-input w-full"
+                className="fca-input min-h-11 min-w-0 w-full max-w-full"
                 required
               />
             </div>
@@ -172,10 +173,10 @@ export default function SeasonRowCard({
             </button>
           </form>
         ) : (
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-[2fr_1fr_1fr_1fr] [&>div]:min-w-0">
             <div className="sce-data-field">
               <p className="sce-data-label">Zeitraum</p>
-              <p className="sce-data-value mt-1.5 flex items-center gap-1.5">
+              <p className="sce-data-value mt-1.5 flex items-center gap-1.5 tabular-nums [overflow-wrap:anywhere]">
                 <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[var(--blue)]" />
                 {formatSwissDate(startDate)} – {formatSwissDate(endDate)}
               </p>
@@ -227,7 +228,7 @@ export default function SeasonRowCard({
             </p>
             <Link
               href="/dashboard/teams/register"
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--blue)] hover:underline"
+              className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-md text-sm font-semibold text-[var(--sce-primary)] [overflow-wrap:anywhere] hover:underline"
             >
               Teams für diese Saison registrieren
               <ArrowRight className="h-3 w-3" />

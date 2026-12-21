@@ -15,9 +15,21 @@ import { RegistrationApplicantIdentity } from "@/components/admin/registrations/
 import { RegistrationWorkspaceSearchInput } from "@/components/admin/registrations/RegistrationWorkspaceSearchInput";
 import PersonalProgrammeFilterBar from "@/components/admin/mein-programm/PersonalProgrammeFilterBar";
 import { parseMeinProgrammUrlState } from "@/lib/personal-agenda/mein-programm-url";
+import AufgabenManagementPagination from "@/components/admin/aufgaben/AufgabenManagementPagination";
+import TrainingManagementPagination from "@/components/admin/training/TrainingManagementPagination";
+import { SceDensePagination } from "@/components/sce/dense/SceDensePagination";
+import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
+import SeasonRowCard from "@/components/admin/seasons/SeasonRowCard";
+import { FinanceQuarterPeriodSlicer } from "@/components/admin/finance/FinanceMeasurementPeriodSlicer";
 import { bundleStyles } from "./copper-white-fixture-css";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+
+vi.mock("@/app/(admin)/dashboard/seasons/actions", () => ({
+  deleteSeasonAction:vi.fn(), updateSeasonDetailsAction:vi.fn(),
+}));
+vi.mock("@/components/admin/seasons/TeamRolloverPanel", () => ({default: () => null}));
+vi.mock("@/components/admin/notifications/notification-read-state", () => ({updateNotificationReadState:vi.fn()}));
 
 const executablePath = [chromium.executablePath(), "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
 const roleName = "Vereinsleitung".repeat(6);
@@ -30,6 +42,11 @@ const applicant = {
   id:"example", firstName:"Alex", lastName:"Muster".repeat(10), email:"alex@example.invalid",
   phone:null, birthDate:null, birthYear:null, message:null, payloadJson:{},
   source:null, submittedAt:"2026-12-21T07:00:00Z",
+};
+
+const pages = {
+  page:3, pageCount:12, rangeStart:51, rangeEnd:75, totalCount:300,
+  navigation:{previousHref:"/p2", nextHref:"/p4", pageLinks:[1,2,3,4,5].map(page=>({page,href:"/p"+page}))},
 };
 
 function fixture() {
@@ -56,6 +73,24 @@ function fixture() {
         totalCount={26} page={1} pageCount={2} canCreate={false}
       />
       <TeamCockpitVisibilityBar teamId="sample" websiteVisible infoboardVisible={false} canManage={false} />
+      <AufgabenManagementPagination {...pages} />
+      <TrainingManagementPagination {...pages} />
+      <SceDensePagination page={1} pageCount={3} pageSize={25} totalItems={75} onPageChange={vi.fn()} />
+      <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={51}
+        items={[{id:"notice", category:"REQUIREMENT", type:"REQUIREMENT_OVERDUE", unread:true, entityId:null,
+          entityType:null, title:"Rückmeldung".repeat(8), body:"Beispiel", readAt:null, createdAt:"2026-12-21T08:00:00Z", href:"/example"}]} />
+      <FinanceQuarterPeriodSlicer options={[0,1,2,3].map(index => ({
+        index, label:"Quartal "+(index+1), compactLabel:"Q"+(index+1),
+        startDateIso:"2026-01-01", endDateIso:"2026-12-31",
+      }))} selectedIndex={1} onSelect={vi.fn()} ariaLabel="Quartal" useCompactLabels={false} />
+      {[false,true].map(canManage => (
+        <div key={String(canManage)} data-testid={canManage ? "manage-season" : "read-season"}>
+          <SeasonRowCard id={String(canManage)} name={"Saison".repeat(10)} seasonKey="2025/26"
+            isActive={false} currentStatus="VERGANGEN" currentStatusLabel="Vergangen"
+            startDate="2025-07-01" endDate="2026-06-30" teamSeasonCount={3} eventCount={4}
+            trainingPlanCount={0} canManage={canManage} canDelete={false} canRegisterTeams={false} />
+        </div>
+      ))}
       <TenantRolesOverviewDenseTable roles={[{
         id:"sample", name:roleName, description:null, isSystem:false, isArchived:false,
         userCount:2, permissionCount:4, updatedAt:new Date("2026-12-21"),
@@ -87,6 +122,24 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       await page.keyboard.press("Tab");
       const opener = page.getByRole("button", {name:"Details öffnen für Alex "+applicant.lastName});
       expect(await opener.evaluate(el => document.activeElement === el && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      for (const name of ["Aufgaben paginieren", "Trainings paginieren"]) {
+        const nav = page.getByRole("navigation", {name});
+        expect(await nav.locator('[aria-current="page"]').getAttribute("href")).toBe("/p3");
+        expect(await nav.getByRole("link").evaluateAll(links => links.length === 7 && links.every(el =>
+          el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))).toBe(true);
+      }
+      expect(await page.getByRole("button", {name:"Vorherige Seite",exact:true}).isDisabled()).toBe(true);
+      const pager = page.getByRole("navigation", {name:"Benachrichtigungsseiten"});
+      expect(await pager.getByRole("link", {name:"Weiter"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=3");
+      expect(await pager.getByRole("link", {name:"Zurück"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=1");
+      const quarters = page.getByRole("radiogroup", {name:"Quartal"});
+      expect(await quarters.getByRole("radio", {checked:true}).innerText()).toBe("Quartal 2");
+      expect(await quarters.getByRole("radio").evaluateAll(els =>
+        els.every(el => el.getBoundingClientRect().height >= 44 && el.getBoundingClientRect().right <= window.innerWidth))).toBe(true);
+      expect(await page.getByTestId("read-season").getByRole("button").count()).toBe(0);
+      const manager = page.getByTestId("manage-season");
+      expect(await manager.getByRole("button", {name:"Bearbeiten"}).count()).toBe(1);
+      expect(await manager.getByRole("button", {name:"Löschen"}).count()).toBe(0);
       const list = page.getByTestId("requirements-list");
       expect(await list.getByText("Überfällig", {exact:true}).evaluateAll(els => els.filter(el => el.getClientRects().length).length)).toBe(1);
       const summary = page.getByTestId("team-cockpit-header-bar").locator("summary");

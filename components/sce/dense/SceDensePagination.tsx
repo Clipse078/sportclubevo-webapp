@@ -54,10 +54,11 @@ export function SceDensePagination({
           icon={<ChevronLeft className="h-4 w-4" />}
           onClick={() => onPageChange(page - 1)}
           disabled={!canPrev}
-          size="sm"
+          size="icon"
+          className="min-h-11 min-w-11"
           variant="secondary"
         />
-        <span className="min-w-[4.5rem] text-center text-xs tabular-nums text-[var(--text-2)]">
+        <span className="min-w-[4.5rem] text-center text-sm font-semibold tabular-nums text-[var(--text-2)]">
           {page} / {Math.max(pageCount, 1)}
         </span>
         <SceIconButton
@@ -65,7 +66,8 @@ export function SceDensePagination({
           icon={<ChevronRight className="h-4 w-4" />}
           onClick={() => onPageChange(page + 1)}
           disabled={!canNext}
-          size="sm"
+          size="icon"
+          className="min-h-11 min-w-11"
           variant="secondary"
         />
       </div>
