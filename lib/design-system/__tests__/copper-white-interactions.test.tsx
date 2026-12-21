@@ -10,8 +10,11 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
+import PersonContactTab from "@/components/admin/persons/PersonContactTab";
 import messages from "@/messages/de.json";
 
+vi.mock("@/components/admin/persons/ImportedGuardianSuggestions", () => ({ ImportedGuardianSuggestions: () => null }));
+vi.mock("@/components/admin/persons/PersonImportedContacts", () => ({ PersonImportedContacts: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({refresh:vi.fn()}) }));
 vi.mock("@/components/sce/navigation/IntentLink", () => ({
   default: ({href, children}: React.ComponentProps<"a">) => <a href={href}>{children}</a>,
@@ -201,4 +204,44 @@ it("moves focus across the agenda window without changing the meaning of today",
   await user.keyboard("{Home}{ArrowLeft}");
   expect(day(0)).toHaveFocus();
   expect(day(0)).toHaveAttribute("aria-current", "date");
+});
+
+it("only shows guardian and emergency controls for the authorised contact role", async () => {
+  const person = { id: "fixture", tenantId: "example" } as React.ComponentProps<typeof PersonContactTab>["person"];
+  function contacts(view: boolean, manage: boolean) {
+    return <PersonContactTab person={person} canManage={false} canDelete={false}
+      canViewContact={view} canManageContact={manage} />;
+  }
+  const { rerender } = render(contacts(false, false));
+  expect(screen.getByText(/Keine Zugriffsberechtigung für Kontaktbeziehungen/)).toBeVisible();
+  expect(request).not.toHaveBeenCalled();
+  const get = vi.fn(async (path: string, options: RequestInit) => {
+    if ((options.method ?? "GET") !== "GET") throw new Error("Write attempted");
+    if (path === "/api/people/fixture/guardians") return {
+      ok: true, json: async () => ({ relationships: [{
+        id: "relation", relationshipType: "LEGAL_GUARDIAN", isPrimary: true, notes: null,
+        guardianPerson: { id: "guardian", firstName: "Alex", lastName: "Muster", imageUrl: null,
+          email: "guardian@example.invalid", phone: null },
+      }] }),
+    };
+    if (path === "/api/people/fixture/emergency-contacts") return {
+      ok: true, json: async () => ({ contacts: [{
+        id: "emergency", firstName: "Kim", lastName: "Beispiel", priority: 0, phone: "000",
+        email: "emergency@example.invalid",
+      }] }),
+    };
+    throw new Error("Unknown fixture");
+  });
+  vi.stubGlobal("fetch", get);
+  rerender(contacts(true, false));
+  expect(await screen.findByText("guardian@example.invalid")).toBeVisible();
+  expect(await screen.findByText("emergency@example.invalid")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Bearbeiten|Löschen|entfernen|Hinzufügen/ })).toBeNull();
+  rerender(contacts(true, true));
+  expect(screen.getByRole("button", { name: "Verknüpfung entfernen · Alex Muster" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Löschen · Kim Beispiel" })).toBeVisible();
+  expect(get).toHaveBeenCalledTimes(2);
+  rerender(contacts(false, false));
+  expect(screen.queryByText("guardian@example.invalid")).toBeNull();
+  expect(screen.queryByText("emergency@example.invalid")).toBeNull();
 });

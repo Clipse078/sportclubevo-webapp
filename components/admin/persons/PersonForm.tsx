@@ -418,14 +418,14 @@ export default function PersonForm({
                       {customFunctions.map((fn) => (
                         <span
                           key={fn}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--foreground)]"
+                          className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-3 text-sm font-medium text-[var(--foreground)]"
                         >
-                          {fn}
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{fn}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveCustomFunction(fn)}
                             aria-label={`${fn} entfernen`}
-                            className="flex h-4 w-4 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-2)] focus-visible:outline-2 transition hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -436,7 +436,7 @@ export default function PersonForm({
 
                   {/* Add new function */}
                   {customFunctions.length < MAX_CUSTOM_FUNCTIONS ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <input
                         type="text"
                         value={customFunctionInput}
@@ -444,13 +444,14 @@ export default function PersonForm({
                         onKeyDown={handleCustomFunctionKeyDown}
                         placeholder="Funktion hinzufügen…"
                         maxLength={MAX_CUSTOM_FUNCTION_LENGTH}
-                        className="fca-input min-h-11 min-w-0 flex-1 text-base sm:text-sm"
+                        className="fca-input min-h-11 min-w-0 flex-[1_1_13rem] text-base sm:text-sm"
                         aria-label="Neue Funktion eingeben"
                       />
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
+                        className="min-h-11"
                         onClick={handleAddCustomFunction}
                         disabled={!customFunctionInput.trim()}
                       >

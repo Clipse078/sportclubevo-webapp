@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import PersonForm from "@/components/admin/persons/PersonForm";
 import MembershipDirectory from "@/components/admin/persons/MembershipDirectory";
 import PersonDirectory from "@/components/admin/persons/PersonDirectory";
 import { SceWorkspaceHeader } from "@/components/sce/workspace/SceWorkspaceHeader";
@@ -207,6 +208,8 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
   const links = ["Wochenplan", "Trainings", "Spiele", "Aufgaben", "Vereinsprogramm", "Anmeldungen"]
     .map((label, i) => ({ key: "example-" + i, label, kind: "navigate" as const, href: "#item-" + i }));
   const examples = {
+    person: <PersonForm mode="edit" personId="synthetic"
+      defaultValues={{ firstName:"Alex", lastName:"Muster", customFunctions:["Vereinsorganisation".repeat(5)] }} />,
     sponsor: <>
       <SceWorkspaceHeader title="Beispiel AG" />
       <SponsorOrganisationWorkspace
@@ -244,11 +247,17 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
         expect.soft(clipped, name + " at " + width).toEqual([]);
         if (name === "dashboard") {
           expect(await page.locator('a[href^="#item-"]').count()).toBe(6);
+        } else if (name === "person") {
+          const remove = page.getByRole("button", {name:/Vereinsorganisation.* entfernen/});
+          const rect = await remove.boundingBox();
+          expect(rect!.width).toBeGreaterThanOrEqual(44);
+          expect(rect!.height).toBeGreaterThanOrEqual(44);
+          expect(await page.getByLabel("Neue Funktion eingeben").isVisible()).toBe(true);
         } else {
           const records = await page.getByTestId("sponsor-records").boundingBox();
           expect(records!.y).toBeLessThan(650);
         }
-        if (process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+        if (name !== "person" && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
           mkdirSync("test-results/copper-white", {recursive:true});
           await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }

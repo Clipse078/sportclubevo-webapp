@@ -89,7 +89,7 @@ export function PersonalDayAgenda({
                   }
                   focusNext.current = true;
                   select(target);
-                }
+                }}
                 className="flex min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] items-center gap-1 rounded-xl py-2 text-xs hover:bg-[var(--surface-2)] aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white aria-pressed:hover:bg-[var(--sce-primary)] focus-visible:outline-offset-2"
               >
                 <span>{day.weekday}</span>
