@@ -33,16 +33,17 @@ export default function MembershipDirectory({ entries, club, query, status, type
   });
   return (
     <section className="mx-auto w-full min-w-0 max-w-[75rem] space-y-4" aria-label="Mitgliedschaften">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center gap-3">
         <ClubCrest identity={club} density="board" decorative />
         <h2 className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">{club.displayName}</h2>
-        <span className="sce-count-badge sm:ml-auto">{count} {count === 1 ? "Mitgliedschaft" : "Mitgliedschaften"}</span>
+        <span className="sce-count-badge tabular-nums sm:ml-auto">{count} {count === 1 ? "Mitgliedschaft" : "Mitgliedschaften"}</span>
       </div>
       <form key={JSON.stringify([query,status,type])} action="/dashboard/mitglieder" method="get"
-        className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+        className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <label className="sce-page-search min-h-11 min-w-0 sm:col-span-3 lg:col-span-1">
           <Search aria-hidden size={16} />
-          <input type="search" name="q" maxLength={100} defaultValue={query} placeholder="Name oder Mitgliedsnummer" aria-label="Name oder Mitgliedsnummer" />
+          <input type="search" className="min-w-0" name="q" maxLength={100} defaultValue={query} placeholder="Name oder Mitgliedsnummer" aria-label="Name oder Mitgliedsnummer" />
         </label>
         <select name="status" aria-label="Mitgliedsstatus" defaultValue={status ?? ""}
           className="min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm">
@@ -57,6 +58,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
         <button className="fca-button-primary min-h-11" type="submit">Suchen</button>
       </form>
       {query || status || type ? <Link className="sce-link-primary inline-flex min-h-11 items-center text-sm" href="/dashboard/mitglieder">Filter zurücksetzen</Link> : null}
+      </div>
       {entries.length ? (
         <ul className="sce-directory-results divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
           {entries.map(({id, person, membershipType, memberNumber, status: state}) => {
@@ -67,10 +69,10 @@ export default function MembershipDirectory({ entries, club, query, status, type
                   <AdminAvatar size="sm" name={name} imageSrc={person.imageUrl} />
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <p className="text-sm font-semibold">{name}</p>
-                    <p className="mt-1 text-xs text-[var(--text-2)]">{types[membershipType]}{memberNumber && <span className="block sm:inline"> Nr. {memberNumber}</span>}</p>
+                    <p className="mt-1 text-sm text-[var(--text-2)]">{types[membershipType]}{memberNumber && <span className="block sm:inline"> Nr. {memberNumber}</span>}</p>
                   </div>
                   <span className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
-                  <ChevronRight size={16} aria-hidden />
+                  <ChevronRight className="shrink-0 text-[var(--muted)]" size={16} aria-hidden />
                 </IntentLink>
               </li>
             );
@@ -96,7 +98,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
           )}
         </div>
       )}
-      {pages > 1 && <nav aria-label="Seiten" className="flex flex-wrap items-center justify-between gap-1 text-sm">
+      {pages > 1 && <nav aria-label="Seiten" className="flex flex-wrap items-center justify-center gap-2 border-t border-[var(--border)] pt-2 text-sm font-medium tabular-nums sm:gap-6">
         {page > 1 && <Link className="sce-link-primary inline-flex min-h-11 items-center px-2" href={href(page-1)}>Zurück</Link>}
         <span>Seite {page} von {pages}</span>
         {page < pages && <Link className="sce-link-primary inline-flex min-h-11 items-center px-2" href={href(page+1)}>Weiter</Link>}

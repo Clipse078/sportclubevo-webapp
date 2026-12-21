@@ -42,9 +42,9 @@ export function PageHeader({
   descriptionTestId,
 }: PageHeaderProps) {
   return (
-    <div className={cn("mb-6 flex flex-col gap-1", className)}>
+    <div className={cn("mb-6 flex min-w-0 flex-col gap-1", className)}>
       {eyebrow && (
-        <p className="text-xs font-medium tracking-wide text-[var(--muted)]">
+        <p className="text-xs font-medium tracking-wide [overflow-wrap:anywhere] text-[var(--muted)]">
           {eyebrow}
         </p>
       )}

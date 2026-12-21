@@ -6,7 +6,7 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Results pending. No writes or network requests from the fixture.
+- Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination and workspace actions. No writes or network requests from the fixture.
 - Use 9.5/10 as the UX goal. Performance remains unverified pending comparable baseline and candidate measurements. Targets include LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 and cached navigation ≤ 300 ms. Test realistic data, mobile touch, keyboard, empty and error states and role restrictions before marking reviewed.
 - Inventory means no independent acceptance. Public consent retains the previously approved tenant design.
 
@@ -125,7 +125,7 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 | `/dashboard/matchcenter/new` | Inventory | Pending |
 | `/dashboard/matchcenter` | Inventory | Pending |
 | `/dashboard/mein-programm` | Inventory | Pending |
-| `/dashboard/mitglieder` | Inventory | Pending |
+| `/dashboard/mitglieder` | Grouped search and filters, pagination | Pending |
 | `/dashboard/notifications` | Inventory | Pending |
 | `/dashboard/org-units/[id]/edit` | Inventory | Pending |
 | `/dashboard/org-units/[id]/history` | Inventory | Pending |
@@ -136,7 +136,7 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 | `/dashboard/persons/[id]/edit` | Inventory | Pending |
 | `/dashboard/persons/[id]` | Inventory | Pending |
 | `/dashboard/persons/new` | Inventory | Pending |
-| `/dashboard/persons` | Inventory | Pending |
+| `/dashboard/persons` | Compact counts, profile rows and touch targets | Pending |
 | `/dashboard/persons/settings/development-criteria` | Inventory | Pending |
 | `/dashboard/planner/day` | Inventory | Pending |
 | `/dashboard/planner/edit/[eventId]` | Inventory | Pending |
@@ -174,7 +174,7 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 | `/dashboard/teams/[teamId]/teilnahmen` | Inventory | Pending |
 | `/dashboard/teams/[teamId]/trainerteam` | Inventory | Pending |
 | `/dashboard/teams/new` | Inventory | Pending |
-| `/dashboard/teams` | Inventory | Pending |
+| `/dashboard/teams` | Club name and responsive search controls | Pending |
 | `/dashboard/teams/provider-mapping/[teamSeasonId]` | Inventory | Pending |
 | `/dashboard/teams/provider-mapping/mapping/[mappingId]` | Inventory | Pending |
 | `/dashboard/teams/provider-mapping` | Inventory | Pending |

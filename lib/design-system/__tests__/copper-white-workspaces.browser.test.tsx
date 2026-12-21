@@ -3,6 +3,9 @@ import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import MembershipDirectory from "@/components/admin/persons/MembershipDirectory";
+import PersonDirectory from "@/components/admin/persons/PersonDirectory";
+import { SceWorkspaceHeader } from "@/components/sce/workspace/SceWorkspaceHeader";
 import messages from "@/messages/de.json";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
@@ -31,12 +34,22 @@ const days = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((weekday, i) => ({
 function fixture(canManage: boolean) {
   return renderToStaticMarkup(
     <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth: 1180, margin: "auto", padding: 16}}>
+      <SceWorkspaceHeader title={organisation.name.repeat(6)} primaryAction={<button>Organisation bearbeiten</button>} />
       <SponsorOrganisationWorkspace organisation={organisation} categories={[organisation.category]} contracts={[]} canManage={canManage} />
       <div data-testid="personal-dashboard-workspace">
         <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
           <PersonalDayAgenda days={days} groups={[]} timeLabelById={{}} />
         </NextIntlClientProvider>
       </div>
+      <MembershipDirectory
+        entries={[{ id: "m", status: "ACTIVE", membershipType: "ACTIVE_MEMBER", memberNumber: "12",
+          person: { id: "p", firstName: "Alex", lastName: "Muster".repeat(12), imageUrl: null } }]}
+        club={{ displayName: "Sportverein".repeat(6), fallbackIdentity: {kind: "initials", label: "SV"} }}
+        page={1} pages={3} count={101} query="Alex" status="ACTIVE" />
+      <PersonDirectory orgUnits={[]} teams={[]} canDelete={canManage}
+        persons={[{ id: "p", name: "Alex " + "Muster".repeat(12), firstName: "Alex", lastName: "Muster".repeat(12),
+          email: "abc".repeat(15) + "@example.invalid", phone: null, imageUrl: null, isActive: false,
+          isTrainer: false, isPlayer: false, assignments: [] }]} />
     </main>
   );
 }
@@ -67,6 +80,8 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       }
       expect(await page.locator("#neuer-kontakt").isVisible()).toBe(true);
       expect(await page.getByRole("button", {name:"Vertrag anlegen"}).isVisible()).toBe(true);
+      expect(await page.getByText("Weiter", {exact:true}).getAttribute("href")).toContain("q=Alex&status=ACTIVE&page=2");
+      expect(await page.getByLabel("Mehr Optionen").evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
       const overflow = await page.evaluate(() =>
         [...document.querySelectorAll("main, main section, main dl, main li, main details, main h2, main div")]
           .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)
