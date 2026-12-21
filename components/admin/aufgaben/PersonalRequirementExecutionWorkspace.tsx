@@ -76,13 +76,13 @@ export default function PersonalRequirementExecutionWorkspace({
 
   return (
     <div
-      className="flex min-h-0 flex-col"
+      className="flex min-h-0 min-w-0 flex-col [overflow-wrap:anywhere]"
       data-testid="personal-requirement-execution-workspace"
     >
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-6">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--primary)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[var(--sce-primary)] hover:underline"
           data-testid="personal-requirement-back"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -111,7 +111,7 @@ export default function PersonalRequirementExecutionWorkspace({
             </p>
           ) : null}
 
-          <dl className="grid gap-3 text-[0.8125rem] sm:grid-cols-2">
+          <dl className="grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4 text-sm sm:grid-cols-2">
             {view.creatorLabel ? (
               <div>
                 <dt className="text-[var(--muted-foreground)]">Erstellt von</dt>
@@ -204,8 +204,8 @@ export default function PersonalRequirementExecutionWorkspace({
                 disabled={isPending || !view.canRespond}
                 onClick={submit}
                 className={cn(
-                  "inline-flex min-h-[2.75rem] items-center justify-center rounded-md px-4 py-2 text-[0.875rem] font-medium transition-colors",
-                  "bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90",
+                  "inline-flex min-h-[2.75rem] w-full items-center justify-center rounded-xl sm:w-auto px-4 py-2 text-[0.875rem] font-medium transition-colors",
+                  "bg-[var(--sce-primary)] text-white hover:bg-[var(--sce-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]",
                   "disabled:cursor-not-allowed disabled:opacity-60",
                 )}
                 aria-label={`Als erledigt bestätigen${subjectSuffix}`}

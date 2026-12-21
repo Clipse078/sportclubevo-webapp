@@ -1,3 +1,5 @@
+import TaskPriorityField from "@/components/admin/aufgaben/TaskPriorityField";
+import { TaskDeadlineFields, TaskReminderFields } from "@/components/admin/aufgaben/TaskReminderFields";
 import SeasonContextSelector from "@/components/admin/shared/SeasonContextSelector";
 import EventImportUploader from "@/components/admin/events/EventImportUploader";
 import MatchEventCreateForm from "@/components/admin/events/MatchEventCreateForm";
@@ -123,6 +125,14 @@ function fixture() {
       </section>
       <SeasonContextSelector seasons={[{key:"26/27",name:"Saison".repeat(12)},{key:"25/26",name:"2025/26"}]}
         selectedSeasonKey="26/27" basePath="/dashboard/events" />
+      <section aria-label="Fristen" className="max-w-[17rem] space-y-4">
+        <TaskPriorityField disabled defaultValue="URGENT" />
+        <TaskDeadlineFields timeZone="Europe/Zurich" dueAt={null} disabled />
+        <TaskReminderFields timeZone="Europe/Zurich" disabled namePrefix="sample" values={{
+          reminder1PresetKey: "CUSTOM", reminder2PresetKey: "CUSTOM",
+          reminder1At: null, reminder2At: null,
+        }} />
+      </section>
       <section aria-label="CSV-Import"><EventImportUploader /></section>
       <section aria-label="Termine">
         <MatchEventCreateForm />
@@ -208,6 +218,17 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
         "Interne Notizen", "Name *", "Typ", "Übergeordnete Einheit", "Beschreibung"]) {
         expect(await admin.getByLabel(name,{exact:true}).count(), name).toBe(1);
       }
+      const dates = page.getByRole("region", { name: "Fristen" });
+      expect(await dates.getByLabel("Priorität").inputValue()).toBe("URGENT");
+      for (const part of ["Fälligkeit", "1. Erinnerung", "2. Erinnerung"]) {
+        for (const field of ["Datum", "Uhrzeit"]) {
+          const item = dates.getByLabel(part + " · " + field, { exact: true });
+          expect(await item.isDisabled()).toBe(true);
+          expect(await item.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+        }
+      }
+      expect(await dates.locator('[name="samplereminder2Preset"]').inputValue()).toBe("CUSTOM");
+      expect(await dates.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "deadline width " + width).toBe(true);
       const season = page.getByTestId("season-option-26/27");
       expect(await season.getAttribute("aria-current")).toBe("true");
       expect(await season.getAttribute("href")).toBe("/dashboard/events?season=26%2F27");

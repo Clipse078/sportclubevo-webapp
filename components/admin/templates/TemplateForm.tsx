@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles } from "lucide-react";
 import { TEMPLATE_VARIABLES, renderTemplate, buildSampleContext } from "@/lib/communication/variables";
@@ -39,6 +39,7 @@ const MODULE_KEYS = [
 ] as const;
 
 export default function TemplateForm({ mode, templateId, defaultValues }: TemplateFormProps) {
+  const fieldId = useId();
   const router = useRouter();
   const [title, setTitle] = useState(defaultValues?.title ?? "");
   const [subject, setSubject] = useState(defaultValues?.subject ?? "");
@@ -95,54 +96,54 @@ export default function TemplateForm({ mode, templateId, defaultValues }: Templa
     }
   }
 
-  const fieldClass = "w-full rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--foreground)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
-  const labelClass = "block text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)] mb-1.5";
+  const fieldClass = "w-full min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-base sm:text-sm text-[var(--foreground)] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--sce-color-focus)]";
+  const labelClass = "mb-1.5 block text-sm font-semibold text-[var(--foreground)]";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {error ? <div className="rounded-[20px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700">{error}</div> : null}
+    <form onSubmit={handleSubmit} className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
+      {error ? <div role="alert" className="rounded-[20px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700">{error}</div> : null}
 
-      <section className="rounded-[28px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+      <section className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
         <h3 className="mb-5 text-[1.05rem] font-semibold text-[var(--foreground)]">Vorlage</h3>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 [&>div]:min-w-0">
           <div className="md:col-span-2">
-            <label className={labelClass}>Titel *</label>
-            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z.B. Spieleinladung E4" className={fieldClass} required />
+            <label htmlFor={fieldId + "-title"} className={labelClass}>Titel *</label>
+            <input id={fieldId + "-title"} type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z.B. Spieleinladung E4" className={fieldClass} required />
           </div>
           <div>
-            <label className={labelClass}>Kategorie</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className={fieldClass}>
+            <label htmlFor={fieldId + "-category"} className={labelClass}>Kategorie</label>
+            <select id={fieldId + "-category"} value={category} onChange={(e) => setCategory(e.target.value)} className={fieldClass}>
               {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelClass}>Modul-Kontext</label>
-            <select value={moduleKey} onChange={(e) => setModuleKey(e.target.value)} className={fieldClass}>
+            <label htmlFor={fieldId + "-moduleKey"} className={labelClass}>Modul-Kontext</label>
+            <select id={fieldId + "-moduleKey"} value={moduleKey} onChange={(e) => setModuleKey(e.target.value)} className={fieldClass}>
               {MODULE_KEYS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Betreff *</label>
-            <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="z.B. Einladung: {{event.title}} am {{event.date}}" className={fieldClass} required />
+            <label htmlFor={fieldId + "-subject"} className={labelClass}>Betreff *</label>
+            <input id={fieldId + "-subject"} type="text" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="z.B. Einladung: {{event.title}} am {{event.date}}" className={fieldClass} required />
           </div>
         </div>
       </section>
 
-      <section className="rounded-[28px] border border-[var(--border)] bg-[var(--surface-2)]/60 p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-[1.05rem] font-semibold text-[var(--foreground)]">Inhalt (Markdown)</h3>
-          <button type="button" onClick={handlePreview} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]">
+      <section className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-[1.05rem] font-semibold text-[var(--foreground)]"><label htmlFor={fieldId + "-body"}>Inhalt (Markdown)</label></h3>
+          <button type="button" onClick={handlePreview} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]">
             <Sparkles className="h-3.5 w-3.5" />Vorschau
           </button>
         </div>
-        <textarea value={bodyMarkdown} onChange={(e) => setBodyMarkdown(e.target.value)} rows={12} placeholder="Schreibe den Inhalt in Markdown. Verwende {{variable.key}} für dynamische Inhalte." className={`${fieldClass} font-mono text-[13px]`} required />
+        <textarea id={fieldId + "-body"} value={bodyMarkdown} onChange={(e) => setBodyMarkdown(e.target.value)} rows={12} placeholder="Schreibe den Inhalt in Markdown. Verwende {{variable.key}} für dynamische Inhalte." className={`${fieldClass} font-mono leading-relaxed`} required />
 
         <div className="mt-4">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Verfügbare Variablen</p>
           <div className="flex flex-wrap gap-1.5">
             {availableVars.slice(0, 16).map((v) => (
               <button key={v.key} type="button" onClick={() => insertVariable(v.key)}
-                className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-2)] hover:border-[var(--sce-primary)]/30 hover:bg-[var(--sce-primary)]/5 hover:text-[var(--sce-primary)]"
+                className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-mono text-[var(--text-2)] hover:border-[var(--sce-primary)]/30 hover:bg-[var(--sce-primary)]/5 hover:text-[var(--sce-primary)]"
                 title={v.label}>
                 {`{{${v.key}}}`}
               </button>
@@ -152,7 +153,7 @@ export default function TemplateForm({ mode, templateId, defaultValues }: Templa
       </section>
 
       {preview ? (
-        <section className="rounded-[28px] border border-emerald-200 bg-emerald-50/50 p-6">
+        <section className="rounded-[18px] border border-emerald-200 bg-emerald-50/50 p-4 sm:p-6">
           <h3 className="mb-4 text-[1.05rem] font-semibold text-emerald-800">Vorschau (Beispieldaten)</h3>
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Betreff</p>
           <p className="mb-5 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-medium text-[var(--foreground)]">{preview.subject}</p>
@@ -161,9 +162,9 @@ export default function TemplateForm({ mode, templateId, defaultValues }: Templa
         </section>
       ) : null}
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between [&>button]:min-h-11">
         <button type="button" onClick={() => router.back()} className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]">Abbrechen</button>
-        <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-full bg-[var(--sce-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[var(--sce-primary-hover)]">
+        <button type="submit" disabled={loading} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--sce-primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-60 hover:bg-[var(--sce-primary-hover)]">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {mode === "create" ? "Vorlage erstellen" : "Änderungen speichern"}
         </button>

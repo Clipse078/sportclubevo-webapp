@@ -119,7 +119,7 @@ export default function TaskSeriesCreateClient({
           title: "Wiederkehrende Aufgabe erstellen",
           description: "Serien-Vorlage für automatisch erzeugte Aufgaben.",
           secondaryActions: (
-            <Link href={backHref} className="fca-button-secondary text-sm">
+            <Link href={backHref} className="fca-button-secondary min-h-11 text-sm">
               Zurück
             </Link>
           ),
@@ -130,30 +130,30 @@ export default function TaskSeriesCreateClient({
           className={cn(SCE_DIALOG_WORKSPACE_PANEL, "min-h-[60vh] w-full")}
           data-testid="task-series-create"
         >
-        <form className="px-6 py-5" onSubmit={onSubmit}>
+        <form className="min-w-0 px-4 py-5 sm:px-6 [overflow-wrap:anywhere]" onSubmit={onSubmit}>
           {error ? (
-            <p className="mb-4 rounded-md border border-red-500/30 bg-red-950/20 px-3 py-2 text-sm text-red-200">
+            <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
               {error}
             </p>
           ) : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Titel *</span>
-                <input name="title" required className="fca-input w-full" data-testid="series-create-title" />
+                <span className="text-sm font-medium text-[var(--text-2)]">Titel *</span>
+                <input name="title" required className="fca-input min-h-11 min-w-0 w-full" data-testid="series-create-title" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Beschreibung</span>
-                <textarea name="description" rows={3} className="fca-input w-full" />
+                <span className="text-sm font-medium text-[var(--text-2)]">Beschreibung</span>
+                <textarea name="description" rows={3} className="fca-input min-h-11 min-w-0 w-full" />
               </label>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[var(--muted)]">Unteraufgaben-Vorlagen</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-[var(--text-2)]">Unteraufgaben-Vorlagen</span>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 text-xs text-[var(--sce-primary)]"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                     onClick={() => setSubtasks((prev) => [...prev, newSubtask()])}
                     data-testid="series-add-subtask-template"
                   >
@@ -168,7 +168,8 @@ export default function TaskSeriesCreateClient({
                   >
                     <div className="flex gap-2">
                       <input
-                        className="fca-input flex-1"
+                        aria-label={`Unteraufgabe ${index + 1}`}
+                        className="fca-input min-h-11 min-w-0 flex-1"
                         placeholder={`Unteraufgabe ${index + 1}`}
                         value={sub.title}
                         onChange={(e) =>
@@ -179,9 +180,9 @@ export default function TaskSeriesCreateClient({
                       />
                       <button
                         type="button"
-                        className="rounded p-2 text-[var(--muted)] hover:bg-[var(--surface-2)]"
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-2)] hover:bg-red-50 hover:text-red-800"
                         onClick={() => setSubtasks((prev) => prev.filter((s) => s.key !== sub.key))}
-                        aria-label="Entfernen"
+                        aria-label={`Unteraufgabe ${index + 1} entfernen`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -225,18 +226,18 @@ export default function TaskSeriesCreateClient({
               </div>
             </div>
 
-            <aside className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/25 p-4">
+            <aside className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/25 p-4">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Priorität</span>
+                <span className="text-sm font-medium text-[var(--text-2)]">Priorität</span>
                 <TaskPriorityField testId="series-create-priority" />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Rhythmus</span>
+                <span className="text-sm font-medium text-[var(--text-2)]">Rhythmus</span>
                 <select
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value as "WEEKLY" | "MONTHLY")}
-                  className="fca-input w-full"
+                  className="fca-input min-h-11 min-w-0 w-full"
                   aria-label="Rhythmus"
                 >
                   <option value="WEEKLY">Wöchentlich</option>
@@ -245,17 +246,17 @@ export default function TaskSeriesCreateClient({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Intervall</span>
-                <input name="intervalCount" type="number" min={1} defaultValue={1} className="fca-input w-full" />
+                <span className="text-sm font-medium text-[var(--text-2)]">Intervall</span>
+                <input name="intervalCount" type="number" min={1} defaultValue={1} className="fca-input min-h-11 min-w-0 w-full" />
               </label>
 
               {frequency === "WEEKLY" ? (
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[var(--muted)]">Wochentag</span>
+                  <span className="text-sm font-medium text-[var(--text-2)]">Wochentag</span>
                   <select
                     name="weekday"
                     defaultValue="SUNDAY"
-                    className="fca-input w-full"
+                    className="fca-input min-h-11 min-w-0 w-full"
                     required
                     aria-label="Wochentag"
                   >
@@ -268,23 +269,24 @@ export default function TaskSeriesCreateClient({
                 </label>
               ) : (
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[var(--muted)]">Tag im Monat (1–28)</span>
-                  <input name="monthDay" type="number" min={1} max={28} defaultValue={1} className="fca-input w-full" required />
+                  <span className="text-sm font-medium text-[var(--text-2)]">Tag im Monat (1–28)</span>
+                  <input name="monthDay" type="number" min={1} max={28} defaultValue={1} className="fca-input min-h-11 min-w-0 w-full" required />
                 </label>
               )}
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Start</span>
-                <input name="startsOn" type="date" className="fca-input w-full" />
+                <span className="text-sm font-medium text-[var(--text-2)]">Start</span>
+                <input name="startsOn" type="date" className="fca-input min-h-11 min-w-0 w-full" />
               </label>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Fälligkeit (Uhrzeit)</span>
-                <div className="flex gap-2">
-                  <input name="dueHour" type="number" min={0} max={23} defaultValue={23} className="fca-input w-full" />
-                  <input name="dueMinute" type="number" min={0} max={59} defaultValue={59} className="fca-input w-full" />
+              <fieldset className="min-w-0">
+                <legend className="mb-1 text-sm font-medium text-[var(--text-2)]">Fälligkeit (Uhrzeit)</legend>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <input aria-label="Stunde" name="dueHour" type="number" min={0} max={23} defaultValue={23} className="fca-input min-h-11 min-w-0 w-full" />
+                  <span aria-hidden="true">:</span>
+                  <input aria-label="Minute" name="dueMinute" type="number" min={0} max={59} defaultValue={59} className="fca-input min-h-11 min-w-0 w-full" />
                 </div>
-              </label>
+              </fieldset>
 
               <TaskPeopleMultiPicker
                 label="Verantwortliche"
@@ -299,7 +301,7 @@ export default function TaskSeriesCreateClient({
 
               <p className="text-[0.65rem] text-[var(--muted)]">Zeitzone: {timeZone}</p>
 
-              <button type="submit" className="fca-button-primary w-full" disabled={pending} data-testid="series-create-submit">
+              <button type="submit" className="fca-button-primary min-h-11 w-full" disabled={pending} data-testid="series-create-submit">
                 {pending ? "Wird erstellt…" : "Serie erstellen"}
               </button>
             </aside>

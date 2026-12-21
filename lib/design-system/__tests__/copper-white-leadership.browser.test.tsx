@@ -2,6 +2,9 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import TemplateForm from "@/components/admin/templates/TemplateForm";
+import VisibilityScopeSelect from "@/components/admin/shared/VisibilityScopeSelect";
+import VereinsleitungProzesseList from "@/components/admin/club-development/VereinsleitungProzesseList";
 import { WebsiteContentTable, WebsiteContentRow } from "@/components/admin/pages/WebsiteContentTable";
 import { AuthShell, AuthTitle, BackToLogin, PasswordInput } from "@/components/auth/AuthShell";
 import { AdminHubView } from "@/components/admin/admin-hub/AdminHubView";
@@ -17,6 +20,7 @@ import SceClubDevelopmentSectionShell from "@/components/admin/club-development/
 import type { MeetingListItem } from "@/lib/meetings/queries";
 import { bundleStyles } from "./copper-white-fixture-css";
 
+vi.mock("next/navigation", () => ({useRouter: () => ({back:vi.fn(),push:vi.fn(),refresh:vi.fn()})}));
 vi.mock("@/components/sce/navigation/IntentLink", () => ({
   default: ({ href, children, className }: React.ComponentProps<"a">) => <a href={href} className={className}>{children}</a>,
 }));
@@ -31,6 +35,14 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <section aria-label="Vorlageneditor">
+        <TemplateForm mode="create" defaultValues={{ title:reference, bodyMarkdown:reference, subject:reference }} />
+      </section>
+      <VisibilityScopeSelect value="PRIVATE" onChange={vi.fn()} />
+      <VereinsleitungProzesseList processes={[{
+        id:"p1",slug:"example",title:reference,summary:reference,owner:reference,status:"DRAFT",
+        approvalRequired:false,approvalStatus:"NOT_REQUIRED",visibilityScope:"PRIVATE",
+      }]} />
       <WebsiteContentTable label="Seiten" showActions>
         <WebsiteContentRow title={reference} slug={"beispiel".repeat(10)} status="Veröffentlicht" published="21.12.2026" updated="21.12.2026">
           {["Builder","Bearbeiten","Veröffentlichung","Löschen"].map(action => (
@@ -99,6 +111,15 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       const show = shell.getByRole("button",{name:"Passwort anzeigen"});
       expect(await show.evaluate(el => el.clientWidth >= 44 && el.clientHeight >= 44)).toBe(true);
       expect(await shell.getByRole("link").getAttribute("href")).toBe("/login");
+      const editor = page.getByRole("region", {name:"Vorlageneditor"});
+      for (const label of ["Titel *", "Betreff *", "Kategorie", "Modul-Kontext", "Inhalt (Markdown)"]) {
+        expect(await editor.getByLabel(label, {exact:true}).count(), label).toBe(1);
+      }
+      const scope = page.getByRole("group", {name:"Sichtbarkeit"});
+      expect(await scope.getByRole("button", {pressed:true}).count()).toBe(1);
+      expect(await scope.getByRole("button", {pressed:true}).innerText()).toContain("Privat");
+      expect(await page.getByLabel("Prozessstatus").inputValue()).toBe("ALL");
+      expect(await page.getByRole("searchbox", {name:"Prozesse durchsuchen"}).count()).toBe(1);
       const content = page.getByRole("table",{name:"Seiten"});
       expect(await content.getByRole("columnheader").count()).toBe(5);
       expect(await content.getByRole("button").evaluateAll(els => els.length === 4 && els.every(el =>

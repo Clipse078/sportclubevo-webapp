@@ -6,6 +6,10 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Leadership process search, visibility options and template labels have synthetic read-only checks. Existing scope values and click handlers are unchanged. No previews are submitted or templates saved.
+
+- Task deadline, priority and reminder controls now wrap in narrow panels. The synthetic fixture inspects disabled custom dates and times without submitting. Series creation and editing include clearer validation, end confirmation and named subtask controls. Individual task and requirement paths still require authorised review.
+
 - The events hub shows the total once above the four existing event sections. Season links are tested for current state, target height and URL encoding.
 
 - Match, tournament, training and other event forms share the review notice, channel grouping and responsive action row. Synthetic empty forms check separate start and end times, disabled submissions and wrapping. The empty upload view checks the file label and disabled actions. Import history and result tables still need populated visual review. No events are loaded, submitted or published.
@@ -82,15 +86,15 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/administration/roles/new` | Other or delegated | Inventory | Pending |
 | `/dashboard/administration/roles` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/anliegen-meldungen` | Redirect | Inventory | Pending |
-| `/dashboard/aufgaben/[taskId]` (overlay) | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben/[taskId]` | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben/anforderung/[recipientId]` | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben/anforderungen/[requirementId]` | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben/anforderungen/neu` | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben/neu` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/[taskId]` (overlay) | Other or delegated | Component changes | Route review pending |
+| `/dashboard/aufgaben/[taskId]` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/aufgaben/anforderung/[recipientId]` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/aufgaben/anforderungen/[requirementId]` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/aufgaben/anforderungen/neu` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/aufgaben/neu` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/aufgaben` | Other or delegated | Component changes | Route review pending |
-| `/dashboard/aufgaben/serien/[seriesId]` | Other or delegated | Inventory | Pending |
-| `/dashboard/aufgaben/serien/neu` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/serien/[seriesId]` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/aufgaben/serien/neu` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/communication/email-sender` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/communication/inbox/new` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/communication/inbox` | SceWorkspaceChrome | Component changes | Route review pending |
@@ -268,22 +272,22 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/vereinsleitung/club-entwicklung` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/finanzen` | Redirect | Inventory | Pending |
 | `/vereinsleitung/finanzen/rechnungen` | Redirect | Inventory | Pending |
-| `/vereinsleitung/initiativen/[slug]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/initiativen/[slug]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/initiativen/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
 | `/vereinsleitung/initiativen/backlog` | Redirect | Inventory | Pending |
-| `/vereinsleitung/initiativen/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/initiativen/new` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/initiativen` | Redirect | Inventory | Pending |
 | `/vereinsleitung/kpis` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/material` | ListPagePattern, SectionCard | Inventory | Pending |
-| `/vereinsleitung/meetings/[slug]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings/[slug]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/meetings/[slug]` | DetailPagePattern | Inventory | Pending |
-| `/vereinsleitung/meetings/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings/new` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/meetings` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung` | ListPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/prozesse/[slug]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/prozesse/[slug]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/prozesse/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
-| `/vereinsleitung/prozesse/new` | FormPagePattern | Inventory | Pending |
-| `/vereinsleitung/prozesse` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/prozesse/new` | FormPagePattern | Component changes | Route review pending |
+| `/vereinsleitung/prozesse` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints/[slug]/board` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints/[slug]` | DetailPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints/[slug]/rueckblick` | ListPagePattern | Component changes | Route review pending |
@@ -292,13 +296,13 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/vereinsleitung/strategie-und-ziele/strategie/neu` | Other or delegated | Inventory | Pending |
 | `/vereinsleitung/strategie-und-ziele/ziele/neu` | Other or delegated | Inventory | Pending |
 | `/vereinsleitung/strategie` | Redirect | Inventory | Pending |
-| `/vereinsleitung/targets/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/targets/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/targets/[id]` | DetailPagePattern | Inventory | Pending |
 | `/vereinsleitung/targets/new` | Redirect | Inventory | Pending |
 | `/vereinsleitung/targets` | Redirect | Inventory | Pending |
-| `/vereinsleitung/templates/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/templates/[id]` | DetailPagePattern | Inventory | Pending |
-| `/vereinsleitung/templates/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates/new` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/templates` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/vorhaben-und-umsetzung` | ListPagePattern | Inventory | Pending |
 | `/vereinsleitung/vorhaben` | Redirect | Inventory | Pending |

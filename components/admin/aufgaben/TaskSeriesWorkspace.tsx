@@ -124,25 +124,25 @@ export default function TaskSeriesWorkspace({
     : "—";
 
   return (
-    <div className="flex h-full min-h-[70vh] flex-col" data-testid="task-series-workspace">
-      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-6 py-4">
+    <div className="flex h-full min-h-[70vh] min-w-0 flex-col [overflow-wrap:anywhere]" data-testid="task-series-workspace">
+      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-4 sm:px-6">
         <Link
           href={backHref}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-[var(--surface-2)]"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-[var(--surface-2)]"
           aria-label="Zurück"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">Wiederkehrende Serie</p>
-          <h1 className="truncate text-lg font-semibold text-[var(--foreground)]">{bundle.title}</h1>
+          <h1 className="text-lg font-semibold text-[var(--foreground)]">{bundle.title}</h1>
         </div>
         {bundle.canManage ? (
           <div className="flex flex-wrap gap-2">
             {bundle.status === "ACTIVE" ? (
               <button
                 type="button"
-                className="fca-button-secondary text-sm"
+                className="fca-button-secondary min-h-11 text-sm"
                 disabled={pending}
                 onClick={() => runStatusAction(pauseTaskSeriesAction)}
                 data-testid="series-pause"
@@ -153,7 +153,7 @@ export default function TaskSeriesWorkspace({
             {bundle.status === "PAUSED" ? (
               <button
                 type="button"
-                className="fca-button-secondary text-sm"
+                className="fca-button-secondary min-h-11 text-sm"
                 disabled={pending}
                 onClick={() => runStatusAction(resumeTaskSeriesAction)}
                 data-testid="series-resume"
@@ -163,24 +163,24 @@ export default function TaskSeriesWorkspace({
             ) : null}
             {bundle.status !== "ENDED" ? (
               endConfirm ? (
-                <div className="flex items-center gap-2 rounded-lg border border-orange-500/40 bg-orange-950/20 px-2 py-1">
-                  <span className="text-xs text-orange-100">Keine neuen Aufgaben mehr. Bestehende bleiben.</span>
+                <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1">
+                  <span className="text-sm text-amber-950">Keine neuen Aufgaben mehr. Bestehende bleiben.</span>
                   <button
                     type="button"
-                    className="text-xs font-medium text-orange-200 underline"
+                    className="min-h-11 px-2 text-sm font-semibold text-amber-950 underline underline-offset-4"
                     disabled={pending}
                     onClick={() => runStatusAction(endTaskSeriesAction)}
                   >
                     Serie beenden
                   </button>
-                  <button type="button" className="text-xs text-[var(--muted)]" onClick={() => setEndConfirm(false)}>
+                  <button type="button" className="min-h-11 px-2 text-sm text-amber-950" onClick={() => setEndConfirm(false)}>
                     Abbrechen
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
-                  className="fca-button-secondary text-sm"
+                  className="fca-button-secondary min-h-11 text-sm"
                   disabled={pending}
                   onClick={() => setEndConfirm(true)}
                 >
@@ -193,13 +193,13 @@ export default function TaskSeriesWorkspace({
       </header>
 
       {error ? (
-        <p className="mx-6 mt-4 rounded-md border border-red-500/30 bg-red-950/20 px-3 py-2 text-sm text-red-200">
+        <p role="alert" className="mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
           {error}
         </p>
       ) : null}
 
       <div className="grid flex-1 gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-        <div className="space-y-6 px-6 py-5">
+        <div className="min-w-0 space-y-6 px-4 py-5 sm:px-6">
           {bundle.canManage ? (
             <form
               id="series-edit-form"
@@ -209,18 +209,18 @@ export default function TaskSeriesWorkspace({
               }}
             >
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Titel</span>
+                <span className="text-sm font-medium text-[var(--text-2)]">Titel</span>
                 <input
-                  className="fca-input w-full text-base font-semibold"
+                  className="fca-input min-h-11 min-w-0 w-full text-base font-semibold"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   name="title"
                 />
               </label>
               <label className="mt-3 block space-y-1">
-                <span className="text-xs font-medium text-[var(--muted)]">Beschreibung</span>
+                <span className="text-sm font-medium text-[var(--text-2)]">Beschreibung</span>
                 <textarea
-                  className="fca-input w-full"
+                  className="fca-input min-h-11 min-w-0 w-full"
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -259,12 +259,12 @@ export default function TaskSeriesWorkspace({
           )}
 
           <section>
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[var(--foreground)]">Unteraufgaben-Vorlagen</h3>
               {bundle.canManage ? (
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 text-xs text-[var(--sce-primary)]"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                   onClick={() =>
                     setSubtasks((prev) => [
                       ...prev,
@@ -285,11 +285,12 @@ export default function TaskSeriesWorkspace({
             </div>
             <ul className="space-y-2">
               {bundle.canManage
-                ? subtasks.map((item) => (
+                ? subtasks.map((item, index) => (
                     <li key={item.key} className="rounded-lg border border-[var(--border)] px-3 py-2">
                       <div className="flex gap-2">
                         <input
-                          className="fca-input flex-1 text-sm"
+                          aria-label={`Unteraufgabe ${index + 1}`}
+                          className="fca-input min-h-11 min-w-0 flex-1 text-sm"
                           value={item.title}
                           onChange={(e) =>
                             setSubtasks((prev) =>
@@ -299,7 +300,8 @@ export default function TaskSeriesWorkspace({
                         />
                         <button
                           type="button"
-                          className="rounded p-1 text-[var(--muted)]"
+                          aria-label={`Unteraufgabe ${index + 1} entfernen`}
+                          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-2)] hover:bg-red-50 hover:text-red-800"
                           onClick={() => setSubtasks((prev) => prev.filter((s) => s.key !== item.key))}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -319,7 +321,7 @@ export default function TaskSeriesWorkspace({
               <button
                 type="submit"
                 form="series-edit-form"
-                className="fca-button-primary mt-4 text-sm"
+                className="fca-button-primary min-h-11 mt-4 text-sm"
                 disabled={pending}
                 data-testid="series-save"
               >

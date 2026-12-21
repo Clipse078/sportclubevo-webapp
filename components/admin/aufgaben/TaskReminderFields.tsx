@@ -63,80 +63,88 @@ export function TaskReminderFields({
   const c2 = useMemo(() => customParts(values.reminder2At, timeZone), [values.reminder2At, timeZone]);
 
   return (
-    <div className="space-y-3" data-testid="task-reminder-fields">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+    <div className="min-w-0 space-y-3" data-testid="task-reminder-fields">
+      <p className="text-sm font-semibold text-[var(--foreground)]">
         {sectionTitle ?? "Erinnerungen"}
       </p>
 
-      <label className="block space-y-1">
-        <span className="text-sm text-[var(--text-2)]">1. Erinnerung</span>
-        <select
-          name={`${p}reminder1Preset`}
-          className="fca-input w-full text-sm"
-          disabled={disabled}
-          value={r1}
-          onChange={(e) => setR1(e.target.value)}
-          data-testid="task-reminder1-preset"
-        >
-          {PRESET_OPTIONS.map((opt) => (
-            <option key={opt.value || "none"} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+      <div className="min-w-0 space-y-1.5">
+        <label className="block min-w-0 space-y-1.5">
+          <span className="text-sm text-[var(--text-2)]">1. Erinnerung</span>
+          <select
+            name={`${p}reminder1Preset`}
+            className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
+            disabled={disabled}
+            value={r1}
+            onChange={(e) => setR1(e.target.value)}
+            data-testid="task-reminder1-preset"
+          >
+            {PRESET_OPTIONS.map((opt) => (
+              <option key={opt.value || "none"} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {r1 === "CUSTOM" ? (
-          <div className="mt-1 flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <input
               type="date"
+              aria-label="1. Erinnerung · Datum"
               name={`${p}reminder1Date`}
-              className="fca-input flex-1 text-sm"
+              className="fca-input min-h-11 min-w-0 max-w-full flex-[2_1_9rem] text-base sm:text-sm"
               defaultValue={c1.date}
               disabled={disabled}
             />
             <SceClockField
+              aria-label="1. Erinnerung · Uhrzeit"
               name={`${p}reminder1Time`}
-              className="fca-input w-28 text-sm"
+              className="fca-input min-h-11 min-w-0 max-w-full flex-[1_1_6rem] text-base tabular-nums sm:text-sm"
               defaultValue={c1.time}
               disabled={disabled}
             />
           </div>
         ) : null}
-      </label>
+      </div>
 
-      <label className="block space-y-1">
-        <span className="text-sm text-[var(--text-2)]">2. Erinnerung</span>
-        <select
-          name={`${p}reminder2Preset`}
-          className="fca-input w-full text-sm"
-          disabled={disabled}
-          value={r2}
-          onChange={(e) => setR2(e.target.value)}
-          data-testid="task-reminder2-preset"
-        >
-          {PRESET_OPTIONS.map((opt) => (
-            <option key={opt.value || "none"} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+      <div className="min-w-0 space-y-1.5">
+        <label className="block min-w-0 space-y-1.5">
+          <span className="text-sm text-[var(--text-2)]">2. Erinnerung</span>
+          <select
+            name={`${p}reminder2Preset`}
+            className="fca-input min-h-11 w-full min-w-0 max-w-full text-base sm:text-sm"
+            disabled={disabled}
+            value={r2}
+            onChange={(e) => setR2(e.target.value)}
+            data-testid="task-reminder2-preset"
+          >
+            {PRESET_OPTIONS.map((opt) => (
+              <option key={opt.value || "none"} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
         {r2 === "CUSTOM" ? (
-          <div className="mt-1 flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <input
               type="date"
+              aria-label="2. Erinnerung · Datum"
               name={`${p}reminder2Date`}
-              className="fca-input flex-1 text-sm"
+              className="fca-input min-h-11 min-w-0 max-w-full flex-[2_1_9rem] text-base sm:text-sm"
               defaultValue={c2.date}
               disabled={disabled}
             />
             <SceClockField
+              aria-label="2. Erinnerung · Uhrzeit"
               name={`${p}reminder2Time`}
-              className="fca-input w-28 text-sm"
+              className="fca-input min-h-11 min-w-0 max-w-full flex-[1_1_6rem] text-base tabular-nums sm:text-sm"
               defaultValue={c2.time}
               disabled={disabled}
             />
           </div>
         ) : null}
-      </label>
+      </div>
     </div>
   );
 }
@@ -157,20 +165,22 @@ export function TaskDeadlineFields({
   showHeading?: boolean;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1.5">
       {showHeading ? <span className="text-sm text-[var(--text-2)]">Fällig am</span> : null}
-      <div className="flex gap-2">
+      <div className="flex min-w-0 flex-wrap gap-2">
         <input
           type="date"
+          aria-label="Fälligkeit · Datum"
           name={dueDateName}
-          className="fca-input flex-1 text-sm"
+          className="fca-input min-h-11 min-w-0 max-w-full flex-[2_1_9rem] text-base sm:text-sm"
           defaultValue={formatDueDateInputValue(dueAt, timeZone)}
           disabled={disabled}
           data-testid="task-deadline-date"
         />
         <SceClockField
+          aria-label="Fälligkeit · Uhrzeit"
           name={dueTimeName}
-          className="fca-input w-28 text-sm"
+          className="fca-input min-h-11 min-w-0 max-w-full flex-[1_1_6rem] text-base tabular-nums sm:text-sm"
           defaultValue={formatDueTimeInputValue(dueAt, timeZone)}
           disabled={disabled}
           data-testid="task-deadline-time"
