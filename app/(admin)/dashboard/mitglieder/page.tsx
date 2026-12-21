@@ -46,7 +46,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     return <PageShell fullWidth><ListPagePattern eyebrow="Verein · Mitglieder" title="Datenschutzerklärung"
       description="Vorlage für Einladungen und die digitale Medienfreigabe"
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Vorlage"}]}
-      headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
+      headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zur Kontaktprüfung</Link>}>
       <MemberTemplateEditor key={initial.revision} initial={initial}/>
     </ListPagePattern></PageShell>;
   }
@@ -77,9 +77,8 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       description="Kontaktangaben, Vorlagen und Medienfreigaben für Vereinsmitglieder und importierte Personen."
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Datenschutz"}]}
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
-      <p className="mb-4 text-sm">{persons.length} aktive Personen. Vorhandene Kontaktangaben sind keine Freigabe für Veröffentlichungen.</p>
-      <Link prefetch={false} className="mb-4 inline-block font-semibold underline" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
-      {(access||await readMemberTemplate())&&<TemplateLink/>}
+      <div className="my-4 flex flex-wrap items-center gap-3"><Link prefetch={false} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
+      {(access||await readMemberTemplate())&&<TemplateLink/>}</div>
       <MembershipContactReview entries={checks}/>
       {campaignAccess?<ConsentCampaignReview persons={persons}/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
     </ListPagePattern></PageShell>;
@@ -128,7 +127,7 @@ async function directory(tenantId: string, displayName: string, params: Params, 
 
 
 function TemplateLink(){
- return <Link prefetch={false} className="inline-flex rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=vorlage">E-Mail &amp; Erklärung bearbeiten</Link>;
+ return <Link prefetch={false} className="inline-flex rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=vorlage">E-Mail &amp; Erklärung · Vorschau und Bearbeitung</Link>;
 }
 
 async function GuardianReview({tenantId,editTemplate}:{tenantId:string;editTemplate:boolean}){
