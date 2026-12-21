@@ -105,6 +105,11 @@ export async function createInfoboard(
       tenantId: input.tenantId,
       name: input.name,
       slug: uniqueSlug,
+      ...(input.draftSettings ? {
+        status: "DRAFT" as const,
+        headerSubtitleText: input.draftSettings.subtitle,
+        displayTheme: input.draftSettings.theme,
+      } : {}),
       templateType: input.templateType ?? "TAGESUEBERSICHT",
       sortOrder: nextSortOrder,
     },

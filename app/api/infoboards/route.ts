@@ -75,12 +75,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Name ist zu lang (max. 120 Zeichen)." }, { status: 422 });
   }
 
+  const request = body as Record<string, unknown>;
+  const draft = request.draft === true;
+  if (draft && (typeof request.subtitle !== "string" || !request.subtitle.trim() ||
+      request.subtitle.length > 80 || !["DARK", "LIGHT"].includes(String(request.theme)) ||
+      typeof request.theme !== "string" || templateType !== "TAGESUEBERSICHT")) {
+    return NextResponse.json({ error: "Bitte prüfe Titel und Darstellung." }, { status: 422 });
+  }
+
   const slug = generateInfoboardSlug(trimmedName);
 
   const board = await createInfoboard({
     tenantId,
     name: trimmedName,
     slug,
+    ...(draft ? { draftSettings: {
+      subtitle: String(request.subtitle).trim(),
+      theme: request.theme === "LIGHT" ? "LIGHT" as const : "DARK" as const,
+    } } : {}),
     templateType: typeof templateType === "string" ? templateType : undefined,
   });
 

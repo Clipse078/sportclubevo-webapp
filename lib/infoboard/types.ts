@@ -85,6 +85,7 @@ export type InfoboardListItem = Pick<
  * Input for creating a new Infoboard.
  */
 export type CreateInfoboardInput = {
+  draftSettings?: { subtitle: string; theme: "DARK" | "LIGHT" };
   tenantId: string;
   name: string;
   slug: string;

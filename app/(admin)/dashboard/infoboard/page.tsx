@@ -28,6 +28,7 @@ import { ListPagePattern } from "@/components/ui/patterns";
 import { listInfoboards, countInfoboards } from "@/lib/infoboard/queries";
 import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
 
+import { FirstBoard } from "@/components/infoboard/preview/FirstBoard";
 import { StudioWorkspace } from "@/components/infoboard/preview/StudioWorkspace";
 import { sessionCanWriteInfoboard } from "@/lib/permissions/content-view-access";
 
@@ -58,6 +59,9 @@ export default async function InfoboardAdminPage({ searchParams }: {
     countInfoboards(tenantContext.id),
   ]);
 
+  const firstBoard = boards.length === 0 && counts.total === 0 &&
+    hasPermission(session, PERMISSIONS.INFOBOARD_MANAGE);
+
   const manager = (
         <InboardOverview
           boards={boards}
@@ -74,13 +78,16 @@ export default async function InfoboardAdminPage({ searchParams }: {
       <ListPagePattern
         eyebrow="Veröffentlichen"
         title="Infoboards"
-        description="Prüfe das Programm und verwalte die Anzeigen deines Vereins."
+        description={firstBoard ? "Starte mit einem Tagesplan für deinen Verein." : "Prüfe das Programm und verwalte die Anzeigen deines Vereins."}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Infoboards" },
         ]}
       >
-        {tenantContext.timezone ? (
+        {firstBoard ? (
+          <FirstBoard key={tenantContext.id} club={tenantContext.name}
+            sport={tenantContext.sportCategory} light={tenantContext.infoboardDisplayTheme === "LIGHT"} />
+        ) : tenantContext.timezone ? (
           <StudioWorkspace
             searchParams={searchParams}
             tenant={{ ...tenantContext, timezone: tenantContext.timezone }}
