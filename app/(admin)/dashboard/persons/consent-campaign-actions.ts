@@ -1,4 +1,5 @@
 "use server";
+import {revalidatePath} from "next/cache";
 import {approveConsentInvitationCampaign} from "@/lib/consent/campaign-approval";
 import {loadConsentCampaignRecovery} from "@/lib/consent/campaign-recovery";
 import {checkLiveConsentReminderDelivery} from "@/lib/consent/provider-delivery-runtime";
@@ -88,7 +89,7 @@ async function campaignAccess(){
 function outboxDependencies(access:Awaited<ReturnType<typeof campaignAccess>>,config:NonNullable<ReturnType<typeof consentCampaignRuntimePolicy>>,reviewFingerprint?:string){
  return {...access.deps,db:prisma,now:()=>new Date(),encryptionKeyId:config.encryptionKeyId,encryptionKey:config.encryptionKey,deliveryEnabled:config.deliveryEnabled,reviewFingerprint,reminderPolicy:config.reminderPolicy,reminderDeliveryEnabled:config.reminderDeliveryEnabled,checkReminderDelivery:config.mode==="SYNTHETIC"?async()=>({status:"UNKNOWN" as const,reason:"SYNTHETIC_DELIVERY_DISABLED"}):checkLiveConsentReminderDelivery,deliver:config.mode==="SYNTHETIC"?async()=>{throw Error("Synthetic campaign delivery disabled");}:deliverConsentInvitationWithSceMailer};
 }
-export async function prepareConsentCampaign(input:{campaignKey:string;selection:unknown;expectedFingerprint:string}){
+export async function prepareConsentCampaign(input:{firstOnly?:boolean;campaignKey:string;selection:unknown;expectedFingerprint:string}){
  try{
  if(isManualReminderRound(input.campaignKey))return {ok:false as const};
  const campaignKey=validateConsentCampaignKey(input.campaignKey),access=await campaignAccess(),config=await campaignRuntime(access.tenantId);
@@ -99,7 +100,8 @@ export async function prepareConsentCampaign(input:{campaignKey:string;selection
  await prepareConsentInvitationCampaign(result.review.rows.filter(row=>row.state==="READY").map(row=>{
   if(!row.responder||!row.email)throw Error("Campaign contact unavailable");
   return {tenantId:access.tenantId,campaignKey,subjectPersonId:row.subject.id,responderPersonId:row.responder.id,templateVersionId:config.templateVersionId,wordingHash:config.templateWordingHash,origin:config.origin,from:config.from,expectedEmail:row.email};
- }),deps);
+ }),deps,input.firstOnly===true);
+ if(input.firstOnly===true)revalidatePath("/dashboard/mitglieder");
  return readConsentCampaignQueue(campaignKey);
  }catch{return {ok:false as const};}
 }

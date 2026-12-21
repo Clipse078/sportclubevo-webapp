@@ -1,3 +1,4 @@
+import {initialMailStates} from "@/lib/consent/initial-invitation-status";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
 import {MemberTemplateEditor} from "@/components/consent/MemberTemplateEditor";
 import {readMemberTemplate} from "./template-actions";
@@ -66,6 +67,8 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     const persons=profiles.map(p=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl}));
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Zurich"}).format(now);
     const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
+    const history=campaignAccess?await initialMailStates(prisma,tenant.id,persons.map(p=>p.id)):null;
+    const recipients=persons.map(p=>({...p,mail:history?.get(p.id)}));
     const checks=profiles.map((p,i)=>{
      const birth=p.dateOfBirth?.toISOString().slice(0,10);
      const group=!birth||birth>today?"Geburtsdatum prüfen":birth>threshold
@@ -79,8 +82,8 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
       <div className="my-4 flex flex-wrap items-center gap-3"><Link prefetch={false} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
       {(access||await readMemberTemplate())&&<TemplateLink/>}</div>
+      {campaignAccess?<ConsentCampaignReview persons={recipients} showHistory/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
       <MembershipContactReview entries={checks}/>
-      {campaignAccess?<ConsentCampaignReview persons={persons}/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
     </ListPagePattern></PageShell>;
   }
   const importing=access && (await searchParams).import==="1";
