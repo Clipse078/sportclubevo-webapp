@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The publishing queue uses stacked entries below 1024px with visible author and dates. A synthetic rendering compares read-only and news-only access across six widths, including long URLs, an article awaiting approval and one homepage review. No publishing actions run.
+
 - Website overview tests cover synthetic counts, a long label and a feature with no link for a reader. The design system preview uses the active club key from the session. A stubbed page render checks the second of two memberships and an unresolved membership. The deployed match gallery showed duplicate competition labels. Synthetic checks verify the team context, one competition line and a real zero score.
 
 - Synthetic review at `8e7cd4b33` confirmed the sponsor header spacing and one-line category at 320 and 1440px. At 768 and 1024px the dashboard gallery split shortcut labels mid-word. A 12rem minimum tile width allows the standard German shortcuts to fit. Longer tenant-specific labels can still wrap. The sample has an empty agenda, six shortcuts, no account menu and no news. Signed-in review remains open.

@@ -45,5 +45,6 @@ jobs:
             test-results/copper-white/sponsor-*.png
             test-results/copper-white/dashboard-*.png
             test-results/copper-white/website-*.png
+            test-results/copper-white/publishing-*.png
           retention-days: 3
           if-no-files-found: error
