@@ -164,8 +164,8 @@ export default function MeetingWorkspaceHeader({
       ("targetSectionId" in primary && primary.targetSectionId !== null));
 
   return (
-    <header className="space-y-3" data-testid="meeting-workspace-header">
-      <div className="flex items-start gap-3 sm:gap-5">
+    <header className="min-w-0 space-y-3 [overflow-wrap:anywhere]" data-testid="meeting-workspace-header">
+      <div className="flex flex-wrap items-start gap-3 sm:gap-5">
         <div className="flex shrink-0 flex-col items-center gap-1">
           <SceDateTile
             value={meeting.meetingDate}
@@ -178,7 +178,7 @@ export default function MeetingWorkspaceHeader({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-[1_1_19rem] space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <MeetingHeaderTitleBlock title={title} />
             {showPrimary ? (
@@ -189,7 +189,7 @@ export default function MeetingWorkspaceHeader({
                 className={
                   primary.isGuidedSitzungsmodus
                     ? MEETING_SITZUNGSMODUS_PRIMARY_ACTION_CLASS
-                    : "inline-flex shrink-0 items-center gap-1.5 rounded-lg min-h-11 bg-[var(--sce-primary)] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+                    : "inline-flex max-w-full items-center gap-1.5 rounded-lg min-h-11 bg-[var(--sce-primary)] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
                 }
                 data-testid="meeting-primary-action"
               >

@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Leadership layouts now identify the fixed KPI figures as examples, give strategy errors dark text on a light surface, and wrap meeting controls and template subjects. Material remains a demo. The synthetic strategy failure uses a long reference and a narrow panel. No targets, templates, meetings or inventory are written.
+
 - Tenant reports show long case titles and responsibility labels alongside readable urgency and status. Reporter and handler controls use larger targets. A synthetic unassigned case checks the active filter, target URL and both labels. No case is created or opened.
 
 - Dashboard follow-up covers team registration, development criteria, organisation controls, icon reference, website blocks, person header, and Infoboard management. The screen player, member consent panel and action handlers are outside this change. Individual visual checks remain open.
@@ -285,42 +287,42 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/tenant/[tenantSlug]/cockpit/registrations/archiv` | ListPagePattern | Component changes | Route review pending |
 | `/tenant/[tenantSlug]/cockpit/registrations` | ListPagePattern | Component changes | Route review pending |
 | `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | ListPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/club-entwicklung` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/club-entwicklung` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/finanzen` | Redirect | Inventory | Pending |
 | `/vereinsleitung/finanzen/rechnungen` | Redirect | Inventory | Pending |
 | `/vereinsleitung/initiativen/[slug]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/initiativen/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/vereinsleitung/initiativen/[slug]` | DetailPagePattern, SectionCard | Leadership details and responsive lists | Route review pending |
 | `/vereinsleitung/initiativen/backlog` | Redirect | Inventory | Pending |
 | `/vereinsleitung/initiativen/new` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/initiativen` | Redirect | Inventory | Pending |
-| `/vereinsleitung/kpis` | ListPagePattern | Inventory | Pending |
-| `/vereinsleitung/material` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/vereinsleitung/kpis` | ListPagePattern | Component changes | Route review pending |
+| `/vereinsleitung/material` | ListPagePattern, SectionCard | Leadership details and responsive lists | Route review pending |
 | `/vereinsleitung/meetings/[slug]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/meetings/[slug]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings/[slug]` | DetailPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/meetings/new` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/meetings` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/prozesse/[slug]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/prozesse/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/vereinsleitung/prozesse/[slug]` | DetailPagePattern, SectionCard | Leadership details and responsive lists | Route review pending |
 | `/vereinsleitung/prozesse/new` | FormPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/prozesse` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints/[slug]/board` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints/[slug]` | DetailPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints/[slug]/rueckblick` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/sprints` | Redirect | Inventory | Pending |
-| `/vereinsleitung/strategie-und-ziele` | ListPagePattern | Inventory | Pending |
-| `/vereinsleitung/strategie-und-ziele/strategie/neu` | Other or delegated | Inventory | Pending |
-| `/vereinsleitung/strategie-und-ziele/ziele/neu` | Other or delegated | Inventory | Pending |
+| `/vereinsleitung/strategie-und-ziele` | ListPagePattern | Component changes | Route review pending |
+| `/vereinsleitung/strategie-und-ziele/strategie/neu` | Other or delegated | Component changes | Route review pending |
+| `/vereinsleitung/strategie-und-ziele/ziele/neu` | Other or delegated | Component changes | Route review pending |
 | `/vereinsleitung/strategie` | Redirect | Inventory | Pending |
 | `/vereinsleitung/targets/[id]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/targets/[id]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/targets/[id]` | DetailPagePattern | Leadership details and responsive lists | Route review pending |
 | `/vereinsleitung/targets/new` | Redirect | Inventory | Pending |
 | `/vereinsleitung/targets` | Redirect | Inventory | Pending |
 | `/vereinsleitung/templates/[id]/edit` | FormPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/templates/[id]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates/[id]` | DetailPagePattern | Leadership details and responsive lists | Route review pending |
 | `/vereinsleitung/templates/new` | FormPagePattern | Component changes | Route review pending |
-| `/vereinsleitung/templates` | ListPagePattern | Inventory | Pending |
-| `/vereinsleitung/vorhaben-und-umsetzung` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates` | ListPagePattern | Leadership details and responsive lists | Route review pending |
+| `/vereinsleitung/vorhaben-und-umsetzung` | ListPagePattern | Component changes | Route review pending |
 | `/vereinsleitung/vorhaben` | Redirect | Inventory | Pending |
 | `/forgot-password` | Other or delegated | Component changes | Route review pending |
 | `/login` | Other or delegated | Component changes | Route review pending |

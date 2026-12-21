@@ -179,7 +179,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
           { label: pageTitle },
         ]}
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canDelete && dbInitiative ? (
               <InitiativeDeleteButton
                 initiativeId={dbInitiative.id}
@@ -188,7 +188,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
             ) : null}
             <Link
               href="/vereinsleitung/initiativen"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Zurück
@@ -281,7 +281,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
                 </div>
               ) : null}
               {dbInitiative.description ? (
-                <p className="text-sm leading-relaxed text-[var(--text-2)]">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-2)] [overflow-wrap:anywhere]">
                   {dbInitiative.description}
                 </p>
               ) : (
@@ -291,7 +291,7 @@ export default async function InitiativeDetailPage({ params }: PageProps) {
               )}
 
               <div className="mt-5" data-testid="initiative-auto-progress">
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
                     Fortschritt (automatisch)
                   </p>

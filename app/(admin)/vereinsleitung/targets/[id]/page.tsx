@@ -136,14 +136,14 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
         ]}
         headerBadge={
           <span
-            className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold ${statusClasses}`}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses}`}
             title={`${CD_TARGET_COPY.targetStatusLabel}: ${statusLabel}`}
           >
             {statusLabel}
           </span>
         }
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canDelete ? (
               <TargetDeleteButton targetId={id} targetTitle={target.title} />
             ) : null}
@@ -156,7 +156,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             </Link>
             <Link
               href={`/vereinsleitung/targets/${id}/edit`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sce-color-accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sce-color-accent-hover)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-color-accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sce-color-accent-hover)]"
             >
               <Edit className="h-4 w-4" />
               Bearbeiten
@@ -170,23 +170,23 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
         </div>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
+      <div className="grid min-w-0 grid-cols-1 gap-5 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)]">
+              <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)]">
                 {categoryLabel}
               </span>
-              <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)]">
+              <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)]">
                 {periodDisplay}
               </span>
               {target.ageGroupHint ? (
-                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-2)]">
+                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)]">
                   {target.ageGroupHint}
                 </span>
               ) : null}
               {target.requiresFourEyeReview ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">
+                <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
                   <ProductDomainSceIcon name="roles-access" size={12} />
                   4-Augen
                 </span>
@@ -209,7 +209,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                     />
 
                     {metric.notes ? (
-                      <p className="mt-2 text-[11px] text-[var(--text-2)]">{metric.notes}</p>
+                      <p className="mt-2 text-xs text-[var(--text-2)]">{metric.notes}</p>
                     ) : null}
 
                     <div className="mt-3">
@@ -224,19 +224,19 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
                     {metric.dataPoints.length > 0 ? (
                       <div className="mt-3 space-y-1.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">
+                        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">
                           Letzte Messwerte
                         </p>
                         {metric.dataPoints.slice(0, 5).map((dp) => (
                           <div
                             key={dp.id}
-                            className={`flex items-center justify-between ${VEREINSLEITUNG_INNER_ROW_CLASS}`}
+                            className={`flex flex-wrap items-center justify-between gap-2 ${VEREINSLEITUNG_INNER_ROW_CLASS}`}
                           >
                             <span className="text-[12px] font-semibold text-[var(--foreground)]">
                               {dp.value}
                               {metric.unit ? ` ${metric.unit}` : ""}
                             </span>
-                            <div className="flex items-center gap-3 text-[11px] text-[var(--text-2)]">
+                            <div className="flex items-center gap-3 text-xs text-[var(--text-2)]">
                               {dp.note ? <span>{dp.note}</span> : null}
                               <span>{formatSwissDate(dp.measuredAt)}</span>
                             </div>
@@ -252,7 +252,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
           {linkedStrategy && linkedStrategyHref ? (
             <section className={VEREINSLEITUNG_PANEL_CLASS} data-testid="target-linked-strategie">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
                 Verknüpfte Strategie
               </p>
               <Link
@@ -286,16 +286,16 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               <div className="flex items-start gap-3">
                 <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <div>
-                  <dt className="text-[11px] text-slate-400">Kategorie</dt>
+                  <dt className="text-xs text-slate-400">Kategorie</dt>
                   <dd className="text-sm font-medium text-[var(--foreground)]">{categoryLabel}</dd>
                 </div>
               </div>
 
               <div>
-                <dt className="text-[11px] text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
+                <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
                 <dd>
                   <span
-                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusClasses}`}
+                    className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusClasses}`}
                   >
                     {statusLabel}
                   </span>
@@ -305,11 +305,11 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               <div className="flex items-start gap-3">
                 <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <div>
-                  <dt className="text-[11px] text-slate-400">Zeitraum</dt>
+                  <dt className="text-xs text-slate-400">Zeitraum</dt>
                   <dd className="text-sm font-medium text-[var(--foreground)]">
                     {periodDisplay}
                     {target.startsAt && target.endsAt ? (
-                      <span className="block text-[11px] font-normal text-[var(--text-2)]">
+                      <span className="block text-xs font-normal text-[var(--text-2)]">
                         {formatSwissDate(target.startsAt)} – {formatSwissDate(target.endsAt)}
                       </span>
                     ) : null}
@@ -321,7 +321,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 text-slate-400 text-[13px]">⚽</span>
                   <div>
-                    <dt className="text-[11px] text-slate-400">Sportkategorie</dt>
+                    <dt className="text-xs text-slate-400">Sportkategorie</dt>
                     <dd className="text-sm font-medium text-[var(--foreground)]">{target.sportCategory}</dd>
                   </div>
                 </div>
@@ -329,12 +329,12 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
               {creatorDisplayName ? (
                 <div>
-                  <dt className="text-[11px] text-slate-400 mb-1">{CD_TARGET_COPY.createdByLabel}</dt>
+                  <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.createdByLabel}</dt>
                   <dd className="text-sm font-medium text-[var(--foreground)]">{creatorDisplayName}</dd>
                 </div>
               ) : null}
               <div>
-                <dt className="text-[11px] text-slate-400 mb-1">Erstellt</dt>
+                <dt className="text-xs text-slate-400 mb-1">Erstellt</dt>
                 <dd className="text-sm font-medium text-[var(--foreground)]">
                   {formatSwissDate(target.createdAt)}
                 </dd>
@@ -352,13 +352,13 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
             <div className="space-y-3">
               <div>
-                <p className="text-[11px] text-slate-400 mb-1.5">{CD_TARGET_COPY.reviewStatusLabel}</p>
+                <p className="text-xs text-slate-400 mb-1.5">{CD_TARGET_COPY.reviewStatusLabel}</p>
                 <ReviewStageBadge stage={target.reviewStage} />
               </div>
 
               {target.reviewedAt ? (
                 <div>
-                  <p className="text-[11px] text-slate-400 mb-0.5">Geprüft am</p>
+                  <p className="text-xs text-slate-400 mb-0.5">Geprüft am</p>
                   <p className="text-sm font-medium text-[var(--foreground)]">
                     {formatSwissDate(target.reviewedAt)}
                   </p>
@@ -366,7 +366,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               ) : null}
 
               <div>
-                <p className="text-[11px] text-slate-400 mb-2">Statuswechsel</p>
+                <p className="text-xs text-slate-400 mb-2">Statuswechsel</p>
                 <TargetStageActions
                   targetId={id}
                   currentStage={target.reviewStage}

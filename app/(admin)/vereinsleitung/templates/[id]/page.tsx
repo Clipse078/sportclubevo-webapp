@@ -47,11 +47,11 @@ export default async function TemplateDetailPage({ params }: PageProps) {
           { label: template.title },
         ]}
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/vereinsleitung/templates" className={VEREINSLEITUNG_SECONDARY_CHROME_LINK}>
               <ArrowLeft className="h-4 w-4" />Zurück
             </Link>
-            <Link href={`/vereinsleitung/templates/${id}/edit`} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sce-color-accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sce-color-accent-hover)]">
+            <Link href={`/vereinsleitung/templates/${id}/edit`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--sce-color-accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--sce-color-accent-hover)]">
               <Edit className="h-4 w-4" />Bearbeiten
             </Link>
           </div>
@@ -61,22 +61,22 @@ export default async function TemplateDetailPage({ params }: PageProps) {
         <ReviewStageBadge stage={template.reviewStage} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
+      <div className="grid min-w-0 grid-cols-1 gap-5 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-5">
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-4 flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[var(--sce-primary)]" />
               <h3 className="text-[1.05rem] font-semibold text-[var(--foreground)]">Vorschau (Beispieldaten)</h3>
             </div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">Betreff</p>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">Betreff</p>
             <p className="mb-5 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm font-medium text-[var(--foreground)]">{previewSubject}</p>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">Inhalt</p>
-            <pre className="whitespace-pre-wrap rounded-[14px] border border-slate-100 bg-slate-50 p-4 font-sans text-sm leading-7 text-[var(--foreground)]">{previewBody}</pre>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">Inhalt</p>
+            <pre className="max-w-full whitespace-pre-wrap rounded-[14px] [overflow-wrap:anywhere] border border-slate-100 bg-slate-50 p-4 font-sans text-sm leading-7 text-[var(--foreground)]">{previewBody}</pre>
           </section>
 
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <h3 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">Rohinhalt (Markdown)</h3>
-            <pre className="whitespace-pre-wrap rounded-[14px] border border-slate-100 bg-slate-50 p-4 font-mono text-[12px] leading-6 text-[var(--text-2)]">{template.bodyMarkdown}</pre>
+            <pre className="max-w-full whitespace-pre-wrap rounded-[14px] [overflow-wrap:anywhere] border border-slate-100 bg-slate-50 p-4 font-mono text-[12px] leading-6 text-[var(--text-2)]">{template.bodyMarkdown}</pre>
           </section>
         </div>
 
@@ -89,8 +89,8 @@ export default async function TemplateDetailPage({ params }: PageProps) {
                   const def = TEMPLATE_VARIABLES.find((v) => v.key === k);
                   return (
                     <div key={k} className="rounded-[12px] border border-slate-100 bg-slate-50 px-3 py-2">
-                      <p className="font-mono text-[11px] text-[var(--sce-primary)]">{`{{${k}}}`}</p>
-                      {def ? <p className="mt-0.5 text-[10px] text-[var(--text-2)]">{def.label} · Bsp: {def.example}</p> : <p className="mt-0.5 text-[10px] text-amber-600">Unbekannte Variable</p>}
+                      <p className="font-mono text-xs text-[var(--sce-primary)]">{`{{${k}}}`}</p>
+                      {def ? <p className="mt-0.5 text-xs text-[var(--text-2)]">{def.label} · Bsp: {def.example}</p> : <p className="mt-0.5 text-xs text-amber-600">Unbekannte Variable</p>}
                     </div>
                   );
                 })}

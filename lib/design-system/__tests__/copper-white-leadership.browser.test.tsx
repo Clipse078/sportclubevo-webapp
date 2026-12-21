@@ -5,6 +5,8 @@ import { expect, it, vi } from "vitest";
 import DevelopmentCriteriaManager from "@/components/admin/persons/DevelopmentCriteriaManager";
 import WizardStepIndicator from "@/components/admin/teams/registration/WizardStepIndicator";
 import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
+import VereinsleitungKpisPage from "@/components/admin/vereinsleitung/VereinsleitungKpisPage";
+import VereinsentwicklungFullPageCreatePanel from "@/components/admin/club-development/VereinsentwicklungFullPageCreatePanel";
 import ClubMeldungenWorkspace from "@/components/admin/club-meldungen/ClubMeldungenWorkspace";
 import { WorkspaceAuditPanel } from "@/components/admin/workspace/WorkspaceAuditPanel";
 import { FutureCapabilityCard } from "@/components/admin/future-modules/FutureCapabilityCard";
@@ -46,6 +48,13 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <VereinsleitungKpisPage />
+      <div style={{maxWidth:280}}>
+        <VereinsentwicklungFullPageCreatePanel panelTitle="Neues Ziel" panelDomId="example"
+          cardTestId="strategy-example" error={"Prüfung fehlgeschlagen " + reference}>
+          <p>Beispiel</p>
+        </VereinsentwicklungFullPageCreatePanel>
+      </div>
       <section data-testid="cases">
         <ClubMeldungenWorkspace tenantSlug="example" baseHref="/tenant/example/cockpit/meldungen"
           view="unassigned" emptyLabel="Leer" items={[{
@@ -181,6 +190,22 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       expect(await access.getByLabel("Key (URL-Slug)").inputValue()).toBe("");
       expect(await access.getByRole("button",{name:"Tenant erstellen"}).isDisabled()).toBe(true);
       expect(await access.getByLabel("Temporäres Passwort").getAttribute("type")).toBe("password");
+      expect(await page.getByText("Beispieldaten.", {exact:true}).isVisible()).toBe(true);
+      const alert = page.getByTestId("strategy-example").getByRole("alert");
+      expect(await alert.textContent()).toContain(reference);
+      const contrast = await alert.evaluate(el => {
+        const sample = document.createElement("canvas").getContext("2d")!;
+        function luminance(color: string) {
+          sample.fillStyle = color;
+          sample.fillRect(0,0,1,1);
+          const [r,g,b] = Array.from(sample.getImageData(0,0,1,1).data, n => n/255)
+            .map(v => v <= 0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4);
+          return 0.2126*r! + 0.7152*g! + 0.0722*b!;
+        }
+        const style = getComputedStyle(el);
+        return (luminance(style.backgroundColor)+0.05)/(luminance(style.color)+0.05);
+      });
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
       const cases = page.getByTestId("cases");
       expect(await cases.locator("a[aria-current=page]").innerText()).toBe("Ohne Zuständigkeit");
       expect(await cases.locator("li a").getAttribute("href")).toBe("/tenant/example/cockpit/meldungen/synthetic");

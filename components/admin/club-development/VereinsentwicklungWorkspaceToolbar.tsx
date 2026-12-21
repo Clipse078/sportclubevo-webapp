@@ -33,7 +33,7 @@ export default function VereinsentwicklungWorkspaceToolbar({
         {filters}
       </div>
       {primaryAction ? (
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{primaryAction}</div>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 [overflow-wrap:anywhere] [&_button]:min-h-11">{primaryAction}</div>
       ) : null}
     </div>
   );
