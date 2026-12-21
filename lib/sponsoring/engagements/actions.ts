@@ -15,6 +15,7 @@ import {publicEvents} from "./read";
 const id=z.string().min(1).max(128);
 const text=z.string().trim().min(1);
 const input=z.discriminatedUnion("action",[
+ z.object({action:z.literal("display"),id,display:z.boolean()}),
  z.object({action:z.literal("add"),sponsorId:id,title:text.max(70),amount:z.string().transform(rappen).pipe(z.number().positive()),
  firstOn:z.string().date(),endOn:z.string().date(),annual:z.boolean(),automatic:z.boolean(),eventId:id.nullable(),costCenter:text.max(50),
  benefit:z.string().trim().max(180),display:z.boolean()}),
@@ -31,12 +32,17 @@ export async function changeDeal(raw:unknown){
  if(!session?.user?.id||session.user.isImpersonating) return {error:"Kein Zugriff."};
  const actorUserId=session.user.id;
  try {
- if(d.action==="add"||d.action==="request"){
+ if(d.action==="display"||d.action==="add"||d.action==="request"){
    const access=await requireSponsorApiManage();
    if(!access.ok||access.ctx.tenantId!==session.user.activeTenantId) return {error:"Keine Berechtigung."};
    const {tenantId}=access.ctx;
    const audit={actorUserId,tenantId,moduleKey:"sponsoring"};
-   if(d.action==="add"){
+   if(d.action==="display"){
+     await prisma.$transaction(async tx=>{
+       await tx.sponsorEngagement.update({where:{id:d.id,tenantId,sponsor:{tenantId}},data:{display:d.display}});
+       await writeAuditRecord(tx,{...audit,entityType:"SponsorEngagement",entityId:d.id,action:d.display?"display.approved":"display.revoked"});
+     });
+   }else if(d.action==="add"){
      if(d.endOn<d.firstOn||Number(d.endOn.slice(0,4))-Number(d.firstOn.slice(0,4))>10||d.firstOn<"2000-01-01") return {error:"Zeitraum prüfen (max. zehn Kalenderjahre Differenz)."};
      if(!await prisma.sponsorOrganisation.findFirst({where:{tenantId,id:d.sponsorId,status:"ACTIVE"},select:{id:true}})) return {error:"Sponsor nicht aktiv."};
      if(d.eventId&&!await prisma.event.findFirst({where:{tenantId,id:d.eventId,...publicEvents},select:{id:true}})) return {error:"Anlass nicht verfügbar."};

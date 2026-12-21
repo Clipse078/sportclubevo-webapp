@@ -6,6 +6,7 @@
  * for the same tenant/board/time so weather visibility and shell config match.
  */
 
+import { resolveCanonicalTournamentEventId } from "@/lib/publishing/infoboard/screen1-tournament-presentation";
 import type { InfoboardScreen1Props } from "@/components/infoboard/screen1/InfoboardScreen1";
 import type { InboardRow } from "@/lib/infoboard/types";
 import { buildBoardConfig } from "@/lib/infoboard/board-config";
@@ -65,7 +66,7 @@ export async function buildScreen1KioskPresentation(params: {
     params.tenant.id,
   );
 
-  const payload = await buildScreen1LivePayload({
+  let payload = await buildScreen1LivePayload({
     tenant: params.tenant,
     now: params.now,
     loader: params.loader,
@@ -74,6 +75,28 @@ export async function buildScreen1KioskPresentation(params: {
     resolveOrganizerClubsByName,
     operationalDurationPolicy,
   });
+
+  // Explicitly disabled announcements remain off. Never replace club messages.
+  if (payload.announcement?.enabled !== false) {
+    try {
+      const { displayPartners } = await import("@/lib/sponsoring/engagements/read");
+      const eventIds = payload.feed.current.flatMap(event => {
+        const id = event.type === "TOURNAMENT" ? resolveCanonicalTournamentEventId(event.id) : event.id;
+        return id ? [id] : [];
+      });
+      const day = new Intl.DateTimeFormat("sv-SE", { timeZone: params.tenant.timezone }).format(params.now);
+      const partners = await displayPartners(params.tenant.id, eventIds, day);
+      if (partners.length) {
+        const index = Math.floor(params.now.getTime() / 60000) % partners.length;
+        const text = [payload.announcement?.text, "Vielen Dank an " + partners[index].name].filter(Boolean).join("   ·   ");
+        payload = { ...payload, announcement: {
+          backgroundColor: null, textColor: null, ...payload.announcement, enabled: true, text,
+        } };
+      }
+    } catch {
+      // Optional credits must never interrupt operational information.
+    }
+  }
 
   const weather = params.weather ?? (await getCanonicalKioskWeather());
 

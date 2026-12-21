@@ -15,19 +15,22 @@ export async function readDeals(tenantId:string,sponsorId?:string,finance=false)
    orderBy:{firstOn:"desc"},
    select:{id:true,title:true,amountMinor:true,annual:true,automatic:true,firstOn:true,endOn:true,sponsorId:true,
     costCenter:true,benefit:true,display:true,eventId:true,sponsor:{select:{name:true,status:true}},
-    event:{select:{tenantId:true,title:true,reviewStage:true,websiteVisible:true}},
+    event:{select:{type:true,tenantId:true,title:true,reviewStage:true,websiteVisible:true}},
     requests:{where:{tenantId},select:{id:true,period:true,state:true,note:true,
      invoice:{select:{number:true,status:true,dueOn:true,sentAt:true,amountMinor:true}}}}}
  });
- return rows.map(({event,...row})=>({...row,event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title}:null}));
+ return rows.map(({event,...row})=>({...row,event:event?.tenantId===tenantId&&event.websiteVisible&&event.reviewStage==="PUBLISHED"?{title:event.title,type:event.type}:null}));
 }
 export async function eventChoices(tenantId:string){
  const rows=await prisma.event.findMany({where:{tenantId,...publicEvents},select:{id:true,title:true,startAt:true},orderBy:{startAt:"desc"},take:200});
  return rows.map(e=>({id:e.id,title:e.title+" · "+e.startAt.toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}));
 }
-export async function displayPartners(tenantId:string,eventId:string|null,day=today()){
+export async function displayPartners(tenantId:string,eventIds:string[],day:string){
  if(!await available()) return [];
  return prisma.sponsorOrganisation.findMany({where:{tenantId,status:"ACTIVE",engagements:{some:{
-   tenantId,display:true,eventId,firstOn:{lte:day},endOn:{gte:day},...(eventId?{event:{tenantId,infoboardVisible:true,reviewStage:"PUBLISHED"}}:{})
- }}},select:{id:true,name:true,logoUrl:true},orderBy:{name:"asc"}});
+   tenantId,display:true,firstOn:{lte:day},endOn:{gte:day},OR:[
+     {eventId:null},
+     {eventId:{in:eventIds},event:{tenantId,...publicEvents,infoboardVisible:true}}
+   ]
+ }}},select:{name:true},orderBy:[{name:"asc"},{id:"asc"}]});
 }

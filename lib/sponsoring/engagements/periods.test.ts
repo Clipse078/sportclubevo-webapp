@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {periods,schedule,totals,type Deal} from "./periods";
+import {outlook,benefitHref,periods,schedule,totals,type Deal} from "./periods";
 const base:Deal={id:"annual",sponsorId:"s",sponsor:{name:"Fiktiv",status:"ACTIVE"},title:"Verein",eventId:null,event:null,
  firstOn:"2026-07-01",endOn:"2028-06-30",amountMinor:75000,annual:true,display:false,benefit:"",costCenter:"Club",requests:[]};
 describe("Sponsoring",()=>{
@@ -20,4 +20,13 @@ describe("Sponsoring",()=>{
    expect(rows.map(r=>r.status)).toEqual(["Angefordert","Geplant"]);
    expect(totals(rows).offen).toBe(0);
  });
+});
+
+it("groups remaining amounts and deduplicates renewal work",()=>{
+ const d={...base,eventId:"cup",event:{type:"TOURNAMENT",title:"Cup"}};
+ const plan=outlook(schedule([d],"2028-06-01"),"2028-06-01");
+ expect(plan.quarters).toEqual([["2026 Q3",75000],["2027 Q3",75000]]);
+ expect(plan.renewals).toEqual([d]);
+ expect(benefitHref(d,"Bande")).toContain("contextType=TOURNAMENT&contextId=cup");
+ expect(benefitHref(base,"Bande")).not.toContain("contextId");
 });

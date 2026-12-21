@@ -7,7 +7,7 @@ import {SceCheckbox} from "@/components/sce/forms/SceCheckbox";
 import Select from "@/components/ui/SceToolbarSelect";
 import Pill from "@/components/admin/shared/AdminStatusPill";
 import {changeDeal} from "@/lib/sponsoring/engagements/actions";
-import {schedule,totals,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
+import {schedule,totals,outlook,benefitHref,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
 import {dateLabel,money,type Debtor} from "@/lib/finance/invoicing/model";
 
 type Props={simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
@@ -73,10 +73,13 @@ export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,fina
  const [year,setYear]=useState("all"),[filter,setFilter]=useState(finance?"Angefordert":"all"),[q,setQ]=useState("");
  const [selected,choose]=useState<string[]>([]);
  const [version,reset]=useState(0);
+ const [scope,setScope]=useState("all");
  const entries=useMemo(()=>schedule(deals,day).filter(r=>!finance||r.request),[deals,day,finance]);
- const rows=entries.filter(r=>(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
+ const rows=entries.filter(r=>(scope==="all"||(r.d.eventId??"club")===scope)&&(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
  [r.d.sponsor.name,r.d.title,r.d.costCenter,r.d.event?.title,r.invoice?.number].join(" ").toLowerCase().includes(q.toLowerCase().trim()));
  const total=totals(rows);
+ const {quarters,renewals}=outlook(rows,day);
+ 
  const key=(r:Entry)=>r.d.id+"/"+r.period;
  const due=rows.filter(r=>r.status==="Zu fakturieren");
  const picked=due.filter(r=>selected.includes(key(r)));
@@ -92,11 +95,21 @@ export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,fina
  const [limit,more]=useState(30);
  return <section className="mx-auto mb-5 max-w-[1180px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm md:px-6">
  <header className="flex flex-wrap items-center justify-between gap-3 py-2"><h2 className="text-lg font-semibold">{finance?"Rechnungsanforderungen":sponsorId?"Engagements & Rechnungen":"Sponsoring · Abrechnung"}</h2>
+ <Select aria-label="Verein oder Anlass" value={scope} onChange={e=>{setScope(e.target.value);choose([])}}>
+ <option value="all">Alle Engagements</option><option value="club">Verein</option>
+ {Array.from(new Map(deals.flatMap(d=>d.eventId&&d.event?[[d.eventId,d.event.title] as const]:[]))).map(([id,label])=><option key={id} value={id}>{label}</option>)}</Select>
  <Select aria-label="Abrechnungsjahr" value={year} onChange={e=>{setYear(e.target.value);choose([])}}>
  <option value="all">Alle Vertragsjahre</option>{Array.from(new Set(entries.map(r=>r.period.slice(0,4)))).map(y=><option key={y}>{y}</option>)}</Select></header>
  <div className="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 lg:grid-cols-6">
  {Object.entries(total).map(([label,value])=><div key={label}><div className="capitalize text-[var(--muted)]">{label}</div>
  <strong className="text-base tabular-nums">{money(value)}</strong></div>)}</div>
+ {!finance&&rows.length>0&&<details className="mb-4 border-t border-[var(--border)] pt-3">
+ <summary className="cursor-pointer font-semibold">Noch zu fakturieren · {renewals.length} Verlängerungen in 90 Tagen</summary>
+ <p className="my-2 text-xs">Aktuelle Auswahl nach vereinbartem Abrechnungstermin, inklusive Rückfragen. Bereits erstellte Rechnungen sind ausgeschlossen.</p>
+ <div className="flex flex-wrap gap-4">{quarters.map(([quarter,value])=><div key={quarter}>{quarter} <strong>{money(value)}</strong></div>)}</div>
+ {renewals.map(d=><div key={d.id} className="mt-3 flex flex-wrap gap-2">{dateLabel(d.endOn)} · {d.sponsor.name} · {d.title}
+ {manage&&!simulate&&<Link className="underline" href={benefitHref(d,"Verlängerung prüfen · "+d.title)}>Aufgabe vorbereiten</Link>}</div>)}
+ </details>}
  <p role="status" className="font-medium">{busy?"Wird gespeichert …":feedback}</p>
  <fieldset disabled={busy} className="min-w-0" key={version}>
  {manage&&sponsorId&&<Create events={events} submit={submit}/>}
@@ -125,10 +138,11 @@ export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,fina
  {finance&&r.status==="Angefordert"&&<details className="mt-2"><summary className="cursor-pointer font-semibold">Anfrage prüfen</summary>
  <Review simulate={!!simulate} entry={r} day={day} debtor={debtors?.find(d=>d.key==="sponsor:"+r.d.sponsorId)} submit={submit}/></details>}
  {sponsorId&&<div className="mt-2 flex flex-wrap gap-3 text-xs">
- {r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000&&<strong>Verlängerung prüfen</strong>}
+ {r.d.annual&&r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000&&<strong>Verlängerung prüfen</strong>}
  {manage&&contact&&!simulate&&<a className="underline" href={"mailto:"+encodeURIComponent(contact)+"?subject="+encodeURIComponent(r.d.title+" · "+r.period)}>E-Mail vorbereiten</a>}
+ {manage&&!simulate&&r.period===r.d.firstOn&&<button className={secondary} onClick={()=>submit({action:"display",id:r.d.id,display:!r.d.display})}>{r.d.display?"Infoboard-Freigabe widerrufen":"Namen auf Infoboard freigeben"}</button>}
  {r.d.display&&<span>Infoboard freigegeben</span>}
- {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={"/dashboard/aufgaben/neu?title="+encodeURIComponent(r.d.sponsor.name+" · "+r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
+ {r.d.benefit&&<><span>{r.d.benefit}</span>{manage&&!simulate&&<Link className="underline" href={benefitHref(r.d,r.d.benefit+" · "+r.period)}>Aufgabe vorbereiten</Link>}</>}
  </div>}
  </div>)}
  {rows.length>limit&&<button className={secondary} onClick={()=>more(limit+30)}>Weitere anzeigen</button>}

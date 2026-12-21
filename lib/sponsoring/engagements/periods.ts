@@ -1,7 +1,7 @@
 export type Deal = {
  id:string; sponsorId:string; title:string; amountMinor:number; annual:boolean; automatic?:boolean; firstOn:string; endOn:string;
  costCenter:string; benefit:string; display:boolean; eventId:string|null;
- sponsor:{name:string;status:string}; event:{title:string}|null;
+ sponsor:{name:string;status:string}; event:{title:string;type?:string}|null;
  requests:{id:string;period:string;state:string;note:string;invoice:{
  number:string;status:string;dueOn:string;sentAt:Date|string|null;amountMinor:number
  }|null}[]
@@ -34,4 +34,26 @@ export function totals(rows:Entry[]){
  return {vereinbart:sum(()=>true),fakturiert:sum(r=>!!r.invoice&&r.status!=="Storniert"),
  bezahlt:sum(r=>r.status==="Bezahlt"),offen:sum(r=>r.invoice?.status==="OPEN"),
  überfällig:sum(r=>r.status==="Überfällig"),geplant:sum(r=>r.status==="Geplant")};
+}
+
+export function outlook(rows:Entry[],day:string){
+ const quarters=new Map<string,number>();
+ const renewals=new Map<string,Deal>();
+ for(const r of rows){
+   if(["Geplant","Zu fakturieren","Angefordert","Rückfrage"].includes(r.status)&&r.d.sponsor.status==="ACTIVE"){
+     const key=r.period.slice(0,4)+" Q"+Math.ceil(Number(r.period.slice(5,7))/3);
+     quarters.set(key,(quarters.get(key)??0)+r.amount);
+   }
+   if(r.d.annual&&r.d.sponsor.status==="ACTIVE"&&r.d.endOn>=day&&Date.parse(r.d.endOn)-Date.parse(day)<=90*86400000)
+     renewals.set(r.d.id,r.d);
+ }
+ return {quarters:Array.from(quarters),renewals:Array.from(renewals.values()).sort((a,b)=>a.endOn.localeCompare(b.endOn))};
+}
+export function benefitHref(d:Deal,label:string){
+ const params=new URLSearchParams({title:[d.sponsor.name,label].join(" · ").slice(0,160)});
+ if(d.eventId&&d.event?.type){
+   params.set("contextType",d.event.type==="TOURNAMENT"?"TOURNAMENT":"CLUB_EVENT");
+   params.set("contextId",d.eventId);
+ }
+ return "/dashboard/aufgaben/neu?"+params.toString();
 }
