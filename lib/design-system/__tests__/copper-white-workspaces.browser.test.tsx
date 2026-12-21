@@ -15,6 +15,8 @@ import messages from "@/messages/de.json";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SCE_MATCH_CARD_PREVIEW_MODELS } from "@/components/sporting-activity/__fixtures__/sce-match-card-fixtures";
+import { Button } from "@/components/ui/Button";
+import { SectionCard } from "@/components/ui/page/SectionCard";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import { bundleStyles } from "./copper-white-fixture-css";
 
@@ -139,8 +141,10 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect.soft(failures, "team names at "+width).toEqual([]);
     }
     const example = "Vereinsverwaltung".repeat(6);
-    const action = <button type="button">Eintrag bearbeiten</button>;
+    const label = "Eintrag bearbeiten und Änderungen zur Überprüfung weitergeben";
+    const action = <Button type="button">{label}</Button>;
     const cases = [
+      <SectionCard key="section" title={example} headerActions={action}><p>Inhalt</p></SectionCard>,
       <DetailPagePattern key="detail" title={example} summary={<p>{example}</p>} sidebar={<p>Kontakt</p>} headerActions={action}>
         <p>Stammdaten</p>
       </DetailPagePattern>,
@@ -157,7 +161,19 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       await page.addStyleTag({content:css});
       for (const width of [320, 390, 768, 1024, 1440, 2560]) {
         await page.setViewportSize({width, height:900});
-        expect(await page.getByRole("button", {name:"Eintrag bearbeiten"}).isVisible()).toBe(true);
+        const primary = page.getByRole("button", {name:label});
+        expect(await primary.isVisible()).toBe(true);
+        expect.soft(await primary.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          return box.height >= 44 && box.right <= innerWidth+1 && box.left >= -1 &&
+            el.scrollHeight <= el.clientHeight+1 && el.scrollWidth <= el.clientWidth+1;
+        }), examplePage.key+" action at "+width).toBe(true);
+        if (examplePage.key === "form" && width === 768) {
+          await page.setViewportSize({width, height:360});
+          expect(await primary.evaluate(el => getComputedStyle(el.parentElement!).position)).toBe("static");
+          await page.setViewportSize({width, height:900});
+          expect(await primary.evaluate(el => getComputedStyle(el.parentElement!).position)).toBe("sticky");
+        }
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), examplePage.key + " at " + width).toBeLessThanOrEqual(width + 1);
         if (examplePage.key === "detail") {
           const sidebar = await page.locator("aside").boundingBox();

@@ -78,7 +78,7 @@ export function SectionCard({
             )}
           </div>
           {headerActions && (
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sce-page-action-group">
               {headerActions}
             </div>
           )}

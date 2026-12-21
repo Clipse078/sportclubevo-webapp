@@ -155,3 +155,15 @@
     outline-offset: 2px;
   }
 }
+
+/* Scope touch targets and multiline labels to page actions. Keep nested tools compact. */
+@media screen {
+  .sce-warm-layout[data-sce-theme="white"] .sce-page-action-group > :is(button, a) {
+    min-height: 44px;
+    height: auto;
+    max-width: 100%;
+    padding-block: .5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
