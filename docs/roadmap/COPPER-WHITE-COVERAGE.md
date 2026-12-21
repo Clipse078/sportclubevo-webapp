@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Tournament and meeting print views keep separate paper styling. Screen controls, long team names and agenda metadata adapt to narrower widths. The public standings and finance publication layouts retain their original data sources and sharing rules. No private links are used. Physical pagination and live device checks remain open.
+
 - Leadership layouts now identify the fixed KPI figures as examples, give strategy errors dark text on a light surface, and wrap meeting controls and template subjects. Material remains a demo. The synthetic strategy failure uses a long reference and a narrow panel. No targets, templates, meetings or inventory are written.
 
 - Tenant reports show long case titles and responsibility labels alongside readable urgency and status. Reporter and handler controls use larger targets. A synthetic unassigned case checks the active filter, target URL and both labels. No case is created or opened.
@@ -327,9 +329,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/forgot-password` | Other or delegated | Component changes | Route review pending |
 | `/login` | Other or delegated | Component changes | Route review pending |
 | `/reset-password` | Other or delegated | Component changes | Route review pending |
-| `/tournaments/[tournamentId]/spielplan/print/master` | Other or delegated | Inventory | Pending |
-| `/tournaments/[tournamentId]/spielplan/print/team/[participantId]` | Other or delegated | Inventory | Pending |
-| `/vereinsleitung/meetings/[slug]/protokoll` | Other or delegated | Inventory | Pending |
+| `/tournaments/[tournamentId]/spielplan/print/master` | Other or delegated | Component changes | Route review pending |
+| `/tournaments/[tournamentId]/spielplan/print/team/[participantId]` | Other or delegated | Component changes | Route review pending |
+| `/vereinsleitung/meetings/[slug]/protokoll` | Other or delegated | Component changes | Route review pending |
 | `/infoboard/[slug]` | InfoboardScreen1 | Inventory | Pending |
 | `/infoboard` | Other or delegated | Inventory | Pending |
 | `/infoboard/preview-frame` | Other or delegated | Inventory | Pending |
@@ -351,7 +353,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/infoboard/screen-2-preview` | Other or delegated | Inventory | Pending |
 | `/infoboard/screen-2` | Other or delegated | Inventory | Pending |
 | `/` | Redirect | Inventory | Pending |
-| `/public/[tenant]/turniere/[tournamentId]` | Other or delegated | Inventory | Pending |
+| `/public/[tenant]/turniere/[tournamentId]` | Other or delegated | Component changes | Route review pending |
 | `/public/consent/[tenantId]` | Other or delegated | Preserve approved design | Pending |
 | `/sce-preview/activity-composer/page-mode` | ScePreviewPitchCanvas | Inventory | Pending |
 | `/sce-preview/activity-composer` | ScePreviewPitchCanvas | Inventory | Pending |
@@ -369,4 +371,4 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/sce-preview/weekplanner-match` | ScePreviewPitchCanvas | Inventory | Pending |
 | `/sce-preview/weekplanner-tournament` | ScePreviewPitchCanvas | Inventory | Pending |
 | `/sce-preview/weekplanner-training` | ScePreviewPitchCanvas | Inventory | Pending |
-| `/share/finance/publication/[token]` | Other or delegated | Inventory | Pending |
+| `/share/finance/publication/[token]` | Other or delegated | Component changes | Route review pending |

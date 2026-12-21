@@ -16,11 +16,11 @@ export default function SceTournamentTeamSpielplanDocument({
   return (
     <article
       data-testid={dataTestId}
-      className="mx-auto max-w-[640px] bg-white px-8 py-10 text-neutral-900 print:px-6 print:py-8"
+      className="mx-auto max-w-[640px] min-w-0 bg-white px-4 py-6 text-neutral-900 [overflow-wrap:anywhere] sm:px-8 sm:py-10 print:px-6 print:py-8"
     >
-      <header className="mb-6 border-b border-neutral-300 pb-4">
+      <header className="mb-5 space-y-1 border-b border-neutral-300 pb-4 print:break-after-avoid">
         {identity.tenantName ? (
-          <p className="text-xs font-semibold uppercase tracking-widest text-neutral-600">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--sce-primary,#a3501a)] print:text-neutral-700">
             {identity.tenantName}
           </p>
         ) : null}
@@ -31,22 +31,22 @@ export default function SceTournamentTeamSpielplanDocument({
           Team-Spielplan
         </p>
       </header>
-      <ol className="space-y-2 text-sm">
+      <ol className="space-y-3 text-sm tabular-nums print:space-y-2">
         {teamPlan.entries.map((entry, index) => {
           if (entry.kind === "BREAK") {
             return (
               <li
                 key={`b-${index}`}
-                className="rounded border border-dashed border-neutral-400 px-3 py-2 font-medium"
+                className="rounded-xl border border-dashed border-neutral-400 px-4 py-3 font-medium print:break-inside-avoid print:rounded-none print:py-2"
               >
                 {entry.label} · {entry.timeLabel}
               </li>
             );
           }
           return (
-            <li key={entry.fixtureId} className="border border-neutral-300 px-3 py-2">
-              <div className="font-semibold">{entry.timeLabel}</div>
-              <div>{entry.pitchLabel}</div>
+            <li key={entry.fixtureId} className="space-y-1 rounded-xl border border-neutral-300 px-4 py-3 print:break-inside-avoid print:rounded-none print:py-2">
+              <div className="text-base font-bold print:text-sm">{entry.timeLabel}</div>
+              <div className="text-xs font-medium text-neutral-700">{entry.pitchLabel}</div>
               <div>
                 vs {entry.opponentLabel}
                 {entry.scoreLabel ? ` · ${entry.scoreLabel}` : ""}

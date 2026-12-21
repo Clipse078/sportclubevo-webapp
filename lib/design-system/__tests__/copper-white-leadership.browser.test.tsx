@@ -7,6 +7,9 @@ import WizardStepIndicator from "@/components/admin/teams/registration/WizardSte
 import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
 import VereinsleitungKpisPage from "@/components/admin/vereinsleitung/VereinsleitungKpisPage";
 import VereinsentwicklungFullPageCreatePanel from "@/components/admin/club-development/VereinsentwicklungFullPageCreatePanel";
+import SceTournamentSpielplanDocument from "@/components/sce/tournament/SceTournamentSpielplanDocument";
+import SceTournamentTeamSpielplanDocument from "@/components/sce/tournament/SceTournamentTeamSpielplanDocument";
+import type { TournamentSpielplanViewModel } from "@/lib/tournaments/spielplan/types";
 import ClubMeldungenWorkspace from "@/components/admin/club-meldungen/ClubMeldungenWorkspace";
 import { WorkspaceAuditPanel } from "@/components/admin/workspace/WorkspaceAuditPanel";
 import { FutureCapabilityCard } from "@/components/admin/future-modules/FutureCapabilityCard";
@@ -45,9 +48,27 @@ const meeting = {
   meetingDate:new Date("2026-12-21T10:00:00Z"), status:"PLANNED", attendeeCount:14,
 } as MeetingListItem;
 
+const startUtc = "2026-12-21T08:00:00Z";
+const schedule: TournamentSpielplanViewModel = {
+  identity: {tournamentId:"example", title:"Winterturnier", dateLabel:"21.12.2026", location:null,
+    tenantName:"Beispielverein", tenantLogoUrl:null, organizerName:null, timezone:"Europe/Zurich"},
+  pitches:Array.from({length:4}, (_,i) => ({pitchId:String(i),label:"Feld "+(i+1),displayOrder:i,formatHint:null})),
+  fixtures:[], participants:[], teamPlans:[], mobileSlots:[], presentationItems:[],
+  matrixRows:[{kind:"SCHEDULE_SLOT", rowId:"sample", timeLabel:"09:00", startUtc, roundTitle:"Vorrunde",
+    cellsByPitchId:{"0":{kind:"FIXTURE",fixtureId:"a", pairingLabel:reference,
+      sideAParticipantId:null,sideBParticipantId:null,result:{scoreSideA:12,scoreSideB:10}}}}],
+};
+
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <SceTournamentSpielplanDocument model={schedule} />
+      <SceTournamentTeamSpielplanDocument model={schedule} teamPlan={{
+        participantId:"example", displayName:reference, crestUrl:null, entries:[
+          {kind:"MATCH", fixtureId:"a", startUtc, timeLabel:"09:00", pitchLabel:"Feld 1",
+            opponentLabel:reference,roundTitle:null,result:{scoreSideA:12,scoreSideB:10},scoreLabel:"12:10"},
+        ],
+      }} />
       <VereinsleitungKpisPage />
       <div style={{maxWidth:280}}>
         <VereinsentwicklungFullPageCreatePanel panelTitle="Neues Ziel" panelDomId="example"
@@ -206,6 +227,18 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
         return (luminance(style.backgroundColor)+0.05)/(luminance(style.color)+0.05);
       });
       expect(contrast).toBeGreaterThanOrEqual(4.5);
+      const master = page.getByRole("table", {name:"Master-Spielplan"});
+      expect(await master.getByRole("columnheader").count()).toBe(5);
+      expect(await master.getByRole("cell").nth(1).textContent()).toContain("(12:10)");
+      const teamSheet = page.getByTestId("sce-tournament-team-spielplan-document");
+      expect(await teamSheet.locator("li").textContent()).toContain("12:10");
+      await page.emulateMedia({media:"print"});
+      try {
+        expect(await master.evaluate(el => getComputedStyle(el).tableLayout)).toBe("fixed");
+        expect(await teamSheet.locator("li").evaluate(el => getComputedStyle(el).breakInside)).toBe("avoid");
+      } finally {
+        await page.emulateMedia({media:"screen"});
+      }
       const cases = page.getByTestId("cases");
       expect(await cases.locator("a[aria-current=page]").innerText()).toBe("Ohne Zuständigkeit");
       expect(await cases.locator("li a").getAttribute("href")).toBe("/tenant/example/cockpit/meldungen/synthetic");

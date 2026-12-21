@@ -52,18 +52,18 @@ export function PublicFinancePublicationShareExperience({ model, labels, pnlLabe
 
   return (
     <main
-      className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12"
+      className="mx-auto w-full min-w-0 max-w-4xl px-4 py-6 [overflow-wrap:anywhere] sm:py-10"
       data-finance-publication-share-view
       data-finance-publication-version={model.versionNumber}
     >
-      <header className="mb-8 space-y-4 border-b border-[var(--sce-surface-border-subtle)] pb-6">
+      <header className="mb-6 space-y-4 rounded-2xl border border-[var(--sce-surface-border-subtle)] bg-[var(--surface)] p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           {model.tenantLogoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={model.tenantLogoUrl}
               alt={model.tenantName}
-              className="h-10 w-10 max-h-10 max-w-[72px] rounded-md object-contain"
+              className="h-14 w-auto max-w-[96px] rounded-md object-contain"
             />
           ) : null}
           <div>
@@ -75,7 +75,7 @@ export function PublicFinancePublicationShareExperience({ model, labels, pnlLabe
             </h1>
           </div>
         </div>
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-[var(--muted)]">{labels.officialPublication}</dt>
             <dd className="font-medium text-[var(--foreground)]">
@@ -95,11 +95,11 @@ export function PublicFinancePublicationShareExperience({ model, labels, pnlLabe
         >
           {labels.statusPublished}
         </p>
-        <p className="max-w-prose text-sm text-[var(--muted)]">{labels.frozenNotice}</p>
+        <p className="max-w-prose text-sm leading-6 text-[var(--text-2)]">{labels.frozenNotice}</p>
         <div>
           <a
             href={model.pdfDownloadPath}
-            className="inline-flex h-8 items-center justify-center rounded-md border border-[var(--sce-surface-border-subtle)] bg-[var(--surface-1)] px-3 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+            className="inline-flex min-h-11 max-w-full items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] border border-[var(--sce-surface-border-subtle)] bg-[var(--surface-1)] px-3 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"
             data-finance-publication-share-pdf
           >
             {labels.downloadPdf}
