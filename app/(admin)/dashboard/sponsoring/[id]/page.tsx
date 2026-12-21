@@ -35,7 +35,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
       <ListPagePattern
         eyebrow="Sponsoring"
         title={organisation.name}
-        description="Sponsor-Organisation mit Kontakten und Stammdaten."
+        className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Sponsoring", href: "/dashboard/sponsoring" },

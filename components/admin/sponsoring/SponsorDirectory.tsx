@@ -3,7 +3,7 @@
 import { memo, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ImagePlus, UserPlus } from "lucide-react";
-import { ClubLogo } from "@/components/admin/club-directory/ClubLogo";
+import { SponsorMark } from "./SponsorMark";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import styles from "./SponsorDirectory.module.css";
 
@@ -80,7 +80,7 @@ const SponsorRow = memo(function SponsorRow({ sponsor, canManage, needsLogo, laz
   const needsContact = !needsLogo && canManage && sponsor.active && !sponsor.contacts;
   return <li>
     <Link className={styles.profile} href={href} prefetch={false}>
-      <ClubLogo logoUrl={sponsor.logoUrl} name={sponsor.name} size="lg" decorative loading={lazyLogo ? "lazy" : undefined} />
+      <SponsorMark logoUrl={sponsor.logoUrl} name={sponsor.name} compact loading={lazyLogo ? "lazy" : undefined} />
       <span className={styles.identity}>
         <strong>{sponsor.name}</strong>
         {(sponsor.category || !needsContact) && <span>

@@ -214,11 +214,12 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
     person: <PersonForm mode="edit" personId="synthetic"
       defaultValues={{ firstName:"Alex", lastName:"Muster", customFunctions:["Vereinsorganisation".repeat(5)] }} />,
     sponsor: <ListPagePattern title="Beispiel AG" eyebrow="Sponsoring"
-      description="Sponsor-Organisation mit Kontakten und Stammdaten."
+      className="[&_h1]:text-3xl! [&_h1]:font-bold [&_h1]:leading-tight! [&_h1]:tracking-tight [&_h1]:[overflow-wrap:anywhere] sm:[&_h1]:text-4xl!"
       breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Sponsoring", href: "/dashboard/sponsoring" }, { label: "Beispiel AG" }]}
     >
       <SponsorOrganisationWorkspace
         organisation={{ ...organisation, category: { id: "a", name: "Hauptsponsor" },
+          logoUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="144" viewBox="0 0 480 144"><path fill="#114060" d="M8 72 66 14h54L62 72l58 58H66Z"/><path fill="#b55222" d="m90 72 36-36 36 36-36 36Z"/><text x="176" y="93" font-family="sans-serif" font-weight="700" font-size="64" fill="#114060">Beispiel</text></svg>'),
           contacts: [{ ...organisation.contacts[0]!, email: "kontakt@example.invalid" }] }}
         categories={[{id: "a", name: "Hauptsponsor"}]}
         contracts={[{ id: "one", startDate: "2026-07-01", endDate: "2027-06-30", status: "ACTIVE",
@@ -282,7 +283,12 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           }
           const records = await page.getByTestId("sponsor-records").boundingBox();
           expect(records!.y).toBeLessThan(650);
-          const title = await page.getByRole("heading", {name:"Beispiel AG"}).boundingBox();
+          const mark = page.getByRole("img", {name:"Logo Beispiel AG"});
+          expect(await mark.evaluate(el => el instanceof HTMLImageElement && el.naturalWidth > 0 && getComputedStyle(el).objectFit === "contain")).toBe(true);
+          expect((await mark.boundingBox())!.width).toBeGreaterThanOrEqual(200);
+          const heading = page.getByRole("heading", {name:"Beispiel AG"});
+          expect(await heading.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(width < 640 ? 30 : 36);
+          const title = await heading.boundingBox();
           const summary = await page.getByRole("region", { name:"Organisation" }).boundingBox();
           expect(summary!.y - title!.y - title!.height).toBeLessThan(132);
           const category = page.locator("dd").filter({hasText:"Hauptsponsor"});
