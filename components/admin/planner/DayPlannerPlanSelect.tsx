@@ -46,7 +46,7 @@ export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId 
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="dayplanner-plan-bar">
+    <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="dayplanner-plan-bar">
       <label htmlFor="dayplanner-plan-select" className="sr-only">
         Tagesplan-Variante
       </label>
@@ -56,7 +56,7 @@ export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId 
         data-testid="dayplanner-plan-select"
         value={activePlanId ?? STANDARDPLAN_VALUE}
         onChange={(e) => handleSelect(e.target.value)}
-        className="fca-input h-9 w-auto min-w-[10rem] px-3 text-sm font-medium"
+        className="fca-select min-h-11 w-full min-w-0 max-w-full rounded-xl px-3 text-base font-medium sm:w-auto sm:max-w-72 sm:text-sm"
       >
         <option value={STANDARDPLAN_VALUE}>Standardplan</option>
         {plans.map((plan) => (
@@ -69,7 +69,7 @@ export function DayPlannerPlanSelect({ dayParam, weekParam, plans, activePlanId 
       {plans.length === 0 && (
         <Link
           href={`/dashboard/planner/week?week=${encodeURIComponent(weekParam)}`}
-          className="text-xs font-medium text-[var(--sce-primary)] hover:underline"
+          className="inline-flex min-h-11 min-w-0 items-center rounded-xl px-1 text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
           data-testid="dayplanner-manage-plans-link"
         >
           Alternativplan im Wochenplanner erstellen

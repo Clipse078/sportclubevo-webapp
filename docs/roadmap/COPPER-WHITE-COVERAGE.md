@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Planning and training improvements cover plan selection, keyboard targets, event fields, season feedback and facility names. Synthetic fixtures use a long plan name, an enabled and inactive weekday, a full-width layout and a 280 px panel. They check the displayed start, end and duration without modifying bookings.
+
 - The standalone player and trainer routes pass empty arrays. They now explain the missing connection. Populated rows use synthetic examples only. Trainer and staff management is a planned module. Directory fixtures check label associations, archived identity and a disabled merge action. No upload, merge or data integration is performed.
 
 - Leadership process search, visibility options and template labels have synthetic read-only checks. Existing scope values and click handlers are unchanged. No previews are submitted or templates saved.
@@ -170,11 +172,11 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/persons/new` | PageShell only | Component changes | Route review pending |
 | `/dashboard/persons` | ListPagePattern, PersonsPageClient | Compact counts, profile rows and touch targets | Pending |
 | `/dashboard/persons/settings/development-criteria` | ListPagePattern | Inventory | Pending |
-| `/dashboard/planner/day` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/planner/edit/[eventId]` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/planner/new` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/planner/day` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/planner/edit/[eventId]` | PlanningActivitiesPageFrame | Component changes | Route review pending |
+| `/dashboard/planner/new` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/planner` | Redirect | Inventory | Pending |
-| `/dashboard/planner/week` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/planner/week` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/platform` | ListPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/players` | ListPagePattern | Availability and empty-state guidance | Pending |
 | `/dashboard/programm` | ListPagePattern | Inventory | Pending |
@@ -185,7 +187,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/roles` | ListPagePattern | Inventory | Pending |
 | `/dashboard/runtime` | ListPagePattern, SectionCard | Inventory | Pending |
 | `/dashboard/seasons` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/seasons/planner` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/seasons/planner` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/spielbetrieb/anfragen` | SceWorkspaceChrome | Inventory | Pending |
 | `/dashboard/sponsoring/[id]` | ListPagePattern, SponsorOrganisationWorkspace | Summary and creation forms | Pending |
 | `/dashboard/sponsoring/new` | ListPagePattern, SponsorOrganisationCreateForm | Form, guidance and feedback | Pending |
@@ -216,11 +218,11 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/trainer-staff` | ListPagePattern | Availability and empty-state guidance | Pending |
 | `/dashboard/trainers` | ListPagePattern | Availability and empty-state guidance | Pending |
-| `/dashboard/training/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/training/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/training` | PlanningActivitiesPageFrame | Component changes | Route review pending |
-| `/dashboard/training/series/[seriesId]/allocations` | PlanningActivitiesPageFrame | Inventory | Pending |
-| `/dashboard/training/series/[seriesId]/edit` | FormPagePattern | Inventory | Pending |
-| `/dashboard/training/sessions/[sessionId]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/training/series/[seriesId]/allocations` | PlanningActivitiesPageFrame | Component changes | Route review pending |
+| `/dashboard/training/series/[seriesId]/edit` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/training/sessions/[sessionId]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/users/[userId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/users/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/users` | ListPagePattern | Component changes | Route review pending |
