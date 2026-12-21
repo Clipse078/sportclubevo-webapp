@@ -124,7 +124,7 @@
 
   /* A compact greeting makes the same space available to every sport. */
   [data-sce-theme="white"] .sce-dashboard-greeting {
-    padding-block: clamp(.5rem, 1.5vw, 1.25rem);
+    padding-block: clamp(.25rem, .7vw, .75rem);
   }
 
   [data-sce-theme="white"] .sce-dashboard-greeting h1 {

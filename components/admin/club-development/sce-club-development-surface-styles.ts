@@ -7,7 +7,7 @@ export const SCE_CD_SECTION_SHELL_CLASS =
   "rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-xs)] overflow-hidden";
 
 export const SCE_CD_SECTION_HEADER_CLASS =
-  "flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-3.5";
+  "flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 sm:px-5";
 
 export const SCE_CD_SECTION_BODY_CLASS = "p-5 space-y-3";
 

@@ -210,8 +210,8 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
       ) : null}
 
       {canManage ? (
-        <div className="mt-6 rounded-xl border border-dashed border-[var(--border)] p-4">
-          <h3 className="text-sm font-semibold text-[var(--foreground)]">Neuer Vertrag</h3>
+        <details className="mt-4 border-t border-[var(--border)]">
+          <summary className="cursor-pointer rounded-lg py-3 text-sm font-semibold text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2">Neuer Vertrag</summary>
           <ContractFields
             value={{
               id: "",
@@ -234,12 +234,12 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
               })
             }
           />
-          {error && !editingId ? <p className="mt-2 text-sm text-[var(--sce-danger)]">{error}</p> : null}
           <Button type="button" className="mt-3" onClick={createContract} disabled={saving}>
             {saving ? "Erstellen…" : "Vertrag anlegen"}
           </Button>
-        </div>
+        </details>
       ) : null}
+      {error && !editingId ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{error}</p> : null}
     </SectionCard>
   );
 }
@@ -256,7 +256,7 @@ function ContractFields({
       <label className="block text-xs font-medium text-[var(--text-2)]">
         Status
         <select
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={value.status}
           onChange={(event) =>
             onChange({ ...value, status: event.target.value as SponsorContractRow["status"] })
@@ -273,7 +273,7 @@ function ContractFields({
         Startdatum
         <input
           type="date"
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={value.startDate}
           onChange={(event) => onChange({ ...value, startDate: event.target.value })}
         />
@@ -282,7 +282,7 @@ function ContractFields({
         Enddatum (optional)
         <input
           type="date"
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={value.endDate ?? ""}
           onChange={(event) =>
             onChange({ ...value, endDate: event.target.value.trim() ? event.target.value : null })
@@ -295,7 +295,7 @@ function ContractFields({
           type="number"
           min={0}
           step={1}
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={value.cancellationNoticeDays ?? ""}
           onChange={(event) =>
             onChange({

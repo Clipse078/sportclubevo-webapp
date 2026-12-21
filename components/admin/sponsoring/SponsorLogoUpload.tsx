@@ -57,20 +57,20 @@ export function SponsorLogoUpload({ organisationId, name, logoUrl, canManage }: 
     void upload(event.dataTransfer.files);
   }
 
-  if (!canManage) return logoUrl ? <div className="mb-4"><ClubLogo logoUrl={logoUrl} name={name} size="lg" /></div> : null;
+  if (!canManage) return <ClubLogo logoUrl={logoUrl} name={name} size="xl" />;
 
   return (
-    <div className="mb-4 space-y-2">
+    <div className="min-w-0 space-y-2">
       <div
         onDrop={drop}
         onDragOver={(event) => { event.preventDefault(); setDragging(!busy.current); }}
         onDragLeave={() => setDragging(false)}
-        className={`flex flex-wrap items-center gap-4 rounded-lg border border-dashed p-4 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-[var(--border)]"}`}
+        className={`flex flex-wrap items-center gap-3 rounded-lg border p-2 ${dragging ? "border-[var(--tenant-primary)] bg-[var(--surface-2)]" : "border-transparent"}`}
         aria-busy={uploading}
       >
-        <ClubLogo logoUrl={logoUrl} name={name} size="lg" />
-        <div className="space-y-2">
-          <p className="text-sm text-[var(--text-2)]">Logo hier ablegen · PNG, JPEG oder WebP · max. 2 MB</p>
+        <ClubLogo logoUrl={logoUrl} name={name} size="xl" />
+        <div className="min-w-0 max-w-52 space-y-2">
+          <p className="text-xs leading-relaxed text-[var(--text-2)]">Logo hier ablegen · PNG, JPEG oder WebP · max. 2 MB</p>
           <Button type="button" variant="secondary" onClick={() => input.current?.click()} disabled={uploading}>
             {uploading ? "Logo wird hochgeladen…" : logoUrl ? "Logo ersetzen" : "Logo auswählen"}
           </Button>

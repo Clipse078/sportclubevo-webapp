@@ -21,7 +21,7 @@ export function PersonalDayAgenda({
   const active = days[current];
   const visible = index === null ? groups : groups.filter(group => group.dayKey === active.key);
   const next = days.findIndex((day, i) => i > current && groups.some(group => group.dayKey === day.key && group.items.length));
-  const arrow = "inline-flex size-9 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] disabled:opacity-30";
+  const arrow = "inline-flex size-11 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] disabled:opacity-30";
 
   const month = index === null ? calendarMonth : active.key.slice(0, 7);
   const calendarHref = buildMeinProgrammKalenderOpenHref(month, index === null ? undefined : active.key);
@@ -35,19 +35,19 @@ export function PersonalDayAgenda({
       testId="personal-dashboard-programme-section"
     >
       <div className="min-w-0" data-testid="personal-day-agenda" data-sce-section-readiness={groups.length ? "ready" : "empty"}>
-        <div className="mb-3 flex items-center justify-between gap-1">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
           <div className="flex items-center gap-1">
             <button type="button" className={arrow} disabled={!current} onClick={() => select(current - 1)} aria-label={t("previousDay")}>
               <ChevronLeft size={16} aria-hidden />
             </button>
-            <button type="button" className="min-h-9 px-1 text-sm font-semibold" onClick={() => select(0)}>
+            <button type="button" className="min-h-11 rounded-lg px-2 text-sm font-semibold" onClick={() => select(0)}>
               {t("groupToday")}
             </button>
             <button type="button" className={arrow} disabled={current === days.length - 1} onClick={() => select(current + 1)} aria-label={t("nextDay")}>
               <ChevronRight size={16} aria-hidden />
             </button>
           </div>
-          <button type="button" className="sce-link-primary min-h-9 text-xs font-medium" aria-pressed={index === null} onClick={() => select(index === null ? 0 : null)}>
+          <button type="button" className="sce-link-primary min-h-11 rounded-lg text-sm font-medium" aria-pressed={index === null} onClick={() => select(index === null ? 0 : null)}>
             {t("viewAll")}
           </button>
         </div>
@@ -73,7 +73,7 @@ export function PersonalDayAgenda({
               >
                 <span>{day.weekday}</span>
                 <span className="text-base font-semibold tabular-nums">{Number(day.key.slice(-2))}</span>
-                <span aria-hidden className={count ? "size-1 rounded-full bg-[var(--sce-primary)]" : "size-1"} />
+                <span aria-hidden className={count ? "size-1 rounded-full bg-current" : "size-1"} />
               </button>
             );
           })}

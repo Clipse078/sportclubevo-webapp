@@ -1,0 +1,82 @@
+import { existsSync } from "node:fs";
+import { chromium } from "playwright";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "@/messages/de.json";
+import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
+import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
+import { bundleStyles } from "./copper-white-fixture-css";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/components/sce/navigation/IntentLink", () => ({
+  default: ({ href, children, className }: React.ComponentProps<"a">) => <a href={href} className={className}>{children}</a>,
+}));
+
+const executablePath = [chromium.executablePath(), "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
+const organisation = {
+  id: "sample", name: "Beispiel AG", status: "ACTIVE" as const,
+  notes: null, logoUrl: null, categoryId: "a",
+  category: { id: "a", name: "Vereinspartner".repeat(5) },
+  contacts: [{
+    id: "example", firstName: "Alex", lastName: "Muster",
+    email: "postfach".repeat(8) + "@example.invalid", phone: null,
+    isActive: true, isPrimary: true,
+  }],
+};
+const days = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((weekday, i) => ({
+  weekday, label: weekday + " " + (21 + i), key: "2026-12-" + (21 + i),
+}));
+
+function fixture(canManage: boolean) {
+  return renderToStaticMarkup(
+    <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth: 1180, margin: "auto", padding: 16}}>
+      <SponsorOrganisationWorkspace organisation={organisation} categories={[organisation.category]} contracts={[]} canManage={canManage} />
+      <div data-testid="personal-dashboard-workspace">
+        <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
+          <PersonalDayAgenda days={days} groups={[]} timeLabelById={{}} />
+        </NextIntlClientProvider>
+      </div>
+    </main>
+  );
+}
+
+it("keeps saved sponsor facts visible without offering creation to readers", () => {
+  const markup = fixture(false);
+  expect(markup).toContain("Hauptkontakt");
+  expect(markup).toContain("Noch keine Verträge");
+  expect(markup).not.toMatch(/Neuer Kontakt|Neuer Vertrag|Logo auswählen|Speichern/);
+});
+
+it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with real styles and synthetic records", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({ executablePath });
+  try {
+    const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
+    await page.route("**/*", route => route.abort());
+    await page.setContent("<!doctype html>" + fixture(true));
+    await page.addStyleTag({ content: css });
+    for (const width of [320, 390, 768, 1024, 1440, 2560]) {
+      await page.setViewportSize({width, height: 900});
+      expect(await page.locator("[data-agenda-date]").count()).toBe(7);
+      const contact = page.getByText("Neuer Kontakt", {exact:true});
+      const contract = page.getByText("Neuer Vertrag", {exact:true});
+      for (const summary of [contact, contract]) {
+        await summary.press("Enter");
+        expect(await summary.evaluate(el => el.closest("details")?.open)).toBe(true);
+      }
+      expect(await page.locator("#neuer-kontakt").isVisible()).toBe(true);
+      expect(await page.getByRole("button", {name:"Vertrag anlegen"}).isVisible()).toBe(true);
+      const overflow = await page.evaluate(() =>
+        [...document.querySelectorAll("main, main section, main dl, main li, main details, main h2, main div")]
+          .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)
+          .map(el => el.tagName + "." + el.className));
+      expect.soft(overflow, "layout at " + width).toEqual([]);
+      await contact.press("Space");
+      await contract.press("Space");
+      expect(await page.locator("details[open]").count()).toBe(0);
+    }
+  } finally {
+    await browser.close();
+  }
+}, 45000);

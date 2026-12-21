@@ -54,7 +54,7 @@ export function PersonalQuickAccess({
       type="button"
       variant="secondary"
       size="sm"
-      className="h-7 px-2 text-[0.75rem]"
+      className="min-h-10 px-3 text-sm"
       onClick={() => setCustomizeOpen(true)}
       data-testid="personal-quick-access-customize"
     >
@@ -81,7 +81,7 @@ export function PersonalQuickAccess({
               href={item.href}
               className={cn(
                 SCE_WORKSPACE_RECORD_ROW_CLASS,
-                "flex min-w-0 items-center gap-2 px-2 no-underline sm:px-4",
+                "flex min-h-12 min-w-0 items-center gap-2 px-2 no-underline sm:px-3",
               )}
             >
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
@@ -93,7 +93,7 @@ export function PersonalQuickAccess({
                     />
                   </span>
                 ) : null}
-                <span className="text-[0.8125rem] font-semibold text-[var(--foreground)] hyphens-auto [overflow-wrap:anywhere]">
+                <span className="text-sm font-semibold text-[var(--foreground)] hyphens-auto [overflow-wrap:anywhere]">
                   {item.label}
                 </span>
               </div>

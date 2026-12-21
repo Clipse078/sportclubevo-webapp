@@ -33,16 +33,16 @@ export default function SceClubDevelopmentSectionShell({
   return (
     <section className={SCE_CD_SECTION_SHELL_CLASS} data-testid={testId}>
       <div className={visuallyHideTitle && !href && !headerAside ? "sr-only" : SCE_CD_SECTION_HEADER_CLASS}>
-        <h2 className="text-sm font-semibold text-[var(--foreground)]">{title}</h2>
+        <h2 className="min-w-0 text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] text-[var(--foreground)]">{title}</h2>
         {headerAside ??
           (href && linkLabel ? (
             <Link
               href={href}
               data-testid={linkTestId}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sce-primary)] hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 text-[var(--sce-primary)] hover:underline"
             >
               {linkLabel}
-              <ArrowRight className="h-3 w-3" aria-hidden />
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
             </Link>
           ) : null)}
       </div>
