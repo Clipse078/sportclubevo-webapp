@@ -1,3 +1,4 @@
+import {dispatchReport} from "@/lib/consent/dispatch-report";
 import {MembershipContactReview} from "@/components/consent/MembershipContactReview";
 import {MemberTemplateEditor} from "@/components/consent/MemberTemplateEditor";
 import {readMemberTemplate} from "./template-actions";
@@ -46,8 +47,8 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     return <PageShell fullWidth><ListPagePattern eyebrow="Verein · Mitglieder" title="Datenschutzerklärung"
       description="Vorlage für Einladungen und die digitale Medienfreigabe"
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Vorlage"}]}
-      headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
-      <MemberTemplateEditor key={initial.revision} initial={initial}/>
+      headerActions={<Link href="/dashboard/mitglieder?datenschutz=1">Zur Kontaktprüfung</Link>}>
+      <MemberTemplateEditor key={initial.revision} initial={initial} logoUrl={await getTenantClubCrestUrlCached(tenant.id)}/>
     </ListPagePattern></PageShell>;
   }
   if((await searchParams).datenschutz==="1"){
@@ -59,13 +60,24 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
        {personMemberships:{some:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]}}},
        {externalIdentities:{some:{tenantId:tenant.id,OR:[{source:{startsWith:"CLUBCORNER:"}},{source:{startsWith:"SFV:"}}]}}}
       ]},
-      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,
+      select:{id:true,firstName:true,lastName:true,displayName:true,imageUrl:true,dateOfBirth:true,email:true,createdAt:true,personMemberships:{where:{tenantId:tenant.id,status:"ACTIVE",startsAt:{lte:now},OR:[{endsAt:null},{endsAt:{gt:now}}]},select:{startsAt:true},orderBy:{startsAt:"desc"},take:1},
        guardianRelationshipsAsChild:{where:{tenantId:tenant.id,guardianPerson:{tenantId:tenant.id,isActive:true,email:{not:null}}},select:{id:true},take:1}},
       orderBy:[{lastName:"asc"},{firstName:"asc"},{id:"asc"}],
     });
     const persons=profiles.map(p=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl}));
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Zurich"}).format(now);
     const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
+    const audit=campaignAccess&&(await resolveRequestAnyPermission([PERMISSIONS.CONSENT_AUDIT_VIEW],tenant.id)).kind==="granted";
+    const media=campaignAccess&&(await resolveRequestAnyPermission([PERMISSIONS.CONSENT_MEDIA_VIEW],tenant.id)).kind==="granted";
+    const history=campaignAccess?await dispatchReport(prisma,tenant.id,persons.map(p=>p.id),today):null;
+    const recipients=persons.map((p,i)=>{
+     const data=history?.get(p.id),profile=profiles[i],birth=profile.dateOfBirth?.toISOString().slice(0,10);
+     const age=!birth||birth>today?"UNKNOWN":birth>threshold?"MINOR":"ADULT";
+     const birthday=birth?String(Number(birth.slice(0,4))+18)+birth.slice(4):"";
+     const joined=(profile.personMemberships[0]?.startsAt??profile.createdAt).toISOString().slice(0,10);
+     const adulthood=age==="ADULT"&&!!data?.events.some(e=>e.at.slice(0,10)<birthday)&&!data.events.some(e=>e.kind==="Antwort"&&e.at.slice(0,10)>=birthday);
+     return {...p,mail:data?.mail,report:data?{...data,answer:data.answer&&!media?"ANSWERED":data.answer,events:audit?data.events.map(e=>e.kind==="Antwort"&&!media?{...e,value:"ANSWERED"}:e):[]}:undefined,age,joined,adulthood,member:profile.personMemberships.length>0};
+    });
     const checks=profiles.map((p,i)=>{
      const birth=p.dateOfBirth?.toISOString().slice(0,10);
      const group=!birth||birth>today?"Geburtsdatum prüfen":birth>threshold
@@ -77,11 +89,10 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
       description="Kontaktangaben, Vorlagen und Medienfreigaben für Vereinsmitglieder und importierte Personen."
       breadcrumbs={[{label:"Mitglieder",href:"/dashboard/mitglieder"},{label:"Datenschutz"}]}
       headerActions={<Link href="/dashboard/mitglieder">Zur Mitgliederliste</Link>}>
-      <p className="mb-4 text-sm">{persons.length} aktive Personen. Vorhandene Kontaktangaben sind keine Freigabe für Veröffentlichungen.</p>
-      <Link prefetch={false} className="mb-4 inline-block font-semibold underline" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
-      {(access||await readMemberTemplate())&&<TemplateLink/>}
+      <div className="my-4 flex flex-wrap items-center gap-3"><Link prefetch={false} className="rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=1&eltern=1">Elternkontakte prüfen</Link>
+      {(access||await readMemberTemplate())&&<TemplateLink/>}</div>
+      {campaignAccess?<ConsentCampaignReview persons={recipients} showHistory/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
       <MembershipContactReview entries={checks}/>
-      {campaignAccess?<ConsentCampaignReview persons={persons}/>:<p className="text-sm">Für Einladungen und Erinnerungen ist eine separate Versandberechtigung erforderlich.</p>}
     </ListPagePattern></PageShell>;
   }
   const importing=access && (await searchParams).import==="1";
@@ -128,7 +139,7 @@ async function directory(tenantId: string, displayName: string, params: Params, 
 
 
 function TemplateLink(){
- return <Link prefetch={false} className="inline-flex rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=vorlage">E-Mail &amp; Erklärung bearbeiten</Link>;
+ return <Link prefetch={false} className="inline-flex rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=vorlage">E-Mail &amp; Erklärung · Vorschau und Bearbeitung</Link>;
 }
 
 async function GuardianReview({tenantId,editTemplate}:{tenantId:string;editTemplate:boolean}){

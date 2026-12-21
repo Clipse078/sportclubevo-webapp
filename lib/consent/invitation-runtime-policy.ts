@@ -33,6 +33,6 @@ export function consentInvitationRuntimePolicy(env:Record<string,string|undefine
  }
  const from=consentInvitationSender(env.EMAIL_FROM);
  if(!keys.has(keyId)||!from)return null;
- return {...live,from,encryptionKeyId:keyId,encryptionKey:(id:string)=>keys.get(id),reminderPolicy:readConsentReminderLimits(env)??undefined,reminderDeliveryEnabled:env.SCE_CONSENT_REMINDER_SEND_ENABLED==="true",deliveryEnabled:env.SCE_CONSENT_INVITATION_SEND_ENABLED==="true"};
+ return {...live,from,encryptionKeyId:keyId,encryptionKey:(id:string)=>keys.get(id),reminderPolicy:readConsentReminderLimits(env)??undefined,reminderDeliveryEnabled:env.SCE_CONSENT_REMINDER_SEND_ENABLED==="true",deliveryEnabled:env.SCE_CONSENT_DISTRIBUTION_RELEASE==="approved"&&env.SCE_CONSENT_INVITATION_SEND_ENABLED==="true"};
  }catch{return null;}
 }

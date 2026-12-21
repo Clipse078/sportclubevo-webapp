@@ -1,28 +1,44 @@
 "use client";
 import Link from "next/link";
 import {useState} from "react";
+import s from "./MemberPrivacy.module.css";
+
+const needsReview=(group:string)=>/prüfen|fehlt/.test(group);
 export function MembershipContactReview({entries}:{entries:{id:string;name:string;group:string}[]}){
  const [filter,setFilter]=useState(""),[search,setSearch]=useState(""),[page,setPage]=useState(0);
  const groups=Array.from(new Set(entries.map(e=>e.group))).sort();
- const visible=entries.filter(e=>(!filter||filter===e.group)&&e.name.toLocaleLowerCase("de").includes(search.trim().toLocaleLowerCase("de")));
+ const query=search.trim().toLocaleLowerCase("de");
+ const visible=entries.filter(e=>(filter==="review"?needsReview(e.group):!filter||filter===e.group)&&e.name.toLocaleLowerCase("de").includes(query));
  const pages=Math.max(1,Math.ceil(visible.length/25)),index=Math.min(page,pages-1);
- return <section className="my-5 space-y-4 rounded-xl border border-[var(--border)] p-4">
-  <h2 className="font-semibold">Kontaktprüfung</h2>
-  <div className="flex flex-wrap gap-3">
-   <input className="min-w-0 rounded-xl border p-2" aria-label="Mitglied suchen" placeholder="Mitglied suchen" type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>
-   <select className="max-w-full rounded-xl border p-2" aria-label="Kontaktstatus" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>
-    <option value="">Alle Kontakte ({entries.length})</option>
-    {groups.map(group=><option value={group} key={group}>{group} ({entries.filter(e=>e.group===group).length})</option>)}
+ function select(group:string){setFilter(group);setPage(0);}
+ const options=[["","Alle Kontakte"],["review","Zu prüfen"],...groups.map(g=>[g,g])];
+ const counts=options.map(([key,label])=>({key,label,count:entries.filter(e=>key==="review"?needsReview(e.group):!key||key===e.group).length}));
+ return <section className={s.panel} aria-label="Kontaktprüfung">
+  <h2>Kontaktprüfung</h2>
+  <p>Prüfe fehlende Angaben im Personenprofil. Ein Kontakt ist keine Medienfreigabe.</p>
+  <div className={s.stats}>{counts.map(({key,label,count})=>
+    <button type="button" key={key} aria-pressed={filter===key} onClick={()=>select(key)} data-alert={key==="review"&&count>0}>
+      <strong>{count}</strong>{label}
+    </button>)}</div>
+  <div className={s.tools}>
+   <input aria-label="Mitglied suchen" placeholder="Mitglied suchen …" type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>
+   <select aria-label="Kontaktstatus" value={filter} onChange={e=>select(e.target.value)}>
+    {counts.map(({key,label,count})=><option value={key} key={key}>{label} ({count})</option>)}
    </select>
+   <span role="status">{visible.length} Treffer</span>
+   {(filter||search)&&<button type="button" onClick={()=>{select("");setSearch("");}}>Filter löschen</button>}
   </div>
-  <ul className="divide-y">{visible.slice(index*25,index*25+25).map(e=><li key={e.id} className="flex flex-wrap justify-between gap-2 py-2">
-   <Link prefetch={false} className="break-words font-semibold underline" href={"/dashboard/persons/"+encodeURIComponent(e.id)}>{e.name}</Link>
-   <span className="text-sm">{e.group}</span>
+  <ul>{visible.slice(index*25,index*25+25).map(e=><li key={e.id}>
+   <Link prefetch={false} className={s.person} href={"/dashboard/persons/"+encodeURIComponent(e.id)}>
+    <strong>{e.name}</strong>
+    <span data-alert={needsReview(e.group)}>{e.group}</span><b aria-hidden>›</b>
+   </Link>
   </li>)}</ul>
-  <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-   <button type="button" className="rounded-xl border px-3 py-2 disabled:opacity-50" disabled={!index} onClick={()=>setPage(index-1)}>Zurück</button>
-   <span role="status">{visible.length} Treffer · Seite {index+1} von {pages}</span>
-   <button type="button" className="rounded-xl border px-3 py-2 disabled:opacity-50" disabled={index+1>=pages} onClick={()=>setPage(index+1)}>Weiter</button>
-  </div>
+  {!visible.length&&<p>{!entries.length?"Keine aktiven Personen.":filter==="review"&&!query?"Keine offenen Kontaktprüfungen.":"Keine Treffer. Ändere den Namen oder den Filter."}</p>}
+  {pages>1&&<div className={s.tools}>
+   <button type="button" disabled={!index} onClick={()=>setPage(index-1)}>Zurück</button>
+   <span aria-live="polite">Seite {index+1} von {pages}</span>
+   <button type="button" disabled={index+1>=pages} onClick={()=>setPage(index+1)}>Weiter</button>
+  </div>}
  </section>;
 }

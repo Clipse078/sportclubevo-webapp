@@ -1291,6 +1291,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/cron/consent-dispatch/route.ts",
+    "urlPattern": "/api/cron/consent-dispatch",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/cron/participation-notifications/route.ts",
     "urlPattern": "/api/cron/participation-notifications",
     "audience": "API"

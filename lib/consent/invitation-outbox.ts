@@ -1,3 +1,4 @@
+import {dispatchMail} from "./dispatch-mail";
 import {isConsentSerializationFailure} from "./transaction-retry";
 import {CLUB_IMAGE_CATEGORIES} from "./club-images";
 import {assertCompleteConsentCampaign} from "./campaign-preparation-binding";
@@ -14,6 +15,7 @@ import {normalizedConsentEmail} from "./email-code-core";
 import {encryptInvitationMail,decryptInvitationMail,type InvitationEnvelope,type InvitationMail} from "./invitation-outbox-crypto";
 import type {ConsentWriteDependencies} from "./write-service";
 export type ConsentOutboxDependencies=ConsentWriteDependencies&{
+ brand?:{name:string;logoUrl:string|null};
  db:PrismaClient;now:()=>Date;encryptionKeyId:string;encryptionKey:(id:string)=>Uint8Array|undefined;
  checkReminderDelivery?:(input:{tenantId:string;originalInvitationId:string;recipient:string})=>Promise<ConsentDeliveryCheck>;reminderPolicy?:ConsentReminderLimits;reminderDeliveryEnabled?:boolean;reviewFingerprint?:string;deliveryEnabled:boolean;deliver:(message:InvitationMail&{idempotencyKey:string})=>Promise<{providerMessageId:string}>;
 };
@@ -54,7 +56,7 @@ export async function prepareConsentInvitationDelivery(command:Prepare,deps:Cons
   const custom=readConsentTemplateWording(policy.wordingJson).invitation;
   const rendered=custom?invitationCopy(custom,url,issued.expiresAt.toISOString(),!!command.reminderOfInvitationId):null;
   const text=rendered?.text??((command.reminderOfInvitationId?"Erinnerung an Ihre noch offene Medienfreigabe.\n\n":"")+"Guten Tag\n\nBitte entscheiden Sie, ob der Verein Bilder und Videos für seine eigene Vereinskommunikation verwenden darf. Sie benötigen kein SCE-Konto. Nach der E-Mail-Bestätigung können Sie Ihre Berechtigung erklären und Ja oder Nein wählen.\n\n"+url+"\n\nDer persönliche Link ist bis "+issued.expiresAt.toISOString()+" (UTC) gültig. Leiten Sie ihn nicht weiter. Die Entscheidung ist freiwillig und widerrufbar.\n\nIhr Verein");
-  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:rendered?.subject??(command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos"),text,html:"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
+  const envelope=encryptInvitationMail({tenantId:command.tenantId,deliveryId,invitationId:issued.invitationId,expiresAt:issued.expiresAt.toISOString()},{from:command.from,to:email,subject:rendered?.subject??(command.reminderOfInvitationId?"Erinnerung – Medienfreigabe für Bilder und Videos":"Bitte um Medienfreigabe – Bilder und Videos"),text,html:deps.brand?dispatchMail(deps.brand.name,deps.brand.logoUrl,origin,text,url):"<p>"+escape(text).replaceAll("\n","<br>")+"</p>"},secret,deps.encryptionKeyId);
   await tx.consentInvitationDelivery.create({data:{id:deliveryId,tenantId:command.tenantId,invitationId:issued.invitationId,campaignKey:command.campaignKey,reminderOfInvitationId:command.reminderOfInvitationId??null,dedupeKey,createdByPersonId:issued.actorPersonId,preparationFingerprint:preparation?.fingerprint,preparationSize:preparation?.size,envelopeJson:JSON.parse(JSON.stringify(envelope)) as Prisma.InputJsonValue,expiresAt:issued.expiresAt},select:{id:true}});
  }});
  }catch(error){
