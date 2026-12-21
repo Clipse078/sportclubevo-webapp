@@ -1,6 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
+import { matchesAssignment, matchesText } from "@/lib/admin/review";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { UserPlus } from "lucide-react";
@@ -59,17 +60,6 @@ type Props = {
 const PAGE_SIZE = 50;
 
 type StatusFilter = "all" | "active" | "deactivated" | "pending" | "not_invited" | "privileged";
-
-function formatScopeSummary(user: TenantUserItem): string {
-  const parts: string[] = [];
-  if (user.roles.length > 0) parts.push("Gesamter Verein");
-  const scoped = user.scopedRoles?.map((s) => s.orgUnitName).filter(Boolean) ?? [];
-  for (const s of scoped) {
-    if (!parts.includes(s)) parts.push(s);
-  }
-  if (parts.length === 0) return "Kein Bereich zugewiesen";
-  return parts.join(" · ");
-}
 
 function getAccessStatusLabel(
   user: TenantUserItem,
@@ -135,52 +125,34 @@ export default function TenantUsersSearchableList({
       const allRoleIds = [...u.roles.map((r) => r.id), ...(u.scopedRoles?.map((s) => s.id) ?? [])];
       const isPrivileged = userHasPrivilegedRole(allRoleIds, privilegedRoleIds);
 
-      if (statusFilter === "active" && !isEffectivelyActive) return false;
+      if (statusFilter === "active" && (!isEffectivelyActive || u.pendingInvitation)) return false;
       if (statusFilter === "deactivated" && (isEffectivelyActive || u.pendingInvitation)) return false;
       if (statusFilter === "pending" && !u.pendingInvitation) return false;
       if (statusFilter === "not_invited") return false;
       if (statusFilter === "privileged" && !isPrivileged) return false;
 
-      if (roleFilter !== "all") {
-        const hasRole =
-          u.roles.some((r) => r.id === roleFilter) ||
-          u.scopedRoles?.some((s) => s.id === roleFilter);
-        if (!hasRole) return false;
-      }
-
-      if (scopeQ) {
-        const scopeText = formatScopeSummary(u).toLowerCase();
-        if (!scopeText.includes(scopeQ)) return false;
-      }
-
-      if (q) {
-        const matches =
-          u.name.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
-          u.roles.some((r) => r.name.toLowerCase().includes(q)) ||
-          (u.scopedRoles?.some((s) => s.name.toLowerCase().includes(q) || s.orgUnitName.toLowerCase().includes(q)) ??
-            false);
-        if (!matches) return false;
-      }
-      return true;
+      if (!matchesAssignment(u, roleFilter, scopeQ)) return false;
+      if (!q) return true;
+      return matchesText([u.name, u.email, ...u.roles.map(r => r.name),
+        ...(u.scopedRoles ?? []).map(s => s.name + " " + s.orgUnitName)].join(" "), q);
     });
   }, [initialUsers, query, statusFilter, roleFilter, scopeQuery, privilegedRoleIds]);
 
   const filteredPersons = useMemo(() => {
+    if (roleFilter !== "all" || scopeQuery.trim()) return [];
     if (statusFilter !== "all" && statusFilter !== "not_invited") return [];
     const q = query.trim().toLowerCase();
     return personsWithoutUser.filter((p) => {
       if (q) {
         const matches =
-          p.name.toLowerCase().includes(q) ||
-          (p.email ?? "").toLowerCase().includes(q);
+          matchesText(p.name + " " + (p.email ?? ""), q);
         if (!matches) return false;
       }
       return true;
     });
-  }, [personsWithoutUser, query, statusFilter]);
+  }, [personsWithoutUser, query, statusFilter, roleFilter, scopeQuery]);
 
-  const activeCount = initialUsers.filter((u) => u.membershipIsActive && u.userIsActive).length;
+  const activeCount = initialUsers.filter((u) => u.membershipIsActive && u.userIsActive && !u.pendingInvitation).length;
   const pendingCount = initialUsers.filter((u) => u.pendingInvitation).length;
   const inactiveCount = initialUsers.filter(
     (u) => !(u.membershipIsActive && u.userIsActive) && !u.pendingInvitation,
@@ -265,7 +237,7 @@ export default function TenantUsersSearchableList({
             <SceSearchField
               value={query}
               onChange={(value) => { setLimit(PAGE_SIZE); setQuery(value); }}
-              placeholder="Name oder E-Mail suchen…"
+              placeholder="Name, E-Mail oder Rolle suchen…"
               ariaLabel="Personen suchen"
               testId="people-access-search"
               shellClassName="sm:col-span-2 md:col-span-1 lg:col-span-1"
@@ -287,14 +259,15 @@ export default function TenantUsersSearchableList({
               ) : null}
             </SceToolbarSelect>
 
-            {uniqueRoles.length > 0 ? (
+            {initialUsers.length > 0 ? (
               <SceToolbarSelect
                 value={roleFilter}
                 onChange={(e) => { setLimit(PAGE_SIZE); setRoleFilter(e.target.value); }}
                 className="lg:w-auto"
-                aria-label="Funktion filtern"
+                aria-label="Rolle filtern"
               >
-                <option value="all">Alle Funktionen</option>
+                <option value="all">Alle Rollen</option>
+                <option value="none">Ohne Rollenzuweisung</option>
                 {uniqueRoles.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}

@@ -34,7 +34,7 @@ export default async function TenantRolesLayout({ children }: LayoutProps) {
   const tenant = await getActiveTenant();
 
   return (
-    <PageShell widthMode="operational" className={SCE_PAGE_OVERFLOW_GUARD_CLASS}>
+    <PageShell widthMode="operational" className={`${SCE_PAGE_OVERFLOW_GUARD_CLASS} mx-auto w-full max-w-[1440px]`}>
       <SceWorkspaceChrome
         density="dense"
         breadcrumbs={[
@@ -45,7 +45,7 @@ export default async function TenantRolesLayout({ children }: LayoutProps) {
           eyebrow: "Administration",
           title: "Rollen & Berechtigungen",
           description:
-            "Mandanten-Rollen, Berechtigungsmatrix, Benutzerzuweisungen und effektiver Zugriff für diesen Mandanten.",
+            "Vergleiche Rollen, weise Personen zu und prüfe ihre tatsächlichen Zugriffsrechte.",
           secondaryActions: (
             <div className={SCE_WORKSPACE_HEADER_ACTIONS_CLASS}>
               <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">

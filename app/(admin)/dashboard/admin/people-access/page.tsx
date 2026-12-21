@@ -100,7 +100,7 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
     });
 
     return (
-      <PageShell fullWidth>
+      <PageShell widthMode="operational" className="mx-auto w-full max-w-[1440px]">
         <ListPagePattern
           eyebrow="Administration"
           title="Club-Event Freigaben"
@@ -151,7 +151,7 @@ export default async function PeopleAccessPage({ searchParams }: PageProps) {
   };
 
   return (
-    <PageShell fullWidth>
+    <PageShell widthMode="operational" className="mx-auto w-full max-w-[1440px]">
       <ListPagePattern
         eyebrow="Administration"
         title="Personen & Zugänge"

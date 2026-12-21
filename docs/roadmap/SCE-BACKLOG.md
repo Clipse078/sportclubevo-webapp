@@ -1,4 +1,10 @@
 # SCE product backlog
+## 21 December 2026 — Administration review
+
+Roles, seasons, facilities and people access. Constrain wide layouts, add searchable review filters, preserve season context and isolate assignment-level role and scope matches. Existing permission checks and mutation paths remain authoritative.
+
+Local candidate against STAGE 9ec046ad. Three review unit tests and scoped TypeScript passed. Chromium with small synthetic records and stubbed child components exercised four workflows at 390, 1440 and 2560 CSS pixels in 171–206 ms per scripted sequence. Lab only. Target below 300 ms per interaction. Authenticated layouts, representative volumes, comparative timings and release acceptance remain open. No live changes.
+
 ## 20 December 2026 — Combined synthetic acceptance and live-runtime boundary
 
 Draft #1061 integration baseline `b0be0e93bb92cfbf5964acc7a65a532da1f9d2e3`: all four exact-head CI workflows passed, including 429 native import/planning checks, 205 Vitest tests, 50 composed PostgreSQL checks, additive migration and immutability checks. Receipt download in simulated CI Chromium: 15 observations across 320–5120 CSS px, 25–55 ms, median 40 ms, all below the 300 ms budget. Not hosted or field evidence.
