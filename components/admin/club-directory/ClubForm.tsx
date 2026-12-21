@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { SectionCard } from "@/components/ui/page/SectionCard";
@@ -30,6 +30,7 @@ export default function ClubForm({
   onCancel,
   onSuccess,
 }: ClubFormProps) {
+  const fieldId = useId();
   const router = useRouter();
   const [name, setName] = useState(defaultValues?.name ?? "");
   const [shortName, setShortName] = useState(defaultValues?.shortName ?? "");
@@ -96,61 +97,67 @@ export default function ClubForm({
   }
 
   const fieldBody = (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>div]:min-w-0">
       <div className="md:col-span-2">
-        <label className="fca-label">Name *</label>
+        <label htmlFor={fieldId + "-name"} className="fca-label">Name *</label>
         <input
+          id={fieldId + "-name"}
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="z.B. SV Muttenz"
-          className="fca-input w-full"
+          className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
           required
         />
       </div>
       <div>
-        <label className="fca-label">Kurzname</label>
+        <label htmlFor={fieldId + "-shortName"} className="fca-label">Kurzname</label>
         <input
+          id={fieldId + "-shortName"}
           type="text"
           value={shortName}
           onChange={(e) => setShortName(e.target.value)}
           placeholder="z.B. Muttenz"
-          className="fca-input w-full"
+          className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="fca-label">Alternativname</label>
+        <label htmlFor={fieldId + "-alternativeName"} className="fca-label">Alternativname</label>
         <input
+          id={fieldId + "-alternativeName"}
           type="text"
           value={alternativeName}
           onChange={(e) => setAlternativeName(e.target.value)}
           placeholder="Optional"
-          className="fca-input w-full"
+          className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="fca-label">Website</label>
+        <label htmlFor={fieldId + "-website"} className="fca-label">Website</label>
         <input
+          id={fieldId + "-website"}
           type="url"
           value={website}
           onChange={(e) => setWebsite(e.target.value)}
           placeholder="https://…"
-          className="fca-input w-full"
+          className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
         />
       </div>
       <div>
-        <label className="fca-label">Ort / Adresse</label>
+        <label htmlFor={fieldId + "-location"} className="fca-label">Ort / Adresse</label>
         <input
+          id={fieldId + "-location"}
           type="text"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
           placeholder="Optional"
-          className="fca-input w-full"
+          className="fca-input min-h-11 min-w-0 w-full text-base sm:text-sm"
         />
       </div>
       <div className="md:col-span-2">
-        <label className="fca-label">Notizen</label>
+        <label htmlFor={fieldId + "-notes"} className="fca-label">Notizen</label>
         <textarea
+          id={fieldId + "-notes"}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
@@ -165,7 +172,7 @@ export default function ClubForm({
     <form onSubmit={handleSubmit} className={cn("space-y-6", isComposer && "pb-2")} data-testid="club-form">
       {error ? (
         <div
-          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 [overflow-wrap:anywhere]"
           role="alert"
         >
           {error}
@@ -181,7 +188,7 @@ export default function ClubForm({
         <SectionCard title="Vereinsdaten">{fieldBody}</SectionCard>
       )}
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-between [&>button]:h-auto [&>button]:min-h-11 [&>button]:justify-center [&>button]:whitespace-normal [&>button]:py-2">
         <button type="button" onClick={handleCancel} className="fca-button-secondary">
           Abbrechen
         </button>

@@ -1,3 +1,9 @@
+import ClubForm from "@/components/admin/club-directory/ClubForm";
+import TeamForm from "@/components/admin/club-directory/TeamForm";
+import MergeClubForm from "@/components/admin/club-directory/MergeClubForm";
+import { ClubDirectoryRow } from "@/components/admin/club-directory/ClubDirectoryRow";
+import PlayersList from "@/components/admin/players/PlayersList";
+import TrainersList from "@/components/admin/trainers/TrainersList";
 import TaskPriorityField from "@/components/admin/aufgaben/TaskPriorityField";
 import { TaskDeadlineFields, TaskReminderFields } from "@/components/admin/aufgaben/TaskReminderFields";
 import SeasonContextSelector from "@/components/admin/shared/SeasonContextSelector";
@@ -125,6 +131,21 @@ function fixture() {
       </section>
       <SeasonContextSelector seasons={[{key:"26/27",name:"Saison".repeat(12)},{key:"25/26",name:"2025/26"}]}
         selectedSeasonKey="26/27" basePath="/dashboard/events" />
+      <section aria-label="Vereinsverzeichnis">
+        <ClubDirectoryRow showArchivedScope club={{
+          id:"example", name:"Musterverein".repeat(6), shortName:"FC Beispiel",alternativeName:null,
+          teamCount:3, hasProviderMapping:false, archivedAt:"2026-12-01", logoUrl:null, source:"MANUAL",
+        }} />
+        <ClubForm mode="create" />
+        <TeamForm mode="create" clubId="example" />
+        <MergeClubForm survivingClub={{id:"example", name:"Beispiel".repeat(10),shortName:null,logoUrl:null}} />
+      </section>
+      <section aria-label="Kader">
+        <PlayersList players={[]} />
+        <TrainersList trainers={[]} />
+        <PlayersList players={[{id:"p",name:"Spielerin".repeat(9),teamLabel:"Juniorinnen".repeat(8)}]} />
+        <TrainersList trainers={[{id:"t",name:"Trainer".repeat(10),functionLabel:"Assistenz",isActive:false}]} />
+      </section>
       <section aria-label="Fristen" className="max-w-[17rem] space-y-4">
         <TaskPriorityField disabled defaultValue="URGENT" />
         <TaskDeadlineFields timeZone="Europe/Zurich" dueAt={null} disabled />
@@ -218,6 +239,23 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
         "Interne Notizen", "Name *", "Typ", "Übergeordnete Einheit", "Beschreibung"]) {
         expect(await admin.getByLabel(name,{exact:true}).count(), name).toBe(1);
       }
+      const directory = page.getByRole("region", {name:"Vereinsverzeichnis"});
+      const names = directory.getByLabel("Name *", {exact:true});
+      expect(await names.count()).toBe(2);
+      expect(await names.evaluateAll(fields => new Set(fields.map(field => field.id)).size)).toBe(2);
+      for (const label of ["Kurzname", "Alternativname"]) {
+        expect(await directory.getByLabel(label, {exact:true}).count()).toBe(2);
+      }
+      for (const label of ["Website", "Ort / Adresse", "Notizen"]) {
+        expect(await directory.getByLabel(label, {exact:true}).count()).toBe(1);
+      }
+      expect(await directory.getByLabel("Kategorie / Altersgruppe").count()).toBe(1);
+      expect(await directory.getByTestId("merge-primary-cta").isDisabled()).toBe(true);
+      expect(await directory.getByTestId("vereine-club-row-example").getAttribute("href")).toBe("/dashboard/vereine/example");
+      const roster = page.getByRole("region", {name:"Kader"});
+      expect(await roster.getByText("Übersicht in Vorbereitung").count()).toBe(2);
+      expect(await roster.locator("h3").evaluateAll(els => els.length === 2 && els.every(el =>
+        el.scrollWidth <= el.clientWidth + 1)), "roster at " + width).toBe(true);
       const dates = page.getByRole("region", { name: "Fristen" });
       expect(await dates.getByLabel("Priorität").inputValue()).toBe("URGENT");
       for (const part of ["Fälligkeit", "1. Erinnerung", "2. Erinnerung"]) {

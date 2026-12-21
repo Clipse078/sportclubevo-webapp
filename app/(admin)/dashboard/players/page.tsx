@@ -22,7 +22,7 @@ export default async function PlayersPage() {
       <ListPagePattern
         eyebrow="Spieler"
         title="Spieler"
-        description="Foto-first Spielerübersicht im FCA Premium UX Stil – vorbereitet für spätere Kader-, Team- und Website-Publikationslogik."
+        description="Spieler, Teams und Positionen"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Spieler" },

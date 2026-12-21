@@ -21,7 +21,7 @@ export default async function TrainersPage() {
       <ListPagePattern
         eyebrow="Trainer"
         title="Trainer"
-        description="Premium Trainerübersicht mit persönlicher Bildsprache, Rollenhinweisen und sauberer FCA Kartenlogik."
+        description="Trainer, Teams und Funktionen"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Trainer" },

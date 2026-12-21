@@ -16,24 +16,24 @@ export default function AdminListItem({
   actions,
 }: AdminListItemProps) {
   return (
-    <div className="group rounded-[24px] border border-[var(--border)] bg-[var(--surface)]/95 p-4 shadow-sm transition duration-200 hover:-translate-y-[1px] hover:shadow-[0_18px_34px_rgba(15,23,42,0.06)]">
+    <div className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-4 [overflow-wrap:anywhere] focus-within:border-[var(--sce-primary)]">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-4">
-          {avatar}
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="shrink-0">{avatar}</div>
 
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-[var(--foreground)]">
+            <h3 className="text-base font-semibold text-[var(--foreground)]">
               {title}
             </h3>
 
             {subtitle ? (
-              <p className="mt-1 truncate text-sm text-[var(--muted)]">{subtitle}</p>
+              <p className="mt-1 text-sm text-[var(--text-2)]">{subtitle}</p>
             ) : null}
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 lg:items-end">
-          {meta ? <div className="flex flex-wrap items-center gap-2">{meta}</div> : null}
+        <div className="flex min-w-0 flex-col gap-2 lg:items-end">
+          {meta ? <div className="flex min-w-0 flex-wrap items-center gap-2 [&>span]:max-w-full [&>span]:whitespace-normal">{meta}</div> : null}
           {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
         </div>
       </div>

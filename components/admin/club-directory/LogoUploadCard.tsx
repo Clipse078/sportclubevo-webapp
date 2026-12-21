@@ -55,21 +55,21 @@ export function LogoUploadCard({
   }
 
   return (
-    <div className={showCrest ? "flex items-center gap-4" : "flex flex-col gap-1.5"}>
+    <div className={showCrest ? "flex min-w-0 flex-wrap items-center gap-4" : "flex min-w-0 flex-col gap-1.5 [overflow-wrap:anywhere]"}>
       {showCrest ? <ClubLogo logoUrl={logoUrl} name={name} size="lg" /> : null}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5 [overflow-wrap:anywhere]">
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] disabled:opacity-60"
           data-testid="club-logo-upload-button"
         >
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           {logoUrl ? "Logo ersetzen" : "Logo hochladen"}
         </button>
         <p className="text-xs text-[var(--muted)]">PNG, JPEG oder WebP, max. 2 MB.</p>
-        {error ? <p className="text-xs font-medium text-[var(--sce-danger)]">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm font-medium text-[var(--sce-danger)]">{error}</p> : null}
         <input
           ref={inputRef}
           type="file"

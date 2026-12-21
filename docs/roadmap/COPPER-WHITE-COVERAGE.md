@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The standalone player and trainer routes pass empty arrays. They now explain the missing connection. Populated rows use synthetic examples only. Trainer and staff management is a planned module. Directory fixtures check label associations, archived identity and a disabled merge action. No upload, merge or data integration is performed.
+
 - Leadership process search, visibility options and template labels have synthetic read-only checks. Existing scope values and click handlers are unchanged. No previews are submitted or templates saved.
 
 - Task deadline, priority and reminder controls now wrap in narrow panels. The synthetic fixture inspects disabled custom dates and times without submitting. Series creation and editing include clearer validation, end confirmation and named subtask controls. Individual task and requirement paths still require authorised review.
@@ -174,7 +176,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/planner` | Redirect | Inventory | Pending |
 | `/dashboard/planner/week` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/platform` | ListPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/players` | ListPagePattern | Inventory | Pending |
+| `/dashboard/players` | ListPagePattern | Availability and empty-state guidance | Pending |
 | `/dashboard/programm` | ListPagePattern | Inventory | Pending |
 | `/dashboard/registrations/archiv` | Redirect | Inventory | Pending |
 | `/dashboard/registrations` | Redirect | Inventory | Pending |
@@ -212,8 +214,8 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Inventory | Pending |
 | `/dashboard/tournamentcenter/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
-| `/dashboard/trainer-staff` | ListPagePattern | Inventory | Pending |
-| `/dashboard/trainers` | ListPagePattern | Inventory | Pending |
+| `/dashboard/trainer-staff` | ListPagePattern | Availability and empty-state guidance | Pending |
+| `/dashboard/trainers` | ListPagePattern | Availability and empty-state guidance | Pending |
 | `/dashboard/training/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/training` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/training/series/[seriesId]/allocations` | PlanningActivitiesPageFrame | Inventory | Pending |
@@ -227,13 +229,13 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Inventory | Pending |
 | `/dashboard/veranstaltungen/new` | FormPagePattern | Inventory | Pending |
 | `/dashboard/veranstaltungen` | PlanningActivitiesPageFrame | Component changes | Route review pending |
-| `/dashboard/vereine/[clubId]/edit` | FormPagePattern | Inventory | Pending |
-| `/dashboard/vereine/[clubId]/merge` | FormPagePattern | Inventory | Pending |
-| `/dashboard/vereine/[clubId]` | DetailPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/vereine/[clubId]/teams/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/vereine/new` | SceWorkspaceChrome | Inventory | Pending |
-| `/dashboard/vereine` | ListPagePattern | Inventory | Pending |
-| `/dashboard/vereine/teams/[teamId]/edit` | FormPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/vereine/[clubId]/edit` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/vereine/[clubId]/merge` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/vereine/[clubId]` | DetailPagePattern, SectionCard | Component changes | Route review pending |
+| `/dashboard/vereine/[clubId]/teams/new` | FormPagePattern | Component changes | Route review pending |
+| `/dashboard/vereine/new` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/vereine` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/vereine/teams/[teamId]/edit` | FormPagePattern, SectionCard | Component changes | Route review pending |
 | `/dashboard/vorfaelle-disziplin` | ListPagePattern | Inventory | Pending |
 | `/dashboard/website/blocks` | ListPagePattern | Inventory | Pending |
 | `/dashboard/website/components/[id]/edit` | FormPagePattern | Component changes | Route review pending |
