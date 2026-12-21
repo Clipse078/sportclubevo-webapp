@@ -205,20 +205,23 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
 it.skipIf(!executablePath)("compares sponsor records and dashboard sections at mobile, desktop and ultrawide widths", async () => {
   const css = await bundleStyles();
   const browser = await chromium.launch({ executablePath });
+  const keys = ["wochenplanner", "trainingcenter", "matchcenter", "aufgaben", "vereinsprogramm", "anmeldungen"];
   const links = ["Wochenplan", "Trainings", "Spiele", "Aufgaben", "Vereinsprogramm", "Anmeldungen"]
-    .map((label, i) => ({ key: "example-" + i, label, kind: "navigate" as const, href: "#item-" + i }));
+    .map((label, i) => ({ key: "navigation." + keys[i], label, kind: "navigate" as const, href: "#item-" + i }));
   const examples = {
     person: <PersonForm mode="edit" personId="synthetic"
       defaultValues={{ firstName:"Alex", lastName:"Muster", customFunctions:["Vereinsorganisation".repeat(5)] }} />,
-    sponsor: <>
-      <SceWorkspaceHeader title="Beispiel AG" />
+    sponsor: <ListPagePattern title="Beispiel AG" eyebrow="Sponsoring"
+      description="Sponsor-Organisation mit Kontakten und Stammdaten."
+      breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Sponsoring", href: "/dashboard/sponsoring" }, { label: "Beispiel AG" }]}
+    >
       <SponsorOrganisationWorkspace
         organisation={{ ...organisation, category: { id: "a", name: "Hauptsponsor" },
           contacts: [{ ...organisation.contacts[0]!, email: "kontakt@example.invalid" }] }}
         categories={[{id: "a", name: "Hauptsponsor"}]}
         contracts={[{ id: "one", startDate: "2026-07-01", endDate: "2027-06-30", status: "ACTIVE",
           cancellationNoticeDays: 90, internalNotes: null }]} canManage />
-    </>,
+    </ListPagePattern>,
     dashboard: <NextIntlClientProvider locale="de" messages={messages} timeZone="Europe/Zurich">
       <PersonalDashboardCockpitGreeting greeting="Guten Morgen, Alex" highlightName="Alex"
         contextLine="Montag, 21. Dezember 2026 · Beispielverein" account={{initials:"AB"}} />
@@ -256,6 +259,11 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
         } else {
           const records = await page.getByTestId("sponsor-records").boundingBox();
           expect(records!.y).toBeLessThan(650);
+          const title = await page.getByRole("heading", {name:"Beispiel AG"}).boundingBox();
+          const summary = await page.getByRole("region", { name:"Organisation" }).boundingBox();
+          expect(summary!.y - title!.y - title!.height).toBeLessThan(132);
+          const category = page.locator("dd").filter({hasText:"Hauptsponsor"});
+          expect(await category.evaluate(el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
         }
         if (name !== "person" && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
           mkdirSync("test-results/copper-white", {recursive:true});

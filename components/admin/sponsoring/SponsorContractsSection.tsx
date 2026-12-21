@@ -134,7 +134,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
   }
 
   return (
-    <SectionCard title="Verträge" description="Laufzeiten und Vertragsstatus für diesen Sponsor.">
+    <SectionCard title="Verträge">
       {contracts.length === 0 ? (
         <p className="text-sm text-[var(--text-2)]">Noch keine Verträge erfasst.</p>
       ) : (
@@ -142,10 +142,10 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
           {contracts.map((contract) => (
             <li key={contract.id} id={`sponsor-contract-${contract.id}`} className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 [overflow-wrap:anywhere]">
-                <p className="text-sm font-semibold text-[var(--foreground)]">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
                   {contract.startDate}
                   {contract.endDate ? ` – ${contract.endDate}` : " – offen"}
-                  <span className="ml-2">
+                  <span>
                     <AdminStatusPill
                       tone={statusTone[contract.status]}
                       label={presentSponsorContractStatus(contract.status)}

@@ -12,6 +12,9 @@ import TournamentManualParticipantSection from "@/components/admin/tournamentcen
 import TrainingPreview from "@/app/sce-preview/training-card/page";
 import TournamentPreview from "@/app/sce-preview/tournament-card/page";
 import ClubEventPreview from "@/app/sce-preview/club-event-card/page";
+import MasterSchedule from "@/components/sce/tournament/SceTournamentSpielplanDocument";
+import TeamSchedule from "@/components/sce/tournament/SceTournamentTeamSpielplanDocument";
+import type { TournamentSpielplanViewModel, TournamentSpielplanTeamPlan } from "@/lib/tournaments/spielplan/types";
 import { bundleStyles } from "./copper-white-fixture-css";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -136,6 +139,64 @@ it.skipIf(!executablePath)("keeps the activity galleries readable and gives date
     for (const width of [320, 390, 768, 1024, 1440, 2560]) {
       await page.setViewportSize({ width, height: 900 });
       expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), "gallery " + width).toBeLessThanOrEqual(width + 1);
+    }
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+it.skipIf(!executablePath)("keeps pitch times in sight on phones and fits master and team print schedules on A4", async () => {
+  const startUtc = "2026-12-21T08:00:00Z";
+  const pitches = Array.from({length:6}, (_, i) => ({
+    pitchId:String(i), displayOrder:i, label:"Feld " + (i+1), formatHint:null,
+  }));
+  const plan: TournamentSpielplanTeamPlan = {
+    participantId:"a", displayName:"Beispielverein U14", crestUrl:null,
+    entries:[{kind:"MATCH", fixtureId:"one", startUtc, timeLabel:"09:00", pitchLabel:"Feld 1",
+      opponentLabel:"Verein".repeat(9), roundTitle:null, result:null, scoreLabel:null},
+      {kind:"BREAK", startUtc:"2026-12-21T08:10:00Z", timeLabel:"09:10", label:"Pause", scopeLabel:"Alle"}],
+  };
+  const model: TournamentSpielplanViewModel = {
+    identity:{ tournamentId:"sample", title:"Beispielturnier", tenantName:"Verein Beispiel",
+      dateLabel:"21. Dezember 2026", location:"Sporthalle", organizerName:null, timezone:"Europe/Zurich", tenantLogoUrl:null },
+    pitches, fixtures:[], participants:[], presentationItems:[], teamPlans:[plan], mobileSlots:[],
+    matrixRows:[{kind:"SCHEDULE_SLOT", rowId:"slot", startUtc, timeLabel:"09:00", roundTitle:"Runde 1",
+      cellsByPitchId:{"0":{kind:"FIXTURE", fixtureId:"one", pairingLabel:"Alpha – " + "Verein".repeat(9),
+        sideAParticipantId:"a", sideBParticipantId:"b", result:{scoreSideA:2,scoreSideB:1}}}}],
+  };
+  const css = await bundleStyles();
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({ serviceWorkers:"block", reducedMotion:"reduce" });
+    await page.route("**/*", route => route.abort());
+    for (const content of [<MasterSchedule key="master" model={model} />, <TeamSchedule key="team" model={model} teamPlan={plan} />]) {
+      await page.emulateMedia({media:"screen"});
+      await page.setContent("<!doctype html>" + renderToStaticMarkup(content));
+      await page.addStyleTag({content:css});
+      expect(await page.getByTestId("tenant-logo-header-initials").textContent()).toBe("VB");
+      expect(await page.getByText("Sporthalle").count()).toBe(1);
+      for (const width of [320,390,768,1024,1440,2560]) {
+        await page.setViewportSize({ width, height:900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+      }
+      if (content.key === "master") {
+        await page.setViewportSize({ width:320, height:900 });
+        const header = page.getByRole("rowheader");
+        const x = (await header.boundingBox())!.x;
+        const region = page.getByRole("region");
+        expect(await region.evaluate(el => { el.scrollLeft = 300; return el.scrollLeft; })).toBeGreaterThan(200);
+        expect(Math.abs((await header.boundingBox())!.x - x)).toBeLessThan(2);
+        expect(await page.getByText(/2:1/).count()).toBe(1);
+      }
+      await page.setViewportSize({width:718,height:1047});
+      await page.emulateMedia({media:"print"});
+      expect(await page.locator("article, table, th, td, li, [role=region]").evaluateAll(nodes =>
+        nodes.every(el => el.scrollWidth <= el.clientWidth + 2))).toBe(true);
+      expect(await page.locator("tbody tr, li").evaluateAll(nodes =>
+        nodes.every(el => getComputedStyle(el).breakInside === "avoid"))).toBe(true);
+      const pdf = await page.pdf({format:"A4", margin:{left:"10mm",right:"10mm",top:"10mm",bottom:"10mm"}});
+      expect(pdf.subarray(0,5).toString()).toBe("%PDF-");
+      expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length).toBe(1);
     }
   } finally {
     await browser.close();

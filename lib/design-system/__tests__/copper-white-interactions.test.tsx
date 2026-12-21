@@ -11,6 +11,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import PersonContactTab from "@/components/admin/persons/PersonContactTab";
+import { useRosterFilter } from "@/components/admin/teams/roster/useRosterFilter";
+import TeamTrainerAssignmentOnlyPanel from "@/components/admin/teams/roster/TeamTrainerAssignmentOnlyPanel";
 import messages from "@/messages/de.json";
 
 vi.mock("@/components/admin/persons/ImportedGuardianSuggestions", () => ({ ImportedGuardianSuggestions: () => null }));
@@ -244,4 +246,39 @@ it("only shows guardian and emergency controls for the authorised contact role",
   rerender(contacts(false, false));
   expect(screen.queryByText("guardian@example.invalid")).toBeNull();
   expect(screen.queryByText("emergency@example.invalid")).toBeNull();
+});
+
+it("lets staff search the roster and reset an empty result without changing assignments", async () => {
+  const user = userEvent.setup();
+  const entries = Array.from({ length: 8 }, (_, index) => ({
+    status: index === 0 ? "INACTIVE" : "ACTIVE",
+    person: { firstName: "Alex", lastName: "Müller", displayName: null },
+    shirtNumber: index + 1,
+  }));
+  function Sample() {
+    const { controls, results } = useRosterFilter(entries, [
+      { value:"ACTIVE", label:"Aktiv" }, { value:"INACTIVE", label:"Inaktiv" },
+    ], "Spieler");
+    return <>{controls}<p>{results.length} Treffer</p></>;
+  }
+  render(<Sample />);
+  await user.type(screen.getByRole("searchbox"), "muller #1");
+  expect(screen.getByText("1 Treffer")).toBeVisible();
+  await user.selectOptions(screen.getByRole("combobox"), "ACTIVE");
+  expect(screen.getByText("Keine Treffer")).toBeVisible();
+  await user.click(screen.getByRole("button", { name:"Filter zurücksetzen" }));
+  expect(screen.getByText("8 Treffer")).toBeVisible();
+});
+
+it("names each suggested trainer action and keeps it hidden from readers", () => {
+  const onAdd = vi.fn();
+  const props = { suggestions:[{ functionKey:"TRAINER", person:{
+    id:"a", firstName:"Alex", lastName:"Beispiel", displayName:null, email:null, phone:null, isTrainer:true,
+  } }], seasonLabel:"2026/27", addingPersonId:null, onAdd };
+  const { rerender } = render(<TeamTrainerAssignmentOnlyPanel {...props} canManage={false} />);
+  expect(screen.getByText("Alex Beispiel")).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
+  rerender(<TeamTrainerAssignmentOnlyPanel {...props} canManage />);
+  expect(screen.getByRole("button", {name:"Zum Trainerteam hinzufügen · Alex Beispiel"})).toBeVisible();
+  expect(onAdd).not.toHaveBeenCalled();
 });

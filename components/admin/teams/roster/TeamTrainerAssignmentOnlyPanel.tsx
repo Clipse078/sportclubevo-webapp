@@ -37,13 +37,13 @@ export default function TeamTrainerAssignmentOnlyPanel({
 
   return (
     <div
-      className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3"
+      className="min-w-0 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 [overflow-wrap:anywhere]"
       data-testid="team-trainer-assignment-only-panel"
     >
       <p className="text-sm font-semibold text-[var(--foreground)]">
         Trainer-Zuordnung vervollständigen
       </p>
-      <p className="mt-0.5 text-xs text-[var(--muted)]">
+      <p className="mt-1 text-sm text-[var(--text-2)]">
         Als Trainer/in zugeordnet, aber noch nicht im Trainerteam {seasonHint}.
       </p>
 
@@ -53,19 +53,19 @@ export default function TeamTrainerAssignmentOnlyPanel({
           return (
             <li
               key={entry.person.id}
-              className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)]/80 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
               data-testid={`team-trainer-assignment-only-${entry.person.id}`}
             >
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 flex-[1_1_15rem] items-center gap-3">
                 <AdminAvatar name={name} size="md" />
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${entry.person.id}`}
-                    className="truncate text-sm font-semibold text-[var(--foreground)] hover:text-[var(--blue)]"
+                    className="block text-sm font-semibold text-[var(--foreground)] hover:text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
                   >
                     {name}
                   </Link>
-                  <p className="truncate text-xs text-[var(--muted)]">
+                  <p className="mt-1 text-xs text-[var(--text-2)]">
                     {getFunctionLabel(entry.functionKey)}
                   </p>
                 </div>
@@ -75,6 +75,8 @@ export default function TeamTrainerAssignmentOnlyPanel({
                 <Button
                   variant="secondary"
                   size="sm"
+                  className="min-h-11 max-w-full whitespace-normal"
+                  aria-label={`Zum Trainerteam hinzufügen · ${name}`}
                   loading={addingPersonId === entry.person.id}
                   onClick={() => onAdd(entry.person)}
                   data-testid={`team-trainer-assignment-only-add-${entry.person.id}`}

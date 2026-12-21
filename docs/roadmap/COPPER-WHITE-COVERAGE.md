@@ -6,6 +6,10 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Sponsor screenshots revealed an unnecessary 18rem title height on desktop without header actions and a broken category label at 320px. The regression case uses the page breadcrumb, header and summary. Dashboard samples include navigation icons. Team tests cover resetting a filtered roster and the read-only assignment view.
+
+- Tournament master and team schedules use the existing tenant crest, name and initials fallback. The time column stays visible during horizontal screen scrolling. The team handout includes the venue. Chromium checks use six pitch columns, one result, a long opponent name, a team break and in-memory A4 PDFs. Physical printing and a full day of fixtures still need review.
+
 - Person master data includes wrapping contact details, named controls and the shared guardian avatar. Synthetic role changes exercise the existing contact viewing and management gates with two stubbed reads. Imported source panels are excluded from this test. The person editor sample uses a long custom function to check removal target size.
 
 - The sponsor view now puts contacts and contracts together immediately below saved details. Readers see notes without disabled fields. Manager editing opens inline. The browser fixture checks the one- and two-column arrangements, toggles all three disclosures and checks the saved name. The dashboard date picker supports arrows and Home/End across the visible week. Keyboard tests cover both limits and the selected day.
@@ -240,7 +244,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/teams/[teamId]/resultate` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/teams/[teamId]/spiele` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/teams/[teamId]/teilnahmen` | SectionCard | Component changes | Route review pending |
-| `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Trainer access disclosure and role assignments | Route review pending |
 | `/dashboard/teams/new` | Redirect | Inventory | Pending |
 | `/dashboard/teams` | ListPagePattern, TeamsOverviewGrid | Club name and responsive search controls | Pending |
 | `/dashboard/teams/provider-mapping/[teamSeasonId]` | ListPagePattern | Component changes | Route review pending |

@@ -46,7 +46,7 @@ export function SceWorkspaceHeader({
           title={title}
           description={description}
           badge={badge}
-          className="mb-0 flex-1 lg:basis-72"
+          className={cn("mb-0", hasActions && "flex-1 lg:basis-72")}
           descriptionTestId={descriptionTestId}
         />
         {hasActions ? (

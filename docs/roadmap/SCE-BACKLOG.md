@@ -1,7 +1,7 @@
 # SCE product backlog
 ## 21 December 2026 — Copper White review
 
-Review all SCE routes against the Finance reference. Sponsor detail baseline 6/10 from desktop screenshot. Signed-in structure checked separately. Prioritise saved status, contacts and contracts above editing. Pending preview checks on phone, desktop and ultrawide, performance and route inventory. No release approved for this redesign.
+Review all SCE routes against the Finance reference. Sponsor detail baseline 6/10 from desktop screenshot. Signed-in structure checked separately. Prioritise saved status, contacts and contracts above editing. Draft #1077 tracks 308 pages in COPPER-WHITE-COVERAGE.md. Synthetic phone and desktop screenshots revealed a shared header gap and a broken sponsor category. Check the fixes in Chromium and follow up with signed-in comparisons, longer tournament schedules and field performance. No release approved for this redesign.
 
 ## 20 December 2026 — Combined synthetic acceptance and live-runtime boundary
 

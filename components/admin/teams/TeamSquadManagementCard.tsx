@@ -785,7 +785,7 @@ export default function TeamSquadManagementCard({
                   </p>
                   {canManage && member.remarks?.trim() && (
                     <details className="mt-1 text-sm">
-                      <summary className="cursor-pointer py-1 font-medium text-[var(--sce-color-accent-primary)]">Interne Bemerkung</summary>
+                      <summary className="min-h-11 cursor-pointer rounded-lg py-3 font-medium text-[var(--sce-primary)] focus-visible:outline-2">Interne Bemerkung</summary>
                       <p className="whitespace-pre-wrap rounded-lg bg-[var(--surface-2)] p-3 [overflow-wrap:anywhere]">{member.remarks}</p>
                     </details>
                   )}

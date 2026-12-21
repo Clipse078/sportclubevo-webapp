@@ -189,7 +189,7 @@ export function SponsorOrganisationWorkspace({
           <div id="sponsor-logo" tabIndex={-1} className="min-w-0 scroll-mt-24">
             <SponsorLogoUpload organisationId={organisation.id} name={organisation.name} logoUrl={organisation.logoUrl} canManage={canManage} />
           </div>
-          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-2 gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
+          <dl aria-label="Gespeicherte Sponsorendaten" className="grid min-w-0 grid-cols-[minmax(5rem,2fr)_minmax(0,3fr)] gap-4 sm:grid-cols-[1fr_2fr_1fr_1fr] lg:border-l lg:border-[var(--border)] lg:pl-6">
             {[
               ["Status", organisation.status === "ACTIVE" ? "Aktiv" : "Inaktiv"],
               ["Kategorie", organisation.category?.name ?? "Keine Kategorie"],
@@ -240,15 +240,15 @@ export function SponsorOrganisationWorkspace({
               {organisation.contacts.map((contact) => (
                 <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <p className="text-sm font-semibold text-[var(--foreground)]">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
                       {contact.firstName} {contact.lastName}
                       {contact.isPrimary ? (
-                        <span className="ml-2">
+                        <span>
                           <AdminStatusPill tone="default" label="Hauptkontakt" />
                         </span>
                       ) : null}
                       {!contact.isActive ? (
-                        <span className="ml-2">
+                        <span>
                           <AdminStatusPill tone="muted" label="Inaktiv" />
                         </span>
                       ) : null}

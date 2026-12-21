@@ -1,3 +1,4 @@
+import TenantLogo from "@/components/admin/branding/TenantLogo";
 import type { TournamentSpielplanViewModel } from "@/lib/tournaments/spielplan/types";
 
 type Props = {
@@ -21,9 +22,13 @@ export default function SceTournamentSpielplanDocument({
     >
       <header className="mb-5 space-y-1 border-b border-neutral-300 pb-4 print:break-after-avoid">
         {identity.tenantName ? (
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--sce-primary,#a3501a)] print:text-neutral-700">
-            {identity.tenantName}
-          </p>
+          <div className="mb-4 flex min-w-0 items-center gap-3 print:mb-2">
+            <TenantLogo variant="header-crest" logoUrl={identity.tenantLogoUrl}
+              displayName={identity.tenantName} alt="" size={44} className="shrink-0" />
+            <p className="min-w-0 text-base font-bold leading-tight text-[var(--sce-primary,#a3501a)] print:text-neutral-800">
+              {identity.tenantName}
+            </p>
+          </div>
         ) : null}
         <h1 className="text-2xl font-bold">{identity.title}</h1>
         <p className="text-sm text-neutral-700">{identity.dateLabel}</p>
@@ -43,7 +48,7 @@ export default function SceTournamentSpielplanDocument({
         <table aria-label="Master-Spielplan" className="w-full border-collapse text-left text-sm tabular-nums print:table-fixed print:text-xs">
           <thead className="print:table-header-group">
             <tr>
-              <th scope="col" className="w-24 border border-neutral-400 print:w-20 bg-neutral-100 px-2 py-1.5 text-xs uppercase">
+              <th scope="col" className="sticky left-0 z-10 w-24 border print:static border-neutral-400 print:w-20 bg-neutral-100 px-2 py-1.5 text-xs uppercase">
                 Zeit
               </th>
               {pitches.map((pitch) => (
@@ -78,12 +83,12 @@ export default function SceTournamentSpielplanDocument({
               }
               return (
                 <tr key={row.rowId} className="print:break-inside-avoid">
-                  <td className="border border-neutral-400 px-2 py-1.5 align-top print:whitespace-normal">
+                  <th scope="row" className="sticky left-0 z-10 border border-neutral-400 bg-white px-2 py-1.5 align-top font-normal print:static print:whitespace-normal">
                     <div className="whitespace-nowrap font-semibold print:whitespace-normal">{row.timeLabel}</div>
                     {row.roundTitle ? (
                       <div className="text-[10px] uppercase text-neutral-600">{row.roundTitle}</div>
                     ) : null}
-                  </td>
+                  </th>
                   {pitches.map((pitch) => {
                     const cell = row.cellsByPitchId[pitch.pitchId] ?? { kind: "EMPTY" as const };
                     let text = "—";
