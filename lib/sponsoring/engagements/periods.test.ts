@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {outlook,benefitHref,periods,schedule,totals,type Deal} from "./periods";
+import {campaignSelection,outlook,benefitHref,periods,schedule,totals,type Deal} from "./periods";
 const base:Deal={id:"annual",sponsorId:"s",sponsor:{name:"Fiktiv",status:"ACTIVE"},title:"Verein",eventId:null,event:null,
  firstOn:"2026-07-01",endOn:"2028-06-30",amountMinor:75000,annual:true,display:false,benefit:"",costCenter:"Club",requests:[]};
 describe("Sponsoring",()=>{
@@ -29,4 +29,12 @@ it("groups remaining amounts and deduplicates renewal work",()=>{
  expect(plan.renewals).toEqual([d]);
  expect(benefitHref(d,"Bande")).toContain("contextType=TOURNAMENT&contextId=cup");
  expect(benefitHref(base,"Bande")).not.toContain("contextId");
+});
+
+it("preselects only active organisations once and never falls back to a club-wide campaign",()=>{
+ const closed={...base,sponsorId:"closed",sponsor:{...base.sponsor,status:"INACTIVE"}};
+ const choose=(ds:Deal[])=>campaignSelection(schedule(ds,"2026-08-01"));
+ expect(choose([base,base,closed])).toEqual({count:1,href:"/dashboard/communication/kampagnen/new?engagementSponsor=s"});
+ expect(choose([closed]).href).toBeNull();
+ expect(choose(Array.from({length:51},(_,i)=>({...base,sponsorId:String(i)}))).href).toBeNull();
 });

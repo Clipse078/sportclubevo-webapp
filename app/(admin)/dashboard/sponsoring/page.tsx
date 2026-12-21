@@ -1,3 +1,4 @@
+import { resolveCampaignAuthorization } from "@/lib/communication/campaign/campaign-authorization";
 import { BillingExample } from "@/components/admin/sponsoring/BillingExample";
 import {schedule,totals} from "@/lib/sponsoring/engagements/periods";
 import {money} from "@/lib/finance/invoicing/model";
@@ -24,6 +25,9 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
   const organisations = await listSponsorOrganisationsForTenant(access.tenant.id);
   const canManage = access.authorization.canManageSponsorData;
 
+  const canCampaign = access.authorization.canManageSponsorData && (await resolveCampaignAuthorization({
+    tenantId:access.tenant.id,tenantKey:access.tenant.key,userId:access.userId
+  })).canSend;
   const deals = canManage ? await readDeals(access.tenant.id) : null;
   const ledger=schedule(deals??[],today());
   const grouped=new Map<string,typeof ledger>();
@@ -52,7 +56,7 @@ export default async function SponsoringPage(props:{searchParams?:Promise<{demo?
         }
       >
         {process.env.VERCEL_ENV==="preview" && access.authorization.canManageSponsorData && <Link className="fca-button-secondary mb-4" href="/dashboard/sponsoring?demo=abrechnung">Abrechnung mit Beispieldaten testen</Link>}
-        {deals && deals.length>0 && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk deals={deals} day={today()} manage /></details>}
+        {deals && deals.length>0 && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk canCampaign={canCampaign} deals={deals} day={today()} manage /></details>}
         {organisations.length === 0 ? (
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}

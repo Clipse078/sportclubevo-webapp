@@ -7,10 +7,10 @@ import {SceCheckbox} from "@/components/sce/forms/SceCheckbox";
 import Select from "@/components/ui/SceToolbarSelect";
 import Pill from "@/components/admin/shared/AdminStatusPill";
 import {changeDeal} from "@/lib/sponsoring/engagements/actions";
-import {schedule,totals,outlook,benefitHref,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
+import {schedule,totals,campaignSelection,outlook,benefitHref,type Deal,type Entry} from "@/lib/sponsoring/engagements/periods";
 import {dateLabel,money,type Debtor} from "@/lib/finance/invoicing/model";
 
-type Props={simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
+type Props={canCampaign?:boolean;simulate?:(data:unknown)=>Promise<{error:string}>;deals:Deal[];day:string; sponsorId?:string; manage?:boolean; finance?:boolean;
  contact?:string; events?:{id:string;title:string}[]; debtors?:Debtor[]};
 const secondary="fca-button-secondary text-sm";
 const primary="fca-button-primary text-sm";
@@ -66,7 +66,7 @@ function Review({simulate,entry,debtor,day,submit}:{simulate?:boolean;entry:Entr
  <button className={primary} disabled={action==="issue"&&!debtor}>{action==="issue"?(simulate?"Rechnung simulieren":"Rechnung verbindlich erstellen"):action==="QUESTION"?"Rückfrage senden":"Anfrage ablehnen"}</button>
  </form>;
 }
-export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,finance,events,debtors}:Props){
+export function EngagementDesk({canCampaign,simulate,contact,deals,day,sponsorId,manage,finance,events,debtors}:Props){
  const router=useRouter();
  const [busy,start]=useTransition();
  const [feedback,setFeedback]=useState("");
@@ -78,6 +78,7 @@ export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,fina
  const rows=entries.filter(r=>(scope==="all"||(r.d.eventId??"club")===scope)&&(year==="all"||r.period.startsWith(year))&&(filter==="all"||r.status===filter)&&
  [r.d.sponsor.name,r.d.title,r.d.costCenter,r.d.event?.title,r.invoice?.number].join(" ").toLowerCase().includes(q.toLowerCase().trim()));
  const total=totals(rows);
+ const campaign=canCampaign&&manage&&!simulate?campaignSelection(rows):null;
  const {quarters,renewals}=outlook(rows,day);
  
  const key=(r:Entry)=>r.d.id+"/"+r.period;
@@ -119,6 +120,10 @@ export function EngagementDesk({simulate,contact,deals,day,sponsorId,manage,fina
  <option value="all">Alle Status</option>{Array.from(new Set(["Angefordert",...entries.map(r=>r.status)])).map(s=><option key={s}>{s}</option>)}</Select>
  {manage&&due.length>1&&<button className={secondary} onClick={()=>choose(due.slice(0,100).map(key))}>Fällige auswählen ({Math.min(100,due.length)})</button>}
  {manage&&picked.length>0&&<button className={primary} onClick={()=>request(picked)}>{picked.length} anfordern · {money(totals(picked).vereinbart)}</button>}
+ </div>}
+ {campaign&&campaign.count>0&&<div className="flex flex-wrap items-center gap-3 pb-3">
+ {campaign.href?<Link className={secondary} href={campaign.href}>Kampagne vorbereiten ({campaign.count})</Link>:<span>Für eine Kampagne auf höchstens 50 aktive Sponsoren eingrenzen.</span>}
+ <span className="text-xs text-[var(--muted)]">Alle aktiven Sponsoren im Filter, je einmal. Kontakte vor dem Versand prüfen.</span>
  </div>}
  {!rows.length&&<p className="py-3">{!entries.length&&!finance?"Noch keine Engagements erfasst.":"Keine passenden Abrechnungen."}</p>}
  {rows.slice(0,limit).map(r=><div key={key(r)} className="border-t border-[var(--border)] py-3">

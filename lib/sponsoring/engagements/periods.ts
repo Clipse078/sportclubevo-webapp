@@ -57,3 +57,10 @@ export function benefitHref(d:Deal,label:string){
  }
  return "/dashboard/aufgaben/neu?"+params.toString();
 }
+
+export function campaignSelection(rows:Entry[]){
+ const ids=Array.from(new Set(rows.filter(r=>r.d.sponsor.status==="ACTIVE").map(r=>r.d.sponsorId)));
+ const params=new URLSearchParams();
+ for(const id of ids)params.append("engagementSponsor",id);
+ return {count:ids.length,href:ids.length&&ids.length<=50?"/dashboard/communication/kampagnen/new?"+params:null};
+}
