@@ -110,7 +110,7 @@ function Bulk({people}:{people:Recipient[]}){
   {plans.length>0&&<><details><summary>{plans.reduce((n,p)=>n+p.contacts.length,0)} Einladungen · Empfänger prüfen</summary>{plans.map(p=><p key={p.key} className="whitespace-pre-line">{p.contacts.join("\n")}</p>)}</details>
    {!prepared.length?<button type="button" disabled={busy} onClick={()=>work(prepare)}>Alle geprüften Gruppen vorbereiten</button>:<>
    <label>Optionaler Start innerhalb von 15 Minuten (Ortszeit) <input type="datetime-local" disabled={busy} value={when} onChange={e=>{setWhen(e.target.value);confirm(false)}}/></label>
-   <label className="block"><SwitchToggle id="dispatch-confirmed" checked={confirmed} disabled={busy} onChange={confirm}/> Ich habe die Empfänger und Vorlage geprüft und gebe den Versand frei.</label>
+   <SwitchToggle id="dispatch-confirmed" checked={confirmed} disabled={busy} onChange={confirm} label="Ich habe die Empfänger und Vorlage geprüft und gebe den Versand frei."/>
    <button disabled={!confirmed||busy} type="button" onClick={()=>work(schedule)}>Versand freigeben und einplanen</button></>}
   </>}
  </div>
@@ -120,9 +120,9 @@ function Options(){
  const [available,enable]=useState(false);
  useEffect(()=>{let active=true;void dispatchSettings().then(o=>{if(!active)return;if(!o?.enabled){set("Automatik deaktiviert.");return}setDays(o.days.join(", "));setOnboarding(o.onboarding);setWeekly(o.weekly);setReminders(o.reminders);enable(true)});return()=>{active=false}},[]);
  return <div className={s.panel}><h2>Persönliche Aufgaben</h2><button type="button" onClick={async()=>set(await testDispatch()?"Test versendet.":"Test deaktiviert oder keine freigegebene Vorlage.")}>Freigegebene E-Mail an mich testen</button><p>Neue Eintritte werden beim Öffnen abgeglichen. Automatische Erinnerungen bereiten ausschliesslich offene Fälle zur Freigabe vor.</p>
- <label className="block"><SwitchToggle id="dispatch-onboarding" checked={onboarding} onChange={setOnboarding}/> Wöchentlich auf Mitglieder ohne Erstversand hinweisen</label>
- <label className="block"><SwitchToggle id="dispatch-weekly" checked={weekly} onChange={setWeekly}/> Wochenbericht an meine Login-Adresse</label>
- <label className="block"><SwitchToggle id="dispatch-reminders" checked={reminders} onChange={setReminders}/> Erinnerungsvorschläge automatisch vorbereiten</label>
+ <SwitchToggle id="dispatch-onboarding" checked={onboarding} onChange={setOnboarding} label="Wöchentlich auf Mitglieder ohne Erstversand hinweisen"/>
+ <SwitchToggle id="dispatch-weekly" checked={weekly} onChange={setWeekly} label="Wochenbericht an meine Login-Adresse"/>
+ <SwitchToggle id="dispatch-reminders" checked={reminders} onChange={setReminders} label="Erinnerungsvorschläge automatisch vorbereiten"/>
  <label className="block">Tage nach Erstversand <input value={days} onChange={e=>setDays(e.target.value)}/></label>
  <button type="button" disabled={!available} onClick={async()=>set(await saveDispatchOptions(days.split(",").map(Number),weekly,reminders,onboarding)?"Gespeichert":"Nicht gespeichert. Konfiguration und Intervalle prüfen.")}>Einstellungen speichern</button><p role="status">{msg}</p></div>
 }
