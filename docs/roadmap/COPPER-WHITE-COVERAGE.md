@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Account notification settings have aligned channel columns, named row headers and 44px switch labels. Tests cover clearing an empty search and checking channel values without toggling settings. Inbox filter and pagination links retain the current view.
+
 - Sponsor screenshots revealed an unnecessary 18rem title height on desktop without header actions and a broken category label at 320px. The regression case uses the page breadcrumb, header and summary. Dashboard samples include navigation icons. Team tests cover resetting a filtered roster and the read-only assignment view.
 
 - Tournament master and team schedules use the existing tenant crest, name and initials fallback. The time column stays visible during horizontal screen scrolling. The team handout includes the venue. Chromium checks use six pitch columns, one result, a long opponent name, a team break and in-memory A4 PDFs. Physical printing and a full day of fixtures still need review.
@@ -198,7 +200,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/matchcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/mein-programm` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
-| `/dashboard/notifications` | SceWorkspaceChrome | Component changes | Route review pending |
+| `/dashboard/notifications` | SceWorkspaceChrome | Notification filters, timestamps and guidance | Route review pending |
 | `/dashboard/org-units/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units/[id]/history` | DetailPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Responsive detail and reference layouts | Route review pending |

@@ -67,7 +67,7 @@ export default function NotificationCenterClient({
         Zur Benachrichtigungsliste
       </a>}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
+        <nav aria-label="Benachrichtigungen filtern" className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
           <Link
             href="/dashboard/notifications?view=all" aria-current={filter === "ALL" ? "page" : undefined}
             className={cn(
@@ -90,8 +90,8 @@ export default function NotificationCenterClient({
           >
             Ungelesen
           </Link>
-        </div>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11" disabled={pending || totalCount === 0} onClick={() => update()}>
+        </nav>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal text-center" disabled={pending || totalCount === 0} onClick={() => update()}>
           Alle als gelesen markieren
         </Button>
       </div>
@@ -102,7 +102,7 @@ export default function NotificationCenterClient({
           {emptyMessage}
         </p>
       ) : (
-        <ul id="notification-list" aria-busy={pending} tabIndex={-1} className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+        <ul id="notification-list" aria-busy={pending} tabIndex={-1} className="scroll-mt-24 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
           {items.map((item) => {
             const { sceIcon, className, utilityIcon: UtilityIcon } = notificationListIcon({
               category: item.category,
@@ -135,7 +135,7 @@ export default function NotificationCenterClient({
                     ) : null}
                   </div>
                   <p className="mt-1 whitespace-pre-line text-sm text-[var(--text-2)]">{item.body}</p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">{formatTimestamp(item.createdAt)}</p>
+                  <time dateTime={item.createdAt} className="mt-1 block text-xs tabular-nums text-[var(--text-2)]">{formatTimestamp(item.createdAt)}</time>
                 </div>
               </div>
               <div className="flex shrink-0 justify-end gap-2 sm:pt-1">
@@ -162,7 +162,7 @@ export default function NotificationCenterClient({
           <span>
             Seite {page} von {pageCount} ({totalCount} gesamt)
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {page > 1 ? (
               <Link
                 href={`/dashboard/notifications?view=${filter === "UNREAD" ? "unread" : "all"}&page=${page - 1}`}

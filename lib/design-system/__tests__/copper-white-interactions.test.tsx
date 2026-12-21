@@ -13,6 +13,8 @@ import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import PersonContactTab from "@/components/admin/persons/PersonContactTab";
 import { useRosterFilter } from "@/components/admin/teams/roster/useRosterFilter";
 import TeamTrainerAssignmentOnlyPanel from "@/components/admin/teams/roster/TeamTrainerAssignmentOnlyPanel";
+import NotificationPreferencesSection from "@/components/admin/notifications/NotificationPreferencesSection";
+import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
 import messages from "@/messages/de.json";
 
 vi.mock("@/components/admin/persons/ImportedGuardianSuggestions", () => ({ ImportedGuardianSuggestions: () => null }));
@@ -281,4 +283,36 @@ it("names each suggested trainer action and keeps it hidden from readers", () =>
   rerender(<TeamTrainerAssignmentOnlyPanel {...props} canManage />);
   expect(screen.getByRole("button", {name:"Zum Trainerteam hinzufügen · Alex Beispiel"})).toBeVisible();
   expect(onAdd).not.toHaveBeenCalled();
+});
+
+it("clears a notification search and preserves both channel settings without saving", async () => {
+  const user = userEvent.setup();
+  render(<NotificationPreferencesSection initialPreferences={[
+    { notificationType:"TASK_ASSIGNED", inAppEnabled:true, emailEnabled:false, pushEnabled:false },
+    { notificationType:"TASK_DUE_SOON", inAppEnabled:false, emailEnabled:true, pushEnabled:false },
+  ]} />);
+  const field = screen.getByRole("searchbox", {name:"Ereignisse suchen"});
+  await user.type(field, "fällig");
+  expect(screen.getAllByRole("rowheader")).toHaveLength(1);
+  expect(screen.getByRole("rowheader", {name:"Aufgabe bald fällig"})).toBeVisible();
+  await user.type(field, "xyz");
+  await user.click(screen.getByRole("button", {name:"Suche zurücksetzen"}));
+  expect(field).toHaveFocus();
+  expect(screen.getAllByRole("rowheader")).toHaveLength(2);
+  expect(screen.getByRole("switch", {name:"E-Mail für Neue Aufgabe"})).toHaveAttribute("aria-checked", "false");
+  expect(screen.getByRole("switch", {name:"In-App für Neue Aufgabe"})).toHaveAttribute("aria-checked", "true");
+});
+
+it("keeps unread inbox context on both pagination links", () => {
+  render(<NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={43} items={[{
+    id:"one", type:"TASK_ASSIGNED", category:"TASK", title:"Spielplan", body:"Bitte prüfen",
+    href:"/dashboard/aufgaben", unread:true, createdAt:"2026-12-12T08:00:00Z",
+    readAt:null, entityId:null, entityType:null,
+  }]} />);
+  const filters = within(screen.getByRole("navigation", {name:"Benachrichtigungen filtern"}));
+  expect(filters.getByRole("link", {name:"Ungelesen"})).toHaveAttribute("aria-current", "page");
+  const pages = within(screen.getByRole("navigation", {name:"Benachrichtigungsseiten"}));
+  expect(pages.getByRole("link", {name:"Zurück"})).toHaveAttribute("href", "/dashboard/notifications?view=unread&page=1");
+  expect(pages.getByRole("link", {name:"Weiter"})).toHaveAttribute("href", "/dashboard/notifications?view=unread&page=3");
+  expect(screen.getByRole("link", {name:"Spielplan"})).toHaveAttribute("href", "/dashboard/aufgaben");
 });

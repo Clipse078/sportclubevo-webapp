@@ -231,7 +231,9 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       expect(contrast).toBeGreaterThanOrEqual(4.5);
       const master = page.getByRole("table", {name:"Master-Spielplan"});
       expect(await master.getByRole("columnheader").count()).toBe(5);
-      expect(await master.getByRole("cell").nth(1).textContent()).toContain("(12:10)");
+      expect(await master.getByRole("rowheader").textContent()).toContain("09:00");
+      expect(await master.getByRole("cell").count()).toBe(4);
+      expect(await master.getByRole("cell").first().textContent()).toContain("(12:10)");
       const teamSheet = page.getByTestId("sce-tournament-team-spielplan-document");
       expect(await teamSheet.locator("li").textContent()).toContain("12:10");
       await page.emulateMedia({media:"print"});

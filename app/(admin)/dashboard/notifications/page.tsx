@@ -38,7 +38,7 @@ export default async function NotificationsPage({ searchParams }: Props) {
           eyebrow: "Kommunikation",
           title: "Benachrichtigungen",
           description:
-            "Was Aufmerksamkeit braucht — mit direkten Links zur jeweiligen Arbeitsfläche.",
+            "Öffne eine Nachricht oder markiere sie als gelesen.",
         }}
       >
         <NotificationCenterClient

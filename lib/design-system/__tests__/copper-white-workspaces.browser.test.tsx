@@ -3,6 +3,8 @@ import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import NotificationPreferencesSection from "@/components/admin/notifications/NotificationPreferencesSection";
+import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
 import PersonForm from "@/components/admin/persons/PersonForm";
 import MembershipDirectory from "@/components/admin/persons/MembershipDirectory";
 import PersonDirectory from "@/components/admin/persons/PersonDirectory";
@@ -270,6 +272,47 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }
       }
+    }
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+it.skipIf(!executablePath)("keeps notification channels aligned on narrow screens and at 200% type size", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({executablePath});
+  try {
+    const page = await browser.newPage({serviceWorkers:"block"});
+    await page.route("**/*", route => route.abort());
+    const content = renderToStaticMarkup(
+      <main lang="de" data-sce-theme="white" className="sce-warm-layout mx-auto max-w-4xl space-y-5 p-4">
+        <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={42} items={[{
+          id:"one", type:"TASK_ASSIGNED", category:"TASK", title:"Spielplan".repeat(12), body:"Termindetails".repeat(12),
+          href:"/dashboard/aufgaben", unread:true, createdAt:"2026-12-12T08:00:00Z",
+          readAt:null, entityId:null, entityType:null,
+        }]} />
+        <NotificationPreferencesSection initialPreferences={[
+          {notificationType:"TASK_ASSIGNED", inAppEnabled:true, emailEnabled:false, pushEnabled:false},
+          {notificationType:"INTERNAL_COMMENT_MENTION", inAppEnabled:false, emailEnabled:true, pushEnabled:false},
+        ]} />
+      </main>,
+    );
+    await page.setContent("<!doctype html>" + content);
+    await page.addStyleTag({content:css});
+    for (const width of [320,390,768,1024,1440,2560]) {
+      await page.setViewportSize({width,height:900});
+      await page.evaluate(large => { document.documentElement.style.fontSize = large ? "200%" : ""; }, width === 768);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+      const targets = await page.locator("td label").evaluateAll(labels => labels.map(el => {
+        const {x,width,height} = el.getBoundingClientRect();
+        return {x,width,height};
+      }));
+      expect(targets).toHaveLength(4);
+      expect(targets.every(el => el.width >= 44 && el.height >= 44)).toBe(true);
+      expect(targets[0]!.x).toBe(targets[2]!.x);
+      expect(targets[1]!.x).toBe(targets[3]!.x);
+      expect(await page.locator("table, td, th, li, nav, button").evaluateAll(nodes =>
+        nodes.every(el => el.scrollWidth <= el.clientWidth + 2))).toBe(true);
     }
   } finally {
     await browser.close();
