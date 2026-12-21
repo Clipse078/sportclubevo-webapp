@@ -95,7 +95,7 @@ export function DetailPagePattern({
 }: DetailPagePatternProps) {
   return (
     <SceWorkspaceChrome
-      className={cn("flex flex-col", className)}
+      className={cn("flex min-w-0 flex-col", className)}
       breadcrumbs={breadcrumbs}
       contextTabs={contextTabs}
       header={{
@@ -110,15 +110,15 @@ export function DetailPagePattern({
         <LoadingSkeleton variant="page" />
       ) : (
         <>
-          {summary ? <div>{summary}</div> : null}
+          {summary ? <div className="min-w-0 [overflow-wrap:anywhere]">{summary}</div> : null}
 
           {sidebar ? (
-            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-              <div className="flex min-w-0 flex-col gap-6">{children}</div>
-              <aside className="flex flex-col gap-6">{sidebar}</aside>
+            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="flex min-w-0 flex-col gap-4">{children}</div>
+              <aside className="flex min-w-0 flex-col gap-4">{sidebar}</aside>
             </div>
           ) : (
-            <div className="flex flex-col gap-6">{children}</div>
+            <div className="flex min-w-0 flex-col gap-4">{children}</div>
           )}
         </>
       )}

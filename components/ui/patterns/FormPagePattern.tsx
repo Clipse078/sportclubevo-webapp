@@ -103,7 +103,7 @@ export function FormPagePattern({
 
   return (
     <SceWorkspaceChrome
-      className={cn("flex flex-col", className)}
+      className={cn("flex min-w-0 flex-col", className)}
       breadcrumbs={breadcrumbs}
       contextTabs={contextTabs}
       header={{
@@ -112,9 +112,9 @@ export function FormPagePattern({
         description,
       }}
     >
-      <div className="flex flex-col">{children}</div>
+      <div className="flex min-w-0 flex-col">{children}</div>
 
-      {validationSummary ? <div className="mt-4">{validationSummary}</div> : null}
+      {validationSummary ? <div className="mt-4 min-w-0 [overflow-wrap:anywhere]">{validationSummary}</div> : null}
 
       {hasActions ? (
         <ActionBar

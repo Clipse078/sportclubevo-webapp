@@ -6,319 +6,321 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination, workspace actions, sponsor creation and the communication hub. The 320 px inactive-person case overflowed on `0092b550b`. The status now wraps with the name and leaves the menu its own touch target. Rerun required. No writes or network requests from the fixture.
+- Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination, workspace actions, sponsor creation and the communication hub. The 320 px inactive-person case overflowed on `0092b550b`. The status now wraps with the name and leaves the menu its own touch target. Rerun passed on `b25b4c25e` at all six widths (design job 156444522674, 485 passed, 2 skipped). Performance and route governance also passed. Hosted candidate requires Vercel sign-in. No writes or network requests from the fixture.
 - Use 9.5/10 as the UX goal. Performance remains unverified pending comparable baseline and candidate measurements. Targets include LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 and cached navigation ≤ 300 ms. Test realistic data, mobile touch, keyboard, empty and error states and role restrictions before marking reviewed.
 - Inventory means no independent acceptance. Public consent retains the previously approved tenant design.
 
 ## Page register
 
-| URL pattern | Work | Signed-in or hosted candidate |
-|---|---|---|
-| `/admin` | Inventory | Pending |
-| `/anliegen` | Inventory | Pending |
-| `/dashboard` | Agenda and shortcuts | Pending |
-| `/dashboard/account` | Inventory | Pending |
-| `/dashboard/activity/event/[eventId]` | Inventory | Pending |
-| `/dashboard/activity/training-session/[sessionId]` | Inventory | Pending |
-| `/dashboard/admin/branding` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/contracts/[contractKey]` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/contracts/new` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/contracts` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/customers/[customerKey]` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/customers/new` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/customers` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/invoices/[invoiceKey]` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/invoices/new` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/invoices` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/operations` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/reconciliation/imports/[importKey]` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/reconciliation` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/settings/legal-entities/[entityKey]` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/settings/legal-entities/new` | Inventory | Pending |
-| `/dashboard/admin/commercial/billing/settings` | Inventory | Pending |
-| `/dashboard/admin/communications` | Inventory | Pending |
-| `/dashboard/admin/facilities` | Inventory | Pending |
-| `/dashboard/admin/integrations` | Inventory | Pending |
-| `/dashboard/admin/integrations/sfv` | Inventory | Pending |
-| `/dashboard/admin` | Inventory | Pending |
-| `/dashboard/admin/people-access/new` | Inventory | Pending |
-| `/dashboard/admin/people-access` | Inventory | Pending |
-| `/dashboard/admin/tenants/[tenantSlug]` | Inventory | Pending |
-| `/dashboard/admin/tenants/new` | Inventory | Pending |
-| `/dashboard/admin/tenants` | Inventory | Pending |
-| `/dashboard/admin/users/[userId]` | Inventory | Pending |
-| `/dashboard/admin/users/new` | Inventory | Pending |
-| `/dashboard/admin/users` | Inventory | Pending |
-| `/dashboard/administration/roles/[id]` | Inventory | Pending |
-| `/dashboard/administration/roles/assignments` | Inventory | Pending |
-| `/dashboard/administration/roles/effective-access` | Inventory | Pending |
-| `/dashboard/administration/roles/new` | Inventory | Pending |
-| `/dashboard/administration/roles` | Inventory | Pending |
-| `/dashboard/anliegen-meldungen` | Inventory | Pending |
-| `/dashboard/aufgaben/[taskId]` (overlay) | Inventory | Pending |
-| `/dashboard/aufgaben/[taskId]` | Inventory | Pending |
-| `/dashboard/aufgaben/anforderung/[recipientId]` | Inventory | Pending |
-| `/dashboard/aufgaben/anforderungen/[requirementId]` | Inventory | Pending |
-| `/dashboard/aufgaben/anforderungen/neu` | Inventory | Pending |
-| `/dashboard/aufgaben/neu` | Inventory | Pending |
-| `/dashboard/aufgaben` | Inventory | Pending |
-| `/dashboard/aufgaben/serien/[seriesId]` | Inventory | Pending |
-| `/dashboard/aufgaben/serien/neu` | Inventory | Pending |
-| `/dashboard/communication/email-sender` | Inventory | Pending |
-| `/dashboard/communication/inbox/new` | Inventory | Pending |
-| `/dashboard/communication/inbox` | Inventory | Pending |
-| `/dashboard/communication/inbox/settings` | Inventory | Pending |
-| `/dashboard/communication/kampagnen/[id]` | Inventory | Pending |
-| `/dashboard/communication/kampagnen/new` | Inventory | Pending |
-| `/dashboard/communication/kampagnen` | Inventory | Pending |
-| `/dashboard/communication/mitteilungen/[id]` | Inventory | Pending |
-| `/dashboard/communication/mitteilungen/new` | Inventory | Pending |
-| `/dashboard/communication/mitteilungen` | Inventory | Pending |
-| `/dashboard/communication` | Hub headings, inbox and action alignment | Pending |
-| `/dashboard/communication/personal-signature` | Inventory | Pending |
-| `/dashboard/communication/vorlagen/[id]` | Inventory | Pending |
-| `/dashboard/communication/vorlagen/new` | Inventory | Pending |
-| `/dashboard/communication/vorlagen` | Inventory | Pending |
-| `/dashboard/communication/zielgruppen/[id]` | Inventory | Pending |
-| `/dashboard/communication/zielgruppen/new` | Inventory | Pending |
-| `/dashboard/communication/zielgruppen` | Inventory | Pending |
-| `/dashboard/competitions` | Inventory | Pending |
-| `/dashboard/dev/sce-icons` | Inventory | Pending |
-| `/dashboard/dokumentation/archiv` | Inventory | Pending |
-| `/dashboard/dokumentation/p/[pageId]` | Inventory | Pending |
-| `/dashboard/dokumentation/p/[pageId]/v/[versionId]` | Inventory | Pending |
-| `/dashboard/dokumentation` | Inventory | Pending |
-| `/dashboard/dokumentation/papierkorb` | Inventory | Pending |
-| `/dashboard/events/import` | Inventory | Pending |
-| `/dashboard/events/matches/new` | Inventory | Pending |
-| `/dashboard/events/other/new` | Inventory | Pending |
-| `/dashboard/events` | Inventory | Pending |
-| `/dashboard/events/tournaments/new` | Inventory | Pending |
-| `/dashboard/events/trainings/new` | Inventory | Pending |
-| `/dashboard/finance/actuals` | Inventory | Pending |
-| `/dashboard/finance/banking` | Inventory | Pending |
-| `/dashboard/finance/budget` | Inventory | Pending |
-| `/dashboard/finance/commitments/approvals` | Inventory | Pending |
-| `/dashboard/finance/commitments` | Inventory | Pending |
-| `/dashboard/finance/forecast` | Inventory | Pending |
-| `/dashboard/finance/forecast/scenarios/[scenarioId]` | Inventory | Pending |
-| `/dashboard/finance/forecast/scenarios` | Inventory | Pending |
-| `/dashboard/finance/forecast/timing` | Inventory | Pending |
-| `/dashboard/finance/income_statement` | Inventory | Pending |
-| `/dashboard/finance/invoices` | Inventory | Pending |
-| `/dashboard/finance` | Inventory | Pending |
-| `/dashboard/finance/planning` | Inventory | Pending |
-| `/dashboard/finance/publishing` | Inventory | Pending |
-| `/dashboard/finance/reports` | Inventory | Pending |
-| `/dashboard/finance/settings` | Inventory | Pending |
-| `/dashboard/finance/structure` | Inventory | Pending |
-| `/dashboard/formulare-freigaben` | Inventory | Pending |
-| `/dashboard/helfereinsaetze` | Inventory | Pending |
-| `/dashboard/infoboard/[id]` | Inventory | Pending |
-| `/dashboard/infoboard` | Inventory | Pending |
-| `/dashboard/infoboard/preview` | Inventory | Pending |
-| `/dashboard/kalender` | Inventory | Pending |
-| `/dashboard/logs` | Inventory | Pending |
-| `/dashboard/matchcenter/[matchId]` | Inventory | Pending |
-| `/dashboard/matchcenter/[matchId]/spieldetails` | Inventory | Pending |
-| `/dashboard/matchcenter/new` | Inventory | Pending |
-| `/dashboard/matchcenter` | Inventory | Pending |
-| `/dashboard/mein-programm` | Inventory | Pending |
-| `/dashboard/mitglieder` | Grouped search and filters, pagination | Pending |
-| `/dashboard/notifications` | Inventory | Pending |
-| `/dashboard/org-units/[id]/edit` | Inventory | Pending |
-| `/dashboard/org-units/[id]/history` | Inventory | Pending |
-| `/dashboard/org-units/[id]` | Inventory | Pending |
-| `/dashboard/org-units/new` | Inventory | Pending |
-| `/dashboard/org-units` | Inventory | Pending |
-| `/dashboard/permissions` | Inventory | Pending |
-| `/dashboard/persons/[id]/edit` | Inventory | Pending |
-| `/dashboard/persons/[id]` | Inventory | Pending |
-| `/dashboard/persons/new` | Inventory | Pending |
-| `/dashboard/persons` | Compact counts, profile rows and touch targets | Pending |
-| `/dashboard/persons/settings/development-criteria` | Inventory | Pending |
-| `/dashboard/planner/day` | Inventory | Pending |
-| `/dashboard/planner/edit/[eventId]` | Inventory | Pending |
-| `/dashboard/planner/new` | Inventory | Pending |
-| `/dashboard/planner` | Inventory | Pending |
-| `/dashboard/planner/week` | Inventory | Pending |
-| `/dashboard/platform` | Inventory | Pending |
-| `/dashboard/players` | Inventory | Pending |
-| `/dashboard/programm` | Inventory | Pending |
-| `/dashboard/registrations/archiv` | Inventory | Pending |
-| `/dashboard/registrations` | Inventory | Pending |
-| `/dashboard/registrations/warteliste` | Inventory | Pending |
-| `/dashboard/roles/[id]` | Inventory | Pending |
-| `/dashboard/roles` | Inventory | Pending |
-| `/dashboard/runtime` | Inventory | Pending |
-| `/dashboard/seasons` | Inventory | Pending |
-| `/dashboard/seasons/planner` | Inventory | Pending |
-| `/dashboard/spielbetrieb/anfragen` | Inventory | Pending |
-| `/dashboard/sponsoring/[id]` | Summary and creation forms | Pending |
-| `/dashboard/sponsoring/new` | Form, guidance and feedback | Pending |
-| `/dashboard/sponsoring` | Logo sizes, responsive filters, focus | Pending |
-| `/dashboard/target-groups/[id]` | Inventory | Pending |
-| `/dashboard/target-groups/new` | Inventory | Pending |
-| `/dashboard/target-groups` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/administration` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/anwesenheit` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/dokumente` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/kader` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/kommunikation` | Inventory | Pending |
-| `/dashboard/teams/[teamId]` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/programm` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/rangliste` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/resultate` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/spiele` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/teilnahmen` | Inventory | Pending |
-| `/dashboard/teams/[teamId]/trainerteam` | Inventory | Pending |
-| `/dashboard/teams/new` | Inventory | Pending |
-| `/dashboard/teams` | Club name and responsive search controls | Pending |
-| `/dashboard/teams/provider-mapping/[teamSeasonId]` | Inventory | Pending |
-| `/dashboard/teams/provider-mapping/mapping/[mappingId]` | Inventory | Pending |
-| `/dashboard/teams/provider-mapping` | Inventory | Pending |
-| `/dashboard/teams/register` | Inventory | Pending |
-| `/dashboard/tournamentcenter/[tournamentId]/edit` | Inventory | Pending |
-| `/dashboard/tournamentcenter/new` | Inventory | Pending |
-| `/dashboard/tournamentcenter` | Inventory | Pending |
-| `/dashboard/trainer-staff` | Inventory | Pending |
-| `/dashboard/trainers` | Inventory | Pending |
-| `/dashboard/training/new` | Inventory | Pending |
-| `/dashboard/training` | Inventory | Pending |
-| `/dashboard/training/series/[seriesId]/allocations` | Inventory | Pending |
-| `/dashboard/training/series/[seriesId]/edit` | Inventory | Pending |
-| `/dashboard/training/sessions/[sessionId]/edit` | Inventory | Pending |
-| `/dashboard/users/[userId]` | Inventory | Pending |
-| `/dashboard/users/new` | Inventory | Pending |
-| `/dashboard/users` | Inventory | Pending |
-| `/dashboard/veranstaltungen/[eventId]/edit` | Inventory | Pending |
-| `/dashboard/veranstaltungen/[eventId]` | Inventory | Pending |
-| `/dashboard/veranstaltungen/freigaben` | Inventory | Pending |
-| `/dashboard/veranstaltungen/new` | Inventory | Pending |
-| `/dashboard/veranstaltungen` | Inventory | Pending |
-| `/dashboard/vereine/[clubId]/edit` | Inventory | Pending |
-| `/dashboard/vereine/[clubId]/merge` | Inventory | Pending |
-| `/dashboard/vereine/[clubId]` | Inventory | Pending |
-| `/dashboard/vereine/[clubId]/teams/new` | Inventory | Pending |
-| `/dashboard/vereine/new` | Inventory | Pending |
-| `/dashboard/vereine` | Inventory | Pending |
-| `/dashboard/vereine/teams/[teamId]/edit` | Inventory | Pending |
-| `/dashboard/vorfaelle-disziplin` | Inventory | Pending |
-| `/dashboard/website/blocks` | Inventory | Pending |
-| `/dashboard/website/components/[id]/edit` | Inventory | Pending |
-| `/dashboard/website/components/new` | Inventory | Pending |
-| `/dashboard/website/components` | Inventory | Pending |
-| `/dashboard/website/design-system` | Inventory | Pending |
-| `/dashboard/website/editorial` | Inventory | Pending |
-| `/dashboard/website/homepage` | Inventory | Pending |
-| `/dashboard/website/media` | Inventory | Pending |
-| `/dashboard/website/navigation` | Inventory | Pending |
-| `/dashboard/website/news/[id]/edit` | Inventory | Pending |
-| `/dashboard/website/news/[id]` | Inventory | Pending |
-| `/dashboard/website/news/new` | Inventory | Pending |
-| `/dashboard/website/news` | Inventory | Pending |
-| `/dashboard/website` | Inventory | Pending |
-| `/dashboard/website/pages/[id]/builder` | Inventory | Pending |
-| `/dashboard/website/pages/[id]/edit` | Inventory | Pending |
-| `/dashboard/website/pages/new` | Inventory | Pending |
-| `/dashboard/website/pages` | Inventory | Pending |
-| `/dashboard/website/publishing` | Inventory | Pending |
-| `/dashboard/website/review` | Inventory | Pending |
-| `/dashboard/website/settings` | Inventory | Pending |
-| `/dashboard/wochenplan` | Inventory | Pending |
-| `/dashboard/workspace/audit` | Inventory | Pending |
-| `/dashboard/workspace/governance/break-glass` | Inventory | Pending |
-| `/dashboard/workspace` | Inventory | Pending |
-| `/tenant/[tenantSlug]/anliegen/[meldungId]` | Inventory | Pending |
-| `/tenant/[tenantSlug]/anliegen/melden` | Inventory | Pending |
-| `/tenant/[tenantSlug]/anliegen` | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/meldungen/[meldungId]` | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/meldungen` | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations/[registrationId]` | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations/archiv` | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations` | Inventory | Pending |
-| `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | Inventory | Pending |
-| `/vereinsleitung/club-entwicklung` | Inventory | Pending |
-| `/vereinsleitung/finanzen` | Inventory | Pending |
-| `/vereinsleitung/finanzen/rechnungen` | Inventory | Pending |
-| `/vereinsleitung/initiativen/[slug]/edit` | Inventory | Pending |
-| `/vereinsleitung/initiativen/[slug]` | Inventory | Pending |
-| `/vereinsleitung/initiativen/backlog` | Inventory | Pending |
-| `/vereinsleitung/initiativen/new` | Inventory | Pending |
-| `/vereinsleitung/initiativen` | Inventory | Pending |
-| `/vereinsleitung/kpis` | Inventory | Pending |
-| `/vereinsleitung/material` | Inventory | Pending |
-| `/vereinsleitung/meetings/[slug]/edit` | Inventory | Pending |
-| `/vereinsleitung/meetings/[slug]` | Inventory | Pending |
-| `/vereinsleitung/meetings/new` | Inventory | Pending |
-| `/vereinsleitung/meetings` | Inventory | Pending |
-| `/vereinsleitung` | Inventory | Pending |
-| `/vereinsleitung/prozesse/[slug]/edit` | Inventory | Pending |
-| `/vereinsleitung/prozesse/[slug]` | Inventory | Pending |
-| `/vereinsleitung/prozesse/new` | Inventory | Pending |
-| `/vereinsleitung/prozesse` | Inventory | Pending |
-| `/vereinsleitung/sprints/[slug]/board` | Inventory | Pending |
-| `/vereinsleitung/sprints/[slug]` | Inventory | Pending |
-| `/vereinsleitung/sprints/[slug]/rueckblick` | Inventory | Pending |
-| `/vereinsleitung/sprints` | Inventory | Pending |
-| `/vereinsleitung/strategie-und-ziele` | Inventory | Pending |
-| `/vereinsleitung/strategie-und-ziele/strategie/neu` | Inventory | Pending |
-| `/vereinsleitung/strategie-und-ziele/ziele/neu` | Inventory | Pending |
-| `/vereinsleitung/strategie` | Inventory | Pending |
-| `/vereinsleitung/targets/[id]/edit` | Inventory | Pending |
-| `/vereinsleitung/targets/[id]` | Inventory | Pending |
-| `/vereinsleitung/targets/new` | Inventory | Pending |
-| `/vereinsleitung/targets` | Inventory | Pending |
-| `/vereinsleitung/templates/[id]/edit` | Inventory | Pending |
-| `/vereinsleitung/templates/[id]` | Inventory | Pending |
-| `/vereinsleitung/templates/new` | Inventory | Pending |
-| `/vereinsleitung/templates` | Inventory | Pending |
-| `/vereinsleitung/vorhaben-und-umsetzung` | Inventory | Pending |
-| `/vereinsleitung/vorhaben` | Inventory | Pending |
-| `/forgot-password` | Inventory | Pending |
-| `/login` | Inventory | Pending |
-| `/reset-password` | Inventory | Pending |
-| `/tournaments/[tournamentId]/spielplan/print/master` | Inventory | Pending |
-| `/tournaments/[tournamentId]/spielplan/print/team/[participantId]` | Inventory | Pending |
-| `/vereinsleitung/meetings/[slug]/protokoll` | Inventory | Pending |
-| `/infoboard/[slug]` | Inventory | Pending |
-| `/infoboard` | Inventory | Pending |
-| `/infoboard/preview-frame` | Inventory | Pending |
-| `/infoboard/preview/screen-1-1event` | Inventory | Pending |
-| `/infoboard/preview/screen-1-2events` | Inventory | Pending |
-| `/infoboard/preview/screen-1-theme-check` | Inventory | Pending |
-| `/infoboard/preview/screen-1` | Inventory | Pending |
-| `/infoboard/preview/screen-2` | Inventory | Pending |
-| `/infoboard/screen-1-preview` | Inventory | Pending |
-| `/infoboard/screen-1` | Inventory | Pending |
-| `/infoboard/screen-1/preview/dense` | Inventory | Pending |
-| `/infoboard/screen-1/preview` | Inventory | Pending |
-| `/infoboard/screen-1/preview/richer-match` | Inventory | Pending |
-| `/infoboard/screen-1/preview/simple-match` | Inventory | Pending |
-| `/infoboard/screen-1/preview/small-tournament` | Inventory | Pending |
-| `/infoboard/screen-1/preview/teamname` | Inventory | Pending |
-| `/infoboard/screen-1/preview/tournament` | Inventory | Pending |
-| `/infoboard/screen-1/preview/wednesday-2026-08-26` | Inventory | Pending |
-| `/infoboard/screen-2-preview` | Inventory | Pending |
-| `/infoboard/screen-2` | Inventory | Pending |
-| `/` | Inventory | Pending |
-| `/public/[tenant]/turniere/[tournamentId]` | Inventory | Pending |
-| `/public/consent/[tenantId]` | Preserve approved design | Pending |
-| `/sce-preview/activity-composer/page-mode` | Inventory | Pending |
-| `/sce-preview/activity-composer` | Inventory | Pending |
-| `/sce-preview/club-event-card` | Inventory | Pending |
-| `/sce-preview/consent` | Preserve approved design | Pending |
-| `/sce-preview/date-tile` | Inventory | Pending |
-| `/sce-preview/match-card` | Inventory | Pending |
-| `/sce-preview/matchcenter-resultate-row` | Inventory | Pending |
-| `/sce-preview/matchcenter-spielplanung-row` | Inventory | Pending |
-| `/sce-preview/team-next-matches` | Inventory | Pending |
-| `/sce-preview/team-overview-matches` | Inventory | Pending |
-| `/sce-preview/team-results` | Inventory | Pending |
-| `/sce-preview/tournament-card` | Inventory | Pending |
-| `/sce-preview/training-card` | Inventory | Pending |
-| `/sce-preview/weekplanner-match` | Inventory | Pending |
-| `/sce-preview/weekplanner-tournament` | Inventory | Pending |
-| `/sce-preview/weekplanner-training` | Inventory | Pending |
-| `/share/finance/publication/[token]` | Inventory | Pending |
+All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 reference at least one of the shared list, detail, form, planning or workspace layouts. This includes conditional and fallback UI. The source column names components, not verified runtime coverage. “PageShell only” means no other tracked component matched. “Redirect” indicates a redirect call and no detected JSX. Delegated pages require review of the component they delegate to.
+
+| URL pattern | Source | Work | Signed-in or hosted candidate |
+|---|---|---|---|
+| `/admin` | ListPagePattern | Inventory | Pending |
+| `/anliegen` | Redirect | Inventory | Pending |
+| `/dashboard` | SceWorkspaceChrome | Agenda and shortcuts | Pending |
+| `/dashboard/account` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/activity/event/[eventId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/activity/training-session/[sessionId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/admin/branding` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/contracts/[contractKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/contracts/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/contracts` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/customers/[customerKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/customers/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/customers` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/invoices/[invoiceKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/invoices/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/invoices` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/operations` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/reconciliation/imports/[importKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/reconciliation` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/settings/legal-entities/[entityKey]` | DetailPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/settings/legal-entities/new` | FormPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/commercial/billing/settings` | ListPagePattern, BillingWorkspaceTabs | Inventory | Pending |
+| `/dashboard/admin/communications` | Redirect | Inventory | Pending |
+| `/dashboard/admin/facilities` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/admin/integrations` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/admin/integrations/sfv` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin` | ListPagePattern | Inventory | Pending |
+| `/dashboard/admin/people-access/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/people-access` | ListPagePattern | Inventory | Pending |
+| `/dashboard/admin/tenants/[tenantSlug]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/admin/tenants/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/admin/tenants` | ListPagePattern | Inventory | Pending |
+| `/dashboard/admin/users/[userId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/admin/users/new` | Redirect | Inventory | Pending |
+| `/dashboard/admin/users` | Redirect | Inventory | Pending |
+| `/dashboard/administration/roles/[id]` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles/assignments` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles/effective-access` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles/new` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles` | Other or delegated | Inventory | Pending |
+| `/dashboard/anliegen-meldungen` | Redirect | Inventory | Pending |
+| `/dashboard/aufgaben/[taskId]` (overlay) | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/[taskId]` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/anforderung/[recipientId]` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/anforderungen/[requirementId]` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/anforderungen/neu` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/neu` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/serien/[seriesId]` | Other or delegated | Inventory | Pending |
+| `/dashboard/aufgaben/serien/neu` | Other or delegated | Inventory | Pending |
+| `/dashboard/communication/email-sender` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/inbox/new` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/inbox` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/inbox/settings` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/kampagnen/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/communication/kampagnen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/kampagnen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/mitteilungen/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/communication/mitteilungen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/mitteilungen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication` | SceWorkspaceChrome, CommunicationHubView | Hub headings, inbox and action alignment | Pending |
+| `/dashboard/communication/personal-signature` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/vorlagen/[id]` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/vorlagen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/vorlagen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/zielgruppen/[id]` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/communication/zielgruppen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/competitions` | ListPagePattern | Inventory | Pending |
+| `/dashboard/dev/sce-icons` | ListPagePattern | Inventory | Pending |
+| `/dashboard/dokumentation/archiv` | PageShell only | Inventory | Pending |
+| `/dashboard/dokumentation/p/[pageId]` | PageShell only | Inventory | Pending |
+| `/dashboard/dokumentation/p/[pageId]/v/[versionId]` | PageShell only | Inventory | Pending |
+| `/dashboard/dokumentation` | PageShell only | Inventory | Pending |
+| `/dashboard/dokumentation/papierkorb` | PageShell only | Inventory | Pending |
+| `/dashboard/events/import` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/events/matches/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/events/other/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/events` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/events/tournaments/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/events/trainings/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/finance/actuals` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/banking` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/budget` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/commitments/approvals` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/commitments` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/forecast` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/forecast/scenarios/[scenarioId]` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/forecast/scenarios` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/forecast/timing` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/income_statement` | Redirect | Inventory | Pending |
+| `/dashboard/finance/invoices` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/planning` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/publishing` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/reports` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/settings` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/finance/structure` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/formulare-freigaben` | ListPagePattern | Inventory | Pending |
+| `/dashboard/helfereinsaetze` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/infoboard/[id]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/infoboard` | ListPagePattern | Inventory | Pending |
+| `/dashboard/infoboard/preview` | ListPagePattern | Inventory | Pending |
+| `/dashboard/kalender` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/logs` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/matchcenter/[matchId]/spieldetails` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/matchcenter/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/matchcenter` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/mein-programm` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
+| `/dashboard/notifications` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/org-units/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/org-units/[id]/history` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/org-units/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/org-units` | ListPagePattern | Inventory | Pending |
+| `/dashboard/permissions` | ListPagePattern | Inventory | Pending |
+| `/dashboard/persons/[id]/edit` | PageShell only | Inventory | Pending |
+| `/dashboard/persons/[id]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/persons/new` | PageShell only | Inventory | Pending |
+| `/dashboard/persons` | ListPagePattern, PersonsPageClient | Compact counts, profile rows and touch targets | Pending |
+| `/dashboard/persons/settings/development-criteria` | ListPagePattern | Inventory | Pending |
+| `/dashboard/planner/day` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/planner/edit/[eventId]` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/planner/new` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/planner` | Redirect | Inventory | Pending |
+| `/dashboard/planner/week` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/platform` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/players` | ListPagePattern | Inventory | Pending |
+| `/dashboard/programm` | ListPagePattern | Inventory | Pending |
+| `/dashboard/registrations/archiv` | Redirect | Inventory | Pending |
+| `/dashboard/registrations` | Redirect | Inventory | Pending |
+| `/dashboard/registrations/warteliste` | Redirect | Inventory | Pending |
+| `/dashboard/roles/[id]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/roles` | ListPagePattern | Inventory | Pending |
+| `/dashboard/runtime` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/seasons` | ListPagePattern | Inventory | Pending |
+| `/dashboard/seasons/planner` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/spielbetrieb/anfragen` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/sponsoring/[id]` | ListPagePattern, SponsorOrganisationWorkspace | Summary and creation forms | Pending |
+| `/dashboard/sponsoring/new` | ListPagePattern, SponsorOrganisationCreateForm | Form, guidance and feedback | Pending |
+| `/dashboard/sponsoring` | ListPagePattern, SponsorDirectory | Logo sizes, responsive filters, focus | Pending |
+| `/dashboard/target-groups/[id]` | Redirect | Inventory | Pending |
+| `/dashboard/target-groups/new` | Redirect | Inventory | Pending |
+| `/dashboard/target-groups` | Redirect | Inventory | Pending |
+| `/dashboard/teams/[teamId]/administration` | SectionCard | Inventory | Pending |
+| `/dashboard/teams/[teamId]/anwesenheit` | SectionCard | Inventory | Pending |
+| `/dashboard/teams/[teamId]/dokumente` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/kader` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/kommunikation` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/programm` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/rangliste` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/resultate` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/spiele` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/[teamId]/teilnahmen` | SectionCard | Inventory | Pending |
+| `/dashboard/teams/[teamId]/trainerteam` | Other or delegated | Inventory | Pending |
+| `/dashboard/teams/new` | Redirect | Inventory | Pending |
+| `/dashboard/teams` | ListPagePattern, TeamsOverviewGrid | Club name and responsive search controls | Pending |
+| `/dashboard/teams/provider-mapping/[teamSeasonId]` | ListPagePattern | Inventory | Pending |
+| `/dashboard/teams/provider-mapping/mapping/[mappingId]` | ListPagePattern | Inventory | Pending |
+| `/dashboard/teams/provider-mapping` | ListPagePattern | Inventory | Pending |
+| `/dashboard/teams/register` | PageShell only | Inventory | Pending |
+| `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/tournamentcenter/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/trainer-staff` | ListPagePattern | Inventory | Pending |
+| `/dashboard/trainers` | ListPagePattern | Inventory | Pending |
+| `/dashboard/training/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/training` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/training/series/[seriesId]/allocations` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/training/series/[seriesId]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/training/sessions/[sessionId]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/users/[userId]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/users/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/users` | ListPagePattern | Inventory | Pending |
+| `/dashboard/veranstaltungen/[eventId]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/veranstaltungen/[eventId]` | Redirect | Inventory | Pending |
+| `/dashboard/veranstaltungen/freigaben` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/veranstaltungen/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/veranstaltungen` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/vereine/[clubId]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/vereine/[clubId]/merge` | FormPagePattern | Inventory | Pending |
+| `/dashboard/vereine/[clubId]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/vereine/[clubId]/teams/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/vereine/new` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/vereine` | ListPagePattern | Inventory | Pending |
+| `/dashboard/vereine/teams/[teamId]/edit` | FormPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/vorfaelle-disziplin` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/blocks` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/components/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/website/components/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/website/components` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/design-system` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/editorial` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/homepage` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/media` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/navigation` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/news/[id]/edit` | PageShell only | Inventory | Pending |
+| `/dashboard/website/news/[id]` | Redirect | Inventory | Pending |
+| `/dashboard/website/news/new` | PageShell only | Inventory | Pending |
+| `/dashboard/website/news` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/website/pages/[id]/builder` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/website/pages/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/website/pages/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/website/pages` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/publishing` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/review` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/settings` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/wochenplan` | PlanningActivitiesPageFrame | Inventory | Pending |
+| `/dashboard/workspace/audit` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/workspace/governance/break-glass` | SceWorkspaceChrome | Inventory | Pending |
+| `/dashboard/workspace` | SceWorkspaceChrome | Inventory | Pending |
+| `/tenant/[tenantSlug]/anliegen/[meldungId]` | DetailPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/anliegen/melden` | FormPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/anliegen` | ListPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/meldungen/[meldungId]` | DetailPagePattern, SceWorkspaceChrome | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/meldungen` | ListPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/registrations/[registrationId]` | DetailPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/registrations/archiv` | ListPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/registrations` | ListPagePattern | Inventory | Pending |
+| `/tenant/[tenantSlug]/cockpit/registrations/warteliste` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/club-entwicklung` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/finanzen` | Redirect | Inventory | Pending |
+| `/vereinsleitung/finanzen/rechnungen` | Redirect | Inventory | Pending |
+| `/vereinsleitung/initiativen/[slug]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/initiativen/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/vereinsleitung/initiativen/backlog` | Redirect | Inventory | Pending |
+| `/vereinsleitung/initiativen/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/initiativen` | Redirect | Inventory | Pending |
+| `/vereinsleitung/kpis` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/material` | ListPagePattern, SectionCard | Inventory | Pending |
+| `/vereinsleitung/meetings/[slug]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings/[slug]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/meetings` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/prozesse/[slug]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/prozesse/[slug]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/vereinsleitung/prozesse/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/prozesse` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/sprints/[slug]/board` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/sprints/[slug]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/sprints/[slug]/rueckblick` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/sprints` | Redirect | Inventory | Pending |
+| `/vereinsleitung/strategie-und-ziele` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/strategie-und-ziele/strategie/neu` | Other or delegated | Inventory | Pending |
+| `/vereinsleitung/strategie-und-ziele/ziele/neu` | Other or delegated | Inventory | Pending |
+| `/vereinsleitung/strategie` | Redirect | Inventory | Pending |
+| `/vereinsleitung/targets/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/targets/[id]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/targets/new` | Redirect | Inventory | Pending |
+| `/vereinsleitung/targets` | Redirect | Inventory | Pending |
+| `/vereinsleitung/templates/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates/[id]` | DetailPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates/new` | FormPagePattern | Inventory | Pending |
+| `/vereinsleitung/templates` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/vorhaben-und-umsetzung` | ListPagePattern | Inventory | Pending |
+| `/vereinsleitung/vorhaben` | Redirect | Inventory | Pending |
+| `/forgot-password` | Other or delegated | Inventory | Pending |
+| `/login` | Other or delegated | Inventory | Pending |
+| `/reset-password` | Other or delegated | Inventory | Pending |
+| `/tournaments/[tournamentId]/spielplan/print/master` | Other or delegated | Inventory | Pending |
+| `/tournaments/[tournamentId]/spielplan/print/team/[participantId]` | Other or delegated | Inventory | Pending |
+| `/vereinsleitung/meetings/[slug]/protokoll` | Other or delegated | Inventory | Pending |
+| `/infoboard/[slug]` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard` | Other or delegated | Inventory | Pending |
+| `/infoboard/preview-frame` | Other or delegated | Inventory | Pending |
+| `/infoboard/preview/screen-1-1event` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/preview/screen-1-2events` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/preview/screen-1-theme-check` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/preview/screen-1` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/preview/screen-2` | Other or delegated | Inventory | Pending |
+| `/infoboard/screen-1-preview` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/dense` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/richer-match` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/simple-match` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/small-tournament` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/teamname` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/tournament` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-1/preview/wednesday-2026-08-26` | InfoboardScreen1 | Inventory | Pending |
+| `/infoboard/screen-2-preview` | Other or delegated | Inventory | Pending |
+| `/infoboard/screen-2` | Other or delegated | Inventory | Pending |
+| `/` | Redirect | Inventory | Pending |
+| `/public/[tenant]/turniere/[tournamentId]` | Other or delegated | Inventory | Pending |
+| `/public/consent/[tenantId]` | Other or delegated | Preserve approved design | Pending |
+| `/sce-preview/activity-composer/page-mode` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/activity-composer` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/club-event-card` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/consent` | Other or delegated | Preserve approved design | Pending |
+| `/sce-preview/date-tile` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/match-card` | Other or delegated | Inventory | Pending |
+| `/sce-preview/matchcenter-resultate-row` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/matchcenter-spielplanung-row` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/team-next-matches` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/team-overview-matches` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/team-results` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/tournament-card` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/training-card` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/weekplanner-match` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/weekplanner-tournament` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/sce-preview/weekplanner-training` | ScePreviewPitchCanvas | Inventory | Pending |
+| `/share/finance/publication/[token]` | Other or delegated | Inventory | Pending |

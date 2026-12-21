@@ -125,7 +125,7 @@ export function ListPagePattern({
 
   return (
     <SceWorkspaceChrome
-      className={cn("flex flex-col", className)}
+      className={cn("flex min-w-0 flex-col", className)}
       breadcrumbs={breadcrumbs}
       contextTabs={contextTabs}
       header={{
@@ -136,8 +136,8 @@ export function ListPagePattern({
         secondaryActions: headerActions ? <PageActions>{headerActions}</PageActions> : undefined,
       }}
     >
-      {stats ? <div>{stats}</div> : null}
-      {toolbar ? <div>{toolbar}</div> : null}
+      {stats ? <div className="min-w-0">{stats}</div> : null}
+      {toolbar ? <div className="min-w-0">{toolbar}</div> : null}
       {loading ? <LoadingSkeleton variant="table" rows={loadingRows} /> : null}
       {showEmpty ? resolvedEmptyState : null}
       {showContent ? children : null}

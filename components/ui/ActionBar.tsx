@@ -45,11 +45,11 @@ export function ActionBar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-3 px-5 py-3",
+        "flex min-w-0 flex-wrap items-center gap-2 px-3 py-3 sm:gap-3 sm:px-5",
         "border-t border-[var(--border)] bg-[var(--surface)]",
         alignClass[align],
         sticky && [
-          "sticky bottom-0 z-10",
+          "sticky bottom-0 z-10 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
           "shadow-[0_-1px_4px_rgba(17,24,39,0.06)]",
         ],
         className,

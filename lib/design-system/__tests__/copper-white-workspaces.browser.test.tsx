@@ -8,6 +8,9 @@ import PersonDirectory from "@/components/admin/persons/PersonDirectory";
 import { SceWorkspaceHeader } from "@/components/sce/workspace/SceWorkspaceHeader";
 import { CommunicationHubView } from "@/components/admin/communication/hub/CommunicationHubView";
 import { SponsorOrganisationCreateForm } from "@/components/admin/sponsoring/SponsorOrganisationCreateForm";
+import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
+import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
+import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
@@ -100,7 +103,37 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       await contract.press("Space");
       expect(await page.locator("details[open]").count()).toBe(0);
     }
+    const example = "Vereinsverwaltung".repeat(6);
+    const action = <button type="button">Eintrag bearbeiten</button>;
+    const cases = [
+      <DetailPagePattern key="detail" title={example} summary={<p>{example}</p>} sidebar={<p>Kontakt</p>} headerActions={action}>
+        <p>Stammdaten</p>
+      </DetailPagePattern>,
+      <FormPagePattern key="form" title={example} validationSummary={<p>{example}</p>} primaryAction={action} cancelAction={<button>Abbrechen</button>}>
+        <label>Name<input className="fca-input" /></label>
+      </FormPagePattern>,
+      <ListPagePattern key="list" title={example} headerActions={action} isEmpty emptyHeading="Keine Ergebnisse">
+        <p>Eintrag</p>
+      </ListPagePattern>,
+    ];
+    for (const examplePage of cases) {
+      const markup = renderToStaticMarkup(<div data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180, margin:"auto", padding:16}}>{examplePage}</div>);
+      await page.setContent("<!doctype html>" + markup);
+      await page.addStyleTag({content:css});
+      for (const width of [320, 390, 768, 1024, 1440, 2560]) {
+        await page.setViewportSize({width, height:900});
+        expect(await page.getByRole("button", {name:"Eintrag bearbeiten"}).isVisible()).toBe(true);
+        expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), examplePage.key + " at " + width).toBeLessThanOrEqual(width + 1);
+        if (examplePage.key === "detail") {
+          const sidebar = await page.locator("aside").boundingBox();
+          const content = await page.getByText("Stammdaten", {exact:true}).boundingBox();
+          if (!sidebar || !content) throw Error("Missing detail content");
+          if (width < 1024) expect(sidebar.y).toBeGreaterThan(content.y);
+          else expect(sidebar.x).toBeGreaterThan(content.x);
+        }
+      }
+    }
   } finally {
     await browser.close();
   }
-}, 45000);
+}, 60000);
