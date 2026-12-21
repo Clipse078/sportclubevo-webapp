@@ -1,3 +1,6 @@
+import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
+import { readDeals } from "@/lib/sponsoring/engagements/read";
+import { today } from "@/lib/finance/invoicing/model";
 import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { Building2 } from "lucide-react";
 import { SceActionLink } from "@/components/sce/actions/SceActionLink";
@@ -13,6 +16,7 @@ export default async function SponsoringPage() {
   const organisations = await listSponsorOrganisationsForTenant(access.tenant.id);
   const canManage = access.authorization.canManageSponsorData;
 
+  const deals = canManage ? await readDeals(access.tenant.id) : null;
   return (
     <PageShell fullWidth>
       <ListPagePattern
@@ -33,6 +37,7 @@ export default async function SponsoringPage() {
           ) : undefined
         }
       >
+        {deals && deals.length>0 && <details className="mb-4"><summary className="cursor-pointer font-semibold py-3">Abrechnung & Jahresplanung · {deals.length} Engagements</summary><EngagementDesk deals={deals} day={today()} manage /></details>}
         {organisations.length === 0 ? (
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}

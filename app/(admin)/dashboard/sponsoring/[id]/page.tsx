@@ -1,3 +1,7 @@
+import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
+import { readDeals } from "@/lib/sponsoring/engagements/read";
+import { today } from "@/lib/finance/invoicing/model";
+import { eventChoices } from "@/lib/sponsoring/engagements/read";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
@@ -30,6 +34,8 @@ export default async function SponsorOrganisationPage(props: PageProps) {
     notFound();
   }
 
+  const deals = access.authorization.canManageSponsorData ? await readDeals(access.tenant.id,id) : null;
+  const events = deals ? await eventChoices(access.tenant.id) : [];
   return (
     <PageShell fullWidth>
       <ListPagePattern
@@ -42,6 +48,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           { label: organisation.name },
         ]}
       >
+        {deals && <EngagementDesk deals={deals} sponsorId={id} events={events} day={today()} manage={organisation.status==="ACTIVE"} />}
         <SponsorOrganisationWorkspace
           contracts={contracts}
           organisation={{
