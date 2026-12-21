@@ -70,7 +70,7 @@ export function PersonalQuickAccess({
       bodyClassName="p-3 sm:p-5"
     >
       <div
-        className={cn("grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]", className)}
+        className={cn("grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]", className)}
         aria-label={t("sectionAria")}
       >
         {navigationItems.map((item) => {
@@ -81,10 +81,10 @@ export function PersonalQuickAccess({
               href={item.href}
               className={cn(
                 SCE_WORKSPACE_RECORD_ROW_CLASS,
-                "@container flex min-h-12 min-w-0 items-center gap-2 px-2 no-underline sm:px-3",
+                "flex min-h-12 min-w-0 items-center gap-2 px-1 no-underline sm:px-3",
               )}
             >
-              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5 @max-[10rem]:w-full @max-[10rem]:flex-col @max-[10rem]:py-1 @max-[10rem]:text-center">
+              <div className="flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-center sm:flex-row sm:gap-2.5 sm:py-0 sm:text-left">
                 {sceIconName ? (
                   <span className="inline-flex shrink-0 text-[var(--sce-primary)]" aria-hidden>
                     <NavDestinationSceIcon
@@ -93,7 +93,7 @@ export function PersonalQuickAccess({
                     />
                   </span>
                 ) : null}
-                <span className="text-sm font-semibold text-[var(--foreground)] hyphens-auto [overflow-wrap:anywhere]">
+                <span className="text-[0.8125rem] sm:text-sm font-semibold text-[var(--foreground)] hyphens-auto [overflow-wrap:anywhere]">
                   {item.label}
                 </span>
               </div>
