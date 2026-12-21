@@ -5,7 +5,7 @@ import { SceTrainingCardPreviewGallery } from "@/components/sporting-activity/Sc
 
 export default function SceTrainingCardPreviewPage() {
   return (
-    <ScePreviewPitchCanvas className="p-6" testId="sce-preview-training-card">
+    <ScePreviewPitchCanvas className="p-3 sm:p-6" testId="sce-preview-training-card">
       <SceTrainingCardPreviewGallery />
     </ScePreviewPitchCanvas>
   );

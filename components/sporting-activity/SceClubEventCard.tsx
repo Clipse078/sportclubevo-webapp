@@ -356,7 +356,7 @@ function SceClubEventScheduleRows({
   return (
     <div
       className={cn(
-        "flex min-w-0 items-center justify-between gap-3 border-t border-[var(--border)]/50 pt-2",
+        "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--border)]/50 pt-2",
         model.schedule.allDay && "items-start",
       )}
       data-testid="sce-club-event-schedule"
@@ -364,7 +364,7 @@ function SceClubEventScheduleRows({
     >
       <span className={cn("inline-flex min-w-0 items-center gap-1.5 font-medium", scale.scheduleTextClass)}>
         <Calendar className={scale.scheduleIconClass} aria-hidden />
-        <span className="min-w-0 line-clamp-2">{dateLine}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{dateLine}</span>
       </span>
       <span
         className={cn(
@@ -396,7 +396,7 @@ function SceClubEventLocationRow({
       data-sce-club-event-region="location"
     >
       <MapPin className={cn(scale.locationIconClass, "mt-0.5")} aria-hidden />
-      <p className="min-w-0 line-clamp-2">{locationLine}</p>
+      <p className="min-w-0 [overflow-wrap:anywhere]">{locationLine}</p>
     </div>
   );
 }

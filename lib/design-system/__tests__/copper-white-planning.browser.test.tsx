@@ -9,6 +9,9 @@ import SpieldetailsSummaryHeader from "@/components/admin/matchcenter/spieldetai
 import SpieldetailsAccessDenied from "@/components/admin/matchcenter/SpieldetailsAccessDenied";
 import ClubEventApprovalDecisionForm from "@/components/admin/veranstaltungen/ClubEventApprovalDecisionForm";
 import TournamentManualParticipantSection from "@/components/admin/tournamentcenter/TournamentManualParticipantSection";
+import TrainingPreview from "@/app/sce-preview/training-card/page";
+import TournamentPreview from "@/app/sce-preview/tournament-card/page";
+import ClubEventPreview from "@/app/sce-preview/club-event-card/page";
 import { bundleStyles } from "./copper-white-fixture-css";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -88,6 +91,51 @@ it.skipIf(!executablePath)("keeps day planning and training times legible in the
       expect(await page.locator("button,input,select").evaluateAll(els =>
         els.every(el => el.getBoundingClientRect().height >= 44 && el.getBoundingClientRect().width >= 44)), "targets "+width).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), "width "+width).toBeLessThanOrEqual(width);
+    }
+  } finally {
+    await browser.close();
+  }
+}, 60000);
+
+it.skipIf(!executablePath)("keeps the activity galleries readable and gives dates and times room to wrap", async () => {
+  const css = await bundleStyles();
+  const browser = await chromium.launch({ executablePath });
+  try {
+    const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
+    await page.route("**/*", route => route.abort());
+    const markup = renderToStaticMarkup(<><TrainingPreview /><TournamentPreview /><ClubEventPreview /></>);
+    await page.setContent("<!doctype html>" + markup);
+    await page.addStyleTag({ content: css });
+    const galleries = page.locator('[data-testid^="sce-preview-"][data-testid$="-card"]');
+    expect(await galleries.count()).toBe(3);
+    expect(await galleries.evaluateAll(nodes => nodes.every(el =>
+      getComputedStyle(el).backgroundImage === "none" &&
+      getComputedStyle(el).backgroundColor === "rgb(255, 255, 255)"
+    ))).toBe(true);
+    const identity = page.locator('[data-sce-training-region="identity"]').first();
+    expect(await identity.textContent()).toContain("Junioren B1");
+    expect(await identity.textContent()).not.toContain("KR2");
+    expect(await page.getByTestId("sce-training-location").first().innerText()).toContain("KR2");
+    for (const kind of ["training", "tournament", "club-event"]) {
+      const schedule = page.getByTestId("sce-" + kind + "-schedule");
+      expect(await schedule.count()).toBeGreaterThan(1);
+      for (const width of [320, 390, 768, 1024, 1440, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        const clipped = await schedule.evaluateAll(rows => rows.flatMap(row => {
+          const rect = row.getBoundingClientRect();
+          const invalid = [...row.querySelectorAll("span")].some(span => {
+            const box = span.getBoundingClientRect();
+            return box.left < rect.left - 1 || box.right > rect.right + 1 ||
+              span.scrollWidth > span.clientWidth + 1 || span.scrollHeight > span.clientHeight + 1;
+          });
+          return invalid || !rect.width ? [row.textContent] : [];
+        }));
+        expect.soft(clipped, kind + " at " + width).toEqual([]);
+      }
+    }
+    for (const width of [320, 390, 768, 1024, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), "gallery " + width).toBeLessThanOrEqual(width + 1);
     }
   } finally {
     await browser.close();

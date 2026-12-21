@@ -1,30 +1,17 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import {
-  SCE_AUTHENTICATED_APP_BACKGROUND_IMAGE,
-  SCE_AUTHENTICATED_APP_BACKGROUND_POSITION,
-} from "@/lib/shell/sce-app-background";
-
-const PITCH_CANVAS_STYLE: CSSProperties = {
-  backgroundColor: "var(--sce-app-background)",
-  backgroundImage: SCE_AUTHENTICATED_APP_BACKGROUND_IMAGE,
-  backgroundPosition: SCE_AUTHENTICATED_APP_BACKGROUND_POSITION,
-  backgroundRepeat: "no-repeat",
-  backgroundSize: "cover",
-};
-
 type Props = {
   children: ReactNode;
   className?: string;
   testId?: string;
 };
 
-/** Preview routes only — same football-pitch canvas as the authenticated SCE shell. */
+/** Preview routes only — use the same white surface as the club workspace. */
 export function ScePreviewPitchCanvas({ children, className, testId }: Props) {
   return (
     <div
-      className={cn("min-h-screen w-full", className)}
-      style={PITCH_CANVAS_STYLE}
+      className={cn("min-h-screen w-full min-w-0 bg-white text-[#18304A]", className)}
+      data-sce-theme="white"
       data-testid={testId}
     >
       {children}

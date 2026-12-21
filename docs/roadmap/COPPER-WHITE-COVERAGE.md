@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- The deployed training, tournament and club-event galleries showed dark headings on a dark image. Training venue details appeared twice. The preview shell now uses a white background and rich cards wrap dates and times. The synthetic browser test checks the three gallery pages at six widths. This does not verify authenticated planning data.
+
 - Named tables expose a focusable horizontal scroll region. Billing labels identify customers, contracts and invoices. Document names wrap on small screens and when focused. The competition action labels identify the specific competition. Synthetic table and grid tests check that selecting a nested button does not also open its row.
 
 - Shared overflow menus wrap action labels, including tenant user actions, and limit scroll height to the available space. A synthetic keyboard test checks arrow entry, skipping disabled actions, Home, End and Escape focus restoration without selecting an action.
@@ -369,7 +371,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/public/consent/[tenantId]` | Other or delegated | Preserve approved design | Pending |
 | `/sce-preview/activity-composer/page-mode` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/activity-composer` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
-| `/sce-preview/club-event-card` | ScePreviewPitchCanvas | Component changes | Route review pending |
+| `/sce-preview/club-event-card` | ScePreviewPitchCanvas | Responsive preview insets and schedule layout | Route review pending |
 | `/sce-preview/consent` | Other or delegated | Preserve approved design | Pending |
 | `/sce-preview/date-tile` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/match-card` | Other or delegated | Component changes | Route review pending |
@@ -378,8 +380,8 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/sce-preview/team-next-matches` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/team-overview-matches` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/team-results` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
-| `/sce-preview/tournament-card` | ScePreviewPitchCanvas | Component changes | Route review pending |
-| `/sce-preview/training-card` | ScePreviewPitchCanvas | Component changes | Route review pending |
+| `/sce-preview/tournament-card` | ScePreviewPitchCanvas | Responsive preview insets and schedule layout | Route review pending |
+| `/sce-preview/training-card` | ScePreviewPitchCanvas | Responsive preview insets and schedule layout | Route review pending |
 | `/sce-preview/weekplanner-match` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/weekplanner-tournament` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
 | `/sce-preview/weekplanner-training` | ScePreviewPitchCanvas | Responsive preview examples and labels | Route review pending |
