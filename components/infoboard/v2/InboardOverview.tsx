@@ -92,8 +92,9 @@ export function InboardOverview({
           {chips.map((chip) => (
             <button
               key={chip.id}
+              aria-pressed={statusFilter === chip.id}
               onClick={() => setStatusFilter(chip.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.75rem] font-medium transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1 text-[0.75rem] font-medium transition-colors ${
                 statusFilter === chip.id
                   ? "bg-[var(--sce-primary)] text-white"
                   : "bg-[var(--surface-3)] text-[var(--text-2)] hover:bg-[var(--border)] hover:text-[var(--foreground)]"
@@ -126,7 +127,7 @@ export function InboardOverview({
 
       {/* Grid */}
       {boards.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[var(--radius-2xl)] border border-dashed border-[var(--border)] bg-[var(--surface)] py-16">
+        <div className="flex flex-col items-center justify-center rounded-[var(--radius-2xl)] border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-10 text-center sm:py-16">
           <ProductDomainSceIcon name="infoboard" size={20} className="h-8 w-8 text-[var(--muted)] mb-3" />
           <p className="text-sm font-medium text-[var(--foreground)]">
             Noch keine Infoboards
@@ -151,7 +152,7 @@ export function InboardOverview({
               </p>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
               {filteredBoards.map((board) => (
                 <InboardCard
                   key={board.id}

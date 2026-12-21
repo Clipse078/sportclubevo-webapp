@@ -233,7 +233,7 @@ export function InboardDetailClient({
         <div className="mb-3">
           <Link
             href="/dashboard/infoboard"
-            className="inline-flex items-center gap-1 text-[0.78rem] text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Infoboards
@@ -241,10 +241,10 @@ export function InboardDetailClient({
         </div>
 
         {/* Board identity row */}
-        <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-bold text-[var(--foreground)] truncate">
+              <h2 className="min-w-0 text-xl font-bold text-[var(--foreground)] [overflow-wrap:anywhere]">
                 {board.name}
               </h2>
               <span
@@ -266,7 +266,7 @@ export function InboardDetailClient({
           </div>
 
           {/* Primary actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             <Link
               href={kioskUrl}
               target="_blank"
@@ -282,7 +282,7 @@ export function InboardDetailClient({
             <div className="relative">
               <button
                 onClick={() => setOverflowOpen((v) => !v)}
-                className="inline-flex items-center justify-center h-8 w-8 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)] transition-colors"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)] transition-colors"
                 aria-label="Mehr Aktionen"
                 aria-expanded={overflowOpen}
               >
@@ -294,7 +294,7 @@ export function InboardDetailClient({
                   <div className="absolute right-0 top-9 z-20 min-w-[180px] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-lg py-1">
                     <button
                       onClick={() => { void handleCopyKioskUrl(); setOverflowOpen(false); }}
-                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-[0.8rem] text-[var(--foreground)] hover:bg-[var(--surface-3)]"
                     >
                       <Copy className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                       URL kopieren
@@ -307,12 +307,12 @@ export function InboardDetailClient({
         </div>
 
         {/* Tab navigation */}
-        <nav className="-mb-px flex gap-1 sm:gap-4" aria-label="Infoboard-Navigation" data-testid="detail-tab-nav">
+        <nav className="-mb-px flex flex-wrap gap-x-3 gap-y-1 sm:gap-x-4" aria-label="Infoboard-Navigation" data-testid="detail-tab-nav">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`border-b-2 pb-2.5 px-1 text-[0.82rem] font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-11 border-b-2 px-1 py-2.5 text-sm font-medium [overflow-wrap:anywhere] transition-colors ${
                 activeTab === tab.id
                   ? "border-[var(--sce-primary)] text-[var(--sce-primary)]"
                   : "border-transparent text-[var(--text-2)] hover:text-[var(--foreground)]"
@@ -364,7 +364,7 @@ export function InboardDetailClient({
                 <code className="block text-[0.75rem] font-mono text-[var(--foreground)] bg-[var(--surface-3)] rounded-[var(--radius-md)] px-3 py-2 break-all">
                   {fullKioskUrl}
                 </code>
-                <div className="flex gap-2 mt-2">
+                <div className="flex flex-wrap gap-2 mt-2">
                   <button
                     onClick={() => void handleCopyKioskUrl()}
                     className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.76rem] px-3 py-1.5"
@@ -394,7 +394,7 @@ export function InboardDetailClient({
 
             {/* Name edit */}
             <InfoCard label="Anzeigename">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="text"
                   value={name}
@@ -536,7 +536,7 @@ export function InboardDetailClient({
                   <p className="text-[0.75rem] font-semibold text-[var(--foreground)]">
                     Training
                   </p>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="training-show-logos"
                       className="text-[0.78rem] text-[var(--foreground)]"
@@ -600,7 +600,7 @@ export function InboardDetailClient({
                   <p className="text-[0.75rem] font-semibold text-[var(--foreground)]">
                     Match
                   </p>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="match-show-logos"
                       className="text-[0.78rem] text-[var(--foreground)]"
@@ -664,7 +664,7 @@ export function InboardDetailClient({
                   <p className="text-[0.75rem] font-semibold text-[var(--foreground)]">
                     Turnier
                   </p>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <label
                       htmlFor="tournament-show-logos"
                       className="text-[0.78rem] text-[var(--foreground)]"
@@ -724,7 +724,7 @@ export function InboardDetailClient({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     onClick={() => void handleSaveAnzeige()}
                     disabled={anzeigesaving}
@@ -749,7 +749,7 @@ export function InboardDetailClient({
               <code className="block text-[0.82rem] font-mono text-[var(--foreground)] bg-[var(--surface-3)] rounded-[var(--radius-lg)] px-3 py-2 break-all">
                 {fullKioskUrl}
               </code>
-              <div className="flex gap-2 mt-3">
+              <div className="flex flex-wrap gap-2 mt-3">
                 <button
                   onClick={() => void handleCopyKioskUrl()}
                   className="fca-button-secondary inline-flex items-center gap-1.5 text-[0.78rem]"

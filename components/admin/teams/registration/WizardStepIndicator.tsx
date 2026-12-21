@@ -31,10 +31,10 @@ export default function WizardStepIndicator({
   return (
     <nav
       aria-label="Registrierungsschritte"
-      className="w-full"
+      className="@container/steps w-full"
     >
       <ol
-        className="flex items-center"
+        className="flex flex-wrap items-center gap-y-2"
         role="list"
       >
         {steps.map((step, index) => {
@@ -46,13 +46,13 @@ export default function WizardStepIndicator({
             <li
               key={step.index}
               className={cn(
-                "flex items-center",
+                "flex min-w-8 items-center",
                 index < steps.length - 1 && "flex-1",
               )}
               aria-current={isActive ? "step" : undefined}
             >
               {/* Step circle */}
-              <div className="flex flex-col items-center gap-1.5">
+              <div className="flex min-w-0 flex-col items-center gap-1.5">
                 <div
                   className={cn(
                     "flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold shrink-0",
@@ -77,7 +77,7 @@ export default function WizardStepIndicator({
                 <span
                   className={cn(
                     "text-center text-xs font-medium leading-tight",
-                    "hidden sm:block",
+                    "sr-only @[48rem]/steps:not-sr-only @[48rem]/steps:block [overflow-wrap:anywhere]",
                     "max-w-[6rem]",
                     isActive && "text-[var(--sce-primary)]",
                     isCompleted && "text-[var(--foreground)]",
@@ -93,7 +93,7 @@ export default function WizardStepIndicator({
                 <div
                   className={cn(
                     "mx-2 mb-5 h-px flex-1",
-                    "hidden sm:block",
+                    "hidden @[48rem]/steps:block",
                     index < completedUpTo
                       ? "bg-[var(--sce-primary)]"
                       : "bg-[var(--border)]",
@@ -107,7 +107,7 @@ export default function WizardStepIndicator({
       </ol>
 
       {/* Mobile: show current step label */}
-      <p className="mt-2 text-center text-sm text-[var(--text-2)] sm:hidden">
+      <p className="mt-2 text-center text-sm text-[var(--text-2)] [overflow-wrap:anywhere] @[48rem]/steps:hidden">
         Schritt {currentStep + 1} von {steps.length}:{" "}
         <span className="font-semibold text-[var(--foreground)]">
           {steps[currentStep]?.label}

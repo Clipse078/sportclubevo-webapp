@@ -577,12 +577,12 @@ export default function TeamRegistrationWizard() {
       <div
         className={cn(
           "mt-8 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-5",
-          "sm:sticky sm:bottom-0 sm:bg-[var(--surface)] sm:px-0 sm:py-4",
+          "sm:sticky sm:bottom-0 sm:bg-[var(--surface)] sm:px-0 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]",
           "justify-between",
         )}
       >
         {/* Left: Cancel / Back */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isFirstStep && !showReview ? (
             <Button
               type="button"
@@ -672,7 +672,7 @@ function DiscardDialog({
         aria-hidden="true"
         onClick={onKeep}
       />
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-xl)]">
+      <div className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-xl)]">
         <h3
           id="discard-dialog-title"
           className="text-base font-semibold text-[var(--foreground)]"

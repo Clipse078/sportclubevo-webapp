@@ -228,13 +228,13 @@ export function PreviewStudio({
   return (
     <section className="space-y-4" aria-busy={isPending}>
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm">
-        <div className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+        <div className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-[var(--muted)]">
           Darstellung
           <div
             role="radiogroup"
             aria-label="Darstellung"
             data-testid="preview-display-theme"
-            className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] p-1"
+            className="inline-flex max-w-full flex-wrap items-center rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1"
           >
             {DISPLAY_THEME_OPTIONS.map((option) => {
               const isActive = option.value === displayTheme;
@@ -247,7 +247,7 @@ export function PreviewStudio({
                   data-testid={`preview-display-theme-${option.value.toLowerCase()}`}
                   onClick={() => selectDisplayTheme(option.value)}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                     isActive
                       ? "bg-[var(--sce-primary)] text-white shadow-sm"
                       : "text-[var(--muted)] hover:text-[var(--foreground)]",
@@ -260,7 +260,7 @@ export function PreviewStudio({
           </div>
         </div>
 
-        <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+        <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-[var(--muted)]">
           Screen
           <select
             aria-label="Screen"
@@ -268,31 +268,31 @@ export function PreviewStudio({
             onChange={(event) =>
               selectScreen(event.target.value === "2" ? "2" : "1")
             }
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm font-medium text-[var(--foreground)]"
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm font-medium text-[var(--foreground)]"
           >
             <option value="1">Screen 1</option>
             <option value="2">Screen 2</option>
           </select>
         </label>
 
-        <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+        <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-[var(--muted)]">
           Datum
           <input
             aria-label="Datum"
             type="date"
             value={date}
             onChange={(event) => applyMoment(event.target.value, time)}
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
           />
         </label>
 
-        <label className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+        <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-[var(--muted)]">
           Zeit
           <SceClockField
             aria-label="Zeit"
             value={time}
             onChange={(clockText) => applyMoment(date, clockText)}
-            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)]"
           />
         </label>
 
@@ -307,7 +307,7 @@ export function PreviewStudio({
               key={minutes}
               type="button"
               onClick={() => shiftMinutes(Number(minutes))}
-              className="h-9 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
+              className="min-h-11 min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]"
             >
               {label}
             </button>
@@ -317,7 +317,7 @@ export function PreviewStudio({
         <button
           type="button"
           onClick={resetToNow}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--sce-primary)] px-3 text-xs font-semibold text-white hover:opacity-90"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--sce-primary)] px-3 text-xs font-semibold text-white hover:opacity-90"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Jetzt
@@ -365,11 +365,11 @@ export function PreviewStudio({
             aria-label="Vorherige Seite"
             disabled={screen !== "1" || pageCount <= 1}
             onClick={() => requestPage((page - 1 + pageCount) % pageCount)}
-            className="sce-icon-button disabled:cursor-not-allowed disabled:opacity-35"
+            className="sce-icon-button min-h-11 min-w-11 disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="min-w-28 text-center text-sm font-semibold text-[var(--foreground)]">
+          <span className="min-w-0 text-center text-sm font-semibold text-[var(--foreground)]">
             Seite {page + 1} von {pageCount}
           </span>
           <button
@@ -377,13 +377,13 @@ export function PreviewStudio({
             aria-label="Nächste Seite"
             disabled={screen !== "1" || pageCount <= 1}
             onClick={() => requestPage((page + 1) % pageCount)}
-            className="sce-icon-button disabled:cursor-not-allowed disabled:opacity-35"
+            className="sce-icon-button min-h-11 min-w-11 disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-medium text-[var(--muted)]">
             {pageCount} {pageCount === 1 ? "Seite" : "Seiten"}
           </span>

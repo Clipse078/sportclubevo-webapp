@@ -2,6 +2,9 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import DevelopmentCriteriaManager from "@/components/admin/persons/DevelopmentCriteriaManager";
+import WizardStepIndicator from "@/components/admin/teams/registration/WizardStepIndicator";
+import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
 import { WorkspaceAuditPanel } from "@/components/admin/workspace/WorkspaceAuditPanel";
 import { FutureCapabilityCard } from "@/components/admin/future-modules/FutureCapabilityCard";
 import CommunicationDeliveryDetailTable from "@/components/admin/communication/analytics/CommunicationDeliveryDetailTable";
@@ -42,6 +45,19 @@ const meeting = {
 function fixture() {
   return renderToStaticMarkup(
     <div lang="de" className="sce-warm-layout space-y-4" data-sce-theme="white" style={{maxWidth:1180,padding:16,margin:"auto"}}>
+      <section data-testid="criteria">
+        <DevelopmentCriteriaManager initialCriteria={[{
+          id:"example", name:reference, description:"Beobachtung".repeat(10), category:"Sport",
+          sortOrder:0, isActive:false, ratingMode:"SCORE_0_100", qualitativeLabels:null,
+          showTeamBenchmark:false, showJahrgangBenchmark:false,
+          createdAt:new Date("2026-12-20"), updatedAt:new Date("2026-12-21"),
+        }]} />
+      </section>
+      <WizardStepIndicator currentStep={2} completedUpTo={1}
+        steps={Array.from({length:7}, (_,index) => ({index, label:"Registrierungsschritt " + (index+1)}))} />
+      <section data-testid="infoboard">
+        <InboardOverview boards={[]} totalCount={0} activeCount={0} draftCount={0} disabledCount={0} />
+      </section>
       <FutureCapabilityCard title={"Vereinsanmeldungen".repeat(5)} description="Synthetisches Beispiel" />
       <WorkspaceAuditPanel initialData={{pageSize:50,nextCursor:null,items:[{
         id:"example", action:"WORKSPACE_FOLDER_CREATED", actionLabel:"Ordner erstellt",
@@ -156,6 +172,18 @@ it.skipIf(!executablePath)("keeps long billing and leadership records legible wi
       expect(await access.getByLabel("Key (URL-Slug)").inputValue()).toBe("");
       expect(await access.getByRole("button",{name:"Tenant erstellen"}).isDisabled()).toBe(true);
       expect(await access.getByLabel("Temporäres Passwort").getAttribute("type")).toBe("password");
+      const criteria = page.getByTestId("criteria");
+      for (const name of ["Nach oben","Nach unten","Bearbeiten","Aktivieren"]) {
+        const control = criteria.getByRole("button", {name, exact:true});
+        expect(await control.evaluate(el => Math.min(el.getBoundingClientRect().width,el.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
+        expect(await control.isDisabled()).toBe(name.startsWith("Nach "));
+      }
+      const steps = page.getByRole("navigation", {name:"Registrierungsschritte"});
+      expect(await steps.locator("li[aria-current=step]").textContent()).toContain("Registrierungsschritt 3");
+      expect(await steps.locator("p").isVisible()).toBe(width < 800);
+      const board = page.getByTestId("infoboard");
+      expect(await board.getByRole("button", {pressed:true}).count()).toBe(1);
+      expect(await board.getByText("Noch keine Infoboards").isVisible()).toBe(true);
       const audit = page.getByRole("table", {name:"Arbeitsbereich – Ereignisse"});
       expect(await audit.getByRole("columnheader").count()).toBe(5);
       const cells = audit.getByRole("cell");

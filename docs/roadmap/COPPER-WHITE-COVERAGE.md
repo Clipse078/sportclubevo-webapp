@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Dashboard follow-up covers team registration, development criteria, organisation controls, icon reference, website blocks, person header, and Infoboard management. The screen player, member consent panel and action handlers are outside this change. Individual visual checks remain open.
+
 - Workspace audit entries use five labelled fields when space is tight and a table on wider screens. Folder names and exceptional access details wrap. Planned modules, personal calendar and programme filters have responsive headings or larger controls. Audit fixtures use invented events only. No access request or export is made.
 
 - Administration now wraps long role keys, member labels and runtime identifiers. Role warnings are dark on light backgrounds. Synthetic role views compare management and read-only controls without changing assignments. Tenant and account creation forms are rendered empty and never submitted. Facility, SFV, audit and governance pages still require a signed-in check.
@@ -126,7 +128,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/communication/zielgruppen/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/communication/zielgruppen` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/competitions` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/dev/sce-icons` | ListPagePattern | Inventory | Pending |
+| `/dashboard/dev/sce-icons` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/dokumentation/archiv` | PageShell only | Component changes | Route review pending |
 | `/dashboard/dokumentation/p/[pageId]` | PageShell only | Component changes | Route review pending |
 | `/dashboard/dokumentation/p/[pageId]/v/[versionId]` | PageShell only | Component changes | Route review pending |
@@ -157,9 +159,9 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/finance/structure` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/formulare-freigaben` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/helfereinsaetze` | ListPagePattern, SectionCard | Component changes | Route review pending |
-| `/dashboard/infoboard/[id]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/infoboard` | ListPagePattern | Inventory | Pending |
-| `/dashboard/infoboard/preview` | ListPagePattern | Inventory | Pending |
+| `/dashboard/infoboard/[id]` | DetailPagePattern | Component changes | Route review pending |
+| `/dashboard/infoboard` | ListPagePattern | Component changes | Route review pending |
+| `/dashboard/infoboard/preview` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/kalender` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/logs` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/matchcenter/[matchId]` | DetailPagePattern | Component changes | Route review pending |
@@ -171,15 +173,15 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/notifications` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/org-units/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units/[id]/history` | DetailPagePattern | Component changes | Route review pending |
-| `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
+| `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Responsive detail and reference layouts | Route review pending |
 | `/dashboard/org-units/new` | FormPagePattern | Component changes | Route review pending |
-| `/dashboard/org-units` | ListPagePattern | Inventory | Pending |
+| `/dashboard/org-units` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/permissions` | ListPagePattern | Responsive administration layout and guidance | Pending |
 | `/dashboard/persons/[id]/edit` | PageShell only | Component changes | Route review pending |
-| `/dashboard/persons/[id]` | DetailPagePattern | Inventory | Pending |
+| `/dashboard/persons/[id]` | DetailPagePattern | Responsive detail and reference layouts | Route review pending |
 | `/dashboard/persons/new` | PageShell only | Component changes | Route review pending |
 | `/dashboard/persons` | ListPagePattern, PersonsPageClient | Compact counts, profile rows and touch targets | Pending |
-| `/dashboard/persons/settings/development-criteria` | ListPagePattern | Inventory | Pending |
+| `/dashboard/persons/settings/development-criteria` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/planner/day` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/planner/edit/[eventId]` | PlanningActivitiesPageFrame | Component changes | Route review pending |
 | `/dashboard/planner/new` | SceWorkspaceChrome | Component changes | Route review pending |
@@ -220,7 +222,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/teams/provider-mapping/[teamSeasonId]` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/teams/provider-mapping/mapping/[mappingId]` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/teams/provider-mapping` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/teams/register` | PageShell only | Inventory | Pending |
+| `/dashboard/teams/register` | PageShell only | Component changes | Route review pending |
 | `/dashboard/tournamentcenter/[tournamentId]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/tournamentcenter/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/tournamentcenter` | PlanningActivitiesPageFrame | Component changes | Route review pending |
@@ -247,7 +249,7 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/vereine` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/vereine/teams/[teamId]/edit` | FormPagePattern, SectionCard | Component changes | Route review pending |
 | `/dashboard/vorfaelle-disziplin` | ListPagePattern | Component changes | Route review pending |
-| `/dashboard/website/blocks` | ListPagePattern | Inventory | Pending |
+| `/dashboard/website/blocks` | ListPagePattern | Responsive detail and reference layouts | Route review pending |
 | `/dashboard/website/components/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/website/components/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/website/components` | ListPagePattern | Component changes | Route review pending |

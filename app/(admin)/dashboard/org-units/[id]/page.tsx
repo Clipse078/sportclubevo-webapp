@@ -195,11 +195,11 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
         breadcrumbs={breadcrumbs}
         contextTabs={<OrgUnitRecordTabs orgUnitId={unit.id} showEdit={canManage} />}
         headerActions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canManage ? (
               <Link
                 href={`/dashboard/org-units/${unit.id}/edit`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Bearbeiten
@@ -207,7 +207,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
             ) : null}
             <Link
               href="/dashboard/org-units"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-3.5 py-2 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Zurück
@@ -216,7 +216,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
         }
         summary={
           <Card variant="section" noPadding>
-            <div className="px-5 py-4">
+            <div className="p-4 [overflow-wrap:anywhere] sm:px-5">
               <PropertyGrid
                 items={[
                   { label: "Typ", value: typeLabel },
@@ -282,7 +282,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
             {(canArchive || canDelete) ? (
               <Card variant="warning">
                 <div className="px-5 py-4 space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--sce-warning)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-amber-900">
                     Gefahrenzone
                   </p>
                   {canArchive ? (
@@ -303,7 +303,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
 
             {/* Info: non-leaf units cannot be archived */}
             {canManage && unit.status !== "ARCHIVED" && childCount > 0 ? (
-              <div className="rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-[12px] text-amber-700">
+              <div className="rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
                 Diese Einheit hat {childCount} untergeordnete
                 {childCount === 1 ? " Einheit" : " Einheiten"}. Archiviere
                 zuerst alle untergeordneten Einheiten.
@@ -331,14 +331,14 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
         }
       >
         {/* Tab navigation */}
-        <div className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
-          <span className="flex items-center gap-1.5 rounded-lg bg-[var(--surface-2)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+          <span className="flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--surface-2)] px-4 py-2 text-sm font-semibold text-[var(--foreground)]">
             <ProductDomainSceIcon name="people" size={16} />
             Aktive Mitglieder
           </span>
           <Link
             href={`/dashboard/org-units/${unit.id}/history`}
-            className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-[var(--muted)] transition hover:text-[var(--foreground)]"
+            className="flex min-h-11 items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-[var(--muted)] transition hover:text-[var(--foreground)]"
           >
             <Clock className="h-4 w-4" />
             Verlauf
@@ -366,7 +366,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
                   <Link
                     key={child.id}
                     href={`/dashboard/org-units/${child.id}`}
-                    className="group flex items-center gap-4 px-5 py-3.5 transition hover:bg-[var(--surface-2)]"
+                    className="group flex items-center gap-3 px-4 py-3.5 [overflow-wrap:anywhere] sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)]"
                   >
                     <div
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${childBg}`}
@@ -411,7 +411,7 @@ export default async function OrgUnitDetailPage({ params }: PageProps) {
                   <Link
                     key={team.id}
                     href={`/dashboard/teams/${team.id}`}
-                    className="group flex items-center gap-4 px-5 py-3.5 transition hover:bg-[var(--surface-2)]"
+                    className="group flex items-center gap-3 px-4 py-3.5 [overflow-wrap:anywhere] sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)]"
                   >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50">
                       <ProductDomainSceIcon name="roles-access" size={16} className="h-4 w-4 text-emerald-600" />

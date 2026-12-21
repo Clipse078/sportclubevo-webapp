@@ -113,10 +113,10 @@ function BlockCard({ block }: { block: BlockDefinition }) {
   const categoryCfg = CATEGORY_COLOR[block.category];
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:shadow-sm">
+    <div className="flex min-w-0 flex-col gap-4 rounded-2xl [overflow-wrap:anywhere] border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:shadow-sm">
       {/* Header row */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3 [overflow-wrap:anywhere]">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
             style={{ background: categoryCfg.bg, color: categoryCfg.color }}
@@ -127,14 +127,14 @@ function BlockCard({ block }: { block: BlockDefinition }) {
             <p className="font-semibold text-sm text-[var(--foreground)] leading-tight">
               {block.displayName}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--muted)] font-mono">
+            <p className="mt-0.5 text-xs text-[var(--muted)] font-mono">
               {block.type}
             </p>
           </div>
         </div>
         {/* Status badge */}
         <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusCfg.badgeClass}`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${statusCfg.badgeClass}`}
         >
           {statusCfg.icon}
           {statusCfg.label}
@@ -150,7 +150,7 @@ function BlockCard({ block }: { block: BlockDefinition }) {
       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
         {/* Category badge */}
         <span
-          className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-2)]"
+          className="inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--text-2)]"
           title="Kategorie"
         >
           {block.category}
@@ -159,7 +159,7 @@ function BlockCard({ block }: { block: BlockDefinition }) {
         {/* Data-driven indicator */}
         {block.datadriven ? (
           <span
-            className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700"
+            className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700"
             title="Dieser Block lädt Daten automatisch aus der Datenbank"
           >
             <IntegrationSceIcon className="h-2.5 w-2.5" />
@@ -167,7 +167,7 @@ function BlockCard({ block }: { block: BlockDefinition }) {
           </span>
         ) : (
           <span
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]"
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]"
             title="Dieser Block wird manuell konfiguriert"
           >
             <SlidersHorizontal className="h-2.5 w-2.5" />
@@ -179,14 +179,14 @@ function BlockCard({ block }: { block: BlockDefinition }) {
       {/* Config keys */}
       {block.configKeys.length > 0 && (
         <div>
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
             Config-Felder
           </p>
           <div className="flex flex-wrap gap-1">
             {block.configKeys.map((key) => (
               <code
                 key={key}
-                className="rounded bg-[var(--surface-2)] border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-2)]"
+                className="rounded bg-[var(--surface-2)] border border-[var(--border)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-2)]"
               >
                 {key}
               </code>
@@ -196,7 +196,7 @@ function BlockCard({ block }: { block: BlockDefinition }) {
       )}
 
       {block.configKeys.length === 0 && (
-        <p className="text-[10px] text-[var(--muted)] italic">
+        <p className="text-xs text-[var(--muted)] italic">
           Keine Config-Felder (Platzhalter)
         </p>
       )}
@@ -228,11 +228,11 @@ function CategorySection({
         <h2 className="text-sm font-semibold text-[var(--foreground)]">
           {category}
         </h2>
-        <span className="rounded-full bg-[var(--surface-2)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+        <span className="rounded-full bg-[var(--surface-2)] border border-[var(--border)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]">
           {blocks.length}
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
         {blocks.map((block) => (
           <BlockCard key={block.type} block={block} />
         ))}
@@ -277,7 +277,7 @@ export default async function BlockLibraryPage() {
       >
       {/* Foundation info banner */}
       <div className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3 [overflow-wrap:anywhere]">
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
             style={{ background: "rgba(14,165,233,0.10)", color: "#0EA5E9" }}
@@ -296,22 +296,22 @@ export default async function BlockLibraryPage() {
             </p>
             <p className="mt-2 text-xs text-[var(--muted)]">
               Öffentliche API:{" "}
-              <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-[11px]">
+              <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-xs">
                 GET /api/public/[tenant]/website/homepage
               </code>{" "}
               gibt{" "}
-              <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-[11px]">
+              <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-xs">
                 block.category
               </code>{" "}
               +{" "}
-              <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-[11px]">
+              <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-xs">
                 block.datadriven
               </code>{" "}
               für jede Sektion zurück.
             </p>
             <p className="mt-1.5 text-xs text-[var(--muted)]">
               Deferred:{" "}
-              <span className="text-amber-600">
+              <span className="text-amber-900">
                 Visueller Block-Editor · Zod-Config-Validation ·
                 Sponsor-Datenmodell · Block-Vorschau · Block-Versionshistorie
               </span>
@@ -321,7 +321,7 @@ export default async function BlockLibraryPage() {
       </div>
 
       {/* Stats row */}
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mb-8 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))] [overflow-wrap:anywhere]">
         {[
           {
             label: "Gesamt",
@@ -368,11 +368,11 @@ export default async function BlockLibraryPage() {
 
       {/* Navigation links */}
       <div className="mb-6 flex flex-wrap gap-2">
-        <Link href={CMS_ROUTES.overview} className="fca-button-secondary text-xs">
+        <Link href={CMS_ROUTES.overview} className="fca-button-secondary min-h-11 text-sm">
           <ArrowLeft className="h-3.5 w-3.5" />
           CMS Übersicht
         </Link>
-        <Link href={CMS_ROUTES.homepage} className="fca-button-secondary text-xs">
+        <Link href={CMS_ROUTES.homepage} className="fca-button-secondary min-h-11 text-sm">
           <LayoutTemplate className="h-3.5 w-3.5" />
           Homepage Builder
         </Link>

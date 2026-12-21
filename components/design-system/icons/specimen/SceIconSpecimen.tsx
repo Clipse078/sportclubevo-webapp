@@ -384,7 +384,7 @@ export function SceIconSpecimen() {
           <code className="text-xs">components/design-system/icons/v2/SCE_ICON_V2_DESIGN_CONTRACT.md</code>
           ). V1 multicolour artwork remains historical baseline only.
         </p>
-        <label className="mt-4 flex max-w-md cursor-pointer items-center gap-2 text-sm text-[var(--text-2)]">
+        <label className="mt-4 flex min-h-11 max-w-md cursor-pointer items-center gap-2 text-sm text-[var(--text-2)]">
           <input
             type="checkbox"
             checked={monochromePreview}
@@ -482,8 +482,8 @@ export function SceIconSpecimen() {
         <h2 className="mb-4 text-lg font-semibold tracking-tight">
           Provisional registry entries ({provisionalNames.length})
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-          <table className="w-full min-w-[640px] text-left">
+        <div role="region" aria-label="Provisional registry entries" tabIndex={0} className="max-w-full overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+          <table aria-label="Provisional registry entries" className="w-full min-w-[640px] text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wide text-[var(--muted)]">
                 <th className="py-2 pr-4 pl-4">Name</th>
