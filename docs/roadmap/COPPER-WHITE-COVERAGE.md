@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Synthetic review at `8e7cd4b33` confirmed the sponsor header spacing and one-line category at 320 and 1440px. At 768 and 1024px the dashboard gallery split shortcut labels mid-word. A 12rem minimum tile width allows the standard German shortcuts to fit. Longer tenant-specific labels can still wrap. The sample has an empty agenda, six shortcuts, no account menu and no news. Signed-in review remains open.
+
 - Account notification settings have aligned channel columns, named row headers and 44px switch labels. Tests cover clearing an empty search and checking channel values without toggling settings. Inbox filter and pagination links retain the current view.
 
 - Sponsor screenshots revealed an unnecessary 18rem title height on desktop without header actions and a broken category label at 320px. The regression case uses the page breadcrumb, header and summary. Dashboard samples include navigation icons. Team tests cover resetting a filtered roster and the read-only assignment view.

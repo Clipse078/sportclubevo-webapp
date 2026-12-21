@@ -251,7 +251,15 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
             .map(el => el.tagName + " " + el.textContent?.slice(0, 24)));
         expect.soft(clipped, name + " at " + width).toEqual([]);
         if (name === "dashboard") {
-          expect(await page.locator('a[href^="#item-"]').count()).toBe(6);
+          const shortcuts = page.locator('a[href^="#item-"]');
+          expect(await shortcuts.count()).toBe(6);
+          const captions = page.locator('a[href^="#item-"] > div > span:last-child');
+          expect(await captions.count()).toBe(6);
+          expect(await captions.evaluateAll(labels =>
+            labels.every(label =>
+              label.getBoundingClientRect().height <= parseFloat(getComputedStyle(label).lineHeight) + 1,
+            ),
+          )).toBe(true);
         } else if (name === "person") {
           const remove = page.getByRole("button", {name:/Vereinsorganisation.* entfernen/});
           const rect = await remove.boundingBox();

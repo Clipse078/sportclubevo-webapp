@@ -70,7 +70,7 @@ export function PersonalQuickAccess({
       bodyClassName="p-3 sm:p-5"
     >
       <div
-        className={cn("grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]", className)}
+        className={cn("grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]", className)}
         aria-label={t("sectionAria")}
       >
         {navigationItems.map((item) => {
