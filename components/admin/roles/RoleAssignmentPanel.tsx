@@ -100,9 +100,9 @@ export default function RoleAssignmentPanel({ initialMembers, roles }: Props) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] lg:gap-6 [&>div]:min-w-0">
       <div className="sce-detail-section">
-        <div className="sce-detail-section-header">
+        <div className="sce-detail-section-header flex-wrap [overflow-wrap:anywhere]">
           <p className="text-sm font-semibold text-[var(--foreground)]">Aktive Mitglieder</p>
           <span className="shrink-0 rounded-full bg-[var(--surface-3)] px-2.5 py-1 text-[0.72rem] font-semibold tabular-nums text-[var(--text-2)]">
             {members.length}
@@ -116,7 +116,7 @@ export default function RoleAssignmentPanel({ initialMembers, roles }: Props) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Mitglied suchen…"
-              className="fca-input w-full pl-9"
+              className="fca-input fca-search-input min-h-11 w-full min-w-0 text-base sm:text-sm"
               aria-label="Mitglied suchen"
             />
           </div>
@@ -131,18 +131,19 @@ export default function RoleAssignmentPanel({ initialMembers, roles }: Props) {
                   <button
                     type="button"
                     onClick={() => setSelectedUserId(member.userId)}
-                    className={`flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-3 py-2 text-left transition-colors ${
+                    aria-pressed={member.userId === selectedUserId}
+                  className={`flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left motion-safe:transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--sce-primary)] ${
                       member.userId === selectedUserId
-                        ? "bg-[var(--blue-light)] text-[var(--blue)]"
+                        ? "bg-[var(--surface-2)] text-[var(--sce-primary)] ring-1 ring-inset ring-[var(--sce-primary)]"
                         : "hover:bg-[var(--surface-2)]"
                     }`}
                   >
                     <User className="h-3.5 w-3.5 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.82rem] font-medium">
+                      <span className="block text-sm font-semibold [overflow-wrap:anywhere]">
                         {member.firstName} {member.lastName}
                       </span>
-                      <span className="block truncate text-[0.7rem] text-[var(--muted)]">
+                      <span className="mt-0.5 block text-xs text-[var(--text-2)] [overflow-wrap:anywhere]">
                         {member.email}
                       </span>
                     </span>
@@ -158,8 +159,8 @@ export default function RoleAssignmentPanel({ initialMembers, roles }: Props) {
       </div>
 
       <div className="sce-detail-section">
-        <div className="sce-detail-section-header">
-          <div className="flex items-center gap-2">
+        <div className="sce-detail-section-header flex-wrap [overflow-wrap:anywhere]">
+          <div className="flex min-w-0 items-center gap-2">
             <ProductDomainSceIcon name="roles-access" size={16} className="h-4 w-4 text-[var(--muted)]" />
             <p className="text-sm font-semibold text-[var(--foreground)]">
               {selectedMember ? `${selectedMember.firstName} ${selectedMember.lastName}` : "Kein Mitglied ausgewählt"}
@@ -190,14 +191,14 @@ export default function RoleAssignmentPanel({ initialMembers, roles }: Props) {
                 return (
                   <label
                     key={role.id}
-                    className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition hover:border-[var(--blue)] hover:bg-[var(--blue-light)]"
+                    className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 transition focus-within:ring-2 focus-within:ring-[var(--sce-primary)] hover:border-[var(--sce-primary)] hover:bg-[var(--surface-2)]"
                   >
                     <input
                       type="checkbox"
                       checked={isAssigned}
                       disabled={isPending}
                       onChange={() => toggleRole(role.id, isAssigned)}
-                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--blue)]"
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--sce-primary)]"
                     />
                     <div className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-[0.82rem] font-semibold text-[var(--foreground)]">

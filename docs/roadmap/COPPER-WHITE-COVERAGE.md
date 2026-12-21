@@ -6,7 +6,9 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Website administration uses the shared tab component on 17 pages. The website and news lists use a single responsive table with a narrow card layout. The component fixture includes an action row and a read-only row. Editor label associations, media search, review and publishing are presentation changes only. No publishing operation is exercised.
+- Member and organisation editors now associate visible labels with native inputs. Administration checks use long synthetic member and tenant names and restrict the tenant table to read-only actions. Server permissions and form submissions remain outside the fixture.
+
+- Website administration uses the shared tab component on 17 pages. The website and news lists use a single responsive table with a narrow card layout. The component fixture includes an action row and a read-only row. On `e9115d749` job 156471480054 passed the grid versus table layout, 44 px action sizes, action-free news cells and long slug checks. Editor label associations, media search, review and publishing are presentation changes only. No publishing operation is exercised.
 
 - Communication pass covers list filters, conversation summaries, bulk action layout, attachments, mailbox settings, templates and target group forms. The synthetic fixture renders restricted controls and unavailable attachments without requesting a file. All six widths passed on `4e892ed67` (job 156470266336). Delivery and account settings are never exercised.
 
@@ -57,16 +59,16 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/admin/integrations/sfv` | FormPagePattern | Inventory | Pending |
 | `/dashboard/admin` | ListPagePattern | Inventory | Pending |
 | `/dashboard/admin/people-access/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/admin/people-access` | ListPagePattern | Inventory | Pending |
+| `/dashboard/admin/people-access` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/tenants/[tenantSlug]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/admin/tenants/new` | FormPagePattern | Inventory | Pending |
-| `/dashboard/admin/tenants` | ListPagePattern | Inventory | Pending |
+| `/dashboard/admin/tenants` | ListPagePattern | Component changes | Route review pending |
 | `/dashboard/admin/users/[userId]` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/admin/users/new` | Redirect | Inventory | Pending |
 | `/dashboard/admin/users` | Redirect | Inventory | Pending |
 | `/dashboard/administration/roles/[id]` | Other or delegated | Inventory | Pending |
-| `/dashboard/administration/roles/assignments` | Other or delegated | Inventory | Pending |
-| `/dashboard/administration/roles/effective-access` | Other or delegated | Inventory | Pending |
+| `/dashboard/administration/roles/assignments` | Other or delegated | Component changes | Route review pending |
+| `/dashboard/administration/roles/effective-access` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/administration/roles/new` | Other or delegated | Inventory | Pending |
 | `/dashboard/administration/roles` | Other or delegated | Component changes | Route review pending |
 | `/dashboard/anliegen-meldungen` | Redirect | Inventory | Pending |
@@ -141,15 +143,15 @@ All 308 page sources were scanned at `b25b4c25e` for direct JSX use. 199 referen
 | `/dashboard/mein-programm` | SceWorkspaceChrome | Component changes | Route review pending |
 | `/dashboard/mitglieder` | ListPagePattern, MembershipDirectory | Grouped search and filters, pagination | Pending |
 | `/dashboard/notifications` | SceWorkspaceChrome | Component changes | Route review pending |
-| `/dashboard/org-units/[id]/edit` | FormPagePattern | Inventory | Pending |
+| `/dashboard/org-units/[id]/edit` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units/[id]/history` | DetailPagePattern | Inventory | Pending |
 | `/dashboard/org-units/[id]` | DetailPagePattern, SectionCard | Inventory | Pending |
-| `/dashboard/org-units/new` | FormPagePattern | Inventory | Pending |
+| `/dashboard/org-units/new` | FormPagePattern | Component changes | Route review pending |
 | `/dashboard/org-units` | ListPagePattern | Inventory | Pending |
 | `/dashboard/permissions` | ListPagePattern | Inventory | Pending |
-| `/dashboard/persons/[id]/edit` | PageShell only | Inventory | Pending |
+| `/dashboard/persons/[id]/edit` | PageShell only | Component changes | Route review pending |
 | `/dashboard/persons/[id]` | DetailPagePattern | Inventory | Pending |
-| `/dashboard/persons/new` | PageShell only | Inventory | Pending |
+| `/dashboard/persons/new` | PageShell only | Component changes | Route review pending |
 | `/dashboard/persons` | ListPagePattern, PersonsPageClient | Compact counts, profile rows and touch targets | Pending |
 | `/dashboard/persons/settings/development-criteria` | ListPagePattern | Inventory | Pending |
 | `/dashboard/planner/day` | SceWorkspaceChrome | Inventory | Pending |

@@ -21,6 +21,11 @@ import { SceDensePagination } from "@/components/sce/dense/SceDensePagination";
 import { CommunicationAttachmentList } from "@/components/admin/communication/attachments/CommunicationAttachmentList";
 import { CommunicationInboxBulkToolbar } from "@/components/admin/communication/inbox/CommunicationInboxBulkToolbar";
 import VorlagenListToolbar from "@/components/admin/communication/vorlagen/VorlagenListToolbar";
+import PersonForm from "@/components/admin/persons/PersonForm";
+import OrgUnitForm from "@/components/admin/org/OrgUnitForm";
+import TenantList from "@/components/admin/tenants/TenantList";
+import RoleAssignmentPanel from "@/components/admin/roles/RoleAssignmentPanel";
+import EffectiveAccessViewer from "@/components/admin/roles/EffectiveAccessViewer";
 import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
 import SeasonRowCard from "@/components/admin/seasons/SeasonRowCard";
 import { FinanceQuarterPeriodSlicer } from "@/components/admin/finance/FinanceMeasurementPeriodSlicer";
@@ -50,6 +55,11 @@ const applicant = {
 const pages = {
   page:3, pageCount:12, rangeStart:51, rangeEnd:75, totalCount:300,
   navigation:{previousHref:"/p2", nextHref:"/p4", pageLinks:[1,2,3,4,5].map(page=>({page,href:"/p"+page}))},
+};
+
+const sampleMember = {
+  userId:"synthetic", firstName:"Sam", lastName:"Beispiel".repeat(8),
+  email:"verein".repeat(8)+"@example.invalid", roleIds:[],
 };
 
 function fixture() {
@@ -88,6 +98,14 @@ function fixture() {
           {id:"blocked", filename:"Dokument".repeat(10)+".txt", contentType:"text/plain", sizeBytes:100, downloadAvailable:false},
           {id:"example", filename:"Beispiel.txt", contentType:"text/plain", sizeBytes:200, downloadAvailable:true, previewAvailable:false},
         ]} />
+      </section>
+      <section aria-label="Verwaltung">
+        <TenantList tenants={[{id:"one", name:"Beispielverein".repeat(7), key:"example".repeat(8),
+          status:"ACTIVE", createdAt:"2026-12-01", updatedAt:"2026-12-10"}]} canManage={false} />
+        <RoleAssignmentPanel initialMembers={[sampleMember]} roles={[]} />
+        <EffectiveAccessViewer members={[sampleMember]} />
+        <PersonForm mode="create" />
+        <OrgUnitForm mode="create" />
       </section>
       <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={51}
         items={[{id:"notice", category:"REQUIREMENT", type:"REQUIREMENT_OVERDUE", unread:true, entityId:null,
@@ -150,6 +168,13 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       expect(await comms.getByRole("searchbox",{name:"Vorlagen suchen"}).evaluate(el => el.clientHeight)).toBeGreaterThanOrEqual(42);
       expect(await comms.getByRole("link").count()).toBe(1);
       expect(await comms.getByRole("link").getAttribute("href")).toBe("/api/communication/attachments/example/download");
+      const admin = page.getByRole("region",{name:"Verwaltung"});
+      expect(await admin.getByRole("button",{name:"Archivieren"}).count()).toBe(0);
+      expect(await admin.getByRole("button",{name:/Sam Beispiel/, pressed:true}).count()).toBe(2);
+      for (const name of ["Vorname *", "Nachname *", "Anzeigename", "Geburtsdatum", "E-Mail", "Telefon",
+        "Interne Notizen", "Name *", "Typ", "Übergeordnete Einheit", "Beschreibung"]) {
+        expect(await admin.getByLabel(name,{exact:true}).count(), name).toBe(1);
+      }
       const pager = page.getByRole("navigation", {name:"Benachrichtigungsseiten"});
       expect(await pager.getByRole("link", {name:"Weiter"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=3");
       expect(await pager.getByRole("link", {name:"Zurück"}).getAttribute("href")).toBe("/dashboard/notifications?view=unread&page=1");
@@ -165,7 +190,7 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       expect(await list.getByText("Überfällig", {exact:true}).evaluateAll(els => els.filter(el => el.getClientRects().length).length)).toBe(1);
       const summary = page.getByTestId("team-cockpit-header-bar").locator("summary");
       await summary.press("Enter");
-      const controls = page.getByRole("switch");
+      const controls = page.getByTestId("team-cockpit-header-bar").getByRole("switch");
       expect(await controls.count()).toBe(2);
       for (const control of await controls.all()) expect(await control.isDisabled()).toBe(true);
       await summary.press("Space");
