@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { Check, Circle, HelpCircle, X } from "lucide-react";
 import type { MatchAvailabilityTone } from "@/lib/match-squad/match-availability-presentation";
 
@@ -58,7 +59,7 @@ export default function MatchAvailabilityStatusBadge({
       data-testid={testId}
     >
       <StatusIcon icon={icon} className={size === "md" ? "h-3.5 w-3.5" : "h-3 w-3"} />
-      <span className="truncate">{label}</span>
+      <span data-sce-status-tone={sceStatusTone(label)} className="truncate">{label}</span>
     </span>
   );
 }

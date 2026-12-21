@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { VEREINSLEITUNG_PANEL_CLASS, VEREINSLEITUNG_SECONDARY_CHROME_LINK } from "./vereinsleitungSurfaceStyles";
 
 ﻿/**
@@ -64,7 +65,7 @@ export default function VereinsleitungInitiativesCard({ initiatives }: Vereinsle
                       {ini.owner ? <p className="mt-0.5 text-xs text-[var(--text-2)]">{ini.owner}</p> : null}
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusClass(ini.status)}`}>
+                  <span data-sce-status-tone={sceStatusTone(DB_STATUS_LABELS[ini.status] ?? ini.status)} className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusClass(ini.status)}`}>
                     {DB_STATUS_LABELS[ini.status] ?? ini.status}
                   </span>
                 </div>

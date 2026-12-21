@@ -1,4 +1,5 @@
-﻿import { CheckCircle2 } from "lucide-react";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
+import { CheckCircle2 } from "lucide-react";
 import {
   VEREINSLEITUNG_INNER_ROW_CLASS,
   VEREINSLEITUNG_MUTED_BADGE_CLASS,
@@ -45,7 +46,7 @@ export default function VereinsleitungMeetingDecisionsCard({ isDbBacked, decisio
                     <h4 className="text-[1rem] font-semibold text-[var(--foreground)]">{d.title}</h4>
                     {d.description ? <p className="mt-2 text-sm leading-6 text-[var(--text-2)]">{d.description}</p> : null}
                   </div>
-                  <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASSES[d.status]}`}>{STATUS_LABELS[d.status]}</span>
+                  <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[d.status])} className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASSES[d.status]}`}>{STATUS_LABELS[d.status]}</span>
                 </div>
                 {d.owner ? <p className="mt-3 text-right text-xs text-[var(--text-2)]">Verantwortlich: <span className="font-medium text-[var(--text-2)]">{d.owner}</span></p> : null}
               </article>

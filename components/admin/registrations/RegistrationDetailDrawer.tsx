@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { createPortal } from "react-dom";
 import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
@@ -465,7 +466,7 @@ export default function RegistrationDetailDrawer({
                 <TypeIcon className="h-3.5 w-3.5" aria-hidden />
                 <span>{cohort ? "Fussballschule · " + cohort : typeConfig.label}</span>
               </span>
-              <span
+              <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[registration.status])}
                 className={cn(
                   "inline-flex min-h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold",
                   STATUS_BADGE[registration.status],

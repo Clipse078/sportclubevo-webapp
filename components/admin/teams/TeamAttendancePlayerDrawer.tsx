@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import type { PlayerAttendanceHistoryEntry, PlayerAttendanceSummary } from "@/lib/attendance/types";
@@ -102,7 +103,7 @@ export default function TeamAttendancePlayerDrawer({
                       ) : null}
                     </td>
                     <td className="px-3 py-2">
-                      <span data-testid={`attendance-status-${entry.status}`}>{entry.statusLabel}</span>
+                      <span data-sce-status-tone={sceStatusTone(entry.statusLabel)} data-testid={`attendance-status-${entry.status}`}>{entry.statusLabel}</span>
                     </td>
                   </tr>
                 ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
@@ -350,7 +351,7 @@ export default function ClubMeldungHandlerDetailView(props: Props) {
             {props.caseNumber}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
+          <span data-sce-status-tone={sceStatusTone(CLUB_MELDUNG_STATUS_LABELS[currentStatus])} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)]">
             {CLUB_MELDUNG_STATUS_LABELS[currentStatus]}
           </span>
         </div>

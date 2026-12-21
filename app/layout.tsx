@@ -5,6 +5,7 @@ import { WorkspaceMessages } from "@/i18n/WorkspaceMessages";
 import { IconPaint } from "@/components/design-system/icons/IconPaint";
 import "./globals.css";
 import "./warm-layout.css";
+import "./status-colors.css";
 
 const inter = Inter({
   subsets: ["latin"],

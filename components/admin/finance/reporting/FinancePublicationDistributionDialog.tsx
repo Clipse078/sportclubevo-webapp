@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useCallback, useMemo, useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
@@ -332,7 +333,7 @@ export function FinancePublicationDistributionDialog({
                 <li key={row.id} className="py-3">
                   <div className="flex flex-col gap-2">
                     <p className="text-sm font-medium text-[var(--foreground)]">{summary}</p>
-                    <p className="text-xs text-[var(--muted)]">{row.status}</p>
+                    <p className="text-xs text-[var(--muted)]"><span data-sce-status-tone={sceStatusTone(row.status)}>{row.status}</span></p>
                     <Button
                       type="button"
                       size="sm"

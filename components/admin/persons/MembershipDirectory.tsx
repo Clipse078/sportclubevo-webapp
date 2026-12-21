@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import IntentLink from "@/components/sce/navigation/IntentLink";
 import { Search, ChevronRight, UsersRound, UploadCloud } from "lucide-react";
@@ -71,7 +72,7 @@ export default function MembershipDirectory({ entries, club, query, status, type
                     <p className="text-sm font-semibold">{name}</p>
                     <p className="mt-1 text-sm text-[var(--text-2)]">{types[membershipType]}{memberNumber && <span className="block sm:inline"> Nr. {memberNumber}</span>}</p>
                   </div>
-                  <span className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
+                  <span data-sce-status-tone={sceStatusTone(statuses[state])} className={state === "ACTIVE" ? "rounded-full bg-[var(--sce-sand)] px-2 py-1 text-xs font-semibold text-[var(--sce-ink-on-sand)]" : "text-xs text-[var(--text-2)]"}>{statuses[state]}</span>
                   <ChevronRight className="shrink-0 text-[var(--muted)]" size={16} aria-hidden />
                 </IntentLink>
               </li>

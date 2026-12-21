@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { unpackRegistrations, type RegistrationRows } from "@/lib/registrations/registration-rows";
 import { RegistrationFilter } from "./RegistrationFilter";
 import styles from "./registrationLists.module.css";
@@ -764,7 +765,7 @@ export default function RegistrationInbox({
                         )}
                       </td>
                       <td className="px-3 py-2.5 sm:px-4 sm:py-3">
-                        <span
+                        <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[registration.status])}
                           className={cn(
                             "inline-flex max-w-full items-center whitespace-normal rounded-lg border px-2 py-1 text-xs [overflow-wrap:anywhere] font-semibold",
                             STATUS_BADGE_CLASS[registration.status],

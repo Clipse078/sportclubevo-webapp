@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
@@ -269,8 +270,7 @@ function StatusChip({
   muted?: boolean;
 }) {
   return (
-    <div
-      className={
+    <div data-sce-status-tone={sceStatusTone(value)}       className={
         muted
           ? "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-[var(--text-2)]"
           : "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[var(--foreground)]"

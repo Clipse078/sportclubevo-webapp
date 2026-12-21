@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { prisma } from "@/lib/db/prisma";
 
 function getStatusClasses(status: string) {
@@ -80,7 +81,7 @@ export default async function EventImportRunsTable() {
                   </td>
 
                   <td className="px-4 py-3">
-                    <span className={"inline-flex rounded-full border px-3 py-1 text-xs font-semibold " + getStatusClasses(run.status)}>
+                    <span data-sce-status-tone={sceStatusTone(run.status)} className={"inline-flex rounded-full border px-3 py-1 text-xs font-semibold " + getStatusClasses(run.status)}>
                       {run.status}
                     </span>
                   </td>

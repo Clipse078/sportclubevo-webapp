@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import TrainingApprovalDecisionForm from "@/components/admin/training/TrainingApprovalDecisionForm";
 import { resolveTrainingGovernanceStatusLabel } from "@/lib/training/training-governance-status-labels";
 import type { TrainingComposerDraftPayload } from "@/lib/training/composer/training-composer-draft-types";
@@ -61,7 +62,7 @@ export default function TrainingFreigabenWorkspaceContent({
                 <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)]">Training</p>
                 <p className="font-medium">{payload.title?.trim() || "Training"}</p>
               </div>
-              <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(resolveTrainingGovernanceStatusLabel(revision.lifecycleState))} className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
                 {resolveTrainingGovernanceStatusLabel(revision.lifecycleState)}
               </span>
             </div>

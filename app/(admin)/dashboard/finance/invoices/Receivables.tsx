@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
 import { useState } from "react";
@@ -141,7 +142,7 @@ export function Receivables({
             aria-pressed={filter === label}
             onClick={() => select?.(filter === label ? "" : label)}
           >
-            <span>
+            <span data-sce-status-tone={sceStatusTone(label)}>
               <Icon size={17} />
               {label}
               <b>{group.length}</b>

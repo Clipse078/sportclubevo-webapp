@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { CalendarClock, ChevronDown } from "lucide-react";
@@ -211,7 +212,7 @@ export default function TeamParticipationSection({
                               {player.shirtNumber != null ? `#${player.shirtNumber} ` : ""}
                               {player.displayName}
                             </td>
-                            <td className="px-3 py-2.5"><span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold">{player.statusLabel}</span></td>
+                            <td className="px-3 py-2.5"><span data-sce-status-tone={sceStatusTone(player.statusLabel)} className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold">{player.statusLabel}</span></td>
                             <td className={player.responseSourceLabel ? "px-3 py-2.5 text-[var(--muted)]" : "hidden px-3 py-2.5 text-[var(--muted)] lg:table-cell"}>
                               <span aria-hidden className="lg:hidden">Rückmeldung · </span>{player.responseSourceLabel ?? "—"}
                             </td>

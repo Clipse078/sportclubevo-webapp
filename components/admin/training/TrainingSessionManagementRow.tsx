@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Calendar, CalendarDays, Clock, MapPin, MoreHorizontal, Pencil } from "lucide-react";
@@ -119,7 +120,7 @@ export default function TrainingSessionManagementRow({
         <MapPin className="hidden h-3.5 w-3.5 shrink-0 opacity-70 md:inline" aria-hidden />
         <span className="truncate">{locationLine}</span>
       </p>
-      <span
+      <span data-sce-status-tone={sceStatusTone(statusLabel)}
         className={cn(
           "inline-flex h-5 w-fit items-center rounded-full border px-2 text-[0.62rem] font-semibold",
           statusClasses(row.displayStatus),

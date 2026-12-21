@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useMemo } from "react";
 import {
@@ -43,7 +44,7 @@ function ErgebnisRowContent({
       >
         {row.title}
       </Link>
-      <span className="text-xs text-[var(--text-2)]">{row.statusLabel}</span>
+      <span data-sce-status-tone={sceStatusTone(row.statusLabel)} className="text-xs text-[var(--text-2)]">{row.statusLabel}</span>
       {row.meta ? (
         <span className={`text-xs text-[var(--muted)] ${nested ? "w-full pl-4" : "w-full"}`}>{row.meta}</span>
       ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useId, useRef, useState } from "react";
 import type { TaskStatus } from "@prisma/client";
 import {
@@ -65,6 +66,7 @@ export default function VereinsentwicklungTaskStatusControl({
       </label>
       <select
         id={selectId}
+        data-sce-status-tone={sceStatusTone(vereinsentwicklungTaskStatusLabel(displayStatus))}
         value={displayStatus}
         disabled={disabled || busy}
         aria-busy={busy}

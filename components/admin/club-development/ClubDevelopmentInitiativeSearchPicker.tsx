@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { Loader2, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -117,7 +118,7 @@ export default function ClubDevelopmentInitiativeSearchPicker({
                   className="w-full px-3 py-2.5 text-left hover:bg-[var(--surface-2)]"
                 >
                   <p className="text-sm font-medium text-[var(--foreground)]">{initiative.title}</p>
-                  <p className="text-xs text-[var(--muted)]">{initiative.status}</p>
+                  <p className="text-xs text-[var(--muted)]"><span data-sce-status-tone={sceStatusTone(initiative.status)}>{initiative.status}</span></p>
                 </button>
               </li>
             ))

@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { Calendar, Clock, MapPin } from "lucide-react";
 import type { TournamentDto } from "@/lib/tournaments/types";
@@ -46,8 +47,7 @@ type Props = {
 
 function StatusPill({ label, tone }: { label: string; tone: string }) {
   return (
-    <span
-      className={cn(
+    <span data-sce-status-tone={sceStatusTone(label)}       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.625rem] font-semibold",
         tone === "planned" && "bg-emerald-500/15 text-emerald-400",
         tone === "preparation" && "bg-sky-500/15 text-sky-300",

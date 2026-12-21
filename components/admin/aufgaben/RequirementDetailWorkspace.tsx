@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -229,7 +230,7 @@ export default function RequirementDetailWorkspace({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-xl font-semibold text-[var(--foreground)]">{requirement.title}</h1>
-          <span className="inline-flex rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-2)]">
+          <span data-sce-status-tone={sceStatusTone(REQUIREMENT_STATUS_LABELS[requirement.status])} className="inline-flex rounded-full border border-[var(--border)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-2)]">
             {REQUIREMENT_STATUS_LABELS[requirement.status]}
           </span>
         </div>

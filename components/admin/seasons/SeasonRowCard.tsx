@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CalendarDays, Flag, Pencil, Trash2, X } from "lucide-react";
@@ -200,7 +201,7 @@ export default function SeasonRowCard({
 
             <div className="sce-data-field">
               <p className="sce-data-label">Status</p>
-              <p className="sce-data-value mt-1.5">{currentStatusLabel}</p>
+              <p className="sce-data-value mt-1.5"><span data-sce-status-tone={sceStatusTone(currentStatusLabel)}>{currentStatusLabel}</span></p>
             </div>
           </div>
         )}

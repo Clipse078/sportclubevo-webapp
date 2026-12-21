@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -116,7 +117,7 @@ export default function TargetTasksSection({
               <Link href={task.href} className="text-sm font-medium text-[var(--sce-primary)] hover:underline">
                 {task.title}
               </Link>
-              <span className="text-xs text-[var(--text-2)]">{task.statusLabel}</span>
+              <span data-sce-status-tone={sceStatusTone(task.statusLabel)} className="text-xs text-[var(--text-2)]">{task.statusLabel}</span>
               <span className="text-xs text-[var(--text-2)]">
                 {task.responsibleLabel?.trim() || "Nicht zugewiesen"}
               </span>

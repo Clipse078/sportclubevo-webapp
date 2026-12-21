@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
 import { Receivables } from "./Receivables";
@@ -1214,7 +1215,7 @@ export function InvoiceWorkspace({
                     <strong>{money(r.amountMinor)}</strong>
                     <small>Fällig {dateLabel(r.dueOn)}</small>
                   </div>
-                  <span data-state={state(r, day)}>{state(r, day)}</span>
+                  <span data-sce-status-tone={sceStatusTone(state(r, day))} data-state={state(r, day)}>{state(r, day)}</span>
                   <a
                     href={"/dashboard/finance/invoices/" + r.id}
                     target="_blank"

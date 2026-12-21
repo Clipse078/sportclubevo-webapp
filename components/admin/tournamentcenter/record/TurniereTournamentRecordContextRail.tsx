@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import type { ReactNode } from "react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
@@ -51,7 +52,7 @@ export default function TurniereTournamentRecordContextRail({
       <RailBlock title="Status">
         <div className="flex flex-wrap items-center gap-2">
           {showReadiness ? <TurniereTournamentRecordReadinessPill assessment={assessment} /> : null}
-          <span className="text-xs text-[var(--text-2)]">{statusLabel}</span>
+          <span data-sce-status-tone={sceStatusTone(statusLabel)} className="text-xs text-[var(--text-2)]">{statusLabel}</span>
         </div>
       </RailBlock>
 

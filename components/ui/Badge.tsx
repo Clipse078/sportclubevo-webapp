@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { cva, type VariantProps } from "class-variance-authority";
 import { type HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
@@ -54,6 +55,7 @@ export type BadgeProps = HTMLAttributes<HTMLSpanElement> &
 export function Badge({ className, variant, size, ...props }: BadgeProps) {
   return (
     <span
+      data-sce-status-tone={sceStatusTone(props.children)}
       className={cn(badgeVariants({ variant, size }), className)}
       {...props}
     />

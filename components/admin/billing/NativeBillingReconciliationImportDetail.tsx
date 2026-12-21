@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useState } from "react";
 import { formatBillingMoney } from "@/lib/billing/format-billing-money";
@@ -158,7 +159,7 @@ export default function NativeBillingReconciliationImportDetail({
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-medium">{tx.matchStatusLabel}</div>
+                  <div className="font-medium"><span data-sce-status-tone={sceStatusTone(tx.matchStatusLabel)}>{tx.matchStatusLabel}</span></div>
                   {tx.matchMethodLabel ? (
                     <div className="text-xs text-muted-foreground">Match: {tx.matchMethodLabel}</div>
                   ) : null}

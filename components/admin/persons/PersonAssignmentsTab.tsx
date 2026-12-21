@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
@@ -27,7 +28,7 @@ type PersonAssignmentsTabProps = {
 function AssignmentStatusBadge({ status }: { status: string }) {
   if (status === "ACTIVE") return null;
   return (
-    <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+    <span data-sce-status-tone={sceStatusTone(status === "INACTIVE" ? "Inaktiv" : "Ausstehend")} className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
       {status === "INACTIVE" ? "Inaktiv" : "Ausstehend"}
     </span>
   );

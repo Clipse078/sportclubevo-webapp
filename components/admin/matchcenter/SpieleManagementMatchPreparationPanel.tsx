@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -312,7 +313,7 @@ function SpieleManagementMatchPreparationEditable({
           <div className="min-w-0">
             <p className="text-sm font-medium text-[var(--foreground)]">Infoboard</p>
             <p className="text-xs text-[var(--muted)]" data-testid={`matchcenter-inline-infoboard-status-${match.id}`}>
-              {infoboardStatusLabel}
+              <span data-sce-status-tone={sceStatusTone(infoboardStatusLabel)}>{infoboardStatusLabel}</span>
             </p>
           </div>
           <button

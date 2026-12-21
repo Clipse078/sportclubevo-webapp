@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -353,7 +354,7 @@ export default function TaskSeriesWorkspace({
                         {task.title}
                       </Link>
                       <span className="text-xs tabular-nums text-[var(--muted)]">{deadline.label}</span>
-                      <span className={cn("rounded px-1.5 py-0.5 text-xs", taskStatusBadgeClass(task.status))}>
+                      <span data-sce-status-tone={sceStatusTone(status.label)} className={cn("rounded px-1.5 py-0.5 text-xs", taskStatusBadgeClass(task.status))}>
                         {status.label}
                       </span>
                       <span className="text-xs text-[var(--muted)]">{progress.label}</span>
@@ -390,7 +391,7 @@ export default function TaskSeriesWorkspace({
 
         <aside className="space-y-3 border-t border-[var(--border)] bg-[var(--surface-2)]/20 px-4 py-5 lg:border-l lg:border-t-0">
           <PropertyRow label="Status">
-            <span className="text-sm">{bundle.statusLabel}</span>
+            <span data-sce-status-tone={sceStatusTone(bundle.statusLabel)} className="text-sm">{bundle.statusLabel}</span>
           </PropertyRow>
           <PropertyRow label="Rhythmus">
             <span className="inline-flex items-center gap-1.5 text-sm">

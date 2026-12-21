@@ -27,6 +27,7 @@
  * where available (visible in the Organisation tab for full detail).
  */
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { UserCheck, Trophy, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import type { PersonTrainerMembership, PersonAssignment } from "@/lib/people/queries";
@@ -105,7 +106,7 @@ function TrainerEntry({ tr }: { tr: PersonTrainerMembership }) {
             {tr.roleLabel ?? "Trainer/in"}
           </span>
           {tr.status !== "ACTIVE" ? (
-            <span className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+            <span data-sce-status-tone={sceStatusTone(tr.status)} className="rounded-full bg-[var(--surface-3)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
               {tr.status}
             </span>
           ) : null}

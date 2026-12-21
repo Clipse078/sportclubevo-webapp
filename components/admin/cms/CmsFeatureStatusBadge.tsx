@@ -5,6 +5,7 @@
  * Uses the shared status display helpers from lib/cms/types.ts.
  */
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import type { CmsFeatureStatus } from "@/lib/cms/types";
 import {
   CMS_STATUS_LABEL,
@@ -19,8 +20,7 @@ type Props = {
 
 export function CmsFeatureStatusBadge({ status, showDot = true }: Props) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 max-w-full text-xs font-medium ${CMS_STATUS_BADGE_CLASS[status]}`}
+    <span data-sce-status-tone={sceStatusTone(CMS_STATUS_LABEL[status])}       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 max-w-full text-xs font-medium ${CMS_STATUS_BADGE_CLASS[status]}`}
     >
       {showDot && (
         <span

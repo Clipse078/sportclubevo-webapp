@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { CLUB_MELDUNG_STATUS_LABELS } from "@/lib/club-meldungen/copy";
 import type { ClubMeldungStatus } from "@prisma/client";
@@ -82,7 +83,7 @@ export default function ClubMeldungenWorkspace({
                   {item.urgent ? (
                     <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-950">Dringend</span>
                   ) : null}
-                  <span className="rounded-lg bg-[var(--surface-2)] px-2 py-1 text-xs font-medium text-[var(--foreground)]">
+                  <span data-sce-status-tone={sceStatusTone(CLUB_MELDUNG_STATUS_LABELS[item.status])} className="rounded-lg bg-[var(--surface-2)] px-2 py-1 text-xs font-medium text-[var(--foreground)]">
                     {CLUB_MELDUNG_STATUS_LABELS[item.status]}
                   </span>
                 </div>

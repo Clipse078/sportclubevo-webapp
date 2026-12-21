@@ -1,4 +1,5 @@
-﻿type AdminStatusPillProps = {
+import { sceStatusTone } from "@/lib/design-system/status-tone";
+type AdminStatusPillProps = {
   label: string;
   tone?: "default" | "success" | "muted" | "warning";
 };
@@ -17,7 +18,7 @@ export default function AdminStatusPill({
           : "border-[var(--sce-info-border)] bg-[var(--sce-info-light)] text-[var(--sce-info)]";
 
   return (
-    <span
+    <span data-sce-status-tone={sceStatusTone(label)}
       className={`inline-flex items-center rounded-full border px-3 py-1 text-[0.72rem] font-semibold uppercase tracking-[0.16em] ${className}`}
     >
       {label}

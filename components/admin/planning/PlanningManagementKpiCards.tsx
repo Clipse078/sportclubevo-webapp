@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -41,7 +42,7 @@ export default function PlanningManagementKpiCards({ metrics, testId = "planning
               <p className="text-2xl font-semibold tabular-nums leading-none text-[var(--foreground)]">
                 {metric.value}
               </p>
-              <p className="mt-1 text-xs font-medium text-[var(--foreground)]">{metric.label}</p>
+              <p className="mt-1 text-xs font-medium text-[var(--foreground)]"><span data-sce-status-tone={sceStatusTone(metric.label)}>{metric.label}</span></p>
               {metric.hint ? (
                 <p className="text-[0.65rem] text-[var(--muted)]">{metric.hint}</p>
               ) : null}

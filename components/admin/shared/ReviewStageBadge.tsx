@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { getReviewStageInfo } from "@/lib/governance/review-stage";
 import { ReviewWorkflowStage } from "@prisma/client";
 
@@ -18,7 +19,7 @@ export default function ReviewStageBadge({
       : "px-2.5 py-1 text-[11px]";
 
   return (
-    <span
+    <span data-sce-status-tone={sceStatusTone(info.label)}
       className={`inline-flex items-center rounded-full border font-semibold ${sizeClasses} ${info.badgeClasses}`}
       title={`Prüfstatus: ${info.label}`}
     >

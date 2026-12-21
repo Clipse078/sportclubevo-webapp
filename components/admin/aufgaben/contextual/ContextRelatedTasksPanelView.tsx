@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 
@@ -196,7 +197,7 @@ export default function ContextRelatedTasksPanelView({
                 data-testid="context-related-task-row"
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-xs font-medium text-[var(--muted)]">
+                  <span data-sce-status-tone={sceStatusTone(TASK_STATUS_LABELS[task.status])} className="text-xs font-medium text-[var(--muted)]">
                     {TASK_STATUS_LABELS[task.status]}
                   </span>
                   <span className="min-w-0 flex-1 font-medium text-[var(--foreground)] truncate">

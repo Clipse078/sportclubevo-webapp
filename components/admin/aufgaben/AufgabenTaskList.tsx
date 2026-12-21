@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
@@ -348,7 +349,7 @@ function TaskListRow({
           </div>
         </div>
 
-        <span className={taskStatusBadgeClass(task.status)}>
+        <span data-sce-status-tone={sceStatusTone(task.status)} className={taskStatusBadgeClass(task.status)}>
           <TaskStatusLabel status={task.status} />
         </span>
 

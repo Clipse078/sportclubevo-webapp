@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
@@ -65,7 +66,7 @@ export function CenterSummaryStrip({ metrics, className }: CenterSummaryStripPro
                 metric.active ? "text-[var(--foreground)]" : "text-[var(--text-2)]",
               )}
             >
-              {metric.label}
+              <span data-sce-status-tone={sceStatusTone(metric.label)}>{metric.label}</span>
             </span>
           </>
         );

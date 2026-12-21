@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { CalendarDays, MapPin, Swords, User } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -123,7 +124,7 @@ export default function EventListCard({ event }: EventListCardProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span
+          <span data-sce-status-tone={sceStatusTone(event.status)}
             className={`inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold ${statusBadge}`}
           >
             {event.status}

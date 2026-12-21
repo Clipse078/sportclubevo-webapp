@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Loader2, Search, X } from "lucide-react";
@@ -116,7 +117,7 @@ export function MeetingInitiativeLinkSelect({ value, onChange, disabled }: Props
                 onClick={() => onChange(option)}
               >
                 <span className="text-sm font-medium text-[var(--foreground)]">{option.title}</span>
-                <span className="text-[11px] text-[var(--text-2)]">{option.status}</span>
+                <span data-sce-status-tone={sceStatusTone(option.status)} className="text-[11px] text-[var(--text-2)]">{option.status}</span>
               </button>
             </li>
           ))}

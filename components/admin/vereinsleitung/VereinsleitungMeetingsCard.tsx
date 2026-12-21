@@ -1,4 +1,5 @@
-﻿import Link from "@/components/sce/navigation/IntentLink";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
+import Link from "@/components/sce/navigation/IntentLink";
 import { VEREINSLEITUNG_INNER_ROW_CLASS, VEREINSLEITUNG_SECONDARY_CHROME_LINK, VEREINSLEITUNG_PANEL_CLASS } from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CalendarDays, ChevronRight } from "lucide-react";
@@ -43,7 +44,7 @@ export default function VereinsleitungMeetingsCard({ meetings = [] }: Vereinslei
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-semibold text-[var(--text-2)]">{STATUS_LABELS[m.status] ?? m.status}</span>
+                  <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[m.status] ?? m.status)} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2 py-0.5 text-xs font-semibold text-[var(--text-2)]">{STATUS_LABELS[m.status] ?? m.status}</span>
                   <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
                 </div>
               </Link>

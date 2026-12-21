@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {useRef,useState} from "react";
 import {Card} from "@/components/ui/Card";
@@ -17,7 +18,7 @@ export function ConsentAuthorityReviewList({personId,initial}:{personId:string;i
  <h2>Medienfreigaben prüfen</h2><p>Prüfen Sie die Berechtigung anhand der Erklärung und der Ihnen vorliegenden Informationen. Die Prüfung erteilt noch keine Medienfreigabe; die betreffende Person entscheidet anschliessend selbst.</p>
  <Button variant="secondary" className={s.action} disabled={busy} onClick={reload}>Aktualisieren</Button>
  <Button variant="secondary" className={s.action} disabled={busy} onClick={checkRecipients}>Einladungskontakte prüfen</Button>
- {recipientStatus&&<p role="status">{recipientStatus}</p>}
+ {recipientStatus&&<p role="status"><span data-sce-status-tone={sceStatusTone(recipientStatus)}>{recipientStatus}</span></p>}
  {error&&<p role="alert">{error}</p>}
  {data.items.length===0?<p role="status">Keine offenen Berechtigungsprüfungen.</p>:data.items.map(item=><Review key={item.id} item={item} personId={personId} onSaved={reload}/>)}
  {data.more&&<p>Weitere Prüfungen sind vorhanden. Nach der Bearbeitung aktualisieren.</p>}

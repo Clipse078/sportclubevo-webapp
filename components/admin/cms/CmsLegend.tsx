@@ -6,6 +6,7 @@
  * Server component — purely presentational.
  */
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { CMS_STATUS_LABEL, CMS_STATUS_DOT_CLASS } from "@/lib/cms/types";
 import type { CmsFeatureStatus } from "@/lib/cms/types";
 
@@ -29,7 +30,7 @@ export function CmsLegend() {
               className={`h-2 w-2 rounded-full shrink-0 ${CMS_STATUS_DOT_CLASS[status]}`}
             />
             <span className="text-xs text-[var(--text-2)]">
-              <span className="font-medium">{CMS_STATUS_LABEL[status]}</span>
+              <span data-sce-status-tone={sceStatusTone(CMS_STATUS_LABEL[status])} className="font-medium">{CMS_STATUS_LABEL[status]}</span>
               {" — "}
               {description}
             </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import {
   Ban,
   CheckCircle2,
@@ -75,7 +76,7 @@ export function FinanceCommitmentLifecycleBadge({
       data-status={status}
     >
       <LifecycleIcon status={status} />
-      <span className="truncate">{label}</span>
+      <span data-sce-status-tone={sceStatusTone(label)} className="truncate">{label}</span>
     </Badge>
   );
 }
@@ -105,7 +106,7 @@ export function FinanceCommitmentApprovalBadge({
       data-status={status}
     >
       <ApprovalIcon status={status} />
-      <span className="truncate">{label}</span>
+      <span data-sce-status-tone={sceStatusTone(label)} className="truncate">{label}</span>
     </Badge>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { RegistrationFilter } from "./RegistrationFilter";
 import styles from "./registrationLists.module.css";
 import { RegistrationResults } from "./RegistrationResults";
@@ -627,7 +628,7 @@ export function WaitingListWorkspace({
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span
+                        <span data-sce-status-tone={sceStatusTone(WAITING_LIST_STATUS_LABELS[entry.status])}
                           className={cn(
                             "inline-flex min-h-6 max-w-full items-center rounded-xl border px-2 text-xs font-semibold",
                             WAITING_LIST_STATUS_COLORS[entry.status],

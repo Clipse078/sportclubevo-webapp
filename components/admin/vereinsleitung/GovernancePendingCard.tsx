@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { VEREINSLEITUNG_PANEL_CLASS } from "./vereinsleitungSurfaceStyles";
 import type { ReactNode } from "react";
 
@@ -94,7 +95,7 @@ export default function GovernancePendingCard({ pendingApprovals, overdueActions
                 className="flex items-center justify-between gap-3 min-h-11 min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 motion-safe:transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>
+                  <span data-sce-status-tone={sceStatusTone(badge.label)} className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>
                     {badge.label}
                   </span>
                   <span className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">

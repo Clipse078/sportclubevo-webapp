@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { PlanningResourceType } from "@prisma/client";
@@ -66,7 +67,7 @@ export default function ContextRelatedRequirementsPanelView({
                   data-testid={`context-related-requirement-${req.requirementId}`}
                 >
                   <span className="font-medium text-[var(--foreground)]">{req.title}</span>
-                  <span className="ml-2 text-xs text-[var(--text-2)]">{req.status}</span>
+                  <span data-sce-status-tone={sceStatusTone(req.status)} className="ml-2 text-xs text-[var(--text-2)]">{req.status}</span>
                 </Link>
                 {canUnlink ? (
                   <button

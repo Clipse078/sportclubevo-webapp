@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CommunicationSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -277,7 +278,7 @@ export default function RegistrationDetailCard({
               >
                 {registration.firstName} {registration.lastName}
               </h2>
-              <span
+              <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[registration.status])}
                 className={`inline-flex h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold ${STATUS_BADGE_CLASS[registration.status]}`}
               >
                 {STATUS_LABELS[registration.status]}
@@ -585,7 +586,7 @@ export default function RegistrationDetailCard({
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
                 Status
               </p>
-              <span
+              <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[registration.status])}
                 className={`inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold ${STATUS_BADGE_CLASS[registration.status]}`}
               >
                 {STATUS_LABELS[registration.status]}

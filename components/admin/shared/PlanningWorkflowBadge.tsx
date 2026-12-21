@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 /**
  * ORG-ACCESS-03: Planning workflow stage badge for Training/Match/Tournament.
  *
@@ -78,7 +79,7 @@ export default function PlanningWorkflowBadge({
         className={`inline-flex items-center gap-1 rounded-full border font-semibold ${
           size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
         } ${info.badgeClasses}`}
-        title={info.title}
+        data-sce-status-tone={sceStatusTone(info.label)} title={info.title}
       >
         {info.icon && <span aria-hidden="true">{info.icon}</span>}
         <span>{info.label}</span>
@@ -88,7 +89,7 @@ export default function PlanningWorkflowBadge({
 
   if (stage === "APPROVED") {
     return (
-      <span title={info.title} aria-label={info.label}>
+      <span data-sce-status-tone={sceStatusTone(info.label)} title={info.title} aria-label={info.label}>
         🔒
       </span>
     );
@@ -99,7 +100,7 @@ export default function PlanningWorkflowBadge({
       className={`inline-flex items-center rounded-full border font-semibold ${
         size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
       } ${info.badgeClasses}`}
-      title={info.title}
+      data-sce-status-tone={sceStatusTone(info.label)} title={info.title}
     >
       {info.label}
     </span>

@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import type { VerwaltungUnifiedRow } from "@/lib/aufgaben/verwaltung-unified-presentation";
 import { cn } from "@/lib/cn";
@@ -74,7 +75,7 @@ export default function VerwaltungUnifiedActionList({
                   </Link>
                 </div>
                 <p className="text-xs text-[var(--text-2)]">
-                  <span className="font-medium text-[var(--text-2)]">{row.statusLabel}</span>
+                  <span data-sce-status-tone={sceStatusTone(row.statusLabel)} className="font-medium text-[var(--text-2)]">{row.statusLabel}</span>
                   {row.metaPrimary ? (
                     <>
                       <span aria-hidden="true"> · </span>

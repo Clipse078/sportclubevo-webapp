@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import {
   VEREINSLEITUNG_INNER_ROW_CLASS,
@@ -135,7 +136,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
           { label: target.title },
         ]}
         headerBadge={
-          <span
+          <span data-sce-status-tone={sceStatusTone(statusLabel)}
             className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses}`}
             title={`${CD_TARGET_COPY.targetStatusLabel}: ${statusLabel}`}
           >
@@ -294,7 +295,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               <div>
                 <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
                 <dd>
-                  <span
+                  <span data-sce-status-tone={sceStatusTone(statusLabel)}
                     className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusClasses}`}
                   >
                     {statusLabel}

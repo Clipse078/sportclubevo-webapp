@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, ChevronRight } from "lucide-react";
@@ -329,7 +330,7 @@ export default function OrgUnitSearchableList({
 
                   {/* Status + chevron */}
                   <div className="flex flex-shrink-0 items-center gap-2">
-                    <span
+                    <span data-sce-status-tone={sceStatusTone(statusLabel)}
                       className={`inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold ${statusClass}`}
                     >
                       {statusLabel}

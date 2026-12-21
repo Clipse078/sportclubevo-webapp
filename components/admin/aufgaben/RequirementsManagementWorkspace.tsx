@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import type {
   RequirementManagementListItem,
@@ -71,7 +72,7 @@ export default function RequirementsManagementWorkspace({
             key={kpi.label}
             className="min-w-0 [overflow-wrap:anywhere] sm:border-l sm:border-[var(--border)] sm:pl-4 sm:first:border-0 sm:first:pl-0"
           >
-            <dt className="text-sm font-medium text-[var(--text-2)]">{kpi.label}</dt>
+            <dt className="text-sm font-medium text-[var(--text-2)]"><span data-sce-status-tone={sceStatusTone(kpi.label)}>{kpi.label}</span></dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums text-[var(--foreground)]">{kpi.value}</dd>
           </div>
         ))}
@@ -146,7 +147,7 @@ export default function RequirementsManagementWorkspace({
                       ) : null}
                       <div className="mt-1 space-y-1 text-xs text-[var(--text-2)] lg:hidden">
                         <p className="md:hidden">
-                          {REQUIREMENT_STATUS_LABELS[req.status]}
+                          <span data-sce-status-tone={sceStatusTone(REQUIREMENT_STATUS_LABELS[req.status])}>{REQUIREMENT_STATUS_LABELS[req.status]}</span>
                           {req.status !== "DRAFT" && item.isOverdue ? (
                             <span className="ml-2 font-semibold text-[var(--sce-danger)]">Überfällig</span>
                           ) : null}
@@ -158,7 +159,7 @@ export default function RequirementsManagementWorkspace({
                     </td>
                     <td className="hidden px-3 py-2.5 md:table-cell">
                       <span className="inline-flex rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-2)]">
-                        {confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status]}
+                        <span data-sce-status-tone={sceStatusTone(confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status])}>{confirmationAggregate ?? REQUIREMENT_STATUS_LABELS[req.status]}</span>
                       </span>
                       {req.status !== "DRAFT" && item.isOverdue ? (
                         <span className="ml-2 text-xs font-semibold text-[var(--sce-danger)]">Überfällig</span>

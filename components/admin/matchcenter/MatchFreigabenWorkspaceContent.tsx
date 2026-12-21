@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import MatchApprovalDecisionForm from "@/components/admin/matchcenter/MatchApprovalDecisionForm";
 import { resolveMatchGovernanceStatusLabel } from "@/lib/matchcenter/match-governance-status-labels";
 import type { MatchComposerDraftPayload } from "@/lib/matchcenter/composer/match-composer-draft-types";
@@ -59,7 +60,7 @@ export default function MatchFreigabenWorkspaceContent({ access, pending, creato
                   {resolveMatchComposerTitleForResume(payload.teamDisplayName, opponent)}
                 </p>
               </div>
-              <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(resolveMatchGovernanceStatusLabel(revision.lifecycleState))} className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
                 {resolveMatchGovernanceStatusLabel(revision.lifecycleState)}
               </span>
             </div>

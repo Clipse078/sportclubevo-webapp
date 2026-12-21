@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -212,7 +213,7 @@ export default async function AdminPage() {
                 Aktive Saison
               </p>
               <p className="mt-1 text-base font-bold text-[var(--foreground)]">{data.activeSeason.name}</p>
-              <p className="mt-0.5 text-[0.72rem] text-[var(--muted)]">{data.activeSeason.lifecycleStatusLabel}</p>
+              <p className="mt-0.5 text-[0.72rem] text-[var(--muted)]"><span data-sce-status-tone={sceStatusTone(data.activeSeason.lifecycleStatusLabel)}>{data.activeSeason.lifecycleStatusLabel}</span></p>
             </div>
           ) : undefined
         }
@@ -315,7 +316,7 @@ export default async function AdminPage() {
                           {season.name}
                         </p>
                       </div>
-                      <span
+                      <span data-sce-status-tone={sceStatusTone(season.lifecycleStatusLabel)}
                         className="shrink-0 rounded-full px-2 py-0.5 text-[0.68rem] font-medium"
                         style={{
                           background: season.shouldBeActive

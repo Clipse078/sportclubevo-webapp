@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import ClubEventApprovalDecisionForm from "@/components/admin/veranstaltungen/ClubEventApprovalDecisionForm";
 import { resolveClubEventGovernanceStatusLabel } from "@/lib/veranstaltungen/club-event-governance-status-labels";
 import type { ClubEventComposerDraftPayload } from "@/lib/club-events/composer/club-event-composer-draft-types";
@@ -67,7 +68,7 @@ export default function ClubEventFreigabenWorkspaceContent({
                 </p>
                 <p className="font-medium">{payload.title?.trim() || "Veranstaltung"}</p>
               </div>
-              <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
+              <span data-sce-status-tone={sceStatusTone(resolveClubEventGovernanceStatusLabel(revision.lifecycleState))} className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--text-2)]">
                 {resolveClubEventGovernanceStatusLabel(revision.lifecycleState)}
               </span>
             </div>

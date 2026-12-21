@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ChevronRight, Check, RefreshCw, CalendarCheck } from "lucide-react";
@@ -162,7 +163,7 @@ export function TrainingMoveQueue({expanded=false}:{expanded?:boolean}={}){
       </div> : null}
     {loadFailed&&<button type="button" onClick={()=>{setLoadFailed(false);setMessage("");setLoading(true);setVersion(v=>v+1)}}>Erneut versuchen</button>}
     {rows.map(r=><div key={r.id} className={styles.entry}>
-      <div className={styles.row}><strong>{r.summary}</strong><span className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
+      <div className={styles.row}><strong>{r.summary}</strong><span data-sce-status-tone={sceStatusTone(labels[r.status])} className={styles.badge}>{labels[r.status]}{r.mine?" · Meine Anfrage":""}</span></div>
       {r.requester?.name&&<p className="flex items-center gap-2"><AccountAvatar size={24} initials={r.requester.name.split(" ").map(x=>x[0]).slice(0,2).join("")} imageUrl={r.requester.imageUrl}/>{r.requester.name}</p>}
       <MovePeriods request={r} />
       {r.status==="PENDING"&&<div className={styles.row}>{(r.mine?["WITHDRAWN"]:["REJECTED","APPROVED"]).map(d=>

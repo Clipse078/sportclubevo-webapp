@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { MeetingLiveData } from "@/lib/meetings/queries";
@@ -41,7 +42,7 @@ export default function VereinsleitungMeetingParticipantsCard({ dbMeeting, parti
                     {p.role ? <p className="truncate text-xs text-[var(--text-2)]">{p.role}</p> : null}
                   </div>
                 </div>
-                <span className={`shrink-0 text-xs font-semibold ${STATUS_COLOR[p.status]}`}>{STATUS_LABEL[p.status]}</span>
+                <span data-sce-status-tone={sceStatusTone(STATUS_LABEL[p.status])} className={`shrink-0 text-xs font-semibold ${STATUS_COLOR[p.status]}`}>{STATUS_LABEL[p.status]}</span>
               </div>
             ))}
           </div>

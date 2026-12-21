@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { Calendar, Clock, MapPin } from "lucide-react";
 import type { ClubEvent } from "@/lib/events/club-events-service";
@@ -95,7 +96,7 @@ function VeranstaltungRowContextZone({
         data-sce-club-event-list-row-status
       >
         {statusLabel ? (
-          <span className="inline-flex shrink-0 rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--muted)]">
+          <span data-sce-status-tone={sceStatusTone(statusLabel)} className="inline-flex shrink-0 rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[0.625rem] font-semibold text-[var(--muted)]">
             {statusLabel}
           </span>
         ) : null}

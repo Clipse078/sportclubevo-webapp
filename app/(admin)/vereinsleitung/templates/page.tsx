@@ -1,3 +1,4 @@
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { Plus, FileText, Sparkles } from "lucide-react";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
@@ -82,7 +83,7 @@ export default async function TemplatesPage({ searchParams }: PageProps) {
                     {t.moduleKey ? <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700">{t.moduleKey}</span> : null}
                   </div>
                 </div>
-                <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASSES[t.status] ?? STATUS_CLASSES.DRAFT}`}>{STATUS_LABELS[t.status] ?? t.status}</span>
+                <span data-sce-status-tone={sceStatusTone(STATUS_LABELS[t.status] ?? t.status)} className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_CLASSES[t.status] ?? STATUS_CLASSES.DRAFT}`}>{STATUS_LABELS[t.status] ?? t.status}</span>
               </div>
             </Link>
           ))}

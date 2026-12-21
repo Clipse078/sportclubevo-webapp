@@ -1,5 +1,6 @@
 "use client";
 
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,8 +28,7 @@ function TenantStatusBadge({ status }: { status: string }) {
   };
   const cfg = map[status] ?? { label: status, bg: "var(--surface-3)", color: "var(--muted)" };
   return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.72rem] font-semibold"
+    <span data-sce-status-tone={sceStatusTone(cfg.label)}       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.72rem] font-semibold"
       style={{ background: cfg.bg, color: cfg.color }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: cfg.color }} />

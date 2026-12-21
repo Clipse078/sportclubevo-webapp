@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { AttentionSceIcon } from "@/components/icons/domain-sce-icon-components";
 
@@ -44,7 +45,7 @@ function fmtDate(iso: string | null): string {
 
 function StatusBadge({ status }: { status: PublishingStatus }) {
   return (
-    <span
+    <span data-sce-status-tone={sceStatusTone(PUBLISHING_STATUS_LABEL[status])}
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${PUBLISHING_STATUS_BADGE_CLASS[status]}`}
     >
       {PUBLISHING_STATUS_LABEL[status]}
@@ -101,7 +102,7 @@ function StatusCards({
             }`}
           >
             <p className="text-sm font-medium text-[var(--text-2)]">
-              {PUBLISHING_STATUS_LABEL[s]}
+              <span data-sce-status-tone={sceStatusTone(PUBLISHING_STATUS_LABEL[s])}>{PUBLISHING_STATUS_LABEL[s]}</span>
             </p>
             <p className={`mt-1.5 text-2xl font-bold tabular-nums ${countColor}`}>
               {counts[s]}

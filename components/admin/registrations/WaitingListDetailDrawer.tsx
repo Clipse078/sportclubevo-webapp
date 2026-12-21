@@ -1,4 +1,5 @@
 "use client";
+import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { TrialRemarks } from "./TrialRemarks";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
@@ -286,7 +287,7 @@ export function WaitingListDetailDrawer({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-bold text-[var(--foreground)] [overflow-wrap:anywhere]">{personName}</h2>
-            <span
+            <span data-sce-status-tone={sceStatusTone(WAITING_LIST_STATUS_LABELS[entry.status])}
               className={cn(
                 "inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold",
                 WAITING_LIST_STATUS_COLORS[entry.status],
@@ -604,7 +605,7 @@ export function WaitingListDetailDrawer({
                 </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-[var(--muted)]">Status:</span>
-                  <span className="text-[var(--foreground)]">{entry.registration.status}</span>
+                  <span data-sce-status-tone={sceStatusTone(entry.registration.status)} className="text-[var(--foreground)]">{entry.registration.status}</span>
                 </div>
               </div>
               <div className="mt-3">
