@@ -6,7 +6,7 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
-- Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination and workspace actions. No writes or network requests from the fixture.
+- Sponsor summary, edit disclosures and dashboard agenda. Synthetic Chromium fixture with one long contact, one category, no contracts, seven empty days. Keyboard open/close and visible widths at 320, 390, 768, 1024, 1440 and 2560 px. Synthetic checks passed on `5fc7f82ff` in design governance job 156442340647. Extended fixture adds long names in membership and person directories, pagination, workspace actions, sponsor creation and the communication hub. The 320 px inactive-person case overflowed on `0092b550b`. The status now wraps with the name and leaves the menu its own touch target. Rerun required. No writes or network requests from the fixture.
 - Use 9.5/10 as the UX goal. Performance remains unverified pending comparable baseline and candidate measurements. Targets include LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 and cached navigation ≤ 300 ms. Test realistic data, mobile touch, keyboard, empty and error states and role restrictions before marking reviewed.
 - Inventory means no independent acceptance. Public consent retains the previously approved tenant design.
 
@@ -75,7 +75,7 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 | `/dashboard/communication/mitteilungen/[id]` | Inventory | Pending |
 | `/dashboard/communication/mitteilungen/new` | Inventory | Pending |
 | `/dashboard/communication/mitteilungen` | Inventory | Pending |
-| `/dashboard/communication` | Inventory | Pending |
+| `/dashboard/communication` | Hub headings, inbox and action alignment | Pending |
 | `/dashboard/communication/personal-signature` | Inventory | Pending |
 | `/dashboard/communication/vorlagen/[id]` | Inventory | Pending |
 | `/dashboard/communication/vorlagen/new` | Inventory | Pending |
@@ -156,8 +156,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 | `/dashboard/seasons/planner` | Inventory | Pending |
 | `/dashboard/spielbetrieb/anfragen` | Inventory | Pending |
 | `/dashboard/sponsoring/[id]` | Summary and creation forms | Pending |
-| `/dashboard/sponsoring/new` | Inventory | Pending |
-| `/dashboard/sponsoring` | Inventory | Pending |
+| `/dashboard/sponsoring/new` | Form, guidance and feedback | Pending |
+| `/dashboard/sponsoring` | Logo sizes, responsive filters, focus | Pending |
 | `/dashboard/target-groups/[id]` | Inventory | Pending |
 | `/dashboard/target-groups/new` | Inventory | Pending |
 | `/dashboard/target-groups` | Inventory | Pending |

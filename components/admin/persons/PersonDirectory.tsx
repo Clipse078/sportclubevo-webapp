@@ -387,11 +387,12 @@ export default function PersonDirectory({
                   />
 
                   {/* Name + functions + teams */}
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] text-[var(--foreground)]">
                         {person.name}
                       </span>
+                      {!person.isActive && <AdminStatusPill label="Inaktiv" tone="muted" />}
                     </div>
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
@@ -424,10 +425,7 @@ export default function PersonDirectory({
 
                 {/* Right: status + chevron + optional ••• menu */}
                 <div className="flex flex-shrink-0 items-center gap-2">
-                  {!person.isActive ? (
-                    <AdminStatusPill label="Inaktiv" tone="muted" />
-                  ) : null}
-                  <ChevronRight className="h-4 w-4 text-[var(--muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--sce-primary)] motion-reduce:transform-none" />
+                  <ChevronRight className="hidden h-4 w-4 text-[var(--muted)] transition sm:block group-hover:translate-x-0.5 group-hover:text-[var(--sce-primary)] motion-reduce:transform-none" />
                     {canDelete && (
                     <div className="relative">
                       <button

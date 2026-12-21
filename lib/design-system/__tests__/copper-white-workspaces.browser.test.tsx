@@ -6,6 +6,8 @@ import { NextIntlClientProvider } from "next-intl";
 import MembershipDirectory from "@/components/admin/persons/MembershipDirectory";
 import PersonDirectory from "@/components/admin/persons/PersonDirectory";
 import { SceWorkspaceHeader } from "@/components/sce/workspace/SceWorkspaceHeader";
+import { CommunicationHubView } from "@/components/admin/communication/hub/CommunicationHubView";
+import { SponsorOrganisationCreateForm } from "@/components/admin/sponsoring/SponsorOrganisationCreateForm";
 import messages from "@/messages/de.json";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
@@ -50,6 +52,11 @@ function fixture(canManage: boolean) {
         persons={[{ id: "p", name: "Alex " + "Muster".repeat(12), firstName: "Alex", lastName: "Muster".repeat(12),
           email: "abc".repeat(15) + "@example.invalid", phone: null, imageUrl: null, isActive: false,
           isTrainer: false, isPlayer: false, assignments: [] }]} />
+      <CommunicationHubView access={{
+        inbox: true, mitteilungen: true, kampagnen: canManage, zielgruppen: canManage,
+        vorlagen: canManage, mitteilungenSend: false, kampagnenSend: false, emailSender: canManage,
+      }} />
+      {canManage && <SponsorOrganisationCreateForm categories={[organisation.category]} />}
     </main>
   );
 }
@@ -58,7 +65,7 @@ it("keeps saved sponsor facts visible without offering creation to readers", () 
   const markup = fixture(false);
   expect(markup).toContain("Hauptkontakt");
   expect(markup).toContain("Noch keine Verträge");
-  expect(markup).not.toMatch(/Neuer Kontakt|Neuer Vertrag|Logo auswählen|Speichern/);
+  expect(markup).not.toMatch(/Neuer Kontakt|Neuer Vertrag|Logo auswählen|Speichern|Sponsor anlegen|E-Mail-Absender öffnen/);
 });
 
 it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with real styles and synthetic records", async () => {
@@ -82,6 +89,8 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       expect(await page.getByRole("button", {name:"Vertrag anlegen"}).isVisible()).toBe(true);
       expect(await page.getByText("Weiter", {exact:true}).getAttribute("href")).toContain("q=Alex&status=ACTIVE&page=2");
       expect(await page.getByLabel("Mehr Optionen").evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
+      expect(await page.getByRole("button", {name: "Sponsor anlegen"}).isVisible()).toBe(true);
+      expect(await page.locator('a[href="/dashboard/communication/email-sender"]').count()).toBe(1);
       const overflow = await page.evaluate(() =>
         [...document.querySelectorAll("main, main section, main dl, main li, main details, main h2, main div")]
           .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2)

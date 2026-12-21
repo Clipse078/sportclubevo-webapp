@@ -18,7 +18,7 @@ function HubSectionHeading({ id, title }: { id: string; title: string }) {
   return (
     <h2
       id={id}
-      className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]"
+      className="text-lg font-semibold tracking-tight text-[var(--foreground)] [overflow-wrap:anywhere]"
     >
       {title}
     </h2>
@@ -30,7 +30,7 @@ export function CommunicationHubView({ access }: CommunicationHubViewProps) {
   const showOrganisation = access.zielgruppen || access.vorlagen;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {access.inbox ? (
         <CommunicationHubInboxSection href="/dashboard/communication/inbox" />
       ) : null}
@@ -38,7 +38,7 @@ export function CommunicationHubView({ access }: CommunicationHubViewProps) {
       {showCommunication ? (
         <section aria-labelledby="communication-hub-comm-heading" className="space-y-3">
           <HubSectionHeading id="communication-hub-comm-heading" title="Kommunikation" />
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {access.mitteilungen ? (
               <CommunicationHubCapabilityLink
                 href="/dashboard/communication/mitteilungen"
@@ -67,7 +67,7 @@ export function CommunicationHubView({ access }: CommunicationHubViewProps) {
             id="communication-hub-org-heading"
             title="Organisation & Wiederverwendung"
           />
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {access.zielgruppen ? (
               <CommunicationHubCapabilityLink
                 href="/dashboard/communication/zielgruppen"
@@ -93,7 +93,7 @@ export function CommunicationHubView({ access }: CommunicationHubViewProps) {
       {access.inbox || access.mitteilungenSend || access.emailSender ? (
         <section aria-labelledby="communication-hub-settings-heading" className="space-y-3">
           <HubSectionHeading id="communication-hub-settings-heading" title="Einstellungen" />
-          <div className="grid gap-3 md:grid-cols-2 lg:max-w-3xl">
+          <div className="grid gap-4 md:grid-cols-2 lg:max-w-3xl">
             <CommunicationHubCapabilityLink
               href="/dashboard/communication/personal-signature"
               title="Persönliche Signatur"

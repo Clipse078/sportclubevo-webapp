@@ -42,19 +42,19 @@ export function SponsorOrganisationCreateForm({ categories }: { categories: Cate
   }
 
   return (
-    <div className="max-w-xl space-y-4">
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+    <div className="w-full min-w-0 max-w-2xl space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
+      <label className="block text-sm font-medium text-[var(--text-2)]">
         Name
         <input
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={form.name}
           onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
         />
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block text-sm font-medium text-[var(--text-2)]">
         Kategorie
         <select
-          className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1.5 min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={form.categoryId}
           onChange={(e) => setForm((prev) => ({ ...prev, categoryId: e.target.value }))}
         >
@@ -66,16 +66,16 @@ export function SponsorOrganisationCreateForm({ categories }: { categories: Cate
           ))}
         </select>
       </label>
-      <label className="block text-xs font-medium text-[var(--text-2)]">
+      <label className="block text-sm font-medium text-[var(--text-2)]">
         Notizen
         <textarea
-          className="mt-1 min-h-[88px] w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
+          className="mt-1.5 min-h-28 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-3 py-2 text-sm"
           value={form.notes}
           onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
         />
       </label>
-      {error ? <p className="text-sm text-[var(--sce-danger)]">{error}</p> : null}
-      <Button type="button" onClick={handleSubmit} disabled={saving}>
+      {error ? <p role="alert" className="text-sm text-[var(--sce-danger)]">{error}</p> : null}
+      <Button className="min-h-11 w-full sm:w-auto" type="button" onClick={handleSubmit} disabled={saving}>
         {saving ? "Erstellen…" : "Sponsor anlegen"}
       </Button>
     </div>

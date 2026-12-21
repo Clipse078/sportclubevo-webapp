@@ -20,7 +20,7 @@ export default async function NewSponsorOrganisationPage() {
       <ListPagePattern
         eyebrow="Sponsoring"
         title="Neuer Sponsor"
-        description="Neue Sponsor-Organisation im aktiven Vereinskontext anlegen."
+        description="Kontakte, Logo und Verträge kannst du nach dem Anlegen ergänzen."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Sponsoring", href: "/dashboard/sponsoring" },
