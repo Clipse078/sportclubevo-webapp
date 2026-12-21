@@ -372,10 +372,17 @@ describe("SCE-COMM-UX-05 Kampagnen workspace", () => {
     expect(mocks.listCommunicationDeliveryDetail).not.toHaveBeenCalled();
   });
 
-  it("mobile list uses card semantics not table-only", () => {
-    const source = readRelative("app/(admin)/dashboard/communication/kampagnen/page.tsx");
-    expect(source).toContain("md:hidden");
-    expect(source).toContain("hidden overflow-x-auto md:block");
+  it("keeps the same detail link in cards below xl and the wide table", async () => {
+    mocks.listCampaigns.mockResolvedValue([sampleCampaign]);
+    render(await CampaignListPage({ searchParams: Promise.resolve({}) }));
+    const links = screen.getAllByRole("link", { name: "Mitgliederinfo Frühjahr" });
+    const tableLink = links.find(link => link.closest("table"));
+    const cardLink = links.find(link => link.closest("ul"));
+    const href = `/dashboard/communication/kampagnen/${sampleCampaign.id}`;
+    expect(tableLink).toHaveAttribute("href", href);
+    expect(cardLink).toHaveAttribute("href", href);
+    expect(tableLink?.closest("table")?.parentElement).toHaveClass("hidden", "overflow-x-auto", "xl:block");
+    expect(cardLink?.closest("ul")).toHaveClass("xl:hidden");
   });
 
   it("send route permissions align with canonical keys", () => {
