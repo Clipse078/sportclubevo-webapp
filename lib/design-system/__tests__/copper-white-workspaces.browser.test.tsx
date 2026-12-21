@@ -13,6 +13,8 @@ import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
+import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
+import { SCE_MATCH_CARD_PREVIEW_MODELS } from "@/components/sporting-activity/__fixtures__/sce-match-card-fixtures";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import { bundleStyles } from "./copper-white-fixture-css";
 
@@ -102,6 +104,39 @@ it.skipIf(!executablePath)("checks sponsor disclosures and agenda layout with re
       await contact.press("Space");
       await contract.press("Space");
       expect(await page.locator("details[open]").count()).toBe(0);
+    }
+    // A compact sidebar can exist on a wide desktop. Viewport-only breakpoints fail here.
+    const samples = renderToStaticMarkup(
+      <main lang="de" className="sce-warm-layout" data-sce-theme="white">
+        {[280, 320, 380, 480, 640, 960].map(slot => (
+          <div key={slot} style={{width:slot, maxWidth:"100%"}}>
+            {(["HERO", "STANDARD", "COMPACT"] as const).map(density => (
+              <SceMatchCard key={density} model={SCE_MATCH_CARD_PREVIEW_MODELS.longNames}
+                density={density} fmtCfg={{locale:"de-CH", timezone:"Europe/Zurich"}} linkToDetail={false} />
+            ))}
+          </div>
+        ))}
+      </main>
+    );
+    await page.setContent("<!doctype html>" + samples);
+    await page.addStyleTag({content:css});
+    for (const width of [320,390,768,1024,1440,2560]) {
+      await page.setViewportSize({width, height:900});
+      const cards = page.locator("article[data-sce-match-card]");
+      expect(await cards.count()).toBe(18);
+      const failures = await cards.evaluateAll(nodes => nodes.flatMap((card, i) => {
+        const box = card.getBoundingClientRect();
+        const names = card.querySelectorAll<HTMLElement>("[data-sce-match-region=home-name], [data-sce-match-region=away-name]");
+        if (names.length !== 2) return ["missing names "+i];
+        return [...names].flatMap(name => {
+          const rect = name.getBoundingClientRect();
+          return rect.width < 76 || rect.left < box.left-1 || rect.right > box.right+1 ||
+            name.scrollWidth > name.clientWidth+1 || rect.height > 160
+            ? [i+" ("+Math.round(box.width)+"px): "+Math.round(rect.width)+"×"+Math.round(rect.height)]
+            : [];
+        });
+      }));
+      expect.soft(failures, "team names at "+width).toEqual([]);
     }
     const example = "Vereinsverwaltung".repeat(6);
     const action = <button type="button">Eintrag bearbeiten</button>;

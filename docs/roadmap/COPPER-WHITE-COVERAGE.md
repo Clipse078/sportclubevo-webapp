@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- Deployed synthetic baseline reviewed in Chromium on 21 December. The consent example shows the tenant crest, distinct subject and respondent, and neither choice selected. In the match gallery the 320 px example stacked team names one letter per line on a desktop viewport. The candidate adapts to the fixture column width. The synthetic test places 18 cards in six slot widths at each viewport, checking both names for usable width, bounded height and horizontal clipping. This does not certify the hosted branch visually.
+
 - Infoboard work is restricted to shared shell readability, the legacy display and preview navigation. Fixed venue geometry, theme selection, logos, rotation and custom announcements are preserved. Preview galleries have more readable annotations and compact gutters. These are source passes only. Physical venue displays, authenticated previews and device screenshots still need verification.
 
 - Tournament and meeting print views keep separate paper styling. Screen controls, long team names and agenda metadata adapt to narrower widths. The public standings and finance publication layouts retain their original data sources and sharing rules. No private links are used. Physical pagination and live device checks remain open.

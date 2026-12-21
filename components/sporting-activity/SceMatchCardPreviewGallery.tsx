@@ -41,12 +41,12 @@ export function SceMatchCardPreviewGallery() {
         </p>
       </header>
 
-      <div className="mx-auto max-w-5xl space-y-10">
+      <div className="mx-auto max-w-5xl space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-6">
         {SECTIONS.map((section) => {
           const model = SCE_MATCH_CARD_PREVIEW_MODELS[section.modelKey];
           return (
-            <section key={section.modelKey} className="space-y-4">
-              <h2 className="text-lg font-medium">{section.title}</h2>
+            <section key={section.modelKey} className="space-y-4 border-b border-[var(--border)] pb-6">
+              <h2 className="text-lg font-semibold">{section.title}</h2>
               <div className="grid gap-4 lg:grid-cols-2">
                 {DENSITIES.map((density) => (
                   <div key={density} className="min-w-0 space-y-1">
