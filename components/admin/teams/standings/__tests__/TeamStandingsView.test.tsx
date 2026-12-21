@@ -190,7 +190,8 @@ describe("TEAM-COCKPIT-PREMIUM-01H — TeamStandingsView", () => {
     const missingLogoRow = screen.getByTestId("team-standings-row-4");
     expect(missingLogoRow.querySelector("svg")).toBeInTheDocument();
     expect(within(table).queryByText("Logo")).not.toBeInTheDocument();
-    expect(missingLogoRow.querySelectorAll("td")).toHaveLength(
+    expect(missingLogoRow.querySelectorAll('th[scope="row"]')).toHaveLength(1);
+    expect(missingLogoRow.querySelectorAll('td, th[scope="row"]')).toHaveLength(
       table.querySelectorAll("thead th").length,
     );
   });

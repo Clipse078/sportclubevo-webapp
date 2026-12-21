@@ -36,14 +36,14 @@ export default function TeamResultRow({
       data-side={result.side}
       data-perspective={result.resultPerspective}
     >
-      <div className="min-w-0 w-full" data-testid={`team-result-${result.eventId}`}>
+      <div className="min-w-0 w-full" data-testid={`team-result-${result.eventId}`} data-perspective={result.resultPerspective}>
         <SceMatchCard
           model={result.scePresentation}
           density="STANDARD"
           fmtCfg={formatConfig}
           linkToDetail={false}
           surface="list-row"
-          listRowPresentation="programme-fixture"
+          listRowPresentation="team-result"
           className={LIST_ROW_CARD_CLASS}
           testId={`team-result-sce-match-${result.eventId}`}
         />

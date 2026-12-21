@@ -57,6 +57,7 @@ export type SceMatchCardSurface = "team-summary" | "standalone" | "detail-embed"
 export type SceMatchListRowPresentation =
   | "default"
   | "programme-fixture"
+  | "team-result"
   | "programme-personal"
   | typeof SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW
   | "dashboard-opponent";
@@ -488,8 +489,9 @@ function SceMatchListRowIdentityContent({
       : tenantSide?.label === "Auswärts"
         ? "Auswärtsspiel"
         : tenantSide?.label;
+  const teamResult = listRowPresentation === "team-result";
   const programmeFixture =
-    listRowPresentation === "programme-fixture" ||
+    teamResult || listRowPresentation === "programme-fixture" ||
     listRowPresentation === "programme-personal" ||
     listRowPresentation === SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW;
   const externalReferenceDateTile =
@@ -502,9 +504,9 @@ function SceMatchListRowIdentityContent({
     lifecycle?.semantic === "warning" ||
     lifecycle?.domain === "postponed" ||
     lifecycle?.domain === "cancelled";
-  const teamContextLabel = programmeFixture
-    ? buildProgrammeMatchOrganizationalContextLabel(model)
-    : undefined;
+  const teamContextLabel = teamResult
+    ? model.teamContext?.name?.trim() || undefined
+    : programmeFixture ? buildProgrammeMatchOrganizationalContextLabel(model) : undefined;
 
   if (programmeFixture) {
     return (
@@ -515,7 +517,7 @@ function SceMatchListRowIdentityContent({
         data-sce-match-list-row-presentation={listRowPresentation}
       >
         <span className="sr-only">{model.typeLabel}</span>
-        {tenantSideAccessibleLabel ? (
+        {tenantSideAccessibleLabel && !teamResult ? (
           <span className="sr-only">{tenantSideAccessibleLabel}</span>
         ) : null}
         <SceMatchFixtureReferenceLayout
@@ -525,6 +527,21 @@ function SceMatchListRowIdentityContent({
           fixtureLabel={buildFixtureAccessibleLabel(model)}
           showStatus={showCancelledStatus}
           teamContextLabel={teamContextLabel}
+          forceCompetitionLine={teamResult}
+          trailingMeta={teamResult ? (
+            <>
+              {/* The date tile is decorative. Give readers the full local date. */}
+              <span className="sr-only" data-testid="sce-match-schedule-date">
+                {formatFixtureDateLine(new Date(model.schedule.startAt), fmtCfg)}
+              </span>
+              {!model.schedule.allDay && (
+                <span className="text-xs font-medium tabular-nums text-[var(--text-2)]" data-testid="sce-match-schedule-time">
+                  {model.kickoffKnown === false ? "Zeit offen" : formatFixtureTime(new Date(model.schedule.startAt), fmtCfg)}
+                </span>
+              )}
+              <SceMatchContextBadges badges={model.contextBadges ?? []} />
+            </>
+          ) : undefined}
           showDateTile={!externalReferenceDateTile}
           dashboardPreviewStack={dashboardPreviewStack}
         />
