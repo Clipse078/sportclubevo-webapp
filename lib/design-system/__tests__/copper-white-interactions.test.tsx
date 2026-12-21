@@ -56,6 +56,8 @@ it("opens the directory shortcut only for a manager and focuses the empty contac
   window.history.replaceState(null, "", "#neuer-kontakt");
   const {unmount} = render(sponsor(false));
   expect(screen.getByText("Synthetische Notiz")).toBeVisible();
+  expect(screen.getByText("21.12.2026")).toHaveAttribute("datetime", "2026-12-21");
+  expect(screen.getByText(/– offen/)).toBeVisible();
   expect(screen.queryByText("Stammdaten bearbeiten")).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByText("Neuer Kontakt")).toBeNull();
@@ -74,7 +76,7 @@ it("moves keyboard focus to the chosen editor and returns it on cancel", async (
   render(sponsor(true));
   for (const [name,label,role] of [
     ["Bearbeiten: Kontakt Alex Beispiel", "Kontakt bearbeiten", "textbox"],
-    ["Bearbeiten: Vertrag ab 2026-12-21", "Vertrag bearbeiten", "combobox"],
+    ["Bearbeiten: Vertrag ab 21.12.2026", "Vertrag bearbeiten", "combobox"],
   ] as const) {
     const trigger = screen.getByRole("button", {name});
     trigger.focus();

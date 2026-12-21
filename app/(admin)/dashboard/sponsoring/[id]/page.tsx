@@ -43,6 +43,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
         ]}
       >
         <SponsorOrganisationWorkspace
+          locale={access.tenant.locale}
           contracts={contracts}
           organisation={{
             id: organisation.id,

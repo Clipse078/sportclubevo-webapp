@@ -267,6 +267,19 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           expect(rect!.height).toBeGreaterThanOrEqual(44);
           expect(await page.getByLabel("Neue Funktion eingeben").isVisible()).toBe(true);
         } else {
+          expect(await page.locator('time[datetime="2026-07-01"]').innerText()).toBe("01.07.2026");
+          expect(await page.locator('time[datetime="2027-06-30"]').innerText()).toBe("30.06.2027");
+          expect(await page.locator('li span[aria-hidden="true"]').filter({hasText:/^AM$/}).isVisible()).toBe(true);
+          if (width < 640) {
+            const parent = page.locator('nav > a[href="/dashboard/sponsoring"]');
+            const current = page.locator('nav > [aria-current="page"]');
+            expect(await parent.isVisible()).toBe(true);
+            expect(await current.isVisible()).toBe(true);
+            const link = await parent.boundingBox();
+            const label = await current.boundingBox();
+            expect(link!.height).toBeGreaterThanOrEqual(44);
+            expect(label!.x - link!.x - link!.width).toBeGreaterThanOrEqual(12);
+          }
           const records = await page.getByTestId("sponsor-records").boundingBox();
           expect(records!.y).toBeLessThan(650);
           const title = await page.getByRole("heading", {name:"Beispiel AG"}).boundingBox();

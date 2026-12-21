@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { formatDateShort } from "@/lib/tenant-runtime/formatters";
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/page";
 import { SponsorContractReminderFields } from "./SponsorContractReminderFields";
@@ -24,6 +25,7 @@ export type SponsorContractRow = {
 };
 
 type Props = {
+  locale?: string | null;
   sponsorOrganisationId: string;
   contracts: SponsorContractRow[];
   canManage: boolean;
@@ -41,7 +43,9 @@ function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function SponsorContractsSection({ sponsorOrganisationId, contracts, canManage }: Props) {
+export function SponsorContractsSection({ sponsorOrganisationId, contracts, canManage, locale }: Props) {
+  // Date-only values are calendar days. Never shift midnight into the previous day.
+  const calendar = { locale, timezone: "UTC" };
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -143,8 +147,13 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
             <li key={contract.id} id={`sponsor-contract-${contract.id}`} className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
-                  {contract.startDate}
-                  {contract.endDate ? ` – ${contract.endDate}` : " – offen"}
+                  <span className="tabular-nums">
+                    <time dateTime={contract.startDate}>{formatDateShort(contract.startDate, calendar)}</time>
+                    {" – "}
+                    {contract.endDate ? (
+                      <time dateTime={contract.endDate}>{formatDateShort(contract.endDate, calendar)}</time>
+                    ) : "offen"}
+                  </span>
                   <span>
                     <AdminStatusPill
                       tone={statusTone[contract.status]}
@@ -152,7 +161,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
                     />
                   </span>
                 </p>
-                <p className="text-xs text-[var(--text-2)]">
+                <p className="mt-1.5 text-xs text-[var(--text-2)]">
                   {contract.cancellationNoticeDays != null
                     ? `Kündigungsfrist: ${contract.cancellationNoticeDays} Tage`
                     : "Keine Kündigungsfrist hinterlegt"}
@@ -163,7 +172,7 @@ export function SponsorContractsSection({ sponsorOrganisationId, contracts, canM
                   type="button"
                   variant="secondary"
                   size="sm" className="min-h-11"
-                  aria-label={`Bearbeiten: Vertrag ab ${contract.startDate}`}
+                  aria-label={`Bearbeiten: Vertrag ab ${formatDateShort(contract.startDate, calendar)}`}
                   onClick={(event) => {
                     contractTrigger.current = event.currentTarget;
                     setError(null);

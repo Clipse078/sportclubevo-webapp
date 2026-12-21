@@ -6,6 +6,7 @@ import { SceActionLink } from "@/components/sce/actions/SceActionLink";
 import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SectionCard } from "@/components/ui/page";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SponsorLogoUpload } from "@/components/admin/sponsoring/SponsorLogoUpload";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import {
@@ -37,6 +38,7 @@ type OrganisationDetail = {
 };
 
 type Props = {
+  locale?: string | null;
   organisation: OrganisationDetail;
   categories: CategoryOption[];
   contracts: SponsorContractRow[];
@@ -44,6 +46,7 @@ type Props = {
 };
 
 export function SponsorOrganisationWorkspace({
+  locale,
   organisation,
   categories,
   contracts,
@@ -241,7 +244,10 @@ export function SponsorOrganisationWorkspace({
                 <li key={contact.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--foreground)]">
-                      {contact.firstName} {contact.lastName}
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <PersonAvatar name={`${contact.firstName} ${contact.lastName}`} size={28} />
+                        <span className="min-w-0">{contact.firstName} {contact.lastName}</span>
+                      </span>
                       {contact.isPrimary ? (
                         <span>
                           <AdminStatusPill tone="default" label="Hauptkontakt" />
@@ -253,7 +259,7 @@ export function SponsorOrganisationWorkspace({
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-[var(--text-2)]">
+                    <p className="mt-1.5 text-xs text-[var(--text-2)]">
                       {[contact.email, contact.phone].filter(Boolean).join(" · ") || "Keine Kontaktdaten"}
                     </p>
                   </div>
@@ -330,6 +336,7 @@ export function SponsorOrganisationWorkspace({
           {contactError ? <p role="alert" className="mt-2 text-sm text-[var(--sce-danger)]">{contactError}</p> : null}
         </SectionCard>
         <SponsorContractsSection
+          locale={locale}
           sponsorOrganisationId={organisation.id}
           contracts={contracts}
           canManage={canManage}

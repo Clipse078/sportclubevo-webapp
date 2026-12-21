@@ -6,6 +6,8 @@ The desktop sponsor screenshot scored 6/10. Dashboard desktop reference and sign
 
 ## Evidence and targets
 
+- At 320 px the sponsor’s parent link and current page ran together. Mobile breadcrumbs now separate the two labels and give the back link a larger tap area. Sponsor contacts show initials alongside names. Contract dates use the tenant format for display and keep the original ISO days in forms and time attributes.
+
 - Mounted designer screenshots showed the screen using the browser height inside its 1920 × 1080 preview. The preview now uses the existing physical display container rules. The six-width check measures the screen itself against the scaled frame. No public kiosk markup or feeds changed.
 
 - Campaigns and notices retain delivery counts, schedule context and status hints below desktop widths. Templates and audience lists adapt earlier, while detail metrics wrap by available space. Tests use mocked services without delivery.
