@@ -117,26 +117,26 @@ export default async function CommunicationZielgruppenPage({ searchParams }: Pag
               <table aria-label="Zielgruppen" className="w-full [overflow-wrap:anywhere] min-w-full text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   <tr>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Name
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Regeln
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Zusammenfassung
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Verwendung
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Status
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Geändert
                     </th>
                     {canManage ? (
-                      <th scope="col" className="px-4 py-3" scope="col">
+                      <th scope="col" className="px-4 py-3">
                         Aktionen
                       </th>
                     ) : null}

@@ -156,22 +156,22 @@ export default async function CommunicationTemplatesPage(props: PageProps = {}) 
               <table aria-label="Vorlagen" className="w-full [overflow-wrap:anywhere] min-w-full text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                   <tr>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Name
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Geeignet für
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Inhalt
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Status
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Verwendung
                     </th>
-                    <th scope="col" className="px-4 py-3" scope="col">
+                    <th scope="col" className="px-4 py-3">
                       Geändert
                     </th>
                   </tr>
