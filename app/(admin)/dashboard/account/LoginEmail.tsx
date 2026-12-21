@@ -13,6 +13,7 @@ export function LoginEmail({ email, open, onOpenChange }: {
 }) {
   const [phase, setPhase] = useState<"confirm" | "done" | null>(null);
   const step = phase ?? (open ? "request" : "view");
+  const [recovery, setRecovery] = useState(false);
   const [assisted, setAssisted] = useState(false);
   const [next, setNext] = useState("");
   const [error, setError] = useState("");
@@ -27,11 +28,11 @@ export function LoginEmail({ email, open, onOpenChange }: {
       const response = await fetch("/api/account/change-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, action, email: next.trim().toLowerCase() }),
+        body: JSON.stringify({ ...fields, action: recovery && action === "confirm" ? "recover" : action, email: next.trim().toLowerCase() }),
       });
       const data = await response.json();
       if (!response.ok) {
-        if (response.status === 410 || response.status === 409) { setAssisted(false); setPhase(null); onOpenChange(true); }
+        if (response.status === 410 || response.status === 409) { setAssisted(false); setRecovery(false); setPhase(null); onOpenChange(true); }
         setError(data.error || "Bitte versuche es erneut.");
       } else if (action === "confirm" && data.changed) {
         setPhase("done");
@@ -40,7 +41,7 @@ export function LoginEmail({ email, open, onOpenChange }: {
         setNext(next.trim().toLowerCase());
         setPhase("confirm");
       } else if (action === "cancel" && data.cancelled) {
-        setNext(""); setAssisted(false);
+        setNext(""); setAssisted(false); setRecovery(false);
         setPhase(null); onOpenChange(false);
       } else {
         setError("Bitte versuche es erneut.");
@@ -69,9 +70,14 @@ export function LoginEmail({ email, open, onOpenChange }: {
         )}
       </div>
       {(step === "view" || step === "request") && (
-        <Button type="button" variant="secondary" onClick={() => { setError(""); setNext(""); setAssisted(true); setPhase("confirm"); }}>
+        <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" onClick={() => { setError(""); setNext(""); setRecovery(false); setAssisted(true); setPhase("confirm"); }}>
           Änderung vom Verein bestätigen
         </Button>
+        <Button type="button" variant="secondary" onClick={() => { setError(""); setNext(""); setRecovery(true); setAssisted(true); setPhase("confirm"); }}>
+          Zugang wiederherstellen
+        </Button>
+        </div>
       )}
       {step !== "view" && (
         <form key={step} className="space-y-4 border-t border-[var(--border)] pt-4"
@@ -99,8 +105,8 @@ export function LoginEmail({ email, open, onOpenChange }: {
                   <SceTextInput required type="password" autoComplete="current-password" name="currentPassword" disabled={busy} />
                 </label>
               </>}
-              <p className="text-sm text-[var(--muted)]" role="status">Gib beide Codes innerhalb von 15 Minuten ein. Danach meldest du dich mit der neuen Adresse an. Wenn eine E-Mail fehlt, prüfe den Spam-Ordner oder brich ab und fordere neue Codes an.</p>
-              {(["oldCode", "newCode"] as const).map(name => (
+              <p className="text-sm text-[var(--muted)]" role="status">{recovery ? "Gib den Code aus dem neuen Postfach innerhalb von 15 Minuten ein. Danach meldest du dich mit der neuen Adresse an." : "Gib beide Codes innerhalb von 15 Minuten ein. Danach meldest du dich mit der neuen Adresse an. Wenn eine E-Mail fehlt, prüfe den Spam-Ordner oder brich ab und fordere neue Codes an."}</p>
+              {(["oldCode", "newCode"] as const).filter(name => !recovery || name === "newCode").map(name => (
                 <label key={name} className="block text-sm font-medium [overflow-wrap:anywhere]">
                   Code für {name === "oldCode" ? email : next || "die neue Adresse"}
                   <SceTextInput name={name} autoComplete="off" className="mt-1.5 min-h-11 tracking-widest"

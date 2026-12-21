@@ -13,8 +13,9 @@ import { resolveSecurityLinkBaseUrl } from "@/lib/server/security-link-url";
 const email = z.string().trim().toLowerCase().max(254).email();
 const code = z.string().regex(/^\d{8}$/);
 const input = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("assist"), targetId: z.string().min(1).max(128), email, currentPassword: z.string().min(1).max(1024) }),
+  z.object({ action: z.literal("assist"), recovery: z.boolean().optional(), targetId: z.string().min(1).max(128), email, currentPassword: z.string().min(1).max(1024) }),
   z.object({ action: z.literal("request"), email, currentPassword: z.string().min(1).max(1024) }),
+  z.object({ action: z.literal("recover"), email, newCode: code, currentPassword: z.string().min(1).max(1024) }),
   z.object({ action: z.literal("confirm"), email, oldCode: code, newCode: code, currentPassword: z.string().max(1024).optional() }),
   z.object({ action: z.literal("cancel") }),
 ]);
@@ -90,7 +91,8 @@ export async function POST(req: Request) {
     while (newCode === oldCode) newCode = String(randomInt(10_000_000, 100_000_000));
     const now = Date.now();
     const assisted = data.action === "assist";
-    const digest = (assisted ? "admin:" : "") + digestFor(oldCode, newCode);
+    const recovery = data.action === "assist" && data.recovery === true;
+    const digest = recovery ? "recovery:" + digestFor("recovery", newCode) : (assisted ? "admin:" : "") + digestFor(oldCode, newCode);
     const challenge = { userId, digest, expiresAt: new Date(now + 15 * 60_000) };
     // A concurrent request cannot replace a newly issued pair during the cooldown.
     const issued = await prisma.$transaction(async tx => {
@@ -99,7 +101,7 @@ export async function POST(req: Request) {
       });
       const result = await tx.loginEmailChallenge.createMany({ data: [challenge], skipDuplicates: true });
       if (assisted && result.count) await writeAuditRecord(tx, {
-        actorUserId: actorId, tenantId, moduleKey: "account", action: "account.email_change_requested",
+        actorUserId: actorId, tenantId, moduleKey: "account", action: recovery ? "account.email_recovery_requested" : "account.email_change_requested",
         entityType: "User", entityId: userId,
       });
       return result;
@@ -107,11 +109,11 @@ export async function POST(req: Request) {
     if (!issued.count) return fail("Bitte warte eine Minute vor einer neuen Anfrage.", 429);
     try {
       const base = resolveSecurityLinkBaseUrl().origin;
-      await sendMail({ to: user.email, ...loginEmailCode(oldCode, "current", base, assisted) });
-      await sendMail({ to: data.email, ...loginEmailCode(newCode, "new", base, assisted) });
+      if (!recovery) await sendMail({ to: user.email, ...loginEmailCode(oldCode, "current", base, assisted) });
+      await sendMail({ to: data.email, ...loginEmailCode(newCode, "new", base, assisted, recovery) });
     } catch {
       await pending.deleteMany({ where: { userId, digest } });
-      return fail("Versand fehlgeschlagen. Beide Codes sind ungültig. Bitte erneut versuchen.", 503);
+      return fail("Versand fehlgeschlagen. Bitte erneut versuchen.", 503);
     }
     return NextResponse.json({ sent: true });
   }
@@ -119,12 +121,17 @@ export async function POST(req: Request) {
   const challenge = await pending.findUnique({ where: { userId } });
   if (!challenge || challenge.expiresAt <= new Date() || challenge.attempts >= 5) return expired();
   const where = { userId, digest: challenge.digest, attempts: { lt: 5 }, expiresAt: { gt: new Date() } };
-  const assisted = challenge.digest.startsWith("admin:");
-  const supplied = (assisted ? "admin:" : "") + digestFor(data.oldCode, data.newCode);
+  // The stored challenge decides which evidence is required. A client cannot downgrade an existing request.
+  const recovery = challenge.digest.startsWith("recovery:");
+  if (recovery !== (data.action === "recover")) return fail("Bitte wähle die Bestätigungsart aus deiner E-Mail.");
+  const assisted = recovery || challenge.digest.startsWith("admin:");
+  const supplied = data.action === "recover"
+    ? "recovery:" + digestFor("recovery", data.newCode)
+    : (assisted ? "admin:" : "") + digestFor(data.oldCode, data.newCode);
   const validPassword = !assisted || (data.currentPassword && await verifyPassword(data.currentPassword, user.passwordHash));
   if (!validPassword || challenge.digest.length !== supplied.length || !timingSafeEqual(Buffer.from(challenge.digest), Buffer.from(supplied))) {
     await pending.updateMany({ where, data: { attempts: { increment: 1 } } });
-    return challenge.attempts >= 4 ? expired() : fail(assisted ? "Prüfe Passwort, neue Adresse und beide Codes." : "Die Codes stimmen nicht. Bitte prüfe beide Postfächer.");
+    return challenge.attempts >= 4 ? expired() : fail(recovery ? "Prüfe Passwort, neue Adresse und Code." : assisted ? "Prüfe Passwort, neue Adresse und beide Codes." : "Die Codes stimmen nicht. Bitte prüfe beide Postfächer.");
   }
 
   try {
@@ -141,7 +148,7 @@ export async function POST(req: Request) {
       await writeAuditRecord(tx, {
         actorUserId: userId, moduleKey: "account", action: "account.email_changed",
         entityType: "User", entityId: userId,
-        metadataJson: { assisted, bothInboxesVerified: true, priorSessionsInvalidated: true },
+        metadataJson: { assisted, recovery, bothInboxesVerified: !recovery, priorSessionsInvalidated: true },
       });
       return true;
     });

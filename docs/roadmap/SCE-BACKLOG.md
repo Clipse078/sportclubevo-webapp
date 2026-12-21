@@ -874,3 +874,5 @@ The additive migration is a development candidate; it requires independent datab
 ### Admin-assisted login email · #1079
 
 People & Access initiates a verified change. Only the account owner can complete it in Mein Konto. Contact data stays separate. Preview only, no live email or account mutation.
+
+Recovery option · The admin can request one code at the new address only. Owner session and current password remain required. The stored challenge separates recovery from ordinary two-inbox changes. No schema change.
