@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import { DetailPagePattern } from "@/components/ui/patterns/DetailPagePattern";
 import { ListPagePattern } from "@/components/ui/patterns/ListPagePattern";
 import { FormPagePattern } from "@/components/ui/patterns/FormPagePattern";
 import messages from "@/messages/de.json";
+import { SponsorDirectory } from "@/components/admin/sponsoring/SponsorDirectory";
 import { SponsorOrganisationWorkspace } from "@/components/admin/sponsoring/SponsorOrganisationWorkspace";
 import { SceMatchCard } from "@/components/sporting-activity/SceMatchCard";
 import { SCE_MATCH_CARD_PREVIEW_MODELS } from "@/components/sporting-activity/__fixtures__/sce-match-card-fixtures";
@@ -24,6 +25,11 @@ import { PersonalQuickAccess } from "@/components/ui/dashboard/PersonalQuickAcce
 import { PersonalDashboardCockpitGreeting } from "@/components/ui/dashboard/PersonalDashboardCockpitGreeting";
 import { PersonalDayAgenda } from "@/components/ui/dashboard/PersonalDayAgenda";
 import { bundleStyles } from "./copper-white-fixture-css";
+
+// Use the same unscoped selectors as the CSS loaded into the isolated browser page.
+vi.mock("@/components/admin/sponsoring/SponsorDirectory.module.css", () => ({
+  default: { directory:"directory", profile:"profile", identity:"identity", add:"add", empty:"empty" },
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/sce/navigation/IntentLink", () => ({
@@ -210,6 +216,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
   const keys = ["wochenplanner", "trainingcenter", "matchcenter", "aufgaben", "vereinsprogramm", "anmeldungen"];
   const links = ["Wochenplan", "Trainings", "Spiele", "Aufgaben", "Vereinsprogramm", "Anmeldungen"]
     .map((label, i) => ({ key: "navigation." + keys[i], label, kind: "navigate" as const, href: "#item-" + i }));
+  const sampleLogo = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="144" viewBox="0 0 480 144"><path fill="#114060" d="M8 72 66 14h54L62 72l58 58H66Z"/><path fill="#b55222" d="m90 72 36-36 36 36-36 36Z"/><text x="176" y="93" font-family="sans-serif" font-weight="700" font-size="64" fill="#114060">Beispiel</text></svg>');
   const examples = {
     person: <PersonForm mode="edit" personId="synthetic"
       defaultValues={{ firstName:"Alex", lastName:"Muster", customFunctions:["Vereinsorganisation".repeat(5)] }} />,
@@ -219,7 +226,7 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
     >
       <SponsorOrganisationWorkspace
         organisation={{ ...organisation, category: { id: "a", name: "Hauptsponsor" },
-          logoUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="144" viewBox="0 0 480 144"><path fill="#114060" d="M8 72 66 14h54L62 72l58 58H66Z"/><path fill="#b55222" d="m90 72 36-36 36 36-36 36Z"/><text x="176" y="93" font-family="sans-serif" font-weight="700" font-size="64" fill="#114060">Beispiel</text></svg>'),
+          logoUrl: sampleLogo,
           contacts: [{ ...organisation.contacts[0]!, email: "kontakt@example.invalid" }] }}
         categories={[{id: "a", name: "Hauptsponsor"}]}
         contracts={[{ id: "one", startDate: "2026-07-01", endDate: "2027-06-30", status: "ACTIVE",
@@ -298,6 +305,31 @@ it.skipIf(!executablePath)("compares sponsor records and dashboard sections at m
           mkdirSync("test-results/copper-white", {recursive:true});
           await page.screenshot({ path:"test-results/copper-white/" + name + "-" + width + ".png", fullPage:true });
         }
+      }
+    }
+    const directory = renderToStaticMarkup(
+      <main lang="de" data-sce-theme="white" className="sce-warm-layout" style={{maxWidth:1180, margin:"auto", padding:16}}>
+        <SponsorDirectory canManage sponsors={[
+          {id:"a", name:"Beispiel AG", active:true, logoUrl:sampleLogo, category:"Hauptsponsor", contacts:1},
+          {id:"b", name:"Nordtal Gebäudetechnik und Energieberatung GmbH", active:true, logoUrl:null, category:"Vereinspartner", contacts:0},
+          {id:"c", name:"Seeblick Architektur", active:false, logoUrl:null, category:"Partner", contacts:2},
+        ]} />
+      </main>,
+    );
+    await page.setContent("<!doctype html>" + directory);
+    await page.addStyleTag({content:css});
+    await page.addStyleTag({content:readFileSync("components/admin/sponsoring/SponsorDirectory.module.css", "utf8")});
+    for (const width of [320,390,768,1024,1440,2560]) {
+      await page.setViewportSize({width, height:900});
+      const logo = page.locator(".profile img");
+      expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(width <= 768 ? 80 : 144);
+      expect(await page.getByText("NG", {exact:true}).isVisible()).toBe(true);
+      expect(await page.locator(".identity strong").evaluateAll(names => names.length === 3 &&
+        names.every(el => parseFloat(getComputedStyle(el).fontSize) >= 18 && el.scrollWidth <= el.clientWidth + 1)
+      )).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if ([390,1440].includes(width) && process.env.GITHUB_HEAD_REF === "design/copper-white-overnight") {
+        await page.screenshot({path:"test-results/copper-white/sponsor-directory-" + width + ".png", fullPage:true});
       }
     }
   } finally {
