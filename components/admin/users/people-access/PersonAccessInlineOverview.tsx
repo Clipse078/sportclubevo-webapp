@@ -166,7 +166,7 @@ export default function PersonAccessInlineOverview({
         </div>
 
         {!user.isPlatformSystemIdentity && (canManage || canManagePeople || isSelf) && (
-          <AccountHelp key={user.userId + user.email} email={user.email} self={isSelf && actorUserId === currentUserId}
+          <AccountHelp targetId={canManage && !isSelf && actorUserId === currentUserId ? user.userId : undefined} key={user.userId + user.email} email={user.email} self={isSelf && actorUserId === currentUserId}
             active={user.userIsActive && user.membershipIsActive} pending={!!user.pendingInvitation}
             canRequest={canRequestReset && !isSelf}
             contactId={canManagePeople ? user.linkedPersonId : null} />

@@ -869,3 +869,8 @@ Shortened confirmation heading, explicit saved status, labelled subject/actor/ti
 STAGE baseline `d50d605f` includes the independently integrated #1051, #1052 and #1053 changes. Archived member/player contact snapshots are not current recipient authority. A newly confirmed contacts-only import now records the exact reviewed snapshot associations without copying contact data or creating guardian, team, role or membership assignments. Exact legacy replay does not backfill proof. A later graph import without current proof or a deleted association makes coverage unavailable; do not look up historical addresses instead. The authorized campaign review compares those subject/address pairs only against existing READY routes and reports counts, not unverified addresses. Shared inboxes remain separate per subject. This does not expand READY, alter the preparation fingerprint, create links or deliver messages.
 
 The additive migration is a development candidate; it requires independent database/release approval before application outside disposable CI. Current reviewed addresses with no verified responder, subject-specific authority/mailbox verification for additional addresses, full hosted acceptance, final policy/provider/retention decisions and separate real import and mailing authorizations remain P0. No shared database, production, import or sending action was taken.
+
+
+### Admin-assisted login email · #1079
+
+People & Access initiates a verified change. Only the account owner can complete it in Mein Konto. Contact data stays separate. Preview only, no live email or account mutation.

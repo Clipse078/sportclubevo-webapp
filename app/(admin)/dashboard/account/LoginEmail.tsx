@@ -13,6 +13,7 @@ export function LoginEmail({ email, open, onOpenChange }: {
 }) {
   const [phase, setPhase] = useState<"confirm" | "done" | null>(null);
   const step = phase ?? (open ? "request" : "view");
+  const [assisted, setAssisted] = useState(false);
   const [next, setNext] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function LoginEmail({ email, open, onOpenChange }: {
       });
       const data = await response.json();
       if (!response.ok) {
-        if (response.status === 410 || response.status === 409) { setPhase(null); onOpenChange(true); }
+        if (response.status === 410 || response.status === 409) { setAssisted(false); setPhase(null); onOpenChange(true); }
         setError(data.error || "Bitte versuche es erneut.");
       } else if (action === "confirm" && data.changed) {
         setPhase("done");
@@ -39,7 +40,7 @@ export function LoginEmail({ email, open, onOpenChange }: {
         setNext(next.trim().toLowerCase());
         setPhase("confirm");
       } else if (action === "cancel" && data.cancelled) {
-        setNext("");
+        setNext(""); setAssisted(false);
         setPhase(null); onOpenChange(false);
       } else {
         setError("Bitte versuche es erneut.");
@@ -67,6 +68,11 @@ export function LoginEmail({ email, open, onOpenChange }: {
           <Button type="button" variant="secondary" onClick={() => { setError(""); onOpenChange(true); }}>E-Mail ändern</Button>
         )}
       </div>
+      {(step === "view" || step === "request") && (
+        <Button type="button" variant="secondary" onClick={() => { setError(""); setNext(""); setAssisted(true); setPhase("confirm"); }}>
+          Änderung vom Verein bestätigen
+        </Button>
+      )}
       {step !== "view" && (
         <form key={step} className="space-y-4 border-t border-[var(--border)] pt-4"
           onSubmit={event => { event.preventDefault(); void submit(step, event.currentTarget); }}>
@@ -84,10 +90,19 @@ export function LoginEmail({ email, open, onOpenChange }: {
             </>
           ) : (
             <>
+              {assisted && <>
+                <p>Bestätige nur eine von dir gewünschte Änderung. Sie gilt für alle Vereine. Die Kontaktadresse bleibt unverändert.</p>
+                <label className="block">Neue Login-E-Mail
+                  <SceTextInput required type="email" value={next} disabled={busy} onChange={e => setNext(e.target.value)} />
+                </label>
+                <label className="block">Dein aktuelles Passwort
+                  <SceTextInput required type="password" autoComplete="current-password" name="currentPassword" disabled={busy} />
+                </label>
+              </>}
               <p className="text-sm text-[var(--muted)]" role="status">Gib beide Codes innerhalb von 15 Minuten ein. Danach meldest du dich mit der neuen Adresse an. Wenn eine E-Mail fehlt, prüfe den Spam-Ordner oder brich ab und fordere neue Codes an.</p>
               {(["oldCode", "newCode"] as const).map(name => (
                 <label key={name} className="block text-sm font-medium [overflow-wrap:anywhere]">
-                  Code für {name === "oldCode" ? email : next}
+                  Code für {name === "oldCode" ? email : next || "die neue Adresse"}
                   <SceTextInput name={name} autoComplete="off" className="mt-1.5 min-h-11 tracking-widest"
                     type="text" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} required disabled={busy} />
                 </label>

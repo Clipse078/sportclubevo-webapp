@@ -1,9 +1,11 @@
 "use client";
 
+import { SceTextInput } from "@/components/sce/forms/SceTextInput";
 import Link from "next/link";
 import { useState } from "react";
 
 type Props = {
+  targetId?: string;
   email: string;
   canRequest: boolean;
   self: boolean;
@@ -12,7 +14,7 @@ type Props = {
   contactId?: string | null;
 };
 
-export function AccountHelp({ email, canRequest, self, pending, active, contactId }: Props) {
+export function AccountHelp({ targetId, email, canRequest, self, pending, active, contactId }: Props) {
   const [state, setState] = useState<"idle" | "confirm" | "sending" | "requested" | "error">("idle");
   async function requestReset() {
     if (!canRequest || pending || !active || state !== "confirm") return;
@@ -36,8 +38,9 @@ export function AccountHelp({ email, canRequest, self, pending, active, contactI
         <p className="my-2 text-xs text-[var(--text-2)]">
           {pending ? "Einladung ausstehend. Die Person muss sie zuerst annehmen." :
             !active ? "Zugang deaktiviert. Ein neues Passwort aktiviert ihn nicht." :
-            "Die Login-Adresse ändert die Person unter «Mein Konto» mit Bestätigung beider Adressen."}
+            "Die Person bestätigt beide Adressen unter «Mein Konto» → Sicherheit."}
         </p>
+        {targetId && active && !pending && <AssistLogin targetId={targetId} />}
         {self && active && !pending && <Link className="fca-button-secondary" href="/dashboard/account">Mein Konto</Link>}
         {canRequest && active && !pending && (
           <div aria-live="polite">
@@ -67,4 +70,44 @@ export function AccountHelp({ email, canRequest, self, pending, active, contactI
       </section>
     </div>
   );
+}
+
+function AssistLogin({ targetId }: { targetId: string }) {
+  const [step, setStep] = useState<"closed" | "edit" | "busy" | "sent">("closed");
+  const [error, setError] = useState("");
+  if (step === "closed") return <button type="button" className="fca-button-secondary mb-2"
+    onClick={() => setStep("edit")}>Login-E-Mail ändern</button>;
+  if (step === "sent") return <p role="status" className="mb-2">Angefragt. Die Person hat 15 Minuten zur Bestätigung unter «Mein Konto» → Sicherheit → «Änderung vom Verein bestätigen». Bis dahin gilt die bisherige Adresse.</p>;
+  return <form className="mb-3 space-y-3" onSubmit={async event => {
+    event.preventDefault();
+    if (step !== "edit") return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    event.currentTarget.reset();
+    setStep("busy"); setError("");
+    try {
+      const response = await fetch("/api/account/change-email", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "assist", targetId, ...fields }),
+      });
+      const result = await response.json();
+      if (response.ok && result.sent) { setStep("sent"); return; }
+      setError(result.error || "Anfrage fehlgeschlagen.");
+    } catch { setError("Verbindung fehlgeschlagen."); }
+    setStep("edit");
+  }}>
+    <p>Gilt für alle Vereine. Die Kontaktadresse bleibt gleich. Beide Codes gibt die Person selbst ein.</p>
+    <fieldset disabled={step === "busy"} className="space-y-2">
+      <label className="block">Neue Login-E-Mail der Person
+        <SceTextInput name="email" type="email" required autoComplete="off" maxLength={254} />
+      </label>
+      <label className="block">Dein eigenes Admin-Passwort
+        <SceTextInput name="currentPassword" type="password" required autoComplete="current-password" />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button className="fca-button-primary" type="submit">Codes senden</button>
+        <button className="fca-button-secondary" type="button" onClick={() => { setError(""); setStep("closed"); }}>Abbrechen</button>
+      </div>
+    </fieldset>
+  </form>;
 }

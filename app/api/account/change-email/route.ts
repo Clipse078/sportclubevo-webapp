@@ -13,8 +13,9 @@ import { resolveSecurityLinkBaseUrl } from "@/lib/server/security-link-url";
 const email = z.string().trim().toLowerCase().max(254).email();
 const code = z.string().regex(/^\d{8}$/);
 const input = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("assist"), targetId: z.string().min(1).max(128), email, currentPassword: z.string().min(1).max(1024) }),
   z.object({ action: z.literal("request"), email, currentPassword: z.string().min(1).max(1024) }),
-  z.object({ action: z.literal("confirm"), email, oldCode: code, newCode: code }),
+  z.object({ action: z.literal("confirm"), email, oldCode: code, newCode: code, currentPassword: z.string().max(1024).optional() }),
   z.object({ action: z.literal("cancel") }),
 ]);
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -32,8 +33,30 @@ export async function POST(req: Request) {
   }
   const parsed = input.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail("Bitte prüfe deine Eingaben.");
-  const userId = session.user.id;
+  const actorId = session.user.id;
   const data = parsed.data;
+  const userId = data.action === "assist" ? data.targetId : actorId;
+  const tenantId = session.user.activeTenantId;
+  if (data.action === "assist") {
+    const denied = () => fail("Für dieses Konto ist keine Änderung über den Verein möglich.", 403);
+    if (!tenantId || actorId === userId) return denied();
+    const { requireApiPermission } = await import("@/lib/permissions/require-api-permission");
+    const { PERMISSIONS } = await import("@/lib/permissions/permissions");
+    const access = await requireApiPermission(PERMISSIONS.USERS_MANAGE);
+    if (!access.ok || access.session.user?.id !== actorId || access.session.user.activeTenantId !== tenantId) return denied();
+    if (!checkApplicationRateLimit("forgotPassword", "assist:" + actorId).allowed) return limited();
+    const admin = await prisma.user.findFirst({
+      where: { id: actorId, isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } },
+      select: { passwordHash: true },
+    });
+    if (!admin || !(await verifyPassword(data.currentPassword, admin.passwordHash))) return denied();
+    const member = await prisma.user.findFirst({
+      where: { id: userId, isActive: true, tenantMemberships: { some: { tenantId, isActive: true } },
+        userRoles: { none: { role: { scope: "PLATFORM" } } } },
+      select: { id: true },
+    });
+    if (!member) return denied();
+  }
   const pending = prisma.loginEmailChallenge;
   if (data.action === "cancel") {
     await pending.deleteMany({ where: { userId } });
@@ -53,33 +76,39 @@ export async function POST(req: Request) {
       userId, user.email, user.passwordHash, user.passwordChangedAt, data.email, oldCode, newCode,
     ])).digest("hex");
 
-  if (data.action === "request") {
+  if (data.action === "request" || data.action === "assist") {
     if (!checkApplicationRateLimit("forgotPassword", "email-change:" + userId).allowed) return limited();
-    if (!(await verifyPassword(data.currentPassword, user.passwordHash))) {
+    if (data.action === "request" && !(await verifyPassword(data.currentPassword, user.passwordHash))) {
       return fail("Das aktuelle Passwort ist falsch.");
     }
     const existing = await prisma.user.findFirst({
       where: { email: { equals: data.email, mode: "insensitive" } }, select: { id: true },
     });
-    if (existing) return unavailable();
+    if (existing) return data.action === "assist" ? fail("Anfrage nicht möglich.") : unavailable();
     const oldCode = String(randomInt(10_000_000, 100_000_000));
     let newCode = oldCode;
     while (newCode === oldCode) newCode = String(randomInt(10_000_000, 100_000_000));
     const now = Date.now();
-    const digest = digestFor(oldCode, newCode);
+    const assisted = data.action === "assist";
+    const digest = (assisted ? "admin:" : "") + digestFor(oldCode, newCode);
     const challenge = { userId, digest, expiresAt: new Date(now + 15 * 60_000) };
     // A concurrent request cannot replace a newly issued pair during the cooldown.
     const issued = await prisma.$transaction(async tx => {
       await tx.loginEmailChallenge.deleteMany({
         where: { userId, createdAt: { lte: new Date(now - 60_000) } },
       });
-      return tx.loginEmailChallenge.createMany({ data: [challenge], skipDuplicates: true });
+      const result = await tx.loginEmailChallenge.createMany({ data: [challenge], skipDuplicates: true });
+      if (assisted && result.count) await writeAuditRecord(tx, {
+        actorUserId: actorId, tenantId, moduleKey: "account", action: "account.email_change_requested",
+        entityType: "User", entityId: userId,
+      });
+      return result;
     });
     if (!issued.count) return fail("Bitte warte eine Minute vor einer neuen Anfrage.", 429);
     try {
       const base = resolveSecurityLinkBaseUrl().origin;
-      await sendMail({ to: user.email, ...loginEmailCode(oldCode, "current", base) });
-      await sendMail({ to: data.email, ...loginEmailCode(newCode, "new", base) });
+      await sendMail({ to: user.email, ...loginEmailCode(oldCode, "current", base, assisted) });
+      await sendMail({ to: data.email, ...loginEmailCode(newCode, "new", base, assisted) });
     } catch {
       await pending.deleteMany({ where: { userId, digest } });
       return fail("Versand fehlgeschlagen. Beide Codes sind ungültig. Bitte erneut versuchen.", 503);
@@ -90,10 +119,12 @@ export async function POST(req: Request) {
   const challenge = await pending.findUnique({ where: { userId } });
   if (!challenge || challenge.expiresAt <= new Date() || challenge.attempts >= 5) return expired();
   const where = { userId, digest: challenge.digest, attempts: { lt: 5 }, expiresAt: { gt: new Date() } };
-  const supplied = digestFor(data.oldCode, data.newCode);
-  if (!timingSafeEqual(Buffer.from(challenge.digest), Buffer.from(supplied))) {
+  const assisted = challenge.digest.startsWith("admin:");
+  const supplied = (assisted ? "admin:" : "") + digestFor(data.oldCode, data.newCode);
+  const validPassword = !assisted || (data.currentPassword && await verifyPassword(data.currentPassword, user.passwordHash));
+  if (!validPassword || challenge.digest.length !== supplied.length || !timingSafeEqual(Buffer.from(challenge.digest), Buffer.from(supplied))) {
     await pending.updateMany({ where, data: { attempts: { increment: 1 } } });
-    return challenge.attempts >= 4 ? expired() : fail("Die Codes stimmen nicht. Bitte prüfe beide Postfächer.");
+    return challenge.attempts >= 4 ? expired() : fail(assisted ? "Prüfe Passwort, neue Adresse und beide Codes." : "Die Codes stimmen nicht. Bitte prüfe beide Postfächer.");
   }
 
   try {
@@ -110,7 +141,7 @@ export async function POST(req: Request) {
       await writeAuditRecord(tx, {
         actorUserId: userId, moduleKey: "account", action: "account.email_changed",
         entityType: "User", entityId: userId,
-        metadataJson: { bothInboxesVerified: true, priorSessionsInvalidated: true },
+        metadataJson: { assisted, bothInboxesVerified: true, priorSessionsInvalidated: true },
       });
       return true;
     });
