@@ -1,3 +1,4 @@
+import {prepareAnnualRequests} from "@/lib/sponsoring/engagements/recurring";
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
@@ -14,5 +15,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  return NextResponse.json(await processSponsorContractReminders());
+  const reminders = await processSponsorContractReminders();
+  const invoiceRequests = await prepareAnnualRequests();
+  return NextResponse.json({...reminders, invoiceRequests});
 }

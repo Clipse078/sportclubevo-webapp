@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   FONT_SIZE_LABELS,
   INFOBOARD_FONT_SIZES,
@@ -89,6 +89,7 @@ type Screen1StudioProps = {
   pages: readonly (readonly Screen1StudioCardRef[])[];
   selectedKey: string | null;
   onSelectKey: (key: string | null) => void;
+  onSaved?: (value: Screen1StudioConfig) => void;
   onStudioChange: (studio: Screen1StudioConfig) => void;
 };
 
@@ -98,16 +99,15 @@ export function Screen1Studio({
   pages,
   selectedKey,
   onSelectKey,
+  onSaved,
   onStudioChange,
 }: Screen1StudioProps) {
-  const [studio, setStudio] = useState<Screen1StudioConfig>(initialStudio);
+  const studio = initialStudio;
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<Screen1StudioConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setStudio(initialStudio);
-  }, [initialStudio]);
+
 
   const orderedCards = useMemo(() => pages.flat(), [pages]);
 
@@ -123,36 +123,30 @@ export function Screen1Studio({
 
   const updateOverride = useCallback(
     (key: string, patch: Partial<Screen1CardOverride>) => {
-      setStudio((current) => {
-        const existing = current.cardOverrides[key] ?? {};
-        const merged = { ...existing, ...patch };
-        const nextOverrides = { ...current.cardOverrides };
-        if (isEmptyCardOverride(merged)) {
-          delete nextOverrides[key];
-        } else {
-          nextOverrides[key] = merged;
-        }
-        const next = { cardOverrides: nextOverrides };
-        onStudioChange(next);
-        return next;
-      });
-      setSaved(false);
+      const existing = studio.cardOverrides[key] ?? {};
+      const merged = { ...existing, ...patch };
+      const nextOverrides = { ...studio.cardOverrides };
+      if (isEmptyCardOverride(merged)) {
+        delete nextOverrides[key];
+      } else {
+        nextOverrides[key] = merged;
+      }
+      const next = { cardOverrides: nextOverrides };
+      onStudioChange(next);
+      setSaved(null);
     },
-    [onStudioChange],
+    [onStudioChange, studio],
   );
 
   const resetOverride = useCallback(
     (key: string) => {
-      setStudio((current) => {
-        const nextOverrides = { ...current.cardOverrides };
-        delete nextOverrides[key];
-        const next = { cardOverrides: nextOverrides };
-        onStudioChange(next);
-        return next;
-      });
-      setSaved(false);
+      const nextOverrides = { ...studio.cardOverrides };
+      delete nextOverrides[key];
+      const next = { cardOverrides: nextOverrides };
+      onStudioChange(next);
+      setSaved(null);
     },
-    [onStudioChange],
+    [onStudioChange, studio],
   );
 
   const enableSoftPagination = useCallback(
@@ -168,22 +162,19 @@ export function Screen1Studio({
 
   const resetSoftPagination = useCallback(
     (key: string) => {
-      setStudio((current) => {
-        const existing = current.cardOverrides[key];
-        const cleared = clearSoftPaginationOverride(existing);
-        const nextOverrides = { ...current.cardOverrides };
-        if (cleared == null) {
-          delete nextOverrides[key];
-        } else {
-          nextOverrides[key] = cleared;
-        }
-        const next = { cardOverrides: nextOverrides };
-        onStudioChange(next);
-        return next;
-      });
-      setSaved(false);
+      const existing = studio.cardOverrides[key];
+      const cleared = clearSoftPaginationOverride(existing);
+      const nextOverrides = { ...studio.cardOverrides };
+      if (cleared == null) {
+        delete nextOverrides[key];
+      } else {
+        nextOverrides[key] = cleared;
+      }
+      const next = { cardOverrides: nextOverrides };
+      onStudioChange(next);
+      setSaved(null);
     },
-    [onStudioChange],
+    [onStudioChange, studio],
   );
 
   async function saveStudio() {
@@ -201,7 +192,8 @@ export function Screen1Studio({
         const data = (await response.json()) as { error?: string };
         throw new Error(data.error ?? "Speichern fehlgeschlagen.");
       }
-      setSaved(true);
+      setSaved(studio);
+      onSaved?.(studio);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
     } finally {
@@ -216,7 +208,7 @@ export function Screen1Studio({
     >
       <div className="border-b border-[var(--border)] px-4 py-3">
         <h2 className="text-sm font-semibold text-[var(--foreground)]">
-          Screen-1 Studio
+          Tagesplan bearbeiten
         </h2>
         <p className="mt-0.5 text-xs text-[var(--muted)]">
           Kartensteuerung und Seitenzusammensetzung
@@ -372,7 +364,7 @@ export function Screen1Studio({
           className="w-full rounded-lg bg-[var(--sce-primary)] px-3 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
           data-testid="studio-save"
         >
-          {saving ? "Speichern…" : saved ? "Gespeichert" : "Studio speichern"}
+          {saving ? "Speichern…" : saved === studio ? "Gespeichert" : "Tagesplan speichern"}
         </button>
       </div>
     </aside>

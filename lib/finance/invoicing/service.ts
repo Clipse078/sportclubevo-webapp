@@ -288,6 +288,7 @@ export async function issue(
   },
   appearance?: Appearance,
   checkpoint?: { id: string; version: number; end: number; total: number },
+  sponsorRequestId?: string,
 ) {
   authorize(ctx);
   const { tenantId, userId: actorId } = ctx;
@@ -397,6 +398,7 @@ export async function issue(
           ...(result ? { lines: result.lines } : {}),
         };
         if (previous) {
+          assert(!sponsorRequestId, "Anfrage bereits fakturiert. Bitte neu laden.");
           const prior = previous.snapshot as Snapshot;
           assert(
             JSON.stringify(debtorSchema.parse(prior.debtor)) ===
@@ -451,6 +453,14 @@ export async function issue(
           },
           select: { id: true },
         });
+        if (sponsorRequestId) {
+          const linked = await tx.clubInvoiceRequest.updateMany({
+            where: { tenantId, id: sponsorRequestId, state: "REQUESTED", invoiceId: null,
+              engagement: { tenantId, sponsorId: debtor.key.slice(8), amountMinor: calculated.amountMinor, sponsor: { tenantId, status:"ACTIVE" } } },
+            data: { invoiceId: id, state: "ISSUED" },
+          });
+          assert(linked.count === 1, "Anfrage bereits verarbeitet oder geändert.");
+        }
         numbers.push(number);
       }
       if (checkpoint) {

@@ -54,7 +54,7 @@ export default async function FacilitiesPage() {
   );
 
   return (
-    <PageShell widthMode="operational">
+    <PageShell widthMode="operational" className="mx-auto w-full max-w-[1440px]">
       <SceWorkspaceChrome
         density="dense"
         breadcrumbs={[
@@ -70,11 +70,7 @@ export default async function FacilitiesPage() {
       >
         <SceInformationSurface variant="flat" testId="facilities-admin-surface">
           <div className="space-y-8">
-            <FacilitiesOperationalSettingsPanel
-              initialPolicy={operationalDurationPolicy}
-              initialPresets={dressingRoomPresets}
-              canManage={canManage}
-            />
+
 
             <FacilityIntegrityAlerts findings={integrityFindings} />
 
@@ -84,6 +80,16 @@ export default async function FacilitiesPage() {
               canDelete={canDelete}
               tenantId={tenantId}
             />
+            <details className="rounded-xl border border-[var(--border)] p-4">
+              <summary className="cursor-pointer font-semibold">Zeiten und Garderobenvorgaben</summary>
+              <div className="mt-4">
+            <FacilitiesOperationalSettingsPanel
+              initialPolicy={operationalDurationPolicy}
+              initialPresets={dressingRoomPresets}
+              canManage={canManage}
+            />
+              </div>
+            </details>
           </div>
         </SceInformationSurface>
       </SceWorkspaceChrome>

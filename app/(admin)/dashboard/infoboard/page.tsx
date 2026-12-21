@@ -28,7 +28,13 @@ import { ListPagePattern } from "@/components/ui/patterns";
 import { listInfoboards, countInfoboards } from "@/lib/infoboard/queries";
 import { InboardOverview } from "@/components/infoboard/v2/InboardOverview";
 
-export default async function InfoboardAdminPage() {
+import { FirstBoard } from "@/components/infoboard/preview/FirstBoard";
+import { StudioWorkspace } from "@/components/infoboard/preview/StudioWorkspace";
+import { sessionCanWriteInfoboard } from "@/lib/permissions/content-view-access";
+
+export default async function InfoboardAdminPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await requireAnyPermission([...INFOBOARD_READ_PERMISSIONS]);
 
   const canManageInfoboard = INFOBOARD_WRITE_PERMISSIONS.some((permission) =>
@@ -53,17 +59,10 @@ export default async function InfoboardAdminPage() {
     countInfoboards(tenantContext.id),
   ]);
 
-  return (
-    <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow="Spielbetrieb"
-        title="Infoboards"
-        description="Prüfe die Vorschau und verwalte Inhalte, Layout und Geräte je Infoboard."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Infoboards" },
-        ]}
-      >
+  const firstBoard = boards.length === 0 && counts.total === 0 &&
+    hasPermission(session, PERMISSIONS.INFOBOARD_MANAGE);
+
+  const manager = (
         <InboardOverview
           boards={boards}
           totalCount={counts.total}
@@ -72,6 +71,31 @@ export default async function InfoboardAdminPage() {
           disabledCount={counts.disabled}
           canDelete={canDelete}
         />
+  );
+
+  return (
+    <PageShell fullWidth>
+      <ListPagePattern
+        eyebrow="Veröffentlichen"
+        title="Infoboards"
+        description={firstBoard ? "Starte mit einem Tagesplan für deinen Verein." : "Prüfe das Programm und verwalte die Anzeigen deines Vereins."}
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Infoboards" },
+        ]}
+      >
+        {firstBoard ? (
+          <FirstBoard key={tenantContext.id} club={tenantContext.name}
+            logo={tenantContext.logoUrl} color={tenantContext.primaryColor}
+            sport={tenantContext.sportCategory} light={tenantContext.infoboardDisplayTheme === "LIGHT"} />
+        ) : tenantContext.timezone ? (
+          <StudioWorkspace
+            searchParams={searchParams}
+            tenant={{ ...tenantContext, timezone: tenantContext.timezone }}
+            canManageStudio={sessionCanWriteInfoboard(session)}
+            management={manager}
+          />
+        ) : manager}
       </ListPagePattern>
     </PageShell>
   );

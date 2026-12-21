@@ -1,4 +1,5 @@
-﻿import { CalendarDays } from "lucide-react";
+import { SeasonReview } from "@/components/admin/shared/AdminReview";
+import { CalendarDays } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -67,58 +68,19 @@ export default async function SeasonsPage({ searchParams }: SeasonsPageProps) {
   const seasons = await getSeasonsOverviewData();
   const feedback = getFeedbackBanner(params.status);
 
-  const currentCount = seasons.filter((s) => s.currentStatus === "AKTUELL").length;
-  const pastCount = seasons.filter((s) => s.currentStatus === "VERGANGEN").length;
-  const futureCount = seasons.filter((s) => s.currentStatus === "ZUKUENFTIG").length;
-
   return (
-    <PageShell fullWidth>
+    <PageShell widthMode="operational" className="mx-auto w-full max-w-[1280px]">
       <ListPagePattern
         eyebrow="Saisons"
         title="Saisonverwaltung"
-        description="Saisons sind Klassifikation/Kontext für Teams und Events. Beliebig viele sinnvolle Saisons können parallel existieren — genau eine ist als aktuell gesetzt."
+        description="Ordne Teams und Termine einer Saison zu. Mehrere Saisons können parallel laufen, eine davon ist aktuell."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Saisons" },
         ]}
       >
       {/* Feedback */}
-      {feedback ? <div className={`fca-status-box ${feedback.boxClass}`}>{feedback.text}</div> : null}
-
-      {/* KPI row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Saisons</p>
-          <p className="mt-1.5 text-2xl font-bold text-[var(--foreground)]" style={{ fontFamily: "var(--font-display)" }}>
-            {seasons.length}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">Total</p>
-        </div>
-
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Aktuell</p>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-600" style={{ fontFamily: "var(--font-display)" }}>
-            {currentCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">explizit gesetzte Saison</p>
-        </div>
-
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Zukünftig</p>
-          <p className="mt-1.5 text-2xl font-bold text-amber-600" style={{ fontFamily: "var(--font-display)" }}>
-            {futureCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">noch nicht aktuell</p>
-        </div>
-
-        <div className="sce-kpi-card">
-          <p className="sce-data-label">Vergangen</p>
-          <p className="mt-1.5 text-2xl font-bold text-[var(--foreground)]" style={{ fontFamily: "var(--font-display)" }}>
-            {pastCount}
-          </p>
-          <p className="mt-1 text-xs text-[var(--muted)]">abgeschlossene Saisons</p>
-        </div>
-      </div>
+      {feedback ? <div role="status" className={`fca-status-box ${feedback.boxClass}`}>{feedback.text}</div> : null}
 
       {/* Create form */}
       {canManage ? (
@@ -131,13 +93,15 @@ export default async function SeasonsPage({ searchParams }: SeasonsPageProps) {
           <div className="sce-detail-section-body flex flex-col items-center justify-center gap-3 py-16 text-center">
             <CalendarDays className="h-10 w-10 text-[var(--muted)]" />
             <p className="font-semibold text-[var(--foreground)]">Noch keine Saisons</p>
-            <p className="text-sm text-[var(--muted)]">Erstelle die erste Saison über «Neue Saison».</p>
+            <p className="text-sm text-[var(--muted)]">{canManage ? "Erstelle die erste Saison über «Neue Saison»." : "Die Vereinsadministration kann eine Saison erstellen."}</p>
           </div>
         </div>
       ) : null}
 
       {/* Season rows */}
-      {seasons.map((season) => (
+      {seasons.length > 0 && <SeasonReview rows={seasons.map((season) => ({
+        id: season.id, text: season.name === season.key ? season.name : season.name + " · " + season.key,
+        status: season.currentStatus, card: (
         <SeasonRowCard
           key={season.id}
           id={season.id}
@@ -155,7 +119,8 @@ export default async function SeasonsPage({ searchParams }: SeasonsPageProps) {
           canDelete={canDelete}
           canRegisterTeams={canRegisterTeams}
         />
-      ))}
+        ),
+      }))} />}
       </ListPagePattern>
     </PageShell>
   );

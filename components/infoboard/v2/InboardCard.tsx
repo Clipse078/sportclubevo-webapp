@@ -127,7 +127,7 @@ export function InboardCard({
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-          <Link
+          {isActive && <Link
             href={kioskUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -135,7 +135,7 @@ export function InboardCard({
           >
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
             Öffnen
-          </Link>
+          </Link>}
           <Link
             href={`/dashboard/infoboard/${board.id}`}
             aria-label={`Bearbeiten · ${board.name}`}
@@ -164,9 +164,13 @@ export function InboardCard({
                 }} />
               <SceOverflowMenuDivider />
               <SceOverflowMenuItem icon={isActive ? <PowerOff size={16} /> : <Power size={16} />}
-                label={isActive ? "Deaktivieren" : "Aktivieren"}
+                label={isActive ? "Deaktivieren" : board.status === "DRAFT" ? "Freigabe prüfen" : "Aktivieren"}
                 onSelect={async () => {
                   setMenuOpen(false);
+                  if (board.status === "DRAFT") {
+                    router.push(`/dashboard/infoboard/${board.id}`);
+                    return;
+                  }
                   await onToggleStatus(board.id, board.status);
                   router.refresh();
                 }} />

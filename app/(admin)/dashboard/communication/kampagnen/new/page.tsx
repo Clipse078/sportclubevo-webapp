@@ -30,6 +30,11 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
   });
 
   const params = await searchParams;
+  const source = params.engagementSponsor;
+  const fromDesk = source !== undefined;
+  const selected = Array.from(new Set(Array.isArray(source) ? source : source ? [source] : []));
+  if (fromDesk && (!selected.length || selected.length > 50 || selected.some(id => !id.trim() || id.length > 128)
+      || params.sponsorOrganisationId !== undefined || params.sponsorContactId !== undefined)) notFound();
   const sponsorOrganisationId =
     typeof params.sponsorOrganisationId === "string" ? params.sponsorOrganisationId : undefined;
   const sponsorContactIdsRaw = params.sponsorContactId;
@@ -52,12 +57,12 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
 
   const sponsorOrganisations = sponsorAuth.canViewSponsorData
     ? await prisma.sponsorOrganisation.findMany({
-        where: { tenantId: tenant.id, status: "ACTIVE" },
+        where: { tenantId: tenant.id, status: "ACTIVE", ...(fromDesk ? {id:{in:selected}} : {}) },
         select: {
           id: true,
           name: true,
           contacts: {
-            where: { isActive: true },
+            where: { tenantId: tenant.id, isActive: true },
             select: { id: true, firstName: true, lastName: true, isPrimary: true },
             orderBy: [{ isPrimary: "desc" }, { lastName: "asc" }],
           },
@@ -79,7 +84,8 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
         .map((t) => ({ id: t.id, name: t.name }))
     : [];
 
-  const hasSponsorPreselect = Boolean(sponsorOrganisationId?.trim());
+  if (fromDesk && (!sponsorAuth.canSelectSponsorAudience || sponsorOrganisations.length !== selected.length)) notFound();
+  const hasSponsorPreselect = fromDesk || Boolean(sponsorOrganisationId?.trim());
 
   return (
     <PageShell>
@@ -116,7 +122,7 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
           initialAudienceMode={hasSponsorPreselect ? "SPONSORS" : "WHOLE_ORG"}
           initialSponsorMode={hasSponsorPreselect ? "SELECTED" : "ALL_ACTIVE"}
           initialSponsorOrganisationIds={
-            sponsorOrganisationId?.trim() ? [sponsorOrganisationId.trim()] : []
+            fromDesk ? selected : sponsorOrganisationId?.trim() ? [sponsorOrganisationId.trim()] : []
           }
           initialSponsorContactIds={sponsorContactIds.map((id) => id.trim()).filter(Boolean)}
           tenantTimezone={resolveTenantEventTimezone(tenant.timezone)}

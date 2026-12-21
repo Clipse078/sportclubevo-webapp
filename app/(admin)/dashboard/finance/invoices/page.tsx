@@ -1,3 +1,5 @@
+import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
+import { readDeals } from "@/lib/sponsoring/engagements/read";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { PartyRegister } from "./PartyRegister";
 import { registerData } from "@/lib/finance/invoicing/register";
@@ -35,16 +37,18 @@ export default async function ClubInvoicesPage({searchParams}:{searchParams:Prom
       </PageShell>
     );
   }
-  const [profile, people, rows, appearance, runs] = await Promise.all([
+  const [profile, people, rows, appearance, runs, deals] = await Promise.all([
     prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId } }),
     contacts(prisma, ctx),
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
     listRuns(prisma, ctx),
+    readDeals(ctx.tenantId,undefined,true),
   ]);
   return (
     <PageShell>
       <SceWorkspaceChrome header={header} contextTabs={<FinanceSectionNav />}>
+      {deals && deals.length>0 && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} />}
       <InvoiceWorkspace
         recipient={people.find(p=>p.key===recipient)}
         key={ctx.tenantId+(recipient??"")}
